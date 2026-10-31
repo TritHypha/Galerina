@@ -1,0 +1,289 @@
+@version 1
+/// @file: int-narrowing.fungi
+/// @purpose: MEM-R30d. The .fungi version of the MEM-R30b integer-width narrowing rule
+/// (Phillip 2026-10-31: narrowing 64-to-32 is checked and refuses; Int is an alias of Int32).
+/// TypeScript stays frozen. The reference is galerina.mjs classifyIntegerWidthDiagnostic,
+/// integerNarrowingDiagnostics and withoutIntegerWidthHandled (MEM-R30b). The tests in
+/// tests/mr30d-int-narrowing-fungi run every flow here against that reference.
+/// Non-authorizing: this file decides nothing on its own; the compiler path still refuses.
+///
+/// Width ids. The table is closed; any other id is UNKNOWN and is never classified:
+///   1 Int (alias of Int32)   2 Int32    3 Int8     4 Int16    5 UInt8
+///   6 Byte                   7 UInt16   8 UInt32   9 Int64   10 UInt64
+/// Only Int is an alias. Byte has the same range as UInt8 but is its own name, so
+/// Byte <-> UInt8 is WIDENING, exactly as in galerina.mjs.
+///
+/// Class: 0 NOT_CLASSIFIED (unknown width; the diagnostic keeps its existing treatment,
+/// nothing is relaxed), 1 ALIAS, 2 WIDENING, 3 NARROWING.
+/// Containment is decided from sign and bit width, never by arithmetic on a value:
+///   signed into signed, and unsigned into unsigned, fit when fromBits <= toBits;
+///   unsigned into signed fits only when fromBits < toBits;
+///   signed never fits unsigned (its range holds negatives).
+/// Narrowing is never implicit: no wrap, no truncation, no saturation.
+///
+/// K3 is reported on the byte wire through the one unsigned-read codec:
+///   1 = 0x01 ALLOW, 255 = 0xFF DENY, 128 = 0x80 UNKNOWN. Gates admit only exact ALLOW.
+/// The verdict is its own result. It is never folded into an Int value of the program.
+///
+/// Source diagnostic codes (the three pinned checker shapes):
+///   2 FUNGI-TYPE-002 assignment, 5 FUNGI-TYPE-005 argument, 8 FUNGI-TYPE-008 return.
+/// Any other source code is not one of the pinned shapes and is not classified.
+
+pure flow normalizeWidth(id: Int) -> Int
+contract {
+  intent { "Canonical width id. Int (1) is Int32 (2). Unknown ids return 0." }
+}
+{
+  if id == 1 {
+    return 2
+  }
+  if id < 2 {
+    return 0
+  }
+  if id > 10 {
+    return 0
+  }
+  return id
+}
+
+pure flow widthBits(id: Int) -> Int
+contract {
+  intent { "Bit width of a known width id, 0 when the id is unknown." }
+}
+{
+  let n: Int = normalizeWidth(id)
+  if n == 2 {
+    return 32
+  }
+  if n == 3 {
+    return 8
+  }
+  if n == 4 {
+    return 16
+  }
+  if n == 5 {
+    return 8
+  }
+  if n == 6 {
+    return 8
+  }
+  if n == 7 {
+    return 16
+  }
+  if n == 8 {
+    return 32
+  }
+  if n == 9 {
+    return 64
+  }
+  if n == 10 {
+    return 64
+  }
+  return 0
+}
+
+pure flow widthSigned(id: Int) -> Int
+contract {
+  intent { "1 signed, 0 unsigned, -1 refusal when the id is unknown." }
+}
+{
+  let n: Int = normalizeWidth(id)
+  if n == 0 {
+    return -1
+  }
+  if n == 2 {
+    return 1
+  }
+  if n == 3 {
+    return 1
+  }
+  if n == 4 {
+    return 1
+  }
+  if n == 9 {
+    return 1
+  }
+  return 0
+}
+
+pure flow fitsInside(fromId: Int, toId: Int) -> Int
+contract {
+  intent { "1 when every value of the from width is a value of the to width, else 0. Unknown is 0." }
+}
+{
+  let fromSigned: Int = widthSigned(fromId)
+  let toSigned: Int = widthSigned(toId)
+  if fromSigned < 0 {
+    return 0
+  }
+  if toSigned < 0 {
+    return 0
+  }
+  let fromBits: Int = widthBits(fromId)
+  let toBits: Int = widthBits(toId)
+  if fromSigned == toSigned {
+    if fromBits <= toBits {
+      return 1
+    }
+    return 0
+  }
+  if fromSigned == 0 {
+    if fromBits < toBits {
+      return 1
+    }
+    return 0
+  }
+  return 0
+}
+
+pure flow classifyWidthPair(fromId: Int, toId: Int) -> Int
+contract {
+  intent { "0 NOT_CLASSIFIED, 1 ALIAS, 2 WIDENING, 3 NARROWING for a value of fromId used as toId." }
+}
+{
+  let nf: Int = normalizeWidth(fromId)
+  let nt: Int = normalizeWidth(toId)
+  if nf == 0 {
+    return 0
+  }
+  if nt == 0 {
+    return 0
+  }
+  if nf == nt {
+    return 1
+  }
+  if fitsInside(fromId, toId) == 1 {
+    return 2
+  }
+  return 3
+}
+
+pure flow siteOfSource(sourceCode: Int) -> Int
+contract {
+  intent { "1 assignment (002), 2 argument (005), 3 return (008), 0 when the code is not a pinned shape." }
+}
+{
+  if sourceCode == 2 {
+    return 1
+  }
+  if sourceCode == 5 {
+    return 2
+  }
+  if sourceCode == 8 {
+    return 3
+  }
+  return 0
+}
+
+pure flow narrowVerdictWire(fromId: Int, toId: Int) -> Int
+contract {
+  intent { "K3 wire byte: 1 ALLOW (alias or widening), 255 DENY (narrowing), 128 UNKNOWN (unknown width)." }
+}
+{
+  let c: Int = classifyWidthPair(fromId, toId)
+  if c == 0 {
+    return 128
+  }
+  if c == 3 {
+    return 255
+  }
+  return 1
+}
+
+pure flow narrowAdmits(fromId: Int, toId: Int) -> Int
+contract {
+  intent { "Gate: 1 only on exact ALLOW. DENY and UNKNOWN both refuse with 0." }
+}
+{
+  if narrowVerdictWire(fromId, toId) == 1 {
+    return 1
+  }
+  return 0
+}
+
+pure flow liftsToNarrowDeny(sourceCode: Int, isError: Int, fromId: Int, toId: Int) -> Int
+contract {
+  intent { "1 when a checker diagnostic becomes one fail-closed FUNGI-INT-NARROW-001 K3 DENY, else 0." }
+}
+{
+  if siteOfSource(sourceCode) == 0 {
+    return 0
+  }
+  if isError != 1 {
+    return 0
+  }
+  if classifyWidthPair(fromId, toId) == 3 {
+    return 1
+  }
+  return 0
+}
+
+pure flow keepsAdvisory(sourceCode: Int, fromId: Int, toId: Int) -> Int
+contract {
+  intent { "1 when the diagnostic stays in the advisory class, 0 when it is dropped (alias) or re-reported (narrowing)." }
+}
+{
+  if siteOfSource(sourceCode) == 0 {
+    return 1
+  }
+  let c: Int = classifyWidthPair(fromId, toId)
+  if c == 1 {
+    return 0
+  }
+  if c == 3 {
+    return 0
+  }
+  return 1
+}
+
+pure flow classifyRow(fromId: Int) -> Int
+contract {
+  intent { "Every class for one from width, packed base 4: digit (toId - 1) is classifyWidthPair(fromId, toId)." }
+}
+{
+  let c1: Int = classifyWidthPair(fromId, 1)
+  let c2: Int = classifyWidthPair(fromId, 2) * 4
+  let c3: Int = classifyWidthPair(fromId, 3) * 16
+  let c4: Int = classifyWidthPair(fromId, 4) * 64
+  let c5: Int = classifyWidthPair(fromId, 5) * 256
+  let c6: Int = classifyWidthPair(fromId, 6) * 1024
+  let c7: Int = classifyWidthPair(fromId, 7) * 4096
+  let c8: Int = classifyWidthPair(fromId, 8) * 16384
+  let c9: Int = classifyWidthPair(fromId, 9) * 65536
+  let c10: Int = classifyWidthPair(fromId, 10) * 262144
+  return c1 + c2 + c3 + c4 + c5 + c6 + c7 + c8 + c9 + c10
+}
+
+pure flow verdictRow(fromId: Int) -> Int
+contract {
+  intent { "Every gate result for one from width, packed base 2: bit (toId - 1) is narrowAdmits(fromId, toId)." }
+}
+{
+  let a1: Int = narrowAdmits(fromId, 1)
+  let a2: Int = narrowAdmits(fromId, 2) * 2
+  let a3: Int = narrowAdmits(fromId, 3) * 4
+  let a4: Int = narrowAdmits(fromId, 4) * 8
+  let a5: Int = narrowAdmits(fromId, 5) * 16
+  let a6: Int = narrowAdmits(fromId, 6) * 32
+  let a7: Int = narrowAdmits(fromId, 7) * 64
+  let a8: Int = narrowAdmits(fromId, 8) * 128
+  let a9: Int = narrowAdmits(fromId, 9) * 256
+  let a10: Int = narrowAdmits(fromId, 10) * 512
+  return a1 + a2 + a3 + a4 + a5 + a6 + a7 + a8 + a9 + a10
+}
+
+pure flow intNarrowCode() -> String
+contract {
+  intent { "The refusal code, the same text galerina.mjs exports as INT_NARROW_CODE." }
+}
+{
+  return "FUNGI-INT-NARROW-001"
+}
+
+pure flow intNarrowReason() -> String
+contract {
+  intent { "The K3 DENY reason, the same text galerina.mjs puts on each narrowing refusal." }
+}
+{
+  return "INT_NARROWING"
+}

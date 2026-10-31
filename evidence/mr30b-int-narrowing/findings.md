@@ -50,3 +50,5 @@ and no echo, build refuses, widening runs exactly on both surfaces (including 2^
 * F1 governed alias: the TS runner still refuses `Int32` returned as `Int` (FUNGI-TYPE-008). Fail closed,
   never lossy; pinned so a TS fix shows up.
 * F2 governed intermediate overflow and F4 raw UInt64 lane remain as listed in MEM-R30 findings.
+* .fungi version: MEM-R30d adds `packages/fungi/memory/src/int-narrowing.fungi` with the same rule,
+  checked against this reference (see `evidence/mr30d-int-narrowing-fungi/findings.md`).
