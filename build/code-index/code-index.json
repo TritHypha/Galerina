@@ -20682,7 +20682,7 @@
     "code": "FUNGI-INT-NARROW-001",
     "namespace": "FUNGI",
     "family": "INT",
-    "occurrences": 13,
+    "occurrences": 17,
     "docOnly": false,
     "defs": [
       "galerina.mjs:3295"
@@ -20690,7 +20690,7 @@
     "emits": [
       "galerina.mjs:3349"
     ],
-    "tests": 8,
+    "tests": 10,
     "refs": 3,
     "docs": 0,
     "names": [],
@@ -20699,6 +20699,8 @@
     ],
     "aliases": [],
     "allSites": [
+      "fungi packages/fungi/memory/src/int-narrowing.fungi:206",
+      "fungi packages/fungi/memory/src/int-narrowing.fungi:280",
       "test packages/fungi/memory/tests/mr30-int-width-k3/mr30-cli.test.mjs:155",
       "test packages/fungi/memory/tests/mr30-int-width-k3/mr30-cli.test.mjs:156",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrow-sites.fungi:4",
@@ -20707,6 +20709,8 @@
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:4",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:29",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:85",
+      "test packages/fungi/memory/tests/mr30d-int-narrowing-fungi/mr30d-int-narrowing-fungi.test.mjs:5",
+      "test packages/fungi/memory/tests/mr30d-int-narrowing-fungi/mr30d-int-narrowing-fungi.test.mjs:98",
       "ref galerina.mjs:1547",
       "ref galerina.mjs:3289",
       "ref galerina.mjs:3341",
@@ -26402,6 +26406,24 @@
       "test packages-ts/galerina-core-logic/tests/core-logic-hold-pin.test.mjs:86",
       "test packages-ts/galerina-core-logic/tests/core-logic-hold-pin.test.mjs:89",
       "test packages-ts/galerina-core-logic/tests/core-logic-hold-pin.test.mjs:73"
+    ]
+  },
+  {
+    "code": "FUNGI-OTHER-000",
+    "namespace": "FUNGI",
+    "family": "OTHER",
+    "occurrences": 1,
+    "docOnly": false,
+    "defs": [],
+    "emits": [],
+    "tests": 1,
+    "refs": 0,
+    "docs": 0,
+    "names": [],
+    "severities": [],
+    "aliases": [],
+    "allSites": [
+      "test packages/fungi/memory/tests/mr30d-int-narrowing-fungi/harness.mjs:33"
     ]
   },
   {
@@ -36405,13 +36427,13 @@
     "code": "FUNGI-TYPE-002",
     "namespace": "FUNGI",
     "family": "TYPE",
-    "occurrences": 206,
+    "occurrences": 208,
     "docOnly": false,
     "defs": [],
     "emits": [
       "packages-ts/galerina-core-compiler/src/type-checker.ts:2955"
     ],
-    "tests": 145,
+    "tests": 146,
     "refs": 28,
     "docs": 16,
     "names": [
@@ -36596,10 +36618,12 @@
       "test packages-ts/galerina-core-compiler/tests/wat-type002-literals.test.mjs:262",
       "test packages-ts/galerina-core-compiler/tests/wat-type002-literals.test.mjs:269",
       "test packages-ts/galerina-core-compiler/tests/wat-type002-literals.test.mjs:295",
+      "fungi packages/fungi/memory/src/int-narrowing.fungi:29",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-cli.test.mjs:58",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:3",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:20",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:30",
+      "test packages/fungi/memory/tests/mr30d-int-narrowing-fungi/harness.mjs:30",
       "doc docs/TODO.md:3504",
       "doc docs/TODO.md:4342",
       "doc docs/TODO.md:4359",
@@ -36636,7 +36660,7 @@
     "code": "FUNGI-TYPE-003",
     "namespace": "FUNGI",
     "family": "TYPE",
-    "occurrences": 104,
+    "occurrences": 106,
     "docOnly": false,
     "defs": [
       "packages-ts/galerina-core-compiler/src/index.ts:855"
@@ -36644,7 +36668,7 @@
     "emits": [
       "packages-ts/galerina-core-compiler/src/type-checker.ts:3015"
     ],
-    "tests": 65,
+    "tests": 67,
     "refs": 14,
     "docs": 15,
     "names": [
@@ -36739,6 +36763,8 @@
       "test packages-ts/galerina-core-compiler/tests/type-checker.test.mjs:1073",
       "test packages-ts/galerina-core-compiler/tests/type-checker.test.mjs:1074",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:72",
+      "test packages/fungi/memory/tests/mr30d-int-narrowing-fungi/harness.mjs:33",
+      "test packages/fungi/memory/tests/mr30d-int-narrowing-fungi/mr30d-mutants.test.mjs:49",
       "doc docs/examples/EXAMPLES_INDEX.md:76",
       "doc docs/examples/EXAMPLES_INDEX.md:154",
       "fungi docs/examples/Level-2-Types/060-invalid-email-assignment/example.fungi:6",
@@ -37046,7 +37072,7 @@
     "code": "FUNGI-TYPE-005",
     "namespace": "FUNGI",
     "family": "TYPE",
-    "occurrences": 103,
+    "occurrences": 105,
     "docOnly": false,
     "defs": [],
     "emits": [
@@ -37059,7 +37085,7 @@
       "packages-ts/galerina-core-compiler/src/type-checker.ts:2693",
       "packages-ts/galerina-core-compiler/src/type-checker.ts:2740"
     ],
-    "tests": 62,
+    "tests": 63,
     "refs": 12,
     "docs": 9,
     "names": [
@@ -37163,9 +37189,11 @@
       "test packages-ts/galerina-core-compiler/tests/wat-float-positive-classifier.test.mjs:324",
       "test packages-ts/galerina-core-compiler/tests/wat-float-positive-classifier.test.mjs:377",
       "test packages-ts/galerina-core-compiler/tests/wat-p9-typechecker-parity.test.mjs:186",
+      "fungi packages/fungi/memory/src/int-narrowing.fungi:29",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-cli.test.mjs:58",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:22",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:30",
+      "test packages/fungi/memory/tests/mr30d-int-narrowing-fungi/harness.mjs:31",
       "doc docs/TODO.md:4360",
       "doc docs/TODO.md:4372",
       "doc docs/architecture/self-hosting-evolution-plan-2026-07-10.md:28",
@@ -37273,13 +37301,13 @@
     "code": "FUNGI-TYPE-008",
     "namespace": "FUNGI",
     "family": "TYPE",
-    "occurrences": 109,
+    "occurrences": 111,
     "docOnly": false,
     "defs": [],
     "emits": [
       "packages-ts/galerina-core-compiler/src/type-checker.ts:2523"
     ],
-    "tests": 89,
+    "tests": 90,
     "refs": 7,
     "docs": 6,
     "names": [
@@ -37386,6 +37414,7 @@
       "test packages-ts/galerina-core-compiler/tests/type-checker.test.mjs:866",
       "test packages-ts/galerina-core-compiler/tests/type-checker.test.mjs:1126",
       "test packages-ts/galerina-core-compiler/tests/wat-float-positive-classifier.test.mjs:73",
+      "fungi packages/fungi/memory/src/int-narrowing.fungi:29",
       "test packages/fungi/memory/tests/mr30-int-width-k3/mr30-cli.test.mjs:154",
       "test packages/fungi/memory/tests/mr30-int-width-k3/mr30-cli.test.mjs:156",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-cli.test.mjs:58",
@@ -37393,6 +37422,7 @@
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:18",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:74",
       "test packages/fungi/memory/tests/mr30b-int-narrowing/mr30b-narrowing-unit.test.mjs:30",
+      "test packages/fungi/memory/tests/mr30d-int-narrowing-fungi/harness.mjs:32",
       "doc docs/TODO.md:4238",
       "doc docs/TODO.md:4360",
       "doc docs/TODO.md:4372",
