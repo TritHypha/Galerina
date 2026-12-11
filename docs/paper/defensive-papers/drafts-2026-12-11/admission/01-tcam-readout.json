@@ -1,0 +1,17 @@
+{
+  "candidate": "01-tcam-readout",
+  "preState": "DRAFT_DEFENSIVE",
+  "postState": "DEFENSIVE_CANDIDATE",
+  "authorizing": false,
+  "policyDigest": "5652d0751bc18688bd7aef725d7e166b66061a4c4d7434f2751c94385772a549",
+  "targetContentSetDigest": "0e298a1a7fc48e529b879f91510ff476c470daf3bf1813bfe470eb1adb66b7a1",
+  "files": {
+    "paper.md": "9e88ed30b312902007f6b955f83dd6eba0a6136c88a5af8b8c41cde89a5644ab",
+    "README.md": "7c0b219c9f9a478069fca6a1f43c96994b1fa26ecda2a3593810e6faa96d566f",
+    "model.py": "84adf39f033802bc403dad0b3d06b0e85d629d2de3f4921e8f4c48b685d72c22",
+    "results.json": "17d405b13fe13bf2ee6377b15f41c8544ec1bed6c00950d91c5a4a3033dd05a7",
+    "sources.json": "3d70a6642dfe48f9489b05e7dcd838b61ff680fb8a89fe1e5095db53651df410"
+  },
+  "benefitToTritK3": "Preserve true TCAM matches while separating uncertain readout from wildcard data.",
+  "evidenceBoundary": "Conditional finite mathematics/software; physical and deployment benefits unverified. Local draft; no external publication or professional clearance."
+}

@@ -1,0 +1,86 @@
+{
+  "noise": {
+    "certified": "2^-227.55 < B < 2^-227.54 < 2^-227.5",
+    "conditional_event_probability": "at most B, no lower bound",
+    "exp_0p36_interval": [
+      "7166647072801701/5000000000000000",
+      "14333294145603403/10000000000000000"
+    ],
+    "log2_B_approx": -227.5495450944091,
+    "moment_fractions": [
+      [
+        "23504910309111/20000000000000",
+        "29381137886389/25000000000000"
+      ],
+      [
+        "11086638323747/10000000000000",
+        "110866383237471/100000000000000"
+      ],
+      [
+        "53328776341029/50000000000000",
+        "106657552682059/100000000000000"
+      ]
+    ],
+    "moment_lower_decimal": [
+      1.17524551545555,
+      1.1086638323747,
+      1.06657552682058
+    ],
+    "mutant_change": "832 to 831",
+    "mutant_fails_weaker_target": true,
+    "normalized_B_2pow227_interval": [
+      "683235529867/1000000000000",
+      "341617764937/500000000000"
+    ]
+  },
+  "policy": {
+    "A768_budget_217": {
+      "opened": "DENY",
+      "shared": "ALLOW",
+      "unspecified": "HOLD"
+    },
+    "leak_mutant_detected": 1,
+    "malformed_public_evidence": [
+      "HOLD",
+      "HOLD",
+      "HOLD",
+      "DENY",
+      "HOLD"
+    ],
+    "scope": "public symbolic model, no runtime or packing measurement",
+    "three_public_predicates": 27,
+    "two_world_pairs": 27
+  },
+  "rounds": [
+    {
+      "SHAKE_blocks": 6,
+      "ciphertext_bytes": 768,
+      "fallback": 144,
+      "opened": 146,
+      "rank": 2,
+      "serial_mutant": 240,
+      "shared": 145,
+      "validation": 95
+    },
+    {
+      "SHAKE_blocks": 9,
+      "ciphertext_bytes": 1088,
+      "fallback": 216,
+      "opened": 218,
+      "rank": 3,
+      "serial_mutant": 288,
+      "shared": 217,
+      "validation": 71
+    },
+    {
+      "SHAKE_blocks": 12,
+      "ciphertext_bytes": 1568,
+      "fallback": 288,
+      "opened": 290,
+      "rank": 4,
+      "serial_mutant": 361,
+      "shared": 289,
+      "validation": 72
+    }
+  ]
+}

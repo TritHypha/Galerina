@@ -1,0 +1,15 @@
+{
+  "blind_task": -1,
+  "endpoint_cases": 1000,
+  "one_monitor_blind_direction": [
+    1,
+    -1,
+    0
+  ],
+  "stale_epoch_zero_monitors_current_task": 2,
+  "tolerance": "1/2",
+  "zero_monitors_task_interval": [
+    "-7/16",
+    "7/16"
+  ]
+}

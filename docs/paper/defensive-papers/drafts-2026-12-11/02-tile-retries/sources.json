@@ -1,0 +1,21 @@
+{
+  "primarySources": [
+    {
+      "doi": "10.1515/nanoph-2022-0423",
+      "title": "Analog nanophotonic computing going practical: silicon photonic deep learning engines for tiled optical matrix multiplication with dynamic precision",
+      "authors": [
+        "George Giamougiannis",
+        "Apostolos Tsakyridis",
+        "Miltiadis Moralis-Pegios",
+        "Christos Pappas",
+        "Manos Kirtas",
+        "Nikolaos Passalis",
+        "David Lazovsky",
+        "Anastasios Tefas",
+        "Nikos Pleros"
+      ],
+      "url": "https://doi.org/10.1515/nanoph-2022-0423"
+    }
+  ],
+  "scope": "Context/prior art only. New exact models do not reproduce source devices or their numerical performance."
+}

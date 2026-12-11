@@ -1,0 +1,17 @@
+{
+  "candidate": "05-threshold-kem-accounting",
+  "preState": "DRAFT_DEFENSIVE",
+  "postState": "DEFENSIVE_CANDIDATE",
+  "authorizing": false,
+  "policyDigest": "5652d0751bc18688bd7aef725d7e166b66061a4c4d7434f2751c94385772a549",
+  "targetContentSetDigest": "6fef4813fd985934ff06d1f8520a25ae43738acf4cfd4dda6803aef65c509700",
+  "files": {
+    "paper.md": "91b92727708c6d829a78896c4cba6adf1718278d9fba01d7e0070dedfd358edf",
+    "README.md": "d47342088469c02bcf5f4c774dccead990a1451a95e0cbcd42d585724343100b",
+    "model.py": "9cf15d099ba25bb91292c77e5d3b23701fb9577aabbc04aac9b9e24d42f0c91a",
+    "results.json": "c992fc69e7beb32bfed563f83a1ccae96f0deb3d3b655c27fab8cd69413208ce",
+    "sources.json": "63085ae55638f52896708fae68ea1ec698c6eef22a43aad6757db7a66fe9ee07"
+  },
+  "benefitToTritK3": "Budget Scheme A output stages accurately; keep missing public evidence unresolved.",
+  "evidenceBoundary": "Conditional finite mathematics/software; physical and deployment benefits unverified. Local draft; no external publication or professional clearance."
+}

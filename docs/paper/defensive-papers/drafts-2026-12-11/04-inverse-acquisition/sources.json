@@ -1,0 +1,27 @@
+{
+  "primarySources": [
+    {
+      "doi": "10.1002/nap2.70054",
+      "title": "Inverse Design for Robust Inference in Integrated Computational Spectrometry",
+      "authors": [
+        "Wenchao Ma",
+        "Raphaël Pestourie",
+        "Zin Lin",
+        "Steven G. Johnson"
+      ],
+      "url": "https://doi.org/10.1002/nap2.70054"
+    },
+    {
+      "doi": "10.1002/nap2.70269",
+      "title": "Microring Resonator Dispersion Metrology With Neural Networks",
+      "authors": [
+        "Ergun Simsek",
+        "Shao‐Chien Ou",
+        "Gregory Moille",
+        "Kartik Srinivasan"
+      ],
+      "url": "https://doi.org/10.1002/nap2.70269"
+    }
+  ],
+  "scope": "Context/prior art only. New exact models do not reproduce source devices or their numerical performance."
+}

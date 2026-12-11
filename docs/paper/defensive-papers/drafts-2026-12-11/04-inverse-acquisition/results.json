@@ -1,0 +1,31 @@
+{
+  "apparent_task": 0,
+  "chosen_row": [
+    1,
+    -1
+  ],
+  "classification_controls": [
+    "TASK_BOUNDED",
+    "UNRESOLVED",
+    "MODEL_INCOMPATIBLE"
+  ],
+  "diameter_at_epsilon_one": 1,
+  "intersection_at_reading_one": [
+    [
+      2,
+      0
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "noise": "1/2",
+  "off_library_task": "1/4",
+  "ordinary_endpoint_comparisons": 12,
+  "worst_task_diameters": [
+    2,
+    1,
+    0
+  ]
+}

@@ -76,6 +76,7 @@ The following rules are binding:
   unresolved finding, missing applicability decision or stale evidence.
 - Preserve good sections. A good paper with one salvageable weak section becomes targeted
   `REWORK`; it is not passed by averaging and is not discarded wholesale.
+- Every new paper and material revision includes a brief **Benefit to Trit/K3 compute** paragraph. State the concrete potential correctness, work-selection, calibration, representation or scheduling benefit; name its ordinary baseline and evidence limits. If no direct benefit is established, say so. Keep logical K3, numerical trits, analogue computation and quantum physics distinct.
 - Every mathematical result shows the formula, variable domains and units, literal inputs and
   sources, assumptions, stepwise derivation, uncertainty or error boundary, interpretation and a
   route by which a reader can reproduce the result. Explain the mathematics proportionately so a
@@ -96,6 +97,10 @@ The following rules are binding:
   never an automatic instruction to publish, file or claim novelty.
 
 ---
+
+## Local defensive drafts prepared 2026-12-11
+
+[Five drafts and their Trit/K3 benefits](defensive-papers/drafts-2026-12-11/README.md) are now stored here with matching artifacts in the other owner-named archive. All five have canonical advisory pre/post results and independent corrective reviews; the owner approved defensive repository publication on 2026-12-11; the batch publication notice distinguishes that approval from the frozen pre-publication draft assessments. Historical counts and entries below retain their original dates.
 
 ## 4. Index of the corpus
 

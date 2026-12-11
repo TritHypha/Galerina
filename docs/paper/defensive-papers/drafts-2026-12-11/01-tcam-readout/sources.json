@@ -1,0 +1,22 @@
+{
+  "primarySources": [
+    {
+      "doi": "10.1515/nanoph-2023-0406",
+      "title": "Multiplexing in photonics as a resource for optical ternary content‐addressable memory functionality",
+      "authors": [
+        "Yanir London",
+        "Thomas Van Vaerenbergh",
+        "Luca Ramini",
+        "Antoine Descos",
+        "Luca Buonanno",
+        "Jinsung Youn",
+        "Can Li",
+        "Catherine E. Graves",
+        "Marco Fiorentino",
+        "Raymond G. Beausoleil"
+      ],
+      "url": "https://doi.org/10.1515/nanoph-2023-0406"
+    }
+  ],
+  "scope": "Context/prior art only. New exact models do not reproduce source devices or their numerical performance."
+}

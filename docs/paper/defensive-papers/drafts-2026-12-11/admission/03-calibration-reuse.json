@@ -1,0 +1,17 @@
+{
+  "candidate": "03-calibration-reuse",
+  "preState": "DRAFT_DEFENSIVE",
+  "postState": "DEFENSIVE_CANDIDATE",
+  "authorizing": false,
+  "policyDigest": "5652d0751bc18688bd7aef725d7e166b66061a4c4d7434f2751c94385772a549",
+  "targetContentSetDigest": "7ffafab84a25f4667f9aa102242f30b947cd48a021392921c0951223d2650923",
+  "files": {
+    "paper.md": "287da5dfc58db6f88417fe6fcfd85a7e930c32d095c387ca2e999fc925d4d637",
+    "README.md": "e66ef53b950fe567577f982f2a2d8ed93dd1afd04cf1515e866fdcac370619b4",
+    "model.py": "3bfce2124e6a511008edf3b4e19fed7df4dfb03e1cfb8086c7b7fcf78483cb58",
+    "results.json": "2dc0ac90fa5920dbb52750727f29d6c8db84ecacb18f1b218c0c0a22ca2c1327",
+    "sources.json": "8cd12435bf291beac8f7d92fac084319385b15dd2f16de585487f070bf27ec13"
+  },
+  "benefitToTritK3": "Reuse calibration only when current evidence meets the named task tolerance.",
+  "evidenceBoundary": "Conditional finite mathematics/software; physical and deployment benefits unverified. Local draft; no external publication or professional clearance."
+}

@@ -1,0 +1,30 @@
+{
+  "primarySources": [
+    {
+      "id": "IACR2026/2220",
+      "title": "Threshold Key Encapsulation Mechanisms via MPC: ML-KEM Compatibility and Optimisation",
+      "authors": [
+        "The-Anh Ta",
+        "Dongxi Liu",
+        "Sid Chi-Kin Chau",
+        "Jiafan Wang"
+      ],
+      "url": "https://eprint.iacr.org/2026/2220",
+      "reviewedVersionURL": "https://opencryptology.org/2026/2220/versions/20260928T162347Z.pdf",
+      "reviewedPDFSHA256": "6cb4ca8ef56dd47fbfbc6dad2e5267f5e98143314f9d842c8d03d271fafc3318",
+      "scope": "Scheme A round schedules, plus the distinct Scheme B-512 (rank2, independent coins) correctness calculation in equations89-96, averaged over generated keys. No cross-scheme, cross-rank or uniform per-key transfer. Current official PDF and history unavailable (403); latest full text NOT_VERIFIABLE."
+    },
+    {
+      "id": "FIPS202",
+      "title": "SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions",
+      "url": "https://doi.org/10.6028/NIST.FIPS.202",
+      "scope": "SHAKE256 rate and permutation rounds, not MPC schedule"
+    },
+    {
+      "id": "FIPS203",
+      "title": "Module-Lattice-Based Key-Encapsulation Mechanism Standard",
+      "url": "https://doi.org/10.6028/NIST.FIPS.203",
+      "scope": "Ciphertext sizes, Algorithm18 fallback and implicit rejection, not a full security reproof"
+    }
+  ]
+}

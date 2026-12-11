@@ -1,0 +1,17 @@
+{
+  "candidate": "02-tile-retries",
+  "preState": "DRAFT_DEFENSIVE",
+  "postState": "DEFENSIVE_CANDIDATE",
+  "authorizing": false,
+  "policyDigest": "5652d0751bc18688bd7aef725d7e166b66061a4c4d7434f2751c94385772a549",
+  "targetContentSetDigest": "9b43e3ac093577614c38e9dc3ceddb527b081c2a2c6e6ccd6942ec0bc928cd7a",
+  "files": {
+    "paper.md": "4ff39674dd6308902be15ba35addd2a4767a0885929661862ab768c1a3dbd3d5",
+    "README.md": "d436d475c707f12c79d6d1262ec7d3342375613f7ae386fd0be82d3ec0fce45c",
+    "model.py": "ae76ac856a8b0efd4ea06f9330b978d5da9ce8af2568bb776d672624fdd6a535",
+    "results.json": "dc600965f7d05b6adf7c6be0812b4ade65edc9a4dc06cc7dca4c9ac8928657e5",
+    "sources.json": "6ceefaaff590c1d241122b331c3072fd79be5bfa9a07b56673cc36eae7abada0"
+  },
+  "benefitToTritK3": "Select precision retries using guaranteed error reductions and the consumer's actual goal.",
+  "evidenceBoundary": "Conditional finite mathematics/software; physical and deployment benefits unverified. Local draft; no external publication or professional clearance."
+}

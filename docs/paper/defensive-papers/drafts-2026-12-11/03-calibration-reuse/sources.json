@@ -1,0 +1,35 @@
+{
+  "primarySources": [
+    {
+      "doi": "10.1515/nanoph-2022-0527",
+      "title": "Power monitoring in a feedforward photonic network using two output detectors",
+      "authors": [
+        "Sunil Pai",
+        "Carson Valdez",
+        "Taewon Park",
+        "Maziyar Milanizadeh",
+        "Francesco Morichetti",
+        "Andrea Melloni",
+        "Shanhui Fan",
+        "Olav Solgaard",
+        "David A. B. Miller"
+      ],
+      "url": "https://doi.org/10.1515/nanoph-2022-0527"
+    },
+    {
+      "doi": "10.1515/nanoph-2023-0636",
+      "title": "High‐fidelity and polarization‐insensitive universal photonic processors fabricated by femtosecond laser writing",
+      "authors": [
+        "Ciro Pentangelo",
+        "Niki Di Giano",
+        "Simone Piacentini",
+        "Riccardo Arpe",
+        "Francesco Ceccarelli",
+        "Andrea Crespi",
+        "Roberto Osellame"
+      ],
+      "url": "https://doi.org/10.1515/nanoph-2023-0636"
+    }
+  ],
+  "scope": "Context/prior art only. New exact models do not reproduce source devices or their numerical performance."
+}

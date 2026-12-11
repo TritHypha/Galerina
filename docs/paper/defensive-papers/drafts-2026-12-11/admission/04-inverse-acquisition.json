@@ -1,0 +1,17 @@
+{
+  "candidate": "04-inverse-acquisition",
+  "preState": "DRAFT_DEFENSIVE",
+  "postState": "DEFENSIVE_CANDIDATE",
+  "authorizing": false,
+  "policyDigest": "5652d0751bc18688bd7aef725d7e166b66061a4c4d7434f2751c94385772a549",
+  "targetContentSetDigest": "71f178c65e53e7c8f387af708ac114c464dad4b150315e3deed66213619b55a0",
+  "files": {
+    "paper.md": "86ddc2a1f6979a0f9275b3777028882e85d94a8ee3f2476da0e0ba6456478d07",
+    "README.md": "07be51a44073decfed321d4bf80975d084ebc3dc89a0a6067b9373990a6c436d",
+    "model.py": "4b12d22d3b7b1e95d844d42f83c2433d66f8286410bd5316f4a4632e44c39b2d",
+    "results.json": "7199ac6c8d335c39a893bcb24af76dc893d905c2d771558f0d1c8bb25bf1f8e6",
+    "sources.json": "52002221a9cfb348c07ae034227ce9c0083ba72542c663c9480ea1db5dbd92b9"
+  },
+  "benefitToTritK3": "Defer ambiguous numerical decisions and select a model-supported next measurement.",
+  "evidenceBoundary": "Conditional finite mathematics/software; physical and deployment benefits unverified. Local draft; no external publication or professional clearance."
+}
