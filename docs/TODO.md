@@ -2,9 +2,7 @@
 
 ## Owner-priority K3 review — 2026-12-12
 
-R&D reference: **RD-3579** — corrected canonical K3 bridge and its dated independent-review adjudication in the KB.
-
-- [ ] **The independent review caught a K3 distinction that needs correcting:** review how ACL/policy evaluation distinguishes a known negative result from unavailable evidence.
+- [ ] **The independent review caught a K3 distinction that needs correcting:** review how ACL/policy evaluation distinguishes a known negative result from unavailable evidence. Reference: **RD-3579**.
   - A requested grant absent from a complete, current, authoritative ACL applicable to that request is **DENY**.
   - Unavailable or incomplete entitlement evidence is **UNKNOWN**. A missing entry in a known complete ACL is different from an unavailable ACL.
   - Both withhold an effect, but their logical composition differs: `DENY AND UNKNOWN = DENY`; `UNKNOWN AND UNKNOWN = UNKNOWN`. A positive grant still needs its required applicability checks and separate effect authorization.
