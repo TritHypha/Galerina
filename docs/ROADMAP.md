@@ -28,6 +28,65 @@ in SLIDE V2-C/V2-F, and when to unpause the Work driver, are listed in
 `AI-RESTART/DESIGN-QA-20261103.md` section 11. Nothing in this section answers
 them.
 
+### Settled owner decisions — 2026-12-19 (GMT)
+
+Phillip recorded these decisions on 2026-12-19 (GMT) after the review above.
+They settle the pending items listed earlier in this section. They authorize
+design direction only: no code was changed, no RD is closed, and the Work
+driver stays paused. The earlier wording is kept as history.
+
+1. **K3 derived operators and native Int widths — APPROVED**, on Phillip's
+   condition that the design be proved mathematically. The proof was confirmed
+   by Grok (Expert mode) at
+   [grok.com/c/3fdb2627-d84f-4bca-a3c7-978dc151087b](https://grok.com/c/3fdb2627-d84f-4bca-a3c7-978dc151087b).
+   - `XOR`, `XNOR`, `IMPLIES` and `exactly-one-of-N` are derived from
+     `AND`/`OR`/`NOT` by exhaustive match on the 3 legal bytes (`0x01`,
+     `0xFF`, `0x80`). No raw-byte arithmetic and no numerical `min`/`max` on
+     raw bytes, because the signed byte order `-128 < -1 < +1` reverses the
+     logical order `DENY < UNKNOWN < ALLOW`.
+   - `XOR` and `XNOR`: both standard Boolean definitions agree on all 9 input
+     pairs, and any `UNKNOWN` input yields `UNKNOWN`.
+   - `IMPLIES` (`NOT(A) OR B`) has two fail-open edges:
+     `IMPLIES(DENY, UNKNOWN) = ALLOW` and `IMPLIES(UNKNOWN, ALLOW) = ALLOW`.
+     It is **barred from direct gate admission**. It may be used only inside
+     policy composition whose final verdict still passes the fail-closed gate.
+   - `exactly-one-of-N` uses the Strong Kleene composition
+     `OR_i (x_i AND AND_{j != i} NOT(x_j))`. It provably never returns
+     `ALLOW` if any input is `UNKNOWN`, and it returns **DENY** on
+     `(ALLOW, ALLOW, UNKNOWN)`, which is the sounder fail-closed zero-trust
+     result rather than `UNKNOWN`.
+   - Native `Int8`/`Int16`/`Int32`/`Int64` plus checked range types: a
+     checked range type is stored in the next native width; out of range is
+     `DENY`; unknown width or type is `UNKNOWN`; never wrap or truncate;
+     explicit little-endian at boundaries; verdicts stay strictly disjoint
+     from integers. Four boundary guards are mandatory:
+     1. Negating signed two's-complement `-INT_MIN` maps to `DENY`, or to
+        `UNKNOWN` if the width is uncertain.
+     2. The range check runs **before** the store, using the exact source
+        width.
+     3. An unknown logical width at a boundary stays `UNKNOWN`.
+     4. Verdicts and integers stay strictly disjoint, and comparisons are
+        explicit logical comparisons, never raw-byte numerical `min`/`max`.
+2. **Zero-trust path for F1/F2/F4 and SLIDE Int64 lowering.**
+   - F1, F2 and F4 **wait for the .fungi compiler path**. No new TS-freeze
+     exceptions.
+   - SLIDE V2-C/V2-F Int64 lowering is done **before Step Y**. Until it is
+     implemented, Int64 stays hard-refused at any i32-only stage.
+3. **Zero-trust execution order and holds.**
+   - The Work driver stays **paused** until Phillip explicitly says to
+     unpause it.
+   - Agreed order once unpaused:
+     1. The RD-3579 owner-priority K3 ACL review ([docs/TODO.md](TODO.md),
+        REVIEW PENDING).
+     2. SLIDE V2-C/V2-F Int64 lowering (before Step Y), plus the December
+        memory-safety, lifetime and width boundary checks.
+     3. K3 derived operators and Int8/Int16/range types (approved in item 1).
+     4. Hardware and custody threat notes (RD-3874, RD-3871, RD-3875), with
+        any K3/trit performance claim gated on a measured typed or
+        validity-bit baseline.
+   - The pre-existing `gen-roadmap.mjs` drift stays unregenerated, and local
+     commits stay unpushed, until Phillip explicitly asks.
+
 ### Linked Galerina TODO — Owner-priority K3 review, 2026-12-12
 
 [docs/TODO.md](TODO.md) opens with the owner-priority K3 review referencing
@@ -130,11 +189,14 @@ Already decided or recorded, unchanged:
 - MEM-R30a–d are merged; the RD-3579 K3 review is owner-prioritized and
   pending.
 
-Pending Phillip's decision:
+Settled by Phillip on 2026-12-19 (GMT); see "Settled owner decisions" above:
 
-- Approve, change or reject K3 derived operators and native Int widths.
-- TS-freeze exceptions for F1, F2 and F4, or wait for the .fungi path.
-- When to unpause the Work driver, and which row comes first.
+- K3 derived operators and native Int widths: approved, subject to the
+  mathematical proof and the four boundary guards.
+- F1, F2 and F4: wait for the .fungi compiler path; no new TS-freeze
+  exceptions. SLIDE V2-C/V2-F Int64 lowering: before Step Y.
+- Work driver: stays paused until Phillip says to unpause. Agreed order once
+  unpaused starts with the RD-3579 review.
 
 Candidate review items suggested by the December R&D, for owner triage only:
 
@@ -147,8 +209,9 @@ Candidate review items suggested by the December R&D, for owner triage only:
    RD-2589, RD-2592, RD-2598).
 3. Width and narrowing boundaries: sign available before narrowing, width
    contracts including leading zeros, carry versus sign, and NaN kept apart
-   from UNKNOWN (RD-2396, RD-3485, RD-3666, RD-3671, RD-3675). Any native-width
-   work still depends on the unapproved derived-operators proposal.
+   from UNKNOWN (RD-2396, RD-3485, RD-3666, RD-3671, RD-3675). Native-width
+   work follows the derived-operators and native Int widths design that
+   Phillip approved on 2026-12-19 (GMT), including its four boundary guards.
 4. Hardware and custody threat notes: backside optical side channels, optical
    eavesdropping, and secret-sharing ceremony and leakage assumptions
    (RD-3869, RD-3871, RD-3874, RD-3875, RD-3878). These inform the
