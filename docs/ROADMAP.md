@@ -1,5 +1,161 @@
 # Galerina beta v1 to SLIDE roadmap
 
+## Memory R&D and paused memory work — 2026-12-19
+
+Status sync only. It closes no RD, authorizes no implementation and does not
+restart paused work. The dated history below stays intact, including the
+2026-10-06 snapshot and the 2026-10-07 owner decision that `POST /auth/verify`
+is the first protected operation. **RD-1413/1414/1415 stay HOLD /
+NON_AUTHORIZING.**
+
+### From the 2026-10-06 snapshot to the paused state
+
+The roadmap was last updated on 2026-10-08. After that, memory work continued
+through MEM-R11 to MEM-R30. `AI-RESTART/HANDOVER-20261103.md` records K3 merged
+on 2026-10-30 and MEM-R30 (Int width, zero-trust and K3) completed on
+2026-10-31: R30a shared declared-type marshal, R30b `FUNGI-INT-NARROW-001` K3
+DENY before WASM, R30c SLIDE Int64 BigInt boundary refusal, and R30d the
+`.fungi` Int64-to-Int32 narrowing rule (Galerina merge `d70af4349`). Phillip
+paused the Work driver at 18:42 GMT on 2026-10-31; no code merges followed on
+1–3 November. Galerina `main` is now `bfa1ac1cc` (2026-12-12). Its only
+December changes are the owner-priority K3 review TODO below and defensive
+paper drafts; no memory code changed after MEM-R30d.
+
+The proposed next section from the 2026-10-31 grok.com R&D, **K3 derived
+operators and native Int widths**, remains **PROPOSED, NOT APPROVED**. The
+open owner questions, including F1/F2/F4 under the TS freeze, Int64 lowering
+in SLIDE V2-C/V2-F, and when to unpause the Work driver, are listed in
+`AI-RESTART/DESIGN-QA-20261103.md` section 11. Nothing in this section answers
+them.
+
+### Linked Galerina TODO — Owner-priority K3 review, 2026-12-12
+
+[docs/TODO.md](TODO.md) opens with the owner-priority K3 review referencing
+**RD-3579**. It is the only Galerina TODO that cites an RD numbered RD-2301
+or later; the KB `research/RD-TODO-MAP.md` agrees.
+
+- A requested grant absent from a complete, current, authoritative ACL
+  applicable to that request is **DENY**. Unavailable or incomplete
+  entitlement evidence is **UNKNOWN**. Both withhold an effect, but
+  `DENY AND UNKNOWN = DENY` while `UNKNOWN AND UNKNOWN = UNKNOWN`.
+- **Status: REVIEW PENDING.** Current Galerina implementation behavior and
+  affected paths remain **UNVERIFIED**. The item requests a review and records
+  no runtime fix or production clearance.
+- RD-3579 itself demonstrates, on a bounded fixture, that a record of an
+  operation is not a grant to perform it. Its paper verdict is
+  *corroboration only*, against a baseline of a grant with a separate validity
+  bit. It does not show how Galerina's evaluator behaves today.
+
+### December 2026 memory-related R&D (KB, private, NON_AUTHORIZING)
+
+These are documentary reviews of external sources. None measured Galerina,
+SLIDE or VOK, and none changes an owner decision.
+
+- **Memory safety, leaks, allocators, forensics — RD-2360–RD-2418
+  (2026-12-04).** Clearing one pointer does not clear a second alias
+  (RD-2378). A pointer retained by a job past an arena reset invalidates the
+  lifetime argument (RD-2379). An input-dependent index can compile in safe
+  Rust and still trigger a bounds panic (RD-2386). A stale reference stays
+  invalid whichever free block the allocator returns (RD-2389). Reachability
+  alone misclassifies leaks: an intentional process cache stays reachable,
+  while a forgotten callback retains unwanted data (RD-2363). Summed RSS can
+  count shared read-only pages more than once (RD-2415). Eight bits hold 256
+  distinct values with maximum 255 (RD-2396). Memory-forensics sources are
+  RD-2393, RD-2394, RD-2406 and RD-2412.
+- **Linux memory, pointers, pointer authentication — RD-2455–RD-2476
+  (2026-12-05).** Reading a readable pointer slot and establishing that its
+  destination is writable are separate obligations; indirection alone gives
+  no write permission (RD-2467). Successful pointer authentication does not
+  show the object is the expected object (RD-2470). Writing the pointed-to
+  value and replacing the caller's pointer are separate effects (RD-2476).
+  `dirty_expire` is eligibility for writeback, not a persistence deadline
+  (RD-2461).
+- **Ternary logic versus K3 — RD-2496–RD-2501 (2026-12-06).** Unary cyclic
+  shifts differ from K3 NOT (RD-2499). Six ternary priority operators are min
+  in their own total orders, distinct from K3 semantics (RD-2500). Ternary
+  expansions of reals are not K3 verdicts (RD-2497).
+- **Pointers, heap, lifetime, compaction — RD-2564–RD-2598 (2026-12-08).**
+  Keeping a second pointer before `free` does not keep later reads valid;
+  `free` deallocates without erasing (RD-2577). Hold the `realloc` result in a
+  temporary and keep the original on failure (RD-2588). A successful
+  `realloc` may return the same address, yet old aliases still expire
+  (RD-2589, RD-2598). Setting a pointer to null does not free its target
+  (RD-2592). After in-place compaction an address can still be valid storage
+  while naming the wrong logical record (RD-2598). A control-table X is a
+  don't-care, not a third truth value (RD-2578).
+- **Memory hierarchy and cache — RD-3480–RD-3532 (2026-12-11).** Discarding
+  carry-out differs from discarding the result sign bit, and a 64-bit target
+  label does not prove an aligned or in-bounds 64-bit load (RD-3485). Miss
+  classification needs a same-capacity fully associative reference before
+  calling evictions conflicts (RD-3497).
+- **Number systems, width, floating point — RD-3664–RD-3677 (2026-12-14).**
+  Leading zeros can be material to an external width contract (RD-3666). The
+  sign of a widened trial must be available before narrowing (RD-3671). NaN
+  is a numeric encoding; substituting UNKNOWN for NaN changes the contract
+  (RD-3675). An inconsistent base is inconsistency, not missing evidence
+  (RD-3677). Each is *corroboration only*, with no superior K3 cost or
+  behavior over a tagged result or a Boolean with a validity bit.
+- **Secret-sharing custody — RD-3804–RD-3812 (2026-12-17).** RD-3804 asks
+  whether conjunction keeps missing custody distinct from a proved mismatch
+  and records *no arithmetic gain*; a typed baseline can reject mixed batches
+  before interpolation. RD-3805 notes published COBRA throughput gives no
+  trit performance result.
+- **t23 batch — RD-3840–RD-3901 (2026-12-19).** RD-3841 verifies that two
+  complementary qutrit measurements score at most 8/3, not the naive 4; the
+  global proof is unverified without its certificate. RD-3874 surveys
+  backside near-infrared optical side channels, including single-snapshot
+  laser logic state imaging against 5-share Boolean-masked AES. RD-3869
+  (leakage-resilient secret sharing) and RD-3871 (secret-sharing ceremonies)
+  bear on key custody. RD-3875 verifies verifiable secret sharing with the
+  `n = 3t+1` separation. RD-3878 covers optical eavesdropping through walls.
+  RD-3891's cryogenic side-channel, PUF and Trojan results are
+  **simulation-only** (JoSIM/MATLAB). RD-3898's claim that a processor can
+  read 10 m-distant optical memory with no latency is **refuted**: a 20 m
+  fiber round trip alone takes at least 98 ns.
+
+**Null and negative results preserved.** Across these intakes, no measured
+K3 or trit compute advantage over an ordinary typed result or validity-bit
+baseline was established; assignment-count ratios are not speedups. No source
+here supplies an implementation, ABI, wire codec or speed result for Galerina.
+
+### Implications for memory work once unpaused
+
+Nothing below is scheduled. The Work driver stays paused until Phillip says
+otherwise.
+
+Already decided or recorded, unchanged:
+
+- RD-1413/1414/1415 remain HOLD / NON_AUTHORIZING; `POST /auth/verify` remains
+  the owner-selected first protected operation.
+- MEM-R30a–d are merged; the RD-3579 K3 review is owner-prioritized and
+  pending.
+
+Pending Phillip's decision:
+
+- Approve, change or reject K3 derived operators and native Int widths.
+- TS-freeze exceptions for F1, F2 and F4, or wait for the .fungi path.
+- When to unpause the Work driver, and which row comes first.
+
+Candidate review items suggested by the December R&D, for owner triage only:
+
+1. RD-3579 review: separate cases for a known absent grant, an
+   unavailable/incomplete ACL and a valid grant, plus the control that maps
+   both negative cases to UNKNOWN.
+2. Lifetime and alias checks for memory units: aliases after `free` or
+   `realloc`, pointers kept past arena reset or compaction, and null
+   assignment mistaken for release (RD-2378, RD-2379, RD-2577, RD-2588,
+   RD-2589, RD-2592, RD-2598).
+3. Width and narrowing boundaries: sign available before narrowing, width
+   contracts including leading zeros, carry versus sign, and NaN kept apart
+   from UNKNOWN (RD-2396, RD-3485, RD-3666, RD-3671, RD-3675). Any native-width
+   work still depends on the unapproved derived-operators proposal.
+4. Hardware and custody threat notes: backside optical side channels, optical
+   eavesdropping, and secret-sharing ceremony and leakage assumptions
+   (RD-3869, RD-3871, RD-3874, RD-3875, RD-3878). These inform the
+   confidential-runtime boundary; they are not implementation evidence.
+5. Keep any K3/trit benefit claim gated on a comparison against the typed or
+   validity-bit baseline, since none was measured.
+
 ## Fungi-first memory review snapshot — 2026-10-06
 
 At review pin `e26b1e3ea084a1439a4c939edaa29357892a132f`, initial Astra and
