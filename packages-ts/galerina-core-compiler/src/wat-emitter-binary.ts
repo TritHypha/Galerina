@@ -95,13 +95,41 @@ export function watStackType(expr: string): WATValType {
  * INT32_MIN/-1; rem_s traps on /0 ONLY (INT32_MIN % -1 = 0, no trap), matching i32ModChecked.
  * Emitted into a module only when a flow body actually references them.
  */
+// TS-FREEZE EXCEPTION (owner-approved 2026-12-19, t1194s5790):
+// Canonical trap-reason codes written to global $__fungi_trap_reason immediately before
+// the deliberate fail-closed unreachable trap in checked i32 helpers.
+export const I32_TRAP_REASON = Object.freeze({
+  NONE: 0,
+  I32_ADD_OVERFLOW: 1,
+  I32_SUB_OVERFLOW: 2,
+  I32_MUL_OVERFLOW: 3,
+  I32_NEG_OVERFLOW: 4,
+} as const);
+
+export type I32TrapReasonCode = (typeof I32_TRAP_REASON)[keyof typeof I32_TRAP_REASON];
+
+export function decodeI32TrapReason(code: number): string {
+  if (code === I32_TRAP_REASON.I32_ADD_OVERFLOW) return "i32_add_overflow";
+  if (code === I32_TRAP_REASON.I32_SUB_OVERFLOW) return "i32_sub_overflow";
+  if (code === I32_TRAP_REASON.I32_MUL_OVERFLOW) return "i32_mul_overflow";
+  if (code === I32_TRAP_REASON.I32_NEG_OVERFLOW) return "i32_neg_overflow";
+  if (code === I32_TRAP_REASON.NONE) return "none";
+  return "unknown_trap_" + String(code);
+}
+
+export const I32_TRAP_HELPERS: ReadonlySet<string> = new Set([
+  "$fungi_checked_add_i32",
+  "$fungi_checked_sub_i32",
+  "$fungi_checked_mul_i32",
+  "$fungi_checked_neg_i32",
+]);
 const I32_CHECKED_HELPERS: Readonly<Record<string, string>> = {
   $fungi_checked_add_i32: [
     "(func $fungi_checked_add_i32 (param $a i32) (param $b i32) (result i32)",
     "  (local $r i32)",
     "  (local.set $r (i32.add (local.get $a) (local.get $b)))",
     "  ;; signed overflow iff (a^r) & (b^r) < 0",
-    "  (if (i32.lt_s (i32.and (i32.xor (local.get $a) (local.get $r)) (i32.xor (local.get $b) (local.get $r))) (i32.const 0)) (then unreachable))",
+    "  (if (i32.lt_s (i32.and (i32.xor (local.get $a) (local.get $r)) (i32.xor (local.get $b) (local.get $r))) (i32.const 0)) (then (global.set $__fungi_trap_reason (i32.const 1)) unreachable))",
     "  (local.get $r))",
   ].join("\n"),
   $fungi_checked_sub_i32: [
@@ -109,15 +137,21 @@ const I32_CHECKED_HELPERS: Readonly<Record<string, string>> = {
     "  (local $r i32)",
     "  (local.set $r (i32.sub (local.get $a) (local.get $b)))",
     "  ;; signed overflow iff (a^b) & (a^r) < 0",
-    "  (if (i32.lt_s (i32.and (i32.xor (local.get $a) (local.get $b)) (i32.xor (local.get $a) (local.get $r))) (i32.const 0)) (then unreachable))",
+    "  (if (i32.lt_s (i32.and (i32.xor (local.get $a) (local.get $b)) (i32.xor (local.get $a) (local.get $r))) (i32.const 0)) (then (global.set $__fungi_trap_reason (i32.const 2)) unreachable))",
     "  (local.get $r))",
+  ].join("\n"),
+  $fungi_checked_neg_i32: [
+    "(func $fungi_checked_neg_i32 (param $a i32) (result i32)",
+    "  ;; signed unary negation overflow iff a == INT32_MIN (Audit #09: dedicated negation trap reason 4)",
+    "  (if (i32.eq (local.get $a) (i32.const -2147483648)) (then (global.set $__fungi_trap_reason (i32.const 4)) unreachable))",
+    "  (i32.sub (i32.const 0) (local.get $a)))",
   ].join("\n"),
   $fungi_checked_mul_i32: [
     "(func $fungi_checked_mul_i32 (param $a i32) (param $b i32) (result i32)",
     "  (local $r i64)",
     "  (local.set $r (i64.mul (i64.extend_i32_s (local.get $a)) (i64.extend_i32_s (local.get $b))))",
     "  ;; overflow iff the exact i64 product leaves [-2^31, 2^31-1]",
-    "  (if (i32.or (i64.lt_s (local.get $r) (i64.const -2147483648)) (i64.gt_s (local.get $r) (i64.const 2147483647))) (then unreachable))",
+    "  (if (i32.or (i64.lt_s (local.get $r) (i64.const -2147483648)) (i64.gt_s (local.get $r) (i64.const 2147483647))) (then (global.set $__fungi_trap_reason (i32.const 3)) unreachable))",
     "  (i32.wrap_i64 (local.get $r)))",
   ].join("\n"),
 };

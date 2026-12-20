@@ -1,0 +1,148 @@
+@version 1
+
+/// @file: tagged_metric_clocks.fungi
+/// @purpose: Passive Runtime Invariant 4 — Tagged clock/unit metric accumulators
+///           (WallClockRate vs WorkerActiveRate).
+///
+/// Eliminates: "Incorrect combined hash rate" (e.g., dividing combined CPU+GPU
+///             attempts by CPU-only active milliseconds).
+///
+/// Work Scope Tags:
+///   1 = SCOPE_COMBINED (CPU + GPU combined attempts)
+///   2 = SCOPE_CPU_ONLY (CPU attempts only)
+///   3 = SCOPE_GPU_ONLY (GPU attempts only)
+///
+/// Clock / Denominator Tags:
+///   1 = TAG_WALL_CLOCK_MS (single monotonic wall-clock denominator)
+///   2 = TAG_CPU_ACTIVE_MS (CPU worker own-active denominator)
+///   3 = TAG_GPU_ACTIVE_MS (GPU worker own-active denominator)
+
+/// validateRateUnitBindingK3 — Rejects mismatched numerator/denominator pairs.
+/// Combined work MUST use TAG_WALL_CLOCK_MS (1); CPU-only may use wall or CPU
+/// active time; GPU-only may use wall or GPU active time.
+pure flow validateRateUnitBindingK3(
+  workScopeTag: Int,
+  clockTag: Int,
+) -> Int
+contract {
+  intent { "Reject mixed-denominator rate calculations such as combined work divided by single-worker active time." }
+  effects {}
+}
+{
+  if workScopeTag < 1 { return 0 }
+  if workScopeTag > 3 { return 0 }
+  if clockTag < 1 { return 0 }
+  if clockTag > 3 { return 0 }
+
+  if workScopeTag == 1 {
+    if clockTag == 1 { return 1 }
+    return -1
+  }
+
+  if workScopeTag == 2 {
+    if clockTag == 1 { return 1 }
+    if clockTag == 2 { return 1 }
+    return -1
+  }
+
+  if workScopeTag == 3 {
+    if clockTag == 1 { return 1 }
+    if clockTag == 3 { return 1 }
+    return -1
+  }
+
+  return -1
+}
+
+/// computeTaggedRatePerSec — Computes exact integer attempts/sec from
+/// kilo-attempts (attemptsK in [0, 2000000]) and elapsedMs (> 0), enforcing
+/// unit-tag compatibility. Returns -1 on any unit mismatch or invalid input.
+pure flow computeTaggedRatePerSec(
+  attemptsK: Int,
+  elapsedMs: Int,
+  workScopeTag: Int,
+  clockTag: Int,
+) -> Int
+contract {
+  intent { "Compute provably i32-safe tagged work rate in attempts/sec while rejecting mismatched clock/scope tags." }
+  effects {}
+}
+{
+  if attemptsK < 0 { return -1 }
+  if attemptsK > 2000000 { return -1 }
+  if elapsedMs <= 0 { return -1 }
+  if elapsedMs > 1000000000 { return -1 }
+  if workScopeTag < 1 { return -1 }
+  if workScopeTag > 3 { return -1 }
+  if clockTag < 1 { return -1 }
+  if clockTag > 3 { return -1 }
+
+  if workScopeTag == 1 {
+    if clockTag != 1 { return -1 }
+  }
+  if workScopeTag == 2 {
+    if clockTag == 3 { return -1 }
+  }
+  if workScopeTag == 3 {
+    if clockTag == 2 { return -1 }
+  }
+
+  let attemptsExact: Int = attemptsK * 1000
+  let ratePerSec: Int = attemptsExact / elapsedMs
+  return ratePerSec
+}
+
+/// computeCombinedWallRate — Computes combined CPU+GPU wall-clock rate strictly
+/// from one monotonic wall clock (wallEndMs > wallStartMs). Returns -1 on
+/// non-monotonic wall clock or out-of-range inputs.
+pure flow computeCombinedWallRate(
+  cpuAttemptsK: Int,
+  gpuAttemptsK: Int,
+  wallStartMs: Int,
+  wallEndMs: Int,
+) -> Int
+contract {
+  intent { "Compute combined CPU+GPU rate strictly over monotonic wall-clock duration with zero i32 overflow risk." }
+  effects {}
+}
+{
+  if cpuAttemptsK < 0 { return -1 }
+  if cpuAttemptsK > 1000000 { return -1 }
+  if gpuAttemptsK < 0 { return -1 }
+  if gpuAttemptsK > 1000000 { return -1 }
+  if wallStartMs < 0 { return -1 }
+  if wallStartMs > 1000000000 { return -1 }
+  if wallEndMs <= 0 { return -1 }
+  if wallEndMs > 1000000000 { return -1 }
+  if wallEndMs <= wallStartMs { return -1 }
+
+  let wallElapsedMs: Int = wallEndMs - wallStartMs
+  if wallElapsedMs <= 0 { return -1 }
+
+  let totalAttemptsK: Int = cpuAttemptsK + gpuAttemptsK
+  let totalAttemptsExact: Int = totalAttemptsK * 1000
+  let combinedRate: Int = totalAttemptsExact / wallElapsedMs
+  return combinedRate
+}
+
+/// computeWorkerActiveDutyPct — Computes worker active duty percentage [0, 100].
+/// Rejects impossible active time > wall time with -1.
+pure flow computeWorkerActiveDutyPct(
+  workerActiveMs: Int,
+  wallElapsedMs: Int,
+) -> Int
+contract {
+  intent { "Compute bounded worker active duty percentage [0, 100] and reject active time exceeding wall time." }
+  effects {}
+}
+{
+  if workerActiveMs < 0 { return -1 }
+  if workerActiveMs > 20000000 { return -1 }
+  if wallElapsedMs <= 0 { return -1 }
+  if wallElapsedMs > 20000000 { return -1 }
+  if workerActiveMs > wallElapsedMs { return -1 }
+
+  let scaledActive: Int = workerActiveMs * 100
+  let dutyPct: Int = scaledActive / wallElapsedMs
+  return dutyPct
+}

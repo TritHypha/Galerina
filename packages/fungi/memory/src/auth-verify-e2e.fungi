@@ -237,8 +237,9 @@ contract {
       return listedOutcome(cleaned)
     }
   }
-  let freed: Int = freeStep(0, 4)
-  if freed == 18 {
+  // Audit M01: invoke explicit wipe action (1 -> packed 118) and fail closed on any non-118 outcome.
+  let freed: Int = freeStep(0, 1)
+  if freed != 118 {
     return listedOutcome(finish(11, true))
   }
   return listedOutcome(packed)

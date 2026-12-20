@@ -1,0 +1,97 @@
+@version 1
+
+/// @file: job_snapshot_epoch.fungi
+/// @purpose: Passive Runtime Invariant 1 — Immutable JobSnapshot tokens & split
+///           epoch types (ExternalEpoch vs LocalCursor).
+///
+/// Eliminates: "Completed work can be discarded during job changes."
+/// Workers verify and assemble outputs strictly against the frozen JobSnapshot
+/// attached to their dispatch. Staleness checks accept ONLY ExternalEpoch
+/// (e.g., chain tip), so rolling a LocalCursor (e.g., extraNonce) can never
+/// invalidate in-flight work.
+///
+/// K3 Verdict ABI:
+///   1  = ALLOW   (immutable snapshot valid, ExternalEpoch fresh, verified)
+///   0  = UNKNOWN (fail-closed pause: unreadable/uninitialized IDs or epochs)
+///  -1  = DENY    (fail-closed reject: mutable currentJob read, token mismatch,
+///                 true ExternalEpoch advance, or failed verification)
+
+/// validateJobSnapshotTokenK3 — Ensures a dispatch snapshot token is frozen
+/// and carries positive, well-formed ExternalEpoch, LocalCursor, and header binding.
+pure flow validateJobSnapshotTokenK3(
+  snapshotTokenId: Int,
+  snapshotExternalEpoch: Int,
+  snapshotLocalCursor: Int,
+  snapshotFrozen: Int,
+  headerBindId: Int,
+) -> Int
+contract {
+  intent { "Verify that a JobSnapshot token is frozen and has valid positive epoch, cursor, and header binding identifiers." }
+  effects {}
+}
+{
+  if snapshotTokenId <= 0 { return 0 }
+  if snapshotExternalEpoch <= 0 { return 0 }
+  if snapshotLocalCursor <= 0 { return 0 }
+  if headerBindId <= 0 { return 0 }
+  if snapshotFrozen == 0 { return -1 }
+  if snapshotFrozen != 1 { return 0 }
+  return 1
+}
+
+/// checkExternalEpochFreshnessK3 — Staleness predicate accepting ONLY ExternalEpoch.
+/// Structurally excludes LocalCursor (extraNonce) so local cursor rolls can never
+/// type-check or evaluate as stale work.
+pure flow checkExternalEpochFreshnessK3(
+  snapshotExternalEpoch: Int,
+  activeExternalEpoch: Int,
+) -> Int
+contract {
+  intent { "Check job freshness strictly against ExternalEpoch without inspecting LocalCursor." }
+  effects {}
+}
+{
+  if snapshotExternalEpoch <= 0 { return 0 }
+  if activeExternalEpoch <= 0 { return 0 }
+  if activeExternalEpoch < snapshotExternalEpoch { return 0 }
+  if activeExternalEpoch > snapshotExternalEpoch { return -1 }
+  return 1
+}
+
+/// admitSnapshotVerificationK3 — Admission gate for verifying/assembling a worker
+/// result against its attached immutable JobSnapshot.
+/// Rejects any attempt to read mutable currentJob, rejects token mismatches or
+/// ExternalEpoch advances, and explicitly PERMITS LocalCursor advancement.
+pure flow admitSnapshotVerificationK3(
+  dispatchTokenId: Int,
+  verifiedTokenId: Int,
+  snapshotExternalEpoch: Int,
+  activeExternalEpoch: Int,
+  dispatchLocalCursor: Int,
+  activeLocalCursor: Int,
+  usedMutableCurrentJob: Int,
+  cpuVerified: Int,
+) -> Int
+contract {
+  intent { "Admit verified worker output strictly against its frozen JobSnapshot token and ExternalEpoch while permitting LocalCursor rolls." }
+  effects {}
+}
+{
+  if dispatchTokenId <= 0 { return 0 }
+  if verifiedTokenId <= 0 { return 0 }
+  if snapshotExternalEpoch <= 0 { return 0 }
+  if activeExternalEpoch <= 0 { return 0 }
+  if dispatchLocalCursor <= 0 { return 0 }
+  if activeLocalCursor <= 0 { return 0 }
+
+  if usedMutableCurrentJob != 0 { return -1 }
+  if dispatchTokenId != verifiedTokenId { return -1 }
+
+  if cpuVerified == -1 { return -1 }
+  if cpuVerified != 1 { return 0 }
+
+  if activeExternalEpoch < snapshotExternalEpoch { return 0 }
+  if activeExternalEpoch > snapshotExternalEpoch { return -1 }
+
+  return 1
+}

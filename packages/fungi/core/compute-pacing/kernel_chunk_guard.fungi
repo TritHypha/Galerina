@@ -1,0 +1,106 @@
+@version 1
+
+/// @file: kernel_chunk_guard.fungi
+/// @purpose: Passive Compute-Pacing Primitive 5 — Control-plane / hot-kernel
+///           chunking guard.
+///
+/// Keeps the pure .fungi/WASM runtime as the zero-trust control plane while
+/// large contiguous chunks are handed to WASM SIMD or GPU kernels. The control
+/// plane decides admission; the kernel only executes a bounded chunk and every
+/// result remains subject to independent CPU verification.
+///
+/// K3 Verdict ABI:
+///   1  = ALLOW   (chunk bounded, overhead within budget, all gates ALLOW)
+///   0  = UNKNOWN (fail-closed: invalid input or any gate UNKNOWN)
+///  -1  = DENY    (fail-closed: chunk out of bounds, overhead over budget, or
+///                 any gate DENY)
+
+/// validateChunkBoundsK3 — Chunk size must lie within [minChunkUnits, maxChunkUnits].
+pure flow validateChunkBoundsK3(
+  chunkUnits: Int,
+  minChunkUnits: Int,
+  maxChunkUnits: Int,
+) -> Int
+contract {
+  intent { "Verify a contiguous SIMD/GPU work chunk lies within configured minimum and maximum bounds." }
+  effects {}
+}
+{
+  if chunkUnits < 0 { return 0 }
+  if chunkUnits > 2000000000 { return 0 }
+  if minChunkUnits < 1 { return 0 }
+  if minChunkUnits > 2000000000 { return 0 }
+  if maxChunkUnits < 1 { return 0 }
+  if maxChunkUnits > 2000000000 { return 0 }
+
+  if minChunkUnits > maxChunkUnits { return -1 }
+  if chunkUnits < minChunkUnits { return -1 }
+  if chunkUnits > maxChunkUnits { return -1 }
+
+  return 1
+}
+
+/// validateControlPlaneOverheadK3 — controlMs * 100 <= totalMs * maxControlPct,
+/// with the control-plane budget policy capped at 1%.
+pure flow validateControlPlaneOverheadK3(
+  controlMs: Int,
+  totalMs: Int,
+  maxControlPct: Int,
+) -> Int
+contract {
+  intent { "Verify zero-trust control-plane overhead stays within budget (<= 1% of total chunk time)." }
+  effects {}
+}
+{
+  if controlMs < 0 { return 0 }
+  if controlMs > 10000000 { return 0 }
+  if totalMs < 1 { return 0 }
+  if totalMs > 10000000 { return 0 }
+  if maxControlPct < 0 { return 0 }
+  if maxControlPct > 100 { return 0 }
+
+  if maxControlPct < 1 { return -1 }
+  if maxControlPct > 1 { return -1 }
+  if controlMs > totalMs { return -1 }
+
+  let controlScaled: Int = controlMs * 100
+  let budgetScaled: Int = totalMs * maxControlPct
+  if controlScaled > budgetScaled { return -1 }
+
+  return 1
+}
+
+/// composeChunkAdmissionK3 — Strong Kleene fail-closed composition of the
+/// chunk guard with async_epoch_thermal, thermal_taper_controller,
+/// gpu-governance, and runtime-invariants verdicts.
+/// DENY (-1) dominates; any non-ALLOW yields UNKNOWN (0); only all-ALLOW
+/// yields ALLOW (1). Out-of-range verdicts are treated as UNKNOWN.
+pure flow composeChunkAdmissionK3(
+  chunkBoundsVerdictK3: Int,
+  controlOverheadVerdictK3: Int,
+  asyncSnapshotVerdictK3: Int,
+  thermalTaperVerdictK3: Int,
+  gpuGovernanceVerdictK3: Int,
+  runtimeInvariantVerdictK3: Int,
+) -> Int
+contract {
+  intent { "Compose chunk, control-overhead, async snapshot, thermal taper, GPU governance, and runtime invariant verdicts under Strong Kleene fail-closed conjunction." }
+  effects {}
+}
+{
+  if chunkBoundsVerdictK3 == -1 { return -1 }
+  if controlOverheadVerdictK3 == -1 { return -1 }
+  if asyncSnapshotVerdictK3 == -1 { return -1 }
+  if thermalTaperVerdictK3 == -1 { return -1 }
+  if gpuGovernanceVerdictK3 == -1 { return -1 }
+  if runtimeInvariantVerdictK3 == -1 { return -1 }
+
+  if chunkBoundsVerdictK3 != 1 { return 0 }
+  if controlOverheadVerdictK3 != 1 { return 0 }
+  if asyncSnapshotVerdictK3 != 1 { return 0 }
+  if thermalTaperVerdictK3 != 1 { return 0 }
+  if gpuGovernanceVerdictK3 != 1 { return 0 }
+  if runtimeInvariantVerdictK3 != 1 { return 0 }
+
+  return 1
+}

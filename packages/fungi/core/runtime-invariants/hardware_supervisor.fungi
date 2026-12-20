@@ -1,0 +1,102 @@
+@version 1
+
+/// @file: hardware_supervisor.fungi
+/// @purpose: Passive Runtime Invariant 5 — Shared HardwareSupervisor
+///           fault-cancellation tree.
+///
+/// Eliminates: "Permanent CPU sensor failure can leave GPU running."
+/// All CPU, GPU, and I/O workers inherit one shared HardwareSupervisor token.
+/// Any latched K3 FAULT (-1) or persistent sensor-unknown escalation broadcasts
+/// cancellation to every sibling worker automatically.
+///
+/// K3 Health / Verdict ABI:
+///   1  = ALLOW / HEALTHY
+///   0  = UNKNOWN / PAUSE (transient unreadable sensor)
+///  -1  = DENY / FAULT    (latched cancellation across entire worker tree)
+
+/// evaluateSupervisorTreeK3 — Aggregates CPU sensor, GPU telemetry, and I/O
+/// health under a shared latch. Any FAULT (-1), prior latch, or consecutive
+/// UNKNOWN count reaching maxAllowedUnknowns triggers tree-wide DENY (-1).
+pure flow evaluateSupervisorTreeK3(
+  priorLatchedFault: Int,
+  cpuSensorK3: Int,
+  gpuTelemetryK3: Int,
+  ioHealthK3: Int,
+  consecutiveUnknowns: Int,
+  maxAllowedUnknowns: Int,
+) -> Int
+contract {
+  intent { "Evaluate shared HardwareSupervisor tree so any latched or escalated CPU/GPU/IO fault cancels all workers uniformly." }
+  effects {}
+}
+{
+  if priorLatchedFault == 1 { return -1 }
+  if priorLatchedFault != 0 { return 0 }
+
+  if cpuSensorK3 < -1 { return 0 }
+  if cpuSensorK3 > 1 { return 0 }
+  if gpuTelemetryK3 < -1 { return 0 }
+  if gpuTelemetryK3 > 1 { return 0 }
+  if ioHealthK3 < -1 { return 0 }
+  if ioHealthK3 > 1 { return 0 }
+
+  if consecutiveUnknowns < 0 { return 0 }
+  if maxAllowedUnknowns < 1 { return 0 }
+  if maxAllowedUnknowns > 100 { return 0 }
+
+  if cpuSensorK3 == -1 { return -1 }
+  if gpuTelemetryK3 == -1 { return -1 }
+  if ioHealthK3 == -1 { return -1 }
+
+  if consecutiveUnknowns >= maxAllowedUnknowns { return -1 }
+
+  if cpuSensorK3 != 1 { return 0 }
+  if gpuTelemetryK3 != 1 { return 0 }
+  if ioHealthK3 != 1 { return 0 }
+
+  return 1
+}
+
+/// nextSupervisorLatchState — Monotonic fault latch (0 = unlatched, 1 = latched).
+/// Once latched, the fault cannot self-clear; invalid inputs fail-closed to 1.
+pure flow nextSupervisorLatchState(
+  priorLatchedFault: Int,
+  supervisorVerdictK3: Int,
+) -> Int
+contract {
+  intent { "Maintain a monotonic fail-closed hardware fault latch that never self-clears once triggered." }
+  effects {}
+}
+{
+  if priorLatchedFault == 1 { return 1 }
+  if priorLatchedFault != 0 { return 1 }
+  if supervisorVerdictK3 == -1 { return 1 }
+  if supervisorVerdictK3 == 0 { return 0 }
+  if supervisorVerdictK3 == 1 { return 0 }
+  return 1
+}
+
+/// admitWorkerTokenK3 — Uniform cancellation check for any worker kind
+/// (1 = CPU, 2 = GPU, 3 = IO) inheriting the shared supervisor token.
+pure flow admitWorkerTokenK3(
+  latchedFault: Int,
+  supervisorVerdictK3: Int,
+  workerKind: Int,
+) -> Int
+contract {
+  intent { "Propagate shared HardwareSupervisor fault cancellation uniformly to CPU, GPU, and I/O sibling workers." }
+  effects {}
+}
+{
+  if workerKind < 1 { return 0 }
+  if workerKind > 3 { return 0 }
+  if latchedFault < 0 { return 0 }
+  if latchedFault > 1 { return 0 }
+  if supervisorVerdictK3 < -1 { return 0 }
+  if supervisorVerdictK3 > 1 { return 0 }
+
+  if latchedFault == 1 { return -1 }
+  if supervisorVerdictK3 == -1 { return -1 }
+  if supervisorVerdictK3 != 1 { return 0 }
+  return 1
+}

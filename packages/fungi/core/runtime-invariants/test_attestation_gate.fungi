@@ -1,0 +1,72 @@
+@version 1
+
+/// @file: test_attestation_gate.fungi
+/// @purpose: Passive Runtime Invariant 7 — Hash-bound test attestation gate
+///           (verifyAttestation) & composite privileged-execution gate.
+///
+/// Eliminates: "Insufficient evidence of automated test execution."
+/// Dry-run/dev mode (allowSubmit == 0) remains runnable, while privileged/live
+/// execution (allowSubmit == 1) fails closed to DENY (-1) unless a fresh,
+/// passing, non-empty test attestation matches both active source and kernel
+/// SHA-256 digests.
+
+/// verifyAttestationK3 — Fail-closed hash-bound test attestation gate for
+/// privileged/live execution modes.
+pure flow verifyAttestationK3(
+  allowSubmit: Int,
+  attestationPresent: Int,
+  sourceDigestMatch: Int,
+  kernelDigestMatch: Int,
+  testsPassedCount: Int,
+  testsFailedCount: Int,
+  attestationAgeSec: Int,
+  maxAttestationAgeSec: Int,
+) -> Int
+contract {
+  intent { "Require fresh, passing, source-and-kernel hash-matched test attestation before allowing privileged live submission mode." }
+  effects {}
+}
+{
+  if allowSubmit < 0 { return 0 }
+  if allowSubmit > 1 { return 0 }
+
+  if allowSubmit == 0 { return 1 }
+
+  if attestationPresent != 1 { return -1 }
+  if sourceDigestMatch != 1 { return -1 }
+  if kernelDigestMatch != 1 { return -1 }
+  if testsFailedCount != 0 { return -1 }
+  if testsPassedCount <= 0 { return -1 }
+  if attestationAgeSec < 0 { return -1 }
+  if maxAttestationAgeSec <= 0 { return -1 }
+  if attestationAgeSec > maxAttestationAgeSec { return -1 }
+
+  return 1
+}
+
+/// evaluatePrivilegedExecutionGateK3 — Composite Strong Kleene fail-closed gate
+/// integrating test attestation, HardwareSupervisor, gpu-governance, and
+/// receipt storage-bucket routing.
+pure flow evaluatePrivilegedExecutionGateK3(
+  attestationVerdictK3: Int,
+  supervisorVerdictK3: Int,
+  gpuGovernanceVerdictK3: Int,
+  receiptBucketVerdictK3: Int,
+) -> Int
+contract {
+  intent { "Combine attestation, HardwareSupervisor, gpu-governance, and receipt-bucket K3 verdicts with Strong Kleene fail-closed conjunction." }
+  effects {}
+}
+{
+  if attestationVerdictK3 == -1 { return -1 }
+  if supervisorVerdictK3 == -1 { return -1 }
+  if gpuGovernanceVerdictK3 == -1 { return -1 }
+  if receiptBucketVerdictK3 == -1 { return -1 }
+
+  if attestationVerdictK3 != 1 { return 0 }
+  if supervisorVerdictK3 != 1 { return 0 }
+  if gpuGovernanceVerdictK3 != 1 { return 0 }
+  if receiptBucketVerdictK3 != 1 { return 0 }
+
+  return 1
+}

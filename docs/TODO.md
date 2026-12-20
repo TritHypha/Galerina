@@ -1,5 +1,32 @@
 # TODO
 
+## 2026-12-20 Independent Audit Follow-ups (Work driver remains PAUSED; RD-3579 first when unpaused)
+
+- [x] **Quick audit fixes landed locally (2026-12-20, `t1285u`, uncommitted):** #01 mandatory `FUNGI-INT-OVF-001` CLI refusal, #02 exact `BigInt` static discharge in `invariant-discharge.ts`, #03 explicit `UNKNOWN` coverage in `i32-range-checker.ts`, #07 structured `typeMismatch` narrowing classification, #08 per-call WASM trap-reason reset, #09 dedicated `$fungi_checked_neg_i32` preserving `0 - x` subtraction identity, #10 canonical K3 wire conversion (`internalVerdictToK3Wire`/`k3WireToInternalVerdict`) in `gpu-governance`, #12 structured diagnostic verification in `computeAutoFix`, #16 repo-owned overflow test fixture + regressions, M01 `auth-verify-e2e.fungi` fail-closed `freeStep(0, 1) != 118` + negative test, M04 `secret_wipe.rs` 64-write + 64-read ordering verification.
+- [ ] **#04 K3 `IMPLIES` mandatory evidence-completeness gate & local proof artifact:** Store the derived K3 truth-table/algebra proof artifact locally in-repo and enforce a mandatory evidence-completeness gate alongside policy evaluation so `(UNKNOWN => ALLOW) OR DENY` can never bypass missing evidence.
+- [ ] **#05 / #11 / #15 Hygiene & decision register:** Consolidate December owner decisions, reconcile `ROADMAP.md` / `TODO.md` local-vs-committed statuses once committed, and clean up RD identifier collisions (`RD-0266`, `RD-0755`, `RD-0873`, and missing legacy RD references) in `ZTF-Knowledge-Bases`.
+- [ ] **#06 SLIDE Int64 V2-C/V2-F lowering (before Step Y):** Complete Int64 execution and packaged format in SLIDE before Step Y; keep Int64 hard-refused at i32-only boundaries until verified.
+- [ ] **#13 Mandatory cross-repo parity & reference-twin testing:** Require cross-repo parity (`Galerina` <-> `SLIDE` <-> `lyth-weaver`) and reference-twin verification before activating proof-carrying optimization certificates or eliding runtime checks.
+- [ ] **Host integration qualification:** Qualify local `gpu-governance`, `runtime-invariants`, and `compute-pacing` pure-`.fungi` modules through independent host-integration evidence before claiming production integration.
+- [ ] **M03 Unified owner-issued allocation/generation identity:** Replace divergent generation schemes (`.fungi` per-slot release counter, Rust store-wide `u64` insert counter, TS name lookup) with one authoritative owner-issued allocation identity verified at every layer.
+- [ ] **M05 Operation-based secret custody:** Close consumer-copy secret custody gaps so delivered buffers remain bounded/tracked or explicitly record custody limitations.
+- [ ] **M08 Consumed handle retention:** Measure and bound retained memory from repeated consumed handles and quarantined allocations.
+- [ ] **5-class memory lifecycle & M01–M20 verification programme:** Implement the common memory ownership/lifecycle contract across Galerina, SLIDE, and lyth-weaver and execute all 20 verification requirements (M01–M20, including stuck-byte quarantine, generation exhaustion without wrap, concurrent secret lease refusal, lease expiry at exact deadline, cancellation while worker active, restart after uncertain release).
+
+### Modularity & Language-Neutral GIR v2 / Future C Frontend Concept (logged 2026-12-20, owner `t1286u`)
+
+- [ ] **Standing requirement:** Keep Galerina, SLIDE, and lyth-weaver strictly modular for future projects.
+- [ ] **Formalise canonical GIR v2** as an independent, versioned, language-neutral semantic interface (decoupled from `.fungi` syntax) so SLIDE and lyth-weaver act as a language-independent zero-trust execution platform.
+- [ ] **Decouple frontend evidence pins:** Refactor `lyth-weaver` Galerina-specific evidence pins (e.g. `tools/route/scalar-route-binding.ts:216`) into a frontend-agnostic adapter interface.
+- [ ] **Future concept track (after current roadmap milestones):** Checked C subset frontend (`Clang LibTooling -> ownership & zero-trust checks -> canonical GIR v2 -> SLIDE + lyth-weaver`) alongside Galerina, translating supported C constructs into governed memory handles/lifetimes rather than raw unchecked pointers. Phased sequence:
+  1. Formalise GIR v2 as an independent, versioned language interface.
+  2. Implement a small deterministic i32 C subset frontend.
+  3. Run differential parity comparing equivalent C and Galerina programs on SLIDE.
+  4. Introduce checked arrays, structs, and bounded loops.
+  5. Introduce governed pointers, allocation, and memory lifetimes.
+  6. Integrate `lyth-weaver` via the frontend-agnostic adapter interface.
+  7. Benchmark against GCC/Clang/native execution and evaluate compatibility with open-source C subsets.
+
 ## Owner-priority K3 review — 2026-12-12
 
 - [ ] **The independent review caught a K3 distinction that needs correcting:** review how ACL/policy evaluation distinguishes a known negative result from unavailable evidence. Reference: **RD-3579**.

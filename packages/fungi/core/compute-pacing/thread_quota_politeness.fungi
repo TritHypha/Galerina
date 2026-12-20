@@ -1,0 +1,165 @@
+@version 1
+
+/// @file: thread_quota_politeness.fungi
+/// @purpose: Passive Compute-Pacing Primitive 4 — Thread-quota & OS-headroom
+///           politeness planner.
+///
+/// Replaces micro-stuttering a single thread at 3.4% active duty with a small
+/// quota of allocated worker threads that each run cleanly at 70..85% active
+/// duty, while total system CPU stays within the polite desktop ceiling
+/// (<= 50%, target 45..50%) and at least one logical thread stays free for the
+/// OS and desktop.
+///
+/// Projected system CPU share of the allocation:
+///   projectedSystemCpuPct = allocatedThreads * targetWorkerDutyPct / logicalThreads
+///
+/// K3 Verdict ABI:
+///   1  = ALLOW   (polite, valid allocation)
+///   0  = UNKNOWN (fail-closed: invalid/unreadable input)
+///  -1  = DENY    (fail-closed: impolite or unsafe allocation/policy)
+
+/// validatePolitenessPolicyK3 — Policy bounds: logicalThreads 2..1024,
+/// minFreeThreads >= 1, targetSystemCpuPct 1..50, targetWorkerDutyPct 70..85.
+pure flow validatePolitenessPolicyK3(
+  logicalThreads: Int,
+  targetSystemCpuPct: Int,
+  minFreeThreads: Int,
+  targetWorkerDutyPct: Int,
+) -> Int
+contract {
+  intent { "Validate polite desktop thread policy: at least one free logical thread, system CPU ceiling <= 50%, worker duty target 70..85%." }
+  effects {}
+}
+{
+  if logicalThreads < 1 { return 0 }
+  if logicalThreads > 1024 { return 0 }
+  if targetSystemCpuPct < 0 { return 0 }
+  if targetSystemCpuPct > 100 { return 0 }
+  if minFreeThreads < 0 { return 0 }
+  if minFreeThreads > 1024 { return 0 }
+  if targetWorkerDutyPct < 0 { return 0 }
+  if targetWorkerDutyPct > 100 { return 0 }
+
+  if logicalThreads < 2 { return -1 }
+  if minFreeThreads < 1 { return -1 }
+  if minFreeThreads >= logicalThreads { return -1 }
+  if targetSystemCpuPct < 1 { return -1 }
+  if targetSystemCpuPct > 50 { return -1 }
+  if targetWorkerDutyPct < 70 { return -1 }
+  if targetWorkerDutyPct > 85 { return -1 }
+
+  return 1
+}
+
+/// planAllocatedWorkerThreads — Returns the largest polite worker-thread
+/// allocation: min(floor(logicalThreads * targetSystemCpuPct / duty),
+/// logicalThreads - minFreeThreads). Returns 0 when policy is invalid or
+/// no thread can be allocated politely.
+pure flow planAllocatedWorkerThreads(
+  logicalThreads: Int,
+  targetSystemCpuPct: Int,
+  minFreeThreads: Int,
+  targetWorkerDutyPct: Int,
+) -> Int
+contract {
+  intent { "Plan polite worker-thread quota within system CPU ceiling and OS headroom, leaving micro-sleep pacing unnecessary." }
+  effects {}
+}
+{
+  let policyVerdict: Int = validatePolitenessPolicyK3(
+    logicalThreads,
+    targetSystemCpuPct,
+    minFreeThreads,
+    targetWorkerDutyPct,
+  )
+  if policyVerdict != 1 { return 0 }
+
+  // Local re-bounds (range analysis does not propagate across flow calls).
+  if logicalThreads < 2 { return 0 }
+  if logicalThreads > 1024 { return 0 }
+  if targetSystemCpuPct < 1 { return 0 }
+  if targetSystemCpuPct > 50 { return 0 }
+  if minFreeThreads < 1 { return 0 }
+  if minFreeThreads > 1024 { return 0 }
+  if targetWorkerDutyPct < 70 { return 0 }
+  if targetWorkerDutyPct > 85 { return 0 }
+
+  let budgetThreadPct: Int = logicalThreads * targetSystemCpuPct
+  mut allocated: Int = budgetThreadPct / targetWorkerDutyPct
+
+  let headroomCap: Int = logicalThreads - minFreeThreads
+  if allocated > headroomCap { allocated = headroomCap }
+  if allocated < 0 { allocated = 0 }
+  return allocated
+}
+
+/// validateThreadAllocationK3 — Rejects invalid or impolite allocations:
+/// allocated > logicalThreads - minFreeThreads, or projected system CPU share
+/// above targetSystemCpuPct, or zero allocation.
+pure flow validateThreadAllocationK3(
+  allocatedThreads: Int,
+  logicalThreads: Int,
+  targetSystemCpuPct: Int,
+  minFreeThreads: Int,
+  targetWorkerDutyPct: Int,
+) -> Int
+contract {
+  intent { "Reject thread allocations that exceed OS headroom or push projected system CPU above the polite ceiling." }
+  effects {}
+}
+{
+  if allocatedThreads < 0 { return 0 }
+  if allocatedThreads > 1024 { return 0 }
+
+  let policyVerdict: Int = validatePolitenessPolicyK3(
+    logicalThreads,
+    targetSystemCpuPct,
+    minFreeThreads,
+    targetWorkerDutyPct,
+  )
+  if policyVerdict != 1 { return policyVerdict }
+
+  // Local re-bounds (range analysis does not propagate across flow calls).
+  if logicalThreads < 2 { return 0 }
+  if logicalThreads > 1024 { return 0 }
+  if targetSystemCpuPct < 1 { return 0 }
+  if targetSystemCpuPct > 50 { return 0 }
+  if minFreeThreads < 1 { return 0 }
+  if minFreeThreads > 1024 { return 0 }
+  if targetWorkerDutyPct < 70 { return 0 }
+  if targetWorkerDutyPct > 85 { return 0 }
+
+  if allocatedThreads < 1 { return -1 }
+
+  let headroomCap: Int = logicalThreads - minFreeThreads
+  if allocatedThreads > headroomCap { return -1 }
+
+  let usedThreadPct: Int = allocatedThreads * targetWorkerDutyPct
+  let budgetThreadPct: Int = logicalThreads * targetSystemCpuPct
+  if usedThreadPct > budgetThreadPct { return -1 }
+
+  return 1
+}
+
+/// computeProjectedSystemCpuPct — Projected system CPU percentage contributed
+/// by the allocation (floor). Returns -1 on invalid input.
+pure flow computeProjectedSystemCpuPct(
+  allocatedThreads: Int,
+  logicalThreads: Int,
+  targetWorkerDutyPct: Int,
+) -> Int
+contract {
+  intent { "Compute projected system CPU percentage of an allocated worker-thread quota." }
+  effects {}
+}
+{
+  if allocatedThreads < 0 { return -1 }
+  if allocatedThreads > 1024 { return -1 }
+  if logicalThreads < 1 { return -1 }
+  if logicalThreads > 1024 { return -1 }
+  if targetWorkerDutyPct < 0 { return -1 }
+  if targetWorkerDutyPct > 100 { return -1 }
+
+  let usedThreadPct: Int = allocatedThreads * targetWorkerDutyPct
+  return usedThreadPct / logicalThreads
+}

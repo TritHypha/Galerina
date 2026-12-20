@@ -1,0 +1,102 @@
+@version 1
+
+/// @file: receipt_ledger.fungi
+/// @purpose: Passive Runtime Invariant 6 — Runtime-owned receipt ledger &
+///           unbounded pause-reason histogram.
+///
+/// Eliminates: "Incomplete submission and diagnostic records" (missing fields,
+///             unredacted target hashes, dropped pause reasons from fixed ring
+///             buffers, or live receipts written into dry-run directories).
+///
+/// Execution Modes & Storage Buckets:
+///   0 = MODE_DRY_RUN    <-> 0 = BUCKET_DRY_RUN
+///   1 = MODE_LIVE_SUBMIT <-> 1 = BUCKET_LIVE_SESSIONS
+
+/// routeReceiptStorageBucketK3 — Enforces mode-separated receipt storage so
+/// live runs can never be written into dry-run directories or vice versa.
+pure flow routeReceiptStorageBucketK3(
+  executionMode: Int,
+  targetBucket: Int,
+) -> Int
+contract {
+  intent { "Enforce strict separation between dryRun and liveSubmit receipt storage buckets." }
+  effects {}
+}
+{
+  if executionMode < 0 { return 0 }
+  if executionMode > 1 { return 0 }
+  if targetBucket < 0 { return 0 }
+  if targetBucket > 1 { return 0 }
+
+  if executionMode != targetBucket { return -1 }
+  return 1
+}
+
+/// validateReceiptCompletenessK3 — Enforces required runtime receipt fields,
+/// target-hash redaction, monotonic epoch bounds, storage-bucket routing, and
+/// exact submission outcome conservation:
+///   submissionsConfirmed + submissionsRejected + submissionsUnknown == submissionsAttempted
+pure flow validateReceiptCompletenessK3(
+  submissionsAttempted: Int,
+  submissionsConfirmed: Int,
+  submissionsRejected: Int,
+  submissionsUnknown: Int,
+  targetHashRedacted: Int,
+  startEpoch: Int,
+  endEpoch: Int,
+  executionMode: Int,
+  targetBucket: Int,
+) -> Int
+contract {
+  intent { "Validate runtime-owned receipt completeness, redaction, epoch ordering, mode bucket separation, and submission accounting conservation." }
+  effects {}
+}
+{
+  if submissionsAttempted < 0 { return 0 }
+  if submissionsAttempted > 100000000 { return 0 }
+  if submissionsConfirmed < 0 { return 0 }
+  if submissionsConfirmed > 100000000 { return 0 }
+  if submissionsRejected < 0 { return 0 }
+  if submissionsRejected > 100000000 { return 0 }
+  if submissionsUnknown < 0 { return 0 }
+  if submissionsUnknown > 100000000 { return 0 }
+  if startEpoch <= 0 { return 0 }
+  if endEpoch <= 0 { return 0 }
+  if targetHashRedacted < 0 { return 0 }
+  if targetHashRedacted > 1 { return 0 }
+  if executionMode < 0 { return 0 }
+  if executionMode > 1 { return 0 }
+  if targetBucket < 0 { return 0 }
+  if targetBucket > 1 { return 0 }
+
+  if endEpoch < startEpoch { return -1 }
+  if targetHashRedacted != 1 { return -1 }
+  if executionMode != targetBucket { return -1 }
+
+  let confirmedPlusRejected: Int = submissionsConfirmed + submissionsRejected
+  let accountedTotal: Int = confirmedPlusRejected + submissionsUnknown
+  if accountedTotal != submissionsAttempted { return -1 }
+
+  return 1
+}
+
+/// validatePauseHistogramConservationK3 — Enforces unbounded pause-reason
+/// histogram conservation with zero ring-buffer eviction loss.
+pure flow validatePauseHistogramConservationK3(
+  totalPauseEvents: Int,
+  sumBucketCounts: Int,
+  evictedEvents: Int,
+) -> Int
+contract {
+  intent { "Ensure pause-reason histograms preserve exact counts with zero eviction loss." }
+  effects {}
+}
+{
+  if totalPauseEvents < 0 { return 0 }
+  if sumBucketCounts < 0 { return 0 }
+  if evictedEvents < 0 { return 0 }
+
+  if evictedEvents > 0 { return -1 }
+  if sumBucketCounts != totalPauseEvents { return -1 }
+  return 1
+}

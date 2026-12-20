@@ -72,6 +72,7 @@ import {
 import { proveRequirementHandlerTerminality } from "./requirement-terminality.js";
 import { checkMethodChain, knownReceiverTypeName, type MethodReceiverOrigin } from "./method-chain-checker.js";
 import { validateTypedContentBlock } from "./typed-content-block.js";
+import { checkI32OverflowRanges } from "./i32-range-checker.js";
 
 // RD-0349 I1: the pinned ISO-4217 currency set — the SAME generated table the runtime `Money.of`
 // enforces (stdlib.ts). A Money<CCY> whose tag is not here now fails at COMPILE time (FUNGI-TYPE-032),
@@ -123,6 +124,8 @@ export interface TypeDiagnostic {
   readonly code: string;
   readonly name: string;
   readonly severity: "error" | "warning";
+  /** Optional K3 verdict carried by fail-closed checks (e.g. FUNGI-INT-OVF-001/002). */
+  readonly verdict?: "ALLOW" | "DENY" | "UNKNOWN";
   readonly message: string;
   readonly location?: SourceLocation;
   readonly suggestedFix?: string;
@@ -134,6 +137,12 @@ export interface TypeDiagnostic {
   readonly why?: string;
   /** Elm-style: what goes wrong if ignored. */
   readonly risk?: string;
+  /** Audit #07: structured source/target type metadata for integer-width narrowing classification. */
+  readonly typeMismatch?: {
+    readonly fromType: string;
+    readonly toType: string;
+    readonly site: "assignment" | "argument" | "return";
+  };
 }
 
 export interface TypeCheckResult {
@@ -2520,13 +2529,13 @@ class TypeChecker {
                 `declared return type '${this.currentReturnType}'`,
               );
               if (!adopted) {
-                this.diagnostics.push(makeTCDiag(
+                this.diagnostics.push({ ...makeTCDiag(
                   "FUNGI-TYPE-008",
                   "INVALID_RETURN_TYPE",
                   `Flow declares return type '${this.currentReturnType}' but this return expression has type '${inferredType}'.`,
                   node.location,
                   `Return a value of type '${this.currentReturnType}', or correct the flow return type declaration.`,
-                ));
+                ), typeMismatch: { fromType: inferredType, toType: this.currentReturnType, site: "return" } });
               }
               }
             } else if (!constructorPayloadHandled && declaredBase === "Auto") {
@@ -2737,13 +2746,13 @@ class TypeChecker {
                 continue;
               }
               if (inferredArgType !== undefined && !isAssignmentCompatible(expectedType, inferredArgType)) {
-                this.diagnostics.push(makeTCDiag(
+                this.diagnostics.push({ ...makeTCDiag(
                   "FUNGI-TYPE-005",
                   "INVALID_CALL_ARG_TYPE",
                   `Argument ${i + 1} to '${flowName}' expects '${expectedType}' but received '${inferredArgType}'.`,
                   argNode.location,
                   `Pass a value of type '${expectedType}' as argument ${i + 1}.`,
-                ));
+                ), typeMismatch: { fromType: inferredArgType, toType: expectedType, site: "argument" } });
               } else if (inferredArgType !== undefined && expectedType === "Auto") {
                 // Surface the deferral (see FUNGI-TYPE-023 on returnStmt): an `Auto`-declared
                 // parameter silently mutes the argument-type check via isAssignmentCompatible.
@@ -2952,7 +2961,7 @@ class TypeChecker {
               `declared type '${declaredBase}'`,
             );
             if (!adopted) {
-              this.diagnostics.push(makeTCDiag(
+              this.diagnostics.push({ ...makeTCDiag(
                 "FUNGI-TYPE-002",
                 "TYPE_MISMATCH",
                 `Cannot assign '${inferredType}' to '${registeredType}'. The declared type and the value type are incompatible.`,
@@ -2961,7 +2970,7 @@ class TypeChecker {
                 inferredType === "Int" && NUMERIC_TYPES.has(declaredBase)
                   ? undefined  // numeric widening — no code suggestion needed
                   : undefined,
-              ));
+              ), typeMismatch: { fromType: inferredType, toType: registeredType, site: "assignment" } });
             }
           }
         }
@@ -4263,5 +4272,9 @@ function levenshtein(a: string, b: string): number {
 export function checkTypes(ast: AstNode, importedTypes?: ImportedTypeInput): TypeCheckResult {
   const checker = new TypeChecker(importedTypes ?? []);
   checker.check(ast);
-  return checker.getResult();
+  const base = checker.getResult();
+  // TS-freeze exception (owner-approved 2026-12-19, t1194s5790): K3 i32 interval/range overflow analysis.
+  const overflow = checkI32OverflowRanges(ast);
+  if (overflow.diagnostics.length === 0) return base;
+  return { diagnostics: [...base.diagnostics, ...overflow.diagnostics] };
 }

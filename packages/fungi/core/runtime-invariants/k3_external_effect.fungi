@@ -1,0 +1,125 @@
+@version 1
+
+/// @file: k3_external_effect.fungi
+/// @purpose: Passive Runtime Invariant 3 — Mandatory K3 external-effect state
+///           machine (Confirmed | Rejected | Unknown) & reconciliation.
+///
+/// Eliminates: "Bitcoin Core confirmation can go unrecorded" and false
+///             confirmations from bare-boolean or uncaught post-call error paths.
+///
+/// K3 Effect Witness ABI:
+///   1  = CONFIRMED (verified external acceptance witness)
+///   0  = UNKNOWN   (transport error, timeout, post-call error -> reconcile)
+///  -1  = REJECTED  (definitive external rejection witness)
+
+/// classifyExternalEffectOutcomeK3 — Converts raw external call outcome into a
+/// mandatory K3 witness. Any post-call error downgrades to UNKNOWN (0) rather
+/// than throwing uncaught or claiming CONFIRMED.
+pure flow classifyExternalEffectOutcomeK3(
+  transportSucceeded: Int,
+  externalAccepted: Int,
+  postCallError: Int,
+) -> Int
+contract {
+  intent { "Classify an irreversible external effect into a K3 witness, downgrading transport or post-call errors to UNKNOWN." }
+  effects {}
+}
+{
+  if transportSucceeded < 0 { return 0 }
+  if transportSucceeded > 1 { return 0 }
+  if externalAccepted < -1 { return 0 }
+  if externalAccepted > 1 { return 0 }
+  if postCallError < 0 { return 0 }
+  if postCallError > 1 { return 0 }
+
+  if postCallError == 1 { return 0 }
+  if transportSucceeded == 0 { return 0 }
+  if externalAccepted == 1 { return 1 }
+  if externalAccepted == -1 { return -1 }
+  return 0
+}
+
+/// reconcileExternalEffectK3 — Resolves an UNKNOWN (0) effect via the runtime
+/// reconciliation hook. A reconciled CONFIRMED (1) returns the exact same
+/// CONFIRMED witness so it enters the identical confirmed-only persistence path.
+pure flow reconcileExternalEffectK3(
+  initialWitness: Int,
+  reconcileQueried: Int,
+  reconcileWitness: Int,
+  reconcileError: Int,
+) -> Int
+contract {
+  intent { "Reconcile UNKNOWN external effects through a deterministic hook that preserves K3 witness semantics." }
+  effects {}
+}
+{
+  if initialWitness < -1 { return 0 }
+  if initialWitness > 1 { return 0 }
+  if reconcileQueried < 0 { return 0 }
+  if reconcileQueried > 1 { return 0 }
+  if reconcileWitness < -1 { return 0 }
+  if reconcileWitness > 1 { return 0 }
+  if reconcileError < 0 { return 0 }
+  if reconcileError > 1 { return 0 }
+
+  if initialWitness == 1 { return 1 }
+  if initialWitness == -1 { return -1 }
+
+  if reconcileQueried != 1 { return 0 }
+  if reconcileError == 1 { return 0 }
+  if reconcileWitness == 1 { return 1 }
+  if reconcileWitness == -1 { return -1 }
+  return 0
+}
+
+/// admitConfirmedLedgerWriteK3 — Enforces that only a verified CONFIRMED (1)
+/// witness may write to the confirmed-only ledger, and only via the single
+/// canonical persistence path (persistencePathId == 1).
+pure flow admitConfirmedLedgerWriteK3(
+  finalWitness: Int,
+  persistencePathId: Int,
+) -> Int
+contract {
+  intent { "Permit confirmed-only ledger writes strictly for CONFIRMED witnesses on the single canonical persistence path." }
+  effects {}
+}
+{
+  if finalWitness < -1 { return 0 }
+  if finalWitness > 1 { return 0 }
+  if persistencePathId <= 0 { return 0 }
+
+  if finalWitness != 1 { return -1 }
+  if persistencePathId != 1 { return -1 }
+  return 1
+}
+
+/// validateFinalEffectStatusK3 — Prevents both false confirmations and
+/// unrecorded confirmations by requiring exact agreement between finalWitness,
+/// claimedConfirmedStatus, and confirmedLedgerPersisted.
+pure flow validateFinalEffectStatusK3(
+  finalWitness: Int,
+  claimedConfirmedStatus: Int,
+  confirmedLedgerPersisted: Int,
+) -> Int
+contract {
+  intent { "Verify that final confirmed status is emitted if and only if a CONFIRMED witness was persisted to the confirmed-only ledger." }
+  effects {}
+}
+{
+  if finalWitness < -1 { return 0 }
+  if finalWitness > 1 { return 0 }
+  if claimedConfirmedStatus < 0 { return 0 }
+  if claimedConfirmedStatus > 1 { return 0 }
+  if confirmedLedgerPersisted < 0 { return 0 }
+  if confirmedLedgerPersisted > 1 { return 0 }
+
+  if finalWitness == 1 {
+    if claimedConfirmedStatus != 1 { return -1 }
+    if confirmedLedgerPersisted != 1 { return -1 }
+    return 1
+  }
+
+  if claimedConfirmedStatus != 0 { return -1 }
+  if confirmedLedgerPersisted != 0 { return -1 }
+  return 1
+}

@@ -65,7 +65,11 @@ export function foldStaticVerdict(expr: AstNode): StaticVerdict {
   if (expr.kind === "binaryExpr" && expr.children?.length === 2) {
     const l = expr.children[0], r = expr.children[1];
     if (l?.kind === "numberLiteral" && r?.kind === "numberLiteral") {
-      const lv = parseFloat(l.value ?? "0"), rv = parseFloat(r.value ?? "0");
+      // Audit #02: exact BigInt integer comparison only — never IEEE-754 parseFloat (loses precision above 2^53).
+      const lRaw = typeof l.value === "string" ? l.value.replace(/_/g, "").trim() : "";
+      const rRaw = typeof r.value === "string" ? r.value.replace(/_/g, "").trim() : "";
+      if (!/^[+-]?\d+$/.test(lRaw) || !/^[+-]?\d+$/.test(rRaw)) return 0;
+      const lv = BigInt(lRaw), rv = BigInt(rRaw);
       switch (expr.value) {
         case ">":  return lv >  rv ? 1 : -1;
         case "<":  return lv <  rv ? 1 : -1;

@@ -1,0 +1,115 @@
+@version 1
+
+/// @file: async_epoch_thermal.fungi
+/// @purpose: Passive Compute-Pacing Primitive 1 — Decoupled async epoch &
+///           thermal snapshot reader.
+///
+/// Eliminates: synchronous per-batch getbestblockhash RPC + HWiNFO sensor I/O
+///             inside the hot compute loop (a major contributor to
+///             D:\Bitcoinmining-5 spending only 3.40% of its live hour in CPU
+///             batches).
+///
+/// One background supervisor polls the chain tip (ExternalEpoch) and the
+/// hardware sensors every nominal 250..500 ms and publishes an in-memory
+/// snapshot. Workers read only that snapshot:
+///   (snapshotEpoch, expectedEpoch, thermalVerdictK3, snapshotAgeMs, maxSnapshotAgeMs)
+/// and never perform RPC/sensor I/O themselves.
+///
+/// K3 Verdict ABI:
+///   1  = ALLOW   (fresh snapshot, epoch matches, thermal ALLOW)
+///   0  = UNKNOWN (fail-closed pause: stale/expired snapshot, unreadable input,
+///                 regressed epoch, or thermal UNKNOWN)
+///  -1  = DENY    (fail-closed reject: stale tip / epoch mismatch, or thermal
+///                 DENY/FAULT)
+
+/// validatePollCadenceK3 — Background supervisor poll cadence policy.
+/// Nominal cadence must be 250..500 ms; maxSnapshotAgeMs must be strictly
+/// bounded (>= 2 * pollIntervalMs so one missed poll does not expire the
+/// snapshot, and <= 2000 ms absolute ceiling).
+pure flow validatePollCadenceK3(
+  pollIntervalMs: Int,
+  maxSnapshotAgeMs: Int,
+) -> Int
+contract {
+  intent { "Validate background epoch/thermal poll cadence (250..500 ms) and strictly bounded snapshot TTL." }
+  effects {}
+}
+{
+  if pollIntervalMs <= 0 { return 0 }
+  if pollIntervalMs > 60000 { return 0 }
+  if maxSnapshotAgeMs <= 0 { return 0 }
+  if maxSnapshotAgeMs > 60000 { return 0 }
+
+  if pollIntervalMs < 250 { return -1 }
+  if pollIntervalMs > 500 { return -1 }
+  if maxSnapshotAgeMs > 2000 { return -1 }
+
+  let minTtlMs: Int = pollIntervalMs * 2
+  if maxSnapshotAgeMs < minTtlMs { return -1 }
+
+  return 1
+}
+
+/// readAsyncSnapshotK3 — Worker-side O(1) snapshot read (no I/O).
+/// Fails closed when the snapshot is older than its TTL (UNKNOWN), when the
+/// snapshot epoch is behind the expected ExternalEpoch (DENY, stale tip), when
+/// the snapshot epoch is ahead of the expected epoch (UNKNOWN, inconsistent),
+/// or when thermalVerdictK3 is not ALLOW.
+pure flow readAsyncSnapshotK3(
+  snapshotEpoch: Int,
+  expectedEpoch: Int,
+  thermalVerdictK3: Int,
+  snapshotAgeMs: Int,
+  maxSnapshotAgeMs: Int,
+) -> Int
+contract {
+  intent { "Read decoupled in-memory epoch/thermal snapshot and fail closed on expiry, epoch mismatch, or non-ALLOW thermal verdict." }
+  effects {}
+}
+{
+  if snapshotEpoch <= 0 { return 0 }
+  if expectedEpoch <= 0 { return 0 }
+  if snapshotAgeMs < 0 { return 0 }
+  if maxSnapshotAgeMs < 1 { return 0 }
+  if maxSnapshotAgeMs > 2000 { return 0 }
+
+  if thermalVerdictK3 < -1 { return 0 }
+  if thermalVerdictK3 > 1 { return 0 }
+
+  if snapshotAgeMs > maxSnapshotAgeMs { return 0 }
+
+  if thermalVerdictK3 == -1 { return -1 }
+
+  if snapshotEpoch < expectedEpoch { return -1 }
+  if snapshotEpoch > expectedEpoch { return 0 }
+
+  if thermalVerdictK3 != 1 { return 0 }
+
+  return 1
+}
+
+/// admitWorkerBatchFromSnapshotK3 — Combined admission: the supervisor cadence
+/// policy must be valid AND the worker's snapshot read must be ALLOW.
+/// Strong Kleene fail-closed: DENY dominates; any non-ALLOW yields UNKNOWN.
+pure flow admitWorkerBatchFromSnapshotK3(
+  cadenceVerdictK3: Int,
+  snapshotVerdictK3: Int,
+) -> Int
+contract {
+  intent { "Admit a worker batch only when both the background poll cadence policy and the snapshot read are ALLOW." }
+  effects {}
+}
+{
+  if cadenceVerdictK3 < -1 { return 0 }
+  if cadenceVerdictK3 > 1 { return 0 }
+  if snapshotVerdictK3 < -1 { return 0 }
+  if snapshotVerdictK3 > 1 { return 0 }
+
+  if cadenceVerdictK3 == -1 { return -1 }
+  if snapshotVerdictK3 == -1 { return -1 }
+
+  if cadenceVerdictK3 != 1 { return 0 }
+  if snapshotVerdictK3 != 1 { return 0 }
+
+  return 1
+}

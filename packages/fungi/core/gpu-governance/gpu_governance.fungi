@@ -1,0 +1,484 @@
+@version 1
+
+/// @file: gpu_governance.fungi
+/// @purpose: Core Galerina zero-trust, hardware-polite GPU governance module.
+///
+/// Treats every GPU as a bounded, untrusted accelerator governed by pure .fungi
+/// WASM on the CPU. Enforces four core guarantees, hardware-longevity headroom,
+/// and auditable open-standards compliance (owner decisions 2026-12-19,
+/// t1203u / t1204u / t1206u):
+///   1. Hardware-longevity thermal cushion (>= 15 C below SKU slowdown/throttle
+///      temp) + early soft-taper threshold (e.g. 60 C) + conservative power
+///      (<= 65% board TDP) and utilization (<= 65%) caps + telemetry freshness.
+///   2. Short bounded dispatch slices (<= 20 ms) and mandatory inter-slice
+///      duty-cycle gaps (>= 5 ms), monotonically tightening as load/temp rises.
+///   3. Fixed VRAM committed-arena budget with desktop/system VRAM reserve.
+///   4. Untrusted GPU candidate -> independent CPU verification admission gate.
+///   5. Auditable compliance baseline:
+///      - ISO/IEC 21031:2024 (Green Software Foundation SCI):
+///        https://greensoftware.foundation/standards/sci/
+///      - NVIDIA NVSentinel / DCGM Thermal Margin:
+///        https://docs.nvidia.com/nvsentinel/runbooks/gpu-thermal-margin
+///      - BOINC Computing Preferences (courteous desktop compute):
+///        https://github.com/BOINC/boinc/wiki/PrefsReference
+///
+/// K3 Verdict ABI:
+///   1  = ALLOW   (fresh, unthrottled, within longevity headroom, verified)
+///   0  = UNKNOWN (fail-closed pause: stale/invalid telemetry or unverified)
+///  -1  = DENY    (fail-closed backoff/reject: policy breach, throttle, or fail)
+
+/// validateGpuThermalPolicyK3 — Hardware-longevity thermal cushion invariant
+/// (NVIDIA NVSentinel / DCGM Thermal Margin + owner longevity rule).
+/// Refuses any configuration that operates near hardware throttling:
+///   - Requires minThermalMarginC >= 15 C below SKU slowdown/throttleTempC.
+///   - Requires maxTempC <= throttleTempC - minThermalMarginC.
+///   - Requires an early soft-taper zone: 30 <= taperStartTempC <= maxTempC - 4.
+pure flow validateGpuThermalPolicyK3(
+  throttleTempC: Int,
+  minThermalMarginC: Int,
+  maxTempC: Int,
+  taperStartTempC: Int,
+) -> Int
+contract {
+  intent { "Verify hardware-longevity thermal policy: require >= 15 C cushion below SKU slowdown/throttle temp and a valid early soft-taper zone." }
+  effects {}
+}
+{
+  if throttleTempC < 40 { return 0 }
+  if throttleTempC > 115 { return 0 }
+  if minThermalMarginC <= 0 { return 0 }
+  if minThermalMarginC > 50 { return 0 }
+  if maxTempC <= 0 { return 0 }
+  if maxTempC > 115 { return 0 }
+  if taperStartTempC <= 0 { return 0 }
+  if taperStartTempC > 115 { return 0 }
+
+  if minThermalMarginC < 15 { return -1 }
+
+  let safeCeilingC: Int = throttleTempC - minThermalMarginC
+  if maxTempC > safeCeilingC { return -1 }
+
+  if taperStartTempC < 30 { return -1 }
+  if taperStartTempC >= maxTempC { return -1 }
+
+  let taperBandC: Int = maxTempC - taperStartTempC
+  if taperBandC < 4 { return -1 }
+
+  return 1
+}
+
+/// evaluateGpuTelemetryK3 — Fail-closed K3 telemetry, freshness, throttle,
+/// hardware-longevity thermal cushion, power (<= 65% board limit), and
+/// utilization (<= 65%) gate.
+pure flow evaluateGpuTelemetryK3(
+  tempC: Int,
+  taperStartTempC: Int,
+  maxTempC: Int,
+  throttleTempC: Int,
+  minThermalMarginC: Int,
+  powerW: Int,
+  maxPowerW: Int,
+  boardPowerLimitW: Int,
+  utilPct: Int,
+  maxUtilPct: Int,
+  throttleFlags: Int,
+  telemetryAgeMs: Int,
+  maxTelemetryAgeMs: Int,
+) -> Int
+contract {
+  intent { "Fail-closed K3 gate over GPU telemetry freshness, hardware throttle flags, longevity thermal margin, and conservative power/utilization ceilings." }
+  effects {}
+}
+{
+  if telemetryAgeMs < 0 { return 0 }
+  if maxTelemetryAgeMs < 1 { return 0 }
+  if maxTelemetryAgeMs > 10000 { return 0 }
+  if telemetryAgeMs > maxTelemetryAgeMs { return 0 }
+
+  if tempC < 0 { return 0 }
+  if tempC > 130 { return 0 }
+  if powerW < 0 { return 0 }
+  if powerW > 2000 { return 0 }
+  if maxPowerW < 1 { return 0 }
+  if maxPowerW > 2000 { return 0 }
+  if boardPowerLimitW < 1 { return 0 }
+  if boardPowerLimitW > 2000 { return 0 }
+  if utilPct < 0 { return 0 }
+  if utilPct > 100 { return 0 }
+  if maxUtilPct < 1 { return 0 }
+  if maxUtilPct > 100 { return 0 }
+  if throttleFlags < 0 { return 0 }
+
+  let policyVerdict: Int = validateGpuThermalPolicyK3(
+    throttleTempC,
+    minThermalMarginC,
+    maxTempC,
+    taperStartTempC,
+  )
+  if policyVerdict != 1 { return policyVerdict }
+
+  let maxPowerScaled: Int = maxPowerW * 100
+  let boardCapScaled: Int = boardPowerLimitW * 65
+  if maxPowerScaled > boardCapScaled { return -1 }
+
+  if maxUtilPct > 65 { return -1 }
+
+  if throttleFlags != 0 { return -1 }
+  if tempC >= maxTempC { return -1 }
+  if powerW > maxPowerW { return -1 }
+  if utilPct > maxUtilPct { return -1 }
+
+  return 1
+}
+
+/// planGpuDispatchSlice — Short bounded kernel slice duration (1..20 ms) with
+/// early soft-taper above taperStartTempC and >= 80% of maxPowerW.
+/// Monotonic tightening only: shrinks as temp or power rises; returns 0 (pause)
+/// on UNKNOWN/DENY or invalid inputs.
+pure flow planGpuDispatchSlice(
+  telemetryVerdict: Int,
+  tempC: Int,
+  taperStartTempC: Int,
+  maxTempC: Int,
+  powerW: Int,
+  maxPowerW: Int,
+  requestedSliceMs: Int,
+  maxSliceMs: Int,
+) -> Int
+contract {
+  intent { "Plan a bounded GPU dispatch slice (<= 20 ms) that monotonically shrinks in the early soft-taper zone and pauses on UNKNOWN/DENY." }
+  effects {}
+}
+{
+  if telemetryVerdict != 1 { return 0 }
+
+  if requestedSliceMs < 1 { return 0 }
+  if requestedSliceMs > 1000 { return 0 }
+  if maxSliceMs < 1 { return 0 }
+  if maxSliceMs > 20 { return 0 }
+
+  if tempC < 0 { return 0 }
+  if tempC > 130 { return 0 }
+  if taperStartTempC < 30 { return 0 }
+  if taperStartTempC > 110 { return 0 }
+  if maxTempC < 34 { return 0 }
+  if maxTempC > 115 { return 0 }
+  if taperStartTempC >= maxTempC { return 0 }
+  if tempC >= maxTempC { return 0 }
+
+  if powerW < 0 { return 0 }
+  if powerW > 2000 { return 0 }
+  if maxPowerW < 1 { return 0 }
+  if maxPowerW > 2000 { return 0 }
+  if powerW > maxPowerW { return 0 }
+
+  mut baseSliceMs: Int = requestedSliceMs
+  if baseSliceMs > maxSliceMs {
+    baseSliceMs = maxSliceMs
+  }
+
+  mut thermalScalePct: Int = 100
+  if tempC > taperStartTempC {
+    let taperSpan: Int = maxTempC - taperStartTempC
+    let remaining: Int = maxTempC - tempC
+    if taperSpan >= 1 {
+      let scaled: Int = remaining * 75
+      thermalScalePct = 25 + scaled / taperSpan
+    }
+  }
+
+  mut powerScalePct: Int = 100
+  let powerTaperStartW: Int = (maxPowerW * 80) / 100
+  if powerW > powerTaperStartW {
+    let powerSpan: Int = maxPowerW - powerTaperStartW
+    let powerRem: Int = maxPowerW - powerW
+    if powerSpan >= 1 {
+      let pScaled: Int = powerRem * 50
+      powerScalePct = 50 + pScaled / powerSpan
+    }
+    if powerSpan < 1 {
+      powerScalePct = 50
+    }
+  }
+
+  mut effectiveScalePct: Int = thermalScalePct
+  if powerScalePct < effectiveScalePct {
+    effectiveScalePct = powerScalePct
+  }
+
+  mut plannedMs: Int = (baseSliceMs * effectiveScalePct) / 100
+  if plannedMs < 1 {
+    plannedMs = 1
+  }
+  if plannedMs > baseSliceMs {
+    plannedMs = baseSliceMs
+  }
+  return plannedMs
+}
+
+/// recommendGpuDutyGapMs — Mandatory inter-slice duty-cycle gap (>= 5 ms) so
+/// the desktop compositor and other services always retain GPU headroom.
+/// Monotonically widens across the early soft-taper zone and jumps to
+/// backoffGapMs on UNKNOWN/DENY.
+pure flow recommendGpuDutyGapMs(
+  telemetryVerdict: Int,
+  tempC: Int,
+  taperStartTempC: Int,
+  maxTempC: Int,
+  utilPct: Int,
+  maxUtilPct: Int,
+  minGapMs: Int,
+  backoffGapMs: Int,
+) -> Int
+contract {
+  intent { "Compute mandatory inter-slice GPU duty-cycle gap that monotonically widens during early soft-taper and backs off on UNKNOWN/DENY." }
+  effects {}
+}
+{
+  if minGapMs < 5 { return 5000 }
+  if minGapMs > 5000 { return 5000 }
+  if backoffGapMs < minGapMs { return 5000 }
+  if backoffGapMs > 30000 { return 5000 }
+
+  if telemetryVerdict != 1 { return backoffGapMs }
+
+  if tempC < 0 { return backoffGapMs }
+  if tempC > 130 { return backoffGapMs }
+  if taperStartTempC < 30 { return backoffGapMs }
+  if taperStartTempC > 110 { return backoffGapMs }
+  if maxTempC < 34 { return backoffGapMs }
+  if maxTempC > 115 { return backoffGapMs }
+  if taperStartTempC >= maxTempC { return backoffGapMs }
+  if tempC >= maxTempC { return backoffGapMs }
+
+  if utilPct < 0 { return backoffGapMs }
+  if utilPct > 100 { return backoffGapMs }
+  if maxUtilPct < 1 { return backoffGapMs }
+  if maxUtilPct > 65 { return backoffGapMs }
+  if utilPct > maxUtilPct { return backoffGapMs }
+
+  let extraSpan: Int = backoffGapMs - minGapMs
+  mut thermalGapMs: Int = minGapMs
+  if tempC > taperStartTempC {
+    let taperSpan: Int = maxTempC - taperStartTempC
+    let excess: Int = tempC - taperStartTempC
+    if taperSpan >= 1 {
+      let scaled: Int = excess * extraSpan
+      thermalGapMs = minGapMs + scaled / taperSpan
+    }
+  }
+
+  mut utilGapMs: Int = minGapMs
+  let utilTaperStart: Int = (maxUtilPct * 75) / 100
+  if utilPct > utilTaperStart {
+    let utilSpan: Int = maxUtilPct - utilTaperStart
+    let utilExcess: Int = utilPct - utilTaperStart
+    if utilSpan >= 1 {
+      let uScaled: Int = utilExcess * extraSpan
+      utilGapMs = minGapMs + (uScaled / utilSpan) / 2
+    }
+  }
+
+  mut gapMs: Int = thermalGapMs
+  if utilGapMs > gapMs {
+    gapMs = utilGapMs
+  }
+  if gapMs < minGapMs {
+    gapMs = minGapMs
+  }
+  if gapMs > backoffGapMs {
+    gapMs = backoffGapMs
+  }
+  return gapMs
+}
+
+/// admitGpuVramBudget — Fixed VRAM committed-arena budget check.
+/// Overflow-free subtraction permits uniform units (bytes up to 2^31-1 or MiB
+/// for multi-GiB GPUs). Denies any dynamic growth beyond fixed budgetBytes or
+/// encroaching on desktop/system reserveBytes.
+pure flow admitGpuVramBudget(
+  requestedBytes: Int,
+  allocatedBytes: Int,
+  budgetBytes: Int,
+  deviceFreeBytes: Int,
+  reserveBytes: Int,
+) -> Int
+contract {
+  intent { "Fail-closed K3 admission for fixed GPU VRAM committed-arena budget and desktop/system VRAM reserve." }
+  effects {}
+}
+{
+  if deviceFreeBytes <= 0 { return 0 }
+  if reserveBytes <= 0 { return 0 }
+  if budgetBytes <= 0 { return 0 }
+  if allocatedBytes < 0 { return 0 }
+  if requestedBytes < 0 { return 0 }
+
+  if allocatedBytes > budgetBytes { return -1 }
+  let remainingBudget: Int = budgetBytes - allocatedBytes
+  if requestedBytes > remainingBudget { return -1 }
+
+  if deviceFreeBytes <= reserveBytes { return -1 }
+  let availableAboveReserve: Int = deviceFreeBytes - reserveBytes
+  if requestedBytes > availableAboveReserve { return -1 }
+
+  return 1
+}
+
+/// admitGpuCandidateK3 — Untrusted GPU output -> CPU verification gate.
+/// Every GPU output is untrusted until independently verified on the CPU,
+/// validated against target/domain rules, and confirmed against a fresh job.
+/// Strong Kleene fail-closed: any DENY (-1) yields -1; any non-ALLOW yields 0;
+/// only (1, 1, 1) yields 1 (ALLOW).
+pure flow admitGpuCandidateK3(
+  cpuVerified: Int,
+  domainValid: Int,
+  jobFresh: Int,
+) -> Int
+contract {
+  intent { "Fail-closed K3 admission gate requiring independent CPU verification, domain validity, and fresh job status for any GPU output." }
+  effects {}
+}
+{
+  if cpuVerified == -1 { return -1 }
+  if domainValid == -1 { return -1 }
+  if jobFresh == -1 { return -1 }
+
+  if cpuVerified != 1 { return 0 }
+  if domainValid != 1 { return 0 }
+  if jobFresh != 1 { return 0 }
+
+  return 1
+}
+
+/// auditCourteousComputeK3 — BOINC Computing Preferences courteous-compute
+/// compliance check (bounded slice, mandatory duty-cycle gap, VRAM reserve,
+/// desktop-in-use courtesy, and non-worker CPU load reserve).
+pure flow auditCourteousComputeK3(
+  nonWorkerCpuLoadPct: Int,
+  maxNonWorkerCpuPct: Int,
+  desktopInUse: Int,
+  suspendWhileDesktopInUse: Int,
+  sliceMs: Int,
+  dutyGapMs: Int,
+  vramAdmittedVerdict: Int,
+) -> Int
+contract {
+  intent { "Auditable K3 check for BOINC-aligned courteous desktop compute headroom: non-worker CPU reserve, desktop-in-use pause, bounded slice, duty gap, and VRAM reserve." }
+  effects {}
+}
+{
+  if nonWorkerCpuLoadPct < 0 { return 0 }
+  if nonWorkerCpuLoadPct > 100 { return 0 }
+  if maxNonWorkerCpuPct < 1 { return 0 }
+  if maxNonWorkerCpuPct > 50 { return 0 }
+  if desktopInUse < 0 { return 0 }
+  if desktopInUse > 1 { return 0 }
+  if suspendWhileDesktopInUse < 0 { return 0 }
+  if suspendWhileDesktopInUse > 1 { return 0 }
+  if sliceMs < 1 { return 0 }
+  if sliceMs > 1000 { return 0 }
+  if dutyGapMs < 0 { return 0 }
+  if dutyGapMs > 30000 { return 0 }
+
+  if vramAdmittedVerdict == -1 { return -1 }
+  if vramAdmittedVerdict != 1 { return 0 }
+
+  if sliceMs > 20 { return -1 }
+  if dutyGapMs < 5 { return -1 }
+  if suspendWhileDesktopInUse == 1 {
+    if desktopInUse == 1 { return -1 }
+  }
+  if nonWorkerCpuLoadPct > maxNonWorkerCpuPct { return -1 }
+
+  return 1
+}
+
+/// computeSciEnergyMillijoulesPerUnit — ISO/IEC 21031:2024 (GSF SCI)
+/// deterministic fixed-point energy per unit of functional work R:
+///   E_mJ = avgPowerW * elapsedMs  (1 W * 1 ms = 1 mJ; max 2e9 < i32 max)
+///   returns E_mJ / functionalUnitsR, or -1 on invalid/out-of-bounds inputs.
+pure flow computeSciEnergyMillijoulesPerUnit(
+  avgPowerW: Int,
+  elapsedMs: Int,
+  functionalUnitsR: Int,
+) -> Int
+contract {
+  intent { "Compute ISO/IEC 21031:2024 SCI energy intensity in millijoules per functional unit R using overflow-free integer arithmetic." }
+  effects {}
+}
+{
+  if avgPowerW < 0 { return -1 }
+  if avgPowerW > 2000 { return -1 }
+  if elapsedMs < 1 { return -1 }
+  if elapsedMs > 1000000 { return -1 }
+  if functionalUnitsR < 1 { return -1 }
+  if functionalUnitsR > 1000000 { return -1 }
+
+  let energyMj: Int = avgPowerW * elapsedMs
+  return energyMj / functionalUnitsR
+}
+
+/// auditIso21031ComplianceK3 — Combined auditable compliance verdict across
+/// ISO/IEC 21031:2024 (SCI energy intensity & hardware longevity envelope),
+/// NVIDIA NVSentinel/DCGM thermal margin, BOINC courteous compute, and
+/// zero-trust CPU verification.
+pure flow auditIso21031ComplianceK3(
+  telemetryVerdict: Int,
+  courteousVerdict: Int,
+  energyMjPerUnit: Int,
+  maxEnergyMjPerUnit: Int,
+  candidateVerdict: Int,
+) -> Int
+contract {
+  intent { "Fail-closed K3 compliance audit combining ISO/IEC 21031:2024 SCI energy budget, NVSentinel/DCGM thermal margin, BOINC courteous compute, and CPU verification." }
+  effects {}
+}
+{
+  if telemetryVerdict == -1 { return -1 }
+  if courteousVerdict == -1 { return -1 }
+  if candidateVerdict == -1 { return -1 }
+
+  if maxEnergyMjPerUnit < 1 { return 0 }
+  if maxEnergyMjPerUnit > 2000000000 { return 0 }
+  if energyMjPerUnit < 0 { return 0 }
+
+  if telemetryVerdict != 1 { return 0 }
+  if courteousVerdict != 1 { return 0 }
+  if candidateVerdict != 1 { return 0 }
+
+  if energyMjPerUnit > maxEnergyMjPerUnit { return -1 }
+
+  return 1
+}
+
+/// internalVerdictToK3Wire — Audit #10: explicit boundary conversion from
+/// gpu_governance internal K3 integers (ALLOW=1, UNKNOWN=0, DENY=-1) to
+/// canonical Galerina K3 wire encoding (ALLOW=+1, DENY=-1, UNKNOWN=-128 / 0x80).
+/// Any out-of-domain input fails closed to UNKNOWN (-128).
+pure flow internalVerdictToK3Wire(internalVerdict: Int) -> Int
+contract {
+  intent { "Convert internal gpu-governance verdict (1/0/-1) to canonical K3 wire encoding (+1/-1/-128), failing closed to -128 on any other value." }
+  effects {}
+}
+{
+  if internalVerdict == 1 { return 1 }
+  if internalVerdict == -1 { return -1 }
+  if internalVerdict == 0 { return -128 }
+  return -128
+}
+
+/// k3WireToInternalVerdict — Inverse boundary conversion from canonical K3
+/// wire encoding (+1/-1/-128) to gpu-governance internal integer (1/-1/0).
+/// Any out-of-domain wire value fails closed to UNKNOWN (0).
+pure flow k3WireToInternalVerdict(wireVerdict: Int) -> Int
+contract {
+  intent { "Convert canonical K3 wire verdict (+1/-1/-128) to internal gpu-governance integer (1/-1/0), failing closed to 0 on any other value." }
+  effects {}
+}
+{
+  if wireVerdict == 1 { return 1 }
+  if wireVerdict == -1 { return -1 }
+  if wireVerdict == -128 { return 0 }
+  return 0
+}

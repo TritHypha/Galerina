@@ -104,8 +104,8 @@ mod tests {
         bytes: Vec<u8>,
         stuck: Vec<usize>,
         writes: usize,
-        reads: usize,
-        order: Vec<char>,
+        reads: std::cell::Cell<usize>,
+        order: std::cell::RefCell<Vec<char>>,
     }
 
     impl StuckCells {
@@ -114,8 +114,8 @@ mod tests {
                 bytes: vec![fill; len],
                 stuck: stuck.to_vec(),
                 writes: 0,
-                reads: 0,
-                order: Vec::new(),
+                reads: std::cell::Cell::new(0),
+                order: std::cell::RefCell::new(Vec::new()),
             }
         }
     }
@@ -126,14 +126,14 @@ mod tests {
         }
         fn write_zero(&mut self, index: usize) {
             self.writes += 1;
-            if self.order.last() != Some(&'w') {
-                self.order.push('w');
-            }
+            self.order.borrow_mut().push('w');
             if !self.stuck.contains(&index) {
                 self.bytes[index] = 0;
             }
         }
         fn read_cell(&self, index: usize) -> u8 {
+            self.reads.set(self.reads.get() + 1);
+            self.order.borrow_mut().push('r');
             self.bytes[index]
         }
     }
@@ -182,8 +182,10 @@ mod tests {
         let mut cells = StuckCells::new(64, 0x5A, &[]);
         assert_eq!(wipe_then_verify(&mut cells), Ok(()));
         assert_eq!(cells.writes, 64);
-        assert_eq!(cells.order, vec!['w']);
-        let _ = cells.reads;
+        assert_eq!(cells.reads.get(), 64);
+        let mut expected = vec!['w'; 64];
+        expected.extend(std::iter::repeat('r').take(64));
+        assert_eq!(*cells.order.borrow(), expected);
     }
 
     #[test]

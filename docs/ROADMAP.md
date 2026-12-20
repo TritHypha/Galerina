@@ -17,7 +17,7 @@ on 2026-10-30 and MEM-R30 (Int width, zero-trust and K3) completed on
 DENY before WASM, R30c SLIDE Int64 BigInt boundary refusal, and R30d the
 `.fungi` Int64-to-Int32 narrowing rule (Galerina merge `d70af4349`). Phillip
 paused the Work driver at 18:42 GMT on 2026-10-31; no code merges followed on
-1–3 November. Galerina `main` is now `bfa1ac1cc` (2026-12-12). Its only
+1–3 November. Galerina `main` was `bfa1ac1cc` (2026-12-12) and is now `f23c995c0` (committed HEAD as of 2026-12-20; subsequent December items below are local working-tree changes until committed). Its only
 December changes are the owner-priority K3 review TODO below and defensive
 paper drafts; no memory code changed after MEM-R30d.
 
@@ -49,7 +49,7 @@ driver stays paused. The earlier wording is kept as history.
    - `IMPLIES` (`NOT(A) OR B`) has two fail-open edges:
      `IMPLIES(DENY, UNKNOWN) = ALLOW` and `IMPLIES(UNKNOWN, ALLOW) = ALLOW`.
      It is **barred from direct gate admission**. It may be used only inside
-     policy composition whose final verdict still passes the fail-closed gate.
+     policy composition whose final verdict still passes the fail-closed gate **and** a separate mandatory evidence-completeness gate (Audit #04: so `(UNKNOWN => ALLOW) OR DENY` can never bypass missing mandatory evidence).
    - `exactly-one-of-N` uses the Strong Kleene composition
      `OR_i (x_i AND AND_{j != i} NOT(x_j))`. It provably never returns
      `ALLOW` if any input is `UNKNOWN`, and it returns **DENY** on
@@ -67,9 +67,8 @@ driver stays paused. The earlier wording is kept as history.
      3. An unknown logical width at a boundary stays `UNKNOWN`.
      4. Verdicts and integers stay strictly disjoint, and comparisons are
         explicit logical comparisons, never raw-byte numerical `min`/`max`.
-2. **Zero-trust path for F1/F2/F4 and SLIDE Int64 lowering.**
-   - F1, F2 and F4 **wait for the .fungi compiler path**. No new TS-freeze
-     exceptions.
+2. **Zero-trust path for MEM-R30-F1/F2/F4 and SLIDE Int64 lowering.**
+   - **Disambiguation (Audit B4):** `MEM-R30-F1/F2/F4` (integer-width / narrowing follow-ups from MEM-R30) are distinct from historical `MEM-R28-F1/F2` (prior memory-lane findings). `MEM-R30-F1/F2/F4` **wait for the .fungi compiler path** (no new TS-freeze exceptions beyond the explicit register below).
    - SLIDE V2-C/V2-F Int64 lowering is done **before Step Y**. Until it is
      implemented, Int64 stays hard-refused at any i32-only stage.
 3. **Zero-trust execution order and holds.**
@@ -86,6 +85,151 @@ driver stays paused. The earlier wording is kept as history.
         validity-bit baseline.
    - The pre-existing `gen-roadmap.mjs` drift stays unregenerated, and local
      commits stay unpushed, until Phillip explicitly asks.
+4. **Core zero-trust, hardware-polite GPU governance — LOCAL / UNCOMMITTED / UNIT-TESTED IN
+   PURE `.fungi` (no TS-freeze exception; not yet committed or production-integrated).**
+   - Every GPU is governed as a bounded, untrusted accelerator controlled by
+     pure `.fungi` WASM on the CPU, never as a free-running loop or trusted
+     compute boundary.
+   - **Hardware-longevity headroom (first-class invariant):** Galerina does not
+     govern merely against hardware throttling. Policies must enforce an
+     explicit thermal safety cushion (`minThermalMarginC >= 15 °C` below SKU
+     slowdown/throttle temperature; e.g. hard pause `<= 68 °C` on an
+     `83 °C`-throttle GPU), an early soft-taper threshold (e.g. `60 °C`,
+     `>= 4 °C` taper band) that monotonically shrinks dispatch slices
+     (`<= 20 ms`) and widens mandatory duty-cycle gaps (`>= 5 ms`),
+     conservative power (`<= 65%` board TDP) and utilization (`<= 65%`) caps,
+     a fixed VRAM committed-arena budget with desktop/system VRAM reserve,
+     telemetry freshness timeouts, and independent CPU verification of every
+     GPU candidate.
+   - **Auditable open-standards compliance baseline:**
+     - [ISO/IEC 21031:2024 — Green Software Foundation SCI](https://greensoftware.foundation/standards/sci/)
+       (deterministic fixed-point energy per functional unit `R` and
+       hardware-longevity envelope audit).
+     - [NVIDIA NVSentinel / DCGM Thermal Margin](https://docs.nvidia.com/nvsentinel/runbooks/gpu-thermal-margin)
+       (per-SKU slowdown temperature cushion and zero active throttle flags).
+     - [BOINC Computing Preferences](https://github.com/BOINC/boinc/wiki/PrefsReference)
+       (courteous desktop compute: duty-cycle gaps, non-worker CPU load
+       reserve, desktop-in-use courtesy, and VRAM reserve).
+   - **Core artifacts:**
+     - Module: [packages/fungi/core/gpu-governance/gpu_governance.fungi](../packages/fungi/core/gpu-governance/gpu_governance.fungi)
+     - Spec: [packages/fungi/core/gpu-governance/SPEC.md](../packages/fungi/core/gpu-governance/SPEC.md)
+     - Live WASM & anti-vacuity mutant suite:
+       [packages/fungi/core/gpu-governance/tests/gpu-governance.test.mjs](../packages/fungi/core/gpu-governance/tests/gpu-governance.test.mjs)
+
+### Core passive zero-trust runtime invariants — 2026-12-20 (GMT)
+
+Implemented locally (uncommitted, unit-tested; not yet committed or host-integrated) pure-`.fungi` core runtime invariants (`packages/fungi/core/runtime-invariants/`; zero TypeScript-freeze violations) so common developer-code failure modes become structurally impossible under Galerina's runtime:
+
+1. **Immutable `JobSnapshot` tokens & split epochs (`ExternalEpoch` vs `LocalCursor`)** (`job_snapshot_epoch.fungi`): workers verify strictly against frozen dispatch snapshots (mutable `currentJob` reads are `DENY`); staleness checks accept only `ExternalEpoch` so rolling `LocalCursor` (`extraNonce`) never discards completed work.
+2. **Structured worker scopes (`ScopedWorkerGroup`) & priority verification lanes** (`scoped_worker_group.fungi`): enforces strictly monotonic exit (`stopProducers -> awaitAllWorkers -> drainAndVerifyPending -> finalizeReceipt`) and lets verification lanes bypass compute-cooling sleeps and deadline exits.
+3. **Mandatory K3 external-effect state machine (`Confirmed | Rejected | Unknown`)** (`k3_external_effect.fungi`): downgrades transport/post-call errors to `UNKNOWN`, routes reconciled confirmations through the single canonical confirmed-only persistence path, and bars false or unrecorded confirmations.
+4. **Tagged clock/unit metric accumulators (`WallClockRate` vs `WorkerActiveRate`)** (`tagged_metric_clocks.fungi`): rejects mixed-denominator rate pairings (e.g. combined work / single-worker active ms) and computes combined rate over one monotonic wall clock.
+5. **Shared `HardwareSupervisor` fault-cancellation tree** (`hardware_supervisor.fungi`): any latched K3 `FAULT` or escalated sensor-unknown condition broadcasts uniform cancellation across CPU, GPU, and I/O sibling workers.
+6. **Runtime-owned receipt ledger & unbounded pause-reason histogram** (`receipt_ledger.fungi`): enforces mode-separated storage buckets (`dryRun` vs `liveSubmit`), target-hash redaction, submission accounting conservation, and zero pause-histogram eviction loss.
+7. **Hash-bound test attestation gate (`verifyAttestationK3`) & `gpu-governance` integration** (`test_attestation_gate.fungi`): keeps dry-run runnable while failing closed to `DENY` in privileged live-submit mode without fresh, passing, source-and-kernel SHA-256 hash-matched test proof; composes directly with `gpu_governance.wasm`.
+
+- **Core artifacts:**
+  - Spec: [packages/fungi/core/runtime-invariants/SPEC.md](../packages/fungi/core/runtime-invariants/SPEC.md)
+  - Pure `.fungi` modules: `packages/fungi/core/runtime-invariants/{job_snapshot_epoch,scoped_worker_group,k3_external_effect,tagged_metric_clocks,hardware_supervisor,receipt_ledger,test_attestation_gate}.fungi`
+  - Live WASM & anti-vacuity mutant suite: [packages/fungi/core/runtime-invariants/tests/runtime-invariants.test.mjs](../packages/fungi/core/runtime-invariants/tests/runtime-invariants.test.mjs)
+
+### Core passive compute-pacing primitives — 2026-12-20 (GMT)
+
+Implemented locally (uncommitted, unit-tested; not yet committed or host-integrated) pure-`.fungi` core compute-pacing primitives (`packages/fungi/core/compute-pacing/`; zero TypeScript-freeze violations) addressing the `D:\Bitcoinmining-5` live hour where only 3.40% of wall time was spent in CPU batches (fixed 50 ms cool-CPU sleep, tiny ~4.7 ms batches, per-batch synchronous sensor/RPC I/O). Target: 70–85% active duty inside allocated worker threads while total system CPU stays within the 45–50% polite desktop ceiling:
+
+1. **Decoupled async epoch & thermal snapshot reader** (`async_epoch_thermal.fungi`): background supervisor polls tip + sensors every nominal 250..500 ms with bounded snapshot TTL; workers read in-memory snapshots and fail closed on expiry, stale tip, or non-ALLOW thermal verdict.
+2. **Time-budgeted slice planner** (`time_budget_slice.fungi`): sizes batches toward CPU 50..100 ms / GPU <= 20 ms windows, clamps upward growth to +25%, backs off immediately above max slice, and validates per-batch overhead <= 2% (CPU).
+3. **Three-zone zero-sleep-when-cool thermal controller** (`thermal_taper_controller.fungi`): 0 ms sleep in the green zone (< 65 °C), proportional taper in 65..74 °C, fail-closed pause at >= 75 °C or hysteresis hold above 70 °C; `effectiveTempC = max(raw, filtered)` so a smoothed filter can only add cooling.
+4. **Thread-quota & OS-headroom politeness planner** (`thread_quota_politeness.fungi`): allocates worker threads within `targetSystemCpuPct <= 50` and `minFreeThreads >= 1` at 70..85% worker duty, rejecting impolite allocations.
+5. **Control-plane / hot-kernel chunking guard** (`kernel_chunk_guard.fungi`): bounds contiguous SIMD/GPU chunks, keeps control-plane overhead <= 1%, and composes with async snapshot, thermal taper, `gpu-governance`, and `runtime-invariants` under Strong Kleene fail-closed conjunction.
+
+- **Core artifacts:**
+  - Spec: [packages/fungi/core/compute-pacing/SPEC.md](../packages/fungi/core/compute-pacing/SPEC.md)
+  - Pure `.fungi` modules: `packages/fungi/core/compute-pacing/{async_epoch_thermal,time_budget_slice,thermal_taper_controller,thread_quota_politeness,kernel_chunk_guard}.fungi`
+  - Live WASM & anti-vacuity mutant suite: [packages/fungi/core/compute-pacing/tests/compute-pacing.test.mjs](../packages/fungi/core/compute-pacing/tests/compute-pacing.test.mjs)
+
+### Authoritative TS-Freeze Exception Register (2026-12-20)
+
+| Date (GMT) | Owner Auth | Scope | Status |
+|---|---|---|---|
+| 2026-12-19 | `t1194s5790` | `packages-ts/galerina-core-compiler/src/{i32-range-checker.ts,type-checker.ts,wat-emitter.ts,wat-emitter-binary.ts,index.ts}` — K3 i32 interval/range overflow checker & WASM trap-reason register | Local / uncommitted / tested |
+| 2026-12-20 | `t1285u` | `galerina.mjs`, `packages-ts/galerina-core-compiler/src/{invariant-discharge.ts,i32-range-checker.ts,type-checker.ts,wat-emitter.ts,wat-emitter-binary.ts,fix-edit.ts}` — Independent Audit quick fixes (#01, #02, #03, #07, #08, #09, #12, #16) | Local / uncommitted / tested |
+
+### Rattle-derived compiler, verification, and speed roadmap — 2026-12-20 (GMT)
+
+Phillip approved pulling these items from the read-only `D:\rattle` vs. Galerina
+audit into the Galerina roadmap on 2026-12-20 (GMT). Status: **APPROVED FOR
+ROADMAP — DESIGN DIRECTION ONLY** (no code changed, no new TS-freeze exceptions,
+Work driver stays paused, local commits stay unpushed).
+
+1. **AI ergonomics (`--only <flow>` + witness stubs).**
+   - Add a per-flow `--only <flow-prefix>` fast check loop in `cli.ts` so
+     agents editing one `.fungi` flow get sub-second diagnostics and
+     proof-obligation output for that flow alone.
+   - When `i32-range-checker.ts`, `invariant-discharge.ts`, or
+     `governance-verifier.ts` returns `UNKNOWN (0)`, print minimal in-scope
+     facts (interval bounds, taint/capability state) and a copy-pasteable
+     `require` / `ensure` witness stub (`requirement-diagnostics.ts`).
+2. **Math-based error finding — untrusted solver + tiny trusted checker.**
+   - Keep `.fungi`'s single-language surface (no cubical type theory) and plug
+     an untrusted math solver paired with a tiny, independent certificate
+     re-checker into Galerina's single oracle (`invariant-discharge.ts`).
+   - Extend `i32-range-checker.ts` with branch-sensitive interval narrowing
+     (`if x < N`), polynomial relational linear constraints (difference-bound
+     matrices / `omega`-lite), and congruence closure across `let` bindings and
+     pure flows.
+   - Generalize `verified-loop-envelope.ts` beyond its hardcoded single loop
+     shape to symbolic induction (`0 <= init`, `step > 0`, `i < len(arr)`,
+     non-mutated length).
+   - Preserve strict K3 fail-closed semantics: `+1` (proven safe with
+     checkable certificate), `-1` (compile error), `0` (`UNKNOWN` keeps the
+     runtime guard intact). Single-oracle discipline prevents two-oracle drift.
+3. **Speed upgrades and new architectural concepts.**
+   - **Proof-carrying gate elision:** Elide `ensure`, bounds, and `i32`
+     overflow traps from emitted WASM/native hot loops *only* when
+     `invariant-discharge.ts` proves `+1`; `UNKNOWN (0)` always keeps the
+     runtime trap.
+   - **Untrusted-heuristic + verified-gate split:** Allow fast native, SIMD,
+     or GPU search/compute heuristics to run unverified (zero proof overhead)
+     while forcing every output through a small, formally checked `.fungi` K3
+     validator gate on the CPU (`governance-verifier.ts`, `gpu-plan.ts`,
+     `security-gate.ts`).
+   - **GIR optimizations & incremental builds:** Add GIR scalar replacement
+     (`split`/`promote` of non-escaping small records into WASM locals) and
+     dense K3/enum `br_table` lowering (`wat-emitter-binary.ts`), generalize
+     `soa-arena.ts` into reusable flat typed-array scratch pools, and hash only
+     exported flow signatures plus inlineable pure bodies in
+     `checked-module-snapshot.ts` so body-only edits skip downstream rebuilds.
+   - **Reference-twin conformance testing:** Support differential verification
+     of optimized `.fungi` flows against a small, readable reference flow under
+     one shared contract (`test-generator.ts`, `stage-b-parity.ts`).
+4. **Suggested execution order.**
+   - **P1 (High):** K3 interval + relational linear solver (`omega`-lite /
+     branch narrowing) with certificate re-checker and proof-carrying gate
+     elision in `invariant-discharge.ts` / `i32-range-checker.ts` /
+     `verified-loop-envelope.ts`; formalize the untrusted-heuristic +
+     verified-gate split in `governance-verifier.ts` / `gpu-plan.ts` /
+     `security-gate.ts`.
+   - **P2 (Medium):** `--only <flow>` fast check loop and copy-paste witness
+     stubs (`cli.ts`, `requirement-diagnostics.ts`); GIR scalar replacement,
+     dense `br_table` lowering, flat SoA scratch pools, and export
+     fingerprinting (`wat-emitter-binary.ts`, `soa-arena.ts`,
+     `checked-module-snapshot.ts`).
+   - **P3 (Low):** Reference-twin differential conformance testing
+     (`test-generator.ts`, `stage-b-parity.ts`).
+5. **Zero-trust guardrails (Rattle anti-patterns explicitly barred).**
+   - Never add an `--unproved` mode that makes safe `.fungi` code
+     memory-unsafe or strips unverified runtime guards.
+   - Never install cached or prechecked artifacts untyped without
+     cryptographic content-hash and policy-version verification.
+   - Never allow silent wildcard variable bindings for unknown or misspelled
+     constants/variants in contracts or requirements.
+   - Never gate soundness-critical checks behind `debug_assert!` or dev-only
+     flags.
+   - Never allow shared mutable worker scratch tables to cause
+     non-deterministic emitted binaries.
+   - Never assume CPU ISA extensions (AVX2/AVX-512) without explicit runtime
+     feature gating.
 
 ### Linked Galerina TODO — Owner-priority K3 review, 2026-12-12
 

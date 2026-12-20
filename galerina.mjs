@@ -212,7 +212,7 @@ const compilerPath = new URL("packages-ts/galerina-core-compiler/dist/index.js",
 // govErrors gate read THIS set (a duplicated security set could drift).
 // FUNGI-TYPE-034 is the protected/redacted label-integrity gate: a sensitivity
 // label is not a cast, so direct cross-label assignment must fail closed.
-const SECURITY_TYPE_CODES = new Set(["FUNGI-TYPE-033", "FUNGI-TYPE-034", "FUNGI-GOV-3VL-004", "FUNGI-K3-001", "FUNGI-GOV-3VL-003", "FUNGI-K3-002", "FUNGI-K3-003", "FUNGI-K3-004", "FUNGI-K3-005"]);
+const SECURITY_TYPE_CODES = new Set(["FUNGI-TYPE-033", "FUNGI-TYPE-034", "FUNGI-GOV-3VL-004", "FUNGI-K3-001", "FUNGI-GOV-3VL-003", "FUNGI-K3-002", "FUNGI-K3-003", "FUNGI-K3-004", "FUNGI-K3-005", "FUNGI-INT-OVF-001"]);
 // S2 X-DUP (2026-10-22): two top-level flows of one name in ONE program are refused with FUNGI-NAME-002
 // (DuplicateName) by check, build and run alike. Before this, check printed "0 errors" and build only fell over
 // in the backend (wabt "redefinition of function"), so a flattened composition was one backend change away
@@ -3315,7 +3315,18 @@ export function normalizeIntegerWidth(type) {
 /** The integer-width pair a checker diagnostic names, or null when it is not one of the pinned shapes. */
 export function integerWidthTypePair(d) {
   if (d === null || typeof d !== "object") return null;
-  if (typeof d.code !== "string" || typeof d.message !== "string") return null;
+  if (typeof d.code !== "string") return null;
+  // Audit #07: prefer structured source/destination type metadata from type-checker over prose parsing.
+  const tm = d.typeMismatch;
+  if (tm !== null && typeof tm === "object"
+      && typeof tm.fromType === "string" && typeof tm.toType === "string"
+      && (tm.site === "assignment" || tm.site === "argument" || tm.site === "return")) {
+    const normalizedFrom = normalizeIntegerWidth(tm.fromType);
+    const normalizedTo = normalizeIntegerWidth(tm.toType);
+    if (normalizedFrom === undefined || normalizedTo === undefined) return null;
+    return { from: tm.fromType, to: tm.toType, normalizedFrom, normalizedTo, site: tm.site };
+  }
+  if (typeof d.message !== "string") return null;
   const shape = Object.hasOwn(INT_WIDTH_MESSAGE_SHAPES, d.code) ? INT_WIDTH_MESSAGE_SHAPES[d.code] : undefined;
   if (shape === undefined) return null;
   const match = shape.re.exec(d.message);

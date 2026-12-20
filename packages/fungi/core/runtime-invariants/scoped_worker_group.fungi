@@ -1,0 +1,153 @@
+@version 1
+
+/// @file: scoped_worker_group.fungi
+/// @purpose: Passive Runtime Invariant 2 — Structured worker scopes
+///           (ScopedWorkerGroup) & priority verification lanes.
+///
+/// Eliminates: "Queued GPU results can be lost during shutdown."
+/// Enforces fixed lifecycle ordering:
+///   0 (RUNNING)
+///   -> 1 (STOPPING_PRODUCERS)
+///   -> 2 (AWAITING_WORKERS)
+///   -> 3 (DRAINING_VERIFICATION)
+///   -> 4 (FINALIZED)
+/// Verification lanes bypass compute-cooling sleeps and continue draining
+/// pending results even after a session deadline is reached.
+///
+/// K3 Verdict ABI:
+///   1  = ALLOW
+///   0  = UNKNOWN (fail-closed: invalid inputs or idle lane)
+///  -1  = DENY    (fail-closed: lifecycle violation, premature receipt write,
+///                 or blocked compute dispatch)
+
+/// validateScopePhaseTransitionK3 — Enforces strictly monotonic scope exit:
+/// stopProducers -> awaitAllWorkers -> drainAndVerifyPending -> finalizeReceipt.
+pure flow validateScopePhaseTransitionK3(
+  currentPhase: Int,
+  nextPhase: Int,
+  activeProducers: Int,
+  activeWorkers: Int,
+  pendingResults: Int,
+) -> Int
+contract {
+  intent { "Enforce strict ScopedWorkerGroup shutdown ordering so workers exit and pending results drain before finalization." }
+  effects {}
+}
+{
+  if currentPhase < 0 { return 0 }
+  if currentPhase > 4 { return 0 }
+  if nextPhase < 0 { return 0 }
+  if nextPhase > 4 { return 0 }
+  if activeProducers < 0 { return 0 }
+  if activeWorkers < 0 { return 0 }
+  if pendingResults < 0 { return 0 }
+
+  let step: Int = nextPhase - currentPhase
+  if step != 1 { return -1 }
+
+  if nextPhase == 1 { return 1 }
+
+  if nextPhase == 2 {
+    if activeProducers > 0 { return -1 }
+    return 1
+  }
+
+  if nextPhase == 3 {
+    if activeProducers > 0 { return -1 }
+    if activeWorkers > 0 { return -1 }
+    return 1
+  }
+
+  if nextPhase == 4 {
+    if activeProducers > 0 { return -1 }
+    if activeWorkers > 0 { return -1 }
+    if pendingResults > 0 { return -1 }
+    return 1
+  }
+
+  return -1
+}
+
+/// admitFinalReceiptWriteK3 — Fail-closed gate before writing the final receipt.
+/// Refuses to write a final receipt while any producer, worker, or pending/
+/// unverified result remains.
+pure flow admitFinalReceiptWriteK3(
+  currentPhase: Int,
+  activeProducers: Int,
+  activeWorkers: Int,
+  pendingResults: Int,
+  unverifiedResults: Int,
+) -> Int
+contract {
+  intent { "Refuse final receipt emission until producers have stopped, all child workers have exited, and all pending results are verified." }
+  effects {}
+}
+{
+  if currentPhase < 0 { return 0 }
+  if currentPhase > 4 { return 0 }
+  if activeProducers < 0 { return 0 }
+  if activeWorkers < 0 { return 0 }
+  if pendingResults < 0 { return 0 }
+  if unverifiedResults < 0 { return 0 }
+
+  if currentPhase != 3 { return -1 }
+  if activeProducers > 0 { return -1 }
+  if activeWorkers > 0 { return -1 }
+  if pendingResults > 0 { return -1 }
+  if unverifiedResults > 0 { return -1 }
+
+  return 1
+}
+
+/// scheduleVerificationLaneK3 — Priority verification lane scheduler.
+/// When pending results are queued, verification is ALLOWED regardless of
+/// cpuCoolingActive sleeps or deadlineReached, preventing starvation and loss.
+pure flow scheduleVerificationLaneK3(
+  pendingResults: Int,
+  cpuCoolingActive: Int,
+  deadlineReached: Int,
+) -> Int
+contract {
+  intent { "Prioritize draining pending results in the verification lane, bypassing compute-cooling sleeps and deadline exits." }
+  effects {}
+}
+{
+  if pendingResults < 0 { return 0 }
+  if cpuCoolingActive < 0 { return 0 }
+  if cpuCoolingActive > 1 { return 0 }
+  if deadlineReached < 0 { return 0 }
+  if deadlineReached > 1 { return 0 }
+
+  if pendingResults == 0 { return 0 }
+  return 1
+}
+
+/// admitComputeDispatchInScopeK3 — New compute work is only dispatched while
+/// the scope is RUNNING (0), before deadline, outside cooling sleeps, and with
+/// a healthy supervisor (1).
+pure flow admitComputeDispatchInScopeK3(
+  currentPhase: Int,
+  deadlineReached: Int,
+  cpuCoolingActive: Int,
+  supervisorStatusK3: Int,
+) -> Int
+contract {
+  intent { "Admit new compute work only during RUNNING phase when deadline has not passed, cooling is inactive, and supervisor is ALLOW." }
+  effects {}
+}
+{
+  if currentPhase < 0 { return 0 }
+  if currentPhase > 4 { return 0 }
+  if deadlineReached < 0 { return 0 }
+  if deadlineReached > 1 { return 0 }
+  if cpuCoolingActive < 0 { return 0 }
+  if cpuCoolingActive > 1 { return 0 }
+
+  if currentPhase != 0 { return -1 }
+  if deadlineReached == 1 { return -1 }
+  if supervisorStatusK3 == -1 { return -1 }
+  if supervisorStatusK3 != 1 { return 0 }
+  if cpuCoolingActive == 1 { return 0 }
+
+  return 1
+}

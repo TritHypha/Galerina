@@ -1,0 +1,152 @@
+@version 1
+
+/// @file: time_budget_slice.fungi
+/// @purpose: Passive Compute-Pacing Primitive 2 — Time-budgeted slice planner.
+///
+/// Eliminates: the tiny-batch anti-pattern (D:\Bitcoinmining-5 ran ~4.7 ms
+///             CPU batches, each followed by fixed sleeps and per-batch I/O).
+///
+/// Adaptively sizes work batches toward a target wall window from
+///   (currentUnits, measuredSliceMs, targetSliceMs, maxSliceMs, minUnits, maxUnits)
+///   - CPU workers (workerKind 1): target window 50..100 ms, max slice <= 250 ms
+///   - GPU slices  (workerKind 2): target <= 20 ms, max slice <= 20 ms
+/// Upward growth is strictly clamped to at most +25% per adjustment; any
+/// measured slice above maxSliceMs backs off immediately (halved, never below
+/// minUnits, never above currentUnits).
+///
+/// K3 Verdict ABI:
+///   1  = ALLOW   (policy valid / overhead within budget)
+///   0  = UNKNOWN (fail-closed: invalid/unreadable input)
+///  -1  = DENY    (fail-closed: policy breach / overhead over budget)
+
+/// validateTimeBudgetPolicyK3 — Validates target/max slice windows per worker kind.
+pure flow validateTimeBudgetPolicyK3(
+  workerKind: Int,
+  targetSliceMs: Int,
+  maxSliceMs: Int,
+) -> Int
+contract {
+  intent { "Validate time-budget windows: CPU targets 50..100 ms; GPU targets <= 20 ms with max <= 20 ms; max >= target." }
+  effects {}
+}
+{
+  if workerKind < 1 { return 0 }
+  if workerKind > 2 { return 0 }
+  if targetSliceMs <= 0 { return 0 }
+  if targetSliceMs > 10000 { return 0 }
+  if maxSliceMs <= 0 { return 0 }
+  if maxSliceMs > 10000 { return 0 }
+
+  if maxSliceMs < targetSliceMs { return -1 }
+
+  if workerKind == 1 {
+    if targetSliceMs < 50 { return -1 }
+    if targetSliceMs > 100 { return -1 }
+    if maxSliceMs > 250 { return -1 }
+    return 1
+  }
+
+  if targetSliceMs > 20 { return -1 }
+  if maxSliceMs > 20 { return -1 }
+  return 1
+}
+
+/// planTimeBudgetSliceUnits — Returns the next batch size in work units.
+/// Returns 0 (pause / no dispatch) on invalid input or invalid policy.
+pure flow planTimeBudgetSliceUnits(
+  workerKind: Int,
+  currentUnits: Int,
+  measuredSliceMs: Int,
+  targetSliceMs: Int,
+  maxSliceMs: Int,
+  minUnits: Int,
+  maxUnits: Int,
+) -> Int
+contract {
+  intent { "Adaptively size the next work batch toward the target slice window with +25% growth clamp and immediate backoff above max slice." }
+  effects {}
+}
+{
+  if currentUnits < 1 { return 0 }
+  if currentUnits > 20000000 { return 0 }
+  if measuredSliceMs < 1 { return 0 }
+  if measuredSliceMs > 100000 { return 0 }
+  if minUnits < 1 { return 0 }
+  if minUnits > 1000000000 { return 0 }
+  if maxUnits < 1 { return 0 }
+  if maxUnits > 1000000000 { return 0 }
+  if minUnits > maxUnits { return 0 }
+
+  let policyVerdict: Int = validateTimeBudgetPolicyK3(workerKind, targetSliceMs, maxSliceMs)
+  if policyVerdict != 1 { return 0 }
+
+  // Local re-bounds (range analysis does not propagate across flow calls).
+  if targetSliceMs < 1 { return 0 }
+  if targetSliceMs > 100 { return 0 }
+  if maxSliceMs < 1 { return 0 }
+  if maxSliceMs > 250 { return 0 }
+
+  mut plannedUnits: Int = currentUnits
+
+  if measuredSliceMs > maxSliceMs {
+    plannedUnits = currentUnits / 2
+    if plannedUnits > currentUnits { plannedUnits = currentUnits }
+  }
+
+  if measuredSliceMs <= maxSliceMs {
+    if measuredSliceMs < targetSliceMs {
+      let scaledUnits: Int = (currentUnits * targetSliceMs) / measuredSliceMs
+      plannedUnits = scaledUnits
+      let growthCapUnits: Int = currentUnits + currentUnits / 4
+      if plannedUnits > growthCapUnits { plannedUnits = growthCapUnits }
+      if plannedUnits < currentUnits { plannedUnits = currentUnits }
+    }
+    if measuredSliceMs > targetSliceMs {
+      let shrinkUnits: Int = (currentUnits * targetSliceMs) / measuredSliceMs
+      plannedUnits = shrinkUnits
+      if plannedUnits > currentUnits { plannedUnits = currentUnits }
+    }
+  }
+
+  if plannedUnits < minUnits { plannedUnits = minUnits }
+  if plannedUnits > maxUnits { plannedUnits = maxUnits }
+  if plannedUnits < 1 { plannedUnits = 1 }
+  return plannedUnits
+}
+
+/// validateBatchOverheadK3 — Per-batch control/I/O overhead budget.
+/// Requires overheadMs * 100 <= sliceMs * maxOverheadPct.
+/// CPU (workerKind 1) policy budget is capped at 2%; GPU (workerKind 2) at 5%.
+pure flow validateBatchOverheadK3(
+  workerKind: Int,
+  overheadMs: Int,
+  sliceMs: Int,
+  maxOverheadPct: Int,
+) -> Int
+contract {
+  intent { "Verify per-batch control/I/O overhead stays within the policy budget (<= 2% for CPU time-budgeted slices)." }
+  effects {}
+}
+{
+  if workerKind < 1 { return 0 }
+  if workerKind > 2 { return 0 }
+  if overheadMs < 0 { return 0 }
+  if overheadMs > 1000000 { return 0 }
+  if sliceMs < 1 { return 0 }
+  if sliceMs > 1000000 { return 0 }
+  if maxOverheadPct < 1 { return 0 }
+  if maxOverheadPct > 100 { return 0 }
+
+  if workerKind == 1 {
+    if maxOverheadPct > 2 { return -1 }
+  }
+  if workerKind == 2 {
+    if maxOverheadPct > 5 { return -1 }
+  }
+
+  let overheadScaled: Int = overheadMs * 100
+  let budgetScaled: Int = sliceMs * maxOverheadPct
+  if overheadScaled > budgetScaled { return -1 }
+
+  return 1
+}

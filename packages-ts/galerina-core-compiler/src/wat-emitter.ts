@@ -860,6 +860,16 @@ export function renderWAT(module: WATModule): string {
       if (fn.body.includes(name)) referencedHelpers.add(name);
     }
   }
+  const usesI32TrapReason = [...referencedHelpers].some((h) => I32_TRAP_HELPERS.has(h));
+  if (usesI32TrapReason) {
+    lines.push("  ;; TS-freeze exception (owner-approved 2026-12-19): trap-reason register for fail-closed i32 overflow");
+    lines.push("  (global $__fungi_trap_reason (mut i32) (i32.const 0))");
+    lines.push("  (func $__fungi_trap_reason_get (result i32) (global.get $__fungi_trap_reason))");
+    lines.push('  (export "__fungi_trap_reason_get" (func $__fungi_trap_reason_get))');
+    lines.push("  (func $__fungi_trap_reason_clear (global.set $__fungi_trap_reason (i32.const 0)))");
+    lines.push('  (export "__fungi_trap_reason_clear" (func $__fungi_trap_reason_clear))');
+    lines.push("");
+  }
   for (const name of Object.keys(ALL_CHECKED_HELPERS)) {
     if (!referencedHelpers.has(name)) continue;
     lines.push(`  ;; strict-trapping checked helper — signed overflow / non-finite float traps (unreachable)`);
@@ -1030,6 +1040,7 @@ export function renderWAT(module: WATModule): string {
           lines.push(`    ;; B2 per-flow arena reset (rebase the bump pointer before this call allocates)`);
           lines.push(`    (global.set $__fungi_heap (i32.const ${WAT_HEAP_BASE}))`);
         }
+        if (usesI32TrapReason) lines.push(`    (global.set $__fungi_trap_reason (i32.const 0))`);
         lines.push(`    (local.set $__fungi_owner_base (global.get $__fungi_heap))`);
         lines.push(`    (global.set $__fungi_ret_is_heap (i32.const 0))`);
         lines.push(`    ;; capture the PRIMITIVE result, then DESTROY this call's secret records before returning`);
@@ -1064,6 +1075,7 @@ export function renderWAT(module: WATModule): string {
         if (emitArenaReset) {
           lines.push(`    (global.set $__fungi_heap (i32.const ${WAT_HEAP_BASE}))`);
         }
+        if (usesI32TrapReason) lines.push(`    (global.set $__fungi_trap_reason (i32.const 0))`);
         lines.push(`    (local.set $__fungi_owner_base (global.get $__fungi_heap))`);
         lines.push(`    (global.set $__fungi_ret_is_heap (i32.const 0))`);
         lines.push(`    (local.set $__fungi_heap_ret (block (result i32)`);
@@ -1081,6 +1093,10 @@ export function renderWAT(module: WATModule): string {
       // `memory.fill` primitive (one atomic instruction) instead of the per-i32 store loop — no counter
       // local. The $__fungi_zd/$__fungi_zl marker tokens are kept in the comment for the secret-zeroing checks.
       const resetBlock: string[] = [];
+      if (usesI32TrapReason) {
+        resetBlock.push(`    ;; Audit #08: clear per-invocation trap-reason register at function entry`);
+        resetBlock.push(`    (global.set $__fungi_trap_reason (i32.const 0))`);
+      }
       if (emitZeroing) {
         resetBlock.push(`    ;; B2b (R&D 0055)/G5: zero the reclaimed arena [base, prev-heap) before rebasing — the WASM`);
         resetBlock.push(`    ;; module exports its memory, so an un-zeroed reclaimed secret arena is host-readable remanence.`);
@@ -1174,6 +1190,7 @@ import {
   watStackType,
   emitNarrowRound,
   ALL_CHECKED_HELPERS,
+  I32_TRAP_HELPERS,
   STDLIB_HOST_MAP,
   STDLIB_HOST_CALL_MAP,
 } from "./wat-emitter-binary.js";
@@ -2461,7 +2478,7 @@ export function emitWATExpr(
             && !/[.eE]/.test(child.value) && BigInt(child.value) <= 2147483648n) {
           return `(i32.const -${child.value})`;
         }
-        return `(call $fungi_checked_sub_i32 (i32.const 0) ${operand})`; // -INT32_MIN (runtime value) overflows → trap
+        return `(call $fungi_checked_neg_i32 ${operand})`; // -INT32_MIN (runtime value) overflows → trap
       }
       // K3C-2 (2026-10-28): `!` is Bool-only. On a Verdict, i32.eqz would turn every wire
       // token (-1, -128, +1) into a bare 0, a malformed Verdict. FUNGI-K3-002 is the compile-time

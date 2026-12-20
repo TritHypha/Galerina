@@ -1,0 +1,220 @@
+@version 1
+
+/// @file: thermal_taper_controller.fungi
+/// @purpose: Passive Compute-Pacing Primitive 3 — Three-zone
+///           zero-sleep-when-cool thermal controller.
+///
+/// Eliminates: the fixed 50 ms coolingMs sleep after every batch that capped
+///             D:\Bitcoinmining-5 at 9.85% active duty even while the CPU was
+///             completely cool.
+///
+/// Zones (effectiveTempC = max(rawTempC, filteredTempC)):
+///   GREEN  effectiveTempC <  taperStartC (e.g. < 65 C): sleep 0 ms, ALLOW (1)
+///   YELLOW taperStartC <= effectiveTempC < hardCapC (e.g. 65..74 C):
+///          smooth proportional cooling sleep 0..maxTaperSleepMs, ALLOW (1)
+///   RED    effectiveTempC >= hardCapC (e.g. >= 75 C), or hysteresis hold
+///          latched while effectiveTempC > resumeTempC (e.g. > 70 C):
+///          UNKNOWN/PAUSE (0) with bounded cooling-poll sleep
+///
+/// "Smoothed filter can only add cooling": effectiveTempC is never below
+/// rawTempC, so a Huber/smoothed filter can never hide a raw temperature spike.
+///
+/// K3 Verdict ABI:
+///   1  = ALLOW   (run; cooling sleep may be 0 or a proportional taper)
+///   0  = UNKNOWN (fail-closed pause: red zone, hysteresis hold, invalid input)
+///  -1  = DENY    (invalid policy configuration)
+
+/// computeEffectiveTempC — effectiveTempC = max(rawTempC, filteredTempC).
+/// Returns -1 on invalid sensor input (fail-closed).
+pure flow computeEffectiveTempC(
+  rawTempC: Int,
+  filteredTempC: Int,
+) -> Int
+contract {
+  intent { "Compute effective temperature as max(raw, filtered) so a smoothed filter can only add cooling, never hide a raw spike." }
+  effects {}
+}
+{
+  if rawTempC < 0 { return -1 }
+  if rawTempC > 130 { return -1 }
+  if filteredTempC < 0 { return -1 }
+  if filteredTempC > 130 { return -1 }
+
+  mut effectiveTempC: Int = rawTempC
+  if filteredTempC > effectiveTempC {
+    effectiveTempC = filteredTempC
+  }
+  return effectiveTempC
+}
+
+/// validateThermalTaperPolicyK3 — Requires 0 < taperStartC <= resumeTempC < hardCapC,
+/// hardCapC <= 90 C, and bounded sleeps.
+pure flow validateThermalTaperPolicyK3(
+  taperStartC: Int,
+  resumeTempC: Int,
+  hardCapC: Int,
+  maxTaperSleepMs: Int,
+  coolingPollSleepMs: Int,
+) -> Int
+contract {
+  intent { "Validate three-zone thermal taper policy ordering and bounded cooling sleeps." }
+  effects {}
+}
+{
+  if taperStartC <= 0 { return 0 }
+  if taperStartC > 130 { return 0 }
+  if resumeTempC <= 0 { return 0 }
+  if resumeTempC > 130 { return 0 }
+  if hardCapC <= 0 { return 0 }
+  if hardCapC > 130 { return 0 }
+  if maxTaperSleepMs < 0 { return 0 }
+  if maxTaperSleepMs > 60000 { return 0 }
+  if coolingPollSleepMs < 0 { return 0 }
+  if coolingPollSleepMs > 60000 { return 0 }
+
+  if taperStartC > resumeTempC { return -1 }
+  if resumeTempC >= hardCapC { return -1 }
+  if hardCapC > 90 { return -1 }
+  if coolingPollSleepMs < 1 { return -1 }
+
+  return 1
+}
+
+/// nextThermalHoldLatch — Hysteresis latch (0 = released, 1 = latched).
+/// Latches when effectiveTempC >= hardCapC; releases only when
+/// effectiveTempC <= resumeTempC. Invalid inputs fail closed to latched (1).
+pure flow nextThermalHoldLatch(
+  priorHoldLatched: Int,
+  rawTempC: Int,
+  filteredTempC: Int,
+  resumeTempC: Int,
+  hardCapC: Int,
+) -> Int
+contract {
+  intent { "Maintain thermal hysteresis latch: set at hard cap, clear only at or below resume temperature." }
+  effects {}
+}
+{
+  if priorHoldLatched < 0 { return 1 }
+  if priorHoldLatched > 1 { return 1 }
+  if resumeTempC <= 0 { return 1 }
+  if hardCapC <= 0 { return 1 }
+  if resumeTempC >= hardCapC { return 1 }
+
+  let effectiveTempC: Int = computeEffectiveTempC(rawTempC, filteredTempC)
+  if effectiveTempC < 0 { return 1 }
+
+  if effectiveTempC >= hardCapC { return 1 }
+  if priorHoldLatched == 1 {
+    if effectiveTempC > resumeTempC { return 1 }
+    return 0
+  }
+  return 0
+}
+
+/// evaluateThermalTaperVerdictK3 — Three-zone K3 verdict.
+pure flow evaluateThermalTaperVerdictK3(
+  rawTempC: Int,
+  filteredTempC: Int,
+  taperStartC: Int,
+  resumeTempC: Int,
+  hardCapC: Int,
+  holdLatched: Int,
+  maxTaperSleepMs: Int,
+  coolingPollSleepMs: Int,
+) -> Int
+contract {
+  intent { "Evaluate three-zone thermal verdict using max(raw, filtered) temperature with fail-closed red-zone and hysteresis pause." }
+  effects {}
+}
+{
+  let policyVerdict: Int = validateThermalTaperPolicyK3(
+    taperStartC,
+    resumeTempC,
+    hardCapC,
+    maxTaperSleepMs,
+    coolingPollSleepMs,
+  )
+  if policyVerdict != 1 { return policyVerdict }
+
+  if holdLatched < 0 { return 0 }
+  if holdLatched > 1 { return 0 }
+
+  // Local re-bounds (range analysis does not propagate across flow calls).
+  if taperStartC <= 0 { return 0 }
+  if taperStartC > 130 { return 0 }
+  if hardCapC <= 0 { return 0 }
+  if hardCapC > 130 { return 0 }
+  if maxTaperSleepMs < 0 { return 0 }
+  if maxTaperSleepMs > 60000 { return 0 }
+
+  let effectiveTempC: Int = computeEffectiveTempC(rawTempC, filteredTempC)
+  if effectiveTempC < 0 { return 0 }
+  if effectiveTempC > 130 { return 0 }
+
+  if effectiveTempC >= hardCapC { return 0 }
+  if holdLatched == 1 {
+    if effectiveTempC > resumeTempC { return 0 }
+  }
+
+  return 1
+}
+
+/// planThermalSleepMs — Cooling sleep in ms.
+/// GREEN: 0 ms. YELLOW: proportional (effective - taperStart) * maxTaperSleepMs
+/// / (hardCapC - taperStartC). RED / hysteresis hold / invalid: bounded
+/// cooling-poll sleep (coolingPollSleepMs if valid, else 1000 ms).
+pure flow planThermalSleepMs(
+  rawTempC: Int,
+  filteredTempC: Int,
+  taperStartC: Int,
+  resumeTempC: Int,
+  hardCapC: Int,
+  holdLatched: Int,
+  maxTaperSleepMs: Int,
+  coolingPollSleepMs: Int,
+) -> Int
+contract {
+  intent { "Plan zero cooling sleep in the green zone, proportional taper sleep in the yellow band, and bounded cooling-poll sleep when paused." }
+  effects {}
+}
+{
+  let verdict: Int = evaluateThermalTaperVerdictK3(
+    rawTempC,
+    filteredTempC,
+    taperStartC,
+    resumeTempC,
+    hardCapC,
+    holdLatched,
+    maxTaperSleepMs,
+    coolingPollSleepMs,
+  )
+  if verdict != 1 {
+    if coolingPollSleepMs >= 1 {
+      if coolingPollSleepMs <= 60000 { return coolingPollSleepMs }
+    }
+    return 1000
+  }
+
+  if taperStartC <= 0 { return 1000 }
+  if taperStartC > 130 { return 1000 }
+  if hardCapC <= 0 { return 1000 }
+  if hardCapC > 130 { return 1000 }
+  if maxTaperSleepMs < 0 { return 1000 }
+  if maxTaperSleepMs > 60000 { return 1000 }
+
+  let effectiveTempC: Int = computeEffectiveTempC(rawTempC, filteredTempC)
+  if effectiveTempC < 0 { return 1000 }
+  if effectiveTempC > 130 { return 1000 }
+
+  if effectiveTempC < taperStartC { return 0 }
+
+  let bandC: Int = hardCapC - taperStartC
+  if bandC < 1 { return 1000 }
+  let excessC: Int = effectiveTempC - taperStartC
+  let scaledSleep: Int = excessC * maxTaperSleepMs
+  mut sleepMs: Int = scaledSleep / bandC
+  if sleepMs > maxTaperSleepMs { sleepMs = maxTaperSleepMs }
+  if sleepMs < 0 { sleepMs = 0 }
+  return sleepMs
+}

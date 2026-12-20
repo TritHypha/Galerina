@@ -648,6 +648,27 @@ export {
 // #56 (galerina fix --write): the safe single-line edit applier + re-check-gated auto-fix orchestration.
 export { applyFixEdits, computeAutoFix } from "./fix-edit.js";
 export type { FixEdit, ApplyFixEditsResult, AutoFixOutcome } from "./fix-edit.js";
+// TS-freeze exception (owner-approved 2026-12-19, t1194s5790): K3 i32 range overflow checker, repair proposals & trap reasons.
+export {
+  checkI32OverflowRanges,
+  proposeOverflowAutoFix,
+  FUNGI_INT_OVF_DEFINITE,
+  FUNGI_INT_OVF_UNPROVEN,
+  I32_MIN_BIG,
+  I32_MAX_BIG,
+} from "./i32-range-checker.js";
+export type {
+  IntInterval,
+  OverflowVerdict,
+  OverflowOp,
+  OverflowRepairProposal,
+  I32OverflowDiagnostic,
+  I32RangeCheckOptions,
+  I32RangeCheckResult,
+  OverflowFixProposalOutcome,
+} from "./i32-range-checker.js";
+export { I32_TRAP_REASON, decodeI32TrapReason, I32_TRAP_HELPERS } from "./wat-emitter-binary.js";
+export type { I32TrapReasonCode } from "./wat-emitter-binary.js";
 // #49 production hybrid (Ed25519+ML-DSA-65) verifier for the fuse loader's injected hybridVerifier seam.
 export { makeLmanifestHybridVerifier } from "./lmanifest-hybrid-verifier.js";
 export type { LmanifestHybridVerdict, LmanifestHybridVerifierInput } from "./lmanifest-hybrid-verifier.js";

@@ -84,36 +84,83 @@ export function applyFixEdits(source: string, edits: readonly FixEdit[]): ApplyF
   return { result: out, applied, skipped };
 }
 
+export interface RecheckDiagnostic {
+  readonly code: string;
+  readonly severity: "error" | "warning";
+}
+
+export interface AutoFixVerificationContext {
+  readonly originalDiagnostics: readonly RecheckDiagnostic[];
+  readonly targetCodes?: readonly string[];
+}
+
 export interface AutoFixOutcome {
   readonly fixedSource: string;
   readonly applied: number;
   readonly skipped: number;
-  /** True iff the fix was APPLIED and a re-check confirmed it did not increase the error count. */
+  /** True iff the fix was APPLIED and a re-check confirmed diagnostic identity/severity improved without introducing new errors. */
   readonly accepted: boolean;
 }
 
+function diagnosticsImproved(
+  original: readonly RecheckDiagnostic[],
+  candidate: readonly RecheckDiagnostic[],
+  targetCodes?: readonly string[],
+): boolean {
+  const countByCode = (diags: readonly RecheckDiagnostic[], sev: "error" | "warning") => {
+    const map = new Map<string, number>();
+    for (const d of diags) {
+      if (d.severity !== sev) continue;
+      map.set(d.code, (map.get(d.code) ?? 0) + 1);
+    }
+    return map;
+  };
+  const origErr = countByCode(original, "error");
+  const candErr = countByCode(candidate, "error");
+  for (const [code, count] of candErr) {
+    if (count > (origErr.get(code) ?? 0)) return false;
+  }
+  const origErrTotal = original.filter((d) => d.severity === "error").length;
+  const candErrTotal = candidate.filter((d) => d.severity === "error").length;
+  if (targetCodes && targetCodes.length > 0) {
+    const origTarget = original.filter((d) => targetCodes.includes(d.code)).length;
+    const candTarget = candidate.filter((d) => targetCodes.includes(d.code)).length;
+    return candTarget < origTarget && candErrTotal <= origErrTotal;
+  }
+  if (origErrTotal > 0) return candErrTotal < origErrTotal;
+  const origWarnTotal = original.filter((d) => d.severity === "warning").length;
+  const candWarnTotal = candidate.filter((d) => d.severity === "warning").length;
+  return candErrTotal === 0 && candWarnTotal < origWarnTotal;
+}
+
 /**
- * Orchestrate a safe auto-fix: apply the `FixEdit`s, then RE-CHECK the result and accept it ONLY if the fix
- * did not increase the error count (fail-closed — never write a fix that breaks the file). Pure: `recheck`
- * (which compiles a candidate source and returns its error count) is injected, so this is fully testable
- * without I/O. The caller writes `fixedSource` to disk only when `accepted` (and typically only under an
- * explicit --fix-confirm). This is the orchestration core of `galerina fix` (#56); a diagnostic-producer that
- * emits `FixEdit`s is the remaining half.
+ * Orchestrate a safe auto-fix: apply the FixEdits, then RE-CHECK the result and accept it ONLY if
+ * diagnostic identity and severity genuinely improve without introducing new errors (Audit #12, fail-closed).
  */
 export function computeAutoFix(
   source: string,
   fixEdits: readonly FixEdit[],
   originalErrorCount: number,
-  recheck: (candidate: string) => number,
+  recheck: (candidate: string) => number | readonly RecheckDiagnostic[],
+  verification?: AutoFixVerificationContext,
 ): AutoFixOutcome {
   if (fixEdits.length === 0) return { fixedSource: source, applied: 0, skipped: 0, accepted: false };
   const { result, applied, skipped } = applyFixEdits(source, fixEdits);
   if (applied === 0) return { fixedSource: source, applied: 0, skipped, accepted: false };
   let accepted: boolean;
   try {
-    accepted = recheck(result) <= originalErrorCount; // fail-closed: the fix must not make things worse
+    const rechecked = recheck(result);
+    if (Array.isArray(rechecked)) {
+      accepted = verification !== undefined
+        ? diagnosticsImproved(verification.originalDiagnostics, rechecked, verification.targetCodes)
+        : rechecked.filter((d) => d.severity === "error").length < originalErrorCount;
+    } else if (typeof rechecked === "number" && Number.isFinite(rechecked) && rechecked >= 0) {
+      accepted = originalErrorCount > 0 ? rechecked < originalErrorCount : rechecked === 0;
+    } else {
+      accepted = false;
+    }
   } catch {
-    accepted = false; // a recheck that throws ⇒ reject the fix (fail-closed)
+    accepted = false;
   }
   return { fixedSource: accepted ? result : source, applied, skipped, accepted };
 }
