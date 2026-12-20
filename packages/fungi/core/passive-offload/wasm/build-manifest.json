@@ -1,0 +1,30 @@
+{
+  "module": "packages/fungi/core/passive-offload/src/passive_offload.fungi",
+  "builtAt": "2026-12-20T23:44:54.765Z",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "exports": [
+    "selectComputeTier",
+    "verifyOffloadResult",
+    "computeSciScore",
+    "computeEfficiencyGainPct"
+  ],
+  "artifacts": {
+    "src/passive_offload.fungi": {
+      "bytes": 7535,
+      "sha256": "27097dd0b0c35ce15e0027ecb8cf4591211f69c6eadcd8e9aef3391bb1ab9822"
+    },
+    "wasm/passive_offload.wat": {
+      "bytes": 12898,
+      "sha256": "7aa8a3b3ca18a1569dd4a5ab093cdd3bd7ba5c36c3741a12ce4844540c520a1d"
+    },
+    "wasm/passive_offload.wasm": {
+      "bytes": 1294,
+      "sha256": "aa2e3cb29b5cb4c4bbad3f012f348890147cc3d1b45aba770267c8448872606f"
+    }
+  }
+}

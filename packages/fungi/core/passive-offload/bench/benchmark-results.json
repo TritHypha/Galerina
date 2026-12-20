@@ -1,0 +1,110 @@
+{
+  "timestamp": "2026-12-20T23:47:04.515Z",
+  "wasmPath": "packages/fungi/core/passive-offload/wasm/passive_offload.wasm",
+  "wasmSha256": "aa2e3cb29b5cb4c4bbad3f012f348890147cc3d1b45aba770267c8448872606f",
+  "kernelPath": "packages/fungi/core/passive-offload/bench/gemm_tiled.cl",
+  "kernelSha256": "927b0caa3626eba4c48c771f8a9bfa2c2504d4bf16de325a81508c43da13c148",
+  "preSmi": {
+    "name": "NVIDIA GeForce RTX 2060",
+    "tempC": 47,
+    "powerW": 34.99,
+    "powerWRounded": 35,
+    "boardLimitW": 190,
+    "smClockMHz": 420
+  },
+  "peakGpuTempC": 48,
+  "peakGpuPowerW": 52.97,
+  "results": [
+    {
+      "n": 32,
+      "flops": 65536,
+      "workUnitsK": 66,
+      "selectedTierShader": 0,
+      "selectedTierTensorCapable": 0,
+      "cpuMs": 0.095,
+      "cpuGflops": 0.69,
+      "cpuGflopsPerW": 0.0197,
+      "gpu": null
+    },
+    {
+      "n": 512,
+      "flops": 268435456,
+      "workUnitsK": 268435,
+      "selectedTierShader": 2,
+      "selectedTierTensorCapable": 3,
+      "cpuMs": 232.7091,
+      "cpuGflops": 1.154,
+      "cpuGflopsPerW": 0.033,
+      "gpu": {
+        "deviceName": "NVIDIA GeForce RTX 2060",
+        "kernelSha256": "927b0caa3626eba4c48c771f8a9bfa2c2504d4bf16de325a81508c43da13c148",
+        "kernelMs": 0.453,
+        "e2eMs": 1.1193,
+        "pcieMs": 0.6663,
+        "kernelGflops": 592.59,
+        "e2eGflops": 239.82,
+        "kernelGflopsPerW": 11.424,
+        "e2eGflopsPerW": 4.623,
+        "speedupKernelX": 513.72,
+        "speedupKernelPct": 51271.8,
+        "speedupE2eX": 207.9,
+        "speedupE2ePct": 20689.9,
+        "spotCheckCount": 64,
+        "maxAbsDiff": 0,
+        "maxAbsErrorMicros": 0,
+        "verifyVerdict": 1,
+        "smiPost": {
+          "name": "NVIDIA GeForce RTX 2060",
+          "tempC": 48,
+          "powerW": 51.87,
+          "powerWRounded": 52,
+          "boardLimitW": 190,
+          "smClockMHz": 1365
+        },
+        "cpuSciMjPerMflop": 30,
+        "gpuSciMjPerMflop": 0,
+        "sciEnergySavingsPct": 100
+      }
+    },
+    {
+      "n": 1024,
+      "flops": 2147483648,
+      "workUnitsK": 2147484,
+      "selectedTierShader": 2,
+      "selectedTierTensorCapable": 3,
+      "cpuMs": 1796.3334,
+      "cpuGflops": 1.195,
+      "cpuGflopsPerW": 0.0342,
+      "gpu": {
+        "deviceName": "NVIDIA GeForce RTX 2060",
+        "kernelSha256": "927b0caa3626eba4c48c771f8a9bfa2c2504d4bf16de325a81508c43da13c148",
+        "kernelMs": 3.7868,
+        "e2eMs": 6.4163,
+        "pcieMs": 2.6295,
+        "kernelGflops": 567.09,
+        "e2eGflops": 334.69,
+        "kernelGflopsPerW": 10.706,
+        "e2eGflopsPerW": 6.318,
+        "speedupKernelX": 474.36,
+        "speedupKernelPct": 47336.2,
+        "speedupE2eX": 279.96,
+        "speedupE2ePct": 27896.2,
+        "spotCheckCount": 64,
+        "maxAbsDiff": 0,
+        "maxAbsErrorMicros": 0,
+        "verifyVerdict": 1,
+        "smiPost": {
+          "name": "NVIDIA GeForce RTX 2060",
+          "tempC": 48,
+          "powerW": 52.97,
+          "powerWRounded": 53,
+          "boardLimitW": 190,
+          "smClockMHz": 1365
+        },
+        "cpuSciMjPerMflop": 29,
+        "gpuSciMjPerMflop": 0,
+        "sciEnergySavingsPct": 100
+      }
+    }
+  ]
+}

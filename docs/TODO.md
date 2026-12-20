@@ -27,6 +27,14 @@
   6. Integrate `lyth-weaver` via the frontend-agnostic adapter interface.
   7. Benchmark against GCC/Clang/native execution and evaluate compatibility with open-source C subsets.
 
+### Passive GPU/Tensor-Core Offload, SIMD & Split Verifier Track (logged 2026-12-20, owner `t1327u` / `t1328u`)
+
+- [x] **Core passive offload gate & live RTX 2060 proof landed locally (2026-12-20, uncommitted, zero TS edits):** Added pure-`.fungi` `packages/fungi/core/passive-offload/` (`SPEC.md`, `src/passive_offload.fungi` -> `wasm/passive_offload.wasm`, 24/24 unit tests passing under strict `i32` overflow & production effects checks) plus governed RTX 2060 tiled OpenCL FP32 GEMM benchmark (`BENCHMARK.md`: `207.9×`–`280.0×` end-to-end / `474.4×`–`513.7×` kernel speedup vs scalar CPU, `48 °C` peak, `52.97 W` peak, 64/64 independent CPU spot checks exact, `verifyOffloadResult = 1`).
+- [ ] **Phase 23 — Portable WGSL / WebGPU backend (TS-freeze exception required):** Replace `packages-ts/galerina-target-gpu` plan-only stub with a GIR -> WGSL emitter for pure effect-checked `.fungi` parallel/matrix kernels, hash-pinned and passively routed via `passive_offload.wasm` (Tier 2).
+- [ ] **Phase 28 — WASM `v128` SIMD backend (TS-freeze exception required):** Auto-vectorize pure `.fungi` loops into WASM `v128` in `packages-ts/galerina-core-compiler` / `packages-ts/galerina-target-wasm` for passive Tier 1 CPU acceleration and thermal/power fallback.
+- [ ] **Tier 3 GPU Tensor-Core backend (FP16 / INT8 matrix ops):** Add verified PTX/CUDA or WebGPU subgroup-matrix lowering for dense linear algebra and ML workloads routed to Tier 3 (`>= 50 MFLOPs`) under the `>= 15 °C` thermal cushion and `<= 65%` power cap.
+- [ ] **Split untrusted-GPU worker + independent CPU verifier architecture:** Standardize process-isolated GPU execution (GPU worker emits candidate/result bundles over loopback IPC + atomic disk spool; separate CPU verifier independently re-verifies every result through `verifyOffloadResult` and `gpu_governance.wasm` before admission).
+
 ## Owner-priority K3 review — 2026-12-12
 
 - [ ] **The independent review caught a K3 distinction that needs correcting:** review how ACL/policy evaluation distinguishes a known negative result from unavailable evidence. Reference: **RD-3579**.
