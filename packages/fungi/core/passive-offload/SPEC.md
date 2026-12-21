@@ -26,10 +26,12 @@ Routing refusal codes are strictly disjoint from K3 verification verdicts:
 
 `gpuPresent == 0` is a CPU-only host: GPU fields are not range-checked and tiers 2 and 3 are unreachable. `gpuPresent == 1` range-checks GPU fields. A present GPU with slowdown below `40 °C` is invalid (`-11`), which is a different outcome from a missing GPU.
 
+GPU tier admission is fail-closed to the policy-legal governor. It requires `gpuTempC < min(75, gpuSlowdownTempC - 15)`. Equality `gpuTempC == gpuSlowdownTempC - 15` is refused whenever that ceiling is at or below `75 °C` (previously the router allowed that equality). Slowdown `40..48 °C` cannot host a legal governor taper: `maxTempC = slowdown - 15` leaves no `taperStart >= 30` with a band of at least `4 °C`, so those SKUs never select tier 2 or 3. The governor is unchanged.
+
 ### K3 Verification ABI (`verifyOffloadResult`)
-- `1` — **ALLOW:** Full-output exact verification only. `authorityMode == 1`, `exactMode == 1`, `maxAbsErrorMicros == 0`, `comparedCount == totalCount >= 1`, `spotCheckCount == comparedCount`, kernel hash matched, fresh telemetry (`<= 2000 ms`), GPU peak temp `< 75 °C` and `<= slowdownTempC - 15 °C`, power `<= 65%` TDP, utilization `<= 65%`, and zero fault throttle flags.
+- `1` — **ALLOW:** Full-output exact verification only. `authorityMode == 1`, `exactMode == 1`, `maxAbsErrorMicros == 0`, `comparedCount == totalCount >= 1`, `spotCheckCount == comparedCount` (a larger or smaller spot count is UNKNOWN, never ALLOW), kernel hash matched, fresh telemetry (`<= 2000 ms`), GPU peak temp `< min(75 °C, slowdownTempC - 15 °C)`, a legal governor taper (`slowdownTempC >= 49 °C`), power `<= 65%` TDP, utilization `<= 65%`, and zero fault throttle flags.
 - `0` — **UNKNOWN (fail-closed):** Out-of-bounds inputs, stale telemetry (`> 2000 ms`), diagnostic mode (`authorityMode == 0`), partial compare (`comparedCount != totalCount`), bounded mode (`exactMode == 0`) that is inside tolerance, or `maxAllowedErrorMicros == 0` in bounded mode.
-- `-1` — **DENY:** Kernel SHA-256 mismatch, numerical error violation (including a bounded-mode breach), GPU temp `>= 75 °C`, thermal margin breach, power `> 65%` TDP, utilization `> 65%`, or active thermal/power fault throttle flags (`!= 0`). Diagnostic and partial checks still DENY on these positive failures, and they never return ALLOW.
+- `-1` — **DENY:** Kernel SHA-256 mismatch, numerical error violation (including a bounded-mode breach), GPU temp `>= min(75 °C, slowdownTempC - 15 °C)`, slowdown `40..48 °C` (no legal governor taper), power `> 65%` TDP, utilization `> 65%`, or active thermal/power fault throttle flags (`!= 0`). Diagnostic and partial checks still DENY on these positive failures, and they never return ALLOW.
 
 ---
 

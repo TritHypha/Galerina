@@ -33,11 +33,16 @@ async function compileGovernance(src) {
 
 const gov = await compileGovernance(fs.readFileSync(GOV_FUNGI, "utf8"));
 
+function legalGovernorTaper(slowdown) {
+  return slowdown - 15 - 4 >= 30;
+}
+
 function expectRouterGpu(row) {
   if (row.gpuPresent !== 1) return false;
   if (row.ageMs > 2000) return false;
+  if (!legalGovernorTaper(row.slowdown)) return false;
   if (row.tempC >= 75) return false;
-  if (row.tempC > row.slowdown - 15) return false;
+  if (row.tempC >= row.slowdown - 15) return false;
   if (row.powerW * 100 > row.boardW * 65) return false;
   if (row.utilPct > 65) return false;
   if (row.throttleFlags !== 0) return false;
@@ -47,6 +52,7 @@ function expectRouterGpu(row) {
 function expectGovernorAllow(row) {
   if (row.gpuPresent !== 1) return false;
   if (row.ageMs > 2000) return false;
+  if (!legalGovernorTaper(row.slowdown)) return false;
   const maxTempC = Math.min(75, row.slowdown - 15);
   if (row.tempC >= maxTempC) return false;
   if (row.powerW > 123) return false;
@@ -96,7 +102,7 @@ function callGovernor(row) {
   const maxTempC = Math.min(75, row.slowdown - 15);
   return gov.evaluateGpuTelemetryK3(
     row.tempC,
-    60,
+    30,
     maxTempC,
     row.slowdown,
     15,
@@ -210,5 +216,47 @@ describe("cross-gate boundary matrix", () => {
     const partial = evidence.find((e) => e.name === "partial spot-check");
     assert.equal(partial.verifier, 0);
     assert.equal(partial.verifierAllow, false);
+  });
+
+  it("sweeps slowdown 40..115 C against every temp 0..115 C with 0 disagreements", () => {
+    let checked = 0;
+    let disagreements = 0;
+    const samples = [];
+    for (let slowdown = 40; slowdown <= 115; slowdown++) {
+      for (let temp = 0; temp <= 115; temp++) {
+        const row = { ...base, gpuPresent: 1, slowdown, tempC: temp };
+        const tier = callRouter(row);
+        const governor = callGovernor(row);
+        const verifier = callVerifier(row);
+        const routerGpu = tier === 2 || tier === 3;
+        const governorAllow = governor === 1;
+        const verifierAllow = verifier === 1;
+        checked += 1;
+        if (routerGpu !== governorAllow || verifierAllow !== governorAllow) {
+          disagreements += 1;
+          if (samples.length < 8) {
+            samples.push({ slowdown, temp, tier, governor, verifier });
+          }
+        }
+      }
+    }
+    assert.equal(checked, 76 * 116);
+    assert.equal(disagreements, 0, JSON.stringify(samples));
+    const atCeiling = { ...base, gpuPresent: 1, slowdown: 84, tempC: 69 };
+    const belowCeiling = { ...base, gpuPresent: 1, slowdown: 84, tempC: 68 };
+    const illegal = { ...base, gpuPresent: 1, slowdown: 48, tempC: 20 };
+    const firstLegal = { ...base, gpuPresent: 1, slowdown: 49, tempC: 33 };
+    assert.equal(callRouter(atCeiling) === 2 || callRouter(atCeiling) === 3, false);
+    assert.notEqual(callGovernor(atCeiling), 1);
+    assert.notEqual(callVerifier(atCeiling), 1);
+    assert.equal(callRouter(belowCeiling), 2);
+    assert.equal(callGovernor(belowCeiling), 1);
+    assert.equal(callVerifier(belowCeiling), 1);
+    assert.equal(callRouter(illegal) === 2 || callRouter(illegal) === 3, false);
+    assert.notEqual(callGovernor(illegal), 1);
+    assert.notEqual(callVerifier(illegal), 1);
+    assert.equal(callRouter(firstLegal), 2);
+    assert.equal(callGovernor(firstLegal), 1);
+    assert.equal(callVerifier(firstLegal), 1);
   });
 });

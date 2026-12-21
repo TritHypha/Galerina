@@ -29,7 +29,7 @@ All routing and post-run admission decisions were made live by `passive_offload.
 
 | Metric | `32 × 32` | `512 × 512` | `1024 × 1024` (Pre → Post) | Limit / Policy |
 |---|---|---|---|---|
-| **GPU Temp (`nvidia-smi`)** | `46 °C` | `46 °C` | `45 °C → 47 °C` | `< 75 °C` and `<= 75 °C` (`90 °C - 15 °C`) |
+| **GPU Temp (`nvidia-smi`)** | `46 °C` | `46 °C` | `45 °C → 47 °C` | Current rule: `< min(75 °C, slowdown − 15 °C)`. This run observed slowdown `90 °C`, so the binding cap was `< 75 °C`. Equality with the ceiling is refused. |
 | **GPU Power (`nvidia-smi`)** | `34.89 W` | `34.80 W` | `34.81 W → 52.55 W` (`27.7%` TDP) | `<= 65%` of `190 W` (`123.5 W`) |
 | **GPU Utilization / Fault Throttle** | `7%` / `0x0` | `8%` / `0x0` | `7% → 12%` / `0x0` | `<= 65%` util, `0` fault throttle flags |
 | **CPU Temp (HWiNFO Live CSV)** | `50 °C` (`age 1867 ms`) | `51 °C` (`age 637 ms`) | `61 °C → 50 °C` (`age 1439 → 757 ms`) | `< 75 °C`, freshness `<= 2000 ms` |

@@ -28,6 +28,7 @@
   ;; pure flow: selectComputeTier
   (func $selectComputeTier (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (param $p8 i32) (param $p9 i32) (param $p10 i32) (param $p11 i32) (param $p12 i32) (param $p13 i32) (param $p14 i32) (param $p15 i32) (param $p16 i32) (result i32)
     (local $gpuSafeTempC i32)
+    (local $taperRoomC i32)
     (local $gpuPowerScaled i32)
     (local $gpuPowerCapScaled i32)
     (local $gpuDoubleUs i32)
@@ -260,6 +261,7 @@
       )
     )
     (local.set $gpuSafeTempC (call $fungi_checked_sub_i32 (local.get $p8) (i32.const 15)))
+    (local.set $taperRoomC (call $fungi_checked_sub_i32 (local.get $gpuSafeTempC) (i32.const 4)))
     (local.set $gpuPowerScaled (call $fungi_checked_mul_i32 (local.get $p9) (i32.const 100)))
     (local.set $gpuPowerCapScaled (call $fungi_checked_mul_i32 (local.get $p10) (i32.const 65)))
     (local.set $gpuDoubleUs (call $fungi_checked_mul_i32 (local.get $p3) (i32.const 2)))
@@ -267,54 +269,58 @@
       (then
         (if (i32.le_s (local.get $p14) (i32.const 2000))
           (then
-            (if (i32.lt_s (local.get $p7) (i32.const 75))
+            (if (i32.ge_s (local.get $taperRoomC) (i32.const 30))
               (then
-                (if (i32.le_s (local.get $p7) (local.get $gpuSafeTempC))
+                (if (i32.lt_s (local.get $p7) (i32.const 75))
                   (then
-                    (if (i32.le_s (local.get $gpuPowerScaled) (local.get $gpuPowerCapScaled))
+                    (if (i32.lt_s (local.get $p7) (local.get $gpuSafeTempC))
                       (then
-                        (if (i32.le_s (local.get $p11) (i32.const 65))
+                        (if (i32.le_s (local.get $gpuPowerScaled) (local.get $gpuPowerCapScaled))
                           (then
-                            (if (i32.eq (local.get $p12) (i32.const 0))
+                            (if (i32.le_s (local.get $p11) (i32.const 65))
                               (then
-                                (if (i32.gt_s (local.get $p2) (local.get $gpuDoubleUs))
+                                (if (i32.eq (local.get $p12) (i32.const 0))
                                   (then
-                                    (if (i32.eq (local.get $p16) (i32.const 1))
+                                    (if (i32.gt_s (local.get $p2) (local.get $gpuDoubleUs))
                                       (then
-                                        (if (i32.ge_s (local.get $p1) (i32.const 1000))
+                                        (if (i32.eq (local.get $p16) (i32.const 1))
                                           (then
-                                            (if (i32.eq (local.get $p0) (i32.const 2))
+                                            (if (i32.ge_s (local.get $p1) (i32.const 1000))
                                               (then
-                                                (if (i32.eq (local.get $p6) (i32.const 1))
+                                                (if (i32.eq (local.get $p0) (i32.const 2))
                                                   (then
-                                                    (if (i32.ge_s (local.get $p1) (i32.const 50000))
+                                                    (if (i32.eq (local.get $p6) (i32.const 1))
                                                       (then
-                                                        (return (i32.const 3))
+                                                        (if (i32.ge_s (local.get $p1) (i32.const 50000))
+                                                          (then
+                                                            (return (i32.const 3))
+                                                          )
+                                                        )
                                                       )
                                                     )
                                                   )
                                                 )
+                                                (return (i32.const 2))
                                               )
                                             )
-                                            (return (i32.const 2))
                                           )
                                         )
-                                      )
-                                    )
-                                    (if (i32.eq (local.get $p16) (i32.const 0))
-                                      (then
-                                        (if (i32.ge_s (local.get $p1) (i32.const 1024))
+                                        (if (i32.eq (local.get $p16) (i32.const 0))
                                           (then
-                                            (return (i32.const 2))
+                                            (if (i32.ge_s (local.get $p1) (i32.const 1024))
+                                              (then
+                                                (return (i32.const 2))
+                                              )
+                                            )
                                           )
                                         )
-                                      )
-                                    )
-                                    (if (i32.eq (local.get $p16) (i32.const 2))
-                                      (then
-                                        (if (i32.ge_s (local.get $p1) (i32.const 4096))
+                                        (if (i32.eq (local.get $p16) (i32.const 2))
                                           (then
-                                            (return (i32.const 2))
+                                            (if (i32.ge_s (local.get $p1) (i32.const 4096))
+                                              (then
+                                                (return (i32.const 2))
+                                              )
+                                            )
                                           )
                                         )
                                       )
@@ -373,6 +379,7 @@
   ;; pure flow: verifyOffloadResult
   (func $verifyOffloadResult (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (param $p8 i32) (param $p9 i32) (param $p10 i32) (param $p11 i32) (param $p12 i32) (param $p13 i32) (param $p14 i32) (result i32)
     (local $gpuSafeTempC i32)
+    (local $taperRoomC i32)
     (local $peakPowerScaled i32)
     (local $capPowerScaled i32)
     ;; Audit #08: clear per-invocation trap-reason register at function entry
@@ -560,12 +567,18 @@
       )
     )
     (local.set $gpuSafeTempC (call $fungi_checked_sub_i32 (local.get $p6) (i32.const 15)))
+    (local.set $taperRoomC (call $fungi_checked_sub_i32 (local.get $gpuSafeTempC) (i32.const 4)))
+    (if (i32.lt_s (local.get $taperRoomC) (i32.const 30))
+      (then
+        (return (i32.const -1))
+      )
+    )
     (if (i32.ge_s (local.get $p5) (i32.const 75))
       (then
         (return (i32.const -1))
       )
     )
-    (if (i32.gt_s (local.get $p5) (local.get $gpuSafeTempC))
+    (if (i32.ge_s (local.get $p5) (local.get $gpuSafeTempC))
       (then
         (return (i32.const -1))
       )

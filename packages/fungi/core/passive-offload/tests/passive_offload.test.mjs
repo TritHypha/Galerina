@@ -160,9 +160,15 @@ describe("selectComputeTier — passive routing, disjoint refusal codes & govern
     assert.equal(callSelect({ gpuTempC: 75, gpuSlowdownTempC: 90 }), TIER_SIMD);
   });
 
-  it("enforces >= 15 C thermal margin below GPU slowdown temp", () => {
-    assert.equal(callSelect({ gpuTempC: 69, gpuSlowdownTempC: 84 }), TIER_GPU);
+  it("refuses equality with slowdown-15 and refuses slowdown 40..48 C", () => {
+    // Governor denies temp >= (slowdown-15). 68 C is below that ceiling; 69 C is not.
+    assert.equal(callSelect({ gpuTempC: 68, gpuSlowdownTempC: 84 }), TIER_GPU);
+    assert.equal(callSelect({ gpuTempC: 69, gpuSlowdownTempC: 84 }), TIER_SIMD);
     assert.equal(callSelect({ gpuTempC: 70, gpuSlowdownTempC: 84 }), TIER_SIMD);
+    // slowdown 48 C cannot host taperStart >= 30 with a 4 C band. 49 C can.
+    assert.equal(callSelect({ gpuTempC: 20, gpuSlowdownTempC: 48 }), TIER_SIMD);
+    assert.equal(callSelect({ gpuTempC: 33, gpuSlowdownTempC: 49 }), TIER_GPU);
+    assert.equal(callSelect({ gpuTempC: 34, gpuSlowdownTempC: 49 }), TIER_SIMD);
   });
 
   it("enforces <= 65% GPU board power cap", () => {
@@ -233,7 +239,11 @@ describe("verifyOffloadResult — K3 admission, exact mode & full governance evi
   it("DENIES (-1) at GPU peak temp >= 75 C, margin breach, power > 65%, util > 65%, or active throttle", () => {
     assert.equal(callVerify({ gpuPeakTempC: 74, gpuSlowdownTempC: 90 }), K3_ALLOW);
     assert.equal(callVerify({ gpuPeakTempC: 75, gpuSlowdownTempC: 90 }), K3_DENY);
+    assert.equal(callVerify({ gpuPeakTempC: 68, gpuSlowdownTempC: 84 }), K3_ALLOW);
+    assert.equal(callVerify({ gpuPeakTempC: 69, gpuSlowdownTempC: 84 }), K3_DENY);
     assert.equal(callVerify({ gpuPeakTempC: 70, gpuSlowdownTempC: 84 }), K3_DENY);
+    assert.equal(callVerify({ gpuPeakTempC: 20, gpuSlowdownTempC: 48 }), K3_DENY);
+    assert.equal(callVerify({ gpuPeakTempC: 33, gpuSlowdownTempC: 49 }), K3_ALLOW);
     assert.equal(callVerify({ gpuPeakPowerW: 124, gpuBoardLimitW: 190 }), K3_DENY);
     assert.equal(callVerify({ gpuPeakUtilPct: 66 }), K3_DENY);
     assert.equal(callVerify({ gpuThrottleFlags: 32 }), K3_DENY);
@@ -262,6 +272,25 @@ describe("verifyOffloadResult — K3 admission, exact mode & full governance evi
       totalCount: 1048576,
       maxAbsErrorMicros: 0,
       maxAllowedErrorMicros: 1000,
+    }), K3_UNKNOWN);
+  });
+
+  it("returns UNKNOWN when spotCheckCount is above or below comparedCount", () => {
+    assert.equal(callVerify({
+      authorityMode: 1,
+      exactMode: 1,
+      maxAbsErrorMicros: 0,
+      comparedCount: 64,
+      totalCount: 64,
+      spotCheckCount: 65,
+    }), K3_UNKNOWN);
+    assert.equal(callVerify({
+      authorityMode: 1,
+      exactMode: 1,
+      maxAbsErrorMicros: 0,
+      comparedCount: 64,
+      totalCount: 64,
+      spotCheckCount: 63,
     }), K3_UNKNOWN);
   });
 
@@ -489,7 +518,49 @@ describe("anti-vacuity mutants on the new boundary and verification logic", () =
       name: "admit GPU at 75 C by widening the hard cap",
       find: "if gpuTempC < 75 {",
       replace: "if gpuTempC <= 75 {",
-      probe: (exp) => assert.equal(selectWith(exp, { gpuTempC: 75, gpuSlowdownTempC: 90 }), TIER_SIMD),
+      probe: (exp) => assert.equal(selectWith(exp, { gpuTempC: 75, gpuSlowdownTempC: 100 }), TIER_SIMD),
+    },
+    {
+      name: "X6 widen spotCheckCount != comparedCount to < comparedCount",
+      find: "if spotCheckCount != comparedCount { return 0 }",
+      replace: "if spotCheckCount < comparedCount { return 0 }",
+      probe: (exp) => assert.equal(verifyWith(exp, {
+        authorityMode: 1, exactMode: 1, maxAbsErrorMicros: 0,
+        spotCheckCount: 65, comparedCount: 64, totalCount: 64,
+      }), K3_UNKNOWN),
+    },
+    {
+      name: "X6 mirror widen spotCheckCount != comparedCount to > comparedCount",
+      find: "if spotCheckCount != comparedCount { return 0 }",
+      replace: "if spotCheckCount > comparedCount { return 0 }",
+      probe: (exp) => assert.equal(verifyWith(exp, {
+        authorityMode: 1, exactMode: 1, maxAbsErrorMicros: 0,
+        spotCheckCount: 63, comparedCount: 64, totalCount: 64,
+      }), K3_UNKNOWN),
+    },
+    {
+      name: "admit equality with slowdown-15",
+      find: "if gpuTempC < gpuSafeTempC {",
+      replace: "if gpuTempC <= gpuSafeTempC {",
+      probe: (exp) => assert.equal(selectWith(exp, { gpuTempC: 69, gpuSlowdownTempC: 84 }), TIER_SIMD),
+    },
+    {
+      name: "allow verifier equality with slowdown-15",
+      find: "if gpuPeakTempC >= gpuSafeTempC { return -1 }",
+      replace: "if gpuPeakTempC > gpuSafeTempC { return -1 }",
+      probe: (exp) => assert.equal(verifyWith(exp, { gpuPeakTempC: 69, gpuSlowdownTempC: 84 }), K3_DENY),
+    },
+    {
+      name: "drop router refusal for slowdown 40..48 C",
+      find: "if taperRoomC >= 30 {",
+      replace: "if taperRoomC >= 0 {",
+      probe: (exp) => assert.equal(selectWith(exp, { gpuTempC: 20, gpuSlowdownTempC: 48 }), TIER_SIMD),
+    },
+    {
+      name: "drop verifier refusal for slowdown 40..48 C",
+      find: "if taperRoomC < 30 { return -1 }",
+      replace: "if taperRoomC < 0 { return -1 }",
+      probe: (exp) => assert.equal(verifyWith(exp, { gpuPeakTempC: 20, gpuSlowdownTempC: 48 }), K3_DENY),
     },
     {
       name: "drop the memory-class GPU floor",

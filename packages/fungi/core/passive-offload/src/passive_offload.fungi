@@ -42,7 +42,9 @@
 /// can still DENY on a positive failure, and can never return ALLOW.
 
 /// selectComputeTier — Deterministically selects Tier 0/1/2/3 with fail-closed
-/// thermal (< 75 C and >= 15 C below slowdown), power (<= 65% board TDP),
+/// thermal (temp < min(75 C, slowdown-15 C); equality with that ceiling is
+/// refused). Slowdown 40..48 C has no legal governor taper and cannot select
+/// a GPU tier. Power (<= 65% board TDP),
 /// utilization (<= 65%), zero active fault throttle flags, telemetry freshness
 /// (<= 2000 ms), typed work-class floors, and PCIe/dispatch amortization checks.
 /// A missing GPU routes to SIMD or scalar and does not fault on zeroed GPU fields.
@@ -131,18 +133,24 @@ contract {
   // Pure scalar operation always stays on Tier 0
   if opKind == 0 { return 0 }
 
-  // Present GPU only. Hard cap is temp < 75 C. Margin is temp <= slowdown-15.
+  // Present GPU only. Admission requires temp < min(75, slowdown-15).
+  // Equality with slowdown-15 is refused so the router matches the governor,
+  // which denies temp >= maxTempC and cannot set maxTempC above slowdown-15.
+  // A legal governor taper also needs (slowdown-15) - 4 >= 30, so slowdown
+  // 40..48 C cannot host taperStart >= 30 with a band of at least 4 C.
   // Typed floors: class 1 KFLOP, class 0 kilo-elements, class 2 KiB.
   // Tensor cores only for arithmetic matrix work (class 1, opKind 2).
   let gpuSafeTempC: Int = gpuSlowdownTempC - 15
+  let taperRoomC: Int = gpuSafeTempC - 4
   let gpuPowerScaled: Int = gpuPowerW * 100
   let gpuPowerCapScaled: Int = gpuBoardLimitW * 65
   let gpuDoubleUs: Int = estGpuTotalUs * 2
 
   if hasGpuShader == 1 {
     if telemetryAgeMs <= 2000 {
+      if taperRoomC >= 30 {
       if gpuTempC < 75 {
-        if gpuTempC <= gpuSafeTempC {
+        if gpuTempC < gpuSafeTempC {
           if gpuPowerScaled <= gpuPowerCapScaled {
             if gpuUtilPct <= 65 {
               if gpuThrottleFlags == 0 {
@@ -174,6 +182,7 @@ contract {
             }
           }
         }
+      }
       }
     }
   }
@@ -266,10 +275,14 @@ contract {
     if maxAbsErrorMicros > maxAllowedErrorMicros { return -1 }
   }
 
-  // Hardware governance envelope failures -> DENY (-1)
+  // Hardware governance envelope failures -> DENY (-1).
+  // Same fail-closed ceiling as selectComputeTier: temp < min(75, slowdown-15),
+  // and no ALLOW when slowdown 40..48 C cannot host a legal governor taper.
   let gpuSafeTempC: Int = gpuSlowdownTempC - 15
+  let taperRoomC: Int = gpuSafeTempC - 4
+  if taperRoomC < 30 { return -1 }
   if gpuPeakTempC >= 75 { return -1 }
-  if gpuPeakTempC > gpuSafeTempC { return -1 }
+  if gpuPeakTempC >= gpuSafeTempC { return -1 }
 
   let peakPowerScaled: Int = gpuPeakPowerW * 100
   let capPowerScaled: Int = gpuBoardLimitW * 65
