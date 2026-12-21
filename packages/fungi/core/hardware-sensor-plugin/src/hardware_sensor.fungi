@@ -1,0 +1,86 @@
+@version 1
+
+pure flow admitSensorSampleK3(
+  sourceOk: Int, tempC: Int, powerW: Int, ageMs: Int, maxAgeMs: Int,
+) -> Int
+contract {
+  intent { "Admit only current readings within the bounded physical domain." }
+  effects {}
+}
+{
+  if sourceOk != 1 { return 0 }
+  if tempC < 0 { return 0 }
+  if tempC > 120 { return 0 }
+  if powerW < 0 { return 0 }
+  if powerW > 500 { return 0 }
+  if ageMs < 0 { return 0 }
+  if maxAgeMs < 1 { return 0 }
+  if maxAgeMs > 5000 { return 0 }
+  if ageMs > maxAgeMs { return -1 }
+  return 1
+}
+
+pure flow admitThermalHeadroomK3(
+  tempC: Int, slowC: Int, marginC: Int, powerW: Int, ceilingW: Int, tdpW: Int, throttle: Int,
+) -> Int
+contract {
+  intent { "Require an intact safety cushion and at most sixty-five percent board power." }
+  effects {}
+}
+{
+  if tempC < 0 { return 0 }
+  if tempC > 120 { return 0 }
+  if slowC < 15 { return 0 }
+  if slowC > 120 { return 0 }
+  if marginC < 0 { return 0 }
+  if marginC > 120 { return 0 }
+  if powerW < 0 { return 0 }
+  if powerW > 500 { return 0 }
+  if ceilingW < 1 { return 0 }
+  if ceilingW > 500 { return 0 }
+  if tdpW < 1 { return 0 }
+  if tdpW > 500 { return 0 }
+  if throttle < 0 { return 0 }
+  if throttle > 1 { return 0 }
+  if marginC < 15 { return -1 }
+  if tempC > slowC - marginC { return -1 }
+  if throttle != 0 { return -1 }
+  if ceilingW * 100 > tdpW * 65 { return -1 }
+  if powerW >= ceilingW { return -1 }
+  return 1
+}
+
+pure flow admitPassiveOffloadSensorsK3(
+  cpu: Int, gpu: Int, cpuHead: Int, gpuHead: Int, deviceGate: Int, taper: Int,
+) -> Int
+contract {
+  intent { "Compose observed CPU and GPU sample, headroom, device and pacing evidence." }
+  effects {}
+}
+{
+  if cpu < -1 { return 0 }
+  if cpu > 1 { return 0 }
+  if gpu < -1 { return 0 }
+  if gpu > 1 { return 0 }
+  if cpuHead < -1 { return 0 }
+  if cpuHead > 1 { return 0 }
+  if gpuHead < -1 { return 0 }
+  if gpuHead > 1 { return 0 }
+  if deviceGate < -1 { return 0 }
+  if deviceGate > 1 { return 0 }
+  if taper < -1 { return 0 }
+  if taper > 1 { return 0 }
+  if cpu == -1 { return -1 }
+  if gpu == -1 { return -1 }
+  if cpuHead == -1 { return -1 }
+  if gpuHead == -1 { return -1 }
+  if deviceGate == -1 { return -1 }
+  if taper == -1 { return -1 }
+  if cpu == 0 { return 0 }
+  if gpu == 0 { return 0 }
+  if cpuHead == 0 { return 0 }
+  if gpuHead == 0 { return 0 }
+  if deviceGate == 0 { return 0 }
+  if taper == 0 { return 0 }
+  return 1
+}
