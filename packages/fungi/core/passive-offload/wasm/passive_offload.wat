@@ -26,7 +26,7 @@
     (i32.wrap_i64 (local.get $r)))
 
   ;; pure flow: selectComputeTier
-  (func $selectComputeTier (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (param $p8 i32) (param $p9 i32) (param $p10 i32) (param $p11 i32) (param $p12 i32) (result i32)
+  (func $selectComputeTier (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (param $p8 i32) (param $p9 i32) (param $p10 i32) (param $p11 i32) (param $p12 i32) (param $p13 i32) (param $p14 i32) (result i32)
     (local $gpuSafeTempC i32)
     (local $gpuPowerScaled i32)
     (local $gpuPowerCapScaled i32)
@@ -35,137 +35,157 @@
     (global.set $__fungi_trap_reason (i32.const 0))
     (if (i32.lt_s (local.get $p0) (i32.const 0))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.gt_s (local.get $p0) (i32.const 2))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p1) (i32.const 1))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.gt_s (local.get $p1) (i32.const 1000000000))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p2) (i32.const 1))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.gt_s (local.get $p2) (i32.const 1000000000))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p3) (i32.const 1))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.gt_s (local.get $p3) (i32.const 1000000000))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p4) (i32.const 0))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.gt_s (local.get $p4) (i32.const 1))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p5) (i32.const 0))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.gt_s (local.get $p5) (i32.const 1))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p6) (i32.const 0))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.gt_s (local.get $p6) (i32.const 1))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p7) (i32.const 0))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.gt_s (local.get $p7) (i32.const 115))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p8) (i32.const 40))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.gt_s (local.get $p8) (i32.const 115))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p9) (i32.const 0))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.gt_s (local.get $p9) (i32.const 2000))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p10) (i32.const 1))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.gt_s (local.get $p10) (i32.const 2000))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p11) (i32.const 0))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
-    (if (i32.gt_s (local.get $p11) (i32.const 115))
+    (if (i32.gt_s (local.get $p11) (i32.const 100))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
     (if (i32.lt_s (local.get $p12) (i32.const 0))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
-    (if (i32.gt_s (local.get $p12) (i32.const 60000))
+    (if (i32.gt_s (local.get $p12) (i32.const 1000000))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
       )
     )
-    (if (i32.ge_s (local.get $p11) (i32.const 75))
+    (if (i32.lt_s (local.get $p13) (i32.const 0))
       (then
-        (return (i32.const -1))
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.gt_s (local.get $p13) (i32.const 115))
+      (then
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.lt_s (local.get $p14) (i32.const 0))
+      (then
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.gt_s (local.get $p14) (i32.const 60000))
+      (then
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.ge_s (local.get $p13) (i32.const 75))
+      (then
+        (return (i32.const -10))
       )
     )
     (if (i32.eq (local.get $p0) (i32.const 0))
@@ -179,32 +199,40 @@
     (local.set $gpuDoubleUs (call $fungi_checked_mul_i32 (local.get $p3) (i32.const 2)))
     (if (i32.eq (local.get $p5) (i32.const 1))
       (then
-        (if (i32.le_s (local.get $p12) (i32.const 2000))
+        (if (i32.le_s (local.get $p14) (i32.const 2000))
           (then
-            (if (i32.le_s (local.get $p7) (i32.const 75))
+            (if (i32.lt_s (local.get $p7) (i32.const 75))
               (then
                 (if (i32.le_s (local.get $p7) (local.get $gpuSafeTempC))
                   (then
                     (if (i32.le_s (local.get $gpuPowerScaled) (local.get $gpuPowerCapScaled))
                       (then
-                        (if (i32.ge_s (local.get $p1) (i32.const 1000))
+                        (if (i32.le_s (local.get $p11) (i32.const 65))
                           (then
-                            (if (i32.gt_s (local.get $p2) (local.get $gpuDoubleUs))
+                            (if (i32.eq (local.get $p12) (i32.const 0))
                               (then
-                                (if (i32.eq (local.get $p0) (i32.const 2))
+                                (if (i32.ge_s (local.get $p1) (i32.const 1000))
                                   (then
-                                    (if (i32.eq (local.get $p6) (i32.const 1))
+                                    (if (i32.gt_s (local.get $p2) (local.get $gpuDoubleUs))
                                       (then
-                                        (if (i32.ge_s (local.get $p1) (i32.const 50000))
+                                        (if (i32.eq (local.get $p0) (i32.const 2))
                                           (then
-                                            (return (i32.const 3))
+                                            (if (i32.eq (local.get $p6) (i32.const 1))
+                                              (then
+                                                (if (i32.ge_s (local.get $p1) (i32.const 50000))
+                                                  (then
+                                                    (return (i32.const 3))
+                                                  )
+                                                )
+                                              )
+                                            )
                                           )
                                         )
+                                        (return (i32.const 2))
                                       )
                                     )
                                   )
                                 )
-                                (return (i32.const 2))
                               )
                             )
                           )
@@ -233,7 +261,7 @@
   (export "selectComputeTier" (func $selectComputeTier))
 
   ;; pure flow: verifyOffloadResult
-  (func $verifyOffloadResult (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (result i32)
+  (func $verifyOffloadResult (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (param $p8 i32) (param $p9 i32) (param $p10 i32) (param $p11 i32) (result i32)
     (local $gpuSafeTempC i32)
     (local $peakPowerScaled i32)
     (local $capPowerScaled i32)
@@ -254,7 +282,7 @@
         (return (i32.const 0))
       )
     )
-    (if (i32.gt_s (local.get $p1) (i32.const 10000))
+    (if (i32.gt_s (local.get $p1) (i32.const 1))
       (then
         (return (i32.const 0))
       )
@@ -264,12 +292,12 @@
         (return (i32.const 0))
       )
     )
-    (if (i32.gt_s (local.get $p2) (i32.const 1000000000))
+    (if (i32.gt_s (local.get $p2) (i32.const 10000000))
       (then
         (return (i32.const 0))
       )
     )
-    (if (i32.lt_s (local.get $p3) (i32.const 1))
+    (if (i32.lt_s (local.get $p3) (i32.const 0))
       (then
         (return (i32.const 0))
       )
@@ -284,12 +312,12 @@
         (return (i32.const 0))
       )
     )
-    (if (i32.gt_s (local.get $p4) (i32.const 115))
+    (if (i32.gt_s (local.get $p4) (i32.const 1000000000))
       (then
         (return (i32.const 0))
       )
     )
-    (if (i32.lt_s (local.get $p5) (i32.const 40))
+    (if (i32.lt_s (local.get $p5) (i32.const 0))
       (then
         (return (i32.const 0))
       )
@@ -299,17 +327,17 @@
         (return (i32.const 0))
       )
     )
-    (if (i32.lt_s (local.get $p6) (i32.const 0))
+    (if (i32.lt_s (local.get $p6) (i32.const 40))
       (then
         (return (i32.const 0))
       )
     )
-    (if (i32.gt_s (local.get $p6) (i32.const 2000))
+    (if (i32.gt_s (local.get $p6) (i32.const 115))
       (then
         (return (i32.const 0))
       )
     )
-    (if (i32.lt_s (local.get $p7) (i32.const 1))
+    (if (i32.lt_s (local.get $p7) (i32.const 0))
       (then
         (return (i32.const 0))
       )
@@ -319,35 +347,112 @@
         (return (i32.const 0))
       )
     )
+    (if (i32.lt_s (local.get $p8) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p8) (i32.const 2000))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p9) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p9) (i32.const 100))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p10) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p10) (i32.const 1000000))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p11) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p11) (i32.const 60000))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p1) (i32.const 0))
+      (then
+        (if (i32.lt_s (local.get $p4) (i32.const 1))
+          (then
+            (return (i32.const 0))
+          )
+        )
+      )
+    )
     (if (i32.ne (local.get $p0) (i32.const 1))
       (then
         (return (i32.const -1))
       )
     )
-    (if (i32.gt_s (local.get $p2) (local.get $p3))
+    (if (i32.eq (local.get $p1) (i32.const 1))
+      (then
+        (if (i32.ne (local.get $p3) (i32.const 0))
+          (then
+            (return (i32.const -1))
+          )
+        )
+      )
+    )
+    (if (i32.eq (local.get $p1) (i32.const 0))
+      (then
+        (if (i32.gt_s (local.get $p3) (local.get $p4))
+          (then
+            (return (i32.const -1))
+          )
+        )
+      )
+    )
+    (local.set $gpuSafeTempC (call $fungi_checked_sub_i32 (local.get $p6) (i32.const 15)))
+    (if (i32.ge_s (local.get $p5) (i32.const 75))
       (then
         (return (i32.const -1))
       )
     )
-    (local.set $gpuSafeTempC (call $fungi_checked_sub_i32 (local.get $p5) (i32.const 15)))
-    (if (i32.gt_s (local.get $p4) (i32.const 75))
+    (if (i32.gt_s (local.get $p5) (local.get $gpuSafeTempC))
       (then
         (return (i32.const -1))
       )
     )
-    (if (i32.gt_s (local.get $p4) (local.get $gpuSafeTempC))
-      (then
-        (return (i32.const -1))
-      )
-    )
-    (local.set $peakPowerScaled (call $fungi_checked_mul_i32 (local.get $p6) (i32.const 100)))
-    (local.set $capPowerScaled (call $fungi_checked_mul_i32 (local.get $p7) (i32.const 65)))
+    (local.set $peakPowerScaled (call $fungi_checked_mul_i32 (local.get $p7) (i32.const 100)))
+    (local.set $capPowerScaled (call $fungi_checked_mul_i32 (local.get $p8) (i32.const 65)))
     (if (i32.gt_s (local.get $peakPowerScaled) (local.get $capPowerScaled))
       (then
         (return (i32.const -1))
       )
     )
-    (if (i32.lt_s (local.get $p1) (i32.const 8))
+    (if (i32.gt_s (local.get $p9) (i32.const 65))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p10) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p11) (i32.const 2000))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p2) (i32.const 8))
       (then
         (return (i32.const 0))
       )
@@ -356,9 +461,10 @@
   )
   (export "verifyOffloadResult" (func $verifyOffloadResult))
 
-  ;; pure flow: computeSciScore
-  (func $computeSciScore (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
-    (local $energyMj i32)
+  ;; pure flow: computeEnergyIntensity10uJ
+  (func $computeEnergyIntensity10uJ (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    (local $energyTenUj i32)
+    (local $intensity i32)
     ;; Audit #08: clear per-invocation trap-reason register at function entry
     (global.set $__fungi_trap_reason (i32.const 0))
     (if (i32.lt_s (local.get $p0) (i32.const 0))
@@ -366,7 +472,7 @@
         (return (i32.const -1))
       )
     )
-    (if (i32.gt_s (local.get $p0) (i32.const 2000))
+    (if (i32.gt_s (local.get $p0) (i32.const 20000))
       (then
         (return (i32.const -1))
       )
@@ -376,7 +482,7 @@
         (return (i32.const -1))
       )
     )
-    (if (i32.gt_s (local.get $p1) (i32.const 1000000))
+    (if (i32.gt_s (local.get $p1) (i32.const 100000))
       (then
         (return (i32.const -1))
       )
@@ -391,40 +497,85 @@
         (return (i32.const -1))
       )
     )
-    (local.set $energyMj (call $fungi_checked_mul_i32 (local.get $p0) (local.get $p1)))
-    (i32.div_s (local.get $energyMj) (local.get $p2))
+    (local.set $energyTenUj (call $fungi_checked_mul_i32 (local.get $p0) (local.get $p1)))
+    (local.set $intensity (i32.div_s (local.get $energyTenUj) (local.get $p2)))
+    (if (i32.gt_s (local.get $p0) (i32.const 0))
+      (then
+        (if (i32.eq (local.get $intensity) (i32.const 0))
+          (then
+            (return (i32.const 1))
+          )
+        )
+      )
+    )
+    (local.get $intensity)
   )
-  (export "computeSciScore" (func $computeSciScore))
+  (export "computeEnergyIntensity10uJ" (func $computeEnergyIntensity10uJ))
 
-  ;; pure flow: computeEfficiencyGainPct
-  (func $computeEfficiencyGainPct (param $p0 i32) (param $p1 i32) (result i32)
-    (local $deltaMj i32)
-    (local $scaledDelta i32)
+  ;; pure flow: isValidEfficiencyInput
+  (func $isValidEfficiencyInput (param $p0 i32) (param $p1 i32) (result i32)
     ;; Audit #08: clear per-invocation trap-reason register at function entry
     (global.set $__fungi_trap_reason (i32.const 0))
     (if (i32.lt_s (local.get $p0) (i32.const 1))
       (then
-        (return (i32.const -1000))
+        (return (i32.const 0))
       )
     )
     (if (i32.gt_s (local.get $p0) (i32.const 20000000))
       (then
-        (return (i32.const -1000))
+        (return (i32.const 0))
       )
     )
     (if (i32.lt_s (local.get $p1) (i32.const 0))
       (then
-        (return (i32.const -1000))
+        (return (i32.const 0))
       )
     )
     (if (i32.gt_s (local.get $p1) (i32.const 20000000))
       (then
-        (return (i32.const -1000))
+        (return (i32.const 0))
       )
     )
-    (local.set $deltaMj (call $fungi_checked_sub_i32 (local.get $p0) (local.get $p1)))
-    (local.set $scaledDelta (call $fungi_checked_mul_i32 (local.get $deltaMj) (i32.const 100)))
-    (i32.div_s (local.get $scaledDelta) (local.get $p0))
+    (i32.const 1)
+  )
+  (export "isValidEfficiencyInput" (func $isValidEfficiencyInput))
+
+  ;; pure flow: computeEfficiencyGainPct
+  (func $computeEfficiencyGainPct (param $p0 i32) (param $p1 i32) (result i32)
+    (local $delta i32)
+    (local $scaledDelta i32)
+    (local $pct i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.lt_s (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const -999999))
+      )
+    )
+    (if (i32.gt_s (local.get $p0) (i32.const 20000000))
+      (then
+        (return (i32.const -999999))
+      )
+    )
+    (if (i32.lt_s (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -999999))
+      )
+    )
+    (if (i32.gt_s (local.get $p1) (i32.const 20000000))
+      (then
+        (return (i32.const -999999))
+      )
+    )
+    (local.set $delta (call $fungi_checked_sub_i32 (local.get $p0) (local.get $p1)))
+    (local.set $scaledDelta (call $fungi_checked_mul_i32 (local.get $delta) (i32.const 100)))
+    (local.set $pct (i32.div_s (local.get $scaledDelta) (local.get $p0)))
+    (if (i32.lt_s (local.get $pct) (i32.const -10000))
+      (then
+        (return (i32.const -10000))
+      )
+    )
+    (local.get $pct)
   )
   (export "computeEfficiencyGainPct" (func $computeEfficiencyGainPct))
 

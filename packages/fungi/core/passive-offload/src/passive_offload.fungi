@@ -2,24 +2,33 @@
 
 /// @file: passive_offload.fungi
 /// @purpose: Core Galerina passive GPU / Tensor-Core / SIMD offload routing,
-///           zero-trust result verification, and ISO/IEC 21031 SCI scoring.
+///           zero-trust result verification, and fixed-point energy-per-work
+///           intensity scoring.
 ///
-/// Compute Tiers:
-///   0  = Tier 0: Scalar CPU / WASM
-///   1  = Tier 1: CPU SIMD (v128 / AVX2)
-///   2  = Tier 2: Portable GPU Shaders (WGSL / OpenCL / SPIR-V)
-///   3  = Tier 3: GPU Tensor Cores (FP16 / INT8 dense matrix / ML)
-///  -1  = DENY / FAULT (invalid telemetry or CPU >= 75 C thermal ceiling)
+/// NOTE: Energy intensity here is operational energy per functional unit
+/// (10 uJ / unit) and is NOT full ISO/IEC 21031 SCI = ((E * I) + M) / R,
+/// which additionally requires grid carbon intensity (I) and embodied
+/// hardware emissions (M).
 ///
-/// K3 Verification ABI:
-///   1  = ALLOW   (kernel hash matched, >= 8 CPU spot checks within tolerance,
-///                 thermal & power envelopes respected)
-///   0  = UNKNOWN (fail-closed: invalid inputs or insufficient spot checks)
-///  -1  = DENY    (kernel hash mismatch, numerical error, or thermal/power breach)
+/// Compute Tier Routing Codes (disjoint from K3 verdict codes):
+///    0  = Tier 0: Scalar CPU / WASM
+///    1  = Tier 1: CPU SIMD (v128 / AVX2)
+///    2  = Tier 2: Portable GPU Shaders (WGSL / OpenCL / SPIR-V)
+///    3  = Tier 3: GPU Tensor Cores (FP16 / INT8 dense matrix / ML)
+///  -10  = TIER_REFUSE_THERMAL (CPU >= 75 C hard thermal ceiling)
+///  -11  = TIER_REFUSE_INVALID (invalid / out-of-bounds input parameter)
+///
+/// K3 Verification ABI (verifyOffloadResult):
+///    1  = ALLOW   (kernel hash matched, telemetry fresh, thermal/power/util/
+///                  throttle envelopes respected, exact or bounded checks pass)
+///    0  = UNKNOWN (fail-closed: invalid inputs, stale telemetry, or < 8 checks)
+///   -1  = DENY    (kernel hash mismatch, numerical error, thermal/power/util
+///                  breach, or active thermal/power throttle fault)
 
 /// selectComputeTier — Deterministically selects Tier 0/1/2/3 with fail-closed
-/// thermal (>= 15 C below slowdown and <= 75 C), power (<= 65% board TDP),
-/// telemetry freshness (<= 2000 ms), and PCIe/dispatch amortization checks.
+/// thermal (< 75 C and >= 15 C below slowdown), power (<= 65% board TDP),
+/// utilization (<= 65%), zero active fault throttle flags, telemetry freshness
+/// (<= 2000 ms), and PCIe/dispatch amortization checks.
 pure flow selectComputeTier(
   opKind: Int,
   workUnitsK: Int,
@@ -32,73 +41,82 @@ pure flow selectComputeTier(
   gpuSlowdownTempC: Int,
   gpuPowerW: Int,
   gpuBoardLimitW: Int,
+  gpuUtilPct: Int,
+  gpuThrottleFlags: Int,
   cpuTempC: Int,
   telemetryAgeMs: Int,
 ) -> Int
 contract {
-  intent { "Passively select Tier 0 (scalar CPU), Tier 1 (CPU SIMD), Tier 2 (GPU shader), or Tier 3 (GPU Tensor Core) under strict thermal, power, freshness, and PCIe amortization rules." }
+  intent { "Passively select Tier 0 (scalar CPU), Tier 1 (CPU SIMD), Tier 2 (GPU shader), or Tier 3 (GPU Tensor Core) under strict thermal, power, utilization, throttle, freshness, and PCIe amortization rules." }
   effects {}
 }
 {
-  if opKind < 0 { return -1 }
-  if opKind > 2 { return -1 }
-  if workUnitsK < 1 { return -1 }
-  if workUnitsK > 1000000000 { return -1 }
-  if estCpuUs < 1 { return -1 }
-  if estCpuUs > 1000000000 { return -1 }
-  if estGpuTotalUs < 1 { return -1 }
-  if estGpuTotalUs > 1000000000 { return -1 }
-  if hasSimd < 0 { return -1 }
-  if hasSimd > 1 { return -1 }
-  if hasGpuShader < 0 { return -1 }
-  if hasGpuShader > 1 { return -1 }
-  if hasTensorCore < 0 { return -1 }
-  if hasTensorCore > 1 { return -1 }
-  if gpuTempC < 0 { return -1 }
-  if gpuTempC > 115 { return -1 }
-  if gpuSlowdownTempC < 40 { return -1 }
-  if gpuSlowdownTempC > 115 { return -1 }
-  if gpuPowerW < 0 { return -1 }
-  if gpuPowerW > 2000 { return -1 }
-  if gpuBoardLimitW < 1 { return -1 }
-  if gpuBoardLimitW > 2000 { return -1 }
-  if cpuTempC < 0 { return -1 }
-  if cpuTempC > 115 { return -1 }
-  if telemetryAgeMs < 0 { return -1 }
-  if telemetryAgeMs > 60000 { return -1 }
+  if opKind < 0 { return -11 }
+  if opKind > 2 { return -11 }
+  if workUnitsK < 1 { return -11 }
+  if workUnitsK > 1000000000 { return -11 }
+  if estCpuUs < 1 { return -11 }
+  if estCpuUs > 1000000000 { return -11 }
+  if estGpuTotalUs < 1 { return -11 }
+  if estGpuTotalUs > 1000000000 { return -11 }
+  if hasSimd < 0 { return -11 }
+  if hasSimd > 1 { return -11 }
+  if hasGpuShader < 0 { return -11 }
+  if hasGpuShader > 1 { return -11 }
+  if hasTensorCore < 0 { return -11 }
+  if hasTensorCore > 1 { return -11 }
+  if gpuTempC < 0 { return -11 }
+  if gpuTempC > 115 { return -11 }
+  if gpuSlowdownTempC < 40 { return -11 }
+  if gpuSlowdownTempC > 115 { return -11 }
+  if gpuPowerW < 0 { return -11 }
+  if gpuPowerW > 2000 { return -11 }
+  if gpuBoardLimitW < 1 { return -11 }
+  if gpuBoardLimitW > 2000 { return -11 }
+  if gpuUtilPct < 0 { return -11 }
+  if gpuUtilPct > 100 { return -11 }
+  if gpuThrottleFlags < 0 { return -11 }
+  if gpuThrottleFlags > 1000000 { return -11 }
+  if cpuTempC < 0 { return -11 }
+  if cpuTempC > 115 { return -11 }
+  if telemetryAgeMs < 0 { return -11 }
+  if telemetryAgeMs > 60000 { return -11 }
 
   // CPU hard thermal safety ceiling: refuse all compute if CPU >= 75 C
-  if cpuTempC >= 75 { return -1 }
+  if cpuTempC >= 75 { return -10 }
 
   // Pure scalar operation always stays on Tier 0
   if opKind == 0 { return 0 }
 
-  // Check GPU eligibility: hardware present, fresh telemetry, thermal margin >= 15 C,
-  // hard GPU cap <= 75 C, power <= 65% of board limit, and GPU total time (incl. PCIe)
-  // at least 2x faster than scalar CPU.
+  // Check GPU eligibility: hardware present, fresh telemetry (<= 2000 ms),
+  // hard GPU cap < 75 C (fail closed at >= 75 C), thermal margin >= 15 C below
+  // slowdown temp, power <= 65% board TDP, utilization <= 65%, zero active
+  // thermal/power throttle flags, problem size >= 1,000 KFLOPs (1 MFLOP), and
+  // GPU total time (incl. PCIe) strictly better than 2x faster than CPU.
   let gpuSafeTempC: Int = gpuSlowdownTempC - 15
   let gpuPowerScaled: Int = gpuPowerW * 100
   let gpuPowerCapScaled: Int = gpuBoardLimitW * 65
   let gpuDoubleUs: Int = estGpuTotalUs * 2
 
-  // Offload to GPU only if hardware is present, telemetry is fresh (<= 2000 ms),
-  // thermal margin >= 15 C and <= 75 C, power <= 65% board TDP, problem size
-  // >= 1,000 KFLOPs (1 MFLOP), and GPU total time including PCIe beats CPU by > 2x.
   if hasGpuShader == 1 {
     if telemetryAgeMs <= 2000 {
-      if gpuTempC <= 75 {
+      if gpuTempC < 75 {
         if gpuTempC <= gpuSafeTempC {
           if gpuPowerScaled <= gpuPowerCapScaled {
-            if workUnitsK >= 1000 {
-              if estCpuUs > gpuDoubleUs {
-                if opKind == 2 {
-                  if hasTensorCore == 1 {
-                    if workUnitsK >= 50000 {
-                      return 3
+            if gpuUtilPct <= 65 {
+              if gpuThrottleFlags == 0 {
+                if workUnitsK >= 1000 {
+                  if estCpuUs > gpuDoubleUs {
+                    if opKind == 2 {
+                      if hasTensorCore == 1 {
+                        if workUnitsK >= 50000 {
+                          return 3
+                        }
+                      }
                     }
+                    return 2
                   }
                 }
-                return 2
               }
             }
           }
@@ -107,8 +125,8 @@ contract {
     }
   }
 
-  // Fallback or medium-sized parallel/matrix workload -> Tier 1 CPU SIMD if available
-  // and workload >= 200 KFLOPs (amortizes SIMD setup).
+  // Fallback or medium-sized parallel/matrix workload -> Tier 1 CPU SIMD if
+  // available and workload >= 200 KFLOPs (amortizes SIMD setup).
   if hasSimd == 1 {
     if workUnitsK >= 200 {
       return 1
@@ -120,10 +138,15 @@ contract {
 }
 
 /// verifyOffloadResult — Zero-trust K3 admission gate for untrusted GPU output.
-/// Requires verified kernel SHA-256, >= 8 independent CPU spot checks within
-/// numerical tolerance, and thermal/power compliance during the run.
+/// Enforces verified kernel SHA-256, telemetry freshness (<= 2000 ms),
+/// thermal (< 75 C and >= 15 C below slowdown), power (<= 65% TDP),
+/// utilization (<= 65%), zero active throttle faults, and either:
+///   - exactMode == 1: maxAbsErrorMicros == 0 (allows maxAllowedErrorMicros == 0)
+///   - exactMode == 0: maxAbsErrorMicros <= maxAllowedErrorMicros (bounded mode)
+/// plus >= 8 distinct independent verifier-chosen CPU checks.
 pure flow verifyOffloadResult(
   kernelHashMatched: Int,
+  exactMode: Int,
   spotCheckCount: Int,
   maxAbsErrorMicros: Int,
   maxAllowedErrorMicros: Int,
@@ -131,19 +154,24 @@ pure flow verifyOffloadResult(
   gpuSlowdownTempC: Int,
   gpuPeakPowerW: Int,
   gpuBoardLimitW: Int,
+  gpuPeakUtilPct: Int,
+  gpuThrottleFlags: Int,
+  telemetryAgeMs: Int,
 ) -> Int
 contract {
-  intent { "Fail-closed K3 verification gate for GPU offload results: enforce kernel SHA-256 match, >= 8 independent CPU spot checks within tolerance, and thermal/power compliance." }
+  intent { "Fail-closed K3 verification gate for GPU offload results enforcing kernel SHA-256 match, exact or bounded numerical verification, >= 8 verifier-chosen CPU checks, telemetry freshness, and thermal/power/utilization/throttle compliance." }
   effects {}
 }
 {
   if kernelHashMatched < 0 { return 0 }
   if kernelHashMatched > 1 { return 0 }
+  if exactMode < 0 { return 0 }
+  if exactMode > 1 { return 0 }
   if spotCheckCount < 0 { return 0 }
-  if spotCheckCount > 10000 { return 0 }
+  if spotCheckCount > 10000000 { return 0 }
   if maxAbsErrorMicros < 0 { return 0 }
   if maxAbsErrorMicros > 1000000000 { return 0 }
-  if maxAllowedErrorMicros < 1 { return 0 }
+  if maxAllowedErrorMicros < 0 { return 0 }
   if maxAllowedErrorMicros > 1000000000 { return 0 }
   if gpuPeakTempC < 0 { return 0 }
   if gpuPeakTempC > 115 { return 0 }
@@ -153,65 +181,118 @@ contract {
   if gpuPeakPowerW > 2000 { return 0 }
   if gpuBoardLimitW < 1 { return 0 }
   if gpuBoardLimitW > 2000 { return 0 }
+  if gpuPeakUtilPct < 0 { return 0 }
+  if gpuPeakUtilPct > 100 { return 0 }
+  if gpuThrottleFlags < 0 { return 0 }
+  if gpuThrottleFlags > 1000000 { return 0 }
+  if telemetryAgeMs < 0 { return 0 }
+  if telemetryAgeMs > 60000 { return 0 }
 
+  // Bounded mode requires a positive tolerance; exact mode allows 0 tolerance.
+  if exactMode == 0 {
+    if maxAllowedErrorMicros < 1 { return 0 }
+  }
+
+  // Hard security and numerical failures -> DENY (-1)
   if kernelHashMatched != 1 { return -1 }
-  if maxAbsErrorMicros > maxAllowedErrorMicros { return -1 }
+  if exactMode == 1 {
+    if maxAbsErrorMicros != 0 { return -1 }
+  }
+  if exactMode == 0 {
+    if maxAbsErrorMicros > maxAllowedErrorMicros { return -1 }
+  }
 
+  // Hardware governance envelope failures -> DENY (-1)
   let gpuSafeTempC: Int = gpuSlowdownTempC - 15
-  if gpuPeakTempC > 75 { return -1 }
+  if gpuPeakTempC >= 75 { return -1 }
   if gpuPeakTempC > gpuSafeTempC { return -1 }
 
   let peakPowerScaled: Int = gpuPeakPowerW * 100
   let capPowerScaled: Int = gpuBoardLimitW * 65
   if peakPowerScaled > capPowerScaled { return -1 }
+  if gpuPeakUtilPct > 65 { return -1 }
+  if gpuThrottleFlags != 0 { return -1 }
 
+  // Missing/stale governance evidence or insufficient checks -> UNKNOWN (0)
+  if telemetryAgeMs > 2000 { return 0 }
   if spotCheckCount < 8 { return 0 }
 
   return 1
 }
 
-/// computeSciScore — ISO/IEC 21031:2024 aligned fixed-point energy intensity
-/// in millijoules per functional unit R: (avgPowerW * elapsedMs) / functionalUnitsR.
+/// computeEnergyIntensity10uJ — Fixed-point operational energy-per-work
+/// intensity in units of 10 microjoules per functional unit R:
+///   (avgPowerDeciW * elapsedTenthMs) / functionalUnitsR
+/// where avgPowerDeciW is power in 0.1 W (e.g. 530 = 53.0 W) and
+/// elapsedTenthMs is elapsed time in 0.1 ms (e.g. 11 = 1.1 ms).
+/// Positive power never truncates to 0 (clamps tiny positive energy to >= 1).
 /// Returns -1 on invalid/out-of-bounds inputs.
-pure flow computeSciScore(
-  avgPowerW: Int,
-  elapsedMs: Int,
+pure flow computeEnergyIntensity10uJ(
+  avgPowerDeciW: Int,
+  elapsedTenthMs: Int,
   functionalUnitsR: Int,
 ) -> Int
 contract {
-  intent { "Compute ISO/IEC 21031:2024 SCI energy intensity in millijoules per functional unit R using overflow-free integer arithmetic." }
+  intent { "Compute operational energy-per-work intensity in 10 uJ per functional unit R using overflow-free integer arithmetic without truncating positive energy to zero." }
   effects {}
 }
 {
-  if avgPowerW < 0 { return -1 }
-  if avgPowerW > 2000 { return -1 }
-  if elapsedMs < 1 { return -1 }
-  if elapsedMs > 1000000 { return -1 }
+  if avgPowerDeciW < 0 { return -1 }
+  if avgPowerDeciW > 20000 { return -1 }
+  if elapsedTenthMs < 1 { return -1 }
+  if elapsedTenthMs > 100000 { return -1 }
   if functionalUnitsR < 1 { return -1 }
   if functionalUnitsR > 1000000 { return -1 }
 
-  let energyMj: Int = avgPowerW * elapsedMs
-  return energyMj / functionalUnitsR
+  let energyTenUj: Int = avgPowerDeciW * elapsedTenthMs
+  let intensity: Int = energyTenUj / functionalUnitsR
+  if avgPowerDeciW > 0 {
+    if intensity == 0 { return 1 }
+  }
+  return intensity
 }
 
-/// computeEfficiencyGainPct — Percentage energy-per-unit-work reduction from
-/// baselineSciMj to offloadSciMj: ((baseline - offload) * 100) / baseline.
-/// Returns -1000 on invalid inputs. Positive = energy saved per unit work.
-pure flow computeEfficiencyGainPct(
-  baselineSciMj: Int,
-  offloadSciMj: Int,
+/// isValidEfficiencyInput — Explicit validity predicate for
+/// computeEfficiencyGainPct so callers never rely on sentinel values alone.
+/// Returns 1 if valid, 0 if invalid.
+pure flow isValidEfficiencyInput(
+  baselineEnergy: Int,
+  offloadEnergy: Int,
 ) -> Int
 contract {
-  intent { "Compute percentage ISO/IEC 21031 SCI energy-per-unit-work reduction compared to CPU scalar baseline." }
+  intent { "Validate inputs for computeEfficiencyGainPct." }
   effects {}
 }
 {
-  if baselineSciMj < 1 { return -1000 }
-  if baselineSciMj > 20000000 { return -1000 }
-  if offloadSciMj < 0 { return -1000 }
-  if offloadSciMj > 20000000 { return -1000 }
+  if baselineEnergy < 1 { return 0 }
+  if baselineEnergy > 20000000 { return 0 }
+  if offloadEnergy < 0 { return 0 }
+  if offloadEnergy > 20000000 { return 0 }
+  return 1
+}
 
-  let deltaMj: Int = baselineSciMj - offloadSciMj
-  let scaledDelta: Int = deltaMj * 100
-  return scaledDelta / baselineSciMj
+/// computeEfficiencyGainPct — Percentage operational energy-per-unit-work
+/// reduction from baselineEnergy to offloadEnergy:
+///   ((baseline - offload) * 100) / baseline
+/// Valid outputs are clamped to [-10000, 100].
+/// Invalid inputs return -999999 (disjoint from all valid outputs).
+pure flow computeEfficiencyGainPct(
+  baselineEnergy: Int,
+  offloadEnergy: Int,
+) -> Int
+contract {
+  intent { "Compute percentage operational energy-per-unit-work reduction with valid range [-10000, 100] and non-colliding invalid sentinel -999999." }
+  effects {}
+}
+{
+  if baselineEnergy < 1 { return -999999 }
+  if baselineEnergy > 20000000 { return -999999 }
+  if offloadEnergy < 0 { return -999999 }
+  if offloadEnergy > 20000000 { return -999999 }
+
+  let delta: Int = baselineEnergy - offloadEnergy
+  let scaledDelta: Int = delta * 100
+  let pct: Int = scaledDelta / baselineEnergy
+  if pct < -10000 { return -10000 }
+  return pct
 }

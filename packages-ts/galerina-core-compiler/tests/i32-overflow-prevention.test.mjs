@@ -280,3 +280,73 @@ describe("2026-12-20 Audit regression suite (#01, #02, #03, #07, #08, #09, #12)"
     assert.equal(noopNum.accepted, false, "equal numeric error count (1 -> 1) must be rejected");
   });
 });
+
+describe("i32-range-checker loop-floor + division soundness (Review 1 regression)", () => {
+  it("does NOT keep minFloor across a subsequent division in a while loop body", () => {
+    const src = `@version 1
+pure flow loopFloorDivOverflow(n: Int) -> Int contract { effects {} } {
+  if n < 10 { return 0 }
+  if n > 20 { return 0 }
+  let x: Int = n
+  let i: Int = 0
+  while i < 1 {
+    if x < 10 { x = 10 }
+    x = x / 2
+    i = i + 1
+  }
+  let delta: Int = x - 10
+  return -2147483648 + delta
+}`;
+    const p = L.parseProgram(src, "loop-floor-div.fungi");
+    const r = L.checkI32OverflowRanges(p.ast, { strictUnknownAsError: true });
+    assert.ok(r.diagnostics.length >= 1, "post-clamp division must invalidate minFloor and flag potential underflow");
+    assert.ok(r.diagnostics.some((d) => d.code === "FUNGI-INT-OVF-002"));
+  });
+
+  it("does NOT preserve a <= b relation across a while loop when one side has a floor clamp", () => {
+    const src = `@version 1
+pure flow loopLeClamp(a0: Int, b0: Int) -> Int contract { effects {} } {
+  if a0 < 10 { return 0 }
+  if a0 > 100 { return 0 }
+  if b0 < 10 { return 0 }
+  if b0 > 100 { return 0 }
+  if a0 > b0 { return 0 }
+  let a: Int = a0
+  let b: Int = b0
+  let i: Int = 0
+  while i < 1 {
+    a = a / 2
+    if a < 10 { a = 10 }
+    b = b / 2
+    i = i + 1
+  }
+  // b can become 5 while a is clamped to 10; b >= 10 must NOT be inferred via stale a <= b
+  let d: Int = b - 10
+  return -2147483648 + d
+}`;
+    const p = L.parseProgram(src, "loop-le-clamp.fungi");
+    const r = L.checkI32OverflowRanges(p.ast, { strictUnknownAsError: true });
+    assert.ok(r.diagnostics.length >= 1, "floor clamp on a must invalidate a <= b so b >= 10 is not falsely inferred");
+    assert.ok(r.diagnostics.some((d) => d.code === "FUNGI-INT-OVF-002"));
+  });
+
+  it("still accepts valid end-of-body floor clamp after division (x = x / 2; if x < 10 { x = 10 })", () => {
+    const src = `@version 1
+pure flow loopDivThenClampSafe(n: Int) -> Int contract { effects {} } {
+  if n < 10 { return 0 }
+  if n > 20 { return 0 }
+  let x: Int = n
+  let i: Int = 0
+  while i < 1 {
+    x = x / 2
+    if x < 10 { x = 10 }
+    i = i + 1
+  }
+  let delta: Int = x - 10
+  return -2147483648 + delta
+}`;
+    const p = L.parseProgram(src, "loop-div-then-clamp.fungi");
+    const r = L.checkI32OverflowRanges(p.ast, { strictUnknownAsError: true });
+    assert.equal(r.diagnostics.length, 0, "division followed by unconditional end-of-body floor clamp preserves x >= 10");
+  });
+});

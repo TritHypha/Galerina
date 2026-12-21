@@ -3509,3 +3509,10 @@ function isPlaceholderSecret(value: string): boolean {
     value,
   );
 }
+
+// Phase 28 — Opt-in WASM v128 SIMD kernels (K3 bitplanes + f32x4 dot)
+export {
+  emitPhase28K3BitplaneSimdWAT,
+  emitPhase28F32x4DotSimdWAT,
+  type Phase28SimdModuleOptions,
+} from "./wat-simd-kernels.js";

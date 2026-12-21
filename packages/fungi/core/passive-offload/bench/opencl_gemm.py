@@ -4,80 +4,93 @@ import json
 import sys
 import time
 from pathlib import Path
-
-cl = ctypes.WinDLL("OpenCL.dll")
-
-c_void_p = ctypes.c_void_p
-c_size_t = ctypes.c_size_t
-c_uint = ctypes.c_uint
-c_int = ctypes.c_int
-c_ulonglong = ctypes.c_ulonglong
-c_char_p = ctypes.c_char_p
-c_float = ctypes.c_float
-
-CL_DEVICE_TYPE_GPU = 1 << 2
-CL_DEVICE_NAME = 0x102B
-CL_MEM_READ_ONLY = 1 << 2
-CL_MEM_WRITE_ONLY = 1 << 1
-CL_TRUE = 1
-
-# Function signatures
-cl.clGetPlatformIDs.argtypes = [c_uint, ctypes.POINTER(c_void_p), ctypes.POINTER(c_uint)]
-cl.clGetPlatformIDs.restype = c_int
-cl.clGetDeviceIDs.argtypes = [c_void_p, c_ulonglong, c_uint, ctypes.POINTER(c_void_p), ctypes.POINTER(c_uint)]
-cl.clGetDeviceIDs.restype = c_int
-cl.clGetDeviceInfo.argtypes = [c_void_p, c_uint, c_size_t, c_void_p, ctypes.POINTER(c_size_t)]
-cl.clGetDeviceInfo.restype = c_int
-cl.clCreateContext.argtypes = [c_void_p, c_uint, ctypes.POINTER(c_void_p), c_void_p, c_void_p, ctypes.POINTER(c_int)]
-cl.clCreateContext.restype = c_void_p
-cl.clCreateCommandQueue.argtypes = [c_void_p, c_void_p, c_ulonglong, ctypes.POINTER(c_int)]
-cl.clCreateCommandQueue.restype = c_void_p
-cl.clCreateProgramWithSource.argtypes = [c_void_p, c_uint, ctypes.POINTER(c_char_p), ctypes.POINTER(c_size_t), ctypes.POINTER(c_int)]
-cl.clCreateProgramWithSource.restype = c_void_p
-cl.clBuildProgram.argtypes = [c_void_p, c_uint, ctypes.POINTER(c_void_p), c_char_p, c_void_p, c_void_p]
-cl.clBuildProgram.restype = c_int
-cl.clCreateKernel.argtypes = [c_void_p, c_char_p, ctypes.POINTER(c_int)]
-cl.clCreateKernel.restype = c_void_p
-cl.clCreateBuffer.argtypes = [c_void_p, c_ulonglong, c_size_t, c_void_p, ctypes.POINTER(c_int)]
-cl.clCreateBuffer.restype = c_void_p
-cl.clEnqueueWriteBuffer.argtypes = [c_void_p, c_void_p, c_uint, c_size_t, c_size_t, c_void_p, c_uint, c_void_p, c_void_p]
-cl.clEnqueueWriteBuffer.restype = c_int
-cl.clEnqueueReadBuffer.argtypes = [c_void_p, c_void_p, c_uint, c_size_t, c_size_t, c_void_p, c_uint, c_void_p, c_void_p]
-cl.clEnqueueReadBuffer.restype = c_int
-cl.clSetKernelArg.argtypes = [c_void_p, c_uint, c_size_t, c_void_p]
-cl.clSetKernelArg.restype = c_int
-cl.clEnqueueNDRangeKernel.argtypes = [c_void_p, c_void_p, c_uint, c_void_p, ctypes.POINTER(c_size_t), ctypes.POINTER(c_size_t), c_uint, c_void_p, c_void_p]
-cl.clEnqueueNDRangeKernel.restype = c_int
-cl.clFinish.argtypes = [c_void_p]
-cl.clFinish.restype = c_int
-cl.clReleaseMemObject.argtypes = [c_void_p]
-cl.clReleaseKernel.argtypes = [c_void_p]
-cl.clReleaseProgram.argtypes = [c_void_p]
-cl.clReleaseCommandQueue.argtypes = [c_void_p]
-cl.clReleaseContext.argtypes = [c_void_p]
+import numpy as np
 
 
-def check(err, msg):
-    if err != 0:
-        raise RuntimeError(f"OpenCL error {err} in {msg}")
-
-
-def fill_matrix(n, seed):
-    # Deterministic float32 matrix values in [-0.5, 0.5] matching JS generator exactly
-    arr = (c_float * (n * n))()
+def fill_matrix_np(n: int, seed: int) -> np.ndarray:
+    # Deterministic float32 matrix values in [-0.5, 0.5] matching JS LCG generator exactly
+    arr = np.empty(n * n, dtype=np.float32)
     x = seed & 0xFFFFFFFF
     for i in range(n * n):
         x = (1664525 * x + 1013904223) & 0xFFFFFFFF
-        # Keep values small and exact in float32
         arr[i] = ((x >> 16) & 0xFF) / 256.0 - 0.5
-    return arr
+    return arr.reshape((n, n))
 
 
-def main():
-    n = int(sys.argv[1])
-    iters = int(sys.argv[2])
-    kernel_path = Path(sys.argv[3])
-    expected_sha256 = sys.argv[4].lower()
+def run_numpy_baseline(n: int, iters: int):
+    A = fill_matrix_np(n, 0x12345678)
+    B = fill_matrix_np(n, 0x9ABCDEF0)
+    # Warmup
+    C = A @ B
+    t0 = time.perf_counter()
+    for _ in range(iters):
+        C = A @ B
+    elapsed_ms = ((time.perf_counter() - t0) * 1000.0) / iters
+    print(json.dumps({
+        "mode": "numpy_avx2_blas",
+        "numpyVersion": np.__version__,
+        "n": n,
+        "iters": iters,
+        "cpuNativeMs": elapsed_ms,
+        "sampleC00": float(C[0, 0]),
+    }))
+
+
+def run_opencl_gpu(n: int, iters: int, kernel_path: Path, expected_sha256: str, out_c_path: Path, gap_ms: float):
+    t_start = time.perf_counter()
+    cl = ctypes.WinDLL("OpenCL.dll")
+
+    c_void_p = ctypes.c_void_p
+    c_size_t = ctypes.c_size_t
+    c_uint = ctypes.c_uint
+    c_int = ctypes.c_int
+    c_ulonglong = ctypes.c_ulonglong
+    c_char_p = ctypes.c_char_p
+    c_float = ctypes.c_float
+
+    CL_DEVICE_TYPE_GPU = 1 << 2
+    CL_DEVICE_NAME = 0x102B
+    CL_MEM_READ_ONLY = 1 << 2
+    CL_MEM_WRITE_ONLY = 1 << 1
+    CL_TRUE = 1
+
+    cl.clGetPlatformIDs.argtypes = [c_uint, ctypes.POINTER(c_void_p), ctypes.POINTER(c_uint)]
+    cl.clGetPlatformIDs.restype = c_int
+    cl.clGetDeviceIDs.argtypes = [c_void_p, c_ulonglong, c_uint, ctypes.POINTER(c_void_p), ctypes.POINTER(c_uint)]
+    cl.clGetDeviceIDs.restype = c_int
+    cl.clGetDeviceInfo.argtypes = [c_void_p, c_uint, c_size_t, c_void_p, ctypes.POINTER(c_size_t)]
+    cl.clGetDeviceInfo.restype = c_int
+    cl.clCreateContext.argtypes = [c_void_p, c_uint, ctypes.POINTER(c_void_p), c_void_p, c_void_p, ctypes.POINTER(c_int)]
+    cl.clCreateContext.restype = c_void_p
+    cl.clCreateCommandQueue.argtypes = [c_void_p, c_void_p, c_ulonglong, ctypes.POINTER(c_int)]
+    cl.clCreateCommandQueue.restype = c_void_p
+    cl.clCreateProgramWithSource.argtypes = [c_void_p, c_uint, ctypes.POINTER(c_char_p), ctypes.POINTER(c_size_t), ctypes.POINTER(c_int)]
+    cl.clCreateProgramWithSource.restype = c_void_p
+    cl.clBuildProgram.argtypes = [c_void_p, c_uint, ctypes.POINTER(c_void_p), c_char_p, c_void_p, c_void_p]
+    cl.clBuildProgram.restype = c_int
+    cl.clCreateKernel.argtypes = [c_void_p, c_char_p, ctypes.POINTER(c_int)]
+    cl.clCreateKernel.restype = c_void_p
+    cl.clCreateBuffer.argtypes = [c_void_p, c_ulonglong, c_size_t, c_void_p, ctypes.POINTER(c_int)]
+    cl.clCreateBuffer.restype = c_void_p
+    cl.clEnqueueWriteBuffer.argtypes = [c_void_p, c_void_p, c_uint, c_size_t, c_size_t, c_void_p, c_uint, c_void_p, c_void_p]
+    cl.clEnqueueWriteBuffer.restype = c_int
+    cl.clEnqueueReadBuffer.argtypes = [c_void_p, c_void_p, c_uint, c_size_t, c_size_t, c_void_p, c_uint, c_void_p, c_void_p]
+    cl.clEnqueueReadBuffer.restype = c_int
+    cl.clSetKernelArg.argtypes = [c_void_p, c_uint, c_size_t, c_void_p]
+    cl.clSetKernelArg.restype = c_int
+    cl.clEnqueueNDRangeKernel.argtypes = [c_void_p, c_void_p, c_uint, c_void_p, ctypes.POINTER(c_size_t), ctypes.POINTER(c_size_t), c_uint, c_void_p, c_void_p]
+    cl.clEnqueueNDRangeKernel.restype = c_int
+    cl.clFinish.argtypes = [c_void_p]
+    cl.clFinish.restype = c_int
+    cl.clReleaseMemObject.argtypes = [c_void_p]
+    cl.clReleaseKernel.argtypes = [c_void_p]
+    cl.clReleaseProgram.argtypes = [c_void_p]
+    cl.clReleaseCommandQueue.argtypes = [c_void_p]
+    cl.clReleaseContext.argtypes = [c_void_p]
+
+    def check(err, msg):
+        if err != 0:
+            raise RuntimeError(f"OpenCL error {err} in {msg}")
 
     kernel_bytes = kernel_path.read_bytes()
     actual_sha256 = hashlib.sha256(kernel_bytes).hexdigest().lower()
@@ -119,10 +132,10 @@ def main():
     kernel = cl.clCreateKernel(prog, b"gemm_tiled", ctypes.byref(err))
     check(err.value, "clCreateKernel")
 
-    nbytes = n * n * ctypes.sizeof(c_float)
-    A = fill_matrix(n, 0x12345678)
-    B = fill_matrix(n, 0x9ABCDEF0)
-    C = (c_float * (n * n))()
+    A_np = np.ascontiguousarray(fill_matrix_np(n, 0x12345678), dtype=np.float32)
+    B_np = np.ascontiguousarray(fill_matrix_np(n, 0x9ABCDEF0), dtype=np.float32)
+    C_np = np.zeros((n, n), dtype=np.float32)
+    nbytes = A_np.nbytes
 
     bufA = cl.clCreateBuffer(ctx, CL_MEM_READ_ONLY, nbytes, None, ctypes.byref(err))
     check(err.value, "clCreateBuffer A")
@@ -140,39 +153,45 @@ def main():
     global_sz = (c_size_t * 2)(n, n)
     local_sz = (c_size_t * 2)(16, 16)
 
-    # Warmup (1 iteration, full copy + kernel + readback)
-    check(cl.clEnqueueWriteBuffer(queue, bufA, CL_TRUE, 0, nbytes, A, 0, None, None), "warmup write A")
-    check(cl.clEnqueueWriteBuffer(queue, bufB, CL_TRUE, 0, nbytes, B, 0, None, None), "warmup write B")
+    setup_ms = (time.perf_counter() - t_start) * 1000.0
+
+    # Warmup (1 iteration)
+    check(cl.clEnqueueWriteBuffer(queue, bufA, CL_TRUE, 0, nbytes, A_np.ctypes.data, 0, None, None), "warmup write A")
+    check(cl.clEnqueueWriteBuffer(queue, bufB, CL_TRUE, 0, nbytes, B_np.ctypes.data, 0, None, None), "warmup write B")
     check(cl.clEnqueueNDRangeKernel(queue, kernel, 2, None, global_sz, local_sz, 0, None, None), "warmup kernel")
     check(cl.clFinish(queue), "warmup finish")
-    check(cl.clEnqueueReadBuffer(queue, bufC, CL_TRUE, 0, nbytes, C, 0, None, None), "warmup read C")
+    check(cl.clEnqueueReadBuffer(queue, bufC, CL_TRUE, 0, nbytes, C_np.ctypes.data, 0, None, None), "warmup read C")
 
-    # Timed kernel-only iterations (resident in VRAM)
-    t0 = time.perf_counter()
-    for _ in range(iters):
+    # Timed kernel-only iterations (resident in VRAM) with mandatory duty gap between launches
+    kernel_total_s = 0.0
+    for i in range(iters):
+        t0 = time.perf_counter()
         check(cl.clEnqueueNDRangeKernel(queue, kernel, 2, None, global_sz, local_sz, 0, None, None), "kernel")
-    check(cl.clFinish(queue), "finish kernel")
-    kernel_ms = ((time.perf_counter() - t0) * 1000.0) / iters
+        check(cl.clFinish(queue), "finish kernel")
+        kernel_total_s += time.perf_counter() - t0
+        if gap_ms > 0 and i + 1 < iters:
+            time.sleep(gap_ms / 1000.0)
+    kernel_ms = (kernel_total_s * 1000.0) / iters
 
-    # Timed full end-to-end iterations (H2D copy + kernel + D2H copy)
-    t1 = time.perf_counter()
-    for _ in range(iters):
-        check(cl.clEnqueueWriteBuffer(queue, bufA, CL_TRUE, 0, nbytes, A, 0, None, None), "write A")
-        check(cl.clEnqueueWriteBuffer(queue, bufB, CL_TRUE, 0, nbytes, B, 0, None, None), "write B")
+    # Timed full end-to-end iterations (H2D + kernel + D2H) with mandatory duty gap
+    e2e_total_s = 0.0
+    for i in range(iters):
+        t1 = time.perf_counter()
+        check(cl.clEnqueueWriteBuffer(queue, bufA, CL_TRUE, 0, nbytes, A_np.ctypes.data, 0, None, None), "write A")
+        check(cl.clEnqueueWriteBuffer(queue, bufB, CL_TRUE, 0, nbytes, B_np.ctypes.data, 0, None, None), "write B")
         check(cl.clEnqueueNDRangeKernel(queue, kernel, 2, None, global_sz, local_sz, 0, None, None), "kernel e2e")
         check(cl.clFinish(queue), "finish e2e")
-        check(cl.clEnqueueReadBuffer(queue, bufC, CL_TRUE, 0, nbytes, C, 0, None, None), "read C")
-    e2e_ms = ((time.perf_counter() - t1) * 1000.0) / iters
+        check(cl.clEnqueueReadBuffer(queue, bufC, CL_TRUE, 0, nbytes, C_np.ctypes.data, 0, None, None), "read C")
+        e2e_total_s += time.perf_counter() - t1
+        if gap_ms > 0 and i + 1 < iters:
+            time.sleep(gap_ms / 1000.0)
+    e2e_ms = (e2e_total_s * 1000.0) / iters
 
-    # 64 deterministic spot-check coordinates for independent CPU verification
-    spots = []
-    sx = 0x55AA1234
-    for _ in range(64):
-        sx = (1664525 * sx + 1013904223) & 0xFFFFFFFF
-        r = (sx >> 16) % n
-        sx = (1664525 * sx + 1013904223) & 0xFFFFFFFF
-        c = (sx >> 16) % n
-        spots.append({"r": r, "c": c, "gpuVal": float(C[r * n + c])})
+    # Write COMPLETE immutable raw float32 output C for independent verifier-chosen checks.
+    # GPU worker NEVER selects verification coordinates.
+    raw_c = C_np.tobytes()
+    out_c_path.write_bytes(raw_c)
+    output_sha256 = hashlib.sha256(raw_c).hexdigest().lower()
 
     cl.clReleaseMemObject(bufA)
     cl.clReleaseMemObject(bufB)
@@ -186,12 +205,33 @@ def main():
         "n": n,
         "iters": iters,
         "deviceName": device_name,
+        "kernelBytes": len(kernel_bytes),
         "kernelSha256": actual_sha256,
+        "setupMs": setup_ms,
         "kernelMs": kernel_ms,
         "e2eMs": e2e_ms,
         "pcieMs": max(0.0, e2e_ms - kernel_ms),
-        "spots": spots,
+        "dutyGapMs": gap_ms,
+        "outputBytes": len(raw_c),
+        "outputSha256": output_sha256,
     }))
+
+
+def main():
+    mode = sys.argv[1]
+    if mode == "--numpy":
+        run_numpy_baseline(int(sys.argv[2]), int(sys.argv[3]))
+    elif mode == "--opencl":
+        run_opencl_gpu(
+            int(sys.argv[2]),
+            int(sys.argv[3]),
+            Path(sys.argv[4]),
+            sys.argv[5].lower(),
+            Path(sys.argv[6]),
+            float(sys.argv[7]),
+        )
+    else:
+        raise RuntimeError(f"Unknown mode: {mode}")
 
 
 if __name__ == "__main__":

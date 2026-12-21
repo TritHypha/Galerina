@@ -1,50 +1,52 @@
-# Galerina Passive Offload — Live RTX 2060 Benchmark
+# Passive Offload Live Hardware Benchmark (RTX 2060 vs i9-9900K)
 
-**Date:** 2026-12-20 (UTC)
-**Host GPU:** NVIDIA GeForce RTX 2060 (Turing `sm_75`, 190 W board power limit, 90 °C slowdown reference)
-**Gate Artifact:** `packages/fungi/core/passive-offload/wasm/passive_offload.wasm`
-**Raw Results:** `packages/fungi/core/passive-offload/bench/benchmark-results.json`
+**Measured:** 2026-12-21T00:12:00Z (UTC)  
+**Host:** Intel Core i9-9900K (AVX2, live HWiNFO telemetry) + NVIDIA GeForce RTX 2060 (Turing `sm_75`, 190 W board limit, live `90 °C` slowdown threshold)  
+**Governance Module:** `wasm/passive_offload.wasm` (`1,682 B`, SHA-256 `803eee25589d7aa78f472a8da0e4c308e307422d9af3ac051268130a78742454`)  
+**OpenCL Kernel:** `bench/gemm_tiled.cl` (`1,024 B`, SHA-256 `927b0caa3626eba4c48c771f8a9bfa2c2504d4bf16de325a81508c43da13c148`)  
+**Raw Data:** `bench/benchmark-results.json`
 
-## 1. Verified Artifact Hashes (Zero-Trust Pinning)
+---
 
-| Artifact | Size | SHA-256 |
-|---|---:|---|
-| `src/passive_offload.fungi` | 7,535 B | `27097dd0b0c35ce15e0027ecb8cf4591211f69c6eadcd8e9aef3391bb1ab9822` |
-| `wasm/passive_offload.wat` | 12,898 B | `7aa8a3b3ca18a1569dd4a5ab093cdd3bd7ba5c36c3741a12ce4844540c520a1d` |
-| `wasm/passive_offload.wasm` | 1,294 B | `aa2e3cb29b5cb4c4bbad3f012f348890147cc3d1b45aba770267c8448872606f` |
-| `bench/gemm_tiled.cl` | 891 B | `927b0caa3626eba4c48c771f8a9bfa2c2504d4bf16de325a81508c43da13c148` |
+## 1. Benchmark Results (Dense FP32 Matrix Multiplication)
 
-## 2. Live RTX 2060 vs CPU Scalar FP32 GEMM Results
+All routing and post-run admission decisions were made live by `passive_offload.wasm` using real `nvidia-smi` and HWiNFO CSV telemetry (zero hardcoded temperatures, powers, or telemetry ages). `hasTensorCore = 0` was passed honestly because the OpenCL FP32 kernel executes on Tier 2 GPU shaders, not Tensor Cores.
 
-Workload: Dense `N × N` FP32 matrix multiplication (`C = A × B`, `2N³` FLOPs).
-- **CPU Baseline:** Cache-friendly scalar `i-k-j` `Float32Array` GEMM in Node.js v24.22.2 (35 W conservative single-core package delta estimate for SCI comparison).
-- **GPU Offload:** `16 × 16` local-memory tiled OpenCL FP32 kernel (`bench/gemm_tiled.cl`) dispatched only when `passive_offload.wasm` (`selectComputeTier`) admits GPU execution.
+| Matrix | Selected Tier | JS Scalar CPU | NumPy 2.5.2 AVX2/BLAS CPU | GPU Kernel (RTX 2060) | GPU E2E (incl. PCIe) | GPU Cold Setup | CPU Verify (64 random) | Speedup vs JS (E2E) | Speedup vs NumPy AVX2 (Kernel / E2E / E2E+Verify) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `32 × 32` | **Tier 0** (Scalar CPU) | `0.3018 ms` (`0.22 GFLOPS`) | `0.0037 ms` (`17.50 GFLOPS`) | Skipped | Skipped | — | — | — | — |
+| `512 × 512` | **Tier 1** (CPU SIMD) | `227.09 ms` (`1.18 GFLOPS`) | `0.7900 ms` (`339.81 GFLOPS`) | Skipped | Skipped | — | — | — | Kept on CPU SIMD (GPU + PCIe does not beat AVX2 by `> 2×`) |
+| `1024 × 1024` | **Tier 2** (GPU Shader) | `1,830.89 ms` (`1.17 GFLOPS`) | `3.8628 ms` (`555.95 GFLOPS`) | `3.8059 ms` (`564.25 GFLOPS`) | `5.8234 ms` (`368.77 GFLOPS`, PCIe `2.0175 ms`) | `689.09 ms` | `11.3804 ms` | **`314.40×`** | `1.01×` / `0.66×` / `0.22×` |
 
-| Matrix Size | FLOPs | Passive Gate Tier (Shader / Tensor-capable) | CPU Scalar Time | GPU E2E Time (incl. PCIe) | GPU Kernel Time (VRAM) | Speedup E2E (`×` / `%`) | Speedup Kernel (`×` / `%`) | CPU GFLOPS | GPU E2E GFLOPS | GPU Kernel GFLOPS | CPU GFLOPS/W | GPU E2E GFLOPS/W | Independent CPU Verify (64 spots) |
-|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| **32 × 32** | 65,536 | **Tier 0** / **Tier 0** (CPU Scalar — PCIe > compute) | 0.095 ms | *not offloaded* | *not offloaded* | — | — | 0.690 | — | — | 0.020 | — | N/A (CPU native) |
-| **512 × 512** | 268.4 M | **Tier 2** / **Tier 3** | 232.71 ms | **1.119 ms** | **0.453 ms** | **207.90× (+20,689.9%)** | **513.72× (+51,271.8%)** | 1.154 | **239.82** | **592.59** | 0.033 | **4.623** *(140×)* | **PASS (`1`)**, `max |diff| = 0` |
-| **1024 × 1024** | 2.147 G | **Tier 2** / **Tier 3** | 1,796.33 ms | **6.416 ms** | **3.787 ms** | **279.96× (+27,896.2%)** | **474.36× (+47,336.2%)** | 1.195 | **334.69** | **567.09** | 0.034 | **6.318** *(185×)* | **PASS (`1`)**, `max |diff| = 0` |
+### Key Engineering Takeaways
+1. **Passive tier routing works against a real native baseline:** At `32 × 32`, `passive_offload.wasm` kept work on Tier 0 Scalar CPU. At `512 × 512`, against real NumPy AVX2/BLAS (`0.79 ms`), `passive_offload.wasm` automatically selected **Tier 1 CPU SIMD** instead of paying PCIe overhead.
+2. **Naive tiled OpenCL FP32 vs tuned AVX2 BLAS:** At `1024 × 1024`, the simple 16×16 tiled OpenCL FP32 kernel matches tuned AVX2 BLAS on kernel time (`1.01×`) but trails end-to-end (`0.66×`) once `2.02 ms` of PCIe transfer is included, and `689.09 ms` of cold OpenCL compile/allocation must be amortized across persistent workloads. This confirms why **Phase 28 CPU WASM `v128` SIMD is prioritized ahead of Phase 23 GPU offload**.
 
-*Note on `max |diff| = 0`*: Deterministic matrix entries are dyadic fractions `(k / 256) - 0.5`, which are exact in IEEE-754 FP32; all 64 independently recomputed CPU dot products matched the GPU output bit-for-bit (`maxAbsErrorMicros = 0 <= 1000`).
+---
 
-## 3. Hardware-Longevity Telemetry & ISO/IEC 21031 SCI Compliance
+## 2. Live Hardware Telemetry & Operational Energy Intensity
 
-- **Pre-run GPU telemetry:** `47 °C`, `34.99 W` / `190 W`, SM clock `420 MHz`.
-- **Peak GPU temperature during benchmark:** **`48 °C`** (`27 °C` below the `75 °C` hard cap; `42 °C` below the `90 °C` slowdown reference).
-- **Peak GPU power during benchmark:** **`52.97 W`** (`27.9%` of `190 W` board limit — well below the `65% / 123 W` cap).
-- **Zero-trust K3 verification (`verifyOffloadResult`):** Returned **`1` (ALLOW)** on both `512 × 512` and `1024 × 1024` runs (kernel SHA-256 verified before launch, 64/64 independent CPU spot checks matched, thermal & power limits held).
-- **ISO/IEC 21031 SCI energy intensity:** CPU scalar consumed `29–30 mJ / MFLOP`; GPU end-to-end offload reduced energy intensity to `< 0.2 mJ / MFLOP` (**`> 99%` energy saved per MFLOP**, **`140×–185×` higher GFLOPS/W**).
+| Metric | `32 × 32` | `512 × 512` | `1024 × 1024` (Pre → Post) | Limit / Policy |
+|---|---|---|---|---|
+| **GPU Temp (`nvidia-smi`)** | `46 °C` | `46 °C` | `45 °C → 47 °C` | `< 75 °C` and `<= 75 °C` (`90 °C - 15 °C`) |
+| **GPU Power (`nvidia-smi`)** | `34.89 W` | `34.80 W` | `34.81 W → 52.55 W` (`27.7%` TDP) | `<= 65%` of `190 W` (`123.5 W`) |
+| **GPU Utilization / Fault Throttle** | `7%` / `0x0` | `8%` / `0x0` | `7% → 12%` / `0x0` | `<= 65%` util, `0` fault throttle flags |
+| **CPU Temp (HWiNFO Live CSV)** | `50 °C` (`age 1867 ms`) | `51 °C` (`age 637 ms`) | `61 °C → 50 °C` (`age 1439 → 757 ms`) | `< 75 °C`, freshness `<= 2000 ms` |
+| **CPU Package Power (HWiNFO)** | `16.31 W` | `25.38–34.46 W` | `38.19 W` (JS) / `41.91–45.85 W` (NumPy) | Live measured |
+| **Mandatory Duty Gap** | `5 ms` | `5 ms` | `5 ms` between timed GPU launches | Enforced in loop |
 
-## 4. Mapping to Galerina Roadmap (Phase 23 & Phase 28)
+### Operational Energy-per-Work Intensity (`1024 × 1024`)
+Computed by `computeEnergyIntensity10uJ` (reported in `uJ / MFLOP`; positive power never truncates to `0`):
+- **JS Scalar CPU:** `32,570 uJ / MFLOP`
+- **NumPy AVX2/BLAS CPU:** `70 uJ / MFLOP`
+- **RTX 2060 OpenCL E2E:** `140 uJ / MFLOP` (`**99%**` reduction vs JS scalar; `-100%` vs NumPy AVX2 BLAS)
 
-This module is pure `.fungi` and respects the current `packages-ts/` freeze. Wiring passive acceleration end-to-end for every `.fungi` app requires the following future compiler/runtime steps (each requiring an explicit TS-freeze exception when scheduled):
+> **Metric disclaimer:** This is an **operational energy-per-work intensity metric**, NOT full **ISO/IEC 21031 SCI** (`((E * I) + M) / R`), which additionally requires grid carbon intensity (`I`) and embodied hardware emissions (`M`).
 
-1. **Phase 28 — WASM `v128` SIMD Backend (`packages-ts/galerina-core-compiler`, `packages-ts/galerina-target-wasm`):**
-   - Auto-vectorize pure, effect-checked `.fungi` loops into WASM `v128` instructions so Tier 1 dispatches from `passive_offload.wasm` run vectorized on CPU automatically (including during GPU thermal/power fallback).
-2. **Phase 23 — Portable WGSL / WebGPU Backend (`packages-ts/galerina-target-gpu`):**
-   - Replace the current plan-only GPU target stub with a GIR → WGSL kernel emitter for pure data-parallel and tensor kernels, hash-pinning each emitted kernel and gating dispatch + independent CPU verification through `passive_offload.wasm` (Tier 2).
-3. **Tier 3 Tensor-Core Lowering (FP16 / INT8):**
-   - Extend the GPU backend with verified FP16/INT8 matrix-multiply lowering (WebGPU subgroup matrix / PTX) for dense linear algebra and ML workloads routed to Tier 3 (`>= 50 MFLOPs`) on Tensor-Core GPUs such as the RTX 2060.
-4. **Split Untrusted-GPU + Independent-CPU-Verifier Host Runtime:**
-   - Isolate GPU kernel execution in a dedicated worker process communicating via loopback IPC + atomic spool, while a separate CPU verifier process runs `verifyOffloadResult` and `gpu_governance.wasm` before admitting any result.
+---
+
+## 3. Zero-Trust Verification & Explicit Scope Caveats
+
+- **Immutable Output + Verifier-Chosen Random Coordinates:** `opencl_gemm.py` wrote the complete `4,194,304 B` raw FP32 output buffer (`outputSha256 = bfebe5c491b8692d2149ce6a2140df8582110f29af4af08a116d666ff9f83a08`) without selecting any verification coordinates. `run-benchmark.mjs` verified the buffer SHA-256 first, then independently drew `64` distinct random coordinates via `crypto.randomInt` and checked them against CPU dot products: `maxAbsDiff = 0`, `exactModeUsed = 1`, `verifyOffloadResult = 1 (ALLOW)`.
+- **Diagnostic-only scope:** Sampling `64 / 1,048,576` elements is **diagnostic only** and does not cryptographically prove every unchecked element against a malicious GPU worker. Authoritative admission for untrusted GPU matrix results requires either full-matrix CPU verification (for small matrices) or randomized Freivalds verification (`O(n^2)`).
+- **Scope limits:** These results measure dense FP32 GEMM only; they do **not** claim universal application-level acceleration or Tensor Core execution.

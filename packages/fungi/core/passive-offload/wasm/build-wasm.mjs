@@ -59,7 +59,7 @@ const manifest = {
     effectsMode: "production",
     target: "wasm-standalone",
   },
-  exports: ["selectComputeTier", "verifyOffloadResult", "computeSciScore", "computeEfficiencyGainPct"],
+  exports: ["selectComputeTier", "verifyOffloadResult", "computeEnergyIntensity10uJ", "isValidEfficiencyInput", "computeEfficiencyGainPct"],
   artifacts: {
     "src/passive_offload.fungi": {
       bytes: Buffer.byteLength(src, "utf8"),

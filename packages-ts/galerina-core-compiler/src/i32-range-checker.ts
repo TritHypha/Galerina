@@ -321,14 +321,33 @@ function collectAssignedVars(node: AstNode, out: Set<string>): void {
   for (const c of node.children ?? []) collectAssignedVars(c, out);
 }
 
-function isMonotonicNonNegShrink(block: AstNode, varName: string): { ok: boolean; minFloor: bigint; maxFloor: bigint; unconditionalDivConst: bigint | undefined } {
+interface MonotonicShrinkInfo {
+  ok: boolean;
+  minFloor: bigint;
+  maxFloor: bigint;
+  unconditionalDivConst: bigint | undefined;
+  divCount: number;
+  hasConditionalDiv: boolean;
+  hasEarlyExit: boolean;
+}
+
+function isMonotonicNonNegShrink(block: AstNode, varName: string): MonotonicShrinkInfo {
   let ok = true;
   let minFloor = 0n;
   let maxFloor = 0n;
   let unconditionalDivConst: bigint | undefined = undefined;
+  let divCount = 0;
+  let hasConditionalDiv = false;
+  let hasEarlyExit = false;
 
   function walk(n: AstNode, inConditional: boolean): void {
     if (!ok) return;
+    const k = n.kind as string;
+    if (k === "breakStmt" || k === "continueStmt" || k === "returnStmt") {
+      hasEarlyExit = true;
+      minFloor = 0n;
+      return;
+    }
     if (n.kind === "assignStmt" && n.value === varName) {
       const rhs = n.children?.[0];
       if (rhs && rhs.kind === "binaryExpr" && rhs.value === "/") {
@@ -336,7 +355,11 @@ function isMonotonicNonNegShrink(block: AstNode, varName: string): { ok: boolean
         const b = rhs.children?.[1];
         const c = b ? parseIntLiteral(b) : undefined;
         if (a?.kind === "identifier" && a.value === varName && c !== undefined && c >= 2n) {
+          divCount += 1;
+          // Any division after a floor clamp invalidates that clamp at iteration exit.
+          minFloor = 0n;
           if (!inConditional) unconditionalDivConst = c;
+          else hasConditionalDiv = true;
           return;
         }
       }
@@ -362,7 +385,7 @@ function isMonotonicNonNegShrink(block: AstNode, varName: string): { ok: boolean
         const litAssign = thenBlk.children[0].children?.[0] ? parseIntLiteral(thenBlk.children[0].children[0]) : undefined;
         if (litCond !== undefined && litAssign !== undefined && litCond === litAssign && litAssign >= 0n) {
           if (litAssign > maxFloor) maxFloor = litAssign;
-          if (!inConditional && litAssign > minFloor) minFloor = litAssign;
+          if (!inConditional && !hasEarlyExit && litAssign > minFloor) minFloor = litAssign;
           return;
         }
       }
@@ -374,7 +397,7 @@ function isMonotonicNonNegShrink(block: AstNode, varName: string): { ok: boolean
   }
 
   walk(block, false);
-  return { ok, minFloor, maxFloor, unconditionalDivConst };
+  return { ok, minFloor, maxFloor, unconditionalDivConst, divCount, hasConditionalDiv, hasEarlyExit };
 }
 
 function buildProposals(
@@ -628,12 +651,22 @@ export function checkI32OverflowRanges(
         for (const v of assigned) {
           if (!loopEnv.vars.has(v)) continue;
           const preIv = loopEnv.vars.get(v)!;
-          const shrink = bodyBlk ? isMonotonicNonNegShrink(bodyBlk, v) : { ok: false, minFloor: 0n, maxFloor: 0n, unconditionalDivConst: undefined };
+          const shrink: MonotonicShrinkInfo = bodyBlk
+            ? isMonotonicNonNegShrink(bodyBlk, v)
+            : { ok: false, minFloor: 0n, maxFloor: 0n, unconditionalDivConst: undefined, divCount: 0, hasConditionalDiv: false, hasEarlyExit: false };
           if (shrink.ok && preIv.min >= 0n) {
-            const newMin = shrink.minFloor > 0n && preIv.min >= shrink.minFloor ? shrink.minFloor : 0n;
+            const newMin = !shrink.hasEarlyExit && shrink.minFloor > 0n && preIv.min >= shrink.minFloor ? shrink.minFloor : 0n;
             const newMax = preIv.max > shrink.maxFloor ? preIv.max : shrink.maxFloor;
             loopEnv.vars.set(v, { min: newMin, max: newMax });
-            if (shrink.unconditionalDivConst !== undefined) divConsts.set(v, shrink.unconditionalDivConst);
+            if (
+              shrink.unconditionalDivConst !== undefined &&
+              shrink.divCount === 1 &&
+              !shrink.hasConditionalDiv &&
+              !shrink.hasEarlyExit &&
+              shrink.maxFloor === 0n
+            ) {
+              divConsts.set(v, shrink.unconditionalDivConst);
+            }
           } else {
             loopEnv.vars.set(v, FULL_I32);
             clearRelationsFor(loopEnv, v);
