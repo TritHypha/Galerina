@@ -1,0 +1,416 @@
+{
+  "backend": "gpu",
+  "launches": 17,
+  "method": {
+    "cpuWarmupsPerShape": 3,
+    "cpuSamplesPerShape": 21,
+    "cpu": "Nearest-rank percentiles of scalar reference calls with inputs already widened.",
+    "gpu": "One sample per size and dtype after rectangular parity calls. Worker startup may recur.",
+    "wall": "Entire runTensor call including admission, worker and full CPU verification.",
+    "rates": "Two operations per multiply-add. Speedup is scalar CPU median divided by each duration.",
+    "scope": "Only verifiedPlugin measures end-to-end performance. Telemetry peaks are sampled."
+  },
+  "parity": [
+    {
+      "op": "matmul",
+      "dtype": "f16",
+      "m": 3,
+      "n": 7,
+      "k": 5,
+      "checked": 21,
+      "maxAbsError": 0,
+      "peakTempC": 46,
+      "peakPowerW": 39.4,
+      "wallMs": 1944.0738999999999,
+      "verificationCpuMs": 0.013700000000000045,
+      "dispatchUs": 101,
+      "transferIncludingDispatchUs": 912
+    },
+    {
+      "op": "add",
+      "dtype": "f16",
+      "m": 3,
+      "n": 7,
+      "k": 1,
+      "checked": 21,
+      "maxAbsError": 0,
+      "peakTempC": 46,
+      "peakPowerW": 39.53,
+      "wallMs": 1852.0623,
+      "verificationCpuMs": 0.006300000000010186,
+      "dispatchUs": 101,
+      "transferIncludingDispatchUs": 952
+    },
+    {
+      "op": "scale",
+      "dtype": "f16",
+      "m": 3,
+      "n": 7,
+      "k": 1,
+      "checked": 21,
+      "maxAbsError": 0,
+      "peakTempC": 46,
+      "peakPowerW": 39.51,
+      "wallMs": 1866.1276999999995,
+      "verificationCpuMs": 0.007999999999810825,
+      "dispatchUs": 99,
+      "transferIncludingDispatchUs": 819
+    },
+    {
+      "op": "relu",
+      "dtype": "f16",
+      "m": 3,
+      "n": 7,
+      "k": 1,
+      "checked": 21,
+      "maxAbsError": 0,
+      "peakTempC": 46,
+      "peakPowerW": 39.55,
+      "wallMs": 1760.0027,
+      "verificationCpuMs": 0.006199999999807915,
+      "dispatchUs": 107,
+      "transferIncludingDispatchUs": 891
+    },
+    {
+      "op": "softmax",
+      "dtype": "f16",
+      "m": 3,
+      "n": 7,
+      "k": 1,
+      "checked": 21,
+      "maxAbsError": 1.4901161193847656e-8,
+      "peakTempC": 46,
+      "peakPowerW": 51.7,
+      "wallMs": 1952.3680000000004,
+      "verificationCpuMs": 0.005500000000211003,
+      "dispatchUs": 102,
+      "transferIncludingDispatchUs": 1022
+    },
+    {
+      "op": "reduce",
+      "dtype": "f16",
+      "m": 3,
+      "n": 7,
+      "k": 1,
+      "checked": 3,
+      "maxAbsError": 0,
+      "peakTempC": 46,
+      "peakPowerW": 51.91,
+      "wallMs": 1869.9920000000002,
+      "verificationCpuMs": 0.006499999999505235,
+      "dispatchUs": 77,
+      "transferIncludingDispatchUs": 754
+    },
+    {
+      "op": "matmul",
+      "dtype": "i8",
+      "m": 3,
+      "n": 7,
+      "k": 5,
+      "checked": 21,
+      "maxAbsError": 0,
+      "peakTempC": 46,
+      "peakPowerW": 51.86,
+      "wallMs": 1800.2264999999989,
+      "verificationCpuMs": 0.006100000000515138,
+      "dispatchUs": 291,
+      "transferIncludingDispatchUs": 1449
+    },
+    {
+      "op": "add",
+      "dtype": "i8",
+      "m": 3,
+      "n": 7,
+      "k": 1,
+      "checked": 21,
+      "maxAbsError": 0,
+      "peakTempC": 46,
+      "peakPowerW": 51.84,
+      "wallMs": 1875.393399999999,
+      "verificationCpuMs": 0.007099999998899875,
+      "dispatchUs": 76,
+      "transferIncludingDispatchUs": 763
+    },
+    {
+      "op": "scale",
+      "dtype": "i8",
+      "m": 3,
+      "n": 7,
+      "k": 1,
+      "checked": 21,
+      "maxAbsError": 0,
+      "peakTempC": 46,
+      "peakPowerW": 51.76,
+      "wallMs": 1874.2704999999987,
+      "verificationCpuMs": 0.005100000000311411,
+      "dispatchUs": 106,
+      "transferIncludingDispatchUs": 859
+    },
+    {
+      "op": "relu",
+      "dtype": "i8",
+      "m": 3,
+      "n": 7,
+      "k": 1,
+      "checked": 21,
+      "maxAbsError": 0,
+      "peakTempC": 46,
+      "peakPowerW": 51.81,
+      "wallMs": 1884.5743000000002,
+      "verificationCpuMs": 0.003899999999703141,
+      "dispatchUs": 113,
+      "transferIncludingDispatchUs": 861
+    },
+    {
+      "op": "reduce",
+      "dtype": "i8",
+      "m": 3,
+      "n": 7,
+      "k": 1,
+      "checked": 3,
+      "maxAbsError": 0,
+      "peakTempC": 46,
+      "peakPowerW": 51.94,
+      "wallMs": 1734.620500000001,
+      "verificationCpuMs": 0.0021999999989930075,
+      "dispatchUs": 105,
+      "transferIncludingDispatchUs": 822
+    }
+  ],
+  "matmul": [
+    {
+      "op": "matmul",
+      "dtype": "f16",
+      "m": 64,
+      "n": 64,
+      "k": 64,
+      "checked": 4096,
+      "maxAbsError": 0,
+      "peakTempC": 47,
+      "peakPowerW": 52.06,
+      "wallMs": 1824.4593999999997,
+      "verificationCpuMs": 0.8575999999993655,
+      "dispatchUs": 63,
+      "transferIncludingDispatchUs": 733,
+      "rateUnit": "GFLOPS",
+      "scalarCpu": {
+        "medianMs": 0.7903000000005704,
+        "p95Ms": 0.8176999999996042,
+        "rate": 0.663403770719501
+      },
+      "verifiedPlugin": {
+        "ms": 1824.4593999999997,
+        "rate": 0.0002873662192756934,
+        "speedupX": 0.0004331694089770211,
+        "speedupPct": -99.9566830591023
+      },
+      "transferIncludingDispatch": {
+        "ms": 0.733,
+        "rate": 0.7152633015006822,
+        "speedupX": 1.0781718963172857,
+        "speedupPct": 7.817189631728572
+      },
+      "dispatch": {
+        "ms": 0.063,
+        "rate": 8.322031746031746,
+        "speedupX": 12.544444444453498,
+        "speedupPct": 1154.4444444453497
+      }
+    },
+    {
+      "op": "matmul",
+      "dtype": "i8",
+      "m": 64,
+      "n": 64,
+      "k": 64,
+      "checked": 4096,
+      "maxAbsError": 0,
+      "peakTempC": 47,
+      "peakPowerW": 39.52,
+      "wallMs": 1733.9160999999986,
+      "verificationCpuMs": 0.6945000000014261,
+      "dispatchUs": 98,
+      "transferIncludingDispatchUs": 942,
+      "rateUnit": "TOPS",
+      "scalarCpu": {
+        "medianMs": 0.6648999999997613,
+        "p95Ms": 0.6938999999983935,
+        "rate": 0.000788521582193094
+      },
+      "verifiedPlugin": {
+        "ms": 1733.9160999999986,
+        "rate": 3.0237218513629375e-7,
+        "speedupX": 0.0003834672277394286,
+        "speedupPct": -99.96165327722606
+      },
+      "transferIncludingDispatch": {
+        "ms": 0.942,
+        "rate": 0.0005565690021231423,
+        "speedupX": 0.7058386411887063,
+        "speedupPct": -29.416135881129367
+      },
+      "dispatch": {
+        "ms": 0.098,
+        "rate": 0.005349877551020408,
+        "speedupX": 6.784693877548585,
+        "speedupPct": 578.4693877548585
+      }
+    },
+    {
+      "op": "matmul",
+      "dtype": "f16",
+      "m": 128,
+      "n": 128,
+      "k": 128,
+      "checked": 16384,
+      "maxAbsError": 0,
+      "peakTempC": 47,
+      "peakPowerW": 52.05,
+      "wallMs": 1816.469100000002,
+      "verificationCpuMs": 6.231199999998353,
+      "dispatchUs": 105,
+      "transferIncludingDispatchUs": 985,
+      "rateUnit": "GFLOPS",
+      "scalarCpu": {
+        "medianMs": 6.222300000001269,
+        "p95Ms": 24.15129999999772,
+        "rate": 0.6740761454766155
+      },
+      "verifiedPlugin": {
+        "ms": 1816.469100000002,
+        "rate": 0.002309042306307327,
+        "speedupX": 0.0034254917961452037,
+        "speedupPct": -99.65745082038549
+      },
+      "transferIncludingDispatch": {
+        "ms": 0.985,
+        "rate": 4.258176649746193,
+        "speedupX": 6.31705583756474,
+        "speedupPct": 531.705583756474
+      },
+      "dispatch": {
+        "ms": 0.105,
+        "rate": 39.94575238095238,
+        "speedupX": 59.260000000012084,
+        "speedupPct": 5826.000000001209
+      }
+    },
+    {
+      "op": "matmul",
+      "dtype": "i8",
+      "m": 128,
+      "n": 128,
+      "k": 128,
+      "checked": 16384,
+      "maxAbsError": 0,
+      "peakTempC": 47,
+      "peakPowerW": 51.87,
+      "wallMs": 1808.4614000000001,
+      "verificationCpuMs": 5.078900000000431,
+      "dispatchUs": 106,
+      "transferIncludingDispatchUs": 948,
+      "rateUnit": "TOPS",
+      "scalarCpu": {
+        "medianMs": 5.1195000000006985,
+        "p95Ms": 5.426599999998871,
+        "rate": 0.0008192800078131512
+      },
+      "verifiedPlugin": {
+        "ms": 1808.4614000000001,
+        "rate": 0.000002319266532313048,
+        "speedupX": 0.002830859425587241,
+        "speedupPct": -99.71691405744127
+      },
+      "transferIncludingDispatch": {
+        "ms": 0.948,
+        "rate": 0.0044243713080168775,
+        "speedupX": 5.40031645569694,
+        "speedupPct": 440.031645569694
+      },
+      "dispatch": {
+        "ms": 0.106,
+        "rate": 0.03956890566037736,
+        "speedupX": 48.29716981132734,
+        "speedupPct": 4729.716981132734
+      }
+    },
+    {
+      "op": "matmul",
+      "dtype": "f16",
+      "m": 256,
+      "n": 256,
+      "k": 256,
+      "checked": 65536,
+      "maxAbsError": 0,
+      "peakTempC": 47,
+      "peakPowerW": 51.85,
+      "wallMs": 1990.5164000000004,
+      "verificationCpuMs": 56.797999999998865,
+      "dispatchUs": 377,
+      "transferIncludingDispatchUs": 1433,
+      "rateUnit": "GFLOPS",
+      "scalarCpu": {
+        "medianMs": 52.144399999997404,
+        "p95Ms": 56.3057000000008,
+        "rate": 0.6434906145243147
+      },
+      "verifiedPlugin": {
+        "ms": 1990.5164000000004,
+        "rate": 0.016857149230219852,
+        "speedupX": 0.026196418175704252,
+        "speedupPct": -97.38035818242957
+      },
+      "transferIncludingDispatch": {
+        "ms": 1.433,
+        "rate": 23.415514305652476,
+        "speedupX": 36.38827634333385,
+        "speedupPct": 3538.827634333385
+      },
+      "dispatch": {
+        "ms": 0.377,
+        "rate": 89.00379840848807,
+        "speedupX": 138.31405835543077,
+        "speedupPct": 13731.405835543077
+      }
+    },
+    {
+      "op": "matmul",
+      "dtype": "i8",
+      "m": 256,
+      "n": 256,
+      "k": 256,
+      "checked": 65536,
+      "maxAbsError": 0,
+      "peakTempC": 47,
+      "peakPowerW": 51.87,
+      "wallMs": 1903.318800000001,
+      "verificationCpuMs": 44.82459999999992,
+      "dispatchUs": 181,
+      "transferIncludingDispatchUs": 1221,
+      "rateUnit": "TOPS",
+      "scalarCpu": {
+        "medianMs": 45.17939999999726,
+        "p95Ms": 45.70390000000043,
+        "rate": 0.0007426931743228558
+      },
+      "verifiedPlugin": {
+        "ms": 1903.318800000001,
+        "rate": 0.000017629433387617453,
+        "speedupX": 0.02373716899134146,
+        "speedupPct": -97.62628310086585
+      },
+      "transferIncludingDispatch": {
+        "ms": 1.221,
+        "rate": 0.027481107289107284,
+        "speedupX": 37.001965601963356,
+        "speedupPct": 3600.1965601963357
+      },
+      "dispatch": {
+        "ms": 0.181,
+        "rate": 0.18538360220994476,
+        "speedupX": 249.60994475136607,
+        "speedupPct": 24860.994475136606
+      }
+    }
+  ]
+}

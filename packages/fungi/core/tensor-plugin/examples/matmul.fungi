@@ -1,0 +1,31 @@
+@version 1
+
+/// A bounded host protocol. All data flows are pure, with no device effect.
+/// Slots 0..5 describe operation, dtype, rows, columns, inner size and scale.
+pure flow tensorPlan(slot: Int) -> Int
+contract {
+  intent { "Request the product of two signed 2 by 2 matrices." }
+  effects {}
+}
+{
+  if slot == 0 { return 1 }
+  if slot == 1 { return 2 }
+  if slot == 2 { return 2 }
+  if slot == 3 { return 2 }
+  if slot == 4 { return 2 }
+  if slot == 5 { return 1 }
+  return 0
+}
+
+pure flow tensorElement(matrix: Int, index: Int) -> Int
+contract {
+  intent { "Provide A as 1,2,3,4 and B as 5,6,7,8 in contiguous row order." }
+  effects {}
+}
+{
+  if index < 0 { return 0 }
+  if index > 3 { return 0 }
+  if matrix == 0 { return index + 1 }
+  if matrix == 1 { return index + 5 }
+  return 0
+}

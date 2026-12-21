@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "strictUnknownAsError": true,
+  "profile": "production",
+  "target": "wasm-standalone",
+  "modules": {
+    "tensor": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "admitTensorK3",
+      "admitTensorDeviceK3",
+      "admitTensorCompletionK3"
+    ],
+    "matmul": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "tensorPlan",
+      "tensorElement"
+    ]
+  },
+  "artifacts": {
+    "src/tensor.fungi": {
+      "bytes": 3798,
+      "sha256": "e41d95f090009a84851286f979ee9668945232f3969a11b03ec8d20f76fadfd7"
+    },
+    "wasm/tensor.wat": {
+      "bytes": 10504,
+      "sha256": "58d44f21907b512cace3a60765c8e77a47728af168f794bfe323c2ec2421a5ff"
+    },
+    "wasm/tensor.wasm": {
+      "bytes": 1121,
+      "sha256": "12eb312e820bb96dbf21bdeb5a78b901f75155d8e6ee1a56389052e91d1bcc41"
+    },
+    "examples/matmul.fungi": {
+      "bytes": 790,
+      "sha256": "c481df5f67e15ac37200be029b9765df888ab9322eda8d25a8f85f8d86be72fe"
+    },
+    "wasm/matmul.wat": {
+      "bytes": 2739,
+      "sha256": "9709cf1535f17e8cdb295c847f8abdfd8d26a408830aae307405d4a7b658a3c9"
+    },
+    "wasm/matmul.wasm": {
+      "bytes": 335,
+      "sha256": "bc54b222ba9bcb8dca8a61be934a0d11d2a4e64fdfa9efc64fb6152f320b5d20"
+    }
+  }
+}

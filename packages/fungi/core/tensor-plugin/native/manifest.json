@@ -1,0 +1,10 @@
+{
+  "compiler": "rustc 1.98.1 x86_64-pc-windows-msvc",
+  "args": ["--edition=2024","-D","warnings","-C","opt-level=2","-C","strip=symbols","-C","panic=abort","-C","link-arg=/DEBUG:NONE","-C","link-arg=/Brepro","worker.rs","-o","worker.exe"],
+  "artifacts": {
+    "worker.rs": "f8a0f57855dc46e741febc5705377bfc98762fffa934325df06072cd9697c4ac",
+    "opencl.rs": "bbde1a8ba8e971272b07da4c04792fef066c097f73985d02728d7b8808c1ccc8",
+    "kernels.cl": "302b6fa095d562b22e7c06054fa662cef895b095bb55dd734f889bac9ea3fefe",
+    "worker.exe": "4febba0ac1fcc0b8aab4226b44d7079e59f5155ee53f8fbe1b8a81e8926fa689"
+  }
+}

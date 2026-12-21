@@ -1,0 +1,120 @@
+@version 1
+
+/// Private gate ABI: 1 eligible, 0 insufficient evidence, -1 refused.
+/// Canonical layout is rank two with contiguous rows and no byte offset.
+/// Type 1 uses exact binary16 values widened to F32. Type 2 widens i8 to i32.
+/// Operations 1..6 are matmul, add, scale, relu, row softmax and row sum.
+/// Each host argument must be checked before crossing the i32 ABI.
+pure flow admitTensorK3(
+  op: Int, dtype: Int, rank: Int, m: Int, n: Int, k: Int,
+  strideA: Int, strideB: Int, offsetBytes: Int, alignmentBytes: Int,
+  countA: Int, countB: Int, countOut: Int, accumulatorBits: Int,
+  arenaBytes: Int,
+) -> Int
+contract {
+  intent { "Bound widened matrix buffers, row strides, operation domains and accumulator width before allocation." }
+  effects {}
+}
+{
+  if op < 1 { return 0 }
+  if op > 6 { return 0 }
+  if dtype < 1 { return 0 }
+  if dtype > 2 { return 0 }
+  if rank != 2 { return -1 }
+  if m < 1 { return -1 }
+  if m > 256 { return -1 }
+  if n < 1 { return -1 }
+  if n > 256 { return -1 }
+  if k < 1 { return -1 }
+  if k > 256 { return -1 }
+  if offsetBytes != 0 { return -1 }
+  if alignmentBytes != 4 { return -1 }
+  if accumulatorBits != 32 { return -1 }
+  if arenaBytes < 1 { return -1 }
+  if arenaBytes > 786432 { return -1 }
+  if countA < 1 { return -1 }
+  if countA > 65536 { return -1 }
+  if countB < 0 { return -1 }
+  if countB > 65536 { return -1 }
+  if countOut < 1 { return -1 }
+  if countOut > 65536 { return -1 }
+  let cells: Int = countA + countB + countOut
+  if cells * 4 > arenaBytes { return -1 }
+  let plane: Int = m * n
+  if op == 1 {
+    if strideA != k { return -1 }
+    if strideB != n { return -1 }
+    if countA != m * k { return -1 }
+    if countB != k * n { return -1 }
+    if countOut != plane { return -1 }
+    return 1
+  }
+  if k != 1 { return -1 }
+  if strideA != n { return -1 }
+  if countA != plane { return -1 }
+  if op == 2 {
+    if strideB != n { return -1 }
+    if countB != plane { return -1 }
+    if countOut != plane { return -1 }
+    return 1
+  }
+  if strideB != 0 { return -1 }
+  if countB != 0 { return -1 }
+  if op == 5 {
+    if dtype != 1 { return -1 }
+  }
+  if op == 6 {
+    if countOut != m { return -1 }
+    return 1
+  }
+  if countOut != plane { return -1 }
+  return 1
+}
+
+/// This profile is intentionally narrower than the general GPU policy.
+/// Withhold new jobs from 70 C onwards. Leave at least 1024 MiB plus a
+/// 64 MiB allowance for the worker context before opening a device.
+pure flow admitTensorDeviceK3(
+  tempC: Int, slowdownC: Int, powerMw: Int, boardMw: Int,
+  limitMw: Int, utilPct: Int, flags: Int, ageMs: Int, freeMiB: Int,
+) -> Int
+contract {
+  intent { "Refuse stale, throttled, uncertain or out-of-profile RTX 2060 observations before and after work." }
+  effects {}
+}
+{
+  if ageMs < 0 { return 0 }
+  if ageMs > 2000 { return 0 }
+  if tempC < 1 { return 0 }
+  if slowdownC != 90 { return 0 }
+  if boardMw != 190000 { return 0 }
+  if limitMw < 105000 { return 0 }
+  if limitMw > 115000 { return -1 }
+  if powerMw <= 0 { return 0 }
+  if powerMw > limitMw { return -1 }
+  if tempC >= 70 { return -1 }
+  if utilPct < 0 { return 0 }
+  if utilPct > 65 { return -1 }
+  if flags != 0 { return -1 }
+  if freeMiB < 1088 { return -1 }
+  if freeMiB > 6144 { return 0 }
+  return 1
+}
+
+pure flow admitTensorCompletionK3(
+  dispatchUs: Int, transferUs: Int, expectedCells: Int, verifiedCells: Int,
+) -> Int
+contract {
+  intent { "Require complete verification coverage and reject dispatch overruns before delivery." }
+  effects {}
+}
+{
+  if dispatchUs < 1 { return 0 }
+  if dispatchUs > 20000 { return -1 }
+  if transferUs < dispatchUs { return 0 }
+  if transferUs > 2000000 { return -1 }
+  if expectedCells < 1 { return 0 }
+  if expectedCells > 65536 { return 0 }
+  if verifiedCells != expectedCells { return -1 }
+  return 1
+}
