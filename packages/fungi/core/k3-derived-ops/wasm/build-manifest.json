@@ -1,0 +1,39 @@
+{
+  "module": "packages/fungi/core/k3-derived-ops/src/k3_derived_ops.fungi",
+  "builtAt": "2026-12-21T07:53:20.084Z",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "exports": [
+    "k3DomainOk",
+    "k3Not",
+    "k3And",
+    "k3Or",
+    "k3Implies",
+    "k3Iff",
+    "k3Xor",
+    "k3Any3",
+    "k3All3",
+    "k3AnyCount",
+    "k3AllCount",
+    "k3ImpliesRequiringEvidence",
+    "k3UnknownImpliesAllowOrDeny"
+  ],
+  "artifacts": {
+    "src/k3_derived_ops.fungi": {
+      "bytes": 5546,
+      "sha256": "cdf7c5d86ceb297e93a91555359caff41631d5e15c421b6467c32d404c0881f9"
+    },
+    "wasm/k3_derived_ops.wat": {
+      "bytes": 9158,
+      "sha256": "c3100d20593198fbb5c0a8a2e6bc9aae4774045c4ed1c952f678f78880f32cdc"
+    },
+    "wasm/k3_derived_ops.wasm": {
+      "bytes": 1042,
+      "sha256": "f1ebaa10935482c218f49240695a48a2da5d3665b8ec2f68ddefa2229d30e801"
+    }
+  }
+}

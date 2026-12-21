@@ -148,6 +148,21 @@ Implemented locally (uncommitted, unit-tested; not yet committed or host-integra
   - Pure `.fungi` modules: `packages/fungi/core/compute-pacing/{async_epoch_thermal,time_budget_slice,thermal_taper_controller,thread_quota_politeness,kernel_chunk_guard}.fungi`
   - Live WASM & anti-vacuity mutant suite: [packages/fungi/core/compute-pacing/tests/compute-pacing.test.mjs](../packages/fungi/core/compute-pacing/tests/compute-pacing.test.mjs)
 
+### Local commit reconciliation — 2026-12-21 (GMT)
+
+Status sync only. It closes no RD, authorizes no deployment, and does not flip Step Z. Paragraphs above that say a module is uncommitted are the 2026-12-20 snapshot and stay in place. The ISO/IEC 21031 bullet in the GPU-governance snapshot is not a current compliance claim: the code audits operational energy per functional unit only.
+
+Local Galerina `main`, held unpushed:
+
+- `688e76725` — Review 1 passive-offload, i32-range-checker, live benchmark, and Phase 28 `v128` kernels.
+- `4ee77035c` — ISO/IEC 21031 label withdrawn from `gpu-governance`; passive ALLOW requires full-output exact verification.
+- `b8fe57cdc` — GPU admission requires `temp < min(75 °C, slowdown − 15 °C)`; slowdown `40..48 °C` selects no GPU tier; `spotCheckCount` must equal `comparedCount`. `passive_offload.wasm` at this commit is `2,091 B`, SHA-256 `072b2701179b3fbb7ce5b43e69e90e3a27b7a67ee8c209d4f452ac11bd5bc8c9`.
+- A4-Galerina — `packages/fungi/core/k3-derived-ops/` plus `docs/architecture/k3-derived-ops-proof-2026-12-21.md`. Bare Kleene `IMPLIES` is not an admission result. The evidence-completeness gate withholds ALLOW when evidence is missing and does not lift UNKNOWN.
+
+Already completed locally by Grok Bot, not touched in the A4-Galerina row: SLIDE `d16ddab`, lyth-weaver `36db16e`, ZTF-Knowledge-Bases `9f4ae70ee`.
+
+DEPLOYMENT HOLD and Step Z flip flags are unchanged.
+
 ### Authoritative TS-Freeze Exception Register (2026-12-20)
 
 | Date (GMT) | Owner Auth | Scope | Status |
