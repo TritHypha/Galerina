@@ -1,0 +1,60 @@
+@version 1
+
+/// Synthetic evidence only. No I/O, authority, lease, replay or live release.
+/// All inputs are internal trits. Invalid evidence withholds, and known DENY wins.
+pure flow reviewPairK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Keep a proven refusal even when another observation is unavailable." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left != 1 { return 0 }
+  if right != 1 { return 0 }
+  return 1
+}
+
+pure flow reviewReleaseK3(
+  commitV: Int, retryV: Int, custodyV: Int, bound: Int, cleanupV: Int, restartV: Int,
+) -> Int
+contract {
+  intent { "Fold every release factor before deciding whether evidence is incomplete." }
+  effects {}
+}
+{
+  let attempts = reviewPairK3(commitV, retryV)
+  let identity = reviewPairK3(custodyV, bound)
+  let recovery = reviewPairK3(cleanupV, restartV)
+  let available = reviewPairK3(identity, recovery)
+  return reviewPairK3(attempts, available)
+}
+
+pure flow reviewOperationK3(
+  callerV: Int, versionV: Int, providerV: Int, debitV: Int,
+  ownershipV: Int, generationV: Int, cleanV: Int,
+  releaseV: Int, independentV: Int, recipientV: Int, currentV: Int, unusedV: Int,
+) -> Int
+contract {
+  intent { "Compare the three RD boundaries on one synthetic operation before any output." }
+  effects {}
+}
+{
+  let incoming = reviewPairK3(reviewPairK3(callerV, versionV), reviewPairK3(providerV, debitV))
+  let held = reviewPairK3(reviewPairK3(ownershipV, generationV), cleanV)
+  let sink = reviewPairK3(reviewPairK3(independentV, recipientV), reviewPairK3(currentV, unusedV))
+  let outgoing = reviewPairK3(releaseV, sink)
+  return reviewPairK3(reviewPairK3(incoming, held), outgoing)
+}
+
+pure flow reviewEnforcementExit(evidenceV: Int) -> Int
+contract {
+  intent { "Only verified synthetic cases reach the comparison. Withhold all other cases." }
+  effects {}
+}
+{
+  match evidenceV {
+    1 => return 1
+    _ => return -1
+  }
+}

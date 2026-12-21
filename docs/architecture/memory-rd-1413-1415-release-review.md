@@ -1,0 +1,25 @@
+# Protected operation review for RD-1413, RD-1414 and RD-1415
+
+## Scope
+
+The [roadmap](../ROADMAP.md#memory-completion-plan) requires one operation to cross three boundaries in order. The [memory integration ledger](../../governance/status-ledger.json) records them together under `MEMORY-SECURITY-INTEGRATION`. The [split gate](../TODO.md#rd-141314141415-split-gate--2026-10-27) limits the historical S11 result at `697f6eb5b` to Step Y compatibility evidence. Use `POST /auth/verify` for the synthetic rehearsal. Deployment remains on hold and Step Z stays closed.
+
+| Boundary | What the current diagnostic checks | Evidence still needed for the application |
+| --- | --- | --- |
+| RD-1413 incoming access | The owner checks entitlement and independent effect permission before reserving pages under a measured ceiling. The new comparison also varies the caller, object version and provider evidence. | Bind the authenticated caller and the exact operation, object, version and provider grant. Prove refusal before the provider sees an invalid request, including duplicate decoded names. |
+| RD-1414 ownership and cleanup | Check owner identity, generation, reservation, cancellation, wipe, readback, unmap and close. Quarantine uncertain charges. | Prove custody of each actual copy, including derived values, with target-specific isolation, erasure and restart evidence. |
+| RD-1415 output and recovery | The linked owner combines commit, retry, custody, binding, cleanup and restart through `ownerReleaseK3`. The new comparison requires separate release authority, recipient, validity and unused-attempt evidence. | Check permitted output and destination at the commit point. Order revocation against the commit. Bind durable receipts and reconcile uncertain delivery without replay. Verify storage version and publication recovery separately. |
+
+A memory refund cannot authorise output. The synthetic inputs represent observations. They cannot establish that a real caller, recipient or device is trustworthy. A positive review result only records what the comparison would accept. SLIDE owns production admission and the one-use lease. VOK checks results off-build. Lyth-Weaver can provide evidence and cannot issue a grant.
+
+## Mixed refusal and uncertainty
+
+In `packages/fungi/memory/src/owner-policy.fungi` the first pair in `ownerReleaseK3` returns early on UNKNOWN. For example, the six factors `0, 1, -1, 1, 1, 1` have unknown commit evidence and a proven custody refusal. The original returns 0 before it sees the refusal. Both outcomes withhold. The distinction matters for diagnosis and reconciliation.
+
+The proposed `packages/fungi/memory/src/owner-release-review.fungi` folds all six internal trits before classifying the result. A proven DENY wins over an unavailable observation. Only six verified factors produce positive evidence. The separate twelve-factor comparison exercises the three boundaries above. Its explicit enforcement exit withholds every result except verified evidence. Inputs are internal trits. Wire decoding and caller authentication must take place separately.
+
+The tests in `packages/fungi/memory/tests/owner/release-review.test.mjs` compare all 729 six-factor cases against the pinned binary and an independent expected result. In 195 cases UNKNOWN becomes DENY. No admission changes. The twelve-factor grid has 531,441 cases and exactly one all-positive row. It also checks malformed values, the final available page, failed readback, a wrong recipient and an uncertain or consumed attempt. Three altered policies test refusal precedence, the fallback exit and recipient binding.
+
+## Limits and next decision
+
+The comparison compiles in memory and checks that the original policy still builds byte for byte. It changes no pinned bytes, controller or production output path. The original diagnostic still reports the mixed cases as UNKNOWN. Integrating the correction would require separate review of a versioned policy, its link and the controller pin. Retain the original evidence. The known S10 result remains 106, indeterminate. No live request, real credential, signing, publication or output is part of this review.
