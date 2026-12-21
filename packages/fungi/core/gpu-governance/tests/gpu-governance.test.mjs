@@ -1,8 +1,9 @@
 /**
  * Core Galerina GPU Governance — Live WASM Verification & Anti-Vacuity Mutant Suite
  * Owner decisions 2026-12-19: t1203u (core GPU governance), t1204u (hardware-longevity
- * thermal cushion & early soft-taper), t1206u (ISO/IEC 21031:2024 SCI, NVIDIA
- * NVSentinel/DCGM Thermal Margin, and BOINC courteous compute compliance).
+ * thermal cushion & early soft-taper), t1206u (operational 10 uJ/unit energy
+ * budget, NVIDIA NVSentinel/DCGM Thermal Margin, and BOINC courteous compute).
+ * Full ISO/IEC 21031 SCI is not claimed.
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
@@ -84,8 +85,10 @@ describe("Core Galerina GPU Governance — Compiler & Strict i32 Safety", () => 
     assert.equal(typeof E.admitGpuVramBudget, "function");
     assert.equal(typeof E.admitGpuCandidateK3, "function");
     assert.equal(typeof E.auditCourteousComputeK3, "function");
-    assert.equal(typeof E.computeSciEnergyMillijoulesPerUnit, "function");
-    assert.equal(typeof E.auditIso21031ComplianceK3, "function");
+    assert.equal(typeof E.computeEnergyIntensity10uJ, "function");
+    assert.equal(typeof E.auditOperationalEnergyBudgetK3, "function");
+    assert.equal(typeof E.computeSciEnergyMillijoulesPerUnit, "undefined");
+    assert.equal(typeof E.auditIso21031ComplianceK3, "undefined");
     assert.equal(typeof E.__fungi_trap_reason_get, "function");
   });
 });
@@ -213,7 +216,7 @@ describe("4. Untrusted GPU Candidate -> Independent CPU Verification Gate", () =
   });
 });
 
-describe("5. ISO/IEC 21031:2024 SCI & BOINC Courteous Compute Audit Helpers (t1206u)", () => {
+describe("5. Operational 10 uJ energy budget & BOINC Courteous Compute (t1206u)", () => {
   it("verifies BOINC courteous compute headroom rules", () => {
     // Non-worker CPU 15% <= 25%, desktop idle, slice 16 <= 20, gap 10 >= 5, VRAM ALLOW
     assert.equal(E.auditCourteousComputeK3(15, 25, 0, 1, 16, 10, 1), 1);
@@ -231,22 +234,24 @@ describe("5. ISO/IEC 21031:2024 SCI & BOINC Courteous Compute Audit Helpers (t12
     assert.equal(E.auditCourteousComputeK3(10, 25, 0, 0, 16, 10, -1), -1);
   });
 
-  it("computes ISO/IEC 21031:2024 SCI energy intensity in mJ/unit R and audits combined compliance", () => {
-    // 100 W * 10000 ms = 1,000,000 mJ across 500 functional units R => 2000 mJ/unit
-    const mjPerUnit = E.computeSciEnergyMillijoulesPerUnit(100, 10000, 500);
-    assert.equal(mjPerUnit, 2000);
-    assert.equal(E.computeSciEnergyMillijoulesPerUnit(100, 10000, 0), -1);
-    assert.equal(E.computeSciEnergyMillijoulesPerUnit(2001, 10000, 500), -1);
+  it("computes operational 10 uJ/unit intensity and audits the budget without an ISO claim", () => {
+    // 100.0 W (1000 deciW) for 10000 ms (100000 tenth-ms) over 500 units
+    // = 100,000,000 / 500 = 200,000 units of 10 uJ (= 2000 mJ, E/R only).
+    const perUnit = E.computeEnergyIntensity10uJ(1000, 100000, 500);
+    assert.equal(perUnit, 200000);
+    assert.equal(E.computeEnergyIntensity10uJ(1000, 100000, 0), -1);
+    assert.equal(E.computeEnergyIntensity10uJ(20001, 100000, 500), -1);
+    // Positive power must not truncate to 0.
+    assert.equal(E.computeEnergyIntensity10uJ(10, 1, 100000), 1);
+    assert.equal(E.computeEnergyIntensity10uJ(0, 10, 100), 0);
 
-    // Full ISO/IEC 21031 compliance pass
-    assert.equal(E.auditIso21031ComplianceK3(1, 1, mjPerUnit, 2500, 1), 1);
-    // Exceeds SCI energy budget -> DENY
-    assert.equal(E.auditIso21031ComplianceK3(1, 1, mjPerUnit, 1500, 1), -1);
-    // Missing SCI measurement (< 0) -> UNKNOWN
-    assert.equal(E.auditIso21031ComplianceK3(1, 1, -1, 2500, 1), 0);
-    // Any sub-verdict UNKNOWN -> UNKNOWN; any DENY -> DENY
-    assert.equal(E.auditIso21031ComplianceK3(0, 1, mjPerUnit, 2500, 1), 0);
-    assert.equal(E.auditIso21031ComplianceK3(-1, 1, mjPerUnit, 2500, 1), -1);
+    assert.equal(E.auditOperationalEnergyBudgetK3(1, 1, perUnit, 250000, 1), 1);
+    assert.equal(E.auditOperationalEnergyBudgetK3(1, 1, perUnit, 150000, 1), -1);
+    assert.equal(E.auditOperationalEnergyBudgetK3(1, 1, -1, 250000, 1), 0);
+    assert.equal(E.auditOperationalEnergyBudgetK3(0, 1, perUnit, 250000, 1), 0);
+    assert.equal(E.auditOperationalEnergyBudgetK3(-1, 1, perUnit, 250000, 1), -1);
+    assert.equal(FUNGI_SRC.includes("auditIso21031ComplianceK3"), false);
+    assert.equal(FUNGI_SRC.includes("computeSciEnergyMillijoulesPerUnit"), false);
   });
 });
 
@@ -263,9 +268,9 @@ describe("6. Boundary & i32 Extremes (Zero Overflow Traps)", () => {
     assert.equal(E.admitGpuVramBudget(I32_MAX, 0, I32_MAX, I32_MAX, 1), -1);
     assert.equal(E.admitGpuVramBudget(0, I32_MAX, I32_MAX, I32_MAX, 1), 1);
     assert.equal(E.admitGpuVramBudget(I32_MIN, I32_MIN, I32_MIN, I32_MIN, I32_MIN), 0);
-    // Max legal SCI input: 2000 * 1,000,000 = 2,000,000,000 < 2,147,483,647
-    assert.equal(E.computeSciEnergyMillijoulesPerUnit(2000, 1000000, 1), 2000000000);
-    assert.equal(E.computeSciEnergyMillijoulesPerUnit(I32_MAX, I32_MAX, 1), -1);
+    // Max legal 10 uJ input: 20000 * 100000 = 2,000,000,000 < 2,147,483,647
+    assert.equal(E.computeEnergyIntensity10uJ(20000, 100000, 1), 2000000000);
+    assert.equal(E.computeEnergyIntensity10uJ(I32_MAX, I32_MAX, 1), -1);
     assert.equal(E.__fungi_trap_reason_get(), 0, "no i32 overflow trap may fire on extreme inputs");
   });
 });
@@ -325,10 +330,10 @@ describe("7. Anti-Vacuity Mutants (Every Core Guard Must Be Caught)", () => {
       probe: (exp) => assert.equal(exp.auditCourteousComputeK3(40, 25, 0, 0, 16, 10, 1), -1),
     },
     {
-      name: "M9: drop ISO/IEC 21031 SCI energy budget check (t1206u)",
-      find: "if energyMjPerUnit > maxEnergyMjPerUnit { return -1 }",
-      replace: "// MUTANT M9: SCI energy budget dropped",
-      probe: (exp) => assert.equal(exp.auditIso21031ComplianceK3(1, 1, 5000, 2000, 1), -1),
+      name: "M9: drop operational 10 uJ energy budget check (t1206u)",
+      find: "if energy10uJPerUnit > maxEnergy10uJPerUnit { return -1 }",
+      replace: "// MUTANT M9: energy budget dropped",
+      probe: (exp) => assert.equal(exp.auditOperationalEnergyBudgetK3(1, 1, 5000, 2000, 1), -1),
     },
   ];
 

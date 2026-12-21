@@ -36,7 +36,7 @@ Consistent with `packages/fungi/core/gpu-governance/gpu_governance.fungi`:
 ## 4. Integration with `gpu-governance`
 
 `packages/fungi/core/runtime-invariants/` composes directly with `packages/fungi/core/gpu-governance/gpu_governance.fungi`:
-1. `gpu_governance.wasm` produces the K3 GPU telemetry verdict (`evaluateGpuTelemetryK3`) and ISO/IEC 21031 compliance verdict (`auditIso21031ComplianceK3`).
+1. `gpu_governance.wasm` produces the K3 GPU telemetry verdict (`evaluateGpuTelemetryK3`) and the operational 10 µJ/unit energy-budget verdict (`auditOperationalEnergyBudgetK3`). Full ISO/IEC 21031 SCI is not claimed here.
 2. `hardware_supervisor.wasm` aggregates `cpuSensorK3`, `gpuTelemetryK3`, and `ioHealthK3` into a single monotonic fault-cancellation tree so neither CPU sensor loss nor GPU thermal/throttle faults can leave any sibling worker running.
 3. `test_attestation_gate.wasm::evaluatePrivilegedExecutionGateK3` combines:
    - `attestationVerdictK3` (Invariant 7)

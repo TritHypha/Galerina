@@ -12,14 +12,24 @@ Routing refusal codes are strictly disjoint from K3 verification verdicts:
 - `0` — **Tier 0:** Scalar CPU / WASM
 - `1` — **Tier 1:** CPU SIMD (WASM `v128` / AVX2)
 - `2` — **Tier 2:** Portable GPU Shaders (WGSL / OpenCL / SPIR-V)
-- `3` — **Tier 3:** GPU Tensor Cores (FP16 / INT8 / INT4 dense matrix; only when `hasTensorCore == 1` and `workUnitsK >= 50,000`)
+- `3` — **Tier 3:** GPU Tensor Cores (FP16 / INT8 dense matrix; only when `workClass == 1`, `opKind == 2`, `hasTensorCore == 1`, and `workUnitsK >= 50,000`)
 - `-10` — **`TIER_REFUSE_THERMAL`:** CPU hard thermal ceiling breached (`cpuTempC >= 75 °C`)
 - `-11` — **`TIER_REFUSE_INVALID`:** Invalid or out-of-bounds input parameter
 
+`workClass` replaces one universal KFLOP floor:
+
+| `workClass` | Unit | SIMD floor | GPU floor | Tensor |
+|---|---|---:|---:|---|
+| `0` | elementwise kilo-elements | `64` | `1024` | never |
+| `1` | arithmetic KFLOP | `200` | `1000` | `opKind == 2` and `>= 50,000` |
+| `2` | memory KiB | `256` | `4096` | never |
+
+`gpuPresent == 0` is a CPU-only host: GPU fields are not range-checked and tiers 2 and 3 are unreachable. `gpuPresent == 1` range-checks GPU fields. A present GPU with slowdown below `40 °C` is invalid (`-11`), which is a different outcome from a missing GPU.
+
 ### K3 Verification ABI (`verifyOffloadResult`)
-- `1` — **ALLOW:** Kernel SHA-256 matched, fresh telemetry (`<= 2000 ms`), GPU peak temp `< 75 °C` and `<= slowdownTempC - 15 °C`, power `<= 65%` TDP, utilization `<= 65%`, zero fault throttle flags, `>= 8` verifier-chosen distinct CPU checks, and numerical check passes (`exactMode == 1`: `maxAbsErrorMicros == 0`; `exactMode == 0`: `maxAbsErrorMicros <= maxAllowedErrorMicros`).
-- `0` — **UNKNOWN (fail-closed):** Out-of-bounds inputs, stale telemetry (`> 2000 ms`), `< 8` checks, or `maxAllowedErrorMicros == 0` in bounded mode (`exactMode == 0`).
-- `-1` — **DENY:** Kernel SHA-256 mismatch, numerical error violation, GPU temp `>= 75 °C`, thermal margin breach, power `> 65%` TDP, utilization `> 65%`, or active thermal/power fault throttle flags (`!= 0`).
+- `1` — **ALLOW:** Full-output exact verification only. `authorityMode == 1`, `exactMode == 1`, `maxAbsErrorMicros == 0`, `comparedCount == totalCount >= 1`, `spotCheckCount == comparedCount`, kernel hash matched, fresh telemetry (`<= 2000 ms`), GPU peak temp `< 75 °C` and `<= slowdownTempC - 15 °C`, power `<= 65%` TDP, utilization `<= 65%`, and zero fault throttle flags.
+- `0` — **UNKNOWN (fail-closed):** Out-of-bounds inputs, stale telemetry (`> 2000 ms`), diagnostic mode (`authorityMode == 0`), partial compare (`comparedCount != totalCount`), bounded mode (`exactMode == 0`) that is inside tolerance, or `maxAllowedErrorMicros == 0` in bounded mode.
+- `-1` — **DENY:** Kernel SHA-256 mismatch, numerical error violation (including a bounded-mode breach), GPU temp `>= 75 °C`, thermal margin breach, power `> 65%` TDP, utilization `> 65%`, or active thermal/power fault throttle flags (`!= 0`). Diagnostic and partial checks still DENY on these positive failures, and they never return ALLOW.
 
 ---
 

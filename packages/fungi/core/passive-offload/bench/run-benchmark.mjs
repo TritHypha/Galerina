@@ -5,13 +5,15 @@ import os from "node:os";
 import path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
+import { authoritativeAllow, gpuProbeFromSmi, runDirectoryName } from "./run-manifest.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const WASM_PATH = path.join(ROOT, "wasm", "passive_offload.wasm");
 const KERNEL_PATH = path.join(HERE, "gemm_tiled.cl");
 const PY_SCRIPT = path.join(HERE, "opencl_gemm.py");
-const OUT_JSON = path.join(HERE, "benchmark-results.json");
+// bench/benchmark-results.json is a historical record. New runs write
+// bench/runs/<timestamp>-<runid>/manifest.json and do not overwrite it.
 const HWINFO_CSV = "D:\\Bitcoinmining-1\\apps\\simulated-quantum-search\\cpu-sensors-20261219-live3.csv";
 
 // NVML thermal/power fault throttle bitmask:
@@ -28,10 +30,15 @@ const kernelBytes = fs.readFileSync(KERNEL_PATH);
 const KERNEL_SHA256 = crypto.createHash("sha256").update(kernelBytes).digest("hex");
 
 function queryGpuSlowdownTempC() {
-  const out = execFileSync("nvidia-smi", ["-q", "-d", "TEMPERATURE"], { encoding: "utf8" });
+  let out = "";
+  try {
+    out = execFileSync("nvidia-smi", ["-q", "-d", "TEMPERATURE"], { encoding: "utf8" });
+  } catch {
+    return gpuProbeFromSmi({ available: false, slowdownTempC: null });
+  }
   const m = out.match(/GPU Slowdown Temp\s*:\s*(\d+)\s*C/i);
-  if (!m) throw new Error("Failed to read live GPU Slowdown Temp from nvidia-smi (fail closed)");
-  return Number.parseInt(m[1], 10);
+  if (!m) return gpuProbeFromSmi({ available: true, slowdownTempC: null });
+  return gpuProbeFromSmi({ available: true, slowdownTempC: Number.parseInt(m[1], 10) });
 }
 
 function queryNvidiaSmi(slowdownTempC) {
@@ -63,6 +70,14 @@ function queryNvidiaSmi(slowdownTempC) {
     faultThrottleFlags,
     readMs,
   };
+}
+
+function readCpuOrRefusal() {
+  try {
+    return { ok: true, sample: readLiveHwinfoCpu() };
+  } catch (err) {
+    return { ok: false, detail: String(err && err.message ? err.message : err) };
+  }
 }
 
 function readLiveHwinfoCpu() {
@@ -206,7 +221,10 @@ function pickDistinctRandomCoords(n, count) {
   return coords;
 }
 
-const GPU_SLOWDOWN_C = queryGpuSlowdownTempC();
+const gpuProbe = queryGpuSlowdownTempC();
+const runStamp = new Date().toISOString();
+const runId = crypto.randomBytes(4).toString("hex");
+const runDir = path.join(HERE, "runs", runDirectoryName(runStamp, runId));
 const sizes = [
   { n: 32, jsIters: 5, numpyIters: 20, gpuIters: 5, dutyGapMs: 5, verifySpots: 64 },
   { n: 512, jsIters: 1, numpyIters: 10, gpuIters: 10, dutyGapMs: 5, verifySpots: 64 },
@@ -214,17 +232,34 @@ const sizes = [
 ];
 
 const results = {
-  timestamp: new Date().toISOString(),
-  gpuSlowdownTempC: GPU_SLOWDOWN_C,
+  timestamp: runStamp,
+  runId,
+  gpuPresent: gpuProbe.gpuPresent,
+  gpuSlowdownTempC: gpuProbe.slowdownTempC,
+  gpuRefusal: gpuProbe.refusal,
   kernelBytes: kernelBytes.length,
   kernelSha256: KERNEL_SHA256,
   wasmBytes: wasmBytes.length,
   wasmSha256: crypto.createHash("sha256").update(wasmBytes).digest("hex"),
   energyMetricNote: "Operational energy per MFLOP in 10 uJ/MFLOP (reported as uJ/MFLOP); NOT full ISO/IEC 21031 SCI (which requires carbon intensity I and embodied emissions M).",
+  authoritativeVerification: "diagnostic spot-checks are recorded and are not ALLOW authority",
   cases: [],
+  fatal: null,
 };
 
+try {
 for (const cfg of sizes) {
+  const cpuProbe = readCpuOrRefusal();
+  if (!cpuProbe.ok) {
+    results.cases.push({
+      n: cfg.n,
+      refusal: "cpu-telemetry-unavailable",
+      detail: cpuProbe.detail,
+      selectedTier: null,
+      gpu: null,
+    });
+    continue;
+  }
   const { n, jsIters, numpyIters, gpuIters, dutyGapMs, verifySpots } = cfg;
   const flops = 2 * n * n * n;
   const workUnitsK = Math.max(1, Math.round(flops / 1000));
@@ -234,7 +269,7 @@ for (const cfg of sizes) {
   const B = fillMatrixJs(n, 0x9abcdef0);
 
   // 1. JS scalar CPU baseline
-  const hwCpuBefore = readLiveHwinfoCpu();
+  const hwCpuBefore = cpuProbe.sample;
   const tJs0 = performance.now();
   for (let i = 0; i < jsIters; i++) cpuGemmScalarJs(A, B, n);
   const cpuJsMs = (performance.now() - tJs0) / jsIters;
@@ -248,30 +283,41 @@ for (const cfg of sizes) {
   const cpuNativeMs = npRes.cpuNativeMs;
   const cpuNativePowerW = Math.max(1, (hwBeforeNp.cpuPowerW + hwAfterNp.cpuPowerW) / 2);
 
-  // 3. Live telemetry & passive_offload.wasm Tier selection
-  // Note: hasTensorCore=0 because this OpenCL FP32 kernel runs on Tier 2 GPU shaders, NOT Tensor Cores.
-  const smiPre = queryNvidiaSmi(GPU_SLOWDOWN_C);
+  // 3. Live telemetry & passive_offload.wasm Tier selection.
+  // Arithmetic KFLOP work class. hasTensorCore=0: this OpenCL FP32 kernel is not tensor work.
+  let smiPre = null;
+  let smiError = null;
+  if (gpuProbe.gpuPresent === 1) {
+    try {
+      smiPre = queryNvidiaSmi(gpuProbe.slowdownTempC);
+    } catch (err) {
+      smiError = String(err && err.message ? err.message : err);
+    }
+  }
   const hwPre = readLiveHwinfoCpu();
-  const preTelemetryAgeMs = Math.max(hwPre.ageMs, smiPre.readMs);
+  const preTelemetryAgeMs = smiPre ? Math.max(hwPre.ageMs, smiPre.readMs) : hwPre.ageMs;
   const estCpuUs = Math.max(1, Math.round(cpuNativeMs * 1000));
   const estGpuTotalUs = n === 32 ? 1500 : Math.max(1, Math.round((flops / 1e9) * 500 + 800));
+  const gpuLive = gpuProbe.gpuPresent === 1 && smiPre !== null;
 
   const tier = gate.selectComputeTier(
-    2, // opKind: dense matrix
+    2,
     workUnitsK,
     estCpuUs,
     estGpuTotalUs,
-    1, // hasSimd
-    1, // hasGpuShader
-    0, // hasTensorCore = 0 (honest: OpenCL FP32 kernel does NOT use Tensor Cores)
-    smiPre.tempC,
-    GPU_SLOWDOWN_C,
-    smiPre.powerWRounded,
-    smiPre.boardLimitW,
-    smiPre.utilPct,
-    smiPre.faultThrottleFlags,
+    1,
+    gpuLive ? 1 : 0,
+    0,
+    gpuLive ? smiPre.tempC : 0,
+    gpuLive ? gpuProbe.slowdownTempC : 0,
+    gpuLive ? smiPre.powerWRounded : 0,
+    gpuLive ? smiPre.boardLimitW : 0,
+    gpuLive ? smiPre.utilPct : 0,
+    gpuLive ? smiPre.faultThrottleFlags : 0,
     hwPre.cpuTempC,
     preTelemetryAgeMs,
+    gpuLive ? 1 : 0,
+    1,
   );
 
   const entry = {
@@ -286,6 +332,9 @@ for (const cfg of sizes) {
     cpuNativeGflops: Number(((flops / 1e9) / (cpuNativeMs / 1000)).toFixed(3)),
     cpuNativePowerW: Number(cpuNativePowerW.toFixed(2)),
     numpyVersion: npRes.numpyVersion,
+    workClass: 1,
+    gpuPresent: gpuLive ? 1 : 0,
+    gpuRefusal: gpuLive ? null : (smiError || gpuProbe.refusal),
     preTelemetry: { smiPre, hwPre, preTelemetryAgeMs },
     gpu: null,
   };
@@ -293,7 +342,7 @@ for (const cfg of sizes) {
   if (tier >= 2) {
     const tmpOutC = path.join(os.tmpdir(), `galerina-gemm-${n}-${Date.now()}.f32`);
     const gpuRes = runGpuOpenCL(n, gpuIters, tmpOutC, dutyGapMs);
-    const smiPost = queryNvidiaSmi(GPU_SLOWDOWN_C);
+    const smiPost = queryNvidiaSmi(gpuProbe.slowdownTempC);
     const hwPost = readLiveHwinfoCpu();
     const postTelemetryAgeMs = Math.max(hwPost.ageMs, smiPost.readMs);
 
@@ -326,13 +375,17 @@ for (const cfg of sizes) {
       maxAbsErrorMicros,
       exactMode === 1 ? 0 : 1000,
       smiPost.tempC,
-      GPU_SLOWDOWN_C,
+      gpuProbe.slowdownTempC,
       smiPost.powerWRounded,
       smiPost.boardLimitW,
       smiPost.utilPct,
       smiPost.faultThrottleFlags,
       postTelemetryAgeMs,
+      0,
+      coords.length,
+      n * n,
     );
+    const allowBit = authoritativeAllow(verifyVerdict, 0, coords.length, n * n);
 
     const kernelGflops = (flops / 1e9) / (gpuRes.kernelMs / 1000);
     const e2eGflops = (flops / 1e9) / (gpuRes.e2eMs / 1000);
@@ -376,12 +429,16 @@ for (const cfg of sizes) {
       speedupVsNativeCpuKernelX: Number((cpuNativeMs / gpuRes.kernelMs).toFixed(2)),
       speedupVsNativeCpuE2ePlusVerifyX: Number((cpuNativeMs / e2ePlusVerifyMs).toFixed(2)),
       verificationScope: "diagnostic_random_sample",
+      authorityMode: 0,
       distinctCheckedCount: coords.length,
+      comparedCount: coords.length,
       totalOutputElements: n * n,
       maxAbsDiff: Number(maxAbsDiff.toExponential(4)),
       maxAbsErrorMicros,
       exactModeUsed: exactMode,
       verifyVerdict,
+      authoritativeAllow: allowBit,
+      contractBreach: verifyVerdict === 1 ? "diagnostic-returned-allow" : null,
       postTelemetry: { smiPost, hwPost, postTelemetryAgeMs },
       cpuJsEnergyUjPerMflop: cpuJsEnergy10uJ * 10,
       cpuNativeEnergyUjPerMflop: cpuNativeEnergy10uJ * 10,
@@ -393,6 +450,15 @@ for (const cfg of sizes) {
 
   results.cases.push(entry);
 }
+} catch (err) {
+  results.fatal = String(err && err.message ? err.message : err);
+}
 
-fs.writeFileSync(OUT_JSON, JSON.stringify(results, null, 2) + "\n", "utf8");
+fs.mkdirSync(runDir, { recursive: true });
+const manifestPath = path.join(runDir, "manifest.json");
+fs.writeFileSync(manifestPath, JSON.stringify(results, null, 2) + "\n", "utf8");
+console.log(manifestPath);
 console.log(JSON.stringify(results, null, 2));
+if (results.fatal || results.cases.some((c) => c.gpu && c.gpu.contractBreach)) {
+  process.exitCode = 1;
+}

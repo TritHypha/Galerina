@@ -18,17 +18,34 @@
 ///  -10  = TIER_REFUSE_THERMAL (CPU >= 75 C hard thermal ceiling)
 ///  -11  = TIER_REFUSE_INVALID (invalid / out-of-bounds input parameter)
 ///
+/// Work classes (workClass), replacing one universal KFLOP threshold:
+///    0  = elementwise kilo-elements (SIMD >= 64, GPU >= 1024, never tensor)
+///    1  = arithmetic KFLOP (SIMD >= 200, GPU >= 1000, tensor only when
+///         opKind == 2 and workUnitsK >= 50000)
+///    2  = memory KiB (SIMD >= 256, GPU >= 4096, never tensor)
+///
+/// gpuPresent: 0 = CPU-only host (GPU fields are not evidence and are not
+/// range-checked). 1 = a GPU is present (GPU fields are range-checked;
+/// 0 C / 0 W / slowdown 0 is not a healthy present GPU). Any other value
+/// is TIER_REFUSE_INVALID.
+///
 /// K3 Verification ABI (verifyOffloadResult):
-///    1  = ALLOW   (kernel hash matched, telemetry fresh, thermal/power/util/
-///                  throttle envelopes respected, exact or bounded checks pass)
-///    0  = UNKNOWN (fail-closed: invalid inputs, stale telemetry, or < 8 checks)
+///    1  = ALLOW   (full-output exact verification only: authorityMode == 1,
+///                  exactMode == 1, maxAbsErrorMicros == 0, comparedCount ==
+///                  totalCount >= 1, spotCheckCount == comparedCount, kernel
+///                  hash matched, telemetry fresh, envelopes respected)
+///    0  = UNKNOWN (fail-closed: invalid inputs, stale telemetry, diagnostic
+///                  spot-check, partial compare, or bounded mode)
 ///   -1  = DENY    (kernel hash mismatch, numerical error, thermal/power/util
 ///                  breach, or active thermal/power throttle fault)
+/// A diagnostic sample (authorityMode == 0) and any comparedCount != totalCount
+/// can still DENY on a positive failure, and can never return ALLOW.
 
 /// selectComputeTier — Deterministically selects Tier 0/1/2/3 with fail-closed
 /// thermal (< 75 C and >= 15 C below slowdown), power (<= 65% board TDP),
 /// utilization (<= 65%), zero active fault throttle flags, telemetry freshness
-/// (<= 2000 ms), and PCIe/dispatch amortization checks.
+/// (<= 2000 ms), typed work-class floors, and PCIe/dispatch amortization checks.
+/// A missing GPU routes to SIMD or scalar and does not fault on zeroed GPU fields.
 pure flow selectComputeTier(
   opKind: Int,
   workUnitsK: Int,
@@ -45,9 +62,11 @@ pure flow selectComputeTier(
   gpuThrottleFlags: Int,
   cpuTempC: Int,
   telemetryAgeMs: Int,
+  gpuPresent: Int,
+  workClass: Int,
 ) -> Int
 contract {
-  intent { "Passively select Tier 0 (scalar CPU), Tier 1 (CPU SIMD), Tier 2 (GPU shader), or Tier 3 (GPU Tensor Core) under strict thermal, power, utilization, throttle, freshness, and PCIe amortization rules." }
+  intent { "Passively select Tier 0 (scalar CPU), Tier 1 (CPU SIMD), Tier 2 (GPU shader), or Tier 3 (GPU Tensor Core) under strict thermal, power, utilization, throttle, freshness, typed work-class, and PCIe amortization rules. Missing GPUs stay on CPU." }
   effects {}
 }
 {
@@ -65,6 +84,34 @@ contract {
   if hasGpuShader > 1 { return -11 }
   if hasTensorCore < 0 { return -11 }
   if hasTensorCore > 1 { return -11 }
+  if cpuTempC < 0 { return -11 }
+  if cpuTempC > 115 { return -11 }
+  if telemetryAgeMs < 0 { return -11 }
+  if telemetryAgeMs > 60000 { return -11 }
+  if gpuPresent < 0 { return -11 }
+  if gpuPresent > 1 { return -11 }
+  if workClass < 0 { return -11 }
+  if workClass > 2 { return -11 }
+
+  // A1-CPU-ONLY-SKIP-GPU-RANGES
+  // CPU-only hosts skip GPU-field range checks so zeroed telemetry is not -11.
+  if gpuPresent == 0 {
+    if cpuTempC >= 75 { return -10 }
+    if opKind == 0 { return 0 }
+    if hasSimd == 1 {
+      if workClass == 1 {
+        if workUnitsK >= 200 { return 1 }
+      }
+      if workClass == 0 {
+        if workUnitsK >= 64 { return 1 }
+      }
+      if workClass == 2 {
+        if workUnitsK >= 256 { return 1 }
+      }
+    }
+    return 0
+  }
+
   if gpuTempC < 0 { return -11 }
   if gpuTempC > 115 { return -11 }
   if gpuSlowdownTempC < 40 { return -11 }
@@ -77,10 +124,6 @@ contract {
   if gpuUtilPct > 100 { return -11 }
   if gpuThrottleFlags < 0 { return -11 }
   if gpuThrottleFlags > 1000000 { return -11 }
-  if cpuTempC < 0 { return -11 }
-  if cpuTempC > 115 { return -11 }
-  if telemetryAgeMs < 0 { return -11 }
-  if telemetryAgeMs > 60000 { return -11 }
 
   // CPU hard thermal safety ceiling: refuse all compute if CPU >= 75 C
   if cpuTempC >= 75 { return -10 }
@@ -88,11 +131,9 @@ contract {
   // Pure scalar operation always stays on Tier 0
   if opKind == 0 { return 0 }
 
-  // Check GPU eligibility: hardware present, fresh telemetry (<= 2000 ms),
-  // hard GPU cap < 75 C (fail closed at >= 75 C), thermal margin >= 15 C below
-  // slowdown temp, power <= 65% board TDP, utilization <= 65%, zero active
-  // thermal/power throttle flags, problem size >= 1,000 KFLOPs (1 MFLOP), and
-  // GPU total time (incl. PCIe) strictly better than 2x faster than CPU.
+  // Present GPU only. Hard cap is temp < 75 C. Margin is temp <= slowdown-15.
+  // Typed floors: class 1 KFLOP, class 0 kilo-elements, class 2 KiB.
+  // Tensor cores only for arithmetic matrix work (class 1, opKind 2).
   let gpuSafeTempC: Int = gpuSlowdownTempC - 15
   let gpuPowerScaled: Int = gpuPowerW * 100
   let gpuPowerCapScaled: Int = gpuBoardLimitW * 65
@@ -105,16 +146,28 @@ contract {
           if gpuPowerScaled <= gpuPowerCapScaled {
             if gpuUtilPct <= 65 {
               if gpuThrottleFlags == 0 {
-                if workUnitsK >= 1000 {
-                  if estCpuUs > gpuDoubleUs {
-                    if opKind == 2 {
-                      if hasTensorCore == 1 {
-                        if workUnitsK >= 50000 {
-                          return 3
+                if estCpuUs > gpuDoubleUs {
+                  if workClass == 1 {
+                    if workUnitsK >= 1000 {
+                      if opKind == 2 {
+                        if hasTensorCore == 1 {
+                          if workUnitsK >= 50000 {
+                            return 3
+                          }
                         }
                       }
+                      return 2
                     }
-                    return 2
+                  }
+                  if workClass == 0 {
+                    if workUnitsK >= 1024 {
+                      return 2
+                    }
+                  }
+                  if workClass == 2 {
+                    if workUnitsK >= 4096 {
+                      return 2
+                    }
                   }
                 }
               }
@@ -125,25 +178,26 @@ contract {
     }
   }
 
-  // Fallback or medium-sized parallel/matrix workload -> Tier 1 CPU SIMD if
-  // available and workload >= 200 KFLOPs (amortizes SIMD setup).
   if hasSimd == 1 {
-    if workUnitsK >= 200 {
-      return 1
+    if workClass == 1 {
+      if workUnitsK >= 200 { return 1 }
+    }
+    if workClass == 0 {
+      if workUnitsK >= 64 { return 1 }
+    }
+    if workClass == 2 {
+      if workUnitsK >= 256 { return 1 }
     }
   }
 
-  // Small workload or no SIMD -> Tier 0 Scalar CPU / WASM
   return 0
 }
 
 /// verifyOffloadResult — Zero-trust K3 admission gate for untrusted GPU output.
-/// Enforces verified kernel SHA-256, telemetry freshness (<= 2000 ms),
-/// thermal (< 75 C and >= 15 C below slowdown), power (<= 65% TDP),
-/// utilization (<= 65%), zero active throttle faults, and either:
-///   - exactMode == 1: maxAbsErrorMicros == 0 (allows maxAllowedErrorMicros == 0)
-///   - exactMode == 0: maxAbsErrorMicros <= maxAllowedErrorMicros (bounded mode)
-/// plus >= 8 distinct independent verifier-chosen CPU checks.
+/// Positive failures DENY in every mode. Authoritative ALLOW requires the host
+/// to have compared the full output exactly (comparedCount == totalCount),
+/// with authorityMode == 1 and exactMode == 1. A diagnostic spot-check
+/// (authorityMode == 0), a partial compare, or bounded mode never returns ALLOW.
 pure flow verifyOffloadResult(
   kernelHashMatched: Int,
   exactMode: Int,
@@ -157,9 +211,12 @@ pure flow verifyOffloadResult(
   gpuPeakUtilPct: Int,
   gpuThrottleFlags: Int,
   telemetryAgeMs: Int,
+  authorityMode: Int,
+  comparedCount: Int,
+  totalCount: Int,
 ) -> Int
 contract {
-  intent { "Fail-closed K3 verification gate for GPU offload results enforcing kernel SHA-256 match, exact or bounded numerical verification, >= 8 verifier-chosen CPU checks, telemetry freshness, and thermal/power/utilization/throttle compliance." }
+  intent { "Fail-closed K3 verification gate. Diagnostic and partial checks never ALLOW. Full-output exact verification is required for ALLOW, after kernel hash, telemetry freshness, and thermal/power/utilization/throttle checks." }
   effects {}
 }
 {
@@ -187,13 +244,20 @@ contract {
   if gpuThrottleFlags > 1000000 { return 0 }
   if telemetryAgeMs < 0 { return 0 }
   if telemetryAgeMs > 60000 { return 0 }
+  if authorityMode < 0 { return 0 }
+  if authorityMode > 1 { return 0 }
+  if comparedCount < 0 { return 0 }
+  if comparedCount > 10000000 { return 0 }
+  if totalCount < 0 { return 0 }
+  if totalCount > 10000000 { return 0 }
 
-  // Bounded mode requires a positive tolerance; exact mode allows 0 tolerance.
+  // Bounded mode requires a positive tolerance. Zero tolerance is UNKNOWN.
+  // Exact mode allows 0 tolerance. Bounded mode can never ALLOW later.
   if exactMode == 0 {
     if maxAllowedErrorMicros < 1 { return 0 }
   }
 
-  // Hard security and numerical failures -> DENY (-1)
+  // Hard security and numerical failures -> DENY (-1), including diagnostics.
   if kernelHashMatched != 1 { return -1 }
   if exactMode == 1 {
     if maxAbsErrorMicros != 0 { return -1 }
@@ -213,9 +277,16 @@ contract {
   if gpuPeakUtilPct > 65 { return -1 }
   if gpuThrottleFlags != 0 { return -1 }
 
-  // Missing/stale governance evidence or insufficient checks -> UNKNOWN (0)
+  // Stale telemetry is missing evidence, not a measured breach.
   if telemetryAgeMs > 2000 { return 0 }
-  if spotCheckCount < 8 { return 0 }
+
+  // Authoritative ALLOW is full-output exact verification only.
+  if authorityMode != 1 { return 0 }
+  if exactMode != 1 { return 0 }
+  if comparedCount < 1 { return 0 }
+  if totalCount < 1 { return 0 }
+  if comparedCount != totalCount { return 0 }
+  if spotCheckCount != comparedCount { return 0 }
 
   return 1
 }

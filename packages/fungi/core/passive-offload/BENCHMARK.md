@@ -1,10 +1,11 @@
 # Passive Offload Live Hardware Benchmark (RTX 2060 vs i9-9900K)
 
 **Measured:** 2026-12-21T00:12:00Z (UTC)  
-**Host:** Intel Core i9-9900K (AVX2, live HWiNFO telemetry) + NVIDIA GeForce RTX 2060 (Turing `sm_75`, 190 W board limit, live `90 °C` slowdown threshold)  
-**Governance Module:** `wasm/passive_offload.wasm` (`1,682 B`, SHA-256 `803eee25589d7aa78f472a8da0e4c308e307422d9af3ac051268130a78742454`)  
+**Status:** Historical measurement record. The numbers below are not an authoritative admission of the GPU result, and they are not a standing SKU constant. The `90 °C` figure was whatever `nvidia-smi` returned on that run; current runs must query slowdown again and must refuse when the query is missing. New runs write `bench/runs/<timestamp>-<runid>/manifest.json` and do not overwrite this record.  
+**Host:** Intel Core i9-9900K (AVX2, live HWiNFO telemetry) + NVIDIA GeForce RTX 2060 (Turing `sm_75`, 190 W board limit). That run observed slowdown `90 °C`.  
+**Governance Module at measurement time:** `wasm/passive_offload.wasm` (`1,682 B`, SHA-256 `803eee25589d7aa78f472a8da0e4c308e307422d9af3ac051268130a78742454`). The current artifact hash is `wasm/build-manifest.json`.  
 **OpenCL Kernel:** `bench/gemm_tiled.cl` (`1,024 B`, SHA-256 `927b0caa3626eba4c48c771f8a9bfa2c2504d4bf16de325a81508c43da13c148`)  
-**Raw Data:** `bench/benchmark-results.json`
+**Historical raw file (not overwritten):** `bench/benchmark-results.json`
 
 ---
 
@@ -47,6 +48,6 @@ Computed by `computeEnergyIntensity10uJ` (reported in `uJ / MFLOP`; positive pow
 
 ## 3. Zero-Trust Verification & Explicit Scope Caveats
 
-- **Immutable Output + Verifier-Chosen Random Coordinates:** `opencl_gemm.py` wrote the complete `4,194,304 B` raw FP32 output buffer (`outputSha256 = bfebe5c491b8692d2149ce6a2140df8582110f29af4af08a116d666ff9f83a08`) without selecting any verification coordinates. `run-benchmark.mjs` verified the buffer SHA-256 first, then independently drew `64` distinct random coordinates via `crypto.randomInt` and checked them against CPU dot products: `maxAbsDiff = 0`, `exactModeUsed = 1`, `verifyOffloadResult = 1 (ALLOW)`.
-- **Diagnostic-only scope:** Sampling `64 / 1,048,576` elements is **diagnostic only** and does not cryptographically prove every unchecked element against a malicious GPU worker. Authoritative admission for untrusted GPU matrix results requires either full-matrix CPU verification (for small matrices) or randomized Freivalds verification (`O(n^2)`).
+- **Historical sample, not an authoritative ALLOW:** `opencl_gemm.py` wrote the complete `4,194,304 B` raw FP32 output buffer (`outputSha256 = bfebe5c491b8692d2149ce6a2140df8582110f29af4af08a116d666ff9f83a08`) without selecting verification coordinates. The host then drew `64` coordinates. Under the withdrawn rule, a sample of `>= 8` checks could return `verifyOffloadResult = 1`. That return is **not** authoritative admission. `64 / 1,048,576` compared elements is a diagnostic spot-check. Current `verifyOffloadResult` returns ALLOW only for full-output exact verification (`authorityMode == 1`, `exactMode == 1`, `comparedCount == totalCount`).
+- **Diagnostic-only scope:** A partial sample does not prove the unchecked elements. Authoritative admission requires full-output exact verification or a deterministic proof/re-check of the whole output. A clean diagnostic sample stays UNKNOWN.
 - **Scope limits:** These results measure dense FP32 GEMM only; they do **not** claim universal application-level acceleration or Tensor Core execution.

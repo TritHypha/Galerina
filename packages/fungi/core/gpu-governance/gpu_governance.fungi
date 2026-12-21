@@ -14,9 +14,10 @@
 ///      duty-cycle gaps (>= 5 ms), monotonically tightening as load/temp rises.
 ///   3. Fixed VRAM committed-arena budget with desktop/system VRAM reserve.
 ///   4. Untrusted GPU candidate -> independent CPU verification admission gate.
-///   5. Auditable compliance baseline:
-///      - ISO/IEC 21031:2024 (Green Software Foundation SCI):
-///        https://greensoftware.foundation/standards/sci/
+///   5. Operational energy-intensity budget (10 uJ per functional unit R).
+///      This is E/R only. Full ISO/IEC 21031 SCI = ((E * I) + M) / R stays
+///      reserved until grid carbon intensity (I) and embodied emissions (M)
+///      are wired. This module does not claim ISO/IEC 21031 compliance.
 ///      - NVIDIA NVSentinel / DCGM Thermal Margin:
 ///        https://docs.nvidia.com/nvsentinel/runbooks/gpu-thermal-margin
 ///      - BOINC Computing Preferences (courteous desktop compute):
@@ -394,44 +395,51 @@ contract {
   return 1
 }
 
-/// computeSciEnergyMillijoulesPerUnit — ISO/IEC 21031:2024 (GSF SCI)
-/// deterministic fixed-point energy per unit of functional work R:
-///   E_mJ = avgPowerW * elapsedMs  (1 W * 1 ms = 1 mJ; max 2e9 < i32 max)
-///   returns E_mJ / functionalUnitsR, or -1 on invalid/out-of-bounds inputs.
-pure flow computeSciEnergyMillijoulesPerUnit(
-  avgPowerW: Int,
-  elapsedMs: Int,
+/// computeEnergyIntensity10uJ — Operational energy per functional unit R in
+/// 10 uJ / unit, the same contract as passive_offload.fungi:
+///   (avgPowerDeciW * elapsedTenthMs) / functionalUnitsR
+/// avgPowerDeciW is 0.1 W (530 = 53.0 W). elapsedTenthMs is 0.1 ms.
+/// Positive power that would truncate to 0 clamps to 1. This is E/R only
+/// and is not ISO/IEC 21031 SCI. Returns -1 on invalid inputs.
+pure flow computeEnergyIntensity10uJ(
+  avgPowerDeciW: Int,
+  elapsedTenthMs: Int,
   functionalUnitsR: Int,
 ) -> Int
 contract {
-  intent { "Compute ISO/IEC 21031:2024 SCI energy intensity in millijoules per functional unit R using overflow-free integer arithmetic." }
+  intent { "Compute operational energy-per-work intensity in 10 uJ per functional unit R. Not full ISO/IEC 21031 SCI." }
   effects {}
 }
 {
-  if avgPowerW < 0 { return -1 }
-  if avgPowerW > 2000 { return -1 }
-  if elapsedMs < 1 { return -1 }
-  if elapsedMs > 1000000 { return -1 }
+  if avgPowerDeciW < 0 { return -1 }
+  if avgPowerDeciW > 20000 { return -1 }
+  if elapsedTenthMs < 1 { return -1 }
+  if elapsedTenthMs > 100000 { return -1 }
   if functionalUnitsR < 1 { return -1 }
   if functionalUnitsR > 1000000 { return -1 }
 
-  let energyMj: Int = avgPowerW * elapsedMs
-  return energyMj / functionalUnitsR
+  let energyTenUj: Int = avgPowerDeciW * elapsedTenthMs
+  let intensity: Int = energyTenUj / functionalUnitsR
+  if avgPowerDeciW > 0 {
+    if intensity == 0 { return 1 }
+  }
+  return intensity
 }
 
-/// auditIso21031ComplianceK3 — Combined auditable compliance verdict across
-/// ISO/IEC 21031:2024 (SCI energy intensity & hardware longevity envelope),
-/// NVIDIA NVSentinel/DCGM thermal margin, BOINC courteous compute, and
-/// zero-trust CPU verification.
-pure flow auditIso21031ComplianceK3(
+/// auditOperationalEnergyBudgetK3 — Fail-closed budget over the operational
+/// 10 uJ/unit intensity, together with telemetry, courteous-compute, and
+/// CPU-verification verdicts. A negative intensity is missing evidence
+/// (UNKNOWN), not a pass. Exceeding the budget is DENY. This is not an
+/// ISO/IEC 21031 compliance claim.
+pure flow auditOperationalEnergyBudgetK3(
   telemetryVerdict: Int,
   courteousVerdict: Int,
-  energyMjPerUnit: Int,
-  maxEnergyMjPerUnit: Int,
+  energy10uJPerUnit: Int,
+  maxEnergy10uJPerUnit: Int,
   candidateVerdict: Int,
 ) -> Int
 contract {
-  intent { "Fail-closed K3 compliance audit combining ISO/IEC 21031:2024 SCI energy budget, NVSentinel/DCGM thermal margin, BOINC courteous compute, and CPU verification." }
+  intent { "Fail-closed K3 audit of the operational 10 uJ/unit energy budget plus telemetry, courteous compute, and CPU verification. Not an ISO/IEC 21031 SCI claim." }
   effects {}
 }
 {
@@ -439,15 +447,15 @@ contract {
   if courteousVerdict == -1 { return -1 }
   if candidateVerdict == -1 { return -1 }
 
-  if maxEnergyMjPerUnit < 1 { return 0 }
-  if maxEnergyMjPerUnit > 2000000000 { return 0 }
-  if energyMjPerUnit < 0 { return 0 }
+  if maxEnergy10uJPerUnit < 1 { return 0 }
+  if maxEnergy10uJPerUnit > 2000000000 { return 0 }
+  if energy10uJPerUnit < 0 { return 0 }
 
   if telemetryVerdict != 1 { return 0 }
   if courteousVerdict != 1 { return 0 }
   if candidateVerdict != 1 { return 0 }
 
-  if energyMjPerUnit > maxEnergyMjPerUnit { return -1 }
+  if energy10uJPerUnit > maxEnergy10uJPerUnit { return -1 }
 
   return 1
 }

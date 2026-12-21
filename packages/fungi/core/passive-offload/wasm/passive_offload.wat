@@ -26,7 +26,7 @@
     (i32.wrap_i64 (local.get $r)))
 
   ;; pure flow: selectComputeTier
-  (func $selectComputeTier (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (param $p8 i32) (param $p9 i32) (param $p10 i32) (param $p11 i32) (param $p12 i32) (param $p13 i32) (param $p14 i32) (result i32)
+  (func $selectComputeTier (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (param $p8 i32) (param $p9 i32) (param $p10 i32) (param $p11 i32) (param $p12 i32) (param $p13 i32) (param $p14 i32) (param $p15 i32) (param $p16 i32) (result i32)
     (local $gpuSafeTempC i32)
     (local $gpuPowerScaled i32)
     (local $gpuPowerCapScaled i32)
@@ -103,6 +103,92 @@
         (return (i32.const -11))
       )
     )
+    (if (i32.lt_s (local.get $p13) (i32.const 0))
+      (then
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.gt_s (local.get $p13) (i32.const 115))
+      (then
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.lt_s (local.get $p14) (i32.const 0))
+      (then
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.gt_s (local.get $p14) (i32.const 60000))
+      (then
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.lt_s (local.get $p15) (i32.const 0))
+      (then
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.gt_s (local.get $p15) (i32.const 1))
+      (then
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.lt_s (local.get $p16) (i32.const 0))
+      (then
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.gt_s (local.get $p16) (i32.const 2))
+      (then
+        (return (i32.const -11))
+      )
+    )
+    (if (i32.eq (local.get $p15) (i32.const 0))
+      (then
+        (if (i32.ge_s (local.get $p13) (i32.const 75))
+          (then
+            (return (i32.const -10))
+          )
+        )
+        (if (i32.eq (local.get $p0) (i32.const 0))
+          (then
+            (return (i32.const 0))
+          )
+        )
+        (if (i32.eq (local.get $p4) (i32.const 1))
+          (then
+            (if (i32.eq (local.get $p16) (i32.const 1))
+              (then
+                (if (i32.ge_s (local.get $p1) (i32.const 200))
+                  (then
+                    (return (i32.const 1))
+                  )
+                )
+              )
+            )
+            (if (i32.eq (local.get $p16) (i32.const 0))
+              (then
+                (if (i32.ge_s (local.get $p1) (i32.const 64))
+                  (then
+                    (return (i32.const 1))
+                  )
+                )
+              )
+            )
+            (if (i32.eq (local.get $p16) (i32.const 2))
+              (then
+                (if (i32.ge_s (local.get $p1) (i32.const 256))
+                  (then
+                    (return (i32.const 1))
+                  )
+                )
+              )
+            )
+          )
+        )
+        (return (i32.const 0))
+      )
+    )
     (if (i32.lt_s (local.get $p7) (i32.const 0))
       (then
         (return (i32.const -11))
@@ -163,26 +249,6 @@
         (return (i32.const -11))
       )
     )
-    (if (i32.lt_s (local.get $p13) (i32.const 0))
-      (then
-        (return (i32.const -11))
-      )
-    )
-    (if (i32.gt_s (local.get $p13) (i32.const 115))
-      (then
-        (return (i32.const -11))
-      )
-    )
-    (if (i32.lt_s (local.get $p14) (i32.const 0))
-      (then
-        (return (i32.const -11))
-      )
-    )
-    (if (i32.gt_s (local.get $p14) (i32.const 60000))
-      (then
-        (return (i32.const -11))
-      )
-    )
     (if (i32.ge_s (local.get $p13) (i32.const 75))
       (then
         (return (i32.const -10))
@@ -211,24 +277,46 @@
                           (then
                             (if (i32.eq (local.get $p12) (i32.const 0))
                               (then
-                                (if (i32.ge_s (local.get $p1) (i32.const 1000))
+                                (if (i32.gt_s (local.get $p2) (local.get $gpuDoubleUs))
                                   (then
-                                    (if (i32.gt_s (local.get $p2) (local.get $gpuDoubleUs))
+                                    (if (i32.eq (local.get $p16) (i32.const 1))
                                       (then
-                                        (if (i32.eq (local.get $p0) (i32.const 2))
+                                        (if (i32.ge_s (local.get $p1) (i32.const 1000))
                                           (then
-                                            (if (i32.eq (local.get $p6) (i32.const 1))
+                                            (if (i32.eq (local.get $p0) (i32.const 2))
                                               (then
-                                                (if (i32.ge_s (local.get $p1) (i32.const 50000))
+                                                (if (i32.eq (local.get $p6) (i32.const 1))
                                                   (then
-                                                    (return (i32.const 3))
+                                                    (if (i32.ge_s (local.get $p1) (i32.const 50000))
+                                                      (then
+                                                        (return (i32.const 3))
+                                                      )
+                                                    )
                                                   )
                                                 )
                                               )
                                             )
+                                            (return (i32.const 2))
                                           )
                                         )
-                                        (return (i32.const 2))
+                                      )
+                                    )
+                                    (if (i32.eq (local.get $p16) (i32.const 0))
+                                      (then
+                                        (if (i32.ge_s (local.get $p1) (i32.const 1024))
+                                          (then
+                                            (return (i32.const 2))
+                                          )
+                                        )
+                                      )
+                                    )
+                                    (if (i32.eq (local.get $p16) (i32.const 2))
+                                      (then
+                                        (if (i32.ge_s (local.get $p1) (i32.const 4096))
+                                          (then
+                                            (return (i32.const 2))
+                                          )
+                                        )
                                       )
                                     )
                                   )
@@ -249,9 +337,31 @@
     )
     (if (i32.eq (local.get $p4) (i32.const 1))
       (then
-        (if (i32.ge_s (local.get $p1) (i32.const 200))
+        (if (i32.eq (local.get $p16) (i32.const 1))
           (then
-            (return (i32.const 1))
+            (if (i32.ge_s (local.get $p1) (i32.const 200))
+              (then
+                (return (i32.const 1))
+              )
+            )
+          )
+        )
+        (if (i32.eq (local.get $p16) (i32.const 0))
+          (then
+            (if (i32.ge_s (local.get $p1) (i32.const 64))
+              (then
+                (return (i32.const 1))
+              )
+            )
+          )
+        )
+        (if (i32.eq (local.get $p16) (i32.const 2))
+          (then
+            (if (i32.ge_s (local.get $p1) (i32.const 256))
+              (then
+                (return (i32.const 1))
+              )
+            )
           )
         )
       )
@@ -261,7 +371,7 @@
   (export "selectComputeTier" (func $selectComputeTier))
 
   ;; pure flow: verifyOffloadResult
-  (func $verifyOffloadResult (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (param $p8 i32) (param $p9 i32) (param $p10 i32) (param $p11 i32) (result i32)
+  (func $verifyOffloadResult (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (param $p8 i32) (param $p9 i32) (param $p10 i32) (param $p11 i32) (param $p12 i32) (param $p13 i32) (param $p14 i32) (result i32)
     (local $gpuSafeTempC i32)
     (local $peakPowerScaled i32)
     (local $capPowerScaled i32)
@@ -387,6 +497,36 @@
         (return (i32.const 0))
       )
     )
+    (if (i32.lt_s (local.get $p12) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p12) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p13) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p13) (i32.const 10000000))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p14) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p14) (i32.const 10000000))
+      (then
+        (return (i32.const 0))
+      )
+    )
     (if (i32.eq (local.get $p1) (i32.const 0))
       (then
         (if (i32.lt_s (local.get $p4) (i32.const 1))
@@ -452,7 +592,32 @@
         (return (i32.const 0))
       )
     )
-    (if (i32.lt_s (local.get $p2) (i32.const 8))
+    (if (i32.ne (local.get $p12) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.ne (local.get $p1) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p13) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p14) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.ne (local.get $p13) (local.get $p14))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.ne (local.get $p2) (local.get $p13))
       (then
         (return (i32.const 0))
       )

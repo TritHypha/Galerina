@@ -23,18 +23,18 @@ Galerina treats every GPU as a **bounded, untrusted accelerator governed by pure
 
 ## 2. Open-Standards Compliance Baseline (`t1206u`)
 
-Future audits can deterministically verify Galerina GPU governance against three established open standards:
+Future audits can deterministically verify Galerina GPU governance against the checks below. Full ISO/IEC 21031 SCI (`((E * I) + M) / R`) is **not** claimed: grid carbon intensity (`I`) and embodied emissions (`M`) are not wired. The energy figure is operational `E/R` only.
 
 | Standard / Guideline | Reference | What Galerina Checks in `.fungi` WASM |
 |---|---|---|
-| **ISO/IEC 21031:2024 — Green Software Foundation SCI (Software Carbon Intensity)** | https://greensoftware.foundation/standards/sci/ | Deterministic fixed-point energy per unit of functional work `R` (`computeSciEnergyMillijoulesPerUnit`), hardware-longevity operating envelope (thermal cushion + power/util caps), and combined compliance gate (`auditIso21031ComplianceK3`). |
+| **Operational energy intensity (E/R only; not ISO/IEC 21031 SCI)** | Same 10 µJ contract as `passive_offload.fungi` | `computeEnergyIntensity10uJ` returns `(avgPowerDeciW * elapsedTenthMs) / functionalUnitsR` in 10 µJ per functional unit. Positive power clamps away from a truncated 0. `auditOperationalEnergyBudgetK3` fails closed on a missing or over-budget intensity. |
 | **NVIDIA NVSentinel / DCGM Thermal Margin** | https://docs.nvidia.com/nvsentinel/runbooks/gpu-thermal-margin | Per-SKU slowdown temperature margin (`minThermalMarginC >= 15 °C`, `maxTempC <= throttleTempC - minThermalMarginC`), zero active thermal/power throttle flags (`throttleFlags == 0`), and telemetry freshness timeout (`validateGpuThermalPolicyK3`, `evaluateGpuTelemetryK3`). |
 | **BOINC Computing Preferences (Courteous Desktop Compute)** | https://github.com/BOINC/boinc/wiki/PrefsReference | Bounded dispatch slices (`<= 20 ms`), mandatory duty-cycle gaps (`>= 5 ms`), non-worker CPU load reserve (`nonWorkerCpuLoadPct <= maxNonWorkerCpuPct`, default `25%`), optional suspend-while-desktop-in-use, and VRAM reserve (`auditCourteousComputeK3`). |
 
 ## 3. K3 Verdict ABI
 
 All K3 governance flows use the integer ABI:
-- `1` = `ALLOW` (fresh, unthrottled, within longevity/courteous/SCI headroom, and verified)
+- `1` = `ALLOW` (fresh, unthrottled, within longevity/courteous/operational-energy headroom, and verified)
 - `0` = `UNKNOWN` (fail-closed pause / refuse admission: stale or invalid telemetry, missing reserve, or unverified candidate)
 - `-1` = `DENY` (fail-closed backoff / reject: policy breach, throttle flag, over-cap, or failed verification)
 
@@ -49,18 +49,18 @@ All K3 governance flows use the integer ABI:
 | `admitGpuVramBudget` | Overflow-free fixed VRAM arena + desktop/system reserve gate (accepts uniform units: bytes up to `2^31-1` or MiB for multi-GiB GPUs). |
 | `admitGpuCandidateK3` | Strong Kleene fail-closed gate requiring `cpuVerified == 1`, `domainValid == 1`, and `jobFresh == 1`. |
 | `auditCourteousComputeK3` | BOINC-aligned courteous desktop compute compliance check (non-worker CPU load reserve, desktop-in-use suspend, slice/gap bounds, VRAM reserve). |
-| `computeSciEnergyMillijoulesPerUnit` | ISO/IEC 21031:2024 SCI fixed-point energy intensity: `(avgPowerW * elapsedMs) / functionalUnitsR` in millijoules per functional unit `R` (provably `i32`-overflow-free). |
-| `auditIso21031ComplianceK3` | Combined auditable K3 compliance verdict across telemetry/thermal-margin, courteous compute, SCI energy budget, and CPU verification. |
+| `computeEnergyIntensity10uJ` | Operational fixed-point energy intensity in 10 µJ per functional unit `R`: `(avgPowerDeciW * elapsedTenthMs) / functionalUnitsR`. Not ISO/IEC 21031 SCI. Positive power does not truncate to 0. |
+| `auditOperationalEnergyBudgetK3` | K3 budget over that 10 µJ intensity plus telemetry, courteous compute, and CPU verification. A negative intensity is UNKNOWN. An over-budget intensity is DENY. |
 
 ## 5. Auditable Receipt Fields (Recommended Host Schema)
 
 When a host worker records a governed GPU run for audit, emit:
-- `standards`: `["ISO/IEC 21031:2024", "NVIDIA-NVSentinel-DCGM-Thermal-Margin", "BOINC-Computing-Preferences"]`
+- `standards`: `["operational-energy-intensity-10uJ", "NVIDIA-NVSentinel-DCGM-Thermal-Margin", "BOINC-Computing-Preferences"]` (do not list ISO/IEC 21031 until `I` and `M` are wired)
 - `sku_slowdown_temp_c`, `min_thermal_margin_c`, `taper_start_temp_c`, `max_temp_c`, `observed_temp_c`
 - `board_power_limit_w`, `max_power_w`, `observed_power_w`, `max_util_pct`, `observed_util_pct`, `throttle_flags`
 - `slice_ms`, `duty_gap_ms`, `non_worker_cpu_load_pct`, `vram_budget`, `vram_reserve`
-- `sci_avg_power_w`, `sci_elapsed_ms`, `sci_functional_units_r`, `sci_energy_mj_per_unit`, `sci_max_energy_mj_per_unit`
-- `verdicts`: `{ thermal_policy, telemetry, vram, courteous, candidate, iso_21031_compliance }`
+- `energy_avg_power_deci_w`, `energy_elapsed_tenth_ms`, `energy_functional_units_r`, `energy_10uJ_per_unit`, `energy_max_10uJ_per_unit`
+- `verdicts`: `{ thermal_policy, telemetry, vram, courteous, candidate, operational_energy_budget }`
 
 ## 6. Long-Term Zero-Trust GPU Execution Roadmap (CPU-First Staging)
 
@@ -71,8 +71,8 @@ When a host worker records a governed GPU run for audit, emit:
 1. **Pinned, Bounded Kernels Only:** Scripts must not execute arbitrary GPU code. Long term, either compile a restricted, statically bounded `.fungi` compute subset to a portable target (e.g., WGSL/WebGPU or SPIR-V) or admit only hash-pinned, statically verified kernels with hard iteration caps so a kernel cannot hang the display driver (TDR) or escape its buffer.
 2. **CPU-Side K3 Admission & Hardware-Longevity Envelope:** Every GPU slice is admitted by `gpu_governance.wasm` before dispatch (fresh telemetry, `>= 15 °C` margin below SKU slowdown temp, `<= 65%` power/utilization, `<= 20 ms` slices with `>= 5 ms` widening duty-cycle gaps, and fixed OS VRAM reserve). Any stale reading or throttle flag fails closed (`UNKNOWN`/`DENY` -> pause or fall back to CPU).
 3. **Isolated VRAM Arenas:** Pre-allocate fixed-size VRAM buffers per job, zero them between runs, and never expose raw host pointers so a GPU script cannot read leftover GPU memory or starve desktop apps.
-4. **Independent CPU Verification:** Treat every GPU output as an untrusted candidate. Nothing is accepted, stored, or acted on until the CPU independently verifies it (exact verification for asymmetric workloads such as hashes/proofs/search, or deterministic spot-checking/re-execution for general numeric work).
-5. **Automatic CPU Fallback & ISO/IEC 21031 Audit Receipts:** Because the GPU is an optional accelerator, any thermal breach, driver reset, or `UNKNOWN` telemetry degrades automatically to CPU, and every run emits a verifiable receipt recording thermal margin, duty gap, SCI energy per unit of work (`mJ/R`), and the CPU verification verdict.
+4. **Independent CPU Verification:** Treat every GPU output as an untrusted candidate. Nothing is accepted, stored, or acted on until the CPU completes full-output exact verification. A diagnostic spot-check is not admission.
+5. **Automatic CPU Fallback & Operational Energy Receipts:** Because the GPU is an optional accelerator, any thermal breach, driver reset, or `UNKNOWN` telemetry degrades automatically to CPU, and every run emits a verifiable receipt recording thermal margin, duty gap, operational energy per unit of work (10 µJ/R, not ISO/IEC 21031 SCI), and the CPU verification verdict.
 
 ## Canonical K3 Wire Boundary Conversion (Audit #10)
 
