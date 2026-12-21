@@ -1,0 +1,303 @@
+@version 1
+
+/// @file: memory_lifecycle.fungi
+/// @purpose: Local K3 gates for the 5-class memory lifecycle programme.
+///           Internal codes only: 1 = ALLOW, 0 = UNKNOWN, -1 = DENY.
+///           Wire UNKNOWN is -128 and is out of domain. These Ints are
+///           governance lattice codes, not arithmetic trits.
+///
+/// Classes: 1 LIVE, 2 LEASED, 3 RELEASED, 4 QUARANTINED, 5 EXHAUSTED.
+/// This module is not called by packages/fungi/memory. Packed arena codes
+/// are a different space. Not production clearance. Not cross-repo parity.
+
+pure flow k3LifeDomainOk(v: Int) -> Int
+contract {
+  intent { "1 when v is a legal internal K3 code. 0 for every other Int, including wire -128." }
+  effects {}
+}
+{
+  if v > 1 { return 0 }
+  if v < -1 { return 0 }
+  return 1
+}
+
+pure flow k3LifeEvidenceOk(v: Int) -> Int
+contract {
+  intent { "1 when evidence is exactly missing 0 or fresh 1. 0 for every other Int." }
+  effects {}
+}
+{
+  if v > 1 { return 0 }
+  if v < 0 { return 0 }
+  return 1
+}
+
+pure flow k3LifeFlagOk(v: Int) -> Int
+contract {
+  intent { "1 when a cancel or worker flag is exactly 0 or 1. 0 for every other Int." }
+  effects {}
+}
+{
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow k3LifeIdOk(v: Int) -> Int
+contract {
+  intent { "1 when a generation token is at least 1. 0 for zero and every negative Int." }
+  effects {}
+}
+{
+  if v < 1 { return 0 }
+  return 1
+}
+
+pure flow k3LifeAnd(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene AND. Any DENY is DENY. Both ALLOW is ALLOW. Else UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeDomainOk(a) != 1 { return 0 }
+  if k3LifeDomainOk(b) != 1 { return 0 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}
+
+pure flow k3LifeOr(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene OR. Any ALLOW is ALLOW. Both DENY is DENY. Else UNKNOWN. Admission does not call this." }
+  effects {}
+}
+{
+  if k3LifeDomainOk(a) != 1 { return 0 }
+  if k3LifeDomainOk(b) != 1 { return 0 }
+  if a == 1 { return 1 }
+  if b == 1 { return 1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return -1
+}
+
+pure flow k3LifeClass(classToken: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW only a fresh LIVE class 1. Leased, released, quarantined, and exhausted classes are DENY. Any other token is UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeEvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if classToken == 1 { return 1 }
+  if classToken == 2 { return -1 }
+  if classToken == 3 { return -1 }
+  if classToken == 4 { return -1 }
+  if classToken == 5 { return -1 }
+  return 0
+}
+
+pure flow k3LifeGeneration(generation: Int, maxGeneration: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW only while generation is at least 1 and strictly below the ceiling. generation >= maxGeneration is DENY and does not wrap." }
+  effects {}
+}
+{
+  if k3LifeEvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if k3LifeIdOk(generation) != 1 { return 0 }
+  if k3LifeIdOk(maxGeneration) != 1 { return 0 }
+  if generation >= maxGeneration { return -1 }
+  return 1
+}
+
+pure flow k3LifeStale(handleGeneration: Int, slotGeneration: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW only a fresh matching generation. A handle that predates the slot, or any other decided mismatch, is DENY. Missing evidence is UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeEvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if k3LifeIdOk(handleGeneration) != 1 { return 0 }
+  if k3LifeIdOk(slotGeneration) != 1 { return 0 }
+  if handleGeneration < slotGeneration { return -1 }
+  if handleGeneration > slotGeneration { return -1 }
+  return 1
+}
+
+pure flow k3LifeStuck(stuckBytes: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW only when stuck residue is exactly 0. Any positive residue is DENY. A negative count or missing evidence is UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeEvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if stuckBytes < 0 { return 0 }
+  if stuckBytes > 0 { return -1 }
+  return 1
+}
+
+pure flow k3LifeLease(liveLeaseCount: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW only when no secret lease is live. A count of 1 or more is DENY. A negative count or missing evidence is UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeEvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if liveLeaseCount < 0 { return 0 }
+  if liveLeaseCount >= 1 { return -1 }
+  return 1
+}
+
+pure flow k3LifeExpiry(nowTicks: Int, deadlineTicks: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW only while now is strictly before the deadline. Equality at the deadline is DENY. A negative tick or missing evidence is UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeEvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if nowTicks < 0 { return 0 }
+  if deadlineTicks < 0 { return 0 }
+  if nowTicks >= deadlineTicks { return -1 }
+  return 1
+}
+
+pure flow k3LifeCancel(cancelRequested: Int, workerActive: Int) -> Int
+contract {
+  intent { "ALLOW only when cancel is 0 and the worker is not active. Either decided 1 is DENY. Any other Int is UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeFlagOk(cancelRequested) != 1 { return 0 }
+  if k3LifeFlagOk(workerActive) != 1 { return 0 }
+  if cancelRequested == 1 { return -1 }
+  if workerActive == 1 { return -1 }
+  return 1
+}
+
+pure flow k3LifeRestart(releaseState: Int) -> Int
+contract {
+  intent { "ALLOW a restart only after a proven release 1. A known failed release -1 is DENY. Uncertain 0 and every other Int are UNKNOWN." }
+  effects {}
+}
+{
+  if releaseState > 1 { return 0 }
+  if releaseState < -1 { return 0 }
+  if releaseState == 0 { return 0 }
+  if releaseState == -1 { return -1 }
+  return 1
+}
+
+pure flow k3LifeCustody(copyTracked: Int, copyBytes: Int, maxCopyBytes: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW only a fresh tracked copy inside the declared byte bound. An untracked positive copy is DENY. Invalid accounting is UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeEvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if copyBytes < 1 { return 0 }
+  if maxCopyBytes < 1 { return 0 }
+  if copyTracked > 1 { return 0 }
+  if copyTracked < 0 { return 0 }
+  if copyTracked == 0 { return -1 }
+  if copyBytes > maxCopyBytes { return -1 }
+  return 1
+}
+
+pure flow k3LifeRetention(retainedBytes: Int, retainedHandles: Int, maxBytes: Int, maxHandles: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW only when retained bytes and handles are inside their declared bounds. Above either bound is DENY. Invalid accounting is UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeEvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if retainedBytes < 0 { return 0 }
+  if retainedHandles < 0 { return 0 }
+  if maxBytes < 1 { return 0 }
+  if maxHandles < 1 { return 0 }
+  if retainedBytes > maxBytes { return -1 }
+  if retainedHandles > maxHandles { return -1 }
+  return 1
+}
+
+pure flow k3LifeReset(refRetained: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW only when no reference is retained across an arena reset. A retained reference is DENY. Any other flag or missing evidence is UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeEvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if refRetained > 1 { return 0 }
+  if refRetained < 0 { return 0 }
+  if refRetained == 1 { return -1 }
+  return 1
+}
+
+pure flow k3LifeErase(eraseProven: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW a release only when erase is proven. Fresh evidence that erase is absent is DENY. Missing evidence is UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeEvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if eraseProven > 1 { return 0 }
+  if eraseProven < 0 { return 0 }
+  if eraseProven == 0 { return -1 }
+  return 1
+}
+
+pure flow k3LifeAlias(aliasExpired: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW only a current alias. An expired alias after move or compaction is DENY. Any other flag or missing evidence is UNKNOWN." }
+  effects {}
+}
+{
+  if k3LifeEvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if aliasExpired > 1 { return 0 }
+  if aliasExpired < 0 { return 0 }
+  if aliasExpired == 1 { return -1 }
+  return 1
+}
+
+pure flow k3LifeAdmit(classV: Int, generationV: Int, staleV: Int, stuckV: Int, leaseV: Int, expiryV: Int, custodyV: Int, retentionV: Int, resetV: Int, eraseV: Int, aliasV: Int, restartV: Int, cancelRequested: Int, workerActive: Int, evidenceComplete: Int) -> Int
+contract {
+  intent { "ALLOW only when every lifecycle verdict is ALLOW, cancel is clear, the worker is quiet, and evidence is fresh. Out-of-domain input returns UNKNOWN before any DENY sibling is composed." }
+  effects {}
+}
+{
+  if k3LifeDomainOk(classV) != 1 { return 0 }
+  if k3LifeDomainOk(generationV) != 1 { return 0 }
+  if k3LifeDomainOk(staleV) != 1 { return 0 }
+  if k3LifeDomainOk(stuckV) != 1 { return 0 }
+  if k3LifeDomainOk(leaseV) != 1 { return 0 }
+  if k3LifeDomainOk(expiryV) != 1 { return 0 }
+  if k3LifeDomainOk(custodyV) != 1 { return 0 }
+  if k3LifeDomainOk(retentionV) != 1 { return 0 }
+  if k3LifeDomainOk(resetV) != 1 { return 0 }
+  if k3LifeDomainOk(eraseV) != 1 { return 0 }
+  if k3LifeDomainOk(aliasV) != 1 { return 0 }
+  if k3LifeDomainOk(restartV) != 1 { return 0 }
+  if cancelRequested > 1 { return 0 }
+  if cancelRequested < 0 { return 0 }
+  if workerActive > 1 { return 0 }
+  if workerActive < 0 { return 0 }
+  if k3LifeEvidenceOk(evidenceComplete) != 1 { return 0 }
+  let cancelV: Int = k3LifeCancel(cancelRequested, workerActive)
+  let left: Int = k3LifeAnd(k3LifeAnd(classV, generationV), k3LifeAnd(staleV, stuckV))
+  let mid: Int = k3LifeAnd(k3LifeAnd(leaseV, expiryV), k3LifeAnd(custodyV, retentionV))
+  let right: Int = k3LifeAnd(k3LifeAnd(resetV, eraseV), k3LifeAnd(aliasV, restartV))
+  let joined: Int = k3LifeAnd(k3LifeAnd(left, mid), k3LifeAnd(right, cancelV))
+  if evidenceComplete == 0 { return k3LifeAnd(0, joined) }
+  return joined
+}
