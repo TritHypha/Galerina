@@ -123,7 +123,7 @@ import { planPatternMatchWat, type WatPatternHelper } from "./wat-emitter-patter
 import { WAT_HEAP_BASE, WAT_REC_FIELD_SIZE } from "@galerina/core-runtime-wasm";
 // S2 fuller-A (RD-0456): the ONE static-discharge oracle, shared with the governance-verifier so the
 // two can never drift about what is a proven-constant governance operand (single witness, KB f86155b).
-import { flattenGovernanceConjunction, foldStaticVerdict } from "./invariant-discharge.js";
+import { flattenGovernanceConjunction, foldStaticVerdict, runtimeTrapDisposition } from "./invariant-discharge.js";
 
 // Public WAT types, SIMD constants, galerinaTypeToWAT, and DEFAULT_WAT_MEMORY
 // live in wat-emitter-types.ts and are re-exported from this facade.
@@ -4525,9 +4525,11 @@ function extractInvariantEnsures(flowNode: AstNode): AstNode[] {
     // Skip a statically provable WHOLE invariant: ALLOW(+1) → no gate needed; DENY(-1) → the governance
     // verifier already emitted FUNGI-INV-001 (either way no runtime gate). foldStaticVerdict is the SHARED
     // oracle (the verifier records off the same fold, so it and this emitter cannot disagree — single witness).
+    // runtimeTrapDisposition is the only elision predicate: exactly +1 elides, exactly -1 is the compile
+    // error, and every other trit including UNKNOWN keeps the runtime trap.
     const staticVerdict = foldStaticVerdict(expr);
-    if (staticVerdict === 1) continue;
-    if (staticVerdict === -1) continue;
+    if (runtimeTrapDisposition(staticVerdict) === "elide") continue;
+    if (runtimeTrapDisposition(staticVerdict) === "error") continue;
     // A (RD-0456 Tri-Fuse — per-operand static elision over a governance min-chain `&&`/`and`). Decompose the
     // conjunction and fold each operand on the SHARED oracle: a statically-ALLOW operand ELIDES (min-identity
     // min(ALLOW,x)=x; true && x = x), a statically-DENY operand COLLAPSES the whole to DENY (annihilator →
@@ -4541,8 +4543,8 @@ function extractInvariantEnsures(flowNode: AstNode): AstNode[] {
     let collapsedDeny = false;
     for (const operand of operands) {
       const sv = foldStaticVerdict(operand);
-      if (sv === 1) continue;                           // statically ALLOW → elide (min-identity)
-      if (sv === -1) { collapsedDeny = true; break; }   // statically DENY → annihilate the min-chain
+      if (runtimeTrapDisposition(sv) === "elide") continue; // statically ALLOW → elide (min-identity)
+      if (runtimeTrapDisposition(sv) === "error") { collapsedDeny = true; break; } // statically DENY → annihilate
       survivors.push(operand);                          // unknown (0) → keep this operand's gate
     }
     if (collapsedDeny) continue;                        // whole min-chain statically DENY (FUNGI-INV-001 territory)

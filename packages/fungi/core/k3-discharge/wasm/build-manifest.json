@@ -1,0 +1,29 @@
+{
+  "module": "packages/fungi/core/k3-discharge/src/k3_discharge.fungi",
+  "builtAt": "2026-12-21T15:34:13.197Z",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "exports": [
+    "k6DomainOk",
+    "k6FromSolver",
+    "k6Elide"
+  ],
+  "artifacts": {
+    "src/k3_discharge.fungi": {
+      "bytes": 1609,
+      "sha256": "2dd3a975d00109a4d467e2ff6aaa0b8a0731ab181e3e7fddc5e29d93e1ef4afe"
+    },
+    "wasm/k3_discharge.wat": {
+      "bytes": 2227,
+      "sha256": "cb5379ee7c0a9df35bbd2b2df607c0dca0bfc7061d6edec8accb61575a1fd380"
+    },
+    "wasm/k3_discharge.wasm": {
+      "bytes": 285,
+      "sha256": "f32bcb1a502cac6cd747cf7e9290f6bcda06937ef0de99a21a397ac73166c582"
+    }
+  }
+}

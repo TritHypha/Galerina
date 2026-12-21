@@ -1,0 +1,50 @@
+@version 1
+
+/// @file: k3_discharge.fungi
+/// @purpose: Checked K3 validator for an untrusted interval-certificate claim.
+///           Internal codes only: 1 = ALLOW, 0 = UNKNOWN, -1 = DENY.
+///           Wire UNKNOWN is -128 and is out of domain.
+///           Not called by packages/fungi/memory.
+///           Not production clearance. Not an unproved mode.
+
+pure flow k6DomainOk(v: Int) -> Int
+contract {
+  intent { "1 when v is a legal internal K3 code. 0 for every other Int, including wire -128." }
+  effects {}
+}
+{
+  if v > 1 { return 0 }
+  if v < -1 { return 0 }
+  return 1
+}
+
+pure flow k6FromSolver(claim: Int) -> Int
+contract {
+  intent { "The untrusted solver claim never stands alone. Every input returns UNKNOWN." }
+  effects {}
+}
+{
+  if k6DomainOk(claim) != 1 { return 0 }
+  return 0
+}
+
+pure flow k6Elide(trusted: Int, claim: Int, certBound: Int, rechecked: Int, unproved: Int) -> Int
+contract {
+  intent { "ALLOW only when trusted recomputation, claim, certificate binding, and a real re-check all agree, and no unproved bypass was requested. DENY only for an in-domain trusted DENY. Every other token stays UNKNOWN." }
+  effects {}
+}
+{
+  if k6DomainOk(trusted) != 1 { return 0 }
+  if k6DomainOk(claim) != 1 { return 0 }
+  if k6DomainOk(certBound) != 1 { return 0 }
+  if k6DomainOk(rechecked) != 1 { return 0 }
+  if k6DomainOk(unproved) != 1 { return 0 }
+  if trusted == 0 { return 0 }
+  if trusted == -1 { return -1 }
+  if claim != 1 { return 0 }
+  if certBound != 1 { return 0 }
+  if rechecked != 1 { return 0 }
+  if unproved == 1 { return 0 }
+  if unproved != -1 { return 0 }
+  return 1
+}
