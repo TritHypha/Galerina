@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "artifacts": {
+    "wasm/crypto_gate.wasm": "2ddf88c3fd9dcc20122479af9b8ded2af889fc8922b51713888543072f1bb7e4",
+    "native/crypto_worker.exe": "3be78b1adec6c493a75bbf1a6c9ac36a8b18d0b1edc01d2ead4f3d795757fb96"
+  }
+}

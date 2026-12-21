@@ -1,0 +1,8 @@
+{
+  "name": "galerina-integrity-reference",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@noble/hashes": "2.0.1"
+  }
+}

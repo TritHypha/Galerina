@@ -1,0 +1,21 @@
+[package]
+name = "crypto_worker"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "crypto_worker"
+path = "crypto_worker.rs"
+
+[profile.release]
+strip = true
+panic = "abort"
+
+[dependencies]
+aes-gcm = { version = "=0.10.3", features = ["zeroize"] }
+aes = { version = "=0.8.4", features = ["zeroize"] }
+ed25519-dalek = { version = "=2.2.0", features = ["zeroize"] }
+zeroize = "=1.8.2"
+blake3 = "=1.8.5"
+ring = "=0.17.14"

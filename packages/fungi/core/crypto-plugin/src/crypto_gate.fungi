@@ -1,0 +1,83 @@
+@version 1
+
+pure flow admitCryptoOpK3(
+  alg: Int, size: Int, keyBytes: Int, nonceBytes: Int, authBytes: Int, fresh: Int,
+) -> Int
+contract {
+  intent { "Require canonical shapes and fresh evidence." }
+  effects {}
+}
+{
+  if alg == -128 { return 0 }
+  if size == -128 { return 0 }
+  if keyBytes == -128 { return 0 }
+  if nonceBytes == -128 { return 0 }
+  if authBytes == -128 { return 0 }
+  if fresh == -128 { return 0 }
+  if alg < 1 { return -1 }
+  if alg > 6 { return -1 }
+  if size < 0 { return -1 }
+  if size > 4194304 { return -1 }
+  if fresh < -1 { return -1 }
+  if fresh > 1 { return -1 }
+  if alg < 3 {
+    if keyBytes != 0 { return -1 }
+    if nonceBytes != 0 { return -1 }
+    if authBytes != 0 { return -1 }
+  }
+  if alg >= 3 {
+    if keyBytes != 32 { return -1 }
+    if alg <= 4 {
+      if nonceBytes != 0 { return -1 }
+      if authBytes != 64 { return -1 }
+    }
+    if alg >= 5 {
+      if nonceBytes != 12 { return -1 }
+      if authBytes != 16 { return -1 }
+    }
+  }
+  return fresh
+}
+
+pure flow admitKeyCustodyK3(
+  handle: Int, epoch: Int, previous: Int, wipe: Int,
+) -> Int
+contract {
+  intent { "Require monotone use and explicit disposal." }
+  effects {}
+}
+{
+  if handle == -128 { return 0 }
+  if epoch == -128 { return 0 }
+  if previous == -128 { return 0 }
+  if wipe == -128 { return 0 }
+  if handle < 1 { return -1 }
+  if epoch < 1 { return -1 }
+  if previous < 0 { return -1 }
+  if epoch <= previous { return -1 }
+  if wipe < -1 { return -1 }
+  if wipe > 1 { return -1 }
+  return wipe
+}
+
+pure flow admitBatchHashGpuK3(
+  temp: Int, limit: Int, throttle: Int, verified: Int,
+) -> Int
+contract {
+  intent { "Withhold unverified batch output." }
+  effects {}
+}
+{
+  if temp == -128 { return 0 }
+  if limit == -128 { return 0 }
+  if throttle == -128 { return 0 }
+  if verified == -128 { return 0 }
+  if temp < 0 { return -1 }
+  if temp >= 70 { return -1 }
+  if limit < 105 { return -1 }
+  if limit > 115 { return -1 }
+  if throttle != 0 { return -1 }
+  if verified < -1 { return -1 }
+  if verified > 1 { return -1 }
+  return verified
+}
