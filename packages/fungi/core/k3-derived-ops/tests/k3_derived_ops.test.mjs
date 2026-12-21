@@ -21,6 +21,8 @@ const UNKNOWN = 0;
 const DENY = -1;
 const CODES = [DENY, UNKNOWN, ALLOW];
 const OUT_OF_DOMAIN = [-2, 2, -128, 2147483647, -2147483648];
+const EVIDENCE_OUT = [2, -2, -128, 3, -3, 7, 2147483647, -2147483648];
+const OPERAND_OUT = [2, -2, -128, 7, 2147483647, -2147483648];
 
 const NOT_TABLE = [
   [DENY, ALLOW],
@@ -232,6 +234,58 @@ describe("mandatory evidence-completeness gate", () => {
       assert.notEqual(ex.k3UnknownImpliesAllowOrDeny(bad), ALLOW);
     }
   });
+
+  it("returns UNKNOWN for every in-domain pair when evidenceComplete is out of domain", () => {
+    let cells = 0;
+    let allowDeny = 0;
+    for (const a of CODES) {
+      for (const b of CODES) {
+        for (const e of EVIDENCE_OUT) {
+          assert.equal(
+            ex.k3ImpliesRequiringEvidence(a, b, e),
+            UNKNOWN,
+            `evidence ${a},${b},${e}`,
+          );
+          cells += 1;
+          if (a === ALLOW && b === DENY) allowDeny += 1;
+        }
+      }
+    }
+    assert.equal(cells, 72);
+    assert.equal(allowDeny, EVIDENCE_OUT.length);
+  });
+
+  it("returns UNKNOWN when either operand is out of domain", () => {
+    let cells = 0;
+    for (const a of OPERAND_OUT) {
+      for (const b of CODES) {
+        for (const e of [UNKNOWN, ALLOW]) {
+          assert.equal(
+            ex.k3ImpliesRequiringEvidence(a, b, e),
+            UNKNOWN,
+            `antecedent ${a},${b},${e}`,
+          );
+          cells += 1;
+        }
+      }
+    }
+    for (const a of CODES) {
+      for (const b of OPERAND_OUT) {
+        for (const e of [UNKNOWN, ALLOW]) {
+          assert.equal(
+            ex.k3ImpliesRequiringEvidence(a, b, e),
+            UNKNOWN,
+            `consequent ${a},${b},${e}`,
+          );
+          cells += 1;
+        }
+      }
+    }
+    assert.equal(cells, 72);
+    for (const e of EVIDENCE_OUT) {
+      assert.equal(ex.k3UnknownImpliesAllowOrDeny(e), UNKNOWN, `compound ${e}`);
+    }
+  });
 });
 
 async function compileModule(src) {
@@ -280,12 +334,65 @@ describe("anti-vacuity mutants", () => {
       replace: "return k3Or(0, lattice)",
       probe: (exp) => assert.equal(exp.k3ImpliesRequiringEvidence(DENY, DENY, 0), UNKNOWN),
     },
+    {
+      name: "widen evidence bounds from > 1 / < 0 to > 2 / < -2",
+      find: "if evidenceComplete > 1 { return 0 }\n  if evidenceComplete < 0 { return 0 }",
+      replace: "if evidenceComplete > 2 { return 0 }\n  if evidenceComplete < -2 { return 0 }",
+      probe: (exp) => assert.equal(exp.k3ImpliesRequiringEvidence(ALLOW, DENY, 2), UNKNOWN),
+    },
+    {
+      name: "drop the evidence upper bound",
+      find: "if evidenceComplete > 1 { return 0 }\n",
+      replace: "",
+      probe: (exp) => assert.equal(exp.k3ImpliesRequiringEvidence(ALLOW, DENY, 2), UNKNOWN),
+    },
+    {
+      name: "drop the evidence lower bound",
+      find: "if evidenceComplete < 0 { return 0 }\n",
+      replace: "",
+      probe: (exp) => assert.equal(exp.k3ImpliesRequiringEvidence(ALLOW, DENY, -2), UNKNOWN),
+    },
+    {
+      name: "drop the gate operand domain checks together with the k3Implies domain checks",
+      edits: [
+        {
+          find: "if k3DomainOk(antecedent) != 1 { return 0 }\n  if k3DomainOk(consequent) != 1 { return 0 }\n",
+          replace: "",
+        },
+        {
+          find: "if k3DomainOk(a) != 1 { return 0 }\n  if k3DomainOk(b) != 1 { return 0 }\n  return k3Or(k3Not(a), b)",
+          replace: "return k3Or(k3Not(a), b)",
+        },
+      ],
+      probe: (exp) => assert.equal(exp.k3ImpliesRequiringEvidence(2, ALLOW, 1), UNKNOWN),
+    },
+    {
+      name: "re-admit UNKNOWN by dropping both decided-operand checks",
+      find: "if antecedent == 0 { return 0 }\n  if consequent == 0 { return 0 }\n",
+      replace: "",
+      probe: (exp) => {
+        assert.equal(exp.k3ImpliesRequiringEvidence(UNKNOWN, ALLOW, 1), UNKNOWN);
+        assert.equal(exp.k3ImpliesRequiringEvidence(DENY, UNKNOWN, 1), UNKNOWN);
+      },
+    },
+    {
+      name: "change evidenceComplete != 1 to < 1 and drop the upper bound",
+      find: "if evidenceComplete > 1 { return 0 }\n  if evidenceComplete < 0 { return 0 }\n  let lattice: Int = k3Implies(antecedent, consequent)\n  if evidenceComplete != 1 { return k3And(0, lattice) }",
+      replace: "if evidenceComplete < 0 { return 0 }\n  let lattice: Int = k3Implies(antecedent, consequent)\n  if evidenceComplete < 1 { return k3And(0, lattice) }",
+      probe: (exp) => assert.equal(exp.k3ImpliesRequiringEvidence(DENY, DENY, 2), UNKNOWN),
+    },
   ];
 
   for (const mutant of mutants) {
     it(`catches ${mutant.name}`, async () => {
-      assert.equal(FUNGI_SRC.split(mutant.find).length - 1, 1, `anchor count for ${mutant.name}`);
-      const mutatedSrc = FUNGI_SRC.replace(mutant.find, mutant.replace);
+      const edits = mutant.edits ?? [{ find: mutant.find, replace: mutant.replace }];
+      let mutatedSrc = FUNGI_SRC;
+      for (const edit of edits) {
+        assert.equal(mutatedSrc.split(edit.find).length - 1, 1, `anchor count for ${mutant.name}`);
+        const replaced = mutatedSrc.replace(edit.find, edit.replace);
+        assert.notEqual(replaced, mutatedSrc, `edit missed for ${mutant.name}`);
+        mutatedSrc = replaced;
+      }
       assert.notEqual(mutatedSrc, FUNGI_SRC);
       const mutated = await compileModule(mutatedSrc);
       let caught = false;

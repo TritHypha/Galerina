@@ -137,11 +137,19 @@ When `evidenceComplete = 1` and both operands are decided, the four classical ro
 
 The tests lock all nine pairs of `AND`, `OR`, `IMPLIES`, `IFF`, and `XOR`, the three `NOT` rows, the 27-element `ANY3` and `ALL3` folds, and the empty-count refusal. Out-of-domain probes include `-2`, `2`, `-128`, `2147483647`, and `-2147483648`.
 
+`k3ImpliesRequiringEvidence` is UNKNOWN for every pair in `{-1, 0, 1}` when `evidenceComplete` is in `{2, -2, -128, 3, -3, 7, 2147483647, -2147483648}`, including `(ALLOW, DENY)`. An antecedent or consequent in `{2, -2, -128, 7, 2147483647, -2147483648}`, crossed with a partner in `{-1, 0, 1}` and with evidence `0` or `1`, is UNKNOWN. `k3UnknownImpliesAllowOrDeny` is UNKNOWN for that same out-of-domain evidence set.
+
 Anti-vacuity mutants, each recompiled, must fail a locked probe:
 
 - Dropping the `evidenceComplete != 1` guard lets `IMPLIES(DENY, DENY)` admit when evidence is missing.
 - Widening that guard from `!= 1` to `< 0` lets the same missing-evidence row admit.
 - Dropping the domain bounds in `k3DomainOk` lets `AND(2, ALLOW)` return ALLOW.
 - Swapping `AND` for `OR` in the evidence gate lets `OR(UNKNOWN, ALLOW)` return ALLOW on a missing-evidence classical admission.
+- Widening the evidence bounds from `> 1` / `< 0` to `> 2` / `< -2` lets `(ALLOW, DENY)` with evidence `2` return DENY.
+- Dropping `evidenceComplete > 1` does the same for evidence `2`.
+- Dropping `evidenceComplete < 0` lets `(ALLOW, DENY)` with evidence `-2` return DENY.
+- Dropping the gate's operand domain checks together with the `k3Implies` domain checks lets antecedent `2` and consequent ALLOW with complete evidence return ALLOW.
+- Dropping both decided-operand checks re-admits `IMPLIES(UNKNOWN, ALLOW)` when evidence is complete.
+- Replacing `evidenceComplete != 1` with `< 1` does not change behaviour while `evidenceComplete > 1` still returns UNKNOWN. Dropping that upper return as well lets `IMPLIES(DENY, DENY)` admit at evidence `2`. The suite kills that combined edit.
 
 This document records those equalities. It is not production clearance.
