@@ -7,7 +7,8 @@ const byteLength = Object.getOwnPropertyDescriptor(typedArray, "byteLength").get
 function outputLength({ op, dtype, m, n, k }) {
   if (!operations.includes(op) || (dtype !== "f16" && dtype !== "i8")) throw new TypeError("unsupported op or dtype");
   if (op === "softmax" && dtype !== "f16") throw new TypeError("softmax requires f16");
-  if (![m, n, k].every(d => Number.isInteger(d) && d >= 1 && d <= 256) || (op !== "matmul" && k !== 1)) {
+  const limit = op === "matmul" ? 512 : 256;
+  if (![m, n, k].every(d => Number.isInteger(d) && d >= 1 && d <= limit) || (op !== "matmul" && k !== 1)) {
     throw new RangeError("invalid tensor dimensions");
   }
   return op === "reduce" ? m : m * n;
@@ -27,7 +28,7 @@ export function reference(job) {
   const float = dtype === "f16";
   const out = float ? new Float32Array(length) : new Int32Array(length);
   if (op === "matmul") {
-    // Half products fit exactly in f32. The maximum i8 dot magnitude is 256 * 128^2.
+    // Half products fit exactly in f32. The maximum i8 dot magnitude is 512 * 128^2.
     for (let row = 0; row < m; row++) {
       for (let col = 0; col < n; col++) {
         let sum = 0;

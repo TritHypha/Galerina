@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
+import {verifier} from "./exact.mjs";
 import * as compiler from "../../../../../packages-ts/galerina-core-compiler/dist/index.js";
 
 const file = name => new URL("../" + name, import.meta.url);
@@ -36,7 +37,11 @@ export async function compile(source, filename = "tensor.fungi") {
 
 async function build(write) {
   const manifest = {version:1, strictUnknownAsError:true, profile:"production", target:"wasm-standalone", modules:{}, artifacts:{}};
-  for (const [name, filename] of [["tensor","src/tensor.fungi"], ["matmul","examples/matmul.fungi"]]) {
+  for (const [name, filename] of [
+    ["tensor","src/tensor.fungi"], ["matmul","examples/matmul.fungi"], ["matrix","src/matrix.fungi"],
+    ["gpu_governance","../gpu-governance/gpu_governance.fungi"],
+    ["memory_envelope","../memory-envelope/src/memory_envelope.fungi"]
+  ]) {
     const source = readFileSync(file(filename));
     const result = await compile(source.toString("utf8"), name + ".fungi");
     manifest.modules[name] = Object.keys(result.exports).filter(k => typeof result.exports[k] === "function");
@@ -46,10 +51,19 @@ async function build(write) {
       assert.ok(readFileSync(file(path)).equals(bytes), path + " differs");
     }
   }
+  const simd = await compiler.assembleWAT(verifier);
+  assert.ok(simd.valid && !simd.diagnostics.length,JSON.stringify(simd.diagnostics));
+  const binary = Buffer.from(simd.wasm);
+  assert.deepEqual(WebAssembly.Module.imports(new WebAssembly.Module(binary)), []);
+  for (const [path,bytes] of [["wasm/exact.wat",Buffer.from(verifier)],["wasm/exact.wasm",binary]]) {
+    manifest.artifacts[path] = {bytes:bytes.length, sha256:sha(bytes)};
+    if (write) writeFileSync(file(path),bytes);
+    assert.ok(readFileSync(file(path)).equals(bytes),path+" differs");
+  }
   const json = JSON.stringify(manifest, null, 2) + "\n";
   if (write) writeFileSync(file("manifest.json"), json);
   assert.equal(readFileSync(file("manifest.json"), "utf8"), json);
-  console.log("Rebuilt both pure modules. Byte identity verified.", manifest.modules);
+  console.log("Rebuilt pure modules. Byte identity verified.", Object.keys(manifest.modules));
 }
 if (import.meta.main) {
   const args = process.argv.slice(2);

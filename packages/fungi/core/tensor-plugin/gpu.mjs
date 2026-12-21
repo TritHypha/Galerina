@@ -1,9 +1,10 @@
 // Package-private, one isolated process per request. No global GPU settings are changed.
-import {execFileSync, spawn} from "node:child_process";
+import {spawn} from "node:child_process";
+import {createRequire} from "node:module";
 import {join} from "node:path";
 import {performance} from "node:perf_hooks";
 import {setTimeout as delay} from "node:timers/promises";
-import {checkedWorker, gate, gateId, workerId} from "./artifacts.mjs";
+import {checkedWorker, gate, gateId, workerId, loadModule, observerId} from "./artifacts.mjs";
 import {reference, verifyResult} from "./cpu.mjs";
 import {readBackend, snapshotJob} from "./input.mjs";
 
@@ -13,20 +14,14 @@ const fields = [
   "clocks_event_reasons.sw_thermal_slowdown","clocks_event_reasons.hw_power_brake_slowdown",
   "clocks_event_reasons.hw_slowdown","clocks_event_reasons.sw_power_cap"
 ];
-function childOptions() {
+export function childOptions() {
   const {SystemRoot, TEMP, TMP, LOCALAPPDATA} = process.env;
   if (!/^[a-z]:\\[\w .-]+$/i.test(SystemRoot)) throw Error("unknown system directory");
   const cwd = join(SystemRoot,"System32");
-  return {cwd,windowsHide:true,env:{SystemRoot,windir:SystemRoot,Path:cwd,TEMP,TMP,LOCALAPPDATA,
+  return {cwd,env:{SystemRoot,windir:SystemRoot,Path:cwd,TEMP,TMP,LOCALAPPDATA,
     ProgramData:process.env.ProgramData, ProgramFiles:process.env.ProgramFiles}};
 }
-function smi(args) {
-  if (process.platform !== "win32" || process.arch !== "x64") throw Error("requires Windows x64");
-  const options = childOptions();
-  return execFileSync(join(options.cwd,"nvidia-smi.exe"), args,
-    {...options,encoding:"utf8",timeout:2000,maxBuffer:16384,stdio:["ignore","pipe","pipe"]});
-}
-
+// Old evidence decoder only. No live authorization uses text or caller-supplied data.
 export function decodeSample(row, temps, ageMs) {
   const parts = row.trim().split(",").map(x => x.trim());
   const [name,pci,limit,board,watts,temp,util,free,...flags] = parts;
@@ -44,11 +39,33 @@ export function decodeSample(row, temps, ageMs) {
     limitW:+limit, slowdownC:+slowdown[0][1], ageMs};
 }
 
+const governor = loadModule("gpu_governance");
+let sensor;
+export function decodeNvml(buf,ageMs) {
+  if (!Buffer.isBuffer(buf) || buf.length!==44 || !Number.isInteger(ageMs) || ageMs<0 || ageMs>2000)
+    throw Error("missing or stale NVML evidence");
+  const values=Array.from({length:11},(_,i)=>buf.readUInt32LE(4*i));
+  const [bus,temp,slow,draw,board,limit,util,free,lo,hi,device]=values;
+  // NVML bit zero identifies idle. Withhold for every other bit, including unknown reasons.
+  if (bus>255 || device>31 || lo>1 || hi!==0 || values.some(v=>v>2147483647))
+    throw Error("GPU identity or clock event refusal");
+  const watts=Math.ceil(draw/1000), ceiling=Math.floor(limit/1000);
+  const allowed=gate.admitTensorDeviceK3(temp,slow,draw,board,limit,util,0,ageMs,free);
+  if (allowed!==1 || governor.evaluateGpuTelemetryK3(temp,60,70,slow,15,watts,ceiling,190,util,65,0,ageMs,2000)!==1 ||
+      governor.admitGpuVramBudget(2,0,2,free,1024)!==1) throw Error("GPU telemetry withheld");
+  const sliceMs=governor.planGpuDispatchSlice(1,temp,60,70,watts,ceiling,20,20);
+  const gapMs=governor.recommendGpuDutyGapMs(1,temp,60,70,util,65,6,100);
+  if (sliceMs<1 || sliceMs>20 || gapMs<6 || gapMs>100) throw Error("GPU pacing withheld");
+  return {bus,device,tempC:temp,powerW:draw/1000,utilPct:util,freeMiB:free,limitW:limit/1000,
+    slowdownC:slow,ageMs,sliceMs,gapMs,idle:lo===1};
+}
 export function observe() {
-  const start = performance.now();
-  const temps = smi(["-q","-d","TEMPERATURE"]);
-  const row = smi(["--query-gpu=" + fields.join(","),"--format=csv,noheader,nounits"]);
-  return decodeSample(row, temps, Math.ceil(performance.now() - start));
+  if (process.platform!=="win32" || process.arch!=="x64") throw Error("requires Windows x64");
+  childOptions();
+  sensor ??= createRequire(import.meta.url)(checkedWorker("observer.node"));
+  const start=performance.now();
+  const buf=sensor();
+  return decodeNvml(buf, Math.ceil(performance.now()-start));
 }
 
 export function parseReply(bytes, count, dtype) {
@@ -62,9 +79,15 @@ export function parseReply(bytes, count, dtype) {
 }
 
 let busy = false;
-async function gpuCandidate(job, first) {
+export function acquire() {
   if (busy) throw Error("GPU worker busy");
   busy = true;
+  let held=true;
+  return ()=>{if(held){held=false;busy=false;}};
+}
+async function gpuCandidate(job, first) {
+  const release=acquire();
+  let gap=first.gapMs;
   try {
     const {opId,typeId,m,n,k,scale,a,b,count} = job;
     const args = [opId,typeId,m,n,k].map(String);
@@ -97,6 +120,7 @@ async function gpuCandidate(job, first) {
           if (performance.now() >= deadline) throw Error("worker deadline");
           if (sample.bus !== first.bus) throw Error("stale GPU device");
           samples.push(sample);
+          gap=Math.max(gap,sample.gapMs);
           ready = true;
           data = Buffer.alloc(0);
           worker.stdin.end("G");
@@ -115,11 +139,14 @@ async function gpuCandidate(job, first) {
     const last = observe();
     if (last.bus !== first.bus) throw Error("device changed after dispatch");
     samples.push(last);
-    return {...parseReply(frame,count,job.dtype),workerId,samples,
+    gap=Math.max(gap,last.gapMs);
+    const reply=parseReply(frame,count,job.dtype);
+    if (reply.dispatchUs > samples[1].sliceMs*1000) throw Error("dispatch over budget");
+    return {...reply,workerId,observerId,samples,
       peakTempC:Math.max(...samples.map(s=>s.tempC)), peakPowerW:Math.max(...samples.map(s=>s.powerW))};
   } finally {
-    await delay(6);
-    busy = false;
+    await delay(gap);
+    release();
   }
 }
 
@@ -146,5 +173,5 @@ export async function runTensor(input, options = {backend:"cpu"}) {
   const parity = verifyResult(job,expected,output);
   if (gate.admitTensorCompletionK3(metrics.dispatchUs,metrics.transferUs,count,parity.checked) !== 1)
     throw Error("GPU completion withheld");
-  return {output,receipt:{...base,backend:"gpu",...metrics,...parity}};
+  return {output,receipt:{...base,backend:"opencl-scalar",verify:"full",...metrics,...parity}};
 }

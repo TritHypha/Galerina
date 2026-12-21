@@ -16,6 +16,42 @@
       "__fungi_trap_reason_clear",
       "tensorPlan",
       "tensorElement"
+    ],
+    "matrix": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "admitMatrixK3",
+      "admitMatrixResultK3"
+    ],
+    "gpu_governance": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "validateGpuThermalPolicyK3",
+      "evaluateGpuTelemetryK3",
+      "planGpuDispatchSlice",
+      "recommendGpuDutyGapMs",
+      "admitGpuVramBudget",
+      "admitGpuCandidateK3",
+      "auditCourteousComputeK3",
+      "computeEnergyIntensity10uJ",
+      "auditOperationalEnergyBudgetK3",
+      "internalVerdictToK3Wire",
+      "k3WireToInternalVerdict"
+    ],
+    "memory_envelope": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "k3MemDomainOk",
+      "k3MemEvidenceOk",
+      "k3MemIdTokenOk",
+      "k3MemAnd",
+      "k3MemOr",
+      "k3MemIdentity",
+      "k3MemIdentityNext",
+      "k3MemChunk",
+      "k3MemEnvelope",
+      "k3MemCancel",
+      "k3MemAdmit"
     ]
   },
   "artifacts": {
@@ -42,6 +78,50 @@
     "wasm/matmul.wasm": {
       "bytes": 335,
       "sha256": "bc54b222ba9bcb8dca8a61be934a0d11d2a4e64fdfa9efc64fb6152f320b5d20"
+    },
+    "src/matrix.fungi": {
+      "bytes": 2171,
+      "sha256": "4ede2420571435f724014d36f3dddc6fba59ac54940ccaf2a6b4319fa1dc5c13"
+    },
+    "wasm/matrix.wat": {
+      "bytes": 6650,
+      "sha256": "cab3a84c485343e8ac13abf4e59111b443ef1fd83fc6567f0e7428e7012bed4b"
+    },
+    "wasm/matrix.wasm": {
+      "bytes": 733,
+      "sha256": "9d037210ab744c56a939112eb9f9df081166452a653319c324d45bef5f9b7b72"
+    },
+    "../gpu-governance/gpu_governance.fungi": {
+      "bytes": 16583,
+      "sha256": "d88550c0ab579a6653cd41950a9219487de6d83e3a4c6c06a1a6ab65b0ee008b"
+    },
+    "wasm/gpu_governance.wat": {
+      "bytes": 26812,
+      "sha256": "4721d3aa09fcddd8c255fae93626ebc63a5b2a052fc04f440e7981792421e3ac"
+    },
+    "wasm/gpu_governance.wasm": {
+      "bytes": 2665,
+      "sha256": "77874244d7726c59fb55265e5c6249813d421cb536035c510bda1a43369d2f37"
+    },
+    "../memory-envelope/src/memory_envelope.fungi": {
+      "bytes": 7006,
+      "sha256": "ccb5c85b1ebf308a06b39e4665309a10d24122014912f3fb18e366379a8f81b3"
+    },
+    "wasm/memory_envelope.wat": {
+      "bytes": 13856,
+      "sha256": "8452c3f52336f4c71f1b550bcf3da7d030d88b986974721c78d539290e0d8f98"
+    },
+    "wasm/memory_envelope.wasm": {
+      "bytes": 1429,
+      "sha256": "59c09bb478f7005d65fcd75084019c7c9b634d52cbe16d80cd32be73fe84410d"
+    },
+    "wasm/exact.wat": {
+      "bytes": 6888,
+      "sha256": "112576f527ee47a4d9b0b5fc581557988814379e069b4135f6b055c6108a1fdf"
+    },
+    "wasm/exact.wasm": {
+      "bytes": 1094,
+      "sha256": "32cd9e585d874644e8c854a0580b69fd1349b7809db4aeae407edf0be2b55596"
     }
   }
 }

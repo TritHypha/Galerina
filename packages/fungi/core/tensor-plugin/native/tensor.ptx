@@ -1,0 +1,110 @@
+.version 7.0
+.target sm_75
+.address_size 64
+// One warp owns a complete 16x16 output tile. B is packed column major.
+
+.visible .entry product_f16(.param .u64 A, .param .u64 B, .param .u64 C,
+    .param .u32 N, .param .u32 K)
+.reqntid 32, 1, 1
+{
+    .reg .u64 %ap, %bp, %cp, %off;
+    .reg .u32 %x, %y, %n, %k, %t, %index;
+    .reg .b32 %a<8>, %b<8>, %c<8>;
+    .reg .pred %more;
+
+    ld.param.u64 %ap, [A];
+    ld.param.u64 %bp, [B];
+    ld.param.u64 %cp, [C];
+    ld.param.u32 %n, [N];
+    ld.param.u32 %k, [K];
+    mov.u32 %x, %ctaid.x;
+    mov.u32 %y, %ctaid.y;
+    shl.b32 %x, %x, 4;
+    shl.b32 %y, %y, 4;
+    mul.lo.u32 %index, %y, %k;
+    mul.wide.u32 %off, %index, 2;
+    add.u64 %ap, %ap, %off;
+    mul.lo.u32 %index, %x, %k;
+    mul.wide.u32 %off, %index, 2;
+    add.u64 %bp, %bp, %off;
+    mad.lo.u32 %index, %y, %n, %x;
+    mul.wide.u32 %off, %index, 4;
+    add.u64 %cp, %cp, %off;
+    mov.b32 %c0, 0;
+    mov.b32 %c1, 0;
+    mov.b32 %c2, 0;
+    mov.b32 %c3, 0;
+    mov.b32 %c4, 0;
+    mov.b32 %c5, 0;
+    mov.b32 %c6, 0;
+    mov.b32 %c7, 0;
+    mov.u32 %t, 0;
+tile:
+    wmma.load.a.sync.aligned.row.m16n16k16.global.f16 {%a0, %a1, %a2, %a3, %a4, %a5, %a6, %a7}, [%ap], %k;
+    wmma.load.b.sync.aligned.col.m16n16k16.global.f16 {%b0, %b1, %b2, %b3, %b4, %b5, %b6, %b7}, [%bp], %k;
+    wmma.mma.sync.aligned.row.col.m16n16k16.f32.f32
+        {%c0, %c1, %c2, %c3, %c4, %c5, %c6, %c7},
+        {%a0, %a1, %a2, %a3, %a4, %a5, %a6, %a7},
+        {%b0, %b1, %b2, %b3, %b4, %b5, %b6, %b7},
+        {%c0, %c1, %c2, %c3, %c4, %c5, %c6, %c7};
+    add.u64 %ap, %ap, 32;
+    add.u64 %bp, %bp, 32;
+    add.u32 %t, %t, 16;
+    setp.lt.u32 %more, %t, %k;
+    @%more bra.uni tile;
+    wmma.store.d.sync.aligned.row.m16n16k16.global.f32 [%cp], {%c0, %c1, %c2, %c3, %c4, %c5, %c6, %c7}, %n;
+    ret;
+}
+
+.visible .entry product_s8(.param .u64 A, .param .u64 B, .param .u64 C,
+    .param .u32 N, .param .u32 K)
+.reqntid 32, 1, 1
+{
+    .reg .u64 %ap, %bp, %cp, %off;
+    .reg .u32 %x, %y, %n, %k, %t, %index;
+    .reg .b32 %a<2>, %b<2>, %c<8>;
+    .reg .pred %more;
+
+    ld.param.u64 %ap, [A];
+    ld.param.u64 %bp, [B];
+    ld.param.u64 %cp, [C];
+    ld.param.u32 %n, [N];
+    ld.param.u32 %k, [K];
+    mov.u32 %x, %ctaid.x;
+    mov.u32 %y, %ctaid.y;
+    shl.b32 %x, %x, 4;
+    shl.b32 %y, %y, 4;
+    mul.lo.u32 %index, %y, %k;
+    mul.wide.u32 %off, %index, 1;
+    add.u64 %ap, %ap, %off;
+    mul.lo.u32 %index, %x, %k;
+    mul.wide.u32 %off, %index, 1;
+    add.u64 %bp, %bp, %off;
+    mad.lo.u32 %index, %y, %n, %x;
+    mul.wide.u32 %off, %index, 4;
+    add.u64 %cp, %cp, %off;
+    mov.b32 %c0, 0;
+    mov.b32 %c1, 0;
+    mov.b32 %c2, 0;
+    mov.b32 %c3, 0;
+    mov.b32 %c4, 0;
+    mov.b32 %c5, 0;
+    mov.b32 %c6, 0;
+    mov.b32 %c7, 0;
+    mov.u32 %t, 0;
+tile:
+    wmma.load.a.sync.aligned.row.m16n16k16.global.s8 {%a0, %a1}, [%ap], %k;
+    wmma.load.b.sync.aligned.col.m16n16k16.global.s8 {%b0, %b1}, [%bp], %k;
+    wmma.mma.sync.aligned.row.col.m16n16k16.s32.s8.s8.s32
+        {%c0, %c1, %c2, %c3, %c4, %c5, %c6, %c7},
+        {%a0, %a1},
+        {%b0, %b1},
+        {%c0, %c1, %c2, %c3, %c4, %c5, %c6, %c7};
+    add.u64 %ap, %ap, 16;
+    add.u64 %bp, %bp, 16;
+    add.u32 %t, %t, 16;
+    setp.lt.u32 %more, %t, %k;
+    @%more bra.uni tile;
+    wmma.store.d.sync.aligned.row.m16n16k16.global.s32 [%cp], {%c0, %c1, %c2, %c3, %c4, %c5, %c6, %c7}, %n;
+    ret;
+}

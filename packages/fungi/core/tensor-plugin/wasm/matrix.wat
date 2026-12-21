@@ -1,0 +1,237 @@
+(module
+  (memory 2 2048)
+  (export "memory" (memory 0))
+
+  ;; TS-freeze exception (owner-approved 2026-12-19): trap-reason register for fail-closed i32 overflow
+  (global $__fungi_trap_reason (mut i32) (i32.const 0))
+  (func $__fungi_trap_reason_get (result i32) (global.get $__fungi_trap_reason))
+  (export "__fungi_trap_reason_get" (func $__fungi_trap_reason_get))
+  (func $__fungi_trap_reason_clear (global.set $__fungi_trap_reason (i32.const 0)))
+  (export "__fungi_trap_reason_clear" (func $__fungi_trap_reason_clear))
+
+  ;; strict-trapping checked helper — signed overflow / non-finite float traps (unreachable)
+  (func $fungi_checked_mul_i32 (param $a i32) (param $b i32) (result i32)
+    (local $r i64)
+    (local.set $r (i64.mul (i64.extend_i32_s (local.get $a)) (i64.extend_i32_s (local.get $b))))
+    ;; overflow iff the exact i64 product leaves [-2^31, 2^31-1]
+    (if (i32.or (i64.lt_s (local.get $r) (i64.const -2147483648)) (i64.gt_s (local.get $r) (i64.const 2147483647))) (then (global.set $__fungi_trap_reason (i32.const 3)) unreachable))
+    (i32.wrap_i64 (local.get $r)))
+
+  ;; pure flow: admitMatrixK3
+  (func $admitMatrixK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (param $p8 i32) (param $p9 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.lt_s (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p0) (i32.const 2))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p8) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p8) (i32.const 2))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p7) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p7) (i32.const 4))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p1) (i32.const 16))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p2) (i32.const 16))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p3) (i32.const 16))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p1) (i32.const 512))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p2) (i32.const 512))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p3) (i32.const 512))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (i32.rem_s (local.get $p1) (i32.const 16)) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (i32.rem_s (local.get $p2) (i32.const 16)) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (i32.rem_s (local.get $p3) (i32.const 16)) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p4) (call $fungi_checked_mul_i32 (local.get $p1) (local.get $p3)))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p5) (call $fungi_checked_mul_i32 (local.get $p3) (local.get $p2)))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p6) (call $fungi_checked_mul_i32 (local.get $p1) (local.get $p2)))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p9) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "admitMatrixK3" (func $admitMatrixK3))
+
+  ;; pure flow: admitMatrixResultK3
+  (func $admitMatrixResultK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (param $p8 i32) (param $p9 i32) (param $p10 i32) (param $p11 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.lt_s (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p0) (i32.const 2))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 2))
+      (then
+        (if (i32.ne (local.get $p1) (i32.const 4))
+          (then
+            (return (i32.const 0))
+          )
+        )
+        (if (i32.ne (local.get $p2) (i32.const 18))
+          (then
+            (return (i32.const 0))
+          )
+        )
+        (if (i32.ne (local.get $p3) (i32.const 1))
+          (then
+            (return (i32.const -1))
+          )
+        )
+      )
+      (else
+        (if (i32.ne (local.get $p1) (i32.const 0))
+          (then
+            (return (i32.const 0))
+          )
+        )
+        (if (i32.ne (local.get $p2) (i32.const 0))
+          (then
+            (return (i32.const 0))
+          )
+        )
+        (if (i32.ne (local.get $p3) (i32.const 0))
+          (then
+            (return (i32.const 0))
+          )
+        )
+      )
+    )
+    (if (i32.lt_s (local.get $p4) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p4) (i32.const 262144))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.ne (local.get $p5) (local.get $p4))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p6) (local.get $p4))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p7) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p8) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p11) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p11) (i32.const 20))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p9) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p9) (call $fungi_checked_mul_i32 (local.get $p11) (i32.const 1000)))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p10) (local.get $p9))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.gt_s (local.get $p10) (i32.const 2000000))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "admitMatrixResultK3" (func $admitMatrixResultK3))
+
+)

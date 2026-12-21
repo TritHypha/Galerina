@@ -15,9 +15,9 @@ function readPinned(path, expected) {
 }
 
 const manifest = JSON.parse(readPinned("manifest.json",
-  "843a481b0a80e08870481054425c7676ece0e0bbc4627080a7d43e7b97d1b4dd"));
+  "4a3e0064d62e1417382eed2276b553560491b94dba3fef518ced411a3a045136"));
 export function loadModule(name) {
-  if (name !== "tensor" && name !== "matmul") throw Error("unknown module");
+  if (!["tensor","matmul","matrix","memory_envelope","gpu_governance","exact"].includes(name)) throw Error("unknown module");
   const path = "wasm/" + name + ".wasm";
   const bytes = readPinned(path, manifest.artifacts[path].sha256);
   const mod = new WebAssembly.Module(bytes);
@@ -27,11 +27,17 @@ export function loadModule(name) {
 export const gate = loadModule("tensor");
 export const gateId = manifest.artifacts["wasm/tensor.wasm"].sha256;
 export const workerId = "4febba0ac1fcc0b8aab4226b44d7079e59f5155ee53f8fbe1b8a81e8926fa689";
-export function checkedWorker() {
+export const matrixId = "46f828b200609526f446494ae9b8a097a179df1e716b4968d0128686506a2e03";
+export const observerId = "5df9bd00e3747dd3d4b2b8b8162cd2e0bf027eef10e493e2f5ce205e7a1047da";
+export const matrixGateId = manifest.artifacts["wasm/matrix.wasm"].sha256;
+export const verifierId = manifest.artifacts["wasm/exact.wasm"].sha256;
+export function checkedWorker(name="worker.exe") {
   const pinned = JSON.parse(readPinned("native/manifest.json",
-    "d6aee7e6ebe77d492719c2cf6d4b24aa6ba31f42e55b03b24c941c7b3d6f5bcd"));
-  if (pinned.artifacts["worker.exe"] !== workerId) throw Error("inconsistent worker pin");
-  const file = "native/worker.exe";
-  readPinned(file, workerId);
+    "f031c809152366775068a79f2c50992d7218ac8740cade9b91a7499a4a5796cc"));
+  const expected = name==="worker.exe" ? workerId : name==="matrix.exe" ? matrixId :
+    name==="observer.node" ? observerId : null;
+  if (!expected || pinned.artifacts[name] !== expected) throw Error("inconsistent native pin");
+  const file = "native/"+name;
+  readPinned(file, expected);
   return fileURLToPath(new URL(file, import.meta.url));
 }

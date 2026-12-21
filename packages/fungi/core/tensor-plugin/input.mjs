@@ -5,7 +5,7 @@ const ops = ["matmul", "add", "scale", "relu", "softmax", "reduce"];
 const types = ["f16", "i8"];
 const fields = ["op","dtype","m","n","k","a","b","scale"];
 
-function requireRecord(value, keys) {
+export function requireRecord(value, keys) {
   if (typeof value !== "object" || value === null || isProxy(value) ||
       Object.getPrototypeOf(value) !== Object.prototype || Reflect.ownKeys(value).length !== keys.length)
     throw TypeError("expected exact data record");
@@ -17,7 +17,7 @@ function requireRecord(value, keys) {
 
 export function readBackend(options) {
   requireRecord(options, ["backend"]);
-  if (!["cpu","auto","gpu"].includes(options.backend)) throw TypeError("invalid backend");
+  if (!["cpu","auto","gpu","opencl-scalar"].includes(options.backend)) throw TypeError("invalid backend");
   return options.backend;
 }
 

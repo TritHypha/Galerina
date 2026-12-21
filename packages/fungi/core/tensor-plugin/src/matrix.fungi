@@ -1,0 +1,72 @@
+@version 1
+
+/// This ABI only admits owned, packed 16x16 tiles. The old scalar tier
+/// keeps its narrower dimension and payload ceilings.
+pure flow admitMatrixK3(
+  dtype: Int, m: Int, n: Int, k: Int, countA: Int, countB: Int,
+  countOut: Int, jobs: Int, mode: Int, exactGrid: Int,
+) -> Int
+contract {
+  intent { "Bound complete tiles, batch, lane counts and projection domain before worker traffic." }
+  effects {}
+}
+{
+  if dtype < 1 { return 0 }
+  if dtype > 2 { return 0 }
+  if mode < 1 { return 0 }
+  if mode > 2 { return 0 }
+  if jobs < 1 { return 0 }
+  if jobs > 4 { return -1 }
+  if m < 16 { return -1 }
+  if n < 16 { return -1 }
+  if k < 16 { return -1 }
+  if m > 512 { return -1 }
+  if n > 512 { return -1 }
+  if k > 512 { return -1 }
+  if m % 16 != 0 { return -1 }
+  if n % 16 != 0 { return -1 }
+  if k % 16 != 0 { return -1 }
+  if countA != m * k { return -1 }
+  if countB != k * n { return -1 }
+  if countOut != m * n { return -1 }
+  if exactGrid != 1 { return 0 }
+  return 1
+}
+
+/// Projection checks can reject an answer early. A positive answer
+/// alone is never a substitute for exact CPU agreement.
+pure flow admitMatrixResultK3(
+  mode: Int, rounds: Int, randomBits: Int, passed: Int,
+  count: Int, bounded: Int, compared: Int, exact: Int, fresh: Int,
+  dispatchUs: Int, transferUs: Int, allowanceMs: Int,
+) -> Int
+contract {
+  intent { "Withhold partial, stale, over-budget or projection-only results." }
+  effects {}
+}
+{
+  if mode < 1 { return 0 }
+  if mode > 2 { return 0 }
+  if mode == 2 {
+    if rounds != 4 { return 0 }
+    if randomBits != 18 { return 0 }
+    if passed != 1 { return -1 }
+  } else {
+    if rounds != 0 { return 0 }
+    if randomBits != 0 { return 0 }
+    if passed != 0 { return 0 }
+  }
+  if count < 1 { return 0 }
+  if count > 262144 { return 0 }
+  if bounded != count { return -1 }
+  if compared != count { return -1 }
+  if exact != 1 { return -1 }
+  if fresh != 1 { return 0 }
+  if allowanceMs < 1 { return 0 }
+  if allowanceMs > 20 { return 0 }
+  if dispatchUs < 1 { return 0 }
+  if dispatchUs > allowanceMs * 1000 { return -1 }
+  if transferUs < dispatchUs { return 0 }
+  if transferUs > 2000000 { return -1 }
+  return 1
+}
