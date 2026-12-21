@@ -1,0 +1,39 @@
+{
+  "module": "packages/fungi/core/post-mr30-b5/src/post_mr30_b5.fungi",
+  "builtAt": "2026-12-21T14:22:32.052Z",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "exports": [
+    "k5DomainOk",
+    "k5EvidenceOk",
+    "k5ClockClassOk",
+    "k5And",
+    "k5Or",
+    "k5Clock",
+    "k5Epoch",
+    "k5U64",
+    "k5Bounds",
+    "k5Cli",
+    "k5Ops",
+    "k5NarrowSigned",
+    "k5Admit"
+  ],
+  "artifacts": {
+    "src/post_mr30_b5.fungi": {
+      "bytes": 7171,
+      "sha256": "d716c9212c7f93fc5e7d92ad4a2c4ba80cffbdad782e6d1607474e225af7e214"
+    },
+    "wasm/post_mr30_b5.wat": {
+      "bytes": 15221,
+      "sha256": "37da36bf7db329e3a30df4adfc2639897b4126c3790d45a937185407cfdf1451"
+    },
+    "wasm/post_mr30_b5.wasm": {
+      "bytes": 1544,
+      "sha256": "4ddb42e2d68513291f7e8268ff3d9de6eba704a4a446aba00bd49b6315e18ff1"
+    }
+  }
+}

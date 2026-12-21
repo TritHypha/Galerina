@@ -1,0 +1,229 @@
+@version 1
+
+/// @file: post_mr30_b5.fungi
+/// @purpose: Unwired K3 gates for the DESIGN-QA 5.3 labels, the GIR to
+///           SLIDE bounds model, and the VOK CLI plus ops 0-6 rule.
+///           Internal codes only: 1 = ALLOW, 0 = UNKNOWN, -1 = DENY.
+///           Wire UNKNOWN is -128 and is out of domain. These codes are
+///           not arithmetic. Not called by packages/fungi/memory.
+///           Not production clearance.
+
+pure flow k5DomainOk(v: Int) -> Int
+contract {
+  intent { "1 when v is a legal internal K3 code. 0 for every other Int, including wire -128." }
+  effects {}
+}
+{
+  if v > 1 { return 0 }
+  if v < -1 { return 0 }
+  return 1
+}
+
+pure flow k5EvidenceOk(v: Int) -> Int
+contract {
+  intent { "1 when evidence is exactly missing 0 or fresh 1. 0 for every other Int." }
+  effects {}
+}
+{
+  if v > 1 { return 0 }
+  if v < 0 { return 0 }
+  return 1
+}
+
+pure flow k5ClockClassOk(v: Int) -> Int
+contract {
+  intent { "1 for no-clock -1, missing 0, Clock.now 1, Time.nowMs 2, or other ambient 3. 0 for every other Int." }
+  effects {}
+}
+{
+  if v > 3 { return 0 }
+  if v < -1 { return 0 }
+  return 1
+}
+
+pure flow k5And(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene AND. Any DENY is DENY. Both ALLOW is ALLOW. Else UNKNOWN." }
+  effects {}
+}
+{
+  if k5DomainOk(a) != 1 { return 0 }
+  if k5DomainOk(b) != 1 { return 0 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}
+
+pure flow k5Or(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene OR. Any ALLOW is ALLOW. Both DENY is DENY. Else UNKNOWN. Admission does not call this." }
+  effects {}
+}
+{
+  if k5DomainOk(a) != 1 { return 0 }
+  if k5DomainOk(b) != 1 { return 0 }
+  if a == 1 { return 1 }
+  if b == 1 { return 1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return -1
+}
+
+pure flow k5Clock(pureToken: Int, clockClass: Int, effectDeclared: Int, evidence: Int) -> Int
+contract {
+  intent { "DENY a pure flow that reads a wall clock without a declared clock effect. ALLOW a non-pure flow, a declared effect, or no clock read, when the tokens are decided and evidence is fresh. Missing evidence on a DENY stays DENY." }
+  effects {}
+}
+{
+  if k5DomainOk(pureToken) != 1 { return 0 }
+  if k5ClockClassOk(clockClass) != 1 { return 0 }
+  if k5DomainOk(effectDeclared) != 1 { return 0 }
+  if k5EvidenceOk(evidence) != 1 { return 0 }
+  if pureToken == 0 { return 0 }
+  if effectDeclared == 0 { return 0 }
+  if clockClass == 0 { return 0 }
+  if pureToken == 1 {
+    if clockClass > 0 {
+      if effectDeclared == -1 {
+        if evidence == 0 { return k5And(0, -1) }
+        return -1
+      }
+    }
+  }
+  if evidence == 0 { return 0 }
+  return 1
+}
+
+pure flow k5Epoch(epoch: Int, evidence: Int) -> Int
+contract {
+  intent { "Epoch 0 and every negative epoch are DENY on fresh evidence. Missing evidence is UNKNOWN, including for epoch 0. A positive epoch with fresh evidence is ALLOW." }
+  effects {}
+}
+{
+  if k5EvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if epoch == 0 { return -1 }
+  if epoch < 0 { return -1 }
+  return 1
+}
+
+pure flow k5U64(hi: Int, lo: Int, signToken: Int, width: Int, hiFits: Int, evidence: Int) -> Int
+contract {
+  intent { "Unsigned 64-bit lane as a hi/lo bit pair. A signed or negative token is DENY. A high half that does not fit in 32 bits is DENY. Missing lane, width, or evidence is UNKNOWN. A negative bit in hi or lo is still a legal unsigned half." }
+  effects {}
+}
+{
+  if k5EvidenceOk(evidence) != 1 { return 0 }
+  if k5DomainOk(signToken) != 1 { return 0 }
+  if k5DomainOk(hiFits) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if signToken == 0 { return 0 }
+  if hiFits == 0 { return 0 }
+  if width == 0 { return 0 }
+  if width != 64 { return 0 }
+  if signToken == -1 { return -1 }
+  if hiFits == -1 { return -1 }
+  if hi == hi {
+    if lo == lo { return 1 }
+  }
+  return 0
+}
+
+pure flow k5Bounds(index: Int, length: Int, limit: Int, evidence: Int) -> Int
+contract {
+  intent { "Checked index. In bounds is ALLOW. A negative index, length, or limit, an index past the limit, or an extent that does not fit in the remaining room is DENY. Missing evidence is UNKNOWN. The subtraction runs only after those refusals." }
+  effects {}
+}
+{
+  if k5EvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if index < 0 { return -1 }
+  if length < 0 { return -1 }
+  if limit < 0 { return -1 }
+  if index > limit { return -1 }
+  let room: Int = limit - index
+  if length > room { return -1 }
+  return 1
+}
+
+pure flow k5Cli(verdict: Int, evidence: Int) -> Int
+contract {
+  intent { "ALLOW only a canonical ALLOW verdict with fresh evidence. A canonical DENY stays DENY. Wire -128 is not a verdict. Any other token is a malformed verdict and is DENY." }
+  effects {}
+}
+{
+  if verdict == -128 { return 0 }
+  if k5EvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if verdict == 0 { return 0 }
+  if verdict == -1 { return -1 }
+  if verdict == 1 { return 1 }
+  return -1
+}
+
+pure flow k5Ops(op: Int, reply: Int, evidence: Int) -> Int
+contract {
+  intent { "On ops 0 through 6, reply 110 and reply 111 quarantine. Reply 100 keeps Active. An op outside 0 through 6 is UNKNOWN and is never Active. Other replies are UNKNOWN." }
+  effects {}
+}
+{
+  if k5EvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if op < 0 { return 0 }
+  if op > 6 { return 0 }
+  if reply == 110 { return -1 }
+  if reply == 111 { return -1 }
+  if reply == 100 { return 1 }
+  return 0
+}
+
+pure flow k5NarrowSigned(hi: Int, lo: Int, signDecided: Int, evidence: Int) -> Int
+contract {
+  intent { "Signed narrowing. The sign token is decided before the pair is accepted. Sign -1 with hi >= 0 is DENY. hi 0 with a negative lo is DENY. hi -1 with a non-negative lo is DENY. Any other hi is DENY." }
+  effects {}
+}
+{
+  if k5EvidenceOk(evidence) != 1 { return 0 }
+  if evidence == 0 { return 0 }
+  if signDecided == 0 { return 0 }
+  if signDecided > 1 { return 0 }
+  if signDecided < -1 { return 0 }
+  if signDecided == 1 {
+    if hi < 0 { return -1 }
+  }
+  if signDecided == -1 {
+    if hi >= 0 { return -1 }
+  }
+  if hi == 0 {
+    if lo < 0 { return -1 }
+    return 1
+  }
+  if hi == -1 {
+    if lo >= 0 { return -1 }
+    return 1
+  }
+  return -1
+}
+
+pure flow k5Admit(clockV: Int, epochV: Int, u64V: Int, boundsV: Int, cliV: Int, opsV: Int, narrowV: Int, evidenceComplete: Int) -> Int
+contract {
+  intent { "ALLOW only when every gate verdict is ALLOW and evidence is fresh. An out-of-domain input returns UNKNOWN before a DENY sibling is composed." }
+  effects {}
+}
+{
+  if k5DomainOk(clockV) != 1 { return 0 }
+  if k5DomainOk(epochV) != 1 { return 0 }
+  if k5DomainOk(u64V) != 1 { return 0 }
+  if k5DomainOk(boundsV) != 1 { return 0 }
+  if k5DomainOk(cliV) != 1 { return 0 }
+  if k5DomainOk(opsV) != 1 { return 0 }
+  if k5DomainOk(narrowV) != 1 { return 0 }
+  if k5EvidenceOk(evidenceComplete) != 1 { return 0 }
+  let left: Int = k5And(k5And(clockV, epochV), u64V)
+  let right: Int = k5And(k5And(k5And(boundsV, cliV), opsV), narrowV)
+  let joined: Int = k5And(left, right)
+  if evidenceComplete == 0 { return k5And(0, joined) }
+  return joined
+}
