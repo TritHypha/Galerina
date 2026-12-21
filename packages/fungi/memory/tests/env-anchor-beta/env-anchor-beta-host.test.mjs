@@ -43,13 +43,14 @@ function canaryHex(n) {
   return randomBytes(n).toString("hex");
 }
 
-function withEnv(text, fn) {
+async function withEnv(text, fn) {
   const dir = mkdtempSync(join(tmpdir(), "eabh-"));
   const p = join(dir, "synthetic.env");
   try {
     writeFileSync(p, text);
     chmodSync(p, 0o600);
-    return fn(p, dir);
+    // Hold the fixture until the asynchronous descriptor check and read finish.
+    return await fn(p, dir);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

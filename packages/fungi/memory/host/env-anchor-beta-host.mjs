@@ -9,13 +9,14 @@
 //  - no ambient environment source and no command-line source: argv arrives as data and any manifest name in it
 //    refuses 182 before the file is touched (rejected: fall back to the ambient environment for a missing key).
 //  - the manifest is exactly { name, hexBytes } per entry; any other field (a default) refuses 111.
-//  - the worse of the caller's typed mode and this shim's own lstat wins; a non-regular file or a link refuses.
+//  - the worse of the caller's typed mode and this shim's descriptor check wins; a non-regular file or a link refuses.
 //  - undeclared key NAMES are never echoed (a mistyped line could put a value in the name position).
 //  - errors carry { code, key, rule } only, never a value, a prefix or a line; the file buffer is zeroed.
 //  - a fault (probe true OR probe throws) latches for the process lifetime and advances the epoch once.
 //  - any return code outside the closed set refuses 111 (rejected: trust the asset's range).
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
+import { close, constants, fstat, open, read, readFileSync } from "node:fs";
+import { isUtf8 } from "node:buffer";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -34,6 +35,8 @@ const LINE_RE = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/;
 const OPTION_KEYS = Object.freeze(["argv", "envPath", "faultProbe", "manifest", "modeClass"]);
 
 export class EnvAnchorRefused extends Error {
+  get exit() { return -1; }
+  get evidence() { return this.code === 181 ? 0 : -1; }
   constructor(code, key, rule) {
     super("EnvAnchorRefused " + String(code) + " " + String(rule));
     this.code = code;
@@ -49,11 +52,7 @@ function refuse(code, key) {
   throw new EnvAnchorRefused(c, typeof key === "string" ? key : "", RULES[c]);
 }
 
-let NATIVE = null;
 function native() {
-  if (NATIVE !== null) {
-    return NATIVE;
-  }
   const bytes = new Uint8Array(readFileSync(ASSET));
   if (createHash("sha256").update(bytes).digest("hex") !== ENV_ANCHOR_BETA_WASM_SHA256) {
     refuse(111, "");
@@ -68,13 +67,13 @@ function native() {
       refuse(111, "");
     }
   }
-  NATIVE = Object.freeze({ envFileAdmit: x.envFileAdmit, envKeyAdmit: x.envKeyAdmit, envAadAdmit: x.envAadAdmit, envSecretAccess: x.envSecretAccess });
-  return NATIVE;
+  return Object.freeze({ envFileAdmit: x.envFileAdmit, envKeyAdmit: x.envKeyAdmit, envAadAdmit: x.envAadAdmit, envSecretAccess: x.envSecretAccess });
 }
 
 // Every input is a bounded Int tagged class 0; anything else is passed through so the native flow refuses it.
 function decide(flow, args) {
-  const v = native()[flow](...args.map((a) => (Number.isSafeInteger(a) ? a : -1)));
+  if (!args.every(a => Number.isSafeInteger(a) && a >= -2147483648 && a <= 2147483647)) return 111;
+  const v = native()[flow](...args);
   return Object.prototype.hasOwnProperty.call(RULES, v) ? v : 111;
 }
 
@@ -84,7 +83,7 @@ function checkOptions(opts) {
   if (keys.length !== OPTION_KEYS.length || keys.some((k, i) => k !== OPTION_KEYS[i])) refuse(111, "");
   if (typeof opts.envPath !== "string" || opts.envPath.length === 0) refuse(111, "");
   if (!Array.isArray(opts.argv) || opts.argv.some((a) => typeof a !== "string")) refuse(111, "");
-  if (!Number.isSafeInteger(opts.modeClass)) refuse(111, "");
+  if (![0, 1, 2].includes(opts.modeClass)) return refuse(111, "");
   if (typeof opts.faultProbe !== "function") refuse(111, "");
   const m = opts.manifest;
   if (!Array.isArray(m) || m.length === 0 || m.length > 256) refuse(111, "");
@@ -102,17 +101,66 @@ function checkOptions(opts) {
   return Object.freeze(out);
 }
 
-// 0 owner-only, 1 group/world-readable, 2 UNKNOWN. Worse of caller and own lstat wins.
-function ownMode(path) {
-  let st;
-  try {
-    st = lstatSync(path);
-  } catch {
-    return 2;
-  }
-  if (st.isFile() !== true) return 2;
-  if ((st.mode & 0o077) !== 0) return 1;
+// 0 owner-only, 1 excessive access, 2 UNKNOWN. Never infer a Windows
+// security descriptor from the emulated POSIX permission bits.
+function ownMode(st) {
+  if (process.platform !== "linux" || typeof process.geteuid !== "function") return 2;
+  if (!st.isFile() || st.nlink !== 1 || !Number.isSafeInteger(st.uid) || !Number.isSafeInteger(st.mode)) return 2;
+  if (st.uid !== process.geteuid() || (st.mode & 0o077) !== 0) return 1;
   return 0;
+}
+
+// Bind the metadata and one bounded read to the same non-following descriptor.
+// On timeout withhold immediately. Late callbacks close and discard their data.
+function readOwnFile(path, caller) {
+  const unavailable = Object.freeze({ mode: 2 });
+  if (process.platform !== "linux" || typeof process.geteuid !== "function" ||
+      typeof constants.O_NOFOLLOW !== "number" || path.includes("\u0000")) return unavailable;
+  return new Promise(resolve => {
+    let expired = false;
+    const timer = setTimeout(() => {
+      expired = true;
+      return resolve(unavailable);
+    }, 2000);
+    const finish = result => {
+      clearTimeout(timer);
+      if (expired) {
+        result.buf?.fill(0);
+        return resolve(unavailable);
+      }
+      return resolve(result);
+    };
+    return open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK, (error, fd) => {
+      if (error) return finish(unavailable);
+      const release = result => close(fd, fault => {
+        if (!fault) return finish(result);
+        result.buf?.fill(0);
+        return finish(unavailable);
+      });
+      if (expired) return release(unavailable);
+      return fstat(fd, (failure, st) => {
+        if (failure || expired) return release(unavailable);
+        const mode = worseMode(caller, ownMode(st));
+        if (mode !== 0) return release({ mode });
+        if (!Number.isSafeInteger(st.size) || st.size < 0 || st.size > FILE_CAP) return release({ mode, malformed: true });
+        const bytes = Buffer.alloc(st.size + 1);
+        return read(fd, bytes, 0, bytes.length, 0, (fault, count) => {
+          if (fault || expired || count !== st.size) {
+            bytes.fill(0);
+            return release(unavailable);
+          }
+          return fstat(fd, (changed, after) => {
+            if (changed || expired || ownMode(after) !== 0 || after.size !== st.size ||
+                after.ctimeMs !== st.ctimeMs || after.mtimeMs !== st.mtimeMs) {
+              bytes.fill(0);
+              return release(unavailable);
+            }
+            return release({ mode, buf: bytes.subarray(0, count) });
+          });
+        });
+      });
+    });
+  });
 }
 
 function worseMode(caller, own) {
@@ -131,51 +179,33 @@ export async function loadEnvAnchorBeta(opts) {
   if (fromArgv === 1) {
     refuse(decide("envFileAdmit", [0, 1, 0, opts.modeClass, 0, 0]), "");
   }
-  const mode = worseMode(opts.modeClass, ownMode(opts.envPath));
-  if (mode !== 0) {
-    refuse(decide("envFileAdmit", [0, 0, 0, mode, 0, 0]), "");
+  const caller = opts.modeClass;
+  const probe = opts.faultProbe;
+  const file = await readOwnFile(opts.envPath, caller);
+  const mode = worseMode(caller, file.mode);
+  if (mode !== 0) return refuse(decide("envFileAdmit", [0, 0, 0, mode, 0, 0]), "");
+  if (file.malformed) return refuse(111, "");
+  const { buf } = file;
+  if (!isUtf8(buf)) {
+    buf.fill(0);
+    return refuse(111, "");
   }
-  let buf;
-  try {
-    buf = readFileSync(opts.envPath);
-  } catch {
-    refuse(decide("envFileAdmit", [0, 0, 0, 2, 0, 0]), "");
-  }
+  const text = buf.toString("utf8");
+  buf.fill(0);
   const occ = new Map();
   let unknownCount = 0;
-  let structural = false;
-  try {
-    if (buf.length > FILE_CAP) {
-      structural = true;
-    } else {
-      let text = "";
-      try {
-        text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(buf);
-      } catch {
-        structural = true;
-      }
-      for (const raw of structural ? [] : text.split("\n")) {
-        const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
-        if (line.length === 0 || line.startsWith("#")) continue;
-        const m = LINE_RE.exec(line);
-        if (m === null) {
-          structural = true;
-          break;
-        }
-        if (!declared.has(m[1])) {
-          unknownCount = unknownCount + 1;
-          continue;
-        }
-        const list = occ.get(m[1]) || [];
-        list.push(m[2]);
-        occ.set(m[1], list);
-      }
+  for (const raw of text.split("\n")) {
+    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
+    if (line.length === 0 || line.startsWith("#")) continue;
+    const m = LINE_RE.exec(line);
+    if (!m) return refuse(111, "");
+    if (!declared.has(m[1])) {
+      unknownCount = unknownCount + 1;
+      continue;
     }
-  } finally {
-    buf.fill(0);
-  }
-  if (structural) {
-    refuse(111, "");
+    const list = occ.get(m[1]) || [];
+    list.push(m[2]);
+    occ.set(m[1], list);
   }
   const fileVerdict = decide("envFileAdmit", [0, 0, 0, 0, 0, unknownCount]);
   if (fileVerdict !== 100) {
@@ -195,7 +225,7 @@ export async function loadEnvAnchorBeta(opts) {
     values.set(e.name, Uint8Array.from(Buffer.from(v, "hex")));
   }
   occ.clear();
-  return buildProvider(values, opts.faultProbe);
+  return buildProvider(values, probe);
 }
 
 // AEAD additional data must bind purpose AND root (EA-R10). The wrap path calls this before sealing.

@@ -1,7 +1,7 @@
 # Memory owner authority
 
 RD-3579 applies when the host consumes an allocation generation. The trusted
-host creates a private `createAccessPort()` and passes it as the fifth argument
+host creates a private `createAccessPort(file, profile, previous)` and passes it as the fifth argument
 to `createOwner`. Keep the port with the host. The public handle, owner and
 decision report cannot issue a grant. Calling `consume(request)` without
 independent evidence withholds access, including on a legacy four-argument
@@ -20,14 +20,25 @@ An absent grant on a complete, applicable, current and authoritative list
 gives DENY. An unusable list gives UNKNOWN. Only a valid grant with positive
 effect authority and positive memory checks can advance the generation.
 Both DENY and UNKNOWN exit with -1. Recheck the journal before advancing.
-The report contains only entitlement, permission, memory, exit and reason.
-It carries no lease or reusable authority.
+The report identifies the decision and its reason. A successful reservation
+also carries a single-use ticket. Dispatch requires new independent evidence.
+See [the page budget](../../../../docs/architecture/memory-page-budget-2026-12-21.md)
+for the byte and slot checks.
 
-The synthetic tests observe generation changes as the effect. They make no
-external call. The private port separates callers within a trusted host.
-It cannot authenticate an external ACL provider, enforce process isolation,
-prove durable epochs or secure the host against arbitrary code in the same
-process. Those claims remain open. The older grant authenticator checks a
+The controller stores its latest issued epoch and the identity, byte count,
+record count, tail and digest of each journal in a separate issuer database.
+Keep both databases in a directory protected from workers and journal writers.
+Provision a fresh group with predecessor zero only once. Reopening requires
+the last issued epoch and both databases. Old controllers and receipts lose
+authority. The file must pass readback before the next admission. A partial
+append or missing record blocks recovery. Stop the controller if storage
+fails. Preserve both databases and all journals for independent review.
+
+The tests observe generation changes, debits and isolated zero-data workers.
+The private port separates callers within a trusted host. It cannot authenticate
+an external ACL provider, enforce process isolation or detect an administrator
+rolling back all protected storage. Those claims remain open.
+The older grant authenticator checks a
 presented artifact. Its packed success alone supplies no entitlement.
 
 Rebuild and compare the independent module with

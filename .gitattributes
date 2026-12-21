@@ -11,6 +11,8 @@ packages-ts/galerina-framework-app-kernel/tests/secret-arena-fake-* text eol=lf
 # Galerina source participates in cross-platform compiler and SLIDE receipt
 # identities. Checkouts must expose the same LF bytes on Windows/macOS/Linux.
 *.fungi text eol=lf
+# The isolated owner worker verifies its exact source bytes before dispatch.
+packages/fungi/core/memory-envelope/native/owner_worker.rs text eol=lf
 packages-ts/galerina-core-runtime/native/vok-authority/vectors/* text eol=lf
 
 # Canonical checked-flow receipts are verified as exact UTF-8/LF bytes.

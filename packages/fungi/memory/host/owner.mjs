@@ -1,4 +1,4 @@
-import {constants,existsSync,lstatSync,closeSync,fsyncSync,openSync,readFileSync,writeSync,fstatSync} from "node:fs";
+import {constants,existsSync,lstatSync,closeSync,fsyncSync,openSync,readSync,readFileSync,writeSync,fstatSync} from "node:fs";
 import {randomBytes,createHash} from "node:crypto";
 import {isProxy} from "node:util/types";
 import {DatabaseSync} from "node:sqlite";
@@ -27,39 +27,66 @@ function snapshot(input,keys){
  });
 }
 
-export function verifyJournal(path,anchor){
- const fd=openSync(path,"r");let raw;
- try{
-  const st=fstatSync(fd);
-  check(st.isFile()&&st.size<=MAX*512);
-  raw=readFileSync(fd,"utf8");
- }finally{closeSync(fd);}
- let prior=0,tail=origin;
- const lines=raw.split("\n");
- check(lines.pop()===""&&lines.length<=MAX);
- for(const line of lines){
-  const row=JSON.parse(line),{digest,...body}=row;
-  const {sequence,verdict,previous}=body;
-  snapshotWithoutLinks(body);
-  check(JSON.stringify(row)===line&&gate.admitRefusalRecordK3(prior,sequence,verdict,
-   equal(previous,tail),equal(digest,hash(JSON.stringify(body))),1)===1);
-  tail=digest;prior=sequence;
- }
- check(anchor.digest===tail&&anchor.count===prior);
- return true;
-}
-function snapshotWithoutLinks({previous,...data}){
- snapshot(data,["sequence","ownerEpoch","allocId","expectedGen","observedGen","observedEpoch","observedId","classToken","consumed","verdict"]);
-}
-
 const accessPin="8daaad7cdb1aaeaecae4f9792afd7a32619c72e2397073162de14bf06ad0026a";
-function loadAccess(bytes) {
- if(hash(bytes)!==accessPin || !WebAssembly.validate(bytes))return {ready:false};
+function loadAccess(bytes,pin=accessPin) {
+ if(hash(bytes)!==pin || !WebAssembly.validate(bytes))return {ready:false};
  const module=new WebAssembly.Module(bytes);
  if(WebAssembly.Module.imports(module).length!==0)return {ready:false};
  return {ready:true,gate:new WebAssembly.Instance(module).exports};
 }
 const access=loadAccess(readFileSync(new URL("../wasm/owner_access.wasm",import.meta.url)));
+
+const witness=loadAccess(readFileSync(new URL("../wasm/owner_witness.wasm",import.meta.url)),
+ "de6ac324db716207c7fb2c4eb58007a09385153b854320662dbba9f62613c79c");
+const receipts=new WeakMap();
+const same=(a,b)=>a===b?1:-1;
+const fileIdentity=st=>st.dev.toString()+"/"+st.ino.toString();
+function metadata(path) {
+ const st=lstatSync(path,{bigint:true,throwIfNoEntry:false});
+ if(!st?.isFile()||st.nlink!==1n||st.ino===0n||st.size>BigInt(MAX*512))return {ok:false};
+ return {ok:true,size:Number(st.size),identity:fileIdentity(st)};
+}
+
+// Only read a bounded regular journal. Check the descriptor and path identity
+// both before and after reading. No parsing of caller-replaced JSON is needed.
+function readJournal(path,identity) {
+ const st=metadata(path);
+ if(!st.ok||st.identity!==identity)return {ok:false};
+ const fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
+ const size=st.size;
+ const opened=fstatSync(fd,{bigint:true});
+ if(!opened.isFile()||fileIdentity(opened)!==identity||opened.size!==BigInt(size)){
+  closeSync(fd);
+  return {ok:false};
+ }
+ const raw=Buffer.alloc(size+1);
+ const n=readSync(fd,raw,0,raw.length,0);
+ const after=fstatSync(fd,{bigint:true});
+ closeSync(fd);
+ const last=metadata(path);
+ if(n!==size||after.ctimeNs!==opened.ctimeNs||!last.ok||last.identity!==identity||last.size!==size)return {ok:false};
+ return {ok:true,raw:raw.subarray(0,n)};
+}
+
+function verifyBytes(a) {
+ if(!a||!witness.ready||!Number.isSafeInteger(a.count)||a.count<0||a.count>MAX||
+    !Number.isSafeInteger(a.bytes)||a.bytes<0||a.bytes>MAX*512)return 0;
+ const file=readJournal(a.path,a.identity);
+ if(!file.ok)return 0;
+ const text=file.raw.toString("utf8");
+ const lines=text.split("\n");
+ const terminator=lines.pop();
+ const tail=a.count===0?origin:lines.at(-1)?.slice(-66,-2);
+ const content=file.raw.length===a.bytes&&hash(file.raw)===a.content&&terminator==="";
+ return witness.gate.ownerWitnessK3(1,1,same(lines.length,a.count),same(tail,a.digest),content?1:-1);
+}
+
+// This compatibility assertion is diagnostic. An anchor supplied by a caller
+// is never an authority, even if every link has been recomputed.
+export function verifyJournal(path,anchor){
+ check(receipts.has(anchor)&&receipts.get(anchor)(path)===1);
+ return true;
+}
 
 // Only the composing host has this port. It supplies fresh facts for one
 // synchronous operation. The handle and its public consumer cannot issue grants.
@@ -80,7 +107,7 @@ export function createAccessPort(file,profile,previous) {
    return endpoints.get(owner)(request,evidence,ledger);
   }
  });
- accessPorts.set(port,endpoints);
+ accessPorts.set(port,{endpoints,ledger});
  return port;
 }
 
@@ -100,23 +127,24 @@ function readEvidence(input,o) {
 export function createOwner(path,epoch,allocId,initialGeneration,port){
  check([epoch,allocId,initialGeneration].every(x=>integer(x)&&x>0)&&initialGeneration<=2147483646);
  const fd=openSync(path,"ax+",0o600);
+ const binding=accessPorts.get(port);
+ const journal=binding?.ledger.bind(path,epoch,allocId,fd)??unbound;
  let generation=initialGeneration,count=0,tail=origin,failed=false,closed=false;
  const fields=[...names.filter(x=>!["expectedOwner","expectedAllocation","expectedGeneration",
   "chunk","used","ceiling","active","chunks"].includes(x)),"bytes"];
  function record(o){
-  try{
-   check(count<MAX);
-   const body={sequence:count+1,ownerEpoch:epoch,allocId,expectedGen:generation,
-    observedGen:o.generation,observedEpoch:o.owner,observedId:o.allocation,
-    classToken:o.classToken,consumed:o.consumed,verdict:-1,previous:tail};
-   const digest=hash(JSON.stringify(body)),b=Buffer.from(JSON.stringify({...body,digest})+"\n");
-   check(b.length<=512&&writeSync(fd,b)===b.length);
-   fsyncSync(fd);
-   check(gate.admitRefusalRecordK3(count,body.sequence,body.verdict,equal(tail,body.previous),
-     equal(digest,hash(JSON.stringify(body))),1)===1);
-   count++;tail=digest;
-   verifyJournal(path,{count,digest:tail});
-  }catch(e){failed=true;throw e;}
+  failed=true;
+  if(count>=MAX)return -1;
+  const body={sequence:count+1,ownerEpoch:epoch,allocId,expectedGen:generation,
+   observedGen:o.generation,observedEpoch:o.owner,observedId:o.allocation,
+   classToken:o.classToken,consumed:o.consumed,verdict:-1,previous:tail};
+  const digest=hash(JSON.stringify(body)),b=Buffer.from(JSON.stringify({...body,digest})+"\n");
+  if(gate.admitRefusalRecordK3(count,body.sequence,body.verdict,equal(tail,body.previous),
+    equal(digest,hash(JSON.stringify(body))),1)!==1)return -1;
+  if(journal.append(count,tail,b,digest)!==1)return -1;
+  count++;tail=digest;
+  failed=false;
+  return 1;
  }
  function decide(request,evidence,ledger){
   if(closed||failed||!access.ready)return withheld;
@@ -129,7 +157,7 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
   o.expectedOwner=epoch;o.expectedAllocation=allocId;o.expectedGeneration=generation;
   if(gate.refusedReuseK3(o.owner,o.allocation,generation,o.generation,o.classToken,o.consumed)===-1||
      o.owner!==epoch||o.allocation!==allocId){
-   record(o);
+   if(record(o)!==1)return Object.freeze({...withheld,memory:-1,reason:"JOURNAL"});
    return Object.freeze({...withheld,memory:-1,reason:"IDENTITY"});
   }
   const tokens=readEvidence(evidence,o);
@@ -139,13 +167,15 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
   if(permission!==1||entitlement!==1||!ledger)return Object.freeze({...withheld,entitlement,permission});
   // Journal readback precedes the debit. A failed check cannot issue a ticket.
   failed=true;
-  verifyJournal(path,{count,digest:tail});
+  const observed=journal.verify(count,tail);
+  if(!witness.ready||witness.gate.ownerWitnessExit(observed)!==1)
+   return Object.freeze({...withheld,memory:observed,reason:"JOURNAL"});
   const ticket=ledger.reserve(o,figures=>{
    const inputs={...o,...figures};
    const memory=gate.ownerAdmissionK3(...names.map(k=>inputs[k]));
    if(access.gate.memoryEffectExitK3(...tokens,memory)!==1)return memory===-1?-1:0;
    return 1;
-  },()=>!closed&&!failed&&generation===o.generation+1);
+  },()=>!closed&&!failed&&generation===o.generation+1&&journal.verify(count,tail)===1);
   failed=false;
   if(ticket.exit!==1)return Object.freeze({...ticket,entitlement,permission});
   generation++;
@@ -158,10 +188,19 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
    snapshot(request,fields);
    return decide(request,{}).exit;
   },
-  anchor(){check(!failed);return {count,digest:tail};},
-  close(){if(!closed){closed=true;closeSync(fd);}}
+  anchor(){
+   check(!failed&&!closed);
+   const anchor=Object.freeze({count,digest:tail});
+   receipts.set(anchor,file=>file===path&&!closed&&!failed?journal.verify(anchor.count,anchor.digest):0);
+   return anchor;
+  },
+  close(){
+   if(closed)return -1;
+   closed=true;closeSync(fd);
+   return 1;
+  }
  });
- if(accessPorts.has(port))accessPorts.get(port).set(owner,decide);
+ if(binding)binding.endpoints.set(owner,decide);
  return owner;
 }
 
@@ -175,7 +214,7 @@ const sourcePin="59bc89fd4131431fa2d03ae399e26606a064060030b6c91b640f4a893c10c74
 const i32=x=>Number.isSafeInteger(x)&&!Object.is(x,-0)&&x>=0&&x<=2147483647;
 const refuse=(reason,cleanup="NONE",memory=0)=>Object.freeze({exit:-1,memory,reason,cleanup});
 const unknown=refuse("UNVERIFIED");
-const inactive=Object.freeze({inspect:()=>unknown,reserve:()=>unknown,run:()=>unknown,
+const inactive=Object.freeze({bind:()=>unbound,inspect:()=>unknown,reserve:()=>unknown,run:()=>unknown,
  cancel:()=>unknown,close:()=>unknown});
 
 function loadPolicy() {
@@ -210,6 +249,66 @@ function openWorker(path) {
  return -1;
 }
 
+const externalSchema=`
+ CREATE TABLE issuer.head(id INTEGER PRIMARY KEY CHECK(id=1), epoch INTEGER, store TEXT) STRICT;
+ CREATE TABLE issuer.anchors(epoch INTEGER,allocation INTEGER,path TEXT UNIQUE,identity TEXT,
+  count INTEGER,digest TEXT,content TEXT,bytes INTEGER, PRIMARY KEY(epoch,allocation)) STRICT;`;
+function newAnchor(db,epoch,allocation,path,identity) {
+ const write=db.prepare(`INSERT INTO issuer.anchors
+  SELECT ?,?,?,?,0,?,?,0 WHERE (SELECT count(*) FROM issuer.anchors)<4096
+  AND (SELECT epoch FROM issuer.head WHERE id=1)=?
+  ON CONFLICT DO NOTHING`);
+ if(write.run(epoch,allocation,path,identity,origin,hash(""),epoch).changes!==1)return false;
+ return true;
+}
+
+function verifyAnchors(db) {
+ const rows=db.prepare("SELECT * FROM issuer.anchors LIMIT 4097").all();
+ if(rows.length>MAX)return false;
+ let total=0;
+ for(const a of rows){
+  total+=a.bytes;
+  if(total>8388608||verifyBytes(a)!==1)return false;
+ }
+ return true;
+}
+
+function connectJournal(db,epoch,active,path,allocation,fd) {
+ if(!active()||!isAbsolute(path)||path.length>4096)return unbound;
+ const info=metadata(path);
+ if(!info.ok||info.size!==0||fileIdentity(fstatSync(fd,{bigint:true}))!==info.identity)return unbound;
+ if(!newAnchor(db,epoch,allocation,path,info.identity))return unbound;
+ const get=db.prepare(`SELECT * FROM issuer.anchors WHERE epoch=? AND allocation=?
+  AND epoch=(SELECT epoch FROM issuer.head WHERE id=1)`);
+ const update=db.prepare(`UPDATE issuer.anchors SET count=?,digest=?,content=?,bytes=?
+  WHERE epoch=? AND allocation=? AND count=? AND digest=? AND content=? AND identity=?
+  AND epoch=(SELECT epoch FROM issuer.head WHERE id=1)
+  AND (SELECT sum(bytes) FROM issuer.anchors)+?<=8388608`);
+ function verify(count,digest){
+  if(!active())return 0;
+  const a=get.get(epoch,allocation);
+  if(!a)return 0;
+  const binding=a.path===path&&a.identity===info.identity?1:-1;
+  return witness.gate.ownerWitnessK3(1,binding,same(count,a.count),same(digest,a.digest),verifyBytes(a));
+ }
+ function append(count,tail,b,digest){
+  if(verify(count,tail)!==1||count>=MAX||b.length>512)return -1;
+  const a=get.get(epoch,allocation);
+  const before=readJournal(path,info.identity);
+  if(!before.ok||hash(before.raw)!==a.content)return -1;
+  const expected=hash(Buffer.concat([before.raw,b]));
+  if(writeSync(fd,b)!==b.length)return -1;
+  fsyncSync(fd);
+  const next=readJournal(path,info.identity);
+  if(!next.ok||hash(next.raw)!==expected)return -1;
+  const saved=update.run(count+1,digest,expected,next.raw.length,epoch,allocation,count,tail,a.content,info.identity,b.length);
+  if(saved.changes!==1)return -1;
+  return witness.gate.ownerWitnessExit(verify(count+1,digest));
+ }
+ return Object.freeze({verify,append});
+}
+const unbound=Object.freeze({verify:()=>0,append:()=>-1});
+
 const schema=`
  CREATE TABLE controller(id INTEGER PRIMARY KEY CHECK(id=1), epoch INTEGER CHECK(typeof(epoch)='integer'),
    cap INTEGER CHECK(typeof(cap)='integer'), slots INTEGER CHECK(typeof(slots)='integer')) STRICT;
@@ -225,30 +324,46 @@ const schema=`
 // missing store. A replacement boot fences the prior controller atomically.
 function openLedger(file,profile,previous) {
  const values=profileValues(profile);
- if(!policy.ready||values.length!==7||!i32(previous)||previous>=2147483646
+ if(!policy.ready||!witness.ready||values.length!==7||!i32(previous)||previous>=2147483646
     ||typeof file!=="string"||!isAbsolute(file))return inactive;
  const [page,cap,applicable,outside,slots,measured,expires]=values;
  const {gate}=policy;
  const now=Date.now();
  if(expires<=now||expires-now>60000||gate.ownerProfileK3(page,cap,applicable,outside,slots,measured)!==1)return inactive;
+ const issuer=file+".issuer";
  if(previous===0){
-  if(existsSync(file))return inactive;
+  if(existsSync(file)||existsSync(issuer))return inactive;
+  closeSync(openSync(issuer,"wx",0o600));
   closeSync(openSync(file,"wx",0o600));
  }
- if(!existsSync(file))return inactive;
- const info=lstatSync(file);
- if(!info.isFile()||info.nlink!==1||info.size>4194304||previous>0&&info.size===0)return inactive;
- if(process.platform==="linux"&&(info.uid!==process.getuid()||(info.mode&0o777)!==0o600))return inactive;
+ for(const name of [file,issuer]){
+  if(!existsSync(name))return inactive;
+  const info=lstatSync(name);
+  if(!info.isFile()||info.nlink!==1||info.size>16777216||previous>0&&info.size===0)return inactive;
+  if(process.platform==="linux"&&(info.uid!==process.getuid()||(info.mode&0o777)!==0o600))return inactive;
+ }
+ const store=fileIdentity(lstatSync(file,{bigint:true}));
+ const external=fileIdentity(lstatSync(issuer,{bigint:true}));
  const db=new DatabaseSync(file,{timeout:2000,enableDoubleQuotedStringLiterals:false,allowExtension:false});
- db.exec("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; BEGIN IMMEDIATE;");
+ db.prepare("ATTACH DATABASE ? AS issuer").run(issuer);
+ db.exec("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; PRAGMA issuer.synchronous=FULL; BEGIN IMMEDIATE;");
  if(previous===0){
-  db.exec(schema);
+  db.exec(schema+externalSchema);
+  db.prepare("INSERT INTO issuer.head VALUES(1,0,?)").run(store);
   db.prepare("INSERT INTO controller VALUES(1,0,?,?)").run(cap,slots);
  }
- const epoch=previous+1;
+ const head=db.prepare("SELECT epoch,store FROM issuer.head WHERE id=1").get();
+ if(!head||!i32(head.epoch)||head.store!==store||witness.gate.ownerEpochK3(previous,head.epoch,1)!==1||
+     !verifyAnchors(db)){
+  db.exec("ROLLBACK");
+  db.close();
+  return inactive;
+ }
+ const epoch=head.epoch+1;
  const fenced=db.prepare("UPDATE controller SET epoch=? WHERE id=1 AND epoch=? AND cap=? AND slots=?")
   .run(epoch,previous,cap,slots);
- if(fenced.changes!==1){
+ if(fenced.changes!==1||db.prepare("UPDATE issuer.head SET epoch=? WHERE id=1 AND epoch=?")
+    .run(epoch,previous).changes!==1){
   db.exec("ROLLBACK");
   db.close();
   return inactive;
@@ -264,9 +379,21 @@ function openLedger(file,profile,previous) {
   AND bytes=? AND cost=? AND state=? AND epoch=(SELECT epoch FROM controller WHERE id=1)`);
  const tickets=new WeakMap();
  let closed=false;
- const fresh=()=>Date.now()>=now&&Date.now()<expires;
+ function active(){
+  if(closed)return false;
+  for(const [name,identity] of [[file,store],[issuer,external]]){
+   const st=lstatSync(name,{bigint:true,throwIfNoEntry:false});
+   if(!st?.isFile()||st.nlink!==1n||fileIdentity(st)!==identity)return false;
+  }
+  return db.prepare("SELECT epoch FROM issuer.head WHERE id=1").get()?.epoch===epoch;
+ }
+ const fresh=()=>Date.now()>=now&&Date.now()<expires&&active();
+ function bind(path,claimed,allocation,fd){
+  if(!fresh()||claimed!==epoch)return unbound;
+  return connectJournal(db,epoch,active,path,allocation,fd);
+ }
  function inspect(){
-  if(closed)return unknown;
+  if(!active())return unknown;
   const s=totals.get(epoch,cap,slots);
   if(!s||!Object.values(s).every(i32)||s.issued>4096||s.active>slots||s.used>cap
      ||s.used%page!==0||s.active*page>s.used||s.quarantined>s.active)return unknown;
@@ -289,7 +416,7 @@ function openLedger(file,profile,previous) {
   return ticket;
  }
  function transition(id,from,to) {
-  if(closed)return false;
+  if(!active())return false;
   return change.run(to,...id,from).changes===1;
  }
  function cancel(ticket){
@@ -337,5 +464,5 @@ function openLedger(file,profile,previous) {
   db.close();
   return 1;
  }
- return Object.freeze({inspect,reserve,cancel,run,close});
+ return Object.freeze({bind,inspect,reserve,cancel,run,close});
 }

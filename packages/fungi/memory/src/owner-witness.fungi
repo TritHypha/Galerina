@@ -1,0 +1,48 @@
+@version 1
+
+/// The authority serialises epoch issue and stores anchors away from the journal.
+/// K3 codes are local to the controller. An uncertain observation cannot mint an ID.
+pure flow ownerEpochK3(observed: Int, latest: Int, available: Int) -> Int
+contract {
+  intent { "Accept only the current finite predecessor. A mismatched or exhausted epoch is terminal." }
+  effects {}
+}
+{
+  if available != 1 { return 0 }
+  if latest < 0 { return 0 }
+  if latest >= 2147483646 { return -1 }
+  if observed != latest { return -1 }
+  return 1
+}
+
+pure flow ownerWitnessK3(
+  available: Int, binding: Int, count: Int, link: Int, content: Int,
+) -> Int
+contract {
+  intent { "Preserve confirmed divergence ahead of missing or ambiguous evidence." }
+  effects {}
+}
+{
+  if binding == -1 { return -1 }
+  if count == -1 { return -1 }
+  if link == -1 { return -1 }
+  if content == -1 { return -1 }
+  if available != 1 { return 0 }
+  if binding != 1 { return 0 }
+  if count != 1 { return 0 }
+  if link != 1 { return 0 }
+  if content != 1 { return 0 }
+  return 1
+}
+
+pure flow ownerWitnessExit(evidence: Int) -> Int
+contract {
+  intent { "Missing or malformed witness evidence always withholds the operation." }
+  effects {}
+}
+{
+  match evidence {
+    1 => return 1
+    _ => return -1
+  }
+}

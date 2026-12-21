@@ -1,0 +1,47 @@
+# Memory recovery and historical build review
+
+21 December 2026 · Phase 2 · Incomplete · Deployment on hold
+
+## Recovery boundary
+
+The [host controller](../../packages/fungi/memory/host/owner.mjs) is the only component in this experiment with access to both the budget ledger and its companion issuer database. Its [witness rules](../../packages/fungi/memory/src/owner-witness.fungi) require a verified predecessor before the controller issues an epoch. Only a verified, matching journal permits a new reservation. An unavailable witness records UNKNOWN where evidence can be recorded. A confirmed content difference records DENY. Either result withholds access and exits −1.
+
+A trusted operator must provision an empty store once and protect both database files from workers and journal writers. A restart opens the existing pair using the previous epoch. The host checks the ledger identity, the issuer’s epoch and the registered journals before advancing both epochs in one SQLite transaction. A new boot fences the previous controller. Recovery keeps outstanding charges in quarantine. Do not discard either database to clear a refusal.
+
+The issuer stores the journal path and file identity, byte length, record count, final digest and SHA-256 of the complete file. The host checks a bounded read through a file descriptor, appends a refusal, flushes it, reads the result back and conditionally advances the external record. A crash between the append and the update leaves a mismatch. Preserve both copies for review. The host must stop on storage errors. There is no automatic reset or repair.
+
+A journal holds at most 4,096 records of at most 512 bytes each. The controller permits at most 4,096 registered journals with an aggregate limit of 8 MiB. The [recovery tests](../../packages/fungi/memory/tests/owner/witness.test.mjs) cover recomputed links, a replacement receipt, old content, lost bytes, changed order, removal, identity substitution, a missing issuer and a stale ledger. They also check that a pending ticket cannot dispatch after journal damage.
+
+**Limits.** A process with permission to replace both trusted databases and the entire history can defeat this local boundary. The host relies on a private directory, a trusted provisioner and ordinary SQLite durable transactions. Machine-wide storage protection, an independent remote witness, physical rollback resistance and Windows access-control lists remain unverified. Legacy diagnostic assertions and native I/O errors can still interrupt the host. This experiment makes no general claim that all host failures return a typed result.
+
+## Eight Windows permission cases
+
+On Windows the empty test file reported mode 0666 for each requested mode 0600, 0640 and 0604. The process did not expose effective user identity. Ubuntu reported each distinct mode and confirmed the owner. The divergence starts before parsing.
+
+The [file reader](../../packages/fungi/memory/host/env-anchor-beta-host.mjs) now requires evidence from the opened descriptor. Where owner evidence is missing, the refusal carries code 181, evidence 0 and exit −1. Confirmed excessive access keeps code 180. The reader avoids following a final link, checks the regular file and owner, bounds the read, checks for changes, clears the buffer and closes the descriptor. The fixture awaits its callback before it releases the temporary file. The existing assertions still require their expected results.
+
+Windows continues to withhold eight operations before they can reach the POSIX assertions. Both Ubuntu passes reached all ten checks including the new owner-evidence case. A trusted Windows owner and access-control adapter would need its own review. Never turn missing evidence into an owner-only mode.
+
+## Two greeting signature cases
+
+The signed greeting manifest matches the original Git content after normalising line endings. This working copy has an untracked public verification file at the location resolved by the loader. The loader checks the filesystem. Both settings of the unsigned policy reached an invalid-signature refusal before any registry call. An empty temporary verification directory reproduced the missing-public-file refusal and the registry denial with one registry call when unsigned input was explicitly allowed in the diagnostic.
+
+This explains why S6-D2-D2 and S6-D2-D4 stop early here. It does not establish which signature or public file is authoritative. The owner must independently check their provenance and decide how to handle the mismatch. No key, signature, policy or registry assertion was changed.
+
+## Three historical module comparisons
+
+The [read-only reproduction](../../packages/fungi/memory/tests/owner/reproduce-pins.mjs) reads the three original assets and their source units from Git revision `46b547f3f8b32f14e3734c374d5f01c2ee718c2d`. Run `node packages/fungi/memory/tests/owner/reproduce-pins.mjs` from the repository root. The two runs agreed byte for byte.
+
+| Case | Shipped bytes | Rebuilt bytes | Shipped SHA-256 | Rebuilt SHA-256 |
+| --- | ---: | ---: | --- | --- |
+| EA-H1 environment anchor | 6091 | 6302 | `f87b2ad4924db3bddee0c7b6f2ccd7ccbafd68e4d81e0cf226638f7197d5b1c4` | `4514d959004f8ba84d0eb570bd949cb330182b144d9ecaf26ed96b1bc776cc6a` |
+| S5-R2a secret gate | 8170 | 8389 | `5b11c9d4e8ae92cdfdd930a112211c1996b791a2beaf24560699fb4416da37cd` | `7c936ff03b9f0081902e940842744ac0b0679d7039827727b28e26458baed5c9` |
+| S6-R3c query custody | 1595 | 1738 | `d9982e86efb1e7d6226d9e00cfe321061d362665f5ff68e4029584c629f348cf` | `e0dfb1ac2750ec424865665b9d2cbddda3d94361c94b42e6a6d62d29f102e317` |
+
+Each fresh module adds `__fungi_trap_reason_get` and `__fungi_trap_reason_clear`. The change includes the trap-reason register and writes that clear or record a reason. Removing just those declarations, functions, exports and writes from temporary WebAssembly text and reassembling it recreated each original binary exactly. This isolates the byte changes for the three assets. It does not authorise new pins or establish runtime equivalence for every input. Retain the shipped bytes and hashes until a separate owner review.
+
+## Remaining runtime work
+
+The [versioned transcript](../../packages/fungi/memory/tests/owner/replay-v1.test.mjs) compares explicit expectations, direct compiled decisions, and actual host outcomes including usage, generation and journal count. The 47 cases cover one successful baseline, M01 through M20, lifecycle boundaries, page limits, permission, wire values and operation codes. Three cases reserve capacity. The frozen Rust runtime can check the final permission and memory verdicts in the signed wire format. Its interface does not independently derive the owner reasons or reproduce the full journal and budget state. Mark full parity UNKNOWN.
+
+The public owner consumer cannot reserve memory on its own. The earlier TypeScript provider can still start a custodian, and the Rust store still probes the arena independently. The public Rust primitive also exists outside this controller. The unmodified runtime needs an owner decision before migration. The isolated worker in this experiment handles synthetic zero-data checks only. Keep release and deployment closed.
