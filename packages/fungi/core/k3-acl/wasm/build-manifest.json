@@ -1,0 +1,30 @@
+{
+  "module": "packages/fungi/core/k3-acl/src/k3_acl.fungi",
+  "builtAt": "2026-12-21T09:19:27.880Z",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "exports": [
+    "k3AclDomainOk",
+    "k3AclAnd",
+    "k3AclEvidenceUsable",
+    "k3AclEvaluate"
+  ],
+  "artifacts": {
+    "src/k3_acl.fungi": {
+      "bytes": 2634,
+      "sha256": "5d1988a9611118090533f4d81112ec027d1796b56f3e926d904a45681debb1b6"
+    },
+    "wasm/k3_acl.wat": {
+      "bytes": 3473,
+      "sha256": "ce0bbb45811ffd127312c84747ca311b355d386f45a154df04044c3a97d593fe"
+    },
+    "wasm/k3_acl.wasm": {
+      "bytes": 433,
+      "sha256": "cb322966caa3dd5718af64548ee5d294f9d6d7f566f2cd680382bfad063d3778"
+    }
+  }
+}

@@ -46,7 +46,7 @@
   - Unavailable or incomplete entitlement evidence is **UNKNOWN**. A missing entry in a known complete ACL is different from an unavailable ACL.
   - Both withhold an effect, but their logical composition differs: `DENY AND UNKNOWN = DENY`; `UNKNOWN AND UNKNOWN = UNKNOWN`. A positive grant still needs its required applicability checks and separate effect authorization.
   - Review the owning evaluator, evidence-completeness contract, current verdict codec and consumers. Verify separate cases for a known absent grant, an unavailable/incomplete ACL and a valid applicable grant; include a control that incorrectly maps both negative cases to UNKNOWN.
-  - **Status: REVIEW PENDING.** The R&D wording has been corrected. Current Galerina implementation behavior and affected paths remain UNVERIFIED; this item requests that review and records no runtime fix or production clearance. Logical verdict labels here do not specify wire bytes or numeric trit payloads.
+  - **Status: REVIEW RECORDED locally 2026-12-21, not production clearance.** No hand-written `.fungi` evaluator under `packages/fungi` distinguishes a known absent grant in a complete ACL from an unavailable ACL. `packages/fungi/core/k3-acl/` records that distinction and is not wired into memory evaluators or `packages-ts`. Live host integration remains UNVERIFIED. DEPLOYMENT HOLD and Step Z flags were not altered. Logical verdict labels here do not specify wire bytes or numeric trit payloads.
 
 ## Finish-up status — 2026-10-29 (work paused 08:28 GMT)
 
