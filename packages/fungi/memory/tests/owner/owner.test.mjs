@@ -108,7 +108,13 @@ test("M01 through M20 and packed reply refusal",()=>{
 
 function requestForOwner(changes={}) {
  const data=Object.fromEntries(keys.map((k,i)=>[k,good[i]]).filter(([k])=>!k.startsWith("expected")));
- return {...data,...changes};
+ const {chunk,used,ceiling,active,chunks,...request}=data;
+ return {...request,bytes:chunk,...changes};
+}
+function measuredPort(){
+ return createAccessPort(join(path(),"charges.db"),{
+  page:4096,cap:8192,applicable:8192,outside:0,slots:1,measured:1,expires:Date.now()+30000
+ },0);
 }
 
 test("a memory request alone never grants authority",()=>{
@@ -124,7 +130,7 @@ const validAcl=Object.freeze({owner:1,allocation:4,generation:2,op:0,grant:1,com
  authoritative:1,applicable:1,effectAuth:1});
 
 test("RD-3579 authority, evidence and actual effects are separate",t=>{
- const port=createAccessPort();
+ const port=measuredPort();
  const a=createOwner(join(path(),"access.jsonl"),1,4,2,port);
  const cases=[
   ["absent",{grant:-1},-1,-1,-1,0],
@@ -148,10 +154,11 @@ test("RD-3579 authority, evidence and actual effects are separate",t=>{
  assert.equal(a.anchor().count,1);
  a.close();
  assert.equal(port.decide(a,requestForOwner(),validAcl).exit,-1);
+ port.close();
 });
 
 test("binding, invalid inputs, UNKNOWN and denial withhold without advancing",()=>{
- const port=createAccessPort();
+ const port=measuredPort();
  const a=createOwner(join(path(),"binding.jsonl"),1,4,2,port);
  const request=requestForOwner();
  let calls=0;
@@ -171,6 +178,7 @@ test("binding, invalid inputs, UNKNOWN and denial withhold without advancing",()
  }
  assert.equal(a.handle().generation,2);
  a.close();
+ port.close();
 });
 
 test("access artifact agrees with an independent exact-domain grid",async t=>{
@@ -229,10 +237,10 @@ test("RD-3579 controls detect collapsed absence and bypassed gates",async t=>{
 
 test("generation reuse appends durable linked refusals and fails closed on tampering",()=>{
  const dir=path(),file=join(dir,"refusals.jsonl");
- const port=createAccessPort();
+ const port=measuredPort();
  const a=createOwner(file,1,4,2,port);
  try{
-  const request=Object.fromEntries(keys.map((k,i)=>[k,good[i]]).filter(([k])=>!k.startsWith("expected")));
+  const request=requestForOwner();
   assert.equal(port.decide(a,request,validAcl).exit,1);
   assert.equal(a.consume(request),-1);
   assert.equal(a.consume({...request,consumed:1,generation:3}),-1);
@@ -246,7 +254,7 @@ test("generation reuse appends durable linked refusals and fails closed on tampe
   }
   assert.throws(()=>a.consume({...request,generation:4294967299}));
   assert.throws(()=>createOwner(file,1,4,3));
- }finally{a.close();}
+ }finally{a.close();port.close();}
 });
 
 test("behavioral adversaries in isolated compiler inputs",async t=>{

@@ -1,0 +1,95 @@
+@version 1
+
+/// Only an isolated, measured 4096-byte profile can use this entry.
+/// Zero from the size calculation is an invalid charge, never a free one.
+import "../../core/memory-envelope/src/memory_envelope.fungi"
+
+pure flow ownerPageCharge(bytes: Int, page: Int) -> Int
+contract {
+  intent { "Bound the rounded size before computing the unused tail." }
+  effects {}
+}
+{
+  if page != 4096 { return 0 }
+  if bytes < 1 { return 0 }
+  if bytes > 2147479552 { return 0 }
+  let tail = bytes % 4096
+  if tail == 0 { return bytes }
+  if tail < 1 { return 0 }
+  return bytes + (4096 - tail)
+}
+
+pure flow ownerProfileK3(
+  page: Int, cap: Int, applicable: Int, outside: Int, slots: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Require a measured ceiling and reserve a bound for other consumers." }
+  effects {}
+}
+{
+  if evidence != 1 { return 0 }
+  if page != 4096 { return 0 }
+  if applicable < 1 { return 0 }
+  if applicable > 67108864 { return 0 }
+  if outside < 0 { return 0 }
+  if outside > applicable { return -1 }
+  if cap < 1 { return 0 }
+  if cap > applicable - outside { return -1 }
+  if slots < 1 { return 0 }
+  if slots > 4096 { return -1 }
+  return 1
+}
+
+pure flow ownerDebitK3(
+  bytes: Int, page: Int, used: Int, cap: Int, active: Int, slots: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Apply the original chunk guard to a separately rounded whole mapping." }
+  effects {}
+}
+{
+  let cost = ownerPageCharge(bytes, page)
+  return k3MemChunk(cost, used, cap, active, slots, evidence)
+}
+
+/// Pending 1, dispatched 2, live 3, quarantine 4, released 5.
+/// The ledger also requires the expected state in the atomic write.
+pure flow ownerRefundExit(
+  state: Int, sameTicket: Int, untouched: Int, wiped: Int, readBack: Int,
+  unmapped: Int, closed: Int,
+) -> Int
+contract {
+  intent { "Only a never-dispatched cancellation or verified live cleanup may return capacity once." }
+  effects {}
+}
+{
+  if sameTicket != 1 { return -1 }
+  if unmapped != 1 { return -1 }
+  if closed != 1 { return -1 }
+  match state {
+    1 => return ownerUntouchedExit(untouched)
+    3 => return ownerWipeExit(wiped, readBack)
+    _ => return -1
+  }
+}
+
+pure flow ownerUntouchedExit(proof: Int) -> Int
+contract {
+  intent { "Require independent evidence that no handle was issued." }
+  effects {}
+}
+{
+  if proof != 1 { return -1 }
+  return 1
+}
+
+pure flow ownerWipeExit(wiped: Int, readBack: Int) -> Int
+contract {
+  intent { "Require both the wipe and its verification." }
+  effects {}
+}
+{
+  if wiped != 1 { return -1 }
+  if readBack != 1 { return -1 }
+  return 1
+}
