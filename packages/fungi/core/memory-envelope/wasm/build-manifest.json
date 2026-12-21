@@ -1,0 +1,37 @@
+{
+  "module": "packages/fungi/core/memory-envelope/src/memory_envelope.fungi",
+  "builtAt": "2026-12-21T09:48:28.787Z",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "exports": [
+    "k3MemDomainOk",
+    "k3MemEvidenceOk",
+    "k3MemIdTokenOk",
+    "k3MemAnd",
+    "k3MemOr",
+    "k3MemIdentity",
+    "k3MemIdentityNext",
+    "k3MemChunk",
+    "k3MemEnvelope",
+    "k3MemCancel",
+    "k3MemAdmit"
+  ],
+  "artifacts": {
+    "src/memory_envelope.fungi": {
+      "bytes": 7006,
+      "sha256": "ccb5c85b1ebf308a06b39e4665309a10d24122014912f3fb18e366379a8f81b3"
+    },
+    "wasm/memory_envelope.wat": {
+      "bytes": 13856,
+      "sha256": "8452c3f52336f4c71f1b550bcf3da7d030d88b986974721c78d539290e0d8f98"
+    },
+    "wasm/memory_envelope.wasm": {
+      "bytes": 1429,
+      "sha256": "59c09bb478f7005d65fcd75084019c7c9b634d52cbe16d80cd32be73fe84410d"
+    }
+  }
+}
