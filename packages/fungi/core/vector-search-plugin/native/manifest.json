@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "artifacts": {
+    "wasm/vector_search.wasm": "76b05d0d0c40aa0516bf306ec4093dbd8f24a4c395c29687b16925ba521e8730",
+    "native/search_worker.exe": "9ef11e65a0df8d9e51de26bc026ca938d6374f729597daf37b36973f2baa5a21"
+  }
+}

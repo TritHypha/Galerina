@@ -1,0 +1,9 @@
+# Local vector and graph queries
+
+Use search() from `packages/fungi/core/vector-search-plugin/index.mjs` and await close() in a finally block. The host rejects unsafe integers before calling the pinned WebAssembly gates. The 16 MiB budget covers the packed query, corpus and native ranking entries. It excludes host copies, runtime overhead and the tensor backend's own separate envelope.
+
+top takes dim, count, topK, format, metric, query and rows. Format 1 accepts Float16Array in exact eighths between −16 and 15.875. Format 2 accepts Int8Array. Metrics 1 and 2 are dot product and cosine. A zero norm refuses cosine. Format and metric 3 accept Uint8Array with one binary lane per byte and rank by negative Hamming distance. The Rust worker widens bytes before AVX2 accumulation and checks scalar tails. Ties favour the smaller ID. The host checks all returned IDs and scores against the full scalar ranking.
+
+An explicit true second argument adds a fully verified GPU comparison for dot products with dimensions divisible by 16 up to 512. One query occupies the first column of a padded tensor. Every tile goes through tensor-plugin's own live admission and completion paths. The GPU time includes session setup, transfers, checks and pacing. Native time includes IPC. Both exclude the separate scalar measurement. These measurements compare single requests, with no persistent GPU index.
+
+graph takes start, depth, Uint32Array offsets and interleaved destination and weight pairs in edges. Breadth-first traversal visits only reachable rows, suppresses cycles, and records the first edge to each new node. The worker independently enforces six hops, 1024 entries per row or frontier, and 4096 visited nodes. The 50,000-edge fixture exercises a local neighbourhood. hybrid reranks verified candidates by adding the first weight divided by 1000 and hop distance. Both inputs must use the same node numbering. Search never contacts an external datastore.

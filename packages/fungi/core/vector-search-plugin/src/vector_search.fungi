@@ -1,0 +1,84 @@
+@version 1
+
+pure flow admitVectorQueryK3(
+  dim: Int, count: Int, topK: Int, format: Int, budget: Int,
+) -> Int
+contract {
+  intent { "Limit corpus storage before multiplying dimensions." }
+  effects {}
+}
+{
+  if dim == -128 { return 0 }
+  if count == -128 { return 0 }
+  if topK == -128 { return 0 }
+  if format == -128 { return 0 }
+  if budget == -128 { return 0 }
+  if dim < 1 { return -1 }
+  if dim > 1536 { return -1 }
+  if count < 1 { return -1 }
+  if count > 65536 { return -1 }
+  if topK < 1 { return -1 }
+  if topK > 256 { return -1 }
+  if topK > count { return -1 }
+  if format < 1 { return -1 }
+  if format > 3 { return -1 }
+  if budget < 1 { return -1 }
+  if budget > 16777216 { return -1 }
+  let cells = dim * (count + 1)
+  let baseBytes = cells + 24 + count * 16
+  if baseBytes > budget { return -1 }
+  if format == 1 {
+    if baseBytes + cells > budget { return -1 }
+  }
+  return 1
+}
+
+pure flow admitGraphHopK3(
+  depth: Int, frontier: Int, visited: Int, cycleGuard: Int,
+) -> Int
+contract {
+  intent { "Bound breadth and depth of each expansion." }
+  effects {}
+}
+{
+  if depth == -128 { return 0 }
+  if frontier == -128 { return 0 }
+  if visited == -128 { return 0 }
+  if cycleGuard == -128 { return 0 }
+  if depth < 1 { return -1 }
+  if depth > 6 { return -1 }
+  if frontier < 1 { return -1 }
+  if frontier > 1024 { return -1 }
+  if visited < frontier { return -1 }
+  if visited > 4096 { return -1 }
+  if cycleGuard < -1 { return -1 }
+  if cycleGuard > 1 { return -1 }
+  return cycleGuard
+}
+
+pure flow admitSearchCompletionK3(
+  rangeOk: Int, finite: Int, ordered: Int, verified: Int,
+) -> Int
+contract {
+  intent { "Require each part of the final ranking receipt." }
+  effects {}
+}
+{
+  if rangeOk == -128 { return 0 }
+  if finite == -128 { return 0 }
+  if ordered == -128 { return 0 }
+  if verified == -128 { return 0 }
+  if rangeOk < -1 { return -1 }
+  if rangeOk > 1 { return -1 }
+  if finite < -1 { return -1 }
+  if finite > 1 { return -1 }
+  if ordered < -1 { return -1 }
+  if ordered > 1 { return -1 }
+  if verified < -1 { return -1 }
+  if verified > 1 { return -1 }
+  if rangeOk == -1 { return -1 }
+  if finite == -1 { return -1 }
+  if ordered == -1 { return -1 }
+  if verified == -1 { return -1 }
+  return rangeOk * finite * ordered * verified
+}
