@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import {mkdtempSync,readFileSync,writeFileSync,renameSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {join} from "node:path";
+import {fileURLToPath} from "node:url";
+import {spawnSync} from "node:child_process";
+import {DatabaseSync} from "node:sqlite";
 import {tmpdir} from "node:os";
 import {createOwner,createAccessPort,verifyJournal} from "../../host/owner.mjs";
 import {buildWitness,witnessSource} from "../../wasm/witness.mjs";
@@ -104,6 +107,59 @@ test("a tampered journal invalidates existing tickets and legacy routes never is
  assert.equal(createAccessPort().decide(a,request,facts).exit,-1);
  assert.equal(port.inspect().issued,1);
  bypass.close();
+});
+
+test("unsettled refusal blocks siblings and restart even with no journal bytes written",t=>{
+ const file=fileURLToPath(new URL("./refusal-stop.mjs",import.meta.url));
+ const payload=JSON.stringify({fields,acl,profile:profile()});
+ const cases=[["before",81],["prior",81],["zero",85],["short",85],
+  ["after-write",82],["after-sync",83],["after-anchor",87],["recorded",84]];
+ for(const [kind,status] of cases){
+  const root=path(),store=join(root,"ledger");
+  const r=spawnSync(process.execPath,[file,kind,root,payload],
+   {timeout:8000,killSignal:"SIGKILL",maxBuffer:4096,encoding:"utf8"});
+  assert.equal(r.status,status,kind+" child missed stop point "+r.stderr);
+  const text=readFileSync(join(root,"journal"),"utf8");
+  if(kind==="before"||kind==="zero")assert.equal(text.length,0);
+  if(kind==="short")assert.equal(text.length,8);
+  if(kind==="prior"||kind==="after-write"||kind==="after-sync"||kind==="after-anchor"||kind==="recorded")
+   assert.equal(JSON.parse(text).sequence,1);
+  const db=new DatabaseSync(store+".issuer",{readOnly:true});
+  const row=db.prepare("SELECT * FROM head WHERE id=1").get();
+  const anchor=db.prepare("SELECT count FROM anchors WHERE epoch=1 AND allocation=1").get();
+  assert.equal(anchor.count,Number(["prior","after-anchor","recorded"].includes(kind)),kind);
+  db.close();
+  const complete=kind==="recorded";
+  for(const attempt of [1,2]){
+   const p=createAccessPort(store,profile(),1);
+   const result=p.inspect();
+   if(complete){
+    assert.equal(result.epoch,2);
+    const next=createOwner(join(root,"next"),2,1,1,p);
+    const ok=p.decide(next,{...fields,...next.handle(),bytes:1},{...acl,...next.handle()});
+    assert.equal(ok.exit,1);
+    assert.equal(p.cancel(ok.ticket).exit,1);
+    next.close();
+    p.close();
+    break;
+   }
+   assert.deepEqual([result.exit,result.memory],[-1,0],kind+" attempt "+attempt);
+   p.close();
+  }
+  assert.equal(row.journal_state,complete?"SEALED":"WRITING",kind);
+ }
+ t.diagnostic("Seven interrupted or failed writes withheld, one complete restart admitted");
+ return;
+});
+
+test("issuer without explicit journal state cannot resume or mint another epoch",()=>{
+ const db=join(path(),"ledger");
+ assert.equal(createAccessPort(db,profile(),0).close(),1);
+ const issuer=new DatabaseSync(db+".issuer");
+ issuer.exec("ALTER TABLE head RENAME COLUMN journal_state TO unavailable_state");
+ issuer.close();
+ assert.equal(createAccessPort(db,profile(),1).inspect().exit,-1);
+ return;
 });
 
 test("exhaustive witness domain, epoch exhaustion and adversarial mutants",async t=>{

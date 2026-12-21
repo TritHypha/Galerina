@@ -30,9 +30,12 @@ record count, tail and digest of each journal in a separate issuer database.
 Keep both databases in a directory protected from workers and journal writers.
 Provision a fresh group with predecessor zero only once. Reopening requires
 the last issued epoch and both databases. Old controllers and receipts lose
-authority. The file must pass readback before the next admission. A partial
-append or missing record blocks recovery. Stop the controller if storage
-fails. Preserve both databases and all journals for independent review.
+authority. Before writing a refusal the issuer records `WRITING`. Only a
+verified append, flush and external record readback can restore `SEALED`.
+An unfinished write blocks the entire group, even if no bytes reached the
+file. Earlier issuers without this state also withhold on restart. Stop the
+controller if storage fails. Preserve both databases and all journals for
+[independent review](../../../../docs/architecture/memory-recovery-and-pin-review-2026-12-21.md).
 
 The tests observe generation changes, debits and isolated zero-data workers.
 The private port separates callers within a trusted host. It cannot authenticate

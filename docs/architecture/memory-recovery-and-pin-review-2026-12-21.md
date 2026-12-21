@@ -12,6 +12,16 @@ The issuer stores the journal path and file identity, byte length, record count,
 
 A journal holds at most 4,096 records of at most 512 bytes each. The controller permits at most 4,096 registered journals with an aggregate limit of 8 MiB. The [recovery tests](../../packages/fungi/memory/tests/owner/witness.test.mjs) cover recomputed links, a replacement receipt, old content, lost bytes, changed order, removal, identity substitution, a missing issuer and a stale ledger. They also check that a pending ticket cannot dispatch after journal damage.
 
+### Interrupted refusal writes
+
+An earlier version could resume after the process stopped just before a write or after a zero-byte write. The file and its saved digest still matched. In both cases a second controller admitted a new 4,096-byte reservation in the diagnostic. Partial bytes already triggered a refusal.
+
+The controller now records `WRITING` in the issuer in its own durable transaction before appending anything. The marker applies to the whole controller, including its other allocations. The controller checks the old record, writes and flushes the refusal, verifies the bytes, updates the external record and verifies that update. Only then can it commit `SEALED`. A failed write or an interruption after updating the anchor but before sealing keeps further operations and restart closed. Uncertain restart evidence stays UNKNOWN and enforcement exits −1.
+
+The [isolated child](../../packages/fungi/memory/tests/owner/refusal-stop.mjs) stops at defined points in a synthetic refusal. Its parent enforces an eight-second timeout per child, verifies the stop code and checks actual journal and issuer contents. It attempts recovery twice for each incomplete case. The complete case must still accept a fresh allocation with the next epoch and release the unused ticket.
+
+**Compatibility.** Earlier issuer databases have no journal state. The host refuses to resume them even when their log is empty. Preserve their history for independent review. Do not fill in a state, recreate the pair, or infer a successful write from a matching file. No migration is included. The test covers process interruption after the marker commits. It cannot establish that an incoming request reached the controller before that first durable boundary, or guarantee survival of physical media failure.
+
 **Limits.** A process with permission to replace both trusted databases and the entire history can defeat this local boundary. The host relies on a private directory, a trusted provisioner and ordinary SQLite durable transactions. Machine-wide storage protection, an independent remote witness, physical rollback resistance and Windows access-control lists remain unverified. Legacy diagnostic assertions and native I/O errors can still interrupt the host. This experiment makes no general claim that all host failures return a typed result.
 
 ## Eight Windows permission cases

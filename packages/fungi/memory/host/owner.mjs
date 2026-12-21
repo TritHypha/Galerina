@@ -134,6 +134,7 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
   "chunk","used","ceiling","active","chunks"].includes(x)),"bytes"];
  function record(o){
   failed=true;
+  if(journal.begin()!==1)return -1;
   if(count>=MAX)return -1;
   const body={sequence:count+1,ownerEpoch:epoch,allocId,expectedGen:generation,
    observedGen:o.generation,observedEpoch:o.owner,observedId:o.allocation,
@@ -250,7 +251,8 @@ function openWorker(path) {
 }
 
 const externalSchema=`
- CREATE TABLE issuer.head(id INTEGER PRIMARY KEY CHECK(id=1), epoch INTEGER, store TEXT) STRICT;
+ CREATE TABLE issuer.head(id INTEGER PRIMARY KEY CHECK(id=1), epoch INTEGER, store TEXT,
+   journal_state TEXT CHECK(typeof(journal_state)='text' AND journal_state IN ('SEALED','WRITING'))) STRICT;
  CREATE TABLE issuer.anchors(epoch INTEGER,allocation INTEGER,path TEXT UNIQUE,identity TEXT,
   count INTEGER,digest TEXT,content TEXT,bytes INTEGER, PRIMARY KEY(epoch,allocation)) STRICT;`;
 function newAnchor(db,epoch,allocation,path,identity) {
@@ -280,19 +282,30 @@ function connectJournal(db,epoch,active,path,allocation,fd) {
  if(!newAnchor(db,epoch,allocation,path,info.identity))return unbound;
  const get=db.prepare(`SELECT * FROM issuer.anchors WHERE epoch=? AND allocation=?
   AND epoch=(SELECT epoch FROM issuer.head WHERE id=1)`);
+ // Separate autocommits are deliberate. A crash during the append must leave
+ // positive evidence of an unfinished operation even when no bytes changed.
+ const mark=db.prepare(`UPDATE issuer.head SET journal_state='WRITING'
+  WHERE id=1 AND epoch=? AND journal_state='SEALED'`);
+ const seal=db.prepare(`UPDATE issuer.head SET journal_state='SEALED'
+  WHERE id=1 AND epoch=? AND journal_state='WRITING'`);
  const update=db.prepare(`UPDATE issuer.anchors SET count=?,digest=?,content=?,bytes=?
   WHERE epoch=? AND allocation=? AND count=? AND digest=? AND content=? AND identity=?
-  AND epoch=(SELECT epoch FROM issuer.head WHERE id=1)
+  AND epoch=(SELECT epoch FROM issuer.head WHERE id=1 AND journal_state='WRITING')
   AND (SELECT sum(bytes) FROM issuer.anchors)+?<=8388608`);
- function verify(count,digest){
-  if(!active())return 0;
+ function begin(){
+  if(!active()||db.isTransaction!==false)return -1;
+  if(mark.run(epoch).changes!==1)return -1;
+  return active("WRITING")?1:-1;
+ }
+ function verify(count,digest,phase="SEALED"){
+  if(!active(phase))return 0;
   const a=get.get(epoch,allocation);
   if(!a)return 0;
   const binding=a.path===path&&a.identity===info.identity?1:-1;
   return witness.gate.ownerWitnessK3(1,binding,same(count,a.count),same(digest,a.digest),verifyBytes(a));
  }
  function append(count,tail,b,digest){
-  if(verify(count,tail)!==1||count>=MAX||b.length>512)return -1;
+  if(verify(count,tail,"WRITING")!==1||count>=MAX||b.length>512)return -1;
   const a=get.get(epoch,allocation);
   const before=readJournal(path,info.identity);
   if(!before.ok||hash(before.raw)!==a.content)return -1;
@@ -303,11 +316,13 @@ function connectJournal(db,epoch,active,path,allocation,fd) {
   if(!next.ok||hash(next.raw)!==expected)return -1;
   const saved=update.run(count+1,digest,expected,next.raw.length,epoch,allocation,count,tail,a.content,info.identity,b.length);
   if(saved.changes!==1)return -1;
-  return witness.gate.ownerWitnessExit(verify(count+1,digest));
+  if(witness.gate.ownerWitnessExit(verify(count+1,digest,"WRITING"))!==1)return -1;
+  if(db.isTransaction!==false||seal.run(epoch).changes!==1)return -1;
+  return active()?1:-1;
  }
- return Object.freeze({verify,append});
+ return Object.freeze({begin,verify,append});
 }
-const unbound=Object.freeze({verify:()=>0,append:()=>-1});
+const unbound=Object.freeze({begin:()=>-1,verify:()=>0,append:()=>-1});
 
 const schema=`
  CREATE TABLE controller(id INTEGER PRIMARY KEY CHECK(id=1), epoch INTEGER CHECK(typeof(epoch)='integer'),
@@ -349,11 +364,12 @@ function openLedger(file,profile,previous) {
  db.exec("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; PRAGMA issuer.synchronous=FULL; BEGIN IMMEDIATE;");
  if(previous===0){
   db.exec(schema+externalSchema);
-  db.prepare("INSERT INTO issuer.head VALUES(1,0,?)").run(store);
+  db.prepare("INSERT INTO issuer.head VALUES(1,0,?,'SEALED')").run(store);
   db.prepare("INSERT INTO controller VALUES(1,0,?,?)").run(cap,slots);
  }
- const head=db.prepare("SELECT epoch,store FROM issuer.head WHERE id=1").get();
- if(!head||!i32(head.epoch)||head.store!==store||witness.gate.ownerEpochK3(previous,head.epoch,1)!==1||
+ // A legacy issuer cannot attest whether its last write finished.
+ const head=db.prepare("SELECT * FROM issuer.head WHERE id=1").get();
+ if(head?.journal_state!=="SEALED"||!i32(head.epoch)||head.store!==store||witness.gate.ownerEpochK3(previous,head.epoch,1)!==1||
      !verifyAnchors(db)){
   db.exec("ROLLBACK");
   db.close();
@@ -379,13 +395,14 @@ function openLedger(file,profile,previous) {
   AND bytes=? AND cost=? AND state=? AND epoch=(SELECT epoch FROM controller WHERE id=1)`);
  const tickets=new WeakMap();
  let closed=false;
- function active(){
+ function active(phase="SEALED"){
   if(closed)return false;
   for(const [name,identity] of [[file,store],[issuer,external]]){
    const st=lstatSync(name,{bigint:true,throwIfNoEntry:false});
    if(!st?.isFile()||st.nlink!==1n||fileIdentity(st)!==identity)return false;
   }
-  return db.prepare("SELECT epoch FROM issuer.head WHERE id=1").get()?.epoch===epoch;
+  const observed=db.prepare("SELECT * FROM issuer.head WHERE id=1").get();
+  return observed?.epoch===epoch&&observed.store===store&&observed.journal_state===phase;
  }
  const fresh=()=>Date.now()>=now&&Date.now()<expires&&active();
  function bind(path,claimed,allocation,fd){
