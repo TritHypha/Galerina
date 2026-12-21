@@ -1,0 +1,77 @@
+@version 1
+
+pure flow admitStreamOpenK3(
+  codec: Int, direction: Int, chunkSize: Int, maxOutBytes: Int, maxRatio: Int, childMem: Int, parentMem: Int,
+) -> Int
+contract {
+  intent { "Admit bounded independent frames inside a tighter envelope." }
+  effects {}
+}
+{
+  if codec == -128 { return 0 }
+  if direction == -128 { return 0 }
+  if chunkSize == -128 { return 0 }
+  if maxOutBytes == -128 { return 0 }
+  if maxRatio == -128 { return 0 }
+  if childMem == -128 { return 0 }
+  if parentMem == -128 { return 0 }
+  if codec < 1 { return -1 }
+  if codec > 2 { return -1 }
+  if direction < 1 { return -1 }
+  if direction > 2 { return -1 }
+  if chunkSize < 1 { return -1 }
+  if chunkSize > 131072 { return -1 }
+  if maxOutBytes < 1 { return -1 }
+  if maxOutBytes > 1073741824 { return -1 }
+  if maxRatio < 1 { return -1 }
+  if maxRatio > 100 { return -1 }
+  if childMem < 67108864 { return -1 }
+  if childMem > parentMem { return -1 }
+  return 1
+}
+
+pure flow admitStreamChunkK3(
+  emitted: Int, chunkOut: Int, ceiling: Int, activeChunks: Int, maxChunks: Int, cancelled: Int,
+) -> Int
+contract {
+  intent { "Subtract only after checking ordered nonnegative counts." }
+  effects {}
+}
+{
+  if emitted == -128 { return 0 }
+  if chunkOut == -128 { return 0 }
+  if ceiling == -128 { return 0 }
+  if activeChunks == -128 { return 0 }
+  if maxChunks == -128 { return 0 }
+  if cancelled == -128 { return 0 }
+  if emitted < 0 { return -1 }
+  if chunkOut < 1 { return -1 }
+  if ceiling < 1 { return -1 }
+  if ceiling > 1073741824 { return -1 }
+  if emitted > ceiling { return -1 }
+  if activeChunks < 0 { return -1 }
+  if maxChunks < 1 { return -1 }
+  if activeChunks >= maxChunks { return -1 }
+  if cancelled != 0 { return -1 }
+  if chunkOut > ceiling - emitted { return -1 }
+  return 1
+}
+
+pure flow admitStreamFinalizeK3(
+  checksum: Int, endMarker: Int,
+) -> Int
+contract {
+  intent { "Withhold incomplete or corrupt stream results." }
+  effects {}
+}
+{
+  if checksum == -128 { return 0 }
+  if endMarker == -128 { return 0 }
+  if checksum < -1 { return -1 }
+  if checksum > 1 { return -1 }
+  if endMarker < -1 { return -1 }
+  if endMarker > 1 { return -1 }
+  if checksum == -1 { return -1 }
+  if endMarker == -1 { return -1 }
+  return checksum * endMarker
+}

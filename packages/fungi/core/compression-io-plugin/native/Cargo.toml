@@ -1,0 +1,18 @@
+[package]
+name = "io_worker"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "io_worker"
+path = "io_worker.rs"
+
+[profile.release]
+strip = true
+panic = "abort"
+
+[dependencies]
+lz4_flex = "=0.14.2"
+zstd = { version = "=0.13.3", default-features = false }
+sha2 = "=0.10.9"

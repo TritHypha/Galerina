@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "artifacts": {
+    "wasm/compression_io.wasm": "1e7a26482f4d9bb8fa5c4053d01404fa684ec57c878e0116f0e84c63f61631ae",
+    "wasm/memory_envelope.wasm": "59c09bb478f7005d65fcd75084019c7c9b634d52cbe16d80cd32be73fe84410d",
+    "native/io_worker.exe": "6e751d7e994eb2ba974fd2a13cd95a7f99d6422c70043925baba8db1dbb42516"
+  }
+}
