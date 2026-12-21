@@ -48,9 +48,47 @@ function snapshotWithoutLinks({previous,...data}){
  snapshot(data,["sequence","ownerEpoch","allocId","expectedGen","observedGen","observedEpoch","observedId","classToken","consumed","verdict"]);
 }
 
+const accessPin="8daaad7cdb1aaeaecae4f9792afd7a32619c72e2397073162de14bf06ad0026a";
+function loadAccess(bytes) {
+ if(hash(bytes)!==accessPin || !WebAssembly.validate(bytes))return {ready:false};
+ const module=new WebAssembly.Module(bytes);
+ if(WebAssembly.Module.imports(module).length!==0)return {ready:false};
+ return {ready:true,gate:new WebAssembly.Instance(module).exports};
+}
+const access=loadAccess(readFileSync(new URL("../wasm/owner_access.wasm",import.meta.url)));
+
+// Only the composing host has this port. It supplies fresh facts for one
+// synchronous operation. The handle and its public consumer cannot issue grants.
+const accessPorts=new WeakMap();
+const facts=["owner","allocation","generation","op","grant","complete","current","authoritative","applicable","effectAuth"];
+const withheld=Object.freeze({entitlement:0,permission:0,memory:0,exit:-1,reason:"UNVERIFIED"});
+
+export function createAccessPort() {
+ const endpoints=new WeakMap();
+ const port=Object.freeze({
+  decide(owner,request,evidence) {
+   if(!endpoints.has(owner))return withheld;
+   return endpoints.get(owner)(request,evidence);
+  }
+ });
+ accessPorts.set(port,endpoints);
+ return port;
+}
+
+function readEvidence(input,o) {
+ if(!input || typeof input!=="object" || isProxy(input) ||
+    Object.getPrototypeOf(input)!==Object.prototype || Reflect.ownKeys(input).length!==facts.length)return [];
+ const values=facts.map(key=>Object.getOwnPropertyDescriptor(input,key));
+ if(!values.every(d=>d?.enumerable===true && Object.hasOwn(d,"value") &&
+     integer(d.value) && !Object.is(d.value,-0)))return [];
+ const [owner,allocation,generation,op,...tokens]=values.map(d=>d.value);
+ if(owner!==o.owner || allocation!==o.allocation || generation!==o.generation || op!==o.op)return [];
+ return tokens;
+}
+
 // An owner issues a single allocation and advances its generation on consumption.
 // A new owner needs a new file and a fresh externally issued epoch.
-export function createOwner(path,epoch,allocId,initialGeneration){
+export function createOwner(path,epoch,allocId,initialGeneration,port){
  check([epoch,allocId,initialGeneration].every(x=>integer(x)&&x>0)&&initialGeneration<=2147483646);
  const fd=openSync(path,"ax+",0o600);
  let generation=initialGeneration,count=0,tail=origin,failed=false,closed=false;
@@ -70,23 +108,38 @@ export function createOwner(path,epoch,allocId,initialGeneration){
    verifyJournal(path,{count,digest:tail});
   }catch(e){failed=true;throw e;}
  }
- return Object.freeze({
+ function decide(request,evidence){
+  if(closed||failed||!access.ready)return withheld;
+  const values=snapshot(request,fields);
+  const o=Object.fromEntries(fields.map((x,i)=>[x,values[i]]));
+  o.expectedOwner=epoch;o.expectedAllocation=allocId;o.expectedGeneration=generation;
+  if(gate.refusedReuseK3(o.owner,o.allocation,generation,o.generation,o.classToken,o.consumed)===-1||
+     o.owner!==epoch||o.allocation!==allocId){
+   record(o);
+   return Object.freeze({...withheld,memory:-1,reason:"IDENTITY"});
+  }
+  const tokens=readEvidence(evidence,o);
+  if(tokens.length!==6)return withheld;
+  const entitlement=access.gate.memoryEntitlementK3(...tokens.slice(0,5));
+  const permission=access.gate.k3AclEvaluate(...tokens);
+  const memory=gate.ownerAdmissionK3(...names.map(k=>o[k]));
+  const exit=access.gate.memoryEffectExitK3(...tokens,memory);
+  if(exit!==1 || permission!==1 || entitlement!==1 || memory!==1){
+   return Object.freeze({entitlement,permission,memory,exit:-1,reason:"WITHHELD"});
+  }
+  // A failed readback leaves the owner locked before the effect can occur.
+  failed=true;
+  verifyJournal(path,{count,digest:tail});
+  generation++;
+  failed=false;
+  return Object.freeze({entitlement,permission,memory,exit:1,reason:"CONSUMED"});
+ }
+ const owner=Object.freeze({
   handle(){check(!closed&&!failed);return {owner:epoch,allocation:allocId,generation};},
-  consume(request){
-   check(!closed&&!failed);
-   const values=snapshot(request,fields);
-   const o=Object.fromEntries(fields.map((x,i)=>[x,values[i]]));
-   o.expectedOwner=epoch;o.expectedAllocation=allocId;o.expectedGeneration=generation;
-   const verdict=gate.ownerAdmissionK3(...names.map(k=>o[k]));
-   if(gate.refusedReuseK3(o.owner,o.allocation,generation,o.generation,o.classToken,o.consumed)===-1||
-      o.owner!==epoch||o.allocation!==allocId){record(o);return -1;}
-   if(verdict===1){
-    try{verifyJournal(path,{count,digest:tail});}catch(e){failed=true;throw e;}
-    generation++;
-   }
-   return verdict;
-  },
+  consume(request){return decide(request,{}).exit;},
   anchor(){check(!failed);return {count,digest:tail};},
   close(){if(!closed){closed=true;closeSync(fd);}}
  });
+ if(accessPorts.has(port))accessPorts.get(port).set(owner,decide);
+ return owner;
 }

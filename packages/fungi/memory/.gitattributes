@@ -1,6 +1,8 @@
 # Keep byte-pinned test sources and the owner artifacts stable across checkouts.
 tests/s8-release/crashcell.py text eol=lf
 wasm/owner_policy.wasm -text
+wasm/owner_access.wasm -text
+wasm/access.mjs text eol=lf
 wasm/link.mjs text eol=lf
 host/owner.mjs text eol=lf
 tests/owner/*.mjs text eol=lf

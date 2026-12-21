@@ -6,7 +6,8 @@ import {fileURLToPath} from "node:url";
 import {tmpdir} from "node:os";
 import {spawnSync} from "node:child_process";
 import {link} from "../../wasm/link.mjs";
-import {createOwner,verifyJournal} from "../../host/owner.mjs";
+import {createAccessPort,createOwner,verifyJournal} from "../../host/owner.mjs";
+import {accessSource,buildAccess} from "../../wasm/access.mjs";
 import {compile} from "../../../core/tensor-plugin/wasm/build.mjs";
 
 const load=path=>new WebAssembly.Instance(new WebAssembly.Module(readFileSync(new URL(path,import.meta.url)))).exports;
@@ -105,12 +106,134 @@ test("M01 through M20 and packed reply refusal",()=>{
  assert.equal(check(policy,{evidence:0,clockClass:1,declared:-1}),-1);
 });
 
+function requestForOwner(changes={}) {
+ const data=Object.fromEntries(keys.map((k,i)=>[k,good[i]]).filter(([k])=>!k.startsWith("expected")));
+ return {...data,...changes};
+}
+
+test("a memory request alone never grants authority",()=>{
+ const a=createOwner(join(path(),"no-grant.jsonl"),1,4,2);
+ const result=a.consume(requestForOwner());
+ const generation=a.handle().generation;
+ a.close();
+ assert.equal(result,-1);
+ assert.equal(generation,2);
+});
+
+const validAcl=Object.freeze({owner:1,allocation:4,generation:2,op:0,grant:1,complete:1,current:1,
+ authoritative:1,applicable:1,effectAuth:1});
+
+test("RD-3579 authority, evidence and actual effects are separate",t=>{
+ const port=createAccessPort();
+ const a=createOwner(join(path(),"access.jsonl"),1,4,2,port);
+ const cases=[
+  ["absent",{grant:-1},-1,-1,-1,0],
+  ["unavailable",{grant:-1,complete:0},0,0,-1,0],
+  ["stale",{current:-1},0,0,-1,0],
+  ["wrong scope",{applicable:-1},0,0,-1,0],
+  ["untrusted",{authoritative:0},0,0,-1,0],
+  ["missing effect",{effectAuth:0},1,0,-1,0],
+  ["effect denied",{effectAuth:-1},1,-1,-1,0],
+  ["authorised",{},1,1,1,1],
+ ];
+ for(const [name,changes,entitlement,permission,exit,effects] of cases){
+  const before=a.handle().generation;
+  const result=port.decide(a,requestForOwner(),{...validAcl,...changes});
+  const actual=[result.entitlement,result.permission,result.exit,a.handle().generation-before];
+  assert.deepEqual(actual,[entitlement,permission,exit,effects],name);
+  t.diagnostic(JSON.stringify({name,entitlement,permission,exit,effects}));
+ }
+ assert.equal(port.decide(a,requestForOwner(),validAcl).exit,-1);
+ assert.equal(a.handle().generation,3);
+ assert.equal(a.anchor().count,1);
+ a.close();
+ assert.equal(port.decide(a,requestForOwner(),validAcl).exit,-1);
+});
+
+test("binding, invalid inputs, UNKNOWN and denial withhold without advancing",()=>{
+ const port=createAccessPort();
+ const a=createOwner(join(path(),"binding.jsonl"),1,4,2,port);
+ const request=requestForOwner();
+ let calls=0;
+ const getter={...validAcl,get grant(){calls++;return 1;}};
+ const proxy=new Proxy(validAcl,{ownKeys(){calls++;return [];}});
+ assert.equal(createAccessPort().decide(a,request,validAcl).exit,-1);
+ assert.equal(a.consume(request,validAcl),-1);
+ for(const input of [{},getter,proxy,...["owner","allocation","generation","op"].map(k=>({...validAcl,[k]:9})),
+  ...[4294967297,-128,2,-2,"1",1.5,true,1n].map(grant=>({...validAcl,grant}))]){
+  assert.equal(port.decide(a,request,input).exit,-1);
+ }
+ assert.equal(calls,0);
+ for(const [changes,expected] of [[{evidence:0},0],[{reply:-128},0],[{stuckBytes:1},-1]]){
+  const row=port.decide(a,requestForOwner(changes),validAcl);
+  assert.equal(row.memory,expected);
+  assert.equal(row.exit,-1);
+ }
+ assert.equal(a.handle().generation,2);
+ a.close();
+});
+
+test("access artifact agrees with an independent exact-domain grid",async t=>{
+ const wasm=await buildAccess();
+ assert.deepEqual(wasm,readFileSync(new URL("../../wasm/owner_access.wasm",import.meta.url)));
+ const policy=new WebAssembly.Instance(new WebAssembly.Module(wasm)).exports;
+ let cells=0,allow=0;
+ for(const grant of vals)for(const complete of vals)for(const current of vals)
+ for(const authority of vals)for(const applicable of vals){
+  const acl=[grant,complete,current,authority,applicable];
+  const usable=complete===1 && current===1 && authority===1 && applicable===1;
+  const known=usable && [-1,0,1].includes(grant);
+  assert.equal(policy.memoryEntitlementK3(...acl),known?grant:0);
+  for(const effect of vals){
+   const both=known && [-1,0,1].includes(effect);
+   const permission=both?Math.min(grant,effect):0;
+   assert.equal(policy.k3AclEvaluate(...acl,effect),permission);
+   for(const memory of vals){
+    const expected=usable && grant===1 && effect===1 && memory===1?1:-1;
+    const actual=policy.memoryEffectExitK3(...acl,effect,memory);
+    assert.equal(actual,expected);
+    cells++;
+    if(actual===1)allow++;
+   }
+  }
+ }
+ assert.equal(cells,2097152);
+ assert.equal(allow,1);
+ t.diagnostic(JSON.stringify({accessCells:cells,allow,badAllows:0,traps:0}));
+});
+
+test("RD-3579 controls detect collapsed absence and bypassed gates",async t=>{
+ const src=accessSource();
+ const controls=[
+  ["absence as UNKNOWN","return grant\n}","if grant == -1 { return 0 }\n  return grant\n}",
+   "memoryEntitlementK3",[-1,1,1,1,1],-1,0],
+  ["incomplete ACL","if completeness != 1 { return 0 }","if completeness == -1 { return 0 }",
+   "memoryEffectExitK3",[1,0,1,1,1,1,1],-1,1],
+  ["missing effect","k3AclAnd(1, effectAuth)","k3AclAnd(1, 1)",
+   "memoryEffectExitK3",[1,1,1,1,1,0,1],-1,1],
+  ["memory bypass","k3AclAnd(permission, memoryDecision)","k3AclAnd(permission, 1)",
+   "memoryEffectExitK3",[1,1,1,1,1,1,-1],-1,1],
+  ["wildcard grants","_ => return -1","_ => return 1",
+   "memoryEffectExitK3",[1,1,1,1,1,1,0],-1,1],
+ ];
+ const base=load("../../wasm/owner_access.wasm");
+ for(const [name,find,replace,id,args,expected,wrong] of controls){
+  assert.equal(src.split(find).length,2,name);
+  const {exports}=await compile(src.replace(find,replace),"owner-access.fungi");
+  assert.equal(base[id](...args),expected,name);
+  assert.equal(exports[id](...args),wrong,name);
+  assert.notEqual(wrong,expected,name);
+ }
+ t.diagnostic(JSON.stringify({caught:controls.length,controls:controls.map(c=>c[0])}));
+});
+
 test("generation reuse appends durable linked refusals and fails closed on tampering",()=>{
  const dir=path(),file=join(dir,"refusals.jsonl");
- const a=createOwner(file,1,4,2);
+ const port=createAccessPort();
+ const a=createOwner(file,1,4,2,port);
  try{
   const request=Object.fromEntries(keys.map((k,i)=>[k,good[i]]).filter(([k])=>!k.startsWith("expected")));
-  assert.equal(a.consume(request),1);
+  assert.equal(port.decide(a,request,validAcl).exit,1);
   assert.equal(a.consume(request),-1);
   assert.equal(a.consume({...request,consumed:1,generation:3}),-1);
   const anchor=a.anchor();assert.equal(anchor.count,2);

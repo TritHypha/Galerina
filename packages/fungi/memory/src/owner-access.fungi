@@ -1,0 +1,35 @@
+@version 1
+
+/// RD-3579. Keep the observed entitlement separate from effect authority.
+/// Values are internal K3 codes. Unusable evidence cannot prove absence.
+import "../../core/k3-acl/src/k3_acl.fungi"
+
+pure flow memoryEntitlementK3(
+  grant: Int, complete: Int, current: Int, authoritative: Int, applicable: Int,
+) -> Int
+contract {
+  intent { "Report the grant only for a usable ACL. Otherwise preserve UNKNOWN." }
+  effects {}
+}
+{
+  let usable = k3AclEvidenceUsable(complete, current, authoritative, applicable)
+  if usable != 1 { return 0 }
+  if k3AclDomainOk(grant) != 1 { return 0 }
+  return grant
+}
+
+pure flow memoryEffectExitK3(
+  grant: Int, complete: Int, current: Int, authoritative: Int, applicable: Int,
+  effectAuth: Int, memoryDecision: Int,
+) -> Int
+contract {
+  intent { "Withhold unless entitlement, independent effect authority and owner checks all admit." }
+  effects {}
+}
+{
+  let permission = k3AclEvaluate(grant, complete, current, authoritative, applicable, effectAuth)
+  match k3AclAnd(permission, memoryDecision) {
+    1 => return 1
+    _ => return -1
+  }
+}
