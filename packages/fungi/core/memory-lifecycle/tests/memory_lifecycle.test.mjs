@@ -155,12 +155,14 @@ function callAdmit(exp, over) {
     a.classV, a.generationV, a.staleV, a.stuckV, a.leaseV, a.expiryV,
     a.custodyV, a.retentionV, a.resetV, a.eraseV, a.aliasV, a.restartV,
     a.cancelRequested, a.workerActive, a.evidenceComplete,
+    a.consumedV ?? ALLOW, a.quarantineV ?? ALLOW,
   );
 }
 
 function refAdmit(over) {
   const a = { ...HAPPY, ...over };
   const verdicts = [
+    a.consumedV ?? ALLOW, a.quarantineV ?? ALLOW,
     a.classV, a.generationV, a.staleV, a.stuckV, a.leaseV, a.expiryV,
     a.custodyV, a.retentionV, a.resetV, a.eraseV, a.aliasV, a.restartV,
   ];
@@ -592,8 +594,8 @@ describe("anti-vacuity mutants", () => {
     },
     {
       name: "replace Kleene AND with OR",
-      find: "let joined: Int = k3LifeAnd(k3LifeAnd(left, mid), k3LifeAnd(right, cancelV))",
-      replace: "let joined: Int = k3LifeOr(k3LifeOr(left, mid), k3LifeOr(right, cancelV))",
+      find: "let joined: Int = k3LifeAnd(k3LifeAnd(left, mid), k3LifeAnd(right, k3LifeAnd(cancelV, retained)))",
+      replace: "let joined: Int = k3LifeOr(k3LifeOr(left, mid), k3LifeOr(right, k3LifeOr(cancelV, retained)))",
       probe: (exp) => assert.equal(callAdmit(exp, { classV: DENY, generationV: UNKNOWN }), DENY),
     },
     {

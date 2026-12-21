@@ -287,3 +287,23 @@ contract {
 {
   return "INT_NARROWING"
 }
+
+pure flow widthOwnerK3(
+  unsignedV: Int, narrowV: Int, cliV: Int,
+) -> Int
+contract {
+  intent { "Admit a narrowed pair only after both width checks and canonical CLI evidence." }
+  effects {}
+}
+{
+  if unsignedV < -1 { return 0 }
+  if unsignedV > 1 { return 0 }
+  if narrowV < -1 { return 0 }
+  if narrowV > 1 { return 0 }
+  if cliV < -1 { return 0 }
+  if cliV > 1 { return 0 }
+  if unsignedV == -1 { return -1 }
+  if narrowV == -1 { return -1 }
+  if cliV == -1 { return -1 }
+  return unsignedV * narrowV * cliV
+}

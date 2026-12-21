@@ -267,3 +267,23 @@ contract {
   }
   return 11
 }
+
+pure flow regionOwnerK3(
+  restartV: Int, custodyV: Int, retentionV: Int,
+) -> Int
+contract {
+  intent { "Require current custody and bounded retention before regional key use." }
+  effects {}
+}
+{
+  if restartV < -1 { return 0 }
+  if restartV > 1 { return 0 }
+  if custodyV < -1 { return 0 }
+  if custodyV > 1 { return 0 }
+  if retentionV < -1 { return 0 }
+  if retentionV > 1 { return 0 }
+  if restartV == -1 { return -1 }
+  if custodyV == -1 { return -1 }
+  if retentionV == -1 { return -1 }
+  return restartV * custodyV * retentionV
+}

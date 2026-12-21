@@ -50,8 +50,8 @@ function expectPacked(r, expected, label) {
 
 function withMutant(path, from, to, label, fn) {
   const orig = readFileSync(path, "utf8");
-  const mutant = orig.replace(from, to);
-  assert.notEqual(mutant, orig, label + " needle");
+  const mutant = orig.replaceAll("\r\n", "\n").replace(from, to);
+  assert.notEqual(mutant, orig.replaceAll("\r\n", "\n"), label + " needle");
   writeFileSync(path, mutant);
   try {
     fn();
@@ -254,8 +254,8 @@ test("mutant m5e BigInt.asIntN wrap goes RED then restore", async () => {
   const orig = readFileSync(ENCODE, "utf8");
   const from = "  if (n > U64_MAX) {\n    return { ok: false, reason: \"RANGE\", bytes: [] };\n  }\n  const payload = writeRemainderLE(n, false);";
   const to = "  n = BigInt.asIntN(64, n);\n  if (n > U64_MAX) {\n    return { ok: false, reason: \"RANGE\", bytes: [] };\n  }\n  const payload = writeRemainderLE(n, false);";
-  const mutant = orig.replace(from, to);
-  assert.notEqual(mutant, orig, "m5e needle");
+  const mutant = orig.replaceAll("\r\n", "\n").replace(from, to);
+  assert.notEqual(mutant, orig.replaceAll("\r\n", "\n"), "m5e needle");
   writeFileSync(ENCODE, mutant);
   try {
     const url = pathToFileURL(ENCODE).href + "?m5e=" + String(Date.now());

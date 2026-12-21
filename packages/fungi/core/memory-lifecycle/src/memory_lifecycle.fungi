@@ -7,8 +7,7 @@
 ///           governance lattice codes, not arithmetic trits.
 ///
 /// Classes: 1 LIVE, 2 LEASED, 3 RELEASED, 4 QUARANTINED, 5 EXHAUSTED.
-/// This module is not called by packages/fungi/memory. Packed arena codes
-/// are a different space. Not production clearance. Not cross-repo parity.
+/// Local owner-policy wiring. Packed compatibility codes stay separate.
 
 pure flow k3LifeDomainOk(v: Int) -> Int
 contract {
@@ -270,12 +269,254 @@ contract {
   return 1
 }
 
-pure flow k3LifeAdmit(classV: Int, generationV: Int, staleV: Int, stuckV: Int, leaseV: Int, expiryV: Int, custodyV: Int, retentionV: Int, resetV: Int, eraseV: Int, aliasV: Int, restartV: Int, cancelRequested: Int, workerActive: Int, evidenceComplete: Int) -> Int
+pure flow k3LifeM01Cleanup(
+  cleanupDone: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Require completed cleanup." }
+  effects {}
+}
+{
+  if evidence != 1 { return 0 }
+  if cleanupDone == 0 { return -1 }
+  if cleanupDone != 1 { return 0 }
+  return 1
+}
+
+pure flow k3LifeM02Ownership(
+  classToken: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "A live allocation is required." }
+  effects {}
+}
+{
+  return k3LifeClass(classToken, evidence)
+}
+
+pure flow k3LifeM03Generation(
+  generation: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Withhold the terminal generation." }
+  effects {}
+}
+{
+  return k3LifeGeneration(generation, 2147483646, evidence)
+}
+
+pure flow k3LifeM04WipeOrder(
+  wipeTick: Int, releaseTick: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Wipe must finish before release." }
+  effects {}
+}
+{
+  if evidence != 1 { return 0 }
+  if wipeTick < 0 { return 0 }
+  if releaseTick < 0 { return 0 }
+  if wipeTick >= releaseTick { return -1 }
+  return 1
+}
+
+pure flow k3LifeM05Custody(
+  tracked: Int, size: Int, limit: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Refuse untracked positive copies." }
+  effects {}
+}
+{
+  return k3LifeCustody(tracked, size, limit, evidence)
+}
+
+pure flow k3LifeM06Stale(
+  observed: Int, expected: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Reject a stale handle." }
+  effects {}
+}
+{
+  return k3LifeStale(observed, expected, evidence)
+}
+
+pure flow k3LifeM07Stuck(
+  amount: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Quarantine stuck bytes." }
+  effects {}
+}
+{
+  return k3LifeStuck(amount, evidence)
+}
+
+pure flow k3LifeM08Retention(
+  amount: Int, handles: Int, maxAmount: Int, maxHandles: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Bound total retained resources." }
+  effects {}
+}
+{
+  return k3LifeRetention(amount, handles, maxAmount, maxHandles, evidence)
+}
+
+pure flow k3LifeM09Lease(
+  leases: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Prevent concurrent leases." }
+  effects {}
+}
+{
+  return k3LifeLease(leases, evidence)
+}
+
+pure flow k3LifeM10Expiry(
+  nowTicks: Int, deadline: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Expire at the deadline." }
+  effects {}
+}
+{
+  return k3LifeExpiry(nowTicks, deadline, evidence)
+}
+
+pure flow k3LifeM11Cancel(
+  cancel: Int, worker: Int,
+) -> Int
+contract {
+  intent { "Refuse cancellation and unfinished work." }
+  effects {}
+}
+{
+  return k3LifeCancel(cancel, worker)
+}
+
+pure flow k3LifeM12Restart(
+  state: Int,
+) -> Int
+contract {
+  intent { "Withhold uncertain restart." }
+  effects {}
+}
+{
+  return k3LifeRestart(state)
+}
+
+pure flow k3LifeM13Reset(
+  retained: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Prevent retention across reset." }
+  effects {}
+}
+{
+  return k3LifeReset(retained, evidence)
+}
+
+pure flow k3LifeM14Erase(
+  erased: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Require erase evidence." }
+  effects {}
+}
+{
+  return k3LifeErase(erased, evidence)
+}
+
+pure flow k3LifeM15Alias(
+  expired: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Refuse expired aliases." }
+  effects {}
+}
+{
+  return k3LifeAlias(expired, evidence)
+}
+
+pure flow k3LifeM16Epoch(
+  observed: Int, expected: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Bind owner epoch." }
+  effects {}
+}
+{
+  if observed <= 0 { return -1 }
+  if expected <= 0 { return -1 }
+  return k3LifeStale(observed, expected, evidence)
+}
+
+pure flow k3LifeM17Allocation(
+  observed: Int, expected: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Bind allocation identity." }
+  effects {}
+}
+{
+  if observed <= 0 { return -1 }
+  if expected <= 0 { return -1 }
+  return k3LifeStale(observed, expected, evidence)
+}
+
+pure flow k3LifeM18Consumed(
+  consumedHandles: Int, handleLimit: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Bound consumed handles independently." }
+  effects {}
+}
+{
+  if evidence != 1 { return 0 }
+  if consumedHandles < 0 { return 0 }
+  if handleLimit < 0 { return 0 }
+  if consumedHandles > handleLimit { return -1 }
+  return 1
+}
+
+pure flow k3LifeM19Quarantine(
+  quarantineBytes: Int, quarantineLimit: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Bound quarantine storage independently." }
+  effects {}
+}
+{
+  if evidence != 1 { return 0 }
+  if quarantineBytes < 0 { return 0 }
+  if quarantineLimit < 0 { return 0 }
+  if quarantineBytes > quarantineLimit { return -1 }
+  return 1
+}
+
+pure flow k3LifeM20Complete(
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Admit only complete evidence." }
+  effects {}
+}
+{
+  if evidence != 1 { return 0 }
+  return 1
+}
+
+pure flow k3LifeAdmit(classV: Int, generationV: Int, staleV: Int, stuckV: Int, leaseV: Int, expiryV: Int, custodyV: Int, retentionV: Int, resetV: Int, eraseV: Int, aliasV: Int, restartV: Int, cancelRequested: Int, workerActive: Int, evidenceComplete: Int, consumedV: Int, quarantineV: Int) -> Int
 contract {
   intent { "ALLOW only when every lifecycle verdict is ALLOW, cancel is clear, the worker is quiet, and evidence is fresh. Out-of-domain input returns UNKNOWN before any DENY sibling is composed." }
   effects {}
 }
 {
+  if k3LifeDomainOk(consumedV) != 1 { return 0 }
+  if k3LifeDomainOk(quarantineV) != 1 { return 0 }
   if k3LifeDomainOk(classV) != 1 { return 0 }
   if k3LifeDomainOk(generationV) != 1 { return 0 }
   if k3LifeDomainOk(staleV) != 1 { return 0 }
@@ -297,7 +538,8 @@ contract {
   let left: Int = k3LifeAnd(k3LifeAnd(classV, generationV), k3LifeAnd(staleV, stuckV))
   let mid: Int = k3LifeAnd(k3LifeAnd(leaseV, expiryV), k3LifeAnd(custodyV, retentionV))
   let right: Int = k3LifeAnd(k3LifeAnd(resetV, eraseV), k3LifeAnd(aliasV, restartV))
-  let joined: Int = k3LifeAnd(k3LifeAnd(left, mid), k3LifeAnd(right, cancelV))
+  let retained: Int = k3LifeAnd(consumedV, quarantineV)
+  let joined: Int = k3LifeAnd(k3LifeAnd(left, mid), k3LifeAnd(right, k3LifeAnd(cancelV, retained)))
   if evidenceComplete == 0 { return k3LifeAnd(0, joined) }
   return joined
 }

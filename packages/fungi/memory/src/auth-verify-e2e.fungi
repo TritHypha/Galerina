@@ -598,3 +598,23 @@ contract {
   }
   return exitBeforeBegin(cleanupMinted, cleanupEvOp, cleanupCallOp, cleanupEvGen, cleanupCallGen, cleanupEvDigest, cleanupCallDigest, cleanupStatus, cleanupOpClass, 100)
 }
+
+pure flow authOwnerK3(
+  kernelV: Int, releaseV: Int, custodyV: Int,
+) -> Int
+contract {
+  intent { "Require kernel, release and tracked copy evidence for authentication." }
+  effects {}
+}
+{
+  if kernelV < -1 { return 0 }
+  if kernelV > 1 { return 0 }
+  if releaseV < -1 { return 0 }
+  if releaseV > 1 { return 0 }
+  if custodyV < -1 { return 0 }
+  if custodyV > 1 { return 0 }
+  if kernelV == -1 { return -1 }
+  if releaseV == -1 { return -1 }
+  if custodyV == -1 { return -1 }
+  return kernelV * releaseV * custodyV
+}

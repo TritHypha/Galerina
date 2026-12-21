@@ -2247,3 +2247,23 @@ contract {
   }
   return finish(0, true)
 }
+
+pure flow kernelOwnerK3(
+  allocationV: Int, lifecycleV: Int, widthV: Int,
+) -> Int
+contract {
+  intent { "Gate kernel dispatch on all three owner boundaries." }
+  effects {}
+}
+{
+  if allocationV < -1 { return 0 }
+  if allocationV > 1 { return 0 }
+  if lifecycleV < -1 { return 0 }
+  if lifecycleV > 1 { return 0 }
+  if widthV < -1 { return 0 }
+  if widthV > 1 { return 0 }
+  if allocationV == -1 { return -1 }
+  if lifecycleV == -1 { return -1 }
+  if widthV == -1 { return -1 }
+  return allocationV * lifecycleV * widthV
+}

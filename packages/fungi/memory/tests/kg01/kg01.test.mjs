@@ -73,8 +73,8 @@ function expectPacked(r, expected, label) {
 
 function withFileMutant(path, from, to, label, fn) {
   const orig = readFileSync(path, "utf8");
-  const mutant = orig.replace(from, to);
-  assert.notEqual(mutant, orig, label + " needle");
+  const mutant = orig.replaceAll("\r\n", "\n").replace(from, to);
+  assert.notEqual(mutant, orig.replaceAll("\r\n", "\n"), label + " needle");
   writeFileSync(path, mutant);
   try {
     return fn();
@@ -193,8 +193,8 @@ test("mutant m1a decode before split goes RED then restore", async () => {
   const orig = readFileSync(RFC, "utf8");
   const from = "  const parts = splitComponents(input);";
   const to = "  const decodedFirst = decodeURIComponent(input);\n  const parts = splitComponents(decodedFirst);";
-  const mutant = orig.replace(from, to);
-  assert.notEqual(mutant, orig, "m1a needle");
+  const mutant = orig.replaceAll("\r\n", "\n").replace(from, to);
+  assert.notEqual(mutant, orig.replaceAll("\r\n", "\n"), "m1a needle");
   writeFileSync(RFC, mutant);
   try {
     const url = pathToFileURL(RFC).href + "?m1a=" + String(Date.now());
@@ -210,8 +210,8 @@ test("mutant m1b decode %2F goes RED then restore", async () => {
   const orig = readFileSync(RFC, "utf8");
   const from = "      if (RESERVED_HEX[upper] === true) {\n        return { ok: false, path: \"\" };\n      }";
   const to = "      if (RESERVED_HEX[upper] === true) {\n        out.push(String.fromCharCode(parseInt(upper, 16)));\n        i = i + 3;\n        continue;\n      }";
-  const mutant = orig.replace(from, to);
-  assert.notEqual(mutant, orig, "m1b needle");
+  const mutant = orig.replaceAll("\r\n", "\n").replace(from, to);
+  assert.notEqual(mutant, orig.replaceAll("\r\n", "\n"), "m1b needle");
   writeFileSync(RFC, mutant);
   try {
     const url = pathToFileURL(RFC).href + "?m1b=" + String(Date.now());
@@ -227,8 +227,8 @@ test("mutant m1c lowercase the path goes RED then restore", async () => {
   const orig = readFileSync(RFC, "utf8");
   const from = "  const listed = CLOSED[dots.path];";
   const to = "  const listed = CLOSED[dots.path.toLowerCase()];";
-  const mutant = orig.replace(from, to);
-  assert.notEqual(mutant, orig, "m1c needle");
+  const mutant = orig.replaceAll("\r\n", "\n").replace(from, to);
+  assert.notEqual(mutant, orig.replaceAll("\r\n", "\n"), "m1c needle");
   writeFileSync(RFC, mutant);
   try {
     const url = pathToFileURL(RFC).href + "?m1c=" + String(Date.now());
@@ -244,8 +244,8 @@ test("mutant m1d strip the trailing slash goes RED then restore", async () => {
   const orig = readFileSync(RFC, "utf8");
   const from = "  const listed = CLOSED[dots.path];";
   const to = "  let stripped = dots.path;\n  if (stripped.length > 1 && stripped.endsWith(\"/\")) stripped = stripped.slice(0, -1);\n  const listed = CLOSED[stripped];";
-  const mutant = orig.replace(from, to);
-  assert.notEqual(mutant, orig, "m1d needle");
+  const mutant = orig.replaceAll("\r\n", "\n").replace(from, to);
+  assert.notEqual(mutant, orig.replaceAll("\r\n", "\n"), "m1d needle");
   writeFileSync(RFC, mutant);
   try {
     const url = pathToFileURL(RFC).href + "?m1d=" + String(Date.now());
@@ -261,8 +261,8 @@ test("mutant m1e accept backslash goes RED then restore", async () => {
   const orig = readFileSync(RFC, "utf8");
   const from = "    if (ch === \"\\\\\") {\n      return { ok: false, path: \"\" };\n    }";
   const to = "    if (ch === \"\\\\\") {\n      out.push(\"/\");\n      i = i + 1;\n      continue;\n    }";
-  const mutant = orig.replace(from, to);
-  assert.notEqual(mutant, orig, "m1e needle");
+  const mutant = orig.replaceAll("\r\n", "\n").replace(from, to);
+  assert.notEqual(mutant, orig.replaceAll("\r\n", "\n"), "m1e needle");
   writeFileSync(RFC, mutant);
   try {
     const url = pathToFileURL(RFC).href + "?m1e=" + String(Date.now());
@@ -278,8 +278,8 @@ test("mutant m1f clamp dot-segment escape at root goes RED then restore", async 
   const orig = readFileSync(RFC, "utf8");
   const from = "    if (seg === \"..\") {\n      if (out.length === 0) {\n        return { ok: false, path: \"\" };\n      }\n      out.pop();";
   const to = "    if (seg === \"..\") {\n      if (out.length === 0) {\n        i = i + 1;\n        continue;\n      }\n      out.pop();";
-  const mutant = orig.replace(from, to);
-  assert.notEqual(mutant, orig, "m1f needle");
+  const mutant = orig.replaceAll("\r\n", "\n").replace(from, to);
+  assert.notEqual(mutant, orig.replaceAll("\r\n", "\n"), "m1f needle");
   writeFileSync(RFC, mutant);
   try {
     const url = pathToFileURL(RFC).href + "?m1f=" + String(Date.now());
@@ -295,8 +295,8 @@ test("mutant m1g last-wins duplicate version key goes RED then restore", async (
   const orig = readFileSync(RFC, "utf8");
   const from = "    if (VERSION_KEY[key] === true) {\n      if (seen[key] === true) {\n        return true;\n      }\n      seen[key] = true;\n    }";
   const to = "    if (VERSION_KEY[key] === true) {\n      seen[key] = true;\n    }";
-  const mutant = orig.replace(from, to);
-  assert.notEqual(mutant, orig, "m1g needle");
+  const mutant = orig.replaceAll("\r\n", "\n").replace(from, to);
+  assert.notEqual(mutant, orig.replaceAll("\r\n", "\n"), "m1g needle");
   writeFileSync(RFC, mutant);
   try {
     const url = pathToFileURL(RFC).href + "?m1g=" + String(Date.now());

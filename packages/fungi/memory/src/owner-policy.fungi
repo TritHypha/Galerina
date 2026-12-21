@@ -1,0 +1,248 @@
+@version 1
+
+/// Only ownerAdmissionK3 authorises a new operation. Packed results are historical diagnostics.
+import "../../core/memory-envelope/src/memory_envelope.fungi"
+import "../../core/memory-lifecycle/src/memory_lifecycle.fungi"
+import "../../core/post-mr30-b5/src/post_mr30_b5.fungi"
+import "./secret-arena.fungi"
+import "./cleanup-evidence.fungi"
+import "./region-keys.fungi"
+import "./release-commit-point.fungi"
+import "./release-idempotency.fungi"
+import "./kernel.fungi"
+import "./auth-verify-e2e.fungi"
+import "./monotonic-time.fungi"
+import "./int-narrowing.fungi"
+import "./c-boundary.fungi"
+
+pure flow commitOwnerK3(
+  restartV: Int, cleanupV: Int, retentionV: Int,
+) -> Int
+contract {
+  intent { "Gate a release commit on recovery and cleanup." }
+  effects {}
+}
+{
+  if restartV < -1 { return 0 }
+  if restartV > 1 { return 0 }
+  if cleanupV < -1 { return 0 }
+  if cleanupV > 1 { return 0 }
+  if retentionV < -1 { return 0 }
+  if retentionV > 1 { return 0 }
+  if restartV == -1 { return -1 }
+  if cleanupV == -1 { return -1 }
+  if retentionV == -1 { return -1 }
+  return restartV * cleanupV * retentionV
+}
+
+pure flow spanOwnerK3(
+  boundsV: Int, widthV: Int, epochV: Int,
+) -> Int
+contract {
+  intent { "Guard a foreign span after range and declared width verification." }
+  effects {}
+}
+{
+  if boundsV < -1 { return 0 }
+  if boundsV > 1 { return 0 }
+  if widthV < -1 { return 0 }
+  if widthV > 1 { return 0 }
+  if epochV < -1 { return 0 }
+  if epochV > 1 { return 0 }
+  if boundsV == -1 { return -1 }
+  if widthV == -1 { return -1 }
+  if epochV == -1 { return -1 }
+  return boundsV * widthV * epochV
+}
+
+pure flow ownerIdentityK3(
+  owner: Int, expectedOwner: Int, allocation: Int, expectedAllocation: Int, generation: Int, expectedGeneration: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "M03 compares independently issued identities and reserves a next generation." }
+  effects {}
+}
+{
+  if owner <= 0 { return -1 }
+  if expectedOwner <= 0 { return -1 }
+  if allocation <= 0 { return -1 }
+  if expectedAllocation <= 0 { return -1 }
+  if generation <= 0 { return -1 }
+  if expectedGeneration <= 0 { return -1 }
+  if generation >= 2147483646 { return -1 }
+  if expectedGeneration >= 2147483646 { return -1 }
+  let same = k3MemIdentity(owner, expectedOwner, allocation, expectedAllocation, generation, expectedGeneration, 2147483646, evidence)
+  let next = k3MemIdentityNext(owner, expectedOwner, allocation, expectedAllocation, generation, 2147483646, evidence)
+  return k3MemAnd(same, next)
+}
+
+pure flow ownerOpsK3(
+  op: Int, reply: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Accept only canonical signed replies for a listed operation." }
+  effects {}
+}
+{
+  if reply == -128 { return 0 }
+  if op < 0 { return -1 }
+  if op > 6 { return -1 }
+  if reply == 0 { return 0 }
+  if reply != 1 { return -1 }
+  return k5Ops(op, 100, evidence)
+}
+
+pure flow refusedReuseK3(
+  owner: Int, allocation: Int, expectedGen: Int, observedGen: Int, classToken: Int, consumed: Int,
+) -> Int
+contract {
+  intent { "Classify refused use without consulting caller freshness." }
+  effects {}
+}
+{
+  if owner <= 0 { return -1 }
+  if allocation <= 0 { return -1 }
+  if expectedGen != observedGen { return -1 }
+  if observedGen < 1 { return -1 }
+  if observedGen >= 2147483646 { return -1 }
+  if classToken != 1 { return -1 }
+  if consumed != 0 { return -1 }
+  return 1
+}
+
+pure flow admitRefusalRecordK3(
+  prior: Int, sequence: Int, verdict: Int, previousMatches: Int, digestMatches: Int, durable: Int,
+) -> Int
+contract {
+  intent { "Require ordered, hash-linked, flushed denial records." }
+  effects {}
+}
+{
+  if prior < 0 { return -1 }
+  if prior >= 2147483647 { return -1 }
+  if sequence != prior + 1 { return -1 }
+  if verdict != -1 { return -1 }
+  if previousMatches != 1 { return -1 }
+  if digestMatches != 1 { return -1 }
+  if durable != 1 { return -1 }
+  return 1
+}
+
+pure flow ownerAdmissionK3(
+  owner: Int, expectedOwner: Int, allocation: Int, expectedAllocation: Int, generation: Int, expectedGeneration: Int, classToken: Int, consumed: Int, chunk: Int, used: Int, ceiling: Int, active: Int, chunks: Int, childMem: Int, parentMem: Int, fuel: Int, parentFuel: Int, steps: Int, parentSteps: Int, cancel: Int, worker: Int, cleanupDone: Int, wipeTick: Int, releaseTick: Int, tracked: Int, amount: Int, maxCopy: Int, stuckBytes: Int, retainedBytes: Int, retainedHandles: Int, maxBytes: Int, maxHandles: Int, leases: Int, nowTick: Int, deadline: Int, restart: Int, resetRef: Int, eraseProven: Int, aliasExpired: Int, consumedCount: Int, consumedLimit: Int, quarantineBytes: Int, quarantineLimit: Int, pureToken: Int, clockClass: Int, declared: Int, hi: Int, lo: Int, sign: Int, index: Int, length: Int, limit: Int, cli: Int, op: Int, reply: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Compare a caller handle against an owner snapshot and compose per-stage obligations." }
+  effects {}
+}
+{
+  if cli == -128 { return 0 }
+  if reply == -128 { return 0 }
+  if restart == -128 { return 0 }
+  if evidence < 0 { return 0 }
+  if evidence > 1 { return 0 }
+  let identity = ownerIdentityK3(owner, expectedOwner, allocation, expectedAllocation, generation, expectedGeneration, evidence)
+  let reuse = refusedReuseK3(owner, allocation, expectedGeneration, generation, classToken, consumed)
+  let chunkV = k3MemChunk(chunk, used, ceiling, active, chunks, evidence)
+  let envelopeV = k3MemEnvelope(childMem, parentMem, fuel, parentFuel, steps, parentSteps, evidence)
+  let memV = k3MemAdmit(identity, chunkV, envelopeV, cancel, worker, evidence)
+  let m01 = k3LifeM01Cleanup(cleanupDone, evidence)
+  let m02 = k3LifeM02Ownership(classToken, evidence)
+  let m03 = k3LifeM03Generation(generation, evidence)
+  let m04 = k3LifeM04WipeOrder(wipeTick, releaseTick, evidence)
+  let m05 = k3LifeM05Custody(tracked, amount, maxCopy, evidence)
+  let m06 = k3LifeM06Stale(generation, expectedGeneration, evidence)
+  let m07 = k3LifeM07Stuck(stuckBytes, evidence)
+  let m08 = k3LifeM08Retention(retainedBytes, retainedHandles, maxBytes, maxHandles, evidence)
+  let m09 = k3LifeM09Lease(leases, evidence)
+  let m10 = k3LifeM10Expiry(nowTick, deadline, evidence)
+  let m11 = k3LifeM11Cancel(cancel, worker)
+  let m12 = k3LifeM12Restart(restart)
+  let m13 = k3LifeM13Reset(resetRef, evidence)
+  let m14 = k3LifeM14Erase(eraseProven, evidence)
+  let m15 = k3LifeM15Alias(aliasExpired, evidence)
+  let m16 = k3LifeM16Epoch(owner, expectedOwner, evidence)
+  let m17 = k3LifeM17Allocation(allocation, expectedAllocation, evidence)
+  let m18 = k3LifeM18Consumed(consumedCount, consumedLimit, evidence)
+  let m19 = k3LifeM19Quarantine(quarantineBytes, quarantineLimit, evidence)
+  let m20 = k3LifeM20Complete(evidence)
+  let life = k3LifeAdmit(m02, m03, m06, m07, m09, m10, m05, m08, m13, m14, m15, m12, cancel, worker, evidence, m18, m19)
+  let bound = k3MemAnd(k3MemAnd(m16, m17), k3MemAnd(reuse, memV))
+  let clockV = k5Clock(pureToken, clockClass, declared, evidence)
+  let epochV = k5Epoch(owner, evidence)
+  let unsignedV = k5U64(hi, lo, 1, 64, 1, evidence)
+  let narrowV = k5NarrowSigned(hi, lo, sign, evidence)
+  let boundsV = ownerByteBoundsK3(index, length, limit, evidence)
+  let cliV = k5Cli(cli, evidence)
+  let opsV = ownerOpsK3(op, reply, evidence)
+  let b5 = k5Admit(clockV, epochV, unsignedV, boundsV, cliV, opsV, narrowV, evidence)
+  let timeV = timeOwnerK3(clockV, epochV, m10)
+  let widthV = widthOwnerK3(unsignedV, narrowV, cliV)
+  let spanV = spanOwnerK3(boundsV, widthV, epochV)
+  let arenaV = arenaOwnerK3(bound, m09, opsV)
+  let cleanupV = cleanupOwnerK3(bound, m01, m04)
+  let regionV = regionOwnerK3(m12, m05, m08)
+  let commitV = commitOwnerK3(m12, cleanupV, m08)
+  let retryV = retryOwnerK3(m12, m05, m08)
+  let releaseV = ownerReleaseK3(commitV, retryV, m05, bound, m01, m12)
+  let kernelV = kernelOwnerK3(bound, life, b5)
+  let authV = authOwnerK3(kernelV, releaseV, m05)
+  let stages = k3LifeAnd(k3LifeAnd(arenaV, regionV), k3LifeAnd(timeV, spanV))
+  return k3LifeAnd(k3LifeAnd(stages, authV), k3LifeAnd(m11, m20))
+}
+
+pure flow ownerPageBoundsK3(
+  index: Int, length: Int, memoryBytes: Int,
+) -> Int
+contract {
+  intent { "Require an aligned Wasm memory size before the byte-range check." }
+  effects {}
+}
+{
+  if memoryBytes < 0 { return -1 }
+  if memoryBytes % 65536 != 0 { return -1 }
+  return k5Bounds(index, length, memoryBytes, 1)
+}
+
+pure flow ownerByteBoundsK3(
+  index: Int, length: Int, limit: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Check byte bounds before computing remaining space." }
+  effects {}
+}
+{
+  let rangeV = k5Bounds(index, length, limit, evidence)
+  if rangeV != 1 { return rangeV }
+  if readForeignBoundedInteger(0, index, 0, limit) != 0 { return -1 }
+  return 1
+}
+
+pure flow ownerReleaseK3(
+  commitV: Int, retryV: Int, custodyV: Int, bound: Int, cleanupV: Int, restartV: Int,
+) -> Int
+contract {
+  intent { "Require the legacy release guard as well as owner checks." }
+  effects {}
+}
+{
+  let stages = k3LifeAnd(commitV, retryV)
+  if stages != 1 { return stages }
+  let valid = k3LifeAnd(k3LifeAnd(custodyV, bound), k3LifeAnd(cleanupV, restartV))
+  if valid != 1 { return valid }
+  if releaseGuard(commitV, custodyV, cleanupV, 0, restartV, bound) != 100 { return -1 }
+  return 1
+}
+
+/// Only the bounded releaseGuard projection is linked into this policy.
+pure flow ownerFinish(code: Int, wiped: Bool) -> Int
+contract {
+  intent { "Constrain the packed diagnostic interval before adding its wipe flag." }
+  effects {}
+}
+{
+  if code < 0 { return 11 }
+  if code > 11 { return 11 }
+  if wiped == true { return code + 100 }
+  return code
+}

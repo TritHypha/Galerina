@@ -184,3 +184,23 @@ contract {
   }
   return idemPack(11)
 }
+
+pure flow retryOwnerK3(
+  restartV: Int, custodyV: Int, retentionV: Int,
+) -> Int
+contract {
+  intent { "Withhold idempotent retry on uncertain consumption." }
+  effects {}
+}
+{
+  if restartV < -1 { return 0 }
+  if restartV > 1 { return 0 }
+  if custodyV < -1 { return 0 }
+  if custodyV > 1 { return 0 }
+  if retentionV < -1 { return 0 }
+  if retentionV > 1 { return 0 }
+  if restartV == -1 { return -1 }
+  if custodyV == -1 { return -1 }
+  if retentionV == -1 { return -1 }
+  return restartV * custodyV * retentionV
+}

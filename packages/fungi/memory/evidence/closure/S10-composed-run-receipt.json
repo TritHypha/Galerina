@@ -7,8 +7,8 @@
   "productionClearance": false,
   "toolchain": {
     "galerina": "galerina.mjs",
-    "galerinaSha256": "0338d3917f6508af1461e5ddb3d32d013d6a6e52151101724dbb1c78a93e952e",
-    "node": "v24.18.0"
+    "galerinaSha256": "4761404b3c4aae4570cccc2a9b7067602a260360bb02e8276d5a30862bbb849f",
+    "node": "v24.22.2"
   },
   "composedUnit": {
     "path": "packages/fungi/memory/src/composed-route.fungi",
@@ -83,7 +83,7 @@
       "units": [
         {
           "path": "packages/fungi/memory/src/release-idempotency.fungi",
-          "sha256": "a96bcb85628aceb55188f24062bc2af5e2fd107f1608a02d52c2822721fa2bb0"
+          "sha256": "4156fcdf230036fe0a5ba0f0fa7bd32be832fb583b88fd6ba1aa7208b399cd26"
         }
       ],
       "invocations": [

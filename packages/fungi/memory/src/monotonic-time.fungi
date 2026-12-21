@@ -24,6 +24,7 @@ contract {
 }
 {
   let boolReason: Int = readForeignBool(hasLast)
+  if epoch <= 0 { return 23 }
   if boolReason != 0 {
     return 11
   }
@@ -262,4 +263,24 @@ contract {
     return -1
   }
   return deadlineTicks - nowTicks
+}
+
+pure flow timeOwnerK3(
+  clockV: Int, epochV: Int, expiryV: Int,
+) -> Int
+contract {
+  intent { "Require an admitted clock and positive epoch before lease use." }
+  effects {}
+}
+{
+  if clockV < -1 { return 0 }
+  if clockV > 1 { return 0 }
+  if epochV < -1 { return 0 }
+  if epochV > 1 { return 0 }
+  if expiryV < -1 { return 0 }
+  if expiryV > 1 { return 0 }
+  if clockV == -1 { return -1 }
+  if epochV == -1 { return -1 }
+  if expiryV == -1 { return -1 }
+  return clockV * epochV * expiryV
 }

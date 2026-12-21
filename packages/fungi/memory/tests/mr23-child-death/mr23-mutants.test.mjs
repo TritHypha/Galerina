@@ -2,7 +2,7 @@
 // replacements on a flattened copy; the tracked unit is sha256-checked.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { withMutant, liveness, deathStep, leaseAfter, ST, CUSTODIAN_GONE, RUNNING, SIGKILL_MID, SIGKILL_IDLE } from "./mr23-harness.mjs";
+import { runFlow, withMutant, liveness, deathStep, leaseAfter, ST, CUSTODIAN_GONE, RUNNING, SIGKILL_MID, SIGKILL_IDLE } from "./mr23-harness.mjs";
 
 function killed(needle, next, label, run, original) {
   withMutant(needle, next, label, () => {
@@ -42,9 +42,9 @@ test("D6 153 listed as a benign code in arenaStateAfter is killed", () => {
     () => deathStep(1, ST.active, SIGKILL_IDLE), 1531);
 });
 
-test("D7 unreadable reading passed through as benign 110 is killed", () => {
+test("D7 direct unreadable child reply echo is killed", () => {
   killed("    return 153\n  }\n  return 106\n}", "    return 153\n  }\n  return raw\n}", "D7",
-    () => leaseAfter({ exitKind: 2, detail: 0, liveCount: 0 }), 106);
+    () => runFlow("arenaChildStepCode", [110]), 106);
 });
 
 test("baseline the mutants move", () => {

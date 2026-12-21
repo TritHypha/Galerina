@@ -17,7 +17,7 @@ const HELPER = join(HERE, "..", "_harness", "unique-build-name.mjs");
 const EXTS = [".wasm", ".wat", ".lmanifest", ".lmanifest.json", ".dot", ".svg"];
 
 function loadDupDiag() {
-  const src = readFileSync(GALERINA, "utf8");
+  const src = readFileSync(GALERINA, "utf8").replaceAll("\r\n", "\n");
   const all = [...src.matchAll(/^function duplicateFlowDiagnostics\(flows\) \{\n[\s\S]*?\n\}\n/gm)];
   assert.equal(all.length, 1, "exactly one duplicateFlowDiagnostics definition");
   return new Function(all[0][0] + "\nreturn duplicateFlowDiagnostics;")();

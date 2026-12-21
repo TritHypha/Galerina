@@ -262,10 +262,13 @@ test("KG-06 i32 min is 8 on SafeInteger and 0 on I32Integer", () => {
   expectPacked(invoke(BOUNDARY, "readForeignI32Integer", [11, 0]), 11, "unlisted tag");
 });
 
-test("KG-06 suite 37 lastEpoch i32 min and wrap 2^31 are 140", () => {
+test("KG-06 suite 37 rejects i32 min and refuses 2^31 at CLI admission", () => {
   expectPacked(invokeArenaEpoch(-2147483648, 0), 140, "lastEpoch i32 min");
-  expectPacked(invokeArenaEpoch(2147483648, 0), 140, "lastEpoch 2^31 wrap");
-  expectPacked(invokeArenaEpoch(1, 2147483648), 140, "fenceEpoch 2^31 wrap");
+  for(const r of [invokeArenaEpoch(2147483648,0),invokeArenaEpoch(1,2147483648)]){
+    assert.notEqual(r.status,0);
+    assert.equal(r.present,false);
+    assert.match(r.text,/outside that range are refused/);
+  }
 });
 
 test("KG-06 suite 44 kind i32 min is 3 and audit i32 min is 11", () => {
@@ -289,19 +292,19 @@ test("mutant m6f I32Integer reverts to SafeInteger goes RED then restore", () =>
 });
 
 test("mutant m6g lastEpoch call reverts to SafeInteger goes RED then restore", () => {
-  expectPacked(invokeArenaEpoch(2147483648, 0), 140, "landed wide lastEpoch");
+  expectPacked(invokeArenaEpoch(-2147483648, 0), 140, "landed minimum lastEpoch");
   withFileMutant(
     ARENA,
     "  let lastReason: Int = readForeignI32Integer(lastClass, lastEpoch)",
     "  let lastReason: Int = readForeignSafeInteger(lastClass, lastEpoch)",
     "m6g",
     () => {
-      const r = invokeArenaEpoch(2147483648, 0);
+      const r = invokeArenaEpoch(-2147483648, 0);
       assert.notEqual(r.value, 140, "m6g must lose 140");
       assert.equal(r.value, 110, "m6g helper 8 maps to 110");
     },
   );
-  expectPacked(invokeArenaEpoch(2147483648, 0), 140, "restore m6g");
+  expectPacked(invokeArenaEpoch(-2147483648, 0), 140, "restore m6g");
 });
 
 test("mutant m6h kind call reverts to SafeInteger goes RED then restore", () => {

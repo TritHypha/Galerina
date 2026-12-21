@@ -1,6 +1,6 @@
 {
   "module": "packages/fungi/core/memory-lifecycle/src/memory_lifecycle.fungi",
-  "builtAt": "2026-12-21T10:23:38.825Z",
+  "builtAt": "2026-12-21T18:01:55.430Z",
   "compilerFlags": {
     "requireVersionHeader": true,
     "strictUnknownAsError": true,
@@ -27,20 +27,40 @@
     "k3LifeReset",
     "k3LifeErase",
     "k3LifeAlias",
+    "k3LifeM01Cleanup",
+    "k3LifeM02Ownership",
+    "k3LifeM03Generation",
+    "k3LifeM04WipeOrder",
+    "k3LifeM05Custody",
+    "k3LifeM06Stale",
+    "k3LifeM07Stuck",
+    "k3LifeM08Retention",
+    "k3LifeM09Lease",
+    "k3LifeM10Expiry",
+    "k3LifeM11Cancel",
+    "k3LifeM12Restart",
+    "k3LifeM13Reset",
+    "k3LifeM14Erase",
+    "k3LifeM15Alias",
+    "k3LifeM16Epoch",
+    "k3LifeM17Allocation",
+    "k3LifeM18Consumed",
+    "k3LifeM19Quarantine",
+    "k3LifeM20Complete",
     "k3LifeAdmit"
   ],
   "artifacts": {
     "src/memory_lifecycle.fungi": {
-      "bytes": 10029,
-      "sha256": "1729b8c8ed0809c3ac3b0e6f2468ec385cfd6782be3e076abcedc900fefb3a8d"
+      "bytes": 14695,
+      "sha256": "401a02a3e398ddb0d47b38d42162906afaa2c7ac4d65c48f3f89dc18b06eb285"
     },
     "wasm/memory_lifecycle.wat": {
-      "bytes": 16486,
-      "sha256": "69b9b486cf2c572cc2a426b7d4a040d9d73d7ebeba5f44e9957c15358e0730ad"
+      "bytes": 23580,
+      "sha256": "68bc71e70295ba37bb9d2c51a15e567c47683aecc84718e3f75e1a1c0bae614c"
     },
     "wasm/memory_lifecycle.wasm": {
-      "bytes": 1834,
-      "sha256": "1dd4b2bc638df3ec50a540c1e6305d8e88379460cc89d2b9ef5af6b2373165f2"
+      "bytes": 2677,
+      "sha256": "d8a0afdebe25f6850a7f797048e9286c624a417cc8bb7ebb1c3fa388b85702fb"
     }
   }
 }

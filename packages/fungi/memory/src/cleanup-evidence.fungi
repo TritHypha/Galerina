@@ -545,3 +545,23 @@ contract {
   }
   return finish(11, true)
 }
+
+pure flow cleanupOwnerK3(
+  allocationV: Int, cleanupV: Int, wipeV: Int,
+) -> Int
+contract {
+  intent { "Bind cleanup to allocation and require ordered wiping." }
+  effects {}
+}
+{
+  if allocationV < -1 { return 0 }
+  if allocationV > 1 { return 0 }
+  if cleanupV < -1 { return 0 }
+  if cleanupV > 1 { return 0 }
+  if wipeV < -1 { return 0 }
+  if wipeV > 1 { return 0 }
+  if allocationV == -1 { return -1 }
+  if cleanupV == -1 { return -1 }
+  if wipeV == -1 { return -1 }
+  return allocationV * cleanupV * wipeV
+}
