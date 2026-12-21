@@ -1,0 +1,45 @@
+{
+  "module": "packages/fungi/core/k3-widths/src/k3_widths.fungi",
+  "builtAt": "2026-12-21T12:59:00.726Z",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "exports": [
+    "k3wDomainOk",
+    "k3wEvidenceOk",
+    "k3wNot",
+    "k3wAnd",
+    "k3wOr",
+    "k3wImplies",
+    "k3wXnor",
+    "k3wXor",
+    "k3wExactlyOne2",
+    "k3wExactlyOne3",
+    "k3wImpliesGated",
+    "k3wNegMin",
+    "k3wNegMin64",
+    "k3wStore",
+    "k3wReadVerdict",
+    "k3wReadInt",
+    "k3wNarrow",
+    "k3wNumber",
+    "k3wAdmit"
+  ],
+  "artifacts": {
+    "src/k3_widths.fungi": {
+      "bytes": 8923,
+      "sha256": "d53dbe905c9368d9c5c736418725d2417b2fff12366b023a1cc75e6365560d95"
+    },
+    "wasm/k3_widths.wat": {
+      "bytes": 16761,
+      "sha256": "0b0c2bac655b273c8d32ba062819b9b0976d445aafb1ab28e85a18a546a986fc"
+    },
+    "wasm/k3_widths.wasm": {
+      "bytes": 1829,
+      "sha256": "82e1ed9c6a12cce2f4f9e2a2dc1d37cd87c96bc31e79b62a5dbeb5a9f1f8b898"
+    }
+  }
+}
