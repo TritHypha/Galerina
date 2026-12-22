@@ -6,12 +6,47 @@ import {isAbsolute} from "node:path";
 import {spawnSync} from "node:child_process";
 import {release} from "node:os";
 import {hrtime} from "node:process";
-const code=readFileSync(new URL("../wasm/owner_policy.wasm",import.meta.url));
 const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
-if(hash(code)!=="e78dd7a6eba9e0faf04ff118543785c42b3c3bdc4a3b84e81e7085ed33619da4")throw Error("owner policy pin");
-const program=new WebAssembly.Module(code);
-if(WebAssembly.Module.imports(program).length)throw Error("ambient imports");
-const gate=new WebAssembly.Instance(program).exports;
+const fileIdentity=st=>st.dev.toString()+"/"+st.ino.toString();
+
+// Bootstrap is a host observation. An unchecked module cannot authorise its
+// own loading. Check a bounded descriptor before admitting any storage work.
+const unavailableModule=Object.freeze({ready:false,evidence:0});
+const conflictingModule=Object.freeze({ready:false,evidence:-1});
+function loadControl(path,size,pin){
+ const before=lstatSync(path,{bigint:true,throwIfNoEntry:false});
+ const matches=st=>st?.isFile()&&st.nlink===1n&&st.size===BigInt(size)&&st.ino!==0n;
+ if(!matches(before))return unavailableModule;
+ const unchanged=st=>matches(st)&&fileIdentity(st)===fileIdentity(before)&&st.ctimeNs===before.ctimeNs;
+ const fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
+ if(!unchanged(fstatSync(fd,{bigint:true}))){
+  closeSync(fd);
+  return unavailableModule;
+ }
+ const bytes=Buffer.alloc(size+1);
+ const count=readSync(fd,bytes,0,bytes.length,0);
+ const after=fstatSync(fd,{bigint:true});
+ closeSync(fd);
+ if(count!==size||!unchanged(after)||!unchanged(lstatSync(path,{bigint:true,throwIfNoEntry:false})))return unavailableModule;
+ const code=bytes.subarray(0,size);
+ if(hash(code)!==pin||!WebAssembly.validate(code))return conflictingModule;
+ const module=new WebAssembly.Module(code);
+ if(WebAssembly.Module.imports(module).length!==0)return conflictingModule;
+ return Object.freeze({ready:true,evidence:1,gate:new WebAssembly.Instance(module).exports});
+}
+const ownerPolicy=loadControl(new URL("../wasm/owner_policy.wasm",import.meta.url),8973,
+ "e78dd7a6eba9e0faf04ff118543785c42b3c3bdc4a3b84e81e7085ed33619da4");
+const access=loadControl(new URL("../wasm/owner_access.wasm",import.meta.url),582,
+ "8daaad7cdb1aaeaecae4f9792afd7a32619c72e2397073162de14bf06ad0026a");
+const witness=loadControl(new URL("../wasm/owner_witness.wasm",import.meta.url),288,
+ "de6ac324db716207c7fb2c4eb58007a09385153b854320662dbba9f62613c79c");
+const policy=loadControl(new URL("../wasm/owner_budget.wasm",import.meta.url),1949,
+ "c01e1ffe86b9ee1b1955aca5215cdcb366104cf74ec5fea6557d3be1d231dac8");
+const windowPolicy=loadControl(new URL("../wasm/owner_window.wasm",import.meta.url),691,
+ "ef9d9a0d50c2c89f78b9371f0f1174c47bfd00aa51594fceb58210a536371aae");
+const controls=[ownerPolicy,access,witness,policy,windowPolicy];
+const policyEvidence=controls.some(m=>m.evidence===-1)?-1:
+ controls.every(m=>m.ready===true&&m.evidence===1)?1:0;
 const origin="0".repeat(64);
 const names="owner expectedOwner allocation expectedAllocation generation expectedGeneration classToken consumed chunk used ceiling active chunks childMem parentMem fuel parentFuel steps parentSteps cancel worker cleanupDone wipeTick releaseTick tracked amount maxCopy stuckBytes retainedBytes retainedHandles maxBytes maxHandles leases nowTick deadline restart resetRef eraseProven aliasExpired consumedCount consumedLimit quarantineBytes quarantineLimit pureToken clockClass declared hi lo sign index length limit cli op reply evidence".split(" ");
 const integer=v=>Number.isSafeInteger(v)&&v>=-2147483648&&v<=2147483647;
@@ -28,20 +63,8 @@ function snapshot(input,keys){
  });
 }
 
-const accessPin="8daaad7cdb1aaeaecae4f9792afd7a32619c72e2397073162de14bf06ad0026a";
-function loadAccess(bytes,pin=accessPin) {
- if(hash(bytes)!==pin || !WebAssembly.validate(bytes))return {ready:false};
- const module=new WebAssembly.Module(bytes);
- if(WebAssembly.Module.imports(module).length!==0)return {ready:false};
- return {ready:true,gate:new WebAssembly.Instance(module).exports};
-}
-const access=loadAccess(readFileSync(new URL("../wasm/owner_access.wasm",import.meta.url)));
-
-const witness=loadAccess(readFileSync(new URL("../wasm/owner_witness.wasm",import.meta.url)),
- "de6ac324db716207c7fb2c4eb58007a09385153b854320662dbba9f62613c79c");
 const receipts=new WeakMap();
 const same=(a,b)=>a===b?1:-1;
-const fileIdentity=st=>st.dev.toString()+"/"+st.ino.toString();
 function metadata(path) {
  const st=lstatSync(path,{bigint:true,throwIfNoEntry:false});
  if(!st?.isFile()||st.nlink!==1n||st.ino===0n||st.size>BigInt(MAX*512))return {ok:false};
@@ -98,8 +121,13 @@ export function verifyJournal(path,anchor){
 const accessPorts=new WeakMap();
 const facts=["owner","allocation","generation","op","grant","complete","current","authoritative","applicable","effectAuth"];
 const withheld=Object.freeze({entitlement:0,permission:0,memory:0,exit:-1,reason:"UNVERIFIED"});
+const unverifiedPolicy=Object.freeze({...withheld,policyEvidence,reason:"POLICY",cleanup:"NONE"});
+const blockedPort=Object.freeze({inspect:()=>unverifiedPolicy,cancel:()=>unverifiedPolicy,run:()=>unverifiedPolicy,
+ close:()=>unverifiedPolicy,decide:()=>unverifiedPolicy});
+const blockedOwner=Object.freeze({handle:()=>unverifiedPolicy,consume:()=>-1,anchor:()=>unverifiedPolicy,close:()=>-1});
 
 export function createAccessPort(file,profile,previous) {
+ if(policyEvidence!==1)return blockedPort;
  const ledger=openLedger(file,profile,previous);
  const endpoints=new WeakMap();
  const port=Object.freeze({
@@ -130,6 +158,7 @@ function readEvidence(input,o) {
 // An owner issues a single allocation and advances its generation on consumption.
 // A new owner needs a new file and a fresh externally issued epoch.
 export function createOwner(path,epoch,allocId,initialGeneration,port){
+ if(policyEvidence!==1)return blockedOwner;
  check([epoch,allocId,initialGeneration].every(x=>integer(x)&&x>0)&&initialGeneration<=2147483646);
  const fd=openSync(path,"ax+",0o600);
  const binding=accessPorts.get(port);
@@ -145,7 +174,7 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
    observedGen:o.generation,observedEpoch:o.owner,observedId:o.allocation,
    classToken:o.classToken,consumed:o.consumed,verdict:-1,previous:tail};
   const digest=hash(JSON.stringify(body)),b=Buffer.from(JSON.stringify({...body,digest})+"\n");
-  if(gate.admitRefusalRecordK3(count,body.sequence,body.verdict,equal(tail,body.previous),
+  if(ownerPolicy.gate.admitRefusalRecordK3(count,body.sequence,body.verdict,equal(tail,body.previous),
     equal(digest,hash(JSON.stringify(body))),1)!==1)return -1;
   if(journal.append(count,tail,b,digest)!==1)return -1;
   count++;tail=digest;
@@ -161,7 +190,7 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
   const values=entries.map(d=>d.value);
   const o=Object.fromEntries(fields.map((x,i)=>[x,values[i]]));
   o.expectedOwner=epoch;o.expectedAllocation=allocId;o.expectedGeneration=generation;
-  if(gate.refusedReuseK3(o.owner,o.allocation,generation,o.generation,o.classToken,o.consumed)===-1||
+  if(ownerPolicy.gate.refusedReuseK3(o.owner,o.allocation,generation,o.generation,o.classToken,o.consumed)===-1||
      o.owner!==epoch||o.allocation!==allocId){
    if(record(o)!==1)return Object.freeze({...withheld,memory:-1,reason:"JOURNAL"});
    return Object.freeze({...withheld,memory:-1,reason:"IDENTITY"});
@@ -178,7 +207,7 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
    return Object.freeze({...withheld,memory:observed,reason:"JOURNAL"});
   const ticket=ledger.reserve(o,figures=>{
    const inputs={...o,...figures};
-   const memory=gate.ownerAdmissionK3(...names.map(k=>inputs[k]));
+   const memory=ownerPolicy.gate.ownerAdmissionK3(...names.map(k=>inputs[k]));
    if(access.gate.memoryEffectExitK3(...tokens,memory)!==1)return memory===-1?-1:0;
    return 1;
   },()=>!closed&&!failed&&generation===o.generation+1&&journal.verify(count,tail)===1);
@@ -213,7 +242,6 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
 // Private storage adapter. Only the controller opens this file in its protected
 // directory. Workers get neither the path nor the port. No RPC or payload input.
 
-const budgetPin="c01e1ffe86b9ee1b1955aca5215cdcb366104cf74ec5fea6557d3be1d231dac8";
 const workerPin="464e0bc3539132d931c1ea657c576ce2bc09d50b8f2404572da9d60a30c3d4ed";
 const sourcePin="59bc89fd4131431fa2d03ae399e26606a064060030b6c91b640f4a893c10c747";
 
@@ -223,21 +251,6 @@ const unknown=refuse("UNVERIFIED");
 const inactive=Object.freeze({bind:()=>unbound,inspect:()=>unknown,reserve:()=>unknown,run:()=>unknown,
  cancel:()=>unknown,close:()=>unknown});
 
-function loadPolicy() {
- const bytes=readFileSync(new URL("../wasm/owner_budget.wasm",import.meta.url));
- if(hash(bytes)!==budgetPin||!WebAssembly.validate(bytes))return {ready:false};
- const mod=new WebAssembly.Module(bytes);
- if(WebAssembly.Module.imports(mod).length!==0)return {ready:false};
- return {ready:true,gate:new WebAssembly.Instance(mod).exports};
-}
-const policy=loadPolicy();
-function loadWindow(){
- const path=new URL("../wasm/owner_window.wasm",import.meta.url);
- const meta=lstatSync(path,{throwIfNoEntry:false});
- if(!meta?.isFile()||meta.size!==691)return {ready:false};
- return loadAccess(readFileSync(path),"ef9d9a0d50c2c89f78b9371f0f1174c47bfd00aa51594fceb58210a536371aae");
-}
-const windowPolicy=loadWindow();
 const unavailableWindow=()=>false;
 const clockOrigin=x=>Number.isSafeInteger(x)&&x>0;
 

@@ -1,5 +1,36 @@
 # Memory owner authority
 
+## Verify the controller before opening storage
+
+The host checks the five installed Fungi modules for the owner, access,
+budget, journal witness and clock window before it can open either database
+or create an owner journal. A controller with a damaged access module used
+to advance the epoch and quarantine a live reservation before discovering
+that it could not evaluate a grant.
+
+Each module must be a regular file with one link and its expected size.
+The host reads at most that size plus one byte from the checked descriptor.
+It compares file identities and change times across the read and verifies
+the pinned digest, WebAssembly validity and absence of imports before use.
+A missing or unsuitable file leaves `policyEvidence` UNKNOWN (0). A
+conflicting digest gives DENY (−1), even if another module is unavailable.
+Both exit at −1 with reason `POLICY`. The memory decision remains UNKNOWN.
+An unavailable controller issues no owner credentials or receipts. Its
+public methods refuse without opening storage. In a separate controller
+with verified modules the existing epoch and pending charge remain intact.
+
+This checks the bytes loaded into the current process. A new controller
+process must load and verify its own modules. Each operation still needs
+fresh authorisation and journal evidence. Protect the installation and
+the storage directory. Stop the host on an operating system I/O failure.
+File checks alone do not protect a process from a compromised host.
+
+Run `node --test packages/fungi/memory/tests/owner/bootstrap.test.mjs`
+to replay missing, altered, linked and incorrectly sized modules using
+isolated copies and synthetic reservations.
+
+## Check the caller and the effect
+
 RD-3579 applies when the host consumes an allocation generation. The trusted
 host creates a private `createAccessPort(file, profile, previous)` and passes it as the fifth argument
 to `createOwner`. Keep the port with the host. The public handle, owner and
