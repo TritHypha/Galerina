@@ -1,0 +1,181 @@
+@version 1
+
+/// Diagnostic signed i32 carrier profile. These are evidence checks only.
+/// No write, arithmetic negation, imported effect or ticket is issued.
+/// The wire is signed. Bare zero is malformed. An unknown width remains
+/// UNKNOWN unless a separate, definite violation already proves DENY.
+
+pure flow widthProof(wire: Int) -> Verdict
+contract { intent { "Decode signed wire evidence. Reject malformed encodings." } effects {} }
+{
+  if wire == -128 { return Verdict.Unknown }
+  match wire {
+    1 => return Verdict.Allow
+    _ => return Verdict.Deny
+  }
+}
+
+pure flow widthRange(destination: Int, low: Int, high: Int) -> Int
+contract { intent { "Require both endpoints to fit the declared destination before any narrowing." } effects {} }
+{
+  if low > high { return -1 }
+  if destination == 8 {
+    if low < -128 || high > 127 { return -1 }
+    return 1
+  }
+  if destination == 16 {
+    if low < -32768 || high > 32767 { return -1 }
+    return 1
+  }
+  match destination {
+    32 => return 1
+    _ => return 0
+  }
+}
+
+pure flow widthRangeProof(destination: Int, low: Int, high: Int, currentWire: Int) -> Verdict
+contract { intent { "Preserve denials and withhold if destination evidence is missing." } effects {} }
+{
+  let shape: Int = widthRange(destination, low, high)
+  if shape == -1 { return Verdict.Deny }
+  check(widthProof(currentWire)) {
+    deny: { return Verdict.Deny }
+    ambig: { return Verdict.Unknown }
+    if: {
+      if shape == 1 { return Verdict.Allow }
+      return Verdict.Unknown
+    }
+  }
+}
+
+pure flow widthStore8(value: Int8, destination: Int, low: Int, high: Int, currentWire: Int) -> Verdict
+contract { intent { "Check an Int8 input and the requested interval on the original carrier." } effects {} }
+{
+  if value < -128 || value > 127 { return Verdict.Deny }
+  if value < low || value > high { return Verdict.Deny }
+  return widthRangeProof(destination, low, high, currentWire)
+}
+
+pure flow widthNegate8(value: Int8, currentWire: Int) -> Verdict
+contract { intent { "Reject the signed Int8 minimum and invalid operands without evaluating a negation." } effects {} }
+{
+  if value < -127 || value > 127 { return Verdict.Deny }
+  return widthProof(currentWire)
+}
+
+pure flow widthStore16(value: Int16, destination: Int, low: Int, high: Int, currentWire: Int) -> Verdict
+contract { intent { "Check an Int16 input and the requested interval on the original carrier." } effects {} }
+{
+  if value < -32768 || value > 32767 { return Verdict.Deny }
+  if value < low || value > high { return Verdict.Deny }
+  return widthRangeProof(destination, low, high, currentWire)
+}
+
+pure flow widthNegate16(value: Int16, currentWire: Int) -> Verdict
+contract { intent { "Reject the signed Int16 minimum and invalid operands without evaluating a negation." } effects {} }
+{
+  if value < -32767 || value > 32767 { return Verdict.Deny }
+  return widthProof(currentWire)
+}
+
+pure flow widthStore32(value: Int32, destination: Int, low: Int, high: Int, currentWire: Int) -> Verdict
+contract { intent { "Check an Int32 input and the requested interval on the original carrier." } effects {} }
+{
+  if value < low || value > high { return Verdict.Deny }
+  return widthRangeProof(destination, low, high, currentWire)
+}
+
+pure flow widthNegate32(value: Int32, currentWire: Int) -> Verdict
+contract { intent { "Reject the signed Int32 minimum and invalid operands without evaluating a negation." } effects {} }
+{
+  if value < -2147483647 { return Verdict.Deny }
+  return widthProof(currentWire)
+}
+
+pure flow widthAuthority(completeWire: Int, authorityWire: Int) -> Int
+contract { intent { "Require both evidence completeness and a separate positive permission." } effects {} }
+{
+  check(widthProof(completeWire)) {
+    deny: { return -1 }
+    ambig: { return -1 }
+    if: {
+      check(widthProof(authorityWire)) {
+        deny: { return -1 }
+        ambig: { return -1 }
+        if: { return 1 }
+      }
+    }
+  }
+}
+
+pure flow widthStore8Exit(
+  value: Int8, destination: Int, low: Int, high: Int, currentWire: Int, completeWire: Int, authorityWire: Int,
+) -> Int
+contract { intent { "Check this Int8 store request again before the final exit." } effects {} }
+{
+  check(widthStore8(value, destination, low, high, currentWire)) {
+    deny: { return -1 }
+    ambig: { return -1 }
+    if: { return widthAuthority(completeWire, authorityWire) }
+  }
+}
+
+pure flow widthNegate8Exit(
+  value: Int8, currentWire: Int, completeWire: Int, authorityWire: Int,
+) -> Int
+contract { intent { "Check this Int8 negation request again before the final exit." } effects {} }
+{
+  check(widthNegate8(value, currentWire)) {
+    deny: { return -1 }
+    ambig: { return -1 }
+    if: { return widthAuthority(completeWire, authorityWire) }
+  }
+}
+
+pure flow widthStore16Exit(
+  value: Int16, destination: Int, low: Int, high: Int, currentWire: Int, completeWire: Int, authorityWire: Int,
+) -> Int
+contract { intent { "Check this Int16 store request again before the final exit." } effects {} }
+{
+  check(widthStore16(value, destination, low, high, currentWire)) {
+    deny: { return -1 }
+    ambig: { return -1 }
+    if: { return widthAuthority(completeWire, authorityWire) }
+  }
+}
+
+pure flow widthNegate16Exit(
+  value: Int16, currentWire: Int, completeWire: Int, authorityWire: Int,
+) -> Int
+contract { intent { "Check this Int16 negation request again before the final exit." } effects {} }
+{
+  check(widthNegate16(value, currentWire)) {
+    deny: { return -1 }
+    ambig: { return -1 }
+    if: { return widthAuthority(completeWire, authorityWire) }
+  }
+}
+
+pure flow widthStore32Exit(
+  value: Int32, destination: Int, low: Int, high: Int, currentWire: Int, completeWire: Int, authorityWire: Int,
+) -> Int
+contract { intent { "Check this Int32 store request again before the final exit." } effects {} }
+{
+  check(widthStore32(value, destination, low, high, currentWire)) {
+    deny: { return -1 }
+    ambig: { return -1 }
+    if: { return widthAuthority(completeWire, authorityWire) }
+  }
+}
+
+pure flow widthNegate32Exit(
+  value: Int32, currentWire: Int, completeWire: Int, authorityWire: Int,
+) -> Int
+contract { intent { "Check this Int32 negation request again before the final exit." } effects {} }
+{
+  check(widthNegate32(value, currentWire)) {
+    deny: { return -1 }
+    ambig: { return -1 }
+    if: { return widthAuthority(completeWire, authorityWire) }
+  }
+}

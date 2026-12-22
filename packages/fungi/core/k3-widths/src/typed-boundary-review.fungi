@@ -56,11 +56,12 @@ contract { intent { "Test the signed minimum without computing its negation." } 
 {
   let typed: Int = reviewMeet(reviewIntegerKind(kind), reviewSigned(width, value))
   let ready: Int = reviewMeet(typed, fresh)
+  if ready == -1 { return -1 }
   match width {
     8 => return reviewMeet(ready, reviewInterval(value, -127, 127))
     16 => return reviewMeet(ready, reviewInterval(value, -32767, 32767))
     32 => return reviewMeet(ready, reviewInterval(value, -2147483647, 2147483647))
-    _ => return ready
+    _ => return 0
   }
 }
 
