@@ -276,11 +276,13 @@ test("M03 and M09 withhold a quarantined allocation despite a free page across r
 
 // Substitute observations only in a private copy. No malformed result
 // can silently become an empty allocation at the i32 conversion boundary.
-async function changedLedger(from,to){
+async function changedLedger(from,to,proofLimit=4096){
  const url=new URL("../../host/owner.mjs",import.meta.url);
  const original=readFileSync(url,"utf8").replaceAll("\r","");
  assert.equal(original.split(from).length,2);
- const variant=original.replace(from,to).replaceAll("import.meta.url",JSON.stringify(url.href));
+ assert.ok(proofLimit===2||proofLimit===4096);
+ const limited=original.replace("const MAX=4096;","const MAX="+proofLimit+";");
+ const variant=limited.replace(from,to).replaceAll("import.meta.url",JSON.stringify(url.href));
  return await import("data:text/javascript;base64,"+Buffer.from(variant).toString("base64"));
 }
 
@@ -768,6 +770,87 @@ test("M05 detects altered residue, erase, quarantine, consumption and recovery d
    repeat.reason==="UNVERIFIED"&&observed.quarantined===1&&observed.used===page&&
    next.quarantined===1&&next.used===page;
   assert.equal(conforming,false,name);
+  continue;
+ }
+ return t.diagnostic(JSON.stringify({caught:variants.length,controls:variants.map(x=>x[0])}));
+});
+
+test("M08 a full retained history denies despite free pages, slots and fresh handles",async t=>{
+ // Lower the proof limit in a private copy. Keep the SQL insertion guard at
+ // 4096. An omitted check would reach the later proof write and roll back.
+ const api=await changedLedger("const MAX=4096;","const MAX=2;");
+ const {reserve,port,db}=fixture(t,{},api);
+ for(const i of [1,2]){
+  const next=reserve(1,1,{retainedHandles:0,maxHandles:2147483647,consumedCount:0});
+  assert.equal(next.exit,1);
+  assert.equal(port.cancel(next.ticket).exit,1);
+  assert.deepEqual(port.inspect(),{epoch:1,used:0,active:0,issued:i,quarantined:0,exit:1});
+  continue;
+ }
+ const fullHistory=(request,view,epoch)=>{
+  const denied=request(1,1,{retainedHandles:0,maxHandles:2147483647,consumedCount:0});
+  assert.deepEqual([denied.memory,denied.exit,denied.reason],[-1,-1,"WITHHELD"]);
+  assert.equal(Object.hasOwn(denied,"ticket"),false);
+  return assert.deepEqual(view.inspect(),{epoch,used:0,active:0,issued:2,quarantined:0,exit:1});
+ };
+ fullHistory(reserve,port,1);
+ const after=fixture(t,{},api,db,1);
+ return fullHistory(after.reserve,after.port,2);
+});
+
+test("M08 unverified history withholds, preserving a known denial",async t=>{
+ for(const observation of ["{}","false","{issued:-1}","{issued:0.5}","{issued:4097}",
+    "{issued:4294967296}","{issued:-0}","{issued:1}"]){
+  const api=await changedLedger("history.get()",observation);
+  const {reserve,port}=fixture(t,{},api);
+  const missing=reserve(1,1);
+  assert.deepEqual([missing.memory,missing.exit,missing.reason],[0,-1,"WITHHELD"],observation);
+  assert.equal(Object.hasOwn(missing,"ticket"),false);
+  assert.equal(reserve(1,1,{leases:1}).memory,-1);
+  assert.equal(reserve(1,1,{retainedBytes:3,maxBytes:2}).memory,-1);
+  assert.equal(port.inspect().issued,0);
+  continue;
+ }
+ // The snapshot was earlier. A newly full history still proves refusal.
+ const fullApi=await changedLedger("history.get()","{issued:4096}");
+ const {reserve,port}=fixture(t,{},fullApi);
+ const denied=reserve(1,1);
+ assert.deepEqual([denied.memory,denied.exit,denied.reason],[-1,-1,"WITHHELD"]);
+ return assert.equal(port.inspect().issued,0);
+});
+
+test("M08 detects changes to the retained handle budget in isolated controllers",async t=>{
+ const variants=[
+  ["omit prospective ticket","quote.used,row.issued+1,cap,MAX,1","quote.used,row.issued,cap,MAX,1"],
+  ["trust declared handles","historyEvidence(s)","ownerPolicy.gate.k3LifeM08Retention(0,o.retainedHandles,cap,MAX,1)"],
+  ["ignore cancellation history","AS issued FROM main.charges\");","AS issued FROM main.charges WHERE state<>5\");"],
+  ["replace intersection with union","k3LifeAnd(checked,historyEvidence(s))","k3LifeOr(checked,historyEvidence(s))"],
+  ["reverse lock check","if(db.isTransaction!==true)return 0;\n  const row=history","if(db.isTransaction===true)return 0;\n  const row=history"],
+  ["early exhaustion","quote.used,row.issued+1,cap,MAX,1","quote.used,row.issued+1,cap,MAX-1,1"]
+ ];
+ for(const [name,from,to] of variants){
+  const api=await changedLedger(from,to,2);
+  const {reserve,port}=fixture(t,{},api);
+  const seen=[];
+  for(const i of [1,2,3]){
+   const r=reserve(1,1,{retainedHandles:0});
+   seen.push([r.memory,r.exit,r.reason]);
+   if(r.exit!==1)break;
+   assert.equal(port.cancel(r.ticket).exit,1);
+   continue;
+  }
+  const accepted=[1,1,"RESERVED"],conflict=[-1,-1,"CONFLICT"],unknown=[0,-1,"WITHHELD"];
+  const expected={
+   "omit prospective ticket":[accepted,accepted,conflict],
+   "trust declared handles":[accepted,accepted,conflict],
+   "ignore cancellation history":[accepted,unknown],
+   "replace intersection with union":[accepted,accepted,conflict],
+   "reverse lock check":[unknown],
+   "early exhaustion":[accepted,[-1,-1,"WITHHELD"]]
+  };
+  assert.deepEqual(seen,expected[name],name);
+  assert.equal(port.inspect().issued,seen.length-1);
+  assert.equal(port.inspect().used,0);
   continue;
  }
  return t.diagnostic(JSON.stringify({caught:variants.length,controls:variants.map(x=>x[0])}));

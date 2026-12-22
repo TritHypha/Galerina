@@ -82,3 +82,17 @@ node --test packages/fungi/core/compute-pacing/tests/host-review.test.mjs
 node scripts/lib/fungi-mutation-review.mjs
 node --test scripts/tests/fungi-mutation-review.test.mjs
 ```
+
+## M08 history exhaustion across epochs
+
+The previous controller returned UNKNOWN at a full history. A Windows control filled all 4,096 records with 4,095 cancelled tickets and one abandoned reservation. At the next four boots, a new allocation still had a free slot and a free page. Each attempt returned `UNVERIFIED` with evidence 0 and exit −1.
+
+The [owner](../../packages/fungi/memory/host/owner.mjs) now measures the retained record count again under the transaction lock. The [Galerina retention rule](../../packages/fungi/core/memory-lifecycle/src/memory_lifecycle.fungi) checks whether the requested record fits. An established overflow returns DENY with exit −1 before insertion. A count that is unavailable, malformed or inconsistent cannot grant permission. A second SQL limit and paired storage proofs remain in force.
+
+The [budget tests](../../packages/fungi/memory/tests/owner/budget.test.mjs) lower the proof limit in a private test module. The original SQL insertion guard remains at 4,096. This distinguishes a refusal before insertion from a later rollback. The [capacity observation](../../packages/fungi/memory/tests/owner/retention-profile.mjs) retains the real limits. Inspect each sample for issued records, retained references, page charges, process memory and file lengths.
+
+```powershell
+node --expose-gc packages/fungi/memory/tests/owner/retention-profile.mjs --capacity
+```
+
+The history limit constrains ticket records. Resident process memory and file lengths are measurements on one host. Neither establishes a universal byte bound. The owner has no approved protocol for reclaiming these records. Keep M08, M18 and M19 open.

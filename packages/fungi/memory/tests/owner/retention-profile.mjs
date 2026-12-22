@@ -20,11 +20,14 @@ function requireObservation(observed) {
  return process.exit(-1);
 }
 requireObservation(typeof globalThis.gc==="function");
+requireObservation(process.argv.length===2||(process.argv.length===3&&process.argv[2]==="--capacity"));
+const capacity=process.argv.length===3;
 const folder=mkdtempSync(join(tmpdir(),"owner-retention-"));
 const db=join(folder,"controller.db"),page=4096;
-const profile=()=>({page,cap:page,applicable:page,outside:0,slots:1,measured:1,expires:Date.now()+55000});
+const slots=capacity?2:1;
+const profile=()=>({page,cap:slots*page,applicable:slots*page,outside:0,slots,measured:1,expires:Date.now()+55000});
 const held=[],weak=[];
-const batchSize=128, batches=8, total=batchSize*batches;
+const batchSize=128,batches=capacity?32:8,total=capacity?4095:1024;
 
 async function sample(stage,port){
  // Use fresh event-loop turns so deref() cannot keep a target alive across samples.
@@ -37,7 +40,7 @@ async function sample(stage,port){
  assert.equal(exit,1);
  const disk=readdirSync(folder).reduce((size,f)=>size+statSync(join(folder,f)).size,0);
  const live=weak.filter(item=>item.deref()).length;
- const row={stage,epoch,issued,used,active,quarantined,held:held.length,live,heapUsed,rss,external,arrayBuffers,disk};
+ const row={stage,peakKiB:process.resourceUsage().maxRSS,epoch,issued,used,active,quarantined,held:held.length,live,heapUsed,rss,external,arrayBuffers,disk};
  console.log(JSON.stringify(row));
  requireObservation([heapUsed,rss,external,arrayBuffers,disk].every(n=>Number.isSafeInteger(n)&&n>=0));
  requireObservation(live===held.length);
@@ -52,13 +55,14 @@ function reserve(port,owner,epoch,generation){
  assert.equal(result.charge,page);
  return result.ticket;
 }
-function settle(port,owner,epoch){
- for(let i=1;i<=batchSize;i++){
+function settle(port,owner,epoch,count){
+ for(let i=1;i<=count;i++){
   const ticket=reserve(port,owner,epoch,i);
   assert.equal(port.cancel(ticket).exit,1);
   assert.equal(port.cancel(ticket).exit,-1);
   held.push(ticket);
   weak.push(new WeakRef(ticket));
+  continue;
  }
  return 1;
 }
@@ -67,11 +71,12 @@ for(let epoch=1;epoch<=batches;epoch++){
  const port=createAccessPort(db,profile(),epoch-1);
  const owner=createOwner(join(folder,"journal-"+epoch),epoch,4,1,port);
  await sample("start",port);
- assert.equal(settle(port,owner,epoch),1);
- const settled={epoch,used:0,active:0,issued:epoch*batchSize,quarantined:0,exit:1};
+ const count=Math.min(batchSize,total-(epoch-1)*batchSize);
+ assert.equal(settle(port,owner,epoch,count),1);
+ const settled={epoch,used:0,active:0,issued:(epoch-1)*batchSize+count,quarantined:0,exit:1};
  assert.deepEqual(port.inspect(),settled);
- assert.equal(held.length,batchSize);
- assert.equal(weak.length,batchSize);
+ assert.equal(held.length,count);
+ assert.equal(weak.length,count);
  await sample("held",port);
  held.length=0;
  await sample("released",port);
@@ -79,10 +84,12 @@ for(let epoch=1;epoch<=batches;epoch++){
  weak.length=0;
  assert.equal(owner.close(),1);
  assert.equal(port.close(),1);
+ continue;
 }
 
 // Let the last ticket become unreachable without cancelling it. A restart
-// must still charge it and refuse each subsequent one-page request.
+// must still charge it. In the capacity run allocation 5 has a free
+// page and a free slot. Only the history limit should stop this request.
 function abandon(){
  const port=createAccessPort(db,profile(),batches);
  const owner=createOwner(join(folder,"pending"),batches+1,4,1,port);
@@ -96,17 +103,21 @@ function abandon(){
 assert.equal(abandon(),1);
 for(let epoch=batches+2;epoch<=batches+5;epoch++){
  const port=createAccessPort(db,profile(),epoch-1);
- const owner=createOwner(join(folder,"locked-"+epoch),epoch,4,1,port);
+ const owner=createOwner(join(folder,"locked-"+epoch),epoch,capacity?5:4,1,port);
  const locked={epoch,used:page,active:1,issued:total+1,quarantined:1,exit:1};
  assert.deepEqual(port.inspect(),locked);
  assert.equal(weak.length,1);
  await sample("quarantined",port);
  const h=owner.handle();
  const denied=port.decide(owner,{...fields,...h,bytes:1},{...acl,...h});
+ console.log(JSON.stringify({epoch,allocation:h.allocation,exit:denied.exit,memory:denied.memory,reason:denied.reason}));
  assert.equal(denied.exit,-1);
+ assert.deepEqual(owner.handle(),h);
+ requireObservation(!capacity||denied.memory===-1);
  assert.equal(Object.hasOwn(denied,"ticket"),false);
  assert.deepEqual(port.inspect(),locked);
  assert.equal(owner.close(),1);
  assert.equal(port.close(),1);
+ continue;
 }
 console.log("M08 observations complete",total);

@@ -648,6 +648,19 @@ function openLedger(file,profile,previous) {
   if(!row||!i32(row.leases)||row.leases>MAX)return 0;
   return ownerPolicy.gate.k3LifeM09Lease(row.leases,1);
  }
+ // Under the debit lock, every persisted ticket still occupies one history
+ // record, including cancelled and quarantined tickets. The new record must
+ // also fit. The separate page debit checks the requested mapping.
+ const history=db.prepare("SELECT count(*) AS issued FROM main.charges");
+ function historyEvidence(quote){
+  if(db.isTransaction!==true)return 0;
+  const row=history.get();
+  if(!row||!i32(row.issued)||row.issued>MAX)return 0;
+  const life=ownerPolicy.gate;
+  const room=life.k3LifeM08Retention(quote.used,row.issued+1,cap,MAX,1);
+  if(row.issued!==quote.issued)return life.k3LifeAnd(room,0);
+  return room;
+ }
  const insert=db.prepare(`INSERT INTO charges SELECT ?,?,?,?,?,1 FROM controller,${chargedTotals}
   WHERE id=1 AND epoch=? AND cap=? AND slots=? AND used=? AND active=?
   AND (SELECT count(*) FROM charges)<4096 ON CONFLICT(epoch,allocation,generation) DO NOTHING`);
@@ -739,7 +752,6 @@ function openLedger(file,profile,previous) {
   if(!fresh())return stopped?storageRefusal():unknown;
   const s=inspect();
   if(s.exit!==1)return s;
-  if(s.issued>=4096)return unknown;
   const chunk=gate.ownerPageCharge(o.bytes,page);
   const debit=gate.ownerDebitK3(o.bytes,page,s.used,cap,s.active,slots,measured);
   const memory=assess({chunk,used:s.used,ceiling:cap,active:s.active,chunks:slots});
@@ -752,7 +764,8 @@ function openLedger(file,profile,previous) {
    // M09 in ownerAdmissionK3 still checks the declaration. A second M09
    // check uses the protected rows under the same lock as this insert.
    const actual=leaseEvidence(o.allocation);
-   decision=ownerPolicy.gate.k3LifeAnd(assessed,actual);
+   const checked=ownerPolicy.gate.k3LifeAnd(assessed,actual);
+   decision=ownerPolicy.gate.k3LifeAnd(checked,historyEvidence(s));
    if(witness.gate.ownerWitnessExit(decision)!==1)return false;
    return insert.run(...id,epoch,cap,slots,s.used,s.active).changes===1;
   }

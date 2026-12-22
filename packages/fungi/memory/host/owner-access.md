@@ -259,3 +259,29 @@ invalid. A positive result records an observation at a point in time.
 The sibling receipts themselves still carry no owner identity. A later
 effect requires independent current authority. This check cannot establish
 production custody, cross-process issuer trust or physical erasure.
+
+## Count every retained reservation before inserting another
+
+A cancelled reservation returns its page budget and keeps its history row.
+The history has space for 4,096 records across all controller epochs. A
+caller can declare a smaller limit for its own resources. Its declarations
+cannot expand the controller's history.
+
+Inside the debit transaction the host reads the count of all charge rows.
+The existing Galerina rule `k3LifeM08Retention` checks the retained bytes
+and the record count including the proposed ticket. The separate debit
+checks space for the new mapping. The ledger still checks the insertion
+limit and validates both proofs before committing.
+
+At 4,096 existing records, Galerina returns DENY and the request exits −1
+before insertion. An unavailable count or a changed observation with
+room left retains UNKNOWN and exits −1. A known denial still takes
+precedence. The record limit says nothing about the process's resident
+memory, physical erasure or whether it is safe to retire old records.
+
+Run the following synthetic observation in a disposable process. It keeps
+one page and one slot free on restart, then asks for a different allocation.
+
+```text
+node --expose-gc packages/fungi/memory/tests/owner/retention-profile.mjs --capacity
+```
