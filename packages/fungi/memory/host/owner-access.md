@@ -86,6 +86,29 @@ gives DENY. The host counts all outstanding charges directly for inspection
 and for the conditional debit. Preserve an incompatible pair for review.
 These observations do not attest to the erasure of a consumer's own copy.
 
+## One unsettled reservation per allocation
+
+The owner still checks the exact epoch, allocation and generation. A newer
+generation alone cannot prove the previous ticket was settled. During the
+same transaction as the debit, the host counts outstanding rows for this
+allocation in the protected ledger, including older epochs. Pending, issued,
+live and quarantined rows count. Only a verified release stops counting.
+
+The [Galerina M09 rule](../../core/memory-lifecycle/src/memory_lifecycle.fungi)
+checks both the declared lease count and the independent observation. A
+positive count is DENY. A missing or invalid measurement alone is UNKNOWN.
+Both exit at −1. No new ticket is issued and the generation stays unchanged.
+The first ticket keeps its existing rights and still needs fresh authority
+at dispatch. Cancelling an unused ticket once or proving release makes room
+for a later generation.
+
+Treat an allocation number as reserved within this ledger across restarts
+while any old charge remains unresolved. A separate allocation can use spare
+capacity. A new epoch cannot clear quarantine. These limits apply to a single
+protected pair of databases. They do not identify an external allocation in
+another ledger. The [owner tests](../tests/owner/budget.test.mjs) exercise
+overlap, independent release, bad measurements and recovery.
+
 ## Check copy size before charging the ledger
 
 For RD-1414, one ticket covers at most the exact number of bytes requested.

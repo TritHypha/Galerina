@@ -615,6 +615,16 @@ function openLedger(file,profile,previous) {
  const totals=db.prepare(`SELECT used,active,(SELECT count(*) FROM charges) AS issued,
   (SELECT count(*) FROM charges WHERE state=4) AS quarantined
   FROM ${chargedTotals},controller WHERE id=1 AND epoch=? AND cap=? AND slots=?`);
+ // A new generation or epoch does not clear an unsettled allocation.
+ // Only a verified release (state 5) removes a row from the observation.
+ const outstanding=db.prepare(`SELECT count(*) AS leases FROM
+  (SELECT 1 FROM main.charges WHERE allocation=? AND state<>5 LIMIT 4097)`);
+ function leaseEvidence(allocation){
+  if(db.isTransaction!==true)return 0;
+  const row=outstanding.get(allocation);
+  if(!row||!i32(row.leases)||row.leases>MAX)return 0;
+  return ownerPolicy.gate.k3LifeM09Lease(row.leases,1);
+ }
  const insert=db.prepare(`INSERT INTO charges SELECT ?,?,?,?,?,1 FROM controller,${chargedTotals}
   WHERE id=1 AND epoch=? AND cap=? AND slots=? AND used=? AND active=?
   AND (SELECT count(*) FROM charges)<4096 ON CONFLICT(epoch,allocation,generation) DO NOTHING`);
@@ -710,14 +720,24 @@ function openLedger(file,profile,previous) {
   const chunk=gate.ownerPageCharge(o.bytes,page);
   const debit=gate.ownerDebitK3(o.bytes,page,s.used,cap,s.active,slots,measured);
   const memory=assess({chunk,used:s.used,ceiling:cap,active:s.active,chunks:slots});
-  if(memory!==1||debit!==1)return refuse("WITHHELD","NONE",gate.k3MemAnd(memory,debit));
   if(!fresh())return stopped?storageRefusal():unknown;
   const id=[epoch,o.allocation,o.generation,o.bytes,chunk];
-  const debitOnce=()=>fresh()&&insert.run(...id,epoch,cap,slots,s.used,s.active).changes===1;
+  const assessed=gate.k3MemAnd(memory,debit);
+  let decision=0;
+  function debitOnce(){
+   if(!fresh())return false;
+   // M09 in ownerAdmissionK3 still checks the declaration. A second M09
+   // check uses the protected rows under the same lock as this insert.
+   const actual=leaseEvidence(o.allocation);
+   decision=ownerPolicy.gate.k3LifeAnd(assessed,actual);
+   if(witness.gate.ownerWitnessExit(decision)!==1)return false;
+   return insert.run(...id,epoch,cap,slots,s.used,s.active).changes===1;
+  }
   if(!commitChange("SEALED",debitOnce)){
    if(stopped)return storageRefusal();
    if(held)return refuse("JOURNAL","NONE",refusal);
    if(!withinWindow())return unknown;
+   if(decision!==1)return refuse("WITHHELD","NONE",decision);
    return refuse("CONFLICT","NONE",-1);
   }
   const ticket=Object.freeze({exit:1,memory:1,reason:"RESERVED",cleanup:"PENDING",charge:chunk});

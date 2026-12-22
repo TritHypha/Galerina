@@ -91,10 +91,15 @@ test("M05 keeps unknowns separate, requiring verified tracking, identity and evi
 
 test("a refused copy cannot spend a page, free another ticket or survive as a charge",t=>{
  const c=open(t);
+ refused(c,{bytes:1,amount:4096,maxCopy:4096},-1);
  const first=c.request({bytes:1,amount:1});
  assert.equal(first.exit,1);
  refused(c,{bytes:1,amount:4096,maxCopy:4096},-1);
- const second=c.request({bytes:4096,amount:4096,maxCopy:4096});
+ refused(c,{bytes:4096,amount:4096,maxCopy:4096},-1);
+ const sibling=real.createOwner(c.file+".other",1,5,2,c.port);
+ t.after(()=>sibling.close());
+ const h=sibling.handle();
+ const second=c.port.decide(sibling,{...base,...h,bytes:4096,amount:4096,maxCopy:4096},{...grant,...h});
  assert.equal(second.exit,1);
  assert.equal(c.port.inspect().used,8192);
  assert.equal(c.port.cancel(first.ticket).exit,1);

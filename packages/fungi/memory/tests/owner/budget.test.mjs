@@ -66,7 +66,10 @@ test("round each mapping, bind generation, refuse fabricated totals and bad widt
  const h=duplicate.handle();
  assert.equal(port.decide(duplicate,{...fields,...h,bytes:1},{...acl,...h}).exit,-1);
  duplicate.close();
- for(const n of [1,3])assert.equal(reserve(1,n).charge,page);
+ assert.equal(reserve(1,1).charge,page);
+ const overlap=reserve(1,3);
+ assert.deepEqual([overlap.exit,overlap.memory,port.inspect().used],[-1,-1,page]);
+ assert.equal(reserve(3,3).charge,page);
  assert.equal(port.inspect().used,2*page);
  assert.equal(reserve(2,1).exit,-1);
  assert.equal(port.inspect().issued,3);
@@ -216,6 +219,134 @@ async function timedController(dispatch=false){
  return await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64")+"#"+(++instance));
 }
 let instance=0;
+
+// A new request can present a new generation while the old ticket still
+// holds the same allocation. There must be spare capacity in these probes.
+test("M03 and M09 keep the first reservation usable and deny a new generation until release",async t=>{
+ const api=await timedController(true);
+ const {port,reserve}=fixture(t,{expires:110000,cap:2*page},api);
+ const first=reserve(1,1);
+ assert.equal(first.exit,1);
+ const prior=port.inspect();
+ for(const extra of [{op:0},{op:0,evidence:0},{op:1,leases:0},{op:0,leases:-1},{op:0,leases:1}]){
+  const blocked=reserve(1,1,extra,{op:extra.op});
+  assert.deepEqual([blocked.memory,blocked.exit,blocked.reason],[-1,-1,"WITHHELD"]);
+  assert.equal(Object.hasOwn(blocked,"ticket"),false);
+  assert.deepEqual(port.inspect(),prior);
+  continue;
+ }
+ assert.equal(api.testClock.calls,0);
+ assert.equal(port.run(first.ticket,"fixture",freshGrant).exit,1);
+ assert.equal(port.run(first.ticket,"fixture",freshGrant).exit,-1);
+ assert.equal(port.cancel(first.ticket).exit,-1);
+ assert.equal(port.inspect().used,0);
+ assert.equal(api.testClock.calls,1);
+ // Occupancy is clear. A contrary or missing declaration still withholds.
+ assert.equal(reserve(1,1,{leases:1}).memory,-1);
+ assert.equal(reserve(1,1,{leases:-1}).memory,0);
+ const second=reserve(1,1);
+ assert.equal(second.exit,1);
+ assert.equal(port.run(second.ticket,"fixture",freshGrant).exit,-1);
+ assert.equal(port.run(second.ticket,"fixture",{...freshGrant,generation:2}).exit,1);
+ assert.equal(api.testClock.calls,2);
+ return assert.deepEqual(port.inspect(),{epoch:1,used:0,active:0,issued:2,quarantined:0,exit:1});
+});
+
+test("M03 and M09 withhold a quarantined allocation despite a free page across restarts",t=>{
+ const limits={cap:2*page};
+ const source=fixture(t,limits);
+ const pending=source.reserve(7,1);
+ assert.equal(pending.exit,1);
+ for(const previous of [1,2,3]){
+  const {port,reserve}=fixture(t,limits,real,source.db,previous);
+  const before=port.inspect();
+  assert.deepEqual(before,{epoch:previous+1,used:page,active:1,issued:previous,quarantined:1,exit:1});
+  const blocked=reserve(7,1,{leases:0,restart:1});
+  assert.deepEqual([blocked.memory,blocked.exit,blocked.reason],[-1,-1,"WITHHELD"]);
+  assert.equal(port.cancel(pending.ticket).exit,-1);
+  assert.deepEqual(port.inspect(),before);
+  const allowed=reserve(8,1);
+  assert.equal(allowed.exit,1);
+  assert.equal(port.cancel(allowed.ticket).exit,1);
+  assert.deepEqual(port.inspect(),{...before,issued:previous+1});
+  continue;
+ }
+ return assert.equal(source.port.cancel(pending.ticket).exit,-1);
+});
+
+// Substitute observations only in a private copy. No malformed result
+// can silently become an empty allocation at the i32 conversion boundary.
+async function changedLedger(from,to){
+ const url=new URL("../../host/owner.mjs",import.meta.url);
+ const original=readFileSync(url,"utf8").replaceAll("\r","");
+ assert.equal(original.split(from).length,2);
+ const variant=original.replace(from,to).replaceAll("import.meta.url",JSON.stringify(url.href));
+ return await import("data:text/javascript;base64,"+Buffer.from(variant).toString("base64"));
+}
+
+test("M09 withholds missing and invalid observations and retains known denial",async t=>{
+ for(const observation of ["{}","false","{leases:-1}","{leases:0.5}","{leases:4097}","{leases:4294967296}","{leases:-0}"]){
+  const api=await changedLedger("outstanding.get(allocation)",observation);
+  const {reserve,port}=fixture(t,{},api);
+  const unknown=reserve(1,1);
+  assert.deepEqual([unknown.memory,unknown.exit],[0,-1],observation);
+  assert.equal(reserve(1,1,{leases:1}).memory,-1);
+  assert.equal(reserve(1,1,{amount:2}).memory,-1);
+  assert.equal(port.inspect().issued,0);
+  continue;
+ }
+ return;
+});
+
+test("M09 refuses again after worker failure when the allocation stays charged",async t=>{
+ const api=await interrupted("damaged");
+ const {reserve,port}=fixture(t,{cap:page*2},api);
+ const first=reserve(1,1);
+ assert.equal(first.exit,1);
+ const failed=port.run(first.ticket,"fixture",freshGrant);
+ assert.deepEqual([failed.exit,failed.reason,failed.cleanup],[-1,"RECEIPT","QUARANTINED"]);
+ const held={epoch:1,used:page,active:1,issued:1,quarantined:1,exit:1};
+ assert.deepEqual(port.inspect(),held);
+ assert.equal(port.cancel(first.ticket).exit,-1);
+ const retry=reserve(1,1,{leases:0,restart:1});
+ assert.deepEqual([retry.memory,retry.exit],[-1,-1]);
+ assert.deepEqual(port.inspect(),held);
+ const other=reserve(2,1);
+ assert.equal(other.exit,1);
+ assert.equal(port.cancel(other.ticket).exit,1);
+ return assert.deepEqual(port.inspect(),{...held,issued:2});
+});
+
+test("M09 detects changed allocation, state, composition and locking in loaded controllers",async t=>{
+ const changes=[
+  ["count","k3LifeM09Lease(row.leases,1)","k3LifeM09Lease(0,1)"],
+  ["declaration","leaseEvidence(o.allocation)","ownerPolicy.gate.k3LifeM09Lease(o.leases,1)"],
+  ["neighbour","outstanding.get(allocation)","outstanding.get(allocation+1)"],
+  ["join","k3LifeAnd(assessed,actual)","k3MemOr(assessed,actual)"],
+  ["pending","allocation=? AND state<>5","allocation=? AND state IN (2,3,4)"],
+  ["quarantine","allocation=? AND state<>5","allocation=? AND state IN (1,2,3)"],
+  ["epoch","allocation=? AND state<>5","allocation=? AND epoch=(SELECT epoch FROM controller) AND state<>5"],
+  ["unlocked","if(db.isTransaction!==true)return 0;\n  const row=outstanding","if(db.isTransaction===true)return 0;\n  const row=outstanding"],
+ ];
+ for(const [name,from,to] of changes){
+  const api=await changedLedger(from,to);
+  const a=fixture(t,{},api);
+  const start=a.reserve(1,1);
+  if(name==="unlocked"){
+   assert.deepEqual([start.memory,start.exit,a.port.inspect().issued],[0,-1,0]);
+   continue;
+  }
+  assert.equal(start.exit,1,name);
+  const retired=name==="quarantine"||name==="epoch";
+  const peer=retired?fixture(t,{},api,a.db,1):a;
+  const wrong=peer.reserve(1,1);
+  assert.deepEqual([wrong.exit,wrong.memory,peer.port.inspect().used],[1,1,2*page],name);
+  assert.equal(peer.port.cancel(wrong.ticket).exit,1);
+  if(!retired)assert.equal(a.port.cancel(start.ticket).exit,1);
+  continue;
+ }
+ return t.diagnostic(JSON.stringify({caught:changes.length,controls:changes.map(row=>row[0])}));
+});
 
 // A reservation attests only the earlier decision. Every dispatch reads the
 // bound facts again. Report both K3 verdicts even when no worker can run.

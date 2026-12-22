@@ -480,7 +480,12 @@ test("two controllers contest the same predecessor and only one can reserve the 
    const port=createAccessPort(db,limits,1);
    const seen=port.inspect();
    if(seen.exit!==1)return process.send([seen.exit,seen.memory],()=>process.disconnect());
-   const owner=createOwner(journal,2,1,1,port);
+   const blocked=createOwner(journal+".old",2,1,1,port);
+   const old=blocked.handle();
+   const attempt=port.decide(blocked,{...fields,...old,bytes:1},{...acl,...old});
+   if(attempt.exit!==-1||attempt.memory!==-1||port.inspect().issued!==1)return process.exit(41);
+   if(blocked.close()!==1)return process.exit(42);
+   const owner=createOwner(journal,2,2,1,port);
    const h=owner.handle();
    const held=port.decide(owner,{...fields,...h,bytes:1},{...acl,...h});
    const report=[held.exit,held.charge,port.inspect()];
@@ -513,7 +518,7 @@ test("two controllers contest the same predecessor and only one can reserve the 
  const after=createAccessPort(db,profile(limits),2);
  t.after(()=>after.close());
  assert.deepEqual(after.inspect(),{epoch:3,used:page*2,active:2,issued:2,quarantined:2,exit:1});
- const third=createOwner(join(path(),"third"),3,1,1,after);
+ const third=createOwner(join(path(),"third"),3,3,1,after);
  t.after(()=>third.close());
  const key=third.handle();
  assert.equal(after.decide(third,{...fields,...key,bytes:1},{...acl,...key}).exit,-1);
