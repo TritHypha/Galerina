@@ -1,3 +1,4 @@
+import { mutationCopy } from "../_harness/mutation-copy.mjs";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,8 +11,8 @@ import { uniqueFungiFile } from "../_harness/unique-build-name.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MEM = join(HERE, "..", "..");
 const REPO = join(MEM, "..", "..", "..");
-const BOUNDARY = join(MEM, "src", "c-boundary.fungi");
-const READER = join(MEM, "src", "body-reader.fungi");
+const BOUNDARY = mutationCopy(join(MEM, "src", "c-boundary.fungi"));
+const READER = mutationCopy(join(MEM, "src", "body-reader.fungi"));
 const GALERINA = join(REPO, "galerina.mjs");
 
 function invoke(file, flow, args) {

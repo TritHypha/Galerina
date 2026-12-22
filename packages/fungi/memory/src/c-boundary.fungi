@@ -91,10 +91,8 @@ contract {
   intent { "Admit a foreign length: non-negative integer inside [0, hi], else typed refusal." }
 }
 {
-  if classTag == 0 {
-    if integer < 0 {
-      return 9
-    }
+  if classTag == 0 and integer < 0 {
+    return 9
   }
   return readForeignBoundedInteger(classTag, integer, 0, hi)
 }
@@ -142,35 +140,23 @@ contract {
 }
 {
   if tag == 1 {
-    if w3 == 0 {
-      if w2 == 0 {
-        if w1 < 32768 {
-          return 0
-        }
-      }
+    if w3 == 0 and w2 == 0 and w1 < 32768 {
+      return 0
     }
-    if w3 == 65535 {
-      if w2 == 65535 {
-        if w1 > 32768 {
-          return 0
-        }
-        if w1 == 32768 {
-          if w0 > 0 {
-            return 0
-          }
-          return 8
-        }
-      }
+    if w3 != 65535 or w2 != 65535 {
+      return 8
+    }
+    if w1 > 32768 {
+      return 0
+    }
+    if w1 == 32768 and w0 > 0 {
+      return 0
     }
     return 8
   }
   if tag == 2 {
-    if w3 == 0 {
-      if w2 == 0 {
-        if w1 < 32768 {
-          return 0
-        }
-      }
+    if w3 == 0 and w2 == 0 and w1 < 32768 {
+      return 0
     }
     return 8
   }
@@ -246,10 +232,8 @@ contract {
   if r9 != 0 {
     return r9
   }
-  if b0 != 1 {
-    if b0 != 2 {
-      return 12
-    }
+  if b0 != 1 and b0 != 2 {
+    return 12
   }
   if b1 != 8 {
     return 13

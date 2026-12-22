@@ -639,9 +639,9 @@ test("mutant post-dispatch delete goes RED then restored green", () => {
 });
 
 test("mutant retry after dispatch goes RED then restored green", () => {
-  const needle = "if alreadyReservedToken == 1 {\n    if dispatchToken == 1 {\n      return finish(6, true)";
+  const needle = "if alreadyReservedToken == 1 and dispatchToken == 1 {\n    return finish(6, true)";
   expect(idemp({ alreadyReservedToken: 1, dispatchToken: 1 }), 106, "landed retry");
-  withPortsMutant(needle, "if alreadyReservedToken == 1 {\n    if dispatchToken == 1 {\n      return finish(0, true)", "retry mutant", () => {
+  withPortsMutant(needle, "if alreadyReservedToken == 1 and dispatchToken == 1 {\n    return finish(0, true)", "retry mutant", () => {
     const r = idemp({ alreadyReservedToken: 1, dispatchToken: 1, claimToken: 1, settleToken: 0 });
     assert.equal(r.present, true, "mutant present");
     assert.notEqual(r.value, 106, "mutant retries");

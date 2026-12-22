@@ -74,10 +74,8 @@ contract {
   if b == -1 {
     return k3Deny()
   }
-  if a == 1 {
-    if b == 1 {
-      return k3Allow()
-    }
+  if a == 1 and b == 1 {
+    return k3Allow()
   }
   return k3Unknown()
 }
@@ -206,13 +204,11 @@ contract {
   if sigState == 4 {
     return 4
   }
-  if sigState != 0 {
-    if requireToken == 1 {
-      return 7
-    }
-    if allowToken == 0 {
-      return sigState
-    }
+  if sigState != 0 and requireToken == 1 {
+    return 7
+  }
+  if sigState != 0 and allowToken == 0 {
+    return sigState
   }
   let reg: Int = decodeTritByte(registryByte)
   if reg == -1 {

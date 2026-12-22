@@ -30,24 +30,14 @@ contract {
   intent { "Q3 reserve. Range-check first. Only a present ABSENT key with no stored digest reserves 100. In-flight 103, stored terminal 107, digest mismatch fenced 102, Indeterminate 106, missing key 105. Unlisted or inconsistent refuses 111." }
 }
 {
-  if keyPresentToken != 0 {
-    if keyPresentToken != 1 {
-      return idemPack(11)
-    }
+  if keyPresentToken < 0 or keyPresentToken > 1 {
+    return idemPack(11)
   }
-  if digestMatchToken != 0 {
-    if digestMatchToken != 1 {
-      return idemPack(11)
-    }
+  if digestMatchToken < 0 or digestMatchToken > 1 {
+    return idemPack(11)
   }
-  if keyState != 0 {
-    if keyState != 1 {
-      if keyState != 2 {
-        if keyState != 3 {
-          return idemPack(11)
-        }
-      }
-    }
+  if keyState < 0 or keyState > 3 {
+    return idemPack(11)
   }
   if keyPresentToken == 0 {
     if keyState != 0 {
@@ -84,26 +74,14 @@ contract {
   intent { "Q3 commit. deliveryOutcome 0 Success 1 Refused-before-begin 2 Indeterminate. Range-check first. Only the reservation owner commits a RESERVED key: 100 / 102 stored refusal / 106. Non-owner fenced 102, no reservation 105, terminal replay 103, Indeterminate stays 106. Unlisted refuses 111." }
 }
 {
-  if keyState != 0 {
-    if keyState != 1 {
-      if keyState != 2 {
-        if keyState != 3 {
-          return idemPack(11)
-        }
-      }
-    }
+  if keyState < 0 or keyState > 3 {
+    return idemPack(11)
   }
-  if ownerMatchToken != 0 {
-    if ownerMatchToken != 1 {
-      return idemPack(11)
-    }
+  if ownerMatchToken < 0 or ownerMatchToken > 1 {
+    return idemPack(11)
   }
-  if deliveryOutcome != 0 {
-    if deliveryOutcome != 1 {
-      if deliveryOutcome != 2 {
-        return idemPack(11)
-      }
-    }
+  if deliveryOutcome < 0 or deliveryOutcome > 2 {
+    return idemPack(11)
   }
   if keyState == 0 {
     return idemPack(5)
@@ -137,26 +115,14 @@ contract {
   intent { "Q3 uncertain reconciliation, no stranded key. durableRecord 0 none 1 success record 2 refused-before-begin record. Range-check first. Expired RESERVED settles 100 / 102 from a durable record, else Indeterminate 106 (never success, never ABSENT). Unexpired 103, terminal no-op 108, Indeterminate stays 106, absent 105. Unlisted refuses 111." }
 }
 {
-  if keyState != 0 {
-    if keyState != 1 {
-      if keyState != 2 {
-        if keyState != 3 {
-          return idemPack(11)
-        }
-      }
-    }
+  if keyState < 0 or keyState > 3 {
+    return idemPack(11)
   }
-  if expiredToken != 0 {
-    if expiredToken != 1 {
-      return idemPack(11)
-    }
+  if expiredToken < 0 or expiredToken > 1 {
+    return idemPack(11)
   }
-  if durableRecord != 0 {
-    if durableRecord != 1 {
-      if durableRecord != 2 {
-        return idemPack(11)
-      }
-    }
+  if durableRecord < 0 or durableRecord > 2 {
+    return idemPack(11)
   }
   if keyState == 0 {
     return idemPack(5)

@@ -214,10 +214,8 @@ contract {
     }
     return finish(10, true)
   }
-  if layer != 0 {
-    if layer != 1 {
-      return finish(8, true)
-    }
+  if layer < 0 or layer > 1 {
+    return finish(8, true)
   }
   let pathKind: Int = pathProtection(pathClass)
   if pathKind == 1 {
@@ -232,20 +230,8 @@ contract {
   if pathKind != 0 {
     return finish(11, true)
   }
-  if method != 0 {
-    if method != 1 {
-      if method != 2 {
-        if method != 3 {
-          if method != 4 {
-            if method != 5 {
-              if method != 6 {
-                return finish(11, true)
-              }
-            }
-          }
-        }
-      }
-    }
+  if method < 0 or method > 6 {
+    return finish(11, true)
   }
   let effectKind: Int = effectSecretClass(effectClass)
   if effectKind != 0 {

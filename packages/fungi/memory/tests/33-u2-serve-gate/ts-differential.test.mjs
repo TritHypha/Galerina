@@ -1,3 +1,4 @@
+import { mutationCopy } from "../_harness/mutation-copy.mjs";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +13,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MEM = join(HERE, "..", "..");
 const REPO = join(MEM, "..", "..", "..");
 const BOUNDARY = join(MEM, "src", "c-boundary.fungi");
-const GATE = join(MEM, "src", "serve-gate.fungi");
+const GATE = mutationCopy(join(MEM, "src", "serve-gate.fungi"));
 const GALERINA = join(REPO, "galerina.mjs");
 const EVIDENCE = join(MEM, "evidence", "33-u2-serve-gate", "ts-differential.txt");
 const PIN = "dc0f9c8c4f1365f0228cda213b2ecd001400463e";

@@ -1,3 +1,4 @@
+import { mutationCopy } from "../_harness/mutation-copy.mjs";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,7 +12,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const MEM = join(HERE, "..", "..");
 const REPO = join(MEM, "..", "..", "..");
 const BOUNDARY = join(MEM, "src", "c-boundary.fungi");
-const RCP = join(MEM, "src", "release-commit-point.fungi");
+const RCP = mutationCopy(join(MEM, "src", "release-commit-point.fungi"));
 const GALERINA = join(REPO, "galerina.mjs");
 
 function invoke(file, flow, args) {

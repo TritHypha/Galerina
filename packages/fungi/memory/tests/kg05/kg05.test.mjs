@@ -1,3 +1,4 @@
+import { mutationCopy } from "../_harness/mutation-copy.mjs";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -18,8 +19,8 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MEM = join(HERE, "..", "..");
 const REPO = join(MEM, "..", "..", "..");
-const BOUNDARY = join(MEM, "src", "c-boundary.fungi");
-const ENCODE = join(HERE, "encode.mjs");
+const BOUNDARY = mutationCopy(join(MEM, "src", "c-boundary.fungi"));
+const ENCODE = mutationCopy(join(HERE, "encode.mjs"));
 const GALERINA = join(REPO, "galerina.mjs");
 
 const DLO = -2147483647;
@@ -205,7 +206,7 @@ test("mutant m5b accept tag 0x03 goes RED then restore", () => {
   expectPacked(reasonOf(one, 10, DLO, DHI), 12, "live tag 3");
   withMutant(
     BOUNDARY,
-    "  if b0 != 1 {\n    if b0 != 2 {\n      return 12\n    }\n  }\n  if b1 != 8 {\n    return 13\n  }\n  let w0: Int = u16FromBytes(b2, b3)\n  let w1: Int = u16FromBytes(b4, b5)\n  let w2: Int = u16FromBytes(b6, b7)\n  let w3: Int = u16FromBytes(b8, b9)\n  let fit: Int = taggedPayloadFitsI32(b0, w0, w1, w2, w3)",
+    "  if b0 != 1 and b0 != 2 {\n    return 12\n  }\n  if b1 != 8 {\n    return 13\n  }\n  let w0: Int = u16FromBytes(b2, b3)\n  let w1: Int = u16FromBytes(b4, b5)\n  let w2: Int = u16FromBytes(b6, b7)\n  let w3: Int = u16FromBytes(b8, b9)\n  let fit: Int = taggedPayloadFitsI32(b0, w0, w1, w2, w3)",
     "  if b1 != 8 {\n    return 13\n  }\n  let w0: Int = u16FromBytes(b2, b3)\n  let w1: Int = u16FromBytes(b4, b5)\n  let w2: Int = u16FromBytes(b6, b7)\n  let w3: Int = u16FromBytes(b8, b9)\n  let fit: Int = taggedPayloadFitsI32(1, w0, w1, w2, w3)",
     "m5b",
     () => {
@@ -237,8 +238,8 @@ test("mutant m5d truncate to low 32 bits goes RED then restore", () => {
   expectPacked(reasonOf(enc.bytes, 10, DLO, DHI), 8, "live 2^32+1");
   withMutant(
     BOUNDARY,
-    "  if tag == 1 {\n    if w3 == 0 {\n      if w2 == 0 {\n        if w1 < 32768 {\n          return 0\n        }\n      }\n    }",
-    "  if tag == 1 {\n    return 0\n    if w3 == 0 {\n      if w2 == 0 {\n        if w1 < 32768 {\n          return 0\n        }\n      }\n    }",
+    "  if tag == 1 {\n    if w3 == 0 and w2 == 0 and w1 < 32768 {\n      return 0\n    }",
+    "  if tag == 1 {\n    return 0\n    if w3 == 0 and w2 == 0 and w1 < 32768 {\n      return 0\n    }",
     "m5d",
     () => {
       const red = reasonOf(enc.bytes, 10, DLO, DHI);

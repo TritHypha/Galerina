@@ -63,36 +63,20 @@ contract {
     }
     return finish(10, true)
   }
-  if claimToken != 0 {
-    if claimToken != 1 {
-      if claimToken != 2 {
-        if claimToken != 3 {
-          if claimToken != 4 {
-            if claimToken != 5 {
-              return finish(11, true)
-            }
-          }
-        }
-      }
-    }
+  if claimToken < 0 or claimToken > 5 {
+    return finish(11, true)
   }
-  if alreadyReservedToken != 0 {
-    if alreadyReservedToken != 1 {
-      return finish(11, true)
-    }
+  if alreadyReservedToken < 0 or alreadyReservedToken > 1 {
+    return finish(11, true)
   }
-  if dispatchToken != 0 {
-    if dispatchToken != 1 {
-      return finish(11, true)
-    }
+  if dispatchToken < 0 or dispatchToken > 1 {
+    return finish(11, true)
   }
   if ttl < 1 {
     return finish(17, true)
   }
-  if alreadyReservedToken == 1 {
-    if dispatchToken == 1 {
-      return finish(6, true)
-    }
+  if alreadyReservedToken == 1 and dispatchToken == 1 {
+    return finish(6, true)
   }
   if claimToken == 0 {
     return finish(38, true)
@@ -139,17 +123,11 @@ contract {
     }
     return finish(10, true)
   }
-  if dispatchToken != 0 {
-    if dispatchToken != 1 {
-      return finish(11, true)
-    }
+  if dispatchToken < 0 or dispatchToken > 1 {
+    return finish(11, true)
   }
-  if settleToken != 0 {
-    if settleToken != 1 {
-      if settleToken != 2 {
-        return finish(11, true)
-      }
-    }
+  if settleToken < 0 or settleToken > 2 {
+    return finish(11, true)
   }
   if dispatchToken == 0 {
     if settleToken == 1 {
@@ -199,14 +177,8 @@ contract {
     }
     return finish(10, true)
   }
-  if auditReserveToken != 0 {
-    if auditReserveToken != 1 {
-      if auditReserveToken != 2 {
-        if auditReserveToken != 3 {
-          return finish(11, true)
-        }
-      }
-    }
+  if auditReserveToken < 0 or auditReserveToken > 3 {
+    return finish(11, true)
   }
   if capacity < 1 {
     return finish(17, true)
@@ -241,18 +213,8 @@ contract {
     }
     return finish(10, true)
   }
-  if auditSettleToken != 0 {
-    if auditSettleToken != 1 {
-      if auditSettleToken != 2 {
-        if auditSettleToken != 3 {
-          if auditSettleToken != 4 {
-            if auditSettleToken != 5 {
-              return finish(11, true)
-            }
-          }
-        }
-      }
-    }
+  if auditSettleToken < 0 or auditSettleToken > 5 {
+    return finish(11, true)
   }
   if auditSettleToken == 0 {
     return finish(0, true)
