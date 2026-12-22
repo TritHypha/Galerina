@@ -369,6 +369,13 @@ contract { intent { "Decode, validate, and instruction-drive the V2-A entry func
     )
   }
   if called.ok == false {
+    // Only checked arithmetic failure belongs to the guest. A missing slot
+    // invalidates execution and must never retain the imported admission.
+    if called.failureId != 1 {
+      return slideV2ARuntimeRefusal(
+        "SLIDE-V2A-RUNTIME-008", "callee could not establish its operand or return value",
+      )
+    }
     return {
       decision: imported.decision status: "FAILED" value: 0
       failureId: called.failureId steps: steps
