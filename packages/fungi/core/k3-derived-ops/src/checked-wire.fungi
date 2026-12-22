@@ -1,0 +1,174 @@
+@version 1
+
+/// Pure computation on canonical signed wire values. A result carries no authority.
+/// Each external Int is checked before it can become a typed Verdict.
+/// The enclosing host must establish signed Int32 transport before conversion.
+
+pure flow wireShape(value: Int) -> Int
+contract { intent { "Accept exactly the three published signed trits. Refuse bare zero." } effects {} }
+{
+  if value == -1 { return 1 }
+  if value == -128 { return 1 }
+  if value == 1 { return 1 }
+  return -1
+}
+
+pure flow wireExit(value: Int, entitlement: Int, effect: Int) -> Int
+contract { intent { "Test the enforcement condition separately from the computation." } effects {} }
+{
+  if value != 1 { return -1 }
+  if entitlement != 1 { return -1 }
+  if effect != 1 { return -1 }
+  return 1
+}
+
+/// 1 XOR, 2 XNOR, 3 evidence-gated implication. A false proposition
+/// remains false even with incomplete evidence. No numerical wire ordering.
+pure flow wirePair(op: Int, a: Int, b: Int, complete: Int) -> Verdict
+contract { intent { "Require canonical operands and separate evidence. Preserve known denials." } effects {} }
+{
+  if wireShape(a) != 1 { return Verdict.Deny }
+  if wireShape(b) != 1 { return Verdict.Deny }
+  if wireShape(complete) != 1 { return Verdict.Deny }
+  if complete == -1 { return Verdict.Deny }
+  if op < 1 || op > 3 { return Verdict.Deny }
+  if a == -128 || b == -128 { return Verdict.Unknown }
+  match op {
+    1 => {
+      if a == b { return Verdict.Deny }
+      if complete == 1 { return Verdict.Allow }
+      return Verdict.Unknown
+    }
+    2 => {
+      if a != b { return Verdict.Deny }
+      if complete == 1 { return Verdict.Allow }
+      return Verdict.Unknown
+    }
+    3 => {
+      if a == 1 && b == -1 { return Verdict.Deny }
+      if complete == 1 { return Verdict.Allow }
+      return Verdict.Unknown
+    }
+    _ => return Verdict.Deny
+  }
+}
+
+/// Exactly-one prefix states. 10 all negative, 11 one positive, 12 two
+/// or more positives, 13 uncertain with none positive, 14 uncertain
+/// with one positive. The refusal sentinel cannot be a valid state.
+pure flow oneTransition(tag: Int, value: Int) -> Int
+contract { intent { "Advance the Strong Kleene exactly-one summary by one canonical lane." } effects {} }
+{
+  if wireShape(value) != 1 { return -1 }
+  match tag {
+    10 => {
+      if value == 1 { return 11 }
+      if value == -128 { return 13 }
+      return 10
+    }
+    11 => {
+      if value == 1 { return 12 }
+      if value == -128 { return 14 }
+      return 11
+    }
+    12 => return 12
+    13 => {
+      if value == 1 { return 14 }
+      return 13
+    }
+    14 => {
+      if value == 1 { return 12 }
+      return 14
+    }
+    _ => return -1
+  }
+}
+
+pure flow oneEncode(base: Int, tag: Int) -> Int
+contract { intent { "Bound the prefix and tag at the addition site. Refuse an illegal transition." } effects {} }
+{
+  if base < 131072 { return -1 }
+  if base > 536936432 { return -1 }
+  if tag < 10 { return -1 }
+  if tag > 14 { return -1 }
+  return base + 16 + tag
+}
+
+/// The low four bits hold the tag. The next thirteen hold the number
+/// of inputs processed. The remaining bits bind the declared length.
+/// Keep the cursor private to a single calculation. It is not a credential.
+pure flow oneStep(cursor: Int, value: Int, index: Int, size: Int) -> Int
+contract { intent { "Start at 10, process positions in order and reject length changes and invalid prefixes." } effects {} }
+{
+  if size < 1 { return -1 }
+  if size > 4096 { return -1 }
+  if index < 0 { return -1 }
+  if index > 4095 { return -1 }
+  if index >= size { return -1 }
+  if cursor < 10 { return -1 }
+  let base = size * 131072 + index * 16
+  if index == 0 {
+    if cursor != 10 { return -1 }
+    return oneEncode(base, oneTransition(10, value))
+  }
+  let tag = cursor - base
+  if index == 1 && tag == 12 { return -1 }
+  if index == 1 && tag == 14 { return -1 }
+  return oneEncode(base, oneTransition(tag, value))
+}
+
+pure flow oneFinish(cursor: Int, processed: Int, size: Int) -> Verdict
+contract { intent { "Withhold empty, short, long and invalid frames. Complete only the declared sequence." } effects {} }
+{
+  if size < 1 { return Verdict.Deny }
+  if size > 4096 { return Verdict.Deny }
+  if processed != size { return Verdict.Deny }
+  if cursor < 10 { return Verdict.Deny }
+  let tag = cursor - (size * 131072 + size * 16)
+  if size == 1 && tag == 14 { return Verdict.Deny }
+  match tag {
+    10 => return Verdict.Deny
+    11 => return Verdict.Allow
+    12 => return Verdict.Deny
+    13 => return Verdict.Unknown
+    14 => return Verdict.Unknown
+    _ => return Verdict.Deny
+  }
+}
+
+pure flow laneShape(positive: Int, negative: Int, active: Int) -> Int
+contract { intent { "Reject non-bits, simultaneous digital bits and nonzero inactive padding." } effects {} }
+{
+  if positive < 0 || positive > 1 { return -1 }
+  if negative < 0 || negative > 1 { return -1 }
+  if positive == 1 && negative == 1 { return -1 }
+  if active == 1 { return 1 }
+  if active != 0 { return -1 }
+  if positive != 0 || negative != 0 { return -1 }
+  return 1
+}
+
+pure flow laneValue(positive: Int, negative: Int) -> Verdict
+contract { intent { "Decode a checked active digital lane. The empty lane retains uncertainty." } effects {} }
+{
+  if laneShape(positive, negative, 1) != 1 { return Verdict.Deny }
+  if positive == 1 { return Verdict.Allow }
+  if negative == 1 { return Verdict.Deny }
+  return Verdict.Unknown
+}
+
+/// Synthetic observations only. No device is qualified here.
+/// A rail needs a separate encoding, validity, time and profile witness.
+pure flow lightEvidence(
+  positive: Int, negative: Int, encoding: Int, valid: Int, fresh: Int, profile: Int
+) -> Verdict
+contract { intent { "Keep absent, ambiguous or unreadable observations UNKNOWN. Retain confirmed witness violations." } effects {} }
+{
+  if encoding == -1 || valid == -1 { return Verdict.Deny }
+  if fresh == -1 || profile == -1 { return Verdict.Deny }
+  if encoding != 1 || valid != 1 { return Verdict.Unknown }
+  if fresh != 1 || profile != 1 { return Verdict.Unknown }
+  if positive == 1 && negative == 0 { return Verdict.Allow }
+  if positive == 0 && negative == 1 { return Verdict.Deny }
+  return Verdict.Unknown
+}
