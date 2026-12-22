@@ -1,7 +1,7 @@
 {
   "schema": "galerina.flow-registry.v1",
   "generatedFrom": "packages/fungi/memory/src",
-  "total": 175,
+  "total": 260,
   "flows": [
     {
       "qualified": "adapter-profile.classifyAdapter",
@@ -39,11 +39,18 @@
       "line": 204
     },
     {
+      "qualified": "auth-verify-e2e.authOwnerK3",
+      "unit": "auth-verify-e2e",
+      "flow": "authOwnerK3",
+      "file": "packages/fungi/memory/src/auth-verify-e2e.fungi",
+      "line": 602
+    },
+    {
       "qualified": "auth-verify-e2e.exitAfterBegin",
       "unit": "auth-verify-e2e",
       "flow": "exitAfterBegin",
       "file": "packages/fungi/memory/src/auth-verify-e2e.fungi",
-      "line": 247
+      "line": 248
     },
     {
       "qualified": "auth-verify-e2e.exitBeforeBegin",
@@ -71,7 +78,7 @@
       "unit": "auth-verify-e2e",
       "flow": "runAuthVerify",
       "file": "packages/fungi/memory/src/auth-verify-e2e.fungi",
-      "line": 264
+      "line": 265
     },
     {
       "qualified": "auth-verify-route.admitIngress",
@@ -247,6 +254,13 @@
       "flow": "afterBeginCleanup",
       "file": "packages/fungi/memory/src/cleanup-evidence.fungi",
       "line": 305
+    },
+    {
+      "qualified": "cleanup-evidence.cleanupOwnerK3",
+      "unit": "cleanup-evidence",
+      "flow": "cleanupOwnerK3",
+      "file": "packages/fungi/memory/src/cleanup-evidence.fungi",
+      "line": 549
     },
     {
       "qualified": "cleanup-evidence.digestEqual",
@@ -445,6 +459,174 @@
       "line": 217
     },
     {
+      "qualified": "fuse-signature-gate.decodeTritByte",
+      "unit": "fuse-signature-gate",
+      "flow": "decodeTritByte",
+      "file": "packages/fungi/memory/src/fuse-signature-gate.fungi",
+      "line": 49
+    },
+    {
+      "qualified": "fuse-signature-gate.fuseAdmit",
+      "unit": "fuse-signature-gate",
+      "flow": "fuseAdmit",
+      "file": "packages/fungi/memory/src/fuse-signature-gate.fungi",
+      "line": 155
+    },
+    {
+      "qualified": "fuse-signature-gate.fuseReason",
+      "unit": "fuse-signature-gate",
+      "flow": "fuseReason",
+      "file": "packages/fungi/memory/src/fuse-signature-gate.fungi",
+      "line": 176
+    },
+    {
+      "qualified": "fuse-signature-gate.fuseVerdict",
+      "unit": "fuse-signature-gate",
+      "flow": "fuseVerdict",
+      "file": "packages/fungi/memory/src/fuse-signature-gate.fungi",
+      "line": 120
+    },
+    {
+      "qualified": "fuse-signature-gate.k3Allow",
+      "unit": "fuse-signature-gate",
+      "flow": "k3Allow",
+      "file": "packages/fungi/memory/src/fuse-signature-gate.fungi",
+      "line": 25
+    },
+    {
+      "qualified": "fuse-signature-gate.k3And",
+      "unit": "fuse-signature-gate",
+      "flow": "k3And",
+      "file": "packages/fungi/memory/src/fuse-signature-gate.fungi",
+      "line": 66
+    },
+    {
+      "qualified": "fuse-signature-gate.k3Deny",
+      "unit": "fuse-signature-gate",
+      "flow": "k3Deny",
+      "file": "packages/fungi/memory/src/fuse-signature-gate.fungi",
+      "line": 33
+    },
+    {
+      "qualified": "fuse-signature-gate.k3Unknown",
+      "unit": "fuse-signature-gate",
+      "flow": "k3Unknown",
+      "file": "packages/fungi/memory/src/fuse-signature-gate.fungi",
+      "line": 41
+    },
+    {
+      "qualified": "fuse-signature-gate.signatureTrit",
+      "unit": "fuse-signature-gate",
+      "flow": "signatureTrit",
+      "file": "packages/fungi/memory/src/fuse-signature-gate.fungi",
+      "line": 85
+    },
+    {
+      "qualified": "int-narrowing.classifyRow",
+      "unit": "int-narrowing",
+      "flow": "classifyRow",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 239
+    },
+    {
+      "qualified": "int-narrowing.classifyWidthPair",
+      "unit": "int-narrowing",
+      "flow": "classifyWidthPair",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 139
+    },
+    {
+      "qualified": "int-narrowing.fitsInside",
+      "unit": "int-narrowing",
+      "flow": "fitsInside",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 109
+    },
+    {
+      "qualified": "int-narrowing.intNarrowCode",
+      "unit": "int-narrowing",
+      "flow": "intNarrowCode",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 275
+    },
+    {
+      "qualified": "int-narrowing.intNarrowReason",
+      "unit": "int-narrowing",
+      "flow": "intNarrowReason",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 283
+    },
+    {
+      "qualified": "int-narrowing.keepsAdvisory",
+      "unit": "int-narrowing",
+      "flow": "keepsAdvisory",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 221
+    },
+    {
+      "qualified": "int-narrowing.liftsToNarrowDeny",
+      "unit": "int-narrowing",
+      "flow": "liftsToNarrowDeny",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 204
+    },
+    {
+      "qualified": "int-narrowing.narrowAdmits",
+      "unit": "int-narrowing",
+      "flow": "narrowAdmits",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 193
+    },
+    {
+      "qualified": "int-narrowing.narrowVerdictWire",
+      "unit": "int-narrowing",
+      "flow": "narrowVerdictWire",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 178
+    },
+    {
+      "qualified": "int-narrowing.normalizeWidth",
+      "unit": "int-narrowing",
+      "flow": "normalizeWidth",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 32
+    },
+    {
+      "qualified": "int-narrowing.siteOfSource",
+      "unit": "int-narrowing",
+      "flow": "siteOfSource",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 161
+    },
+    {
+      "qualified": "int-narrowing.verdictRow",
+      "unit": "int-narrowing",
+      "flow": "verdictRow",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 257
+    },
+    {
+      "qualified": "int-narrowing.widthBits",
+      "unit": "int-narrowing",
+      "flow": "widthBits",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 49
+    },
+    {
+      "qualified": "int-narrowing.widthOwnerK3",
+      "unit": "int-narrowing",
+      "flow": "widthOwnerK3",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 291
+    },
+    {
+      "qualified": "int-narrowing.widthSigned",
+      "unit": "int-narrowing",
+      "flow": "widthSigned",
+      "file": "packages/fungi/memory/src/int-narrowing.fungi",
+      "line": 85
+    },
+    {
       "qualified": "kernel-ports.reserveAudit",
       "unit": "kernel-ports",
       "flow": "reserveAudit",
@@ -585,6 +767,13 @@
       "line": 1603
     },
     {
+      "qualified": "kernel.kernelOwnerK3",
+      "unit": "kernel",
+      "flow": "kernelOwnerK3",
+      "file": "packages/fungi/memory/src/kernel.fungi",
+      "line": 2251
+    },
+    {
       "qualified": "kernel.listedAuthPacked",
       "unit": "kernel",
       "flow": "listedAuthPacked",
@@ -687,35 +876,35 @@
       "unit": "monotonic-time",
       "flow": "compareDurations",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 211
+      "line": 212
     },
     {
       "qualified": "monotonic-time.comparePoints",
       "unit": "monotonic-time",
       "flow": "comparePoints",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 184
+      "line": 185
     },
     {
       "qualified": "monotonic-time.durationMinusPoint",
       "unit": "monotonic-time",
       "flow": "durationMinusPoint",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 167
+      "line": 168
     },
     {
       "qualified": "monotonic-time.durationPlusDurationReason",
       "unit": "monotonic-time",
       "flow": "durationPlusDurationReason",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 117
+      "line": 118
     },
     {
       "qualified": "monotonic-time.durationPlusDurationTicks",
       "unit": "monotonic-time",
       "flow": "durationPlusDurationTicks",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 136
+      "line": 137
     },
     {
       "qualified": "monotonic-time.mintFromClock",
@@ -729,49 +918,238 @@
       "unit": "monotonic-time",
       "flow": "pointMinusPointReason",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 50
+      "line": 51
     },
     {
       "qualified": "monotonic-time.pointMinusPointTicks",
       "unit": "monotonic-time",
       "flow": "pointMinusPointTicks",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 70
+      "line": 71
     },
     {
       "qualified": "monotonic-time.pointPlusDurationReason",
       "unit": "monotonic-time",
       "flow": "pointPlusDurationReason",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 82
+      "line": 83
     },
     {
       "qualified": "monotonic-time.pointPlusDurationTicks",
       "unit": "monotonic-time",
       "flow": "pointPlusDurationTicks",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 102
+      "line": 103
     },
     {
       "qualified": "monotonic-time.pointPlusPoint",
       "unit": "monotonic-time",
       "flow": "pointPlusPoint",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 148
+      "line": 149
     },
     {
       "qualified": "monotonic-time.remainingReason",
       "unit": "monotonic-time",
       "flow": "remainingReason",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 234
+      "line": 235
     },
     {
       "qualified": "monotonic-time.remainingTicks",
       "unit": "monotonic-time",
       "flow": "remainingTicks",
       "file": "packages/fungi/memory/src/monotonic-time.fungi",
-      "line": 255
+      "line": 256
+    },
+    {
+      "qualified": "monotonic-time.timeOwnerK3",
+      "unit": "monotonic-time",
+      "flow": "timeOwnerK3",
+      "file": "packages/fungi/memory/src/monotonic-time.fungi",
+      "line": 268
+    },
+    {
+      "qualified": "owner-access.memoryEffectExitK3",
+      "unit": "owner-access",
+      "flow": "memoryEffectExitK3",
+      "file": "packages/fungi/memory/src/owner-access.fungi",
+      "line": 21
+    },
+    {
+      "qualified": "owner-access.memoryEntitlementK3",
+      "unit": "owner-access",
+      "flow": "memoryEntitlementK3",
+      "file": "packages/fungi/memory/src/owner-access.fungi",
+      "line": 7
+    },
+    {
+      "qualified": "owner-budget.ownerDebitK3",
+      "unit": "owner-budget",
+      "flow": "ownerDebitK3",
+      "file": "packages/fungi/memory/src/owner-budget.fungi",
+      "line": 43
+    },
+    {
+      "qualified": "owner-budget.ownerPageCharge",
+      "unit": "owner-budget",
+      "flow": "ownerPageCharge",
+      "file": "packages/fungi/memory/src/owner-budget.fungi",
+      "line": 7
+    },
+    {
+      "qualified": "owner-budget.ownerProfileK3",
+      "unit": "owner-budget",
+      "flow": "ownerProfileK3",
+      "file": "packages/fungi/memory/src/owner-budget.fungi",
+      "line": 22
+    },
+    {
+      "qualified": "owner-budget.ownerRefundExit",
+      "unit": "owner-budget",
+      "flow": "ownerRefundExit",
+      "file": "packages/fungi/memory/src/owner-budget.fungi",
+      "line": 57
+    },
+    {
+      "qualified": "owner-budget.ownerUntouchedExit",
+      "unit": "owner-budget",
+      "flow": "ownerUntouchedExit",
+      "file": "packages/fungi/memory/src/owner-budget.fungi",
+      "line": 76
+    },
+    {
+      "qualified": "owner-budget.ownerWipeExit",
+      "unit": "owner-budget",
+      "flow": "ownerWipeExit",
+      "file": "packages/fungi/memory/src/owner-budget.fungi",
+      "line": 86
+    },
+    {
+      "qualified": "owner-policy.admitRefusalRecordK3",
+      "unit": "owner-policy",
+      "flow": "admitRefusalRecordK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 113
+    },
+    {
+      "qualified": "owner-policy.commitOwnerK3",
+      "unit": "owner-policy",
+      "flow": "commitOwnerK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 18
+    },
+    {
+      "qualified": "owner-policy.ownerAdmissionK3",
+      "unit": "owner-policy",
+      "flow": "ownerAdmissionK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 131
+    },
+    {
+      "qualified": "owner-policy.ownerByteBoundsK3",
+      "unit": "owner-policy",
+      "flow": "ownerByteBoundsK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 207
+    },
+    {
+      "qualified": "owner-policy.ownerFinish",
+      "unit": "owner-policy",
+      "flow": "ownerFinish",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 238
+    },
+    {
+      "qualified": "owner-policy.ownerIdentityK3",
+      "unit": "owner-policy",
+      "flow": "ownerIdentityK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 58
+    },
+    {
+      "qualified": "owner-policy.ownerOpsK3",
+      "unit": "owner-policy",
+      "flow": "ownerOpsK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 79
+    },
+    {
+      "qualified": "owner-policy.ownerPageBoundsK3",
+      "unit": "owner-policy",
+      "flow": "ownerPageBoundsK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 194
+    },
+    {
+      "qualified": "owner-policy.ownerReleaseK3",
+      "unit": "owner-policy",
+      "flow": "ownerReleaseK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 221
+    },
+    {
+      "qualified": "owner-policy.refusedReuseK3",
+      "unit": "owner-policy",
+      "flow": "refusedReuseK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 95
+    },
+    {
+      "qualified": "owner-policy.spanOwnerK3",
+      "unit": "owner-policy",
+      "flow": "spanOwnerK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 38
+    },
+    {
+      "qualified": "owner-release-review.reviewEnforcementExit",
+      "unit": "owner-release-review",
+      "flow": "reviewEnforcementExit",
+      "file": "packages/fungi/memory/src/owner-release-review.fungi",
+      "line": 50
+    },
+    {
+      "qualified": "owner-release-review.reviewOperationK3",
+      "unit": "owner-release-review",
+      "flow": "reviewOperationK3",
+      "file": "packages/fungi/memory/src/owner-release-review.fungi",
+      "line": 33
+    },
+    {
+      "qualified": "owner-release-review.reviewPairK3",
+      "unit": "owner-release-review",
+      "flow": "reviewPairK3",
+      "file": "packages/fungi/memory/src/owner-release-review.fungi",
+      "line": 5
+    },
+    {
+      "qualified": "owner-release-review.reviewReleaseK3",
+      "unit": "owner-release-review",
+      "flow": "reviewReleaseK3",
+      "file": "packages/fungi/memory/src/owner-release-review.fungi",
+      "line": 18
+    },
+    {
+      "qualified": "owner-witness.ownerEpochK3",
+      "unit": "owner-witness",
+      "flow": "ownerEpochK3",
+      "file": "packages/fungi/memory/src/owner-witness.fungi",
+      "line": 5
+    },
+    {
+      "qualified": "owner-witness.ownerWitnessExit",
+      "unit": "owner-witness",
+      "flow": "ownerWitnessExit",
+      "file": "packages/fungi/memory/src/owner-witness.fungi",
+      "line": 38
+    },
+    {
+      "qualified": "owner-witness.ownerWitnessK3",
+      "unit": "owner-witness",
+      "flow": "ownerWitnessK3",
+      "file": "packages/fungi/memory/src/owner-witness.fungi",
+      "line": 18
     },
     {
       "qualified": "query-custody.admitQueryCustody",
@@ -800,6 +1178,13 @@
       "flow": "admitStop",
       "file": "packages/fungi/memory/src/region-keys.fungi",
       "line": 120
+    },
+    {
+      "qualified": "region-keys.regionOwnerK3",
+      "unit": "region-keys",
+      "flow": "regionOwnerK3",
+      "file": "packages/fungi/memory/src/region-keys.fungi",
+      "line": 271
     },
     {
       "qualified": "region-keys.requestPersist",
@@ -949,6 +1334,13 @@
       "line": 28
     },
     {
+      "qualified": "release-idempotency.retryOwnerK3",
+      "unit": "release-idempotency",
+      "flow": "retryOwnerK3",
+      "file": "packages/fungi/memory/src/release-idempotency.fungi",
+      "line": 188
+    },
+    {
       "qualified": "secret-arena-custodian-port.decodeFrameStatus",
       "unit": "secret-arena-custodian-port",
       "flow": "decodeFrameStatus",
@@ -981,112 +1373,315 @@
       "unit": "secret-arena",
       "flow": "applyArenaClock",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 139
+      "line": 177
+    },
+    {
+      "qualified": "secret-arena.arenaChildDeathStep",
+      "unit": "secret-arena",
+      "flow": "arenaChildDeathStep",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 2083
+    },
+    {
+      "qualified": "secret-arena.arenaChildLiveness",
+      "unit": "secret-arena",
+      "flow": "arenaChildLiveness",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 2006
+    },
+    {
+      "qualified": "secret-arena.arenaChildStepCode",
+      "unit": "secret-arena",
+      "flow": "arenaChildStepCode",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 2067
     },
     {
       "qualified": "secret-arena.arenaDispose",
       "unit": "secret-arena",
       "flow": "arenaDispose",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 888
+      "line": 926
     },
     {
       "qualified": "secret-arena.arenaEpoch",
       "unit": "secret-arena",
       "flow": "arenaEpoch",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 469
+      "line": 507
+    },
+    {
+      "qualified": "secret-arena.arenaEpochStep",
+      "unit": "secret-arena",
+      "flow": "arenaEpochStep",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1405
+    },
+    {
+      "qualified": "secret-arena.arenaHandleLeasedUse",
+      "unit": "secret-arena",
+      "flow": "arenaHandleLeasedUse",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1669
+    },
+    {
+      "qualified": "secret-arena.arenaHandleLeasedUseStep",
+      "unit": "secret-arena",
+      "flow": "arenaHandleLeasedUseStep",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1713
     },
     {
       "qualified": "secret-arena.arenaHas",
       "unit": "secret-arena",
       "flow": "arenaHas",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 325
+      "line": 363
+    },
+    {
+      "qualified": "secret-arena.arenaHasStep",
+      "unit": "secret-arena",
+      "flow": "arenaHasStep",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1369
+    },
+    {
+      "qualified": "secret-arena.arenaLeaseAfterChildEvent",
+      "unit": "secret-arena",
+      "flow": "arenaLeaseAfterChildEvent",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 2102
+    },
+    {
+      "qualified": "secret-arena.arenaLeaseClose",
+      "unit": "secret-arena",
+      "flow": "arenaLeaseClose",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1319
+    },
+    {
+      "qualified": "secret-arena.arenaLeaseOpen",
+      "unit": "secret-arena",
+      "flow": "arenaLeaseOpen",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1274
+    },
+    {
+      "qualified": "secret-arena.arenaLeaseReceiptOutcome",
+      "unit": "secret-arena",
+      "flow": "arenaLeaseReceiptOutcome",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1892
+    },
+    {
+      "qualified": "secret-arena.arenaLeaseSpend",
+      "unit": "secret-arena",
+      "flow": "arenaLeaseSpend",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1847
+    },
+    {
+      "qualified": "secret-arena.arenaLeasedUse",
+      "unit": "secret-arena",
+      "flow": "arenaLeasedUse",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1455
+    },
+    {
+      "qualified": "secret-arena.arenaLeasedUseStep",
+      "unit": "secret-arena",
+      "flow": "arenaLeasedUseStep",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1508
+    },
+    {
+      "qualified": "secret-arena.arenaOneUseLeasedUse",
+      "unit": "secret-arena",
+      "flow": "arenaOneUseLeasedUse",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1941
+    },
+    {
+      "qualified": "secret-arena.arenaOneUseReceiptsAfter",
+      "unit": "secret-arena",
+      "flow": "arenaOneUseReceiptsAfter",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1986
+    },
+    {
+      "qualified": "secret-arena.arenaOwnerK3",
+      "unit": "secret-arena",
+      "flow": "arenaOwnerK3",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 2141
     },
     {
       "qualified": "secret-arena.arenaPut",
       "unit": "secret-arena",
       "flow": "arenaPut",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 746
+      "line": 784
+    },
+    {
+      "qualified": "secret-arena.arenaPutExact",
+      "unit": "secret-arena",
+      "flow": "arenaPutExact",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1118
+    },
+    {
+      "qualified": "secret-arena.arenaPutStep",
+      "unit": "secret-arena",
+      "flow": "arenaPutStep",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1427
     },
     {
       "qualified": "secret-arena.arenaReadBeforeInit",
       "unit": "secret-arena",
       "flow": "arenaReadBeforeInit",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 1047
+      "line": 1085
+    },
+    {
+      "qualified": "secret-arena.arenaReallocRead",
+      "unit": "secret-arena",
+      "flow": "arenaReallocRead",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1607
+    },
+    {
+      "qualified": "secret-arena.arenaReallocReadStep",
+      "unit": "secret-arena",
+      "flow": "arenaReallocReadStep",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1772
+    },
+    {
+      "qualified": "secret-arena.arenaRelease",
+      "unit": "secret-arena",
+      "flow": "arenaRelease",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1546
+    },
+    {
+      "qualified": "secret-arena.arenaReleaseCycle",
+      "unit": "secret-arena",
+      "flow": "arenaReleaseCycle",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1791
+    },
+    {
+      "qualified": "secret-arena.arenaReleaseCycleStep",
+      "unit": "secret-arena",
+      "flow": "arenaReleaseCycleStep",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1820
+    },
+    {
+      "qualified": "secret-arena.arenaReleaseNextGeneration",
+      "unit": "secret-arena",
+      "flow": "arenaReleaseNextGeneration",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1586
+    },
+    {
+      "qualified": "secret-arena.arenaReleaseStep",
+      "unit": "secret-arena",
+      "flow": "arenaReleaseStep",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1754
     },
     {
       "qualified": "secret-arena.arenaSetupAbort",
       "unit": "secret-arena",
       "flow": "arenaSetupAbort",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 990
+      "line": 1028
     },
     {
       "qualified": "secret-arena.arenaSlotCheck",
       "unit": "secret-arena",
       "flow": "arenaSlotCheck",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 1014
+      "line": 1052
+    },
+    {
+      "qualified": "secret-arena.arenaStateAfter",
+      "unit": "secret-arena",
+      "flow": "arenaStateAfter",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1173
     },
     {
       "qualified": "secret-arena.arenaStatus",
       "unit": "secret-arena",
       "flow": "arenaStatus",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 400
+      "line": 438
+    },
+    {
+      "qualified": "secret-arena.arenaStatusStep",
+      "unit": "secret-arena",
+      "flow": "arenaStatusStep",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1387
+    },
+    {
+      "qualified": "secret-arena.arenaStep",
+      "unit": "secret-arena",
+      "flow": "arenaStep",
+      "file": "packages/fungi/memory/src/secret-arena.fungi",
+      "line": 1340
     },
     {
       "qualified": "secret-arena.arenaUse",
       "unit": "secret-arena",
       "flow": "arenaUse",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 585
+      "line": 623
     },
     {
       "qualified": "secret-arena.constructArena",
       "unit": "secret-arena",
       "flow": "constructArena",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 229
+      "line": 267
     },
     {
       "qualified": "secret-arena.listedCallback",
       "unit": "secret-arena",
       "flow": "listedCallback",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 106
+      "line": 144
     },
     {
       "qualified": "secret-arena.listedState",
       "unit": "secret-arena",
       "flow": "listedState",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 33
+      "line": 71
     },
     {
       "qualified": "secret-arena.listedWipe",
       "unit": "secret-arena",
       "flow": "listedWipe",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 63
+      "line": 101
     },
     {
       "qualified": "secret-arena.mapHasToPresence",
       "unit": "secret-arena",
       "flow": "mapHasToPresence",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 954
+      "line": 992
     },
     {
       "qualified": "secret-arena.wipeWins",
       "unit": "secret-arena",
       "flow": "wipeWins",
       "file": "packages/fungi/memory/src/secret-arena.fungi",
-      "line": 90
+      "line": 128
     },
     {
       "qualified": "secret-gate.admit",
