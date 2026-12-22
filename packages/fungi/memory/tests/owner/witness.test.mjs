@@ -109,6 +109,174 @@ test("a tampered journal invalidates existing tickets and legacy routes never is
  bypass.close();
 });
 
+
+function sibling(t,api,port,epoch=1,id=2){
+ const file=join(path(),"sibling");
+ const owner=api.createOwner(file,epoch,id,1,port);
+ t.after(()=>owner.close());
+ const h=owner.handle();
+ const facts={...acl,...h};
+ const reserve=()=>port.decide(owner,{...fields,...h,bytes:1},facts);
+ return {file,owner,h,facts,reserve};
+}
+
+const local={createOwner};
+for(const [event,verdict] of [["loss",0],["truncation",-1],["rewrite",-1],["replacement",-1],["mixed",-1]]){
+ test("live peer journal blocks a reservation after "+event,t=>{
+  const {db,file,port,text}=issue(t);
+  const peer=sibling(t,local,port);
+  const other=event==="mixed"?sibling(t,local,port,1,3):peer;
+  const missing=event==="loss"||event==="mixed";
+  if(missing||event==="replacement")renameSync(file,file+".held");
+  if(event==="replacement")writeFileSync(file,text,{flag:"wx"});
+  if(event==="truncation")writeFileSync(file,text.slice(0,-1));
+  if(event==="rewrite"){
+   const changed=text.replace('"observedGen":2','"observedGen":9');
+   assert.equal(changed.length,text.length);
+   assert.notEqual(changed,text);
+   writeFileSync(file,changed);
+  }
+  if(event==="mixed"){
+   writeFileSync(other.file,"X");
+  }
+  const denied=peer.reserve();
+  assert.deepEqual([denied.exit,denied.memory,Object.hasOwn(denied,"ticket")],[-1,verdict,false]);
+  assert.deepEqual(peer.owner.handle(),peer.h);
+  assert.equal(port.inspect().issued,0);
+  const restart=createAccessPort(db,profile(),1);
+  t.after(()=>restart.close());
+  assert.deepEqual([restart.inspect().exit,restart.inspect().memory],[-1,verdict]);
+  return assert.equal(port.inspect().issued,0);
+ });
+}
+
+test("live peer journal from an earlier epoch still protects the group",t=>{
+ const {port,a,file,db}=issue(t);
+ assert.equal(a.close(),1);
+ assert.equal(port.close(),1);
+ const next=createAccessPort(db,profile(),1);
+ t.after(()=>next.close());
+ assert.equal(next.inspect().epoch,2);
+ const peer=sibling(t,local,next,2);
+ writeFileSync(file,"");
+ const ans=peer.reserve();
+ assert.deepEqual([ans.exit,ans.memory],[-1,-1]);
+ return assert.equal(next.inspect().used,0);
+});
+
+test("live peer journal loss withholds a pending dispatch and keeps cancellation single use",t=>{
+ const {port,file}=issue(t);
+ const peer=sibling(t,local,port);
+ const pending=peer.reserve();
+ assert.equal(pending.exit,1);
+ renameSync(file,file+".held");
+ const denied=port.run(pending.ticket,"unverified",peer.facts);
+ assert.deepEqual([denied.exit,denied.memory,denied.reason,denied.cleanup],[-1,0,"AUTHORITY","PENDING"]);
+ assert.equal(port.inspect().used,page);
+ assert.equal(port.cancel(pending.ticket).exit,1);
+ assert.equal(port.cancel(pending.ticket).exit,-1);
+ return assert.equal(port.inspect().used,0);
+});
+
+test("live peer journal refusal stays closed after a temporary disappearance",t=>{
+ const {port,file}=issue(t);
+ const first=sibling(t,local,port);
+ const second=sibling(t,local,port,1,3);
+ renameSync(file,file+".held");
+ const a=first.reserve();
+ renameSync(file+".held",file);
+ const b=second.reserve();
+ assert.deepEqual([a.exit,a.memory,b.exit,b.memory],[-1,0,-1,0]);
+ return assert.equal(port.inspect().issued,0);
+});
+
+test("live peer journal withholds new registrations and needs verified recovery",t=>{
+ const {db,port,file}=issue(t);
+ const peer=sibling(t,local,port);
+ renameSync(file,file+".held");
+ const late=sibling(t,local,port,1,3);
+ renameSync(file+".held",file);
+ assert.equal(late.reserve().exit,-1);
+ assert.equal(peer.reserve().exit,-1);
+ assert.equal(port.inspect().issued,0);
+ const restart=createAccessPort(db,profile(),1);
+ t.after(()=>restart.close());
+ assert.equal(restart.inspect().epoch,2);
+ const fresh=sibling(t,local,restart,2);
+ const pending=fresh.reserve();
+ assert.equal(pending.exit,1);
+ return assert.equal(restart.cancel(pending.ticket).exit,1);
+});
+
+test("live peer journal distinguishes a stale receipt from actual missing bytes",t=>{
+ const {file,prior,latest,port}=issue(t);
+ const peer=sibling(t,local,port);
+ assert.throws(()=>verifyJournal(file,prior));
+ const permitted=peer.reserve();
+ assert.equal(permitted.exit,1);
+ assert.equal(port.cancel(permitted.ticket).exit,1);
+ const other=sibling(t,local,port,1,3);
+ renameSync(file,file+".held");
+ assert.throws(()=>verifyJournal(file,latest));
+ renameSync(file+".held",file);
+ const result=other.reserve();
+ assert.deepEqual([result.exit,result.memory],[-1,0]);
+ writeFileSync(file,"");
+ const changed=other.reserve();
+ assert.deepEqual([changed.exit,changed.memory],[-1,-1]);
+ return assert.equal(port.inspect().used,0);
+});
+
+// Simulate a receipt in an isolated copy. There is no worker or fault hook
+// in the production API. Damage a different journal at each handoff.
+async function journalHandoff(event,file){
+ const url=new URL("../../host/owner.mjs",import.meta.url);
+ const source=readFileSync(url,"utf8").replaceAll("\r","").replaceAll("import.meta.url",JSON.stringify(url.href));
+ const copy=source.replace("const fd=openWorker(path);",'const fd=openSync(new URL('+JSON.stringify(url.href)+'),"r");')
+  .replace('  tickets.delete(ticket);\n  if(!fresh())','  tickets.delete(ticket);\n  damage("committed");\n  if(!fresh())')
+  .replace('  function move(){','  function move(){damage("to"+to);')
+  .replace(/const result=spawnSync\("\/proc\/self\/fd\/3",quote,[\s\S]*?\}\);/,[
+   'calls++;',
+   'damage("receipt");',
+   'const reply=quote.join(" ");',
+   'const result={status:0,stderr:"",stdout:"BACKED "+reply+"\\nCLEANED "+reply+"\\n"};'
+  ].join("\n"));
+ assert.equal(copy.includes("spawnSync("),false);
+ for(const marker of ['damage("to"+to)','damage("committed")','damage("receipt")','calls++'])
+  assert.equal(copy.split(marker).length,2);
+ const inject='import {writeFileSync} from "node:fs"; export let calls=0;\n'
+  +'function damage(when){if(when!=='+JSON.stringify(event)+')return;return writeFileSync('+JSON.stringify(file)+',"X");}\n';
+ return import("data:text/javascript;base64,"+Buffer.from(inject+copy).toString("base64"));
+}
+for(const [event,calls] of [["intact",1],["to2",0],["committed",0],["receipt",1],["to5",1]]){
+ test("live peer journal protects dispatch and refund at "+event,async t=>{
+  const file=join(path(),"peer");
+  const api=await journalHandoff(event,file);
+  const port=api.createAccessPort(join(path(),"ledger"),profile(),0);
+  const other=api.createOwner(file,1,1,1,port);
+  t.after(()=>{other.close();return port.close();});
+  const peer=sibling(t,api,port);
+  const pending=peer.reserve();
+  assert.equal(pending.exit,1);
+  const result=port.run(pending.ticket,"ignored",peer.facts);
+  assert.equal(api.calls,calls);
+  assert.equal(port.run(pending.ticket,"ignored",peer.facts).exit,-1);
+  assert.equal(api.calls,calls);
+  if(event==="intact"){
+   assert.deepEqual([result.exit,result.cleanup,port.inspect().used],[1,"RELEASED",0]);
+   return assert.equal(port.cancel(pending.ticket).exit,-1);
+  }
+  assert.deepEqual([result.exit,result.memory,port.inspect().used],[-1,-1,page]);
+  if(event==="to2"){
+   assert.equal(port.cancel(pending.ticket).exit,1);
+   return assert.equal(port.inspect().used,0);
+  }
+  assert.deepEqual([result.cleanup,port.inspect().quarantined],["QUARANTINED",1]);
+  assert.equal(port.cancel(pending.ticket).exit,-1);
+  return assert.equal(port.inspect().used,page);
+ });
+}
+
 test("unsettled refusal blocks siblings and restart even with no journal bytes written",t=>{
  const file=fileURLToPath(new URL("./refusal-stop.mjs",import.meta.url));
  const payload=JSON.stringify({fields,acl,profile:profile()});

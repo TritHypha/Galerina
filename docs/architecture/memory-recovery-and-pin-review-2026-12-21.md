@@ -22,6 +22,18 @@ Every change takes the write lock on the attached pair, rechecks the previous ob
 
 The checks read at most 4,097 rows from each list and refuse more than 4,096. This adds work proportional to the recorded history per observation. The 256-cancellation replay checks logical retention and file growth only. No throughput, physical erasure or production qualification follows. This local check needs at least one intact protected record. Rolling back both files and all journals together still requires an independent witness. The pair authenticates no consumer cleanup. See the [three-boundary review](memory-rd-1413-1415-release-review.md).
 
+### Check every registered journal during live work
+
+On 22 December two runs showed that the controller could reserve memory for one owner after a different journal on the same ledger disappeared or changed. The restart check already covered the whole group. The live check read only the requesting owner’s journal. The database proofs could still agree while a journal on disk differed.
+
+The host now reads the registered journals in epoch and allocation order while it holds both database locks. It checks the proposed state before committing a registration, refusal update, reservation, dispatch, acknowledgement or release. For an append it compares the new bytes with the proposed anchor. A second check after recording dispatch runs before the worker starts. Recovery checks the group before advancing the epoch and before commit. The checks cover closed owners and earlier epochs.
+
+The controller checks the aggregate byte budget before reading files. A file must have the recorded identity and length before the controller allocates a read buffer. The existing Fungi witness combines observations. Missing evidence stays UNKNOWN unless a confirmed disagreement gives DENY. Both stop the operation at −1. Once the controller observes a journal failure, replacing the bytes cannot reauthorise that session. Preserve the files, investigate and start a fresh controller only with verified evidence. A stale receipt alone does not establish journal damage.
+
+An untouched ticket may still be cancelled once against the verified ledger. After dispatch the charge stays held if the controller cannot verify release. It records quarantine when both protected stores allow that transition. A read of the totals describes the ledger only. It cannot grant work.
+
+The database locks serialise the controllers. A separate filesystem writer could still change a journal between observations. Protect the directories and stop on host I/O errors. These checks add a bounded read of the registered history at each protected step. They do not prove continuous integrity, detect coordinated rollback of all copies or establish an acceptable production latency.
+
 ### Verify the charge calculation before restart
 
 On 22 December a synthetic writer used the same columns and recorded a charge of 8,192 bytes for 4,097 requested bytes. Its totals view counted one page per allocation. Twice the old controller accepted the row proofs, advanced to epoch 2 and reported only 4,096 bytes held. The ledger still contained the full charge. Matching rows alone were insufficient.

@@ -50,36 +50,40 @@ function metadata(path) {
 
 // Only read a bounded regular journal. Check the descriptor and path identity
 // both before and after reading. No parsing of caller-replaced JSON is needed.
-function readJournal(path,identity) {
+function readJournal(path,identity,bytes) {
+ if(!i32(bytes)||bytes>MAX*512)return {ok:false,evidence:0};
  const st=metadata(path);
- if(!st.ok||st.identity!==identity)return {ok:false};
+ if(!st.ok)return {ok:false,evidence:0};
+ if(st.identity!==identity||st.size!==bytes)return {ok:false,evidence:-1};
  const fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
  const size=st.size;
  const opened=fstatSync(fd,{bigint:true});
  if(!opened.isFile()||fileIdentity(opened)!==identity||opened.size!==BigInt(size)){
   closeSync(fd);
-  return {ok:false};
+  return {ok:false,evidence:0};
  }
  const raw=Buffer.alloc(size+1);
  const n=readSync(fd,raw,0,raw.length,0);
  const after=fstatSync(fd,{bigint:true});
  closeSync(fd);
  const last=metadata(path);
- if(n!==size||after.ctimeNs!==opened.ctimeNs||!last.ok||last.identity!==identity||last.size!==size)return {ok:false};
+ if(n!==size||after.ctimeNs!==opened.ctimeNs||!last.ok||last.identity!==identity||last.size!==size)return {ok:false,evidence:0};
  return {ok:true,raw:raw.subarray(0,n)};
 }
 
 function verifyBytes(a) {
- if(!a||!witness.ready||!Number.isSafeInteger(a.count)||a.count<0||a.count>MAX||
-    !Number.isSafeInteger(a.bytes)||a.bytes<0||a.bytes>MAX*512)return 0;
- const file=readJournal(a.path,a.identity);
- if(!file.ok)return 0;
+ if(!a||!witness.ready||!i32(a.count)||a.count>MAX||!i32(a.bytes)||a.bytes>MAX*512||
+    typeof a.path!=="string"||a.path.length>4096||a.path.includes("\0")||!isAbsolute(a.path)||
+    typeof a.identity!=="string"||!/^\d+\/\d+$/.test(a.identity)||
+    ![a.digest,a.content].every(v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v)))return 0;
+ const file=readJournal(a.path,a.identity,a.bytes);
+ if(!file.ok)return file.evidence;
+ if(hash(file.raw)!==a.content)return -1;
  const text=file.raw.toString("utf8");
- const lines=text.split("\n");
+ const lines=text.split("\n",a.count+2);
  const terminator=lines.pop();
  const tail=a.count===0?origin:lines.at(-1)?.slice(-66,-2);
- const content=file.raw.length===a.bytes&&hash(file.raw)===a.content&&terminator==="";
- return witness.gate.ownerWitnessK3(1,1,same(lines.length,a.count),same(tail,a.digest),content?1:-1);
+ return witness.gate.ownerWitnessK3(1,1,same(lines.length,a.count),same(tail,a.digest),same(terminator,""));
 }
 
 // This compatibility assertion is diagnostic. An anchor supplied by a caller
@@ -373,18 +377,27 @@ function newAnchor(db,epoch,allocation,path,identity) {
  return true;
 }
 
-function verifyAnchors(db) {
- const rows=db.prepare("SELECT * FROM issuer.anchors LIMIT 4097").all();
- if(rows.length>MAX)return false;
+// Read every registered journal under the paired database lock, including
+// earlier epochs. A missing file must not mask a later confirmed mismatch.
+function journalSetK3(db) {
+ if(db.isTransaction!==true)return 0;
+ const rows=db.prepare("SELECT * FROM issuer.anchors ORDER BY epoch,allocation LIMIT 4097").all();
+ if(rows.length>MAX)return -1;
  let total=0;
  for(const a of rows){
+  if(!i32(a.bytes)||a.bytes>MAX*512)return 0;
   total+=a.bytes;
-  if(total>8388608||verifyBytes(a)!==1)return false;
+  if(total>8388608)return -1;
  }
- return true;
+ let evidence=1;
+ for(const a of rows){
+  evidence=witness.gate.ownerWitnessK3(1,evidence,verifyBytes(a),1,1);
+  if(evidence===-1)return -1;
+ }
+ return evidence;
 }
 
-function connectJournal(db,epoch,status,commitChange,path,allocation,fd) {
+function connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember){
  if(status()!==1||!isAbsolute(path)||path.length>4096)return unbound;
  const info=metadata(path);
  if(!info.ok||info.size!==0||fileIdentity(fstatSync(fd,{bigint:true}))!==info.identity)return unbound;
@@ -412,17 +425,17 @@ function connectJournal(db,epoch,status,commitChange,path,allocation,fd) {
   const a=get.get(epoch,allocation);
   if(!a)return 0;
   const binding=a.path===path&&a.identity===info.identity?1:-1;
-  return witness.gate.ownerWitnessK3(1,binding,same(count,a.count),same(digest,a.digest),verifyBytes(a));
+  return witness.gate.ownerWitnessK3(1,binding,same(count,a.count),same(digest,a.digest),remember(verifyBytes(a)));
  }
  function append(count,tail,b,digest){
   if(verify(count,tail,"WRITING")!==1||count>=MAX||b.length>512)return -1;
   const a=get.get(epoch,allocation);
-  const before=readJournal(path,info.identity);
+  const before=readJournal(path,info.identity,a.bytes);
   if(!before.ok||hash(before.raw)!==a.content)return -1;
   const expected=hash(Buffer.concat([before.raw,b]));
   if(writeSync(fd,b)!==b.length)return -1;
   fsyncSync(fd);
-  const next=readJournal(path,info.identity);
+  const next=readJournal(path,info.identity,a.bytes+b.length);
   if(!next.ok||hash(next.raw)!==expected)return -1;
   const save=()=>update.run(count+1,digest,expected,next.raw.length,epoch,allocation,count,tail,a.content,info.identity,b.length).changes===1;
   if(!commitChange("WRITING",save))return -1;
@@ -535,14 +548,19 @@ function openLedger(file,profile,previous) {
  if(witness.gate.ownerWitnessExit(paired)!==1)return abort(paired);
  const valid=witness.gate.ownerEpochK3(previous,head.epoch,1);
  if(valid!==1)return abort(valid);
- if(!verifyAnchors(db)||!withinWindow())return abort();
+ const journals=journalSetK3(db);
+ if(witness.gate.ownerWitnessExit(journals)!==1)return abort(journals);
+ if(!withinWindow())return abort();
  const epoch=head.epoch+1;
  const fenced=db.prepare("UPDATE controller SET epoch=? WHERE id=1 AND epoch=? AND cap=? AND slots=?")
   .run(epoch,previous,cap,slots);
  if(fenced.changes!==1||db.prepare("UPDATE issuer.head SET epoch=? WHERE id=1 AND epoch=?")
     .run(epoch,previous).changes!==1)return abort();
  db.exec("UPDATE charges SET state=4 WHERE state IN (1,2,3);");
- if(proof.persist()!==1||!withinWindow())return abort();
+ if(proof.persist()!==1)return abort();
+ const sealed=journalSetK3(db);
+ if(witness.gate.ownerWitnessExit(sealed)!==1)return abort(sealed);
+ if(!withinWindow())return abort();
  db.exec("COMMIT");
  const totals=db.prepare(`SELECT used,active,(SELECT count(*) FROM charges) AS issued,
   (SELECT count(*) FROM charges WHERE state=4) AS quarantined
@@ -568,13 +586,37 @@ function openLedger(file,profile,previous) {
   if(observed.store!==store)return -1;
   return proof.observe();
  }
+ // Remember refusals only. A restored path cannot revive this session.
+ // A clean observation never substitutes for the next full read.
+ let held=false,refusal=0;
+ function remember(observed){
+  if(witness.gate.ownerWitnessExit(observed)===1)return 1;
+  refusal=held?witness.gate.ownerWitnessK3(1,refusal,observed,1,1):observed;
+  held=true;
+  return refusal;
+ }
+ function group(){
+  const observed=remember(journalSetK3(db));
+  if(held)return refusal;
+  return observed;
+ }
+ function beforeDispatch(){
+  if(closed||db.isTransaction!==false)return 0;
+  db.exec("BEGIN IMMEDIATE");
+  const paired=status();
+  const observed=paired===1?group():paired;
+  db.exec("ROLLBACK");
+  return observed;
+ }
  // Lock both stores and recheck their evidence before changing either one.
  // Never save a digest over an already divergent pair.
  function commitChange(phase,mutate,needsWindow=true){
   if(closed||db.isTransaction!==false)return false;
   db.exec("BEGIN IMMEDIATE");
+  // Check the proposed anchors after a legitimate append and before commit.
+  // Only quarantine and untouched cancellation may bypass this last check.
   if(status(phase)!==1||mutate()!==true||proof.persist()!==1||
-     (needsWindow!==false&&!withinWindow())){
+     (needsWindow!==false&&(group()!==1||!withinWindow()))){
    db.exec("ROLLBACK");
    return false;
   }
@@ -584,7 +626,7 @@ function openLedger(file,profile,previous) {
  const fresh=()=>status()===1&&withinWindow();
  function bind(path,claimed,allocation,fd){
   if(!fresh()||claimed!==epoch)return unbound;
-  return connectJournal(db,epoch,status,commitChange,path,allocation,fd);
+  return connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember);
  }
  function inspect(){
   const observed=status();
@@ -608,6 +650,7 @@ function openLedger(file,profile,previous) {
   const id=[epoch,o.allocation,o.generation,o.bytes,chunk];
   const debitOnce=()=>fresh()&&insert.run(...id,epoch,cap,slots,s.used,s.active).changes===1;
   if(!commitChange("SEALED",debitOnce)){
+   if(held)return refuse("JOURNAL","NONE",refusal);
    if(!withinWindow())return unknown;
    return refuse("CONFLICT","NONE",-1);
   }
@@ -633,28 +676,39 @@ function openLedger(file,profile,previous) {
   tickets.delete(ticket);
   return Object.freeze({exit:1,reason:"UNISSUED",cleanup:"RELEASED"});
  }
- function quarantine(id,state,reason) {
-  if(!transition(id,state,4))return refuse("FENCED","HELD");
-  return refuse(reason,"QUARANTINED");
+ function quarantine(id,state,reason,evidence=0) {
+  const observed=held?refusal:evidence;
+  if(!transition(id,state,4))return refuse("FENCED","HELD",observed);
+  if(held)return refuse("JOURNAL","QUARANTINED",observed);
+  return refuse(reason,"QUARANTINED",observed);
  }
  function run(ticket,path,evidence){
   if(closed||!tickets.has(ticket)||!fresh())return unknown;
   const {id,args,op,current}=tickets.get(ticket);
   const [owner,allocation,generation]=id;
   const tokens=readEvidence(evidence,{owner,allocation,generation,op});
-  if(!current()||tokens.length!==6||access.gate.memoryEffectExitK3(...tokens,1)!==1)
+  if(tokens.length!==6||access.gate.memoryEffectExitK3(...tokens,1)!==1)
    return refuse("AUTHORITY","PENDING");
+  const journals=beforeDispatch();
+  if(journals!==1)return refuse("AUTHORITY","PENDING",journals);
+  if(!current()||!withinWindow())return refuse("AUTHORITY","PENDING",held?refusal:0);
   const fd=openWorker(path);
   if(fd<0)return refuse("PLATFORM","PENDING");
   const quote=[...args,randomBytes(16).toString("hex")].map(String);
   if(!fresh()||!transition(id,1,2)){
    closeSync(fd);
+   if(held)return refuse("AUTHORITY","PENDING",refusal);
    return refuse("WITHHELD","HELD");
   }
   tickets.delete(ticket);
   if(!fresh()){
    closeSync(fd);
    return quarantine(id,2,"STALE");
+  }
+  const checked=beforeDispatch();
+  if(checked!==1||!withinWindow()){
+   closeSync(fd);
+   return quarantine(id,2,"STALE",checked===1?0:checked);
   }
   // Execute the exact descriptor checked above. No input stream, payload,
   // inherited environment or caller-provided command. No signal recovery.

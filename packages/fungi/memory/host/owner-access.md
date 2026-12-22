@@ -48,6 +48,14 @@ gives DENY. The host counts all outstanding charges directly for inspection
 and for the conditional debit. Preserve an incompatible pair for review.
 These observations do not attest to the erasure of a consumer's own copy.
 
+A live reservation, dispatch and completed release require every registered
+journal to match, including journals from earlier epochs. If one disappears
+or diverges, preserve the group and stop issuing work. A restored path alone
+cannot reopen the session. Totals remain diagnostic. The controller may
+cancel an unused ticket once or quarantine an outstanding charge while both
+protected stores still agree. See the
+[live checks](../../../../docs/architecture/memory-recovery-and-pin-review-2026-12-21.md#check-every-registered-journal-during-live-work).
+
 The tests observe generation changes, debits and isolated zero-data workers.
 The private port separates callers within a trusted host. It cannot authenticate
 an external ACL provider, enforce process isolation or detect an administrator
