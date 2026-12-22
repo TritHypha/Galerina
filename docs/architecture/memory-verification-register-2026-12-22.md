@@ -8,12 +8,35 @@ The [December TODO list](../TODO.md#L56) and [roadmap](../ROADMAP.md#L156) are t
 | --- | --- | --- |
 | M03 owner identity | With one allocation the synthetic host issued 256 successive generations and rejected spent tickets. A second controller fenced the first. | Prove a single protected issuer across all consumers and restarts, including rollback of the issuer itself. Caller fields cannot establish identity. |
 | M05 copy custody | Linux verification observed a zeroed original and a surviving owned copy. A deliberate change that admitted an untracked copy was caught. | Keep sensitive operations within the accountable owner. Bind every derivative to a bounded lease and prove erasure or quarantine before retiring the charge. |
-| M08 retention | After 256 reservations and cancellations there were zero live charges and 256 issuance rows. Directory file lengths went from 36,864 to 45,056 bytes in each diagnostic run. | Retain a separate measure of heap, resident pages and on-disk audit history over sustained operation. File lengths cannot establish a heap bound. |
+| M08 retention | The earlier 256 cancellations left zero live charges and 256 issuance rows. File lengths rose from 36,864 to 45,056 bytes. The [longer observation](#m08-retention-across-controller-restarts) measures 1,024 cancellations and an abandoned ticket separately. | Establish long-run bounds for resident pages and stored history. |
 | M18 and M19 | The retained spent tickets could not cancel a later reservation. Restart left one 4,096-byte charge quarantined and blocked a new one-page request. | Exhaustion still withholds. No safe reclamation or audit compaction protocol has been approved. |
 | Five classes and M01–M20 | [Local checks](../../packages/fungi/core/memory-lifecycle/src/memory_lifecycle.fungi) distinguish live, leased, released, quarantined and exhausted. Only fresh live instances can pass class admission. | Verify each lifecycle transition, reason, allowed effect and resulting state on the actual host. The complete cross-repository matrix remains open. |
 | #13 reference twins | [Byte parity](memory-width-review-2026-12-22.md) passed for 256 inputs. Reasons vary. Rust/VOK was an independent verifier only. | Require an independent model per supported profile before any optimisation may remove a check. |
 | Host qualification | [Host tests](../../packages/fungi/core/compute-pacing/tests/host-review.test.mjs) connected compiled GPU evidence, runtime epoch freshness, compute pacing and a separate authority check in memory. One of 15,625 combinations passed each time. No device or real operation ran. | Verify telemetry source, clock, deadlines, cancellation, cleanup and device isolation on each real target. |
 | #05, #11 and #15 | Keep the December decisions above with their dates. The [S11 report](memory-s11-review-2026-12-22.md) identifies the older receipt and current holds. | Preserve local plan edits. Resolve RD-0266, RD-0755 and RD-0873 collisions and missing legacy links with the knowledge-base owner. No private index edits. |
+
+## M08 retention across controller restarts
+
+The [standalone observation](../../packages/fungi/memory/tests/owner/retention-profile.mjs) runs in a disposable process with synthetic one-byte requests. Each controller cancels 128 reservations. The test keeps the spent tickets alive, checks that a second cancellation fails, then releases the references. It samples after two collection requests on separate event-loop turns. No worker is dispatched.
+
+Both Windows runs on Node 24.22.2 observed 128 reachable tickets while held and zero after release in each of eight batches. A control that deliberately kept one reference reported one surviving ticket. That control and a separate run without access to the collector both returned UNKNOWN and exited at −1. The observations give the test no authority over the ledger.
+
+| Run | Sample | Issued | Used heap (bytes) | Resident process (bytes) | Directory file lengths (bytes) | Charge (bytes) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | start | 0 | 5,924,096 | 66,854,912 | 45,056 | 0 |
+| 1 | released | 1,024 | 5,449,992 | 126,726,144 | 81,920 | 0 |
+| 1 | quarantined | 1,025 | 5,480,912 | 126,431,232 | 81,920 | 4,096 |
+| 2 | start | 0 | 5,924,168 | 67,153,920 | 45,056 | 0 |
+| 2 | released | 1,024 | 5,450,064 | 127,361,024 | 81,920 | 0 |
+| 2 | quarantined | 1,025 | 5,480,984 | 126,889,984 | 81,920 | 4,096 |
+
+In each run a ninth controller left one valid reservation unresolved. Its ticket was no longer reachable at the first restart. Four successive controllers still counted the page as quarantined and refused the next request. All 1,025 issuance rows remained. Collection cannot establish release or erasure.
+
+The resident process grew while the measured heap fell. Resident memory includes the runtime, native allocations and other pages. These observations cannot identify the cause of growth, establish a long-run bound or justify dropping records. Keep M08 open. File lengths vary with the schema, so preserve the earlier 256-ticket observation separately.
+
+```powershell
+node --expose-gc packages/fungi/memory/tests/owner/retention-profile.mjs
+```
 
 ## Behavioural mutation testing
 
