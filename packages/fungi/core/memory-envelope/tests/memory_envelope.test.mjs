@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { verifyK3Mutants } from "../../tests/k3-verdicts.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -358,95 +359,81 @@ describe("anti-vacuity mutants", () => {
       name: "drop the ownerEpoch match check",
       find: "if expectedGeneration > maxGeneration { return -1 }\n  if ownerEpoch != expectedOwnerEpoch { return -1 }",
       replace: "if expectedGeneration > maxGeneration { return -1 }",
-      probe: (exp) => assert.equal(exp.k3MemIdentity(2, 1, 1, 1, 1, 1, 4, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3MemIdentity(2, 1, 1, 1, 1, 1, 4, 1), DENY),
     },
     {
       name: "drop the allocId match check",
       find: "if ownerEpoch != expectedOwnerEpoch { return -1 }\n  if allocId != expectedAllocId { return -1 }\n  if generation != expectedGeneration { return -1 }",
       replace: "if ownerEpoch != expectedOwnerEpoch { return -1 }\n  if generation != expectedGeneration { return -1 }",
-      probe: (exp) => assert.equal(exp.k3MemIdentity(1, 1, 3, 1, 1, 1, 4, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3MemIdentity(1, 1, 3, 1, 1, 1, 4, 1), DENY),
     },
     {
       name: "drop the generation match check",
       find: "if allocId != expectedAllocId { return -1 }\n  if generation != expectedGeneration { return -1 }",
       replace: "if allocId != expectedAllocId { return -1 }",
-      probe: (exp) => assert.equal(exp.k3MemIdentity(1, 1, 1, 1, 2, 1, 4, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3MemIdentity(1, 1, 1, 1, 2, 1, 4, 1), DENY),
     },
     {
       name: "drop generation exhaustion refusal",
       find: "if generation >= maxGeneration { return -1 }",
       replace: "if generation > maxGeneration { return -1 }",
-      probe: (exp) => assert.equal(exp.k3MemIdentityNext(1, 1, 1, 1, 4, 4, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3MemIdentityNext(1, 1, 1, 1, 4, 4, 1), DENY),
     },
     {
       name: "drop the chunk byte ceiling",
       find: "if chunkBytes > roomBytes { return -1 }",
       replace: "if chunkBytes < 0 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3MemChunk(11, 0, 10, 0, 2, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3MemChunk(11, 0, 10, 0, 2, 1), DENY),
     },
     {
       name: "drop the maxChunks ceiling",
       find: "if activeChunks >= maxChunks { return -1 }",
       replace: "if activeChunks > maxChunks { return -1 }",
-      probe: (exp) => assert.equal(exp.k3MemChunk(1, 0, 10, 2, 2, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3MemChunk(1, 0, 10, 2, 2, 1), DENY),
     },
     {
       name: "allow a child envelope to widen its parent",
       find: "if childMem > parentMem { return -1 }\n  if childFuel > parentFuel { return -1 }\n  if childSteps > parentSteps { return -1 }",
       replace: "if childMem < 0 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3MemEnvelope(3, 2, 1, 2, 1, 2, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3MemEnvelope(3, 2, 1, 2, 1, 2, 1), DENY),
     },
     {
       name: "drop cancel withholding",
       find: "if cancelRequested == 1 { return -1 }",
       replace: "if cancelRequested == 3 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3MemCancel(1, 0), DENY),
+      probe: (exp, compare) => compare(exp.k3MemCancel(1, 0), DENY),
     },
     {
       name: "drop active-worker cancel withholding",
       find: "if workerActiveOnCancel == 1 { return -1 }",
       replace: "if workerActiveOnCancel == 3 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3MemCancel(0, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3MemCancel(0, 1), DENY),
     },
     {
       name: "replace Kleene AND with OR",
       find: "let joined: Int = k3MemAnd(k3MemAnd(identityV, chunkV), k3MemAnd(envelopeV, cancelV))",
       replace: "let joined: Int = k3MemOr(k3MemOr(identityV, chunkV), k3MemOr(envelopeV, cancelV))",
-      probe: (exp) => assert.equal(exp.k3MemAdmit(DENY, UNKNOWN, ALLOW, 0, 0, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3MemAdmit(DENY, UNKNOWN, ALLOW, 0, 0, 1), DENY),
     },
     {
       name: "widen K3 domain bounds so 2 and wire -128 are in domain",
       find: "if v > 1 { return 0 }\n  if v < -1 { return 0 }",
       replace: "if v > 2 { return 0 }\n  if v < -128 { return 0 }",
-      probe: (exp) => assert.equal(exp.k3MemAnd(-128, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3MemAnd(-128, ALLOW), UNKNOWN),
     },
     {
       name: "widen evidence bounds so 2 counts as fresh evidence",
       find: "if v > 1 { return 0 }\n  if v < 0 { return 0 }",
       replace: "if v > 2 { return 0 }\n  if v < 0 { return 0 }",
-      probe: (exp) => assert.equal(exp.k3MemIdentity(1, 1, 1, 1, 1, 1, 4, 2), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3MemIdentity(1, 1, 1, 1, 1, 1, 4, 2), UNKNOWN),
     },
     {
       name: "drop positive identity-token checks so wire -128 matches",
       find: "if v < 1 { return 0 }",
       replace: "if v < -128 { return 0 }",
-      probe: (exp) => assert.equal(exp.k3MemIdentity(-128, -128, -128, -128, -128, -128, -128, 1), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3MemIdentity(-128, -128, -128, -128, -128, -128, -128, 1), UNKNOWN),
     },
   ];
 
-  for (const mutant of mutants) {
-    it(`catches ${mutant.name}`, async () => {
-      assert.equal(FUNGI_SRC.split(mutant.find).length - 1, 1, `anchor count for ${mutant.name}`);
-      const mutatedSrc = FUNGI_SRC.replace(mutant.find, mutant.replace);
-      assert.notEqual(mutatedSrc, FUNGI_SRC);
-      const mutated = await mutatedExports(mutatedSrc);
-      let caught = false;
-      try {
-        mutant.probe(mutated);
-      } catch {
-        caught = true;
-      }
-      assert.equal(caught, true, `MUTANT ESCAPED: ${mutant.name}`);
-    });
-  }
+  return verifyK3Mutants(mutants, 13, FUNGI_SRC, ex, mutatedExports);
 });

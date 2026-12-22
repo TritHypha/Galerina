@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { verifyK3Mutants } from "../../tests/k3-verdicts.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -424,185 +425,175 @@ describe("anti-vacuity mutants", () => {
       name: "admit a clock read in a pure flow",
       find: "if evidence == 0 { return k5And(0, -1) }\n        return -1",
       replace: "if evidence == 0 { return k5And(0, -1) }\n        return 1",
-      probe: (exp) => {
-        assert.equal(exp.k5Clock(ALLOW, 1, DENY, ALLOW), DENY);
-        assert.equal(exp.k5Clock(ALLOW, 2, DENY, ALLOW), DENY);
-        assert.equal(exp.k5Clock(ALLOW, 3, DENY, ALLOW), DENY);
+      probe: (exp, compare) => {
+        compare(exp.k5Clock(ALLOW, 1, DENY, ALLOW), DENY);
+        compare(exp.k5Clock(ALLOW, 2, DENY, ALLOW), DENY);
+        return compare(exp.k5Clock(ALLOW, 3, DENY, ALLOW), DENY);
       },
     },
     {
       name: "admit epoch 0",
       find: "if epoch == 0 { return -1 }",
       replace: "if epoch == 0 { return 1 }",
-      probe: (exp) => assert.equal(exp.k5Epoch(0, ALLOW), DENY),
+      probe: (exp, compare) => compare(exp.k5Epoch(0, ALLOW), DENY),
     },
     {
       name: "admit a negative epoch",
       find: "if epoch < 0 { return -1 }",
       replace: "if epoch < 0 { return 1 }",
-      probe: (exp) => assert.equal(exp.k5Epoch(-1, ALLOW), DENY),
+      probe: (exp, compare) => compare(exp.k5Epoch(-1, ALLOW), DENY),
     },
     {
       name: "admit a signed or negative UInt64 token",
       find: "if signToken == -1 { return -1 }",
       replace: "if signToken == -1 { return 1 }",
-      probe: (exp) => assert.equal(exp.k5U64(0, 0, DENY, 64, ALLOW, ALLOW), DENY),
+      probe: (exp, compare) => compare(exp.k5U64(0, 0, DENY, 64, ALLOW, ALLOW), DENY),
     },
     {
       name: "drop the hi-half bound on UInt64",
       find: "if hiFits == -1 { return -1 }",
       replace: "if hiFits == -1 { return 1 }",
-      probe: (exp) => assert.equal(exp.k5U64(0, 0, ALLOW, 64, DENY, ALLOW), DENY),
+      probe: (exp, compare) => compare(exp.k5U64(0, 0, ALLOW, 64, DENY, ALLOW), DENY),
     },
     {
       name: "admit an out-of-bounds index",
       find: "if index > limit { return -1 }",
       replace: "if index > limit { return 1 }",
-      probe: (exp) => assert.equal(exp.k5Bounds(4, 0, 3, ALLOW), DENY),
+      probe: (exp, compare) => compare(exp.k5Bounds(4, 0, 3, ALLOW), DENY),
     },
     {
       name: "drop the negative-index refusal",
       find: "if index < 0 { return -1 }",
       replace: "if index < 0 { return 1 }",
-      probe: (exp) => assert.equal(exp.k5Bounds(-1, 0, 10, ALLOW), DENY),
+      probe: (exp, compare) => compare(exp.k5Bounds(-1, 0, 10, ALLOW), DENY),
     },
     {
       name: "admit malformed 110 on ops 0-6",
       find: "if reply == 110 { return -1 }",
       replace: "if reply == 110 { return 1 }",
-      probe: (exp) => {
-        for (let op = 0; op <= 6; op++) assert.equal(exp.k5Ops(op, 110, ALLOW), DENY);
+      probe: (exp, compare) => {
+        for (let op = 0; op <= 6; op++) compare(exp.k5Ops(op, 110, ALLOW), DENY);
+        return;
       },
     },
     {
       name: "admit unlisted 111 on ops 0-6",
       find: "if reply == 111 { return -1 }",
       replace: "if reply == 111 { return 1 }",
-      probe: (exp) => {
-        for (let op = 0; op <= 6; op++) assert.equal(exp.k5Ops(op, 111, ALLOW), DENY);
+      probe: (exp, compare) => {
+        for (let op = 0; op <= 6; op++) compare(exp.k5Ops(op, 111, ALLOW), DENY);
+        return;
       },
     },
     {
       name: "let an unknown op stay Active",
       find: "if op > 6 { return 0 }",
       replace: "if op > 6 { return 1 }",
-      probe: (exp) => assert.equal(exp.k5Ops(7, 100, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k5Ops(7, 100, ALLOW), UNKNOWN),
     },
     {
       name: "let a malformed CLI verdict become ALLOW",
       find: "if verdict == 1 { return 1 }\n  return -1",
       replace: "if verdict == 1 { return 1 }\n  return 1",
-      probe: (exp) => {
-        assert.equal(exp.k5Cli(110, ALLOW), DENY);
-        assert.equal(exp.k5Cli(2, ALLOW), DENY);
+      probe: (exp, compare) => {
+        compare(exp.k5Cli(110, ALLOW), DENY);
+        return compare(exp.k5Cli(2, ALLOW), DENY);
       },
     },
     {
       name: "treat wire -128 as a verdict",
       find: "if verdict == -128 { return 0 }",
       replace: "if verdict == -128 { return 1 }",
-      probe: (exp) => assert.equal(exp.k5Cli(-128, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k5Cli(-128, ALLOW), UNKNOWN),
     },
     {
       name: "widen K3 domain bounds so 2 and wire -128 are in domain",
       find: "if v > 1 { return 0 }\n  if v < -1 { return 0 }",
       replace: "if v > 2 { return 0 }\n  if v < -128 { return 0 }",
-      probe: (exp) => {
-        assert.equal(exp.k5And(2, ALLOW), UNKNOWN);
-        assert.equal(exp.k5And(-128, ALLOW), UNKNOWN);
+      probe: (exp, compare) => {
+        compare(exp.k5And(2, ALLOW), UNKNOWN);
+        return compare(exp.k5And(-128, ALLOW), UNKNOWN);
       },
     },
     {
       name: "widen evidence bounds so 2 counts as fresh evidence",
       find: "if v > 1 { return 0 }\n  if v < 0 { return 0 }",
       replace: "if v > 2 { return 0 }\n  if v < 0 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { evidenceComplete: 2 }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { evidenceComplete: 2 }), UNKNOWN),
     },
     {
       name: "replace Kleene AND with OR",
       find: "let joined: Int = k5And(left, right)",
       replace: "let joined: Int = k5Or(left, right)",
-      probe: (exp) => assert.equal(callAdmit(exp, { clockV: DENY }), DENY),
+      probe: (exp, compare) => compare(callAdmit(exp, { clockV: DENY }), DENY),
     },
     {
       name: "drop the admit clock domain check",
       find: "if k5DomainOk(clockV) != 1 { return 0 }",
       replace: "if clockV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { clockV: 2, boundsV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { clockV: 2, boundsV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit epoch domain check",
       find: "if k5DomainOk(epochV) != 1 { return 0 }",
       replace: "if epochV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { epochV: 2, boundsV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { epochV: 2, boundsV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit u64 domain check",
       find: "if k5DomainOk(u64V) != 1 { return 0 }",
       replace: "if u64V == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { u64V: 2, boundsV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { u64V: 2, boundsV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit bounds domain check",
       find: "if k5DomainOk(boundsV) != 1 { return 0 }",
       replace: "if boundsV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { boundsV: 2, clockV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { boundsV: 2, clockV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit cli domain check",
       find: "if k5DomainOk(cliV) != 1 { return 0 }",
       replace: "if cliV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { cliV: -128, clockV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { cliV: -128, clockV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit ops domain check",
       find: "if k5DomainOk(opsV) != 1 { return 0 }",
       replace: "if opsV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { opsV: 2, clockV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { opsV: 2, clockV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit narrow domain check",
       find: "if k5DomainOk(narrowV) != 1 { return 0 }",
       replace: "if narrowV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { narrowV: 2, clockV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { narrowV: 2, clockV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit evidence domain check",
       find: "if k5EvidenceOk(evidenceComplete) != 1 { return 0 }",
       replace: "if evidenceComplete == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { evidenceComplete: 2 }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { evidenceComplete: 2 }), UNKNOWN),
     },
     {
       name: "drop sign -1 with hi >= 0 refusal",
       find: "if hi >= 0 { return -1 }",
       replace: "if hi > 2147483647 { return -1 }",
-      probe: (exp) => assert.equal(exp.k5NarrowSigned(0, 1, DENY, ALLOW), DENY),
+      probe: (exp, compare) => compare(exp.k5NarrowSigned(0, 1, DENY, ALLOW), DENY),
     },
     {
       name: "drop hi 0 with negative lo refusal",
       find: "if lo < 0 { return -1 }",
       replace: "if lo < -2147483648 { return -1 }",
-      probe: (exp) => assert.equal(exp.k5NarrowSigned(0, -1, ALLOW, ALLOW), DENY),
+      probe: (exp, compare) => compare(exp.k5NarrowSigned(0, -1, ALLOW, ALLOW), DENY),
     },
     {
       name: "drop hi -1 with non-negative lo refusal",
       find: "if lo >= 0 { return -1 }",
       replace: "if lo > 2147483647 { return -1 }",
-      probe: (exp) => assert.equal(exp.k5NarrowSigned(-1, 0, DENY, ALLOW), DENY),
+      probe: (exp, compare) => compare(exp.k5NarrowSigned(-1, 0, DENY, ALLOW), DENY),
     },
   ];
 
-  for (const mutant of mutants) {
-    it(`catches ${mutant.name}`, async () => {
-      assert.equal(FUNGI_SRC.split(mutant.find).length - 1, 1, mutant.name);
-      const mutated = mutatedExports(FUNGI_SRC.replace(mutant.find, mutant.replace));
-      let caught = false;
-      try {
-        mutant.probe(mutated);
-      } catch {
-        caught = true;
-      }
-      assert.equal(caught, true, `MUTANT ESCAPED: ${mutant.name}`);
-    });
-  }
+  return verifyK3Mutants(mutants, 26, FUNGI_SRC, ex, mutatedExports);
 });

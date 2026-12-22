@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { verifyK3Mutants } from "../../tests/k3-verdicts.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -512,215 +513,201 @@ describe("anti-vacuity mutants", () => {
       name: "drop the RD-2379 arena-reset refusal",
       find: "if refRetained == 1 { return -1 }",
       replace: "if refRetained == 3 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeReset(1, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeReset(1, 1), DENY),
     },
     {
       name: "drop the RD-2389 stale-generation refusal",
       find: "if handleGeneration < slotGeneration { return -1 }",
       replace: "if handleGeneration < 0 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeStale(1, 2, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeStale(1, 2, 1), DENY),
     },
     {
       name: "drop the RD-2577 erase-on-free refusal",
       find: "if eraseProven == 0 { return -1 }",
       replace: "if eraseProven == 3 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeErase(0, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeErase(0, 1), DENY),
     },
     {
       name: "drop the RD-2588 alias-expiry refusal",
       find: "if aliasExpired == 1 { return -1 }",
       replace: "if aliasExpired == 3 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeAlias(1, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeAlias(1, 1), DENY),
     },
     {
       name: "drop the retention byte bound",
       find: "if retainedBytes > maxBytes { return -1 }",
       replace: "if retainedBytes < 0 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeRetention(11, 0, 10, 2, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeRetention(11, 0, 10, 2, 1), DENY),
     },
     {
       name: "drop the retention handle bound",
       find: "if retainedHandles > maxHandles { return -1 }",
       replace: "if retainedHandles < 0 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeRetention(0, 3, 10, 2, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeRetention(0, 3, 10, 2, 1), DENY),
     },
     {
       name: "drop the custody tracking check",
       find: "if copyTracked == 0 { return -1 }",
       replace: "if copyTracked == 3 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeCustody(0, 4, 10, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeCustody(0, 4, 10, 1), DENY),
     },
     {
       name: "drop lease expiry at the exact deadline",
       find: "if nowTicks >= deadlineTicks { return -1 }",
       replace: "if nowTicks > deadlineTicks { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeExpiry(5, 5, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeExpiry(5, 5, 1), DENY),
     },
     {
       name: "drop cancel withholding",
       find: "if cancelRequested == 1 { return -1 }",
       replace: "if cancelRequested == 3 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeCancel(1, 0), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeCancel(1, 0), DENY),
     },
     {
       name: "drop active-worker withholding",
       find: "if workerActive == 1 { return -1 }",
       replace: "if workerActive == 3 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeCancel(0, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeCancel(0, 1), DENY),
     },
     {
       name: "drop uncertain-release withholding",
       find: "if releaseState == 0 { return 0 }",
       replace: "if releaseState == 3 { return 0 }",
-      probe: (exp) => assert.equal(exp.k3LifeRestart(0), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3LifeRestart(0), UNKNOWN),
     },
     {
       name: "drop generation exhaustion refusal",
       find: "if generation >= maxGeneration { return -1 }",
       replace: "if generation > maxGeneration { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeGeneration(4, 4, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeGeneration(4, 4, 1), DENY),
     },
     {
       name: "drop stuck-byte quarantine",
       find: "if stuckBytes > 0 { return -1 }",
       replace: "if stuckBytes < 0 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeStuck(1, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeStuck(1, 1), DENY),
     },
     {
       name: "drop concurrent lease refusal",
       find: "if liveLeaseCount >= 1 { return -1 }",
       replace: "if liveLeaseCount > 2147483647 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3LifeLease(1, 1), DENY),
+      probe: (exp, compare) => compare(exp.k3LifeLease(1, 1), DENY),
     },
     {
       name: "replace Kleene AND with OR",
       find: "let joined: Int = k3LifeAnd(k3LifeAnd(left, mid), k3LifeAnd(right, k3LifeAnd(cancelV, retained)))",
       replace: "let joined: Int = k3LifeOr(k3LifeOr(left, mid), k3LifeOr(right, k3LifeOr(cancelV, retained)))",
-      probe: (exp) => assert.equal(callAdmit(exp, { classV: DENY, generationV: UNKNOWN }), DENY),
+      probe: (exp, compare) => compare(callAdmit(exp, { classV: DENY, generationV: UNKNOWN }), DENY),
     },
     {
       name: "widen K3 domain bounds so 2 and wire -128 are in domain",
       find: "if v > 1 { return 0 }\n  if v < -1 { return 0 }",
       replace: "if v > 2 { return 0 }\n  if v < -128 { return 0 }",
-      probe: (exp) => assert.equal(exp.k3LifeAnd(-128, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3LifeAnd(-128, ALLOW), UNKNOWN),
     },
     {
       name: "widen evidence bounds so 2 counts as fresh evidence",
       find: "if v > 1 { return 0 }\n  if v < 0 { return 0 }",
       replace: "if v > 2 { return 0 }\n  if v < 0 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { evidenceComplete: 2 }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { evidenceComplete: 2 }), UNKNOWN),
     },
     {
       name: "widen cancel flags so 2 and wire -128 are quiet",
       find: "if v == 0 { return 1 }\n  if v == 1 { return 1 }",
       replace: "if v == 0 { return 1 }\n  if v == 1 { return 1 }\n  if v == 2 { return 1 }\n  if v == -128 { return 1 }",
-      probe: (exp) => assert.equal(exp.k3LifeCancel(2, 0), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3LifeCancel(2, 0), UNKNOWN),
     },
     {
       name: "drop the admit class domain check",
       find: "if k3LifeDomainOk(classV) != 1 { return 0 }",
       replace: "if classV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { classV: 2, leaseV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { classV: 2, leaseV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit generation domain check",
       find: "if k3LifeDomainOk(generationV) != 1 { return 0 }",
       replace: "if generationV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { generationV: 2, leaseV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { generationV: 2, leaseV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit stale domain check",
       find: "if k3LifeDomainOk(staleV) != 1 { return 0 }",
       replace: "if staleV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { staleV: -128, leaseV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { staleV: -128, leaseV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit stuck domain check",
       find: "if k3LifeDomainOk(stuckV) != 1 { return 0 }",
       replace: "if stuckV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { stuckV: 2, leaseV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { stuckV: 2, leaseV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit lease domain check",
       find: "if k3LifeDomainOk(leaseV) != 1 { return 0 }",
       replace: "if leaseV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { leaseV: 2, classV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { leaseV: 2, classV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit expiry domain check",
       find: "if k3LifeDomainOk(expiryV) != 1 { return 0 }",
       replace: "if expiryV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { expiryV: 2, classV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { expiryV: 2, classV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit custody domain check",
       find: "if k3LifeDomainOk(custodyV) != 1 { return 0 }",
       replace: "if custodyV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { custodyV: -128, classV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { custodyV: -128, classV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit retention domain check",
       find: "if k3LifeDomainOk(retentionV) != 1 { return 0 }",
       replace: "if retentionV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { retentionV: 2, classV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { retentionV: 2, classV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit reset domain check",
       find: "if k3LifeDomainOk(resetV) != 1 { return 0 }",
       replace: "if resetV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { resetV: 2, classV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { resetV: 2, classV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit erase domain check",
       find: "if k3LifeDomainOk(eraseV) != 1 { return 0 }",
       replace: "if eraseV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { eraseV: 2, classV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { eraseV: 2, classV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit alias domain check",
       find: "if k3LifeDomainOk(aliasV) != 1 { return 0 }",
       replace: "if aliasV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { aliasV: -128, classV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { aliasV: -128, classV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit restart domain check",
       find: "if k3LifeDomainOk(restartV) != 1 { return 0 }",
       replace: "if restartV == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { restartV: 2, classV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { restartV: 2, classV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit cancel upper bound",
       find: "if cancelRequested > 1 { return 0 }",
       replace: "if cancelRequested == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { cancelRequested: 2, classV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { cancelRequested: 2, classV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit worker lower bound",
       find: "if workerActive < 0 { return 0 }",
       replace: "if workerActive == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { workerActive: -128, classV: DENY }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { workerActive: -128, classV: DENY }), UNKNOWN),
     },
     {
       name: "drop the admit evidence domain check",
       find: "if k3LifeEvidenceOk(evidenceComplete) != 1 { return 0 }",
       replace: "if evidenceComplete == 3 { return 0 }",
-      probe: (exp) => assert.equal(callAdmit(exp, { evidenceComplete: 2 }), UNKNOWN),
+      probe: (exp, compare) => compare(callAdmit(exp, { evidenceComplete: 2 }), UNKNOWN),
     },
   ];
 
-  for (const mutant of mutants) {
-    it(`catches ${mutant.name}`, async () => {
-      assert.equal(FUNGI_SRC.split(mutant.find).length - 1, 1, `anchor count for ${mutant.name}`);
-      const mutatedSrc = FUNGI_SRC.replace(mutant.find, mutant.replace);
-      assert.notEqual(mutatedSrc, FUNGI_SRC);
-      const mutated = await mutatedExports(mutatedSrc);
-      let caught = false;
-      try {
-        mutant.probe(mutated);
-      } catch {
-        caught = true;
-      }
-      assert.equal(caught, true, `MUTANT ESCAPED: ${mutant.name}`);
-    });
-  }
+  return verifyK3Mutants(mutants, 33, FUNGI_SRC, ex, mutatedExports);
 });

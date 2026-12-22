@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { verifyK3Mutants } from "../../tests/k3-verdicts.mjs";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -205,93 +206,73 @@ describe("anti-vacuity mutants", () => {
       name: "map a known absent grant in a complete ACL to UNKNOWN",
       find: "if grant == -1 { return k3AclAnd(-1, effectAuth) }",
       replace: "if grant == -1 { return 0 }",
-      probe: (exp) => assert.equal(exp.k3AclEvaluate(DENY, ALLOW, ALLOW, ALLOW, ALLOW, ALLOW), DENY),
+      probe: (exp, compare) => compare(exp.k3AclEvaluate(DENY, ALLOW, ALLOW, ALLOW, ALLOW, ALLOW), DENY),
     },
     {
       name: "map an unavailable or incomplete ACL to DENY",
       find: "if k3AclEvidenceUsable(completeness, currency, authorityToken, applicability) != 1 { return 0 }",
       replace: "if k3AclEvidenceUsable(completeness, currency, authorityToken, applicability) != 1 { return -1 }",
-      probe: (exp) => assert.equal(exp.k3AclEvaluate(ALLOW, UNKNOWN, ALLOW, ALLOW, ALLOW, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3AclEvaluate(ALLOW, UNKNOWN, ALLOW, ALLOW, ALLOW, ALLOW), UNKNOWN),
     },
     {
       name: "map an unavailable or incomplete ACL to ALLOW",
       find: "if k3AclEvidenceUsable(completeness, currency, authorityToken, applicability) != 1 { return 0 }",
       replace: "if k3AclEvidenceUsable(completeness, currency, authorityToken, applicability) != 1 { return 1 }",
-      probe: (exp) => assert.equal(exp.k3AclEvaluate(ALLOW, UNKNOWN, ALLOW, ALLOW, ALLOW, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3AclEvaluate(ALLOW, UNKNOWN, ALLOW, ALLOW, ALLOW, ALLOW), UNKNOWN),
     },
     {
       name: "drop the ACL-completeness check",
       find: "if completeness != 1 { return 0 }\n",
       replace: "",
-      probe: (exp) => assert.equal(exp.k3AclEvaluate(ALLOW, UNKNOWN, ALLOW, ALLOW, ALLOW, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3AclEvaluate(ALLOW, UNKNOWN, ALLOW, ALLOW, ALLOW, ALLOW), UNKNOWN),
     },
     {
       name: "drop the ACL-currency check",
       find: "if currency != 1 { return 0 }\n",
       replace: "",
-      probe: (exp) => assert.equal(exp.k3AclEvaluate(ALLOW, ALLOW, DENY, ALLOW, ALLOW, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3AclEvaluate(ALLOW, ALLOW, DENY, ALLOW, ALLOW, ALLOW), UNKNOWN),
     },
     {
       name: "drop the ACL-applicability check",
       find: "if applicability != 1 { return 0 }\n",
       replace: "",
-      probe: (exp) => assert.equal(exp.k3AclEvaluate(ALLOW, ALLOW, ALLOW, ALLOW, UNKNOWN, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3AclEvaluate(ALLOW, ALLOW, ALLOW, ALLOW, UNKNOWN, ALLOW), UNKNOWN),
     },
     {
       name: "drop the ACL-authority check",
       find: "if authorityToken != 1 { return 0 }\n",
       replace: "",
-      probe: (exp) => assert.equal(exp.k3AclEvaluate(ALLOW, ALLOW, ALLOW, DENY, ALLOW, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3AclEvaluate(ALLOW, ALLOW, ALLOW, DENY, ALLOW, ALLOW), UNKNOWN),
     },
     {
       name: "drop the separate effect-authorization check",
       find: "if grant == -1 { return k3AclAnd(-1, effectAuth) }\n  if grant == 0 { return k3AclAnd(0, effectAuth) }\n  if grant == 1 { return k3AclAnd(1, effectAuth) }",
       replace: "if grant == -1 { return -1 }\n  if grant == 0 { return 0 }\n  if grant == 1 { return 1 }",
-      probe: (exp) => assert.equal(exp.k3AclEvaluate(ALLOW, ALLOW, ALLOW, ALLOW, ALLOW, UNKNOWN), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3AclEvaluate(ALLOW, ALLOW, ALLOW, ALLOW, ALLOW, UNKNOWN), UNKNOWN),
     },
     {
       name: "replace Kleene AND with OR",
       find: "if a == -1 { return -1 }\n  if b == -1 { return -1 }\n  if a == 0 { return 0 }\n  if b == 0 { return 0 }\n  return 1",
       replace: "if a == 1 { return 1 }\n  if b == 1 { return 1 }\n  if a == 0 { return 0 }\n  if b == 0 { return 0 }\n  return -1",
-      probe: (exp) => {
-        assert.equal(exp.k3AclAnd(DENY, UNKNOWN), DENY);
-        assert.equal(exp.k3AclEvaluate(DENY, ALLOW, ALLOW, ALLOW, ALLOW, UNKNOWN), DENY);
-        assert.equal(exp.k3AclEvaluate(ALLOW, ALLOW, ALLOW, ALLOW, ALLOW, UNKNOWN), UNKNOWN);
+      probe: (exp, compare) => {
+        compare(exp.k3AclAnd(DENY, UNKNOWN), DENY);
+        compare(exp.k3AclEvaluate(DENY, ALLOW, ALLOW, ALLOW, ALLOW, UNKNOWN), DENY);
+        return compare(exp.k3AclEvaluate(ALLOW, ALLOW, ALLOW, ALLOW, ALLOW, UNKNOWN), UNKNOWN);
       },
     },
     {
       name: "drop the domain checks on the grant and ACL tokens",
       find: "if v > 1 { return 0 }\n  if v < -1 { return 0 }\n",
       replace: "if v == v { return 1 }\n",
-      probe: (exp) => assert.equal(exp.k3AclAnd(2, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3AclAnd(2, ALLOW), UNKNOWN),
     },
     {
       name: "widen the domain upper bound from > 1 to > 2",
       find: "if v > 1 { return 0 }",
       replace: "if v > 2 { return 0 }",
-      probe: (exp) => assert.equal(exp.k3AclAnd(2, ALLOW), UNKNOWN),
+      probe: (exp, compare) => compare(exp.k3AclAnd(2, ALLOW), UNKNOWN),
     },
   ];
 
-  for (const mutant of mutants) {
-    it(`catches ${mutant.name}`, async () => {
-      const edits = mutant.edits ?? [{ find: mutant.find, replace: mutant.replace }];
-      let mutatedSrc = FUNGI_SRC;
-      for (const edit of edits) {
-        assert.equal(mutatedSrc.split(edit.find).length - 1, 1, `anchor count for ${mutant.name}`);
-        const replaced = mutatedSrc.replace(edit.find, edit.replace);
-        assert.notEqual(replaced, mutatedSrc, `edit missed for ${mutant.name}`);
-        mutatedSrc = replaced;
-      }
-      assert.notEqual(mutatedSrc, FUNGI_SRC);
-      const mutated = await compileModule(mutatedSrc);
-      let caught = false;
-      try {
-        mutant.probe(mutated);
-      } catch {
-        caught = true;
-      }
-      assert.equal(caught, true, `MUTANT ESCAPED: ${mutant.name}`);
-    });
-  }
+  return verifyK3Mutants(mutants, 11, FUNGI_SRC, ex, compileModule);
 });
