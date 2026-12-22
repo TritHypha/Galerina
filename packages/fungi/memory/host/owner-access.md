@@ -247,12 +247,26 @@ node packages/fungi/memory/verification/scalar-reservation.mjs
 ```
 
 This verification script joins one fresh SLIDE scalar receipt and its
-Lyth binding to one comparison interval. Version 1 checks the synthetic
-operation 0, 65,536 bytes and eight steps. Its decision lives in
-`packages/fungi/core/memory-lifecycle/src/reservation-review.fungi`.
-Only this reference profile uses those values. The step count describes
-the admitted request. The durable row stores the byte extent and charge.
-The lifecycle and ledger tests run independently of these sibling projects.
+Lyth binding to one comparison interval. Galerina makes two decisions in
+`packages/fungi/core/memory-lifecycle/src/`.
+
+1. Before SLIDE starts, `reservation-start.fungi` requires a pending
+   comparison for version 1, operation 0, 65,536 bytes and eight steps.
+   It checks evidence for the source, checked artifact and resource ceiling.
+   A known refusal wins over missing evidence. Local UNKNOWN is zero.
+   Only positive evidence and separate positive permission for this
+   invocation can start the comparison. Permission is synthetic in this
+   test. All other cases exit at −1 without starting the route.
+2. After SLIDE returns, `reservation-review.fungi` checks the results
+   against the current reservation. A replaced reservation or an
+   uncertain restart exits at −1. Neither decision grants worker access.
+
+Finishing the comparison consumes its single attempt, even on refusal.
+The reservation remains charged until explicitly cancelled or otherwise
+resolved. The test cancels unused tickets and checks that the restarted
+reservation stays quarantined. The step count describes the admitted request.
+The durable row stores the byte extent and charge. The lifecycle and ledger
+tests run independently of these sibling projects.
 
 The signed interface represents UNKNOWN as −128. A bare wire zero is
 invalid. A positive result records an observation at a point in time.

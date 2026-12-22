@@ -56,41 +56,69 @@ const grant=Object.freeze({op:0,grant:1,complete:1,current:1,authoritative:1,app
 
 
 const expectedWasm="267da420de346fa8e8658747c4fe6d0f70c598971bf0c4e2396294fc22799244";
-async function reviewModule(){
- if(process.argv.length===3)return readFileSync(process.argv[2]);
- assert.equal(process.argv.length,2);
+const startDigest="13ee5285b80bac6b53d7c995a65c138250f3e9dd151e63a8a2f3cfb153109298";
+async function reviewModule(index,file,pin){
+ if(process.argv.length>index)return checked(readFileSync(process.argv[index]),pin);
  const {compile}=await load("packages/fungi/core/tensor-plugin/wasm/build.mjs");
- const code=readFileSync("packages/fungi/core/memory-lifecycle/src/reservation-review.fungi","utf8").replaceAll("\r\n","\n");
- return (await compile(code,"reservation-review.fungi")).wasm;
+ const code=readFileSync("packages/fungi/core/memory-lifecycle/src/"+file,"utf8").replaceAll("\r\n","\n");
+ return checked((await compile(code,file)).wasm,pin);
 }
-const bytes=await reviewModule();
-assert.equal(digest(bytes),expectedWasm);
-const verifier=new WebAssembly.Module(bytes);
-assert.deepEqual(WebAssembly.Module.imports(verifier),[]);
-const gate=new WebAssembly.Instance(verifier).exports;
+function checked(bytes,pin){
+ assert.equal(digest(bytes),pin);
+ const verifier=new WebAssembly.Module(bytes);
+ assert.deepEqual(WebAssembly.Module.imports(verifier),[]);
+ return new WebAssembly.Instance(verifier).exports;
+}
+assert.ok(process.argv.length>=2&&process.argv.length<=4);
+const gate=await reviewModule(2,"reservation-review.fungi",expectedWasm);
+const start=await reviewModule(3,"reservation-start.fungi",startDigest);
+const inputs=Object.freeze({source:sourceBytes,artifact:checkedArtifactBytes,limit:ceiling.bytes});
+const artifactDigest="sha256:"+digest(checkedArtifactBytes);
+function binding(data,hash){
+ if(!(data instanceof Uint8Array))return 0;
+ if(data.buffer.detached)return 0;
+ if("sha256:"+digest(data)===hash)return 1;
+ return -1;
+}
+function local(value){
+ if(!Number.isSafeInteger(value)||Object.is(value,-0))return 0;
+ if(value < -2147483648 || value > 2147483647)return 0;
+ return value;
+}
+let routeCalls=0;
 const ledger=join(root,"ledger");
 const profile=()=>({page:4096,cap:131072,applicable:131072,outside:0,slots:2,measured:1,expires:Date.now()+55000});
 const port=createAccessPort(ledger,profile(),0);
 const owner=createOwner(join(root,"journal"),1,4,1,port);
-function reserve(size=65536,steps=8){
- const h=owner.handle();
- const issued=port.decide(owner,{...base,...h,bytes:size,steps,parentSteps:8},{...grant,...h});
+function reserve(size=65536,steps=8,account=port,subject=owner){
+ const h=subject.handle();
+ const issued=account.decide(subject,{...base,...h,bytes:size,steps,parentSteps:8},{...grant,...h});
  assert.equal(issued.exit,1);
  return issued.ticket;
 }
 
 // Take the observation before executing the route. No previous receipt,
 // identity, previously computed proof or caller-supplied callback is accepted.
-async function compare(ticket){
- const token=beginReservationReview(port,ticket);
+// The separate permission is a synthetic observation for this invocation only.
+// The final SLIDE and Lyth results cannot exist when starting the comparison.
+async function compare(account,ticket,permission,observed=inputs){
+ const token=beginReservationReview(account,ticket);
  if(token.exit!==1)return Object.freeze({exit:-1,authorityReleased:false});
  const scope=[1,token.operation,token.bytes,token.steps];
- if(gate.reservationReviewEvidence(...scope,1,-128,-128)===-1){
-  finishReservationReview(port,ticket,token);
-  return Object.freeze({exit:-1,authorityReleased:false});
+ const facts=[...scope,token.exit,
+  binding(observed.source,requirementRecord.requirementDigest),
+  binding(observed.artifact,artifactDigest),
+  binding(observed.limit,requirementRecord.workloadResourceCeilingIdentity)];
+ const evidenceK3=start.reservationStartK3(...facts);
+ const independent=local(permission);
+ const decision=start.reservationStartExit(...facts,independent);
+ if(decision!==1){
+  const closed=finishReservationReview(account,ticket,token);
+  return Object.freeze({exit:-1,evidenceK3,independent,closed:closed.exit,authorityReleased:false});
  }
+ routeCalls++;
  const receipt=await route.executeGalerinaScalarRequirementBlockRoute({
-  checkedArtifactBytes,sourceBytes,workDirectory:mkdtempSync(join(root,"reference-")),context,gates,budgets:{steps:8}
+  checkedArtifactBytes:observed.artifact,sourceBytes:observed.source,workDirectory:mkdtempSync(join(root,"reference-")),context,gates,budgets:{steps:8}
  });
  assert.equal(receipt.status,"ROUTE_GREEN_REFERENCE_ONLY");
  assert.equal(receipt.authorityReleased,false);
@@ -102,8 +130,8 @@ async function compare(ticket){
  assert.equal(observation.status,"VERIFIED_REFERENCE_ONLY");
  assert.equal(observation.authorityReleased,false);
  assert.equal(observation.verdict,1);
- const proof=await bind({requirementRecord,retainedBytes:Uint8Array.from(sourceBytes),
-  ceilingBytes:Uint8Array.from(ceiling.bytes),current,routeReceipt:receipt,routeExpectation:expectation});
+ const proof=await bind({requirementRecord,retainedBytes:Uint8Array.from(observed.source),
+  ceilingBytes:Uint8Array.from(observed.limit),current,routeReceipt:receipt,routeExpectation:expectation});
  assert.equal(proof.status,"ROUTE_BOUND");
  assert.equal(proof.authorityReleased,false);
  assert.equal(proof.admissionAuthority,false);
@@ -111,43 +139,76 @@ async function compare(ticket){
  assert.equal(issued({...proof}),false);
  const exact=proof.requirementDigest===requirementRecord.requirementDigest&&
   Object.keys(expectation).every(field=>proof[field]===expectation[field]);
- const end=finishReservationReview(port,ticket,token);
+ const end=finishReservationReview(account,ticket,token);
  const args=[...scope,end.memory,observation.verdict,1];
  const evidence=gate.reservationReviewEvidence(...args);
  const exit=gate.reservationReviewExit(...args,exact?1:-1);
- assert.equal(finishReservationReview(port,ticket,token).exit,-1);
+ assert.equal(finishReservationReview(account,ticket,token).exit,-1);
  return Object.freeze({generation:token.generation,evidence,exit,authorityReleased:false});
 }
 
 const old=reserve();
-const stale=compare(old);
+const stale=compare(port,old,1);
 assert.equal(port.cancel(old).exit,1);
 const next=reserve();
 const replaced=await stale;
 assert.deepEqual(replaced,{generation:1,evidence:-1,exit:-1,authorityReleased:false});
-const pending=compare(next);
-assert.equal((await compare(next)).exit,-1);
+const pending=compare(port,next,1);
+assert.equal((await compare(port,next,1)).exit,-1);
 const fresh=await pending;
 assert.deepEqual(fresh,{generation:2,evidence:1,exit:1,authorityReleased:false});
-assert.equal((await compare(next)).exit,-1);
+assert.equal((await compare(port,next,1)).exit,-1);
 assert.equal(port.run(next,"unverified",fresh).reason,"AUTHORITY");
 assert.equal(port.inspect().used,65536);
 assert.equal(port.cancel(next).exit,1);
 for(const [size,steps] of [[65535,8],[65536,7]]){
  const short=reserve(size,steps);
- assert.equal((await compare(short)).exit,-1);
+ assert.equal((await compare(port,short,1)).exit,-1);
  assert.equal(port.cancel(short).exit,1);
  continue;
 }
 const last=reserve();
-const fenced=compare(last);
+const fenced=compare(port,last,1);
 const successor=createAccessPort(ledger,profile(),1);
 const restarted=await fenced;
 assert.deepEqual(restarted,{generation:5,evidence:-128,exit:-1,authorityReleased:false});
 assert.equal(successor.inspect().quarantined,1);
 assert.equal(successor.inspect().used,65536);
+assert.equal(routeCalls,3);
+
+// Prove zero starts on the unused page. The first page stays quarantined.
+const controls=createOwner(join(root,"controls"),2,5,1,successor);
+let refused=0;
+async function block(auth,observed,want){
+ const ticket=reserve(65536,8,successor,controls);
+ const before=routeCalls;
+ const denied=await compare(successor,ticket,auth,observed);
+ assert.deepEqual(denied,{exit:-1,evidenceK3:want,independent:local(auth),closed:1,authorityReleased:false});
+ assert.equal((await compare(successor,ticket,1)).exit,-1);
+ assert.equal(routeCalls,before);
+ assert.equal(successor.cancel(ticket).exit,1);
+ assert.equal(successor.cancel(ticket).exit,-1);
+ assert.equal(successor.inspect().used,65536);
+ refused++;
+ return;
+}
+for(const auth of [-1,0,-128,2,4294967297,-2147483649,1.5,"1",true,1n]){
+ await block(auth,inputs,1);
+ continue;
+}
+for(const key of ["source","artifact","limit"]){
+ const changed=Uint8Array.from(inputs[key]);
+ changed[0]^=1;
+ await block(1,{...inputs,[key]:changed},-1);
+ await block(1,{...inputs,[key]:"UNKNOWN"},0);
+ continue;
+}
+assert.equal(routeCalls,3);
+assert.equal(refused,16);
+assert.equal(successor.inspect().quarantined,1);
+assert.equal(controls.close(),1);
 assert.equal(successor.close(),1);
 assert.equal(owner.close(),1);
 assert.equal(port.close(),1);
 console.log(JSON.stringify({profile:current.currentPlatformProfileIdentity,subject:requirementRecord.requirementDigest,
- replaced,fresh,restarted,quarantinedBytes:65536,authorityReleased:false}));
+ replaced,fresh,restarted,routeCalls,refused,quarantinedBytes:65536,authorityReleased:false}));

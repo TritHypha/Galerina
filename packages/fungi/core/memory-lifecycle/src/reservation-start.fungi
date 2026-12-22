@@ -1,0 +1,56 @@
+@version 1
+
+/// Local preflight for the bounded scalar reference comparison. It checks
+/// the inputs available before the comparison. It cannot authorise a worker,
+/// disclose bytes, or speak for either independent result.
+type EnforcementExit = Int
+
+pure flow reservationStartEvidence(
+  version: Int, operation: Int, bytes: Int, steps: Int,
+  pendingK3: Int, sourceK3: Int, artifactK3: Int, ceilingK3: Int,
+) -> Verdict
+contract { intent { "Require the exact pending request and the checked reference inputs. A known refusal dominates missing evidence." } effects {} }
+{
+  if version != 1 { return Verdict.Deny }
+  if operation != 0 { return Verdict.Deny }
+  if bytes != 65536 { return Verdict.Deny }
+  if steps != 8 { return Verdict.Deny }
+  if pendingK3 == -1 { return Verdict.Deny }
+  if sourceK3 == -1 { return Verdict.Deny }
+  if artifactK3 == -1 { return Verdict.Deny }
+  if ceilingK3 == -1 { return Verdict.Deny }
+  if pendingK3 != 1 { return Verdict.Unknown }
+  if sourceK3 != 1 { return Verdict.Unknown }
+  if artifactK3 != 1 { return Verdict.Unknown }
+  if ceilingK3 == 1 { return Verdict.Allow }
+  return Verdict.Unknown
+}
+
+pure flow reservationStartK3(
+  version: Int, operation: Int, bytes: Int, steps: Int,
+  pendingK3: Int, sourceK3: Int, artifactK3: Int, ceilingK3: Int,
+) -> Int
+contract { intent { "Preserve UNKNOWN as zero in the local evidence report." } effects {} }
+{
+  let evidence = reservationStartEvidence(version, operation, bytes, steps, pendingK3, sourceK3, artifactK3, ceilingK3)
+  check(evidence) {
+    deny: { return -1 }
+    ambig: { return 0 }
+    if: { return 1 }
+  }
+}
+
+pure flow reservationStartExit(
+  version: Int, operation: Int, bytes: Int, steps: Int,
+  pendingK3: Int, sourceK3: Int, artifactK3: Int, ceilingK3: Int,
+  independentAuthorityK3: Int,
+) -> EnforcementExit
+contract { intent { "Only start the comparison with positive evidence and separate permission for this attempt." } effects {} }
+{
+  let decision = reservationStartK3(version, operation, bytes, steps, pendingK3, sourceK3, artifactK3, ceilingK3)
+  if decision != 1 { return -1 }
+  match independentAuthorityK3 {
+    1 => return 1
+    _ => return -1
+  }
+}
