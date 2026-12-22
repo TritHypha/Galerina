@@ -46,7 +46,9 @@ const windowPolicy=loadControl(new URL("../wasm/owner_window.wasm",import.meta.u
  "ef9d9a0d50c2c89f78b9371f0f1174c47bfd00aa51594fceb58210a536371aae");
 const classPolicy=loadControl(new URL("../wasm/owner_class.wasm",import.meta.url),190,
  "e69c2e8f01b840aea70777b2cf86013c02c1d8edeb0b118e2d322cf644474c84");
-const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy];
+const overrunPolicy=loadControl(new URL("../wasm/owner_overrun.wasm",import.meta.url),267,
+ "b22a3cd2e9a6a45abef9f9b3455d4a54a1fe9c24d09157be39d4d84db2acf0e8");
+const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy];
 const policyEvidence=controls.some(m=>m.evidence===-1)?-1:
  controls.every(m=>m.ready===true&&m.evidence===1)?1:0;
 const origin="0".repeat(64);
@@ -266,6 +268,13 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
    const admission=admissionEvidence(inputs);
    const extent=ownerPolicy.gate.k3LifeM05Custody(o.tracked,o.amount,o.bytes,o.evidence);
    const memory=ownerPolicy.gate.k3LifeAnd(admission,extent);
+   // A missing field in the original compound check may have hidden a
+   // measured overrun. This observation cannot upgrade a refusal.
+   if(memory===0){
+    const overrun=overrunPolicy.gate.ownerOverrunK3(o.amount,o.bytes,o.maxCopy,
+     o.retainedBytes,o.maxBytes,o.retainedHandles,o.maxHandles,o.evidence);
+    return ownerPolicy.gate.k3LifeAnd(memory,overrun);
+   }
    if(access.gate.memoryEffectExitK3(...tokens,memory)!==1)return memory===-1?-1:0;
    return 1;
   },()=>!closed&&!failed&&generation===o.generation+1&&journal.verify(count,tail)===1);

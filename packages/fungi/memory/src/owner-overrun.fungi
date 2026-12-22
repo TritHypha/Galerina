@@ -1,0 +1,41 @@
+@version 1
+
+/// M05 and M08. A missing measurement cannot clear a separate overrun.
+/// Each pair needs its own positive ceiling and the same fresh snapshot.
+/// This observation can only refine an existing UNKNOWN to DENY.
+pure flow ownerExceeded(amount: Int, ceiling: Int) -> Bool
+contract { intent { "Compare a count with its own known positive ceiling without subtracting." } effects {} }
+{
+  if ceiling < 1 { return false }
+  return amount > ceiling
+}
+
+pure flow ownerOverrunEvidence(
+  amount: Int, extent: Int, maxCopy: Int,
+  retainedBytes: Int, maxBytes: Int, retainedHandles: Int, maxHandles: Int,
+  evidence: Int,
+) -> Verdict
+contract { intent { "A verified excess on any independent axis is sufficient to refuse. No finding supplies permission." } effects {} }
+{
+  if evidence != 1 { return Verdict.Unknown }
+  if ownerExceeded(amount, extent) { return Verdict.Deny }
+  if ownerExceeded(amount, maxCopy) { return Verdict.Deny }
+  if ownerExceeded(retainedBytes, maxBytes) { return Verdict.Deny }
+  if ownerExceeded(retainedHandles, maxHandles) { return Verdict.Deny }
+  return Verdict.Unknown
+}
+
+pure flow ownerOverrunK3(
+  amount: Int, extent: Int, maxCopy: Int,
+  retainedBytes: Int, maxBytes: Int, retainedHandles: Int, maxHandles: Int,
+  evidence: Int,
+) -> Int
+contract { intent { "Keep uncertainty local. Even a stray positive observation cannot grant." } effects {} }
+{
+  let observed = ownerOverrunEvidence(amount, extent, maxCopy, retainedBytes, maxBytes, retainedHandles, maxHandles, evidence)
+  check(observed) {
+    deny: { return -1 }
+    ambig: { return 0 }
+    if: { return -1 }
+  }
+}

@@ -2,9 +2,10 @@
 
 ## Verify the controller before opening storage
 
-The host checks the six installed Fungi modules for the owner, access,
-budget, journal witness, class check and clock window before it can open either database
-or create an owner journal. A controller with a damaged access module used
+The host checks seven installed Galerina modules before it can open either
+database or create an owner journal. They cover the owner, access, budget,
+journal witness, class check, clock window and independent overruns.
+A controller with a damaged access module used
 to advance the epoch and quarantine a live reservation before discovering
 that it could not evaluate a grant.
 
@@ -131,6 +132,26 @@ account for it separately and establish who can verify its cleanup.
 Wiping the source alone leaves that obligation open. See the
 [release review](../../../../docs/architecture/memory-rd-1413-1415-release-review.md)
 and the [reservation tests](../tests/owner/custody-extent.test.mjs).
+
+## Preserve an independent M05 or M08 refusal
+
+An unknown tracking flag cannot hide a measured two-byte copy against a
+one-byte reservation. Similarly, missing handle information cannot hide
+a known excess of retained bytes. The reverse is also true.
+
+When the combined admission and extent result is UNKNOWN, the owner passes
+the same snapshot to [the Galerina check](../src/owner-overrun.fungi).
+It compares the copy against its exact reservation and declared limit,
+then considers retained bytes and handles against their respective limits.
+Any confirmed excess gives DENY. Each comparison needs a positive limit
+and fresh evidence. Without a proven excess the original UNKNOWN remains.
+Both paths exit at −1 before insertion. This observation can never grant
+a ticket or alter an existing charge.
+
+The owner still depends on accurate input observations. An unreported copy
+remains outside its view. Use [the overrun tests](../tests/owner/overrun.test.mjs)
+to check mixed evidence and `node packages/fungi/memory/wasm/overrun.mjs`
+to compare an independent build with the installed module.
 
 ## Surrender a pending copy reservation
 

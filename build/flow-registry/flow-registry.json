@@ -1,7 +1,7 @@
 {
   "schema": "galerina.flow-registry.v1",
   "generatedFrom": "packages/fungi/memory/src",
-  "total": 263,
+  "total": 266,
   "flows": [
     {
       "qualified": "adapter-profile.classifyAdapter",
@@ -1045,6 +1045,27 @@
       "flow": "ownerClassExit",
       "file": "packages/fungi/memory/src/owner-class.fungi",
       "line": 24
+    },
+    {
+      "qualified": "owner-overrun.ownerExceeded",
+      "unit": "owner-overrun",
+      "flow": "ownerExceeded",
+      "file": "packages/fungi/memory/src/owner-overrun.fungi",
+      "line": 6
+    },
+    {
+      "qualified": "owner-overrun.ownerOverrunEvidence",
+      "unit": "owner-overrun",
+      "flow": "ownerOverrunEvidence",
+      "file": "packages/fungi/memory/src/owner-overrun.fungi",
+      "line": 13
+    },
+    {
+      "qualified": "owner-overrun.ownerOverrunK3",
+      "unit": "owner-overrun",
+      "flow": "ownerOverrunK3",
+      "file": "packages/fungi/memory/src/owner-overrun.fungi",
+      "line": 28
     },
     {
       "qualified": "owner-policy.admitRefusalRecordK3",
