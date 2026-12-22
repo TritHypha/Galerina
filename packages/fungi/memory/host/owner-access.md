@@ -312,3 +312,20 @@ uncertainty from denial. A failed write still stops this owner.
 Run `node packages/fungi/memory/wasm/class.mjs` for the independent
 rebuild and `node --test packages/fungi/memory/tests/owner/class-evidence.test.mjs`
 for the class matrix. The tests use synthetic reservations.
+
+## Keep a known refusal when another signal is unavailable
+
+The installed Galerina admission flow can return UNKNOWN immediately when
+the command, reply or restart observation is −128. That early result can
+hide a separate denial, such as an expired lease or a failed wipe.
+
+The owner keeps the first result. Only for UNKNOWN does it ask the Galerina
+`k5Cli`, `ownerOpsK3` and `k3LifeM12Restart` flows for the internal verdicts
+and evaluate the same snapshot with those verdicts. Galerina's `k3LifeAnd`
+combines both observations. A second observation of DENY preserves the
+reason for refusal. Every other second result leaves UNKNOWN in place.
+
+Neither outcome can grant a ticket. Both exit at −1 before insertion. This
+is a second evaluation of pure rules on the same inputs, with no repeat
+of the allocation, dispatch or cleanup operation. The original wire
+values, journal and installed policies stay unchanged.

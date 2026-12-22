@@ -180,6 +180,22 @@ function readEvidence(input,o) {
  return tokens;
 }
 
+// The pinned admission flow returns UNKNOWN immediately on a wire sentinel.
+// Ask the existing Galerina gates for internal trits on the same snapshot so
+// an independent denial can still be observed. The first verdict always
+// participates in the final AND. This second observation can never grant.
+function admissionEvidence(inputs){
+ const gate=ownerPolicy.gate;
+ const original=gate.ownerAdmissionK3(...names.map(k=>inputs[k]));
+ if(original!==0)return original;
+ const internal={...inputs,
+  cli:gate.k5Cli(inputs.cli,inputs.evidence),
+  reply:gate.ownerOpsK3(inputs.op,inputs.reply,inputs.evidence),
+  restart:gate.k3LifeM12Restart(inputs.restart)};
+ const observed=gate.ownerAdmissionK3(...names.map(k=>internal[k]));
+ return gate.k3LifeAnd(original,observed);
+}
+
 // Only the current, bound observation reaches the Fungi policy. Keep these
 // inputs inside the call. A reservation never supplies the dispatch verdict.
 function authorityFor(input,operation){
@@ -247,7 +263,7 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
    // The single ticket covers only its exact byte extent. Ask the same
    // M05 Fungi policy about that bound as well as the declared copy limit.
    // The rounded page charge is never an allocation of extra payload bytes.
-   const admission=ownerPolicy.gate.ownerAdmissionK3(...names.map(k=>inputs[k]));
+   const admission=admissionEvidence(inputs);
    const extent=ownerPolicy.gate.k3LifeM05Custody(o.tracked,o.amount,o.bytes,o.evidence);
    const memory=ownerPolicy.gate.k3LifeAnd(admission,extent);
    if(access.gate.memoryEffectExitK3(...tokens,memory)!==1)return memory===-1?-1:0;
