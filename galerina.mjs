@@ -3411,7 +3411,12 @@ export async function strictExitPolicy(m) {
     "4b314e26bfe59b760f02a8a5a5e090c3c18adcb46ba36ce34c52517619c822ed",
     "d78e831d3d8bc0a369196f00edbc8f992b45ab7c3980193d821e09e8719f01d3");
   if (!verdicts.ok || typeof verdicts.rules.exitVerdictFact !== "function") return { ok: false };
-  return { ok: true, rules: { ...exits.rules, exitVerdictFact: verdicts.rules.exitVerdictFact } };
+  const signed = await loadExitPolicy(m, "signed-exits.fungi",
+    "431b5a157cbf8fe9b4689f2124fd9e9fcafe3652a17aa5d7c25b2f190ebbdf32",
+    "25867b7fbeb62de51ed3cc18f6e81bfe5857c0576e25ad7a4f6ed0e8e3ef78b3");
+  if (!signed.ok || typeof signed.rules.exitSignedFact !== "function") return { ok: false };
+  return { ok: true, rules: { ...exits.rules, exitVerdictFact: verdicts.rules.exitVerdictFact,
+    exitSignedFact: signed.rules.exitSignedFact } };
 }
 
 async function loadExitPolicy(m, name, sourceDigest, wasmDigest) {
@@ -3489,6 +3494,72 @@ function exitRefusalFact(n, resultType, records) {
   }
 }
 
+// Adapt an exact terminal value or a pair of explicit comparisons. Fungi
+// decides which intervals, operators and refusal exits constitute proof.
+// Never pass an out-of-carrier number through the Wasm i32 conversion.
+const signedExitWidth = type => type === "Int8" ? 8 : type === "Int16" ? 16 : 0;
+function exitInteger(n) {
+  const c = exitChildren(n);
+  if (n?.kind === "binaryExpr" && exitRefusalFact(n) === 1) return -1;
+  const negative = n?.kind === "unaryExpr" && n.value === "-" && c.length === 1;
+  const digit = negative ? c[0] : n;
+  if (digit?.kind !== "numberLiteral" || exitChildren(digit).length || !/^(0|[1-9]\d{0,9})$/.test(digit.value)) return "";
+  const value = Number(digit.value) * (negative ? -1 : 1);
+  if (!Number.isSafeInteger(value) || value < -2147483648 || value > 2147483647) return "";
+  return value;
+}
+
+function signedExitReader(flow, type, rules) {
+  const width = signedExitWidth(type);
+  const fact = rules.exitSignedFact;
+  const unknown = () => fact(width,0,0,0,0,0,0,0);
+  const body = exitChildren(flow).filter(n => n.kind === "block");
+  const rows = body.length === 1 ? exitChildren(body[0]) : [];
+  const param = new Map();
+  for (const n of exitChildren(flow)) {
+    if (n.kind !== "paramDecl") continue;
+    const name = n.value.split(":")[0].trim();
+    param.set(name,!param.has(name) && exitChildren(n).length === 1 && exitChildren(n)[0].value === type);
+    continue;
+  }
+  const comparison = new Map([["<",1],[">",2],[">=",3],["<=",4]]);
+  function returned(node) {
+    const c = exitChildren(node);
+    if (node?.kind === "returnStmt" && c.length === 1) return c[0];
+    return false;
+  }
+  function arm(row) {
+    const c = exitChildren(row), block = exitChildren(c[1]);
+    if (row?.kind !== "ifStmt" || c.length !== 2 || c[1].kind !== "block" || block.length !== 1) return false;
+    return returned(block[0]);
+  }
+  function guards(value, form, a, b, left, right) {
+    const ca = exitChildren(a), cb = exitChildren(b);
+    if (a?.kind !== "binaryExpr" || b?.kind !== "binaryExpr" || ca.length !== 2 || cb.length !== 2) return unknown();
+    const same = n => n.kind === "identifier" && n.value === value.value && !exitChildren(n).length;
+    if (!same(ca[0]) || !same(cb[0])) return unknown();
+    const lo = exitInteger(ca[1]), hi = exitInteger(cb[1]);
+    const l = exitInteger(left), r = exitInteger(right);
+    if ([lo,hi,l,r].includes("") || !comparison.has(a.value) || !comparison.has(b.value)) return unknown();
+    return fact(width,form,lo,hi,comparison.get(a.value),comparison.get(b.value),l,r);
+  }
+  return value => {
+    const literal = exitInteger(value);
+    if (literal !== "") return fact(width,1,literal,literal,0,0,0,0);
+    if (value?.kind !== "identifier" || exitChildren(value).length || !param.get(value.value)) return unknown();
+    const [a,b,last] = rows;
+    const first = exitChildren(a)[0];
+    if (rows.length === 3 && returned(last) === value) {
+      return guards(value,2,first,exitChildren(b)[0],arm(a),arm(b));
+    }
+    if (rows.length !== 2 || first?.kind !== "binaryExpr" || exitChildren(first).length !== 2) return unknown();
+    const [x,y] = exitChildren(first);
+    if (first.value === "||" && returned(b) === value) return guards(value,3,x,y,arm(a),arm(a));
+    if (first.value === "&&" && arm(a) === value) return guards(value,4,x,y,returned(b),returned(b));
+    return unknown();
+  };
+}
+
 function inspectExitTokens(tokens, report) {
   const visible = tokens.filter(t => !/comment|newline/i.test(t.kind));
   for (const [i,t] of visible.entries()) {
@@ -3531,6 +3602,11 @@ export function inspectExits(ast, tokens, rules) {
   const records = new Set(exitChildren(ast).filter(n => n.kind === "recordDecl" &&
     exitChildren(n).map(f => f.value).join(",") === "present: Bool,value: Int").map(n => n.value));
   const resultTypes = new Map(flows.map(f => [f,exitChildren(f).find(t => t.kind === "typeRef")?.value]));
+  const signedReaders = new Map();
+  for (const [flow,type] of resultTypes) {
+    if (signedExitWidth(type)) signedReaders.set(flow,signedExitReader(flow,type,rules));
+    continue;
+  }
   const edges = new Map(flows.map(f => [f.value, new Set()]));
   const parents = new Map();
   const nodes = flows.map(flow => ({ n: flow, flow, depth: 0, refusal: false, denied: false, ambiguous: false, selected: false }));
@@ -3581,6 +3657,10 @@ export function inspectExits(ast, tokens, rules) {
         terminal = rules.exitTerminal(1, c.length, true, false);
         if (!ok(terminal)) report("VALUE", n, "Return one explicit value.");
         const type = resultTypes.get(flow);
+        if (signedReaders.has(flow)) {
+          const proof = signedReaders.get(flow)(c[0]);
+          if (!ok(proof)) report("WIDTH", n, "Signed return requires a proved " + type + " result.", proof);
+        }
         const wire = exitVerdictLiteral(c[0], type);
         if (type === "Verdict" && (wire || refusal)) {
           const evidence = rules.exitVerdictFact(Number(wire || "0"), denied, ambiguous, refusal, selected);
@@ -3755,11 +3835,13 @@ function foldedInstructions(body) {
 function loweredExitPaths(body, rules, typedVerdict) {
   const root = foldedInstructions(body);
   const paths = [], selectors = [], abi = [], assignments = [];
-  const bindings = new Map(), writes = new Map();
+  const bindings = new Map(), writes = new Map(), observedBindings = new Set();
+  let returns = 0;
   const pending = [...root];
   while (pending.length) {
     const e = pending.pop();
     if (!Array.isArray(e)) continue;
+    if (e[0] === "return") returns += 1;
     if (e[0] === "local.set" || e[0] === "local.tee") writes.set(e[1], (writes.get(e[1]) ?? 0) + 1);
     for (const child of e) if (Array.isArray(child)) pending.push(child);
   }
@@ -3768,12 +3850,18 @@ function loweredExitPaths(body, rules, typedVerdict) {
   const literal = e => e?.length === 2 && /^(i32|i64)\.const$/.test(e?.[0]) ? e[1] : "";
   const value = e => /^(?:[if](32|64)\.|local\.get$|global\.get$|call$|select$)/.test(e?.[0]) ||
     (e?.[0] === "block" && e[1]?.[0] === "result" && value(e.at(-1)));
-  function visit(seq, route, yieldTail) {
+  function visit(seq, route, yieldTail, optionInput = "") {
     for (const [index,e] of seq.entries()) {
       const last = index === seq.length - 1;
       const result = last && yieldTail;
       if (e[0] === "local.set" && /^\$__fungi_(chk|match)_\d+$/.test(e[1])) {
         if (e.length !== 3 || writes.get(e[1]) !== 1) return false;
+        // Some(_) still extracts the payload. Accept only that exact read,
+        // first in the present arm of the same Option selector.
+        if (index === 0 && optionInput && /^\$__fungi_match_\d+$/.test(e[1]) &&
+            JSON.stringify(e[2]) === JSON.stringify(["call","$host___option_value_v2",["local.get",optionInput]])) {
+          observedBindings.add(e[1]);
+        }
         bindings.set(e[1], e[2]);
         continue;
       }
@@ -3784,6 +3872,7 @@ function loweredExitPaths(body, rules, typedVerdict) {
       }
       if (e[0] === "return") {
         if (e.length !== 2 || !Array.isArray(e[1]) || !last) return false;
+        returns -= 1;
         paths.push({ route, literal: literal(e[1]), expr: e[1] });
         return true;
       }
@@ -3801,9 +3890,12 @@ function loweredExitPaths(body, rules, typedVerdict) {
         }
         if (gives && !result) return false;
         const input = test?.[0] === "call" ? test[2] : test?.[1];
+        if (bindings.has(input?.[1])) observedBindings.add(input[1]);
         selectors.push({ route, test, loop: false, binding: bindings.get(input?.[1]), fallback: no });
         if (!visit(yes.slice(1), route + "T", gives)) return false;
-        if (no && !visit(no.slice(1), route + "F", gives)) return false;
+        const option = test?.length === 3 && test[0] === "call" && test[1] === "$host___option_is_none_v2" &&
+          input?.length === 2 && input[0] === "local.get" && /^\$__fungi_match_\d+$/.test(input[1]) && bindings.has(input[1]);
+        if (no && !visit(no.slice(1), route + "F", gives, option ? input[1] : "")) return false;
         continue;
       }
       if (e[0] === "block" && typeof e[1] === "string" && e[2]?.[0] === "loop") {
@@ -3837,7 +3929,10 @@ function loweredExitPaths(body, rules, typedVerdict) {
     }
     return !yieldTail || seq.length > 0;
   }
-  const complete = ![...writes.keys()].some(name => /^\$p\d+$/.test(name)) && visit(root, "", true);
+  // Every folded return must be a visited exit. A compiler temporary can
+  // never be an unobserved route around the source control tree.
+  const complete = ![...writes.keys()].some(name => /^\$p\d+$/.test(name)) && visit(root, "", true) &&
+    returns === 0 && bindings.size === observedBindings.size;
   return { paths, selectors, complete, bounded, loops, abi, assignments, writes };
 }
 
@@ -4121,6 +4216,20 @@ export function inspectLowering(ast, bodies, rules, strings, layouts = new Map()
       continue;
     }
     const expected = sourceExitPaths(flow);
+    const signed = signedExitWidth(expected.resultType);
+    if (signed) {
+      const read = signedExitReader(flow,expected.resultType,rules);
+      const results = rows[0].type?.results;
+      const proofs = expected.paths.map(p => read(p.value));
+      if (rows[0].returnType !== expected.resultType || !Array.isArray(results) || results.length !== 1 || results[0] !== "i32") {
+        issues.push(exitIssue("WIDTH", flow, "Signed result declaration changed in " + flow.value));
+        continue;
+      }
+      if (!proofs.length || proofs.some(v => rules.exitEnforce(v) !== 1)) {
+        issues.push(exitIssue("WIDTH", flow, "Unproved signed exit in " + flow.value, proofs.includes(-1) ? -1 : 0));
+        continue;
+      }
+    }
     // Only the exact annotations on typed literal returns are recognised.
     // The selector comparison also checks the emitted i32 against the AST.
     let instructions = body;
@@ -4139,7 +4248,21 @@ export function inspectLowering(ast, bodies, rules, strings, layouts = new Map()
         continue;
       }
     }
-    const actual = loweredExitPaths(instructions, rules, expected.resultType === "Verdict");
+    const actual = loweredExitPaths(instructions, rules, expected.resultType === "Verdict" || signed !== 0);
+    if (signed) {
+      const parameter = expected.paths.some(p => p.value?.kind === "identifier");
+      const wrongLiteral = actual.paths.some(p => p.literal && p.expr[0] !== "i32.const");
+      const wrongGuard = parameter && (/\b(?:i64|f32|f64)\./.test(instructions) ||
+        !Array.isArray(rows[0].type?.params) || !Array.isArray(rows[0].namedParams) ||
+        rows[0].namedParams.length !== expected.params.length ||
+        rows[0].namedParams.some((p,i) => p?.name !== "$p" + i || p.type !== rows[0].type.params[i]) ||
+        rows[0].type.params.length !== expected.params.length ||
+        expected.params.some((p,i) => exitChildren(p)[0]?.value === expected.resultType && rows[0].type.params[i] !== "i32"));
+      if (wrongLiteral || wrongGuard) {
+        issues.push(exitIssue("WIDTH", flow, "Unverified signed result carrier in " + flow.value, 0));
+        continue;
+      }
+    }
     // String handles may occur in guards, match patterns, calls and results.
     // Compare the emitter's dequoted text exactly, without coercion or decoding.
     let textEvidence = 1;

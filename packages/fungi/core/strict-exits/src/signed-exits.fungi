@@ -1,0 +1,59 @@
+@version 1
+
+/// Terminal result proof for signed narrow flows in the strict compiler.
+/// The adapter supplies the original integer facts before any conversion.
+/// Form 1 is a literal, 2 two successive guards, 3 a disjunction of errors,
+/// and 4 a conjunction of valid limits. Only the last form returns inside
+/// the branch. Comparison tags 1, 2, 3, 4 mean <, >, >=, <= respectively.
+/// This internal ledger carries UNKNOWN as 0. exitEnforce withholds at -1.
+
+pure flow exitSignedInterval(width: Int, low: Int, high: Int) -> Int
+contract { intent { "Keep both endpoints representable and deny a reversed interval." } effects {} }
+{
+  if low > high { return -1 }
+  match width {
+    8 => return exitSignedBounds(low, high, -128, 127)
+    16 => return exitSignedBounds(low, high, -32768, 32767)
+    _ => return 0
+  }
+}
+
+pure flow exitSignedBounds(low: Int, high: Int, first: Int, last: Int) -> Int
+contract { intent { "Inspect the inclusive limits on the original carrier." } effects {} }
+{
+  if low < first { return -1 }
+  if high > last { return -1 }
+  return 1
+}
+
+pure flow exitSignedComparisons(first: Int, second: Int, lower: Int, upper: Int) -> Int
+contract { intent { "Require both signed comparisons on the same returned operand." } effects {} }
+{
+  if first != lower { return -1 }
+  if second != upper { return -1 }
+  return 1
+}
+
+pure flow exitSignedFact(
+  width: Int, form: Int, low: Int, high: Int,
+  first: Int, second: Int, leftExit: Int, rightExit: Int,
+) -> Int
+contract { intent { "Accept only proven terminal values and explicitly refusing range guards." } effects {} }
+{
+  if form == 0 { return 0 }
+  if form == 1 {
+    if low != high { return -1 }
+    return exitSignedInterval(width, low, high)
+  }
+  if leftExit != -1 { return -1 }
+  if rightExit != -1 { return -1 }
+  let bounds: Int = exitSignedInterval(width, low, high)
+  if bounds == -1 { return -1 }
+  if bounds != 1 { return 0 }
+  match form {
+    2 => return exitSignedComparisons(first, second, 1, 2)
+    3 => return exitSignedComparisons(first, second, 1, 2)
+    4 => return exitSignedComparisons(first, second, 3, 4)
+    _ => return 0
+  }
+}
