@@ -402,6 +402,42 @@ const schema=`
  CREATE VIEW totals AS SELECT sum(cost) AS used, sum(n) AS active FROM
    (SELECT 0 AS cost,0 AS n UNION ALL SELECT cost,1 FROM charges WHERE state<>5);`;
 
+// Row evidence alone cannot establish how a persisted view totals charges.
+// Compare each declared object with this writer's DDL, including the view.
+// SQLite generates its own implicit indexes without a SQL declaration.
+function layoutReader(db,scope,definitions){
+ const expected=definitions.split(";").map(s=>s.trim()).filter(s=>s.length>0)
+  .map(s=>s.replace("CREATE TABLE "+scope+".","CREATE TABLE "))
+  .map(sql=>{
+   const [,type,name]=/^CREATE (TABLE|VIEW) (\w+)/.exec(sql);
+   return {type:type.toLowerCase(),name,sql};
+  });
+ const query=db.prepare(`SELECT type,name,tbl_name,substr(sql,1,2049) AS body
+  FROM ${scope}.sqlite_schema WHERE typeof(sql)='text' LIMIT 5`);
+ return ()=>{
+  const rows=query.all();
+  const actual=new Map(rows.map(row=>[row.name,row]));
+  const present=expected.every(item=>actual.has(item.name));
+  const changed=expected.some(item=>{
+   if(!actual.has(item.name))return false;
+   const row=actual.get(item.name);
+   return row.type!==item.type||row.tbl_name!==item.name||row.body!==item.sql;
+  });
+  if(changed||rows.length>expected.length)return -1;
+  if(!present)return 0;
+  return 1;
+ };
+}
+function layoutWitness(db){
+ const [budgetProof,issuerProof]=proofSchema.split(";");
+ const budget=layoutReader(db,"main",schema+budgetProof);
+ const issuer=layoutReader(db,"issuer",externalSchema+issuerProof);
+ return ()=>witness.gate.ownerWitnessK3(1,budget(),issuer(),1,1);
+}
+
+// Compute live capacity from charged rows in the controller's own statement.
+const chargedTotals="(SELECT coalesce(sum(cost),0) AS used,count(*) AS active FROM main.charges WHERE state<>5)";
+
 // One boot per epoch. Reopening needs the prior epoch and never creates a
 // missing store. A replacement boot fences the prior controller atomically.
 function openLedger(file,profile,previous) {
@@ -444,6 +480,9 @@ function openLedger(file,profile,previous) {
  }
  // No automatic bootstrap from legacy files. Check the pair before following
  // any recorded journal path or advancing either epoch.
+ const checkLayout=layoutWitness(db);
+ const layout=checkLayout();
+ if(witness.gate.ownerWitnessExit(layout)!==1)return abort(layout);
  if(!pairFormat(db))return abort();
  const head=db.prepare("SELECT * FROM issuer.head WHERE id=1").get();
  if(head?.journal_state!=="SEALED"||!i32(head.epoch)||head.store!==store)return abort();
@@ -464,8 +503,8 @@ function openLedger(file,profile,previous) {
  db.exec("COMMIT");
  const totals=db.prepare(`SELECT used,active,(SELECT count(*) FROM charges) AS issued,
   (SELECT count(*) FROM charges WHERE state=4) AS quarantined
-  FROM totals,controller WHERE id=1 AND epoch=? AND cap=? AND slots=?`);
- const insert=db.prepare(`INSERT INTO charges SELECT ?,?,?,?,?,1 FROM controller,totals
+  FROM ${chargedTotals},controller WHERE id=1 AND epoch=? AND cap=? AND slots=?`);
+ const insert=db.prepare(`INSERT INTO charges SELECT ?,?,?,?,?,1 FROM controller,${chargedTotals}
   WHERE id=1 AND epoch=? AND cap=? AND slots=? AND used=? AND active=?
   AND (SELECT count(*) FROM charges)<4096 ON CONFLICT(epoch,allocation,generation) DO NOTHING`);
  const change=db.prepare(`UPDATE charges SET state=? WHERE epoch=? AND allocation=? AND generation=?
@@ -479,6 +518,8 @@ function openLedger(file,profile,previous) {
    if(!st?.isFile()||st.nlink!==1n)return 0;
    if(fileIdentity(st)!==identity)return -1;
   }
+  const observedLayout=checkLayout();
+  if(witness.gate.ownerWitnessExit(observedLayout)!==1)return observedLayout;
   const observed=db.prepare("SELECT * FROM issuer.head WHERE id=1").get();
   if(observed?.epoch!==epoch||observed.journal_state!==phase)return 0;
   if(observed.store!==store)return -1;

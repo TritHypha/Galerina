@@ -22,6 +22,16 @@ Every change takes the write lock on the attached pair, rechecks the previous ob
 
 The checks read at most 4,097 rows from each list and refuse more than 4,096. This adds work proportional to the recorded history per observation. The 256-cancellation replay checks logical retention and file growth only. No throughput, physical erasure or production qualification follows. This local check needs at least one intact protected record. Rolling back both files and all journals together still requires an independent witness. The pair authenticates no consumer cleanup. See the [three-boundary review](memory-rd-1413-1415-release-review.md).
 
+### Verify the charge calculation before restart
+
+On 22 December a synthetic writer used the same columns and recorded a charge of 8,192 bytes for 4,097 requested bytes. Its totals view counted one page per allocation. Twice the old controller accepted the row proofs, advanced to epoch 2 and reported only 4,096 bytes held. The ledger still contained the full charge. Matching rows alone were insufficient.
+
+The controller now compares the stored table and view definitions in each database with its own declarations. It checks up to five declared objects per file, enough to detect an extra object in either layout. SQLite's automatic indexes have no independent declaration. A missing required definition gives UNKNOWN. A conflicting definition or an additional declared object gives DENY. Both withhold at −1. Renaming a live proof table now withholds before the prepared proof read. The controller also calculates used bytes and occupied slots directly from outstanding charge rows for inspection and conditional insertion. The format check deliberately refuses unreviewed layout changes, even compatible ones. Preserve the files for review.
+
+The [witness tests](../../packages/fungi/memory/tests/owner/witness.test.mjs) also start two separate controllers with the same predecessor. One reservation is already outstanding. Only one successor can claim the last page. The old controller cannot refund its ticket. The following restart must retain both charges in quarantine. This covers previously provisioned files. Initial creation, native storage failures and a rollback of every trusted copy still need separate controls.
+
+For RD-1414, count the storage behind each known consumer copy. The separate review exercise reserves one page for a one-byte source and one more before making an independent clone. A shared view uses the original storage. Transferring the clone moves it to the receiver. The receiver still reads the marker after the original is cleared. The exercise withholds output and keeps unresolved reservations on restart, even when both known locations read zero. These logical reservations cannot establish a complete inventory of external copies. See [M05 and the three boundaries](memory-rd-1413-1415-release-review.md#consumer-owned-copies-and-m05).
+
 ### Interrupted refusal writes
 
 An earlier version could resume after the process stopped just before a write or after a zero-byte write. The file and its saved digest still matched. In both cases a second controller admitted a new 4,096-byte reservation in the diagnostic. Partial bytes already triggered a refusal.

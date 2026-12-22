@@ -4,7 +4,7 @@ import {mkdtempSync,readFileSync,writeFileSync,renameSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
-import {spawnSync} from "node:child_process";
+import {spawn,spawnSync} from "node:child_process";
 import {DatabaseSync} from "node:sqlite";
 import {tmpdir} from "node:os";
 import {createOwner,createAccessPort,verifyJournal} from "../../host/owner.mjs";
@@ -227,6 +227,128 @@ test("missing state is UNKNOWN and a live disagreement is DENY without a refund"
   assert.deepEqual({...verify.prepare("SELECT state,cost FROM charges").get()},{state:1,cost:page});
   verify.close();
  }
+ return;
+});
+
+test("a different totals definition cannot hide an outstanding page on restart",async t=>{
+ // A separate synthetic writer uses an incompatible layout with the same columns.
+ const url=new URL("../../host/owner.mjs",import.meta.url);
+ const source=readFileSync(url,"utf8").replaceAll("import.meta.url",JSON.stringify(url.href));
+ const original="sum(cost) AS used, sum(n) AS active";
+ assert.equal(source.split(original).length,2);
+ const writer=source.replace(original,"sum(n)*4096 AS used, sum(n) AS active");
+ const api=await import("data:text/javascript;base64,"+Buffer.from(writer).toString("base64"));
+ const root=path(),db=join(root,"ledger"),limits={cap:page*2,slots:2};
+ const initial=api.createAccessPort(db,profile(limits),0);
+ const owner=api.createOwner(join(root,"audit"),1,1,1,initial);
+ const h=owner.handle();
+ assert.equal(initial.decide(owner,{...fields,...h,bytes:page+1},{...acl,...h}).charge,page*2);
+ assert.equal(owner.close(),1);
+ assert.equal(initial.close(),1);
+ const next=createAccessPort(db,profile(limits),1);
+ t.after(()=>next.close());
+ const result=next.inspect();
+ assert.deepEqual([result.exit,result.memory],[-1,-1],JSON.stringify(result));
+ const read=new DatabaseSync(db,{readOnly:true});
+ t.after(()=>read.close());
+ assert.equal(read.prepare("SELECT epoch FROM controller").get().epoch,1);
+ assert.deepEqual({...read.prepare("SELECT cost,state FROM charges").get()},{cost:page*2,state:1});
+ return;
+});
+
+for(const side of ["budget","issuer"]){
+ test("unexpected "+side+" definition blocks live changes and recovery",t=>{
+  const {port,a,request,facts,db,file,latest}=issue(t);
+  const held=port.decide(a,request,facts);
+  assert.equal(held.charge,page);
+  const other=new DatabaseSync(side==="budget"?db:db+".issuer");
+  other.exec("CREATE VIEW extra AS SELECT 1 AS incompatible");
+  other.close();
+  const state=port.inspect();
+  assert.deepEqual([state.exit,state.memory],[-1,-1],side);
+  assert.throws(()=>verifyJournal(file,latest),/owner policy withheld/);
+  assert.equal(port.cancel(held.ticket).exit,-1);
+  const h=a.handle();
+  const refused=port.decide(a,{...request,...h},{...facts,...h});
+  assert.deepEqual([refused.exit,refused.memory],[-1,-1],side);
+  assert.equal(port.close(),1);
+  const again=createAccessPort(db,profile(),1);
+  t.after(()=>again.close());
+  const result=again.inspect();
+  assert.deepEqual([result.exit,result.memory],[-1,-1],side);
+  const read=new DatabaseSync(db,{readOnly:true});
+  t.after(()=>read.close());
+  assert.equal(read.prepare("SELECT epoch FROM controller").get().epoch,1);
+  assert.deepEqual({...read.prepare("SELECT cost,state FROM charges").get()},{cost:page,state:1});
+  return;
+ });
+}
+
+test("a missing live proof table withholds as UNKNOWN before reading the charge",t=>{
+ const {port,db,a,request,facts}=issue(t);
+ const held=port.decide(a,request,facts);
+ assert.equal(held.charge,page);
+ const other=new DatabaseSync(db);
+ other.exec("ALTER TABLE ledger_proof RENAME TO prior_proof");
+ other.close();
+ const result=port.inspect();
+ assert.deepEqual([result.exit,result.memory],[-1,0]);
+ assert.equal(port.cancel(held.ticket).exit,-1);
+ return;
+});
+
+test("two controllers contest the same predecessor and only one can reserve the last page",{timeout:20000},async t=>{
+ const db=join(path(),"ledger"),limits={cap:2*page,slots:2};
+ const old=createAccessPort(db,profile(limits),0);
+ const first=createOwner(join(path(),"first"),1,1,1,old);
+ t.after(()=>{first.close();return old.close();});
+ const h=first.handle();
+ const pending=old.decide(first,{...fields,...h,bytes:1},{...acl,...h});
+ assert.equal(pending.charge,page);
+ const url=new URL("../../host/owner.mjs",import.meta.url).href;
+ const script=`
+  import {createAccessPort,createOwner} from ${JSON.stringify(url)};
+  process.once("message",({db,limits,journal,fields,acl})=>{
+   const port=createAccessPort(db,limits,1);
+   const seen=port.inspect();
+   if(seen.exit!==1)return process.send([seen.exit,seen.memory],()=>process.disconnect());
+   const owner=createOwner(journal,2,1,1,port);
+   const h=owner.handle();
+   const held=port.decide(owner,{...fields,...h,bytes:1},{...acl,...h});
+   const report=[held.exit,held.charge,port.inspect()];
+   owner.close();
+   port.close();
+   return process.send(report,()=>process.disconnect());
+  });
+  process.send("ready");`;
+ const contenders=[1,2].map(()=>{
+  const child=spawn(process.execPath,["--input-type=module","-e",script],
+   {env:{},stdio:["ignore","ignore","pipe","ipc"],timeout:12000,killSignal:"SIGKILL"});
+  let reply=[],errors="";
+  child.stderr.on("data",chunk=>{errors+=chunk.toString().slice(0,512);return;});
+  const ready=new Promise(resolve=>{
+   child.once("message",m=>resolve(m==="ready"));
+   child.once("close",()=>resolve(false));
+   return;
+  });
+  child.on("message",m=>{if(Array.isArray(m))reply=m;return;});
+  const done=new Promise(resolve=>{child.once("close",code=>resolve({code,reply,errors}));return;});
+  return {child,ready,done};
+ });
+ assert.deepEqual(await Promise.all(contenders.map(c=>c.ready)),[true,true]);
+ for(const {child} of contenders)child.send({db,limits:profile(limits),journal:join(path(),"audit"),fields,acl});
+ const results=await Promise.all(contenders.map(c=>c.done));
+ for(const result of results)assert.equal(result.code,0,result.errors);
+ const reports=results.map(r=>r.reply).sort((a,b)=>a[0]-b[0]);
+ assert.deepEqual(reports,[[-1,-1],[1,page,{epoch:2,used:page*2,active:2,issued:2,quarantined:1,exit:1}]]);
+ assert.equal(old.cancel(pending.ticket).exit,-1);
+ const after=createAccessPort(db,profile(limits),2);
+ t.after(()=>after.close());
+ assert.deepEqual(after.inspect(),{epoch:3,used:page*2,active:2,issued:2,quarantined:2,exit:1});
+ const third=createOwner(join(path(),"third"),3,1,1,after);
+ t.after(()=>third.close());
+ const key=third.handle();
+ assert.equal(after.decide(third,{...fields,...key,bytes:1},{...acl,...key}).exit,-1);
  return;
 });
 

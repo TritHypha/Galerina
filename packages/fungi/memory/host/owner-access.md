@@ -42,6 +42,10 @@ identities, epochs, limits, journal state, registrations and charges.
 The host checks this before a restart and under a write lock for each
 change. An incomplete update cannot issue a ticket. Keep legacy files
 without the proof for review. Never fill the gap by trusting the newer file.
+The host checks the declared layout of each database on restart and again
+while running. Missing evidence withholds as UNKNOWN. A conflicting definition
+gives DENY. The host counts all outstanding charges directly for inspection
+and for the conditional debit. Preserve an incompatible pair for review.
 These observations do not attest to the erasure of a consumer's own copy.
 
 The tests observe generation changes, debits and isolated zero-data workers.

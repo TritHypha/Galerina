@@ -33,6 +33,26 @@ For the product route, keep access inside a named operation using an opaque hand
 
 The actual provider, consumer inventory, runtime enforcement, external receipts and hardware assurance are outstanding. This evidence does not close M05 or authorise a live operation.
 
+### Callback check on 22 December 2026
+
+The 28 September RD-1414 custody review recorded a retained byte array and decoded string. Its observation about unchecked callback returns belongs to that older version. The 5 October transfer review also identified the boundary of the gate's wipe. The 22 October MB-06 decision in the Grok probe ledger (line 1562) requires delivery to stay unacknowledged after a handoff. See [the current callback](../../packages-ts/galerina-framework-app-kernel/src/secret-gate.ts#L440), [request finalisation](../../packages-ts/galerina-framework-app-kernel/src/kernel.ts#L1110) and [the post-handoff rule](../../packages/fungi/memory/src/secret-gate.fungi#L293).
+
+The independent review compiled the two unchanged callback and lease sources in isolation. Both builds matched the local generated files. Seven synthetic cases ran twice. The test invoked the gate directly and separately called `noteUnknown` after consumer access. It did not exercise the whole request pipeline.
+
+| Observation | Outcome |
+| --- | --- |
+| Name absent from the declared list | No provider call and no handoff. |
+| Revocation during staging | The provider was called once. The consumer never ran. |
+| Shared view | The original and the attached view read zero on return. |
+| Independent clone | The clone retained both synthetic bytes. |
+| Decoded text | The string retained the marker. Discarding a reference supplies no erasure evidence. |
+| Transfer | The sender's buffer detached. The receiver retained both bytes. Detachment cannot prove erasure. |
+| Consumer copied the bytes and returned a Promise | The current gate rejected the return. The clone was still readable. |
+
+In all five cases that reached the consumer, the local lease first showed `released`. The separate status change recorded `delivery-unknown`. No test acknowledged delivery. The ability to refuse an invalid callback result cannot revoke earlier access. A protected operation should keep the bytes inside the owner and pass an opaque handle or an approved bounded result. Each permitted external handoff needs independent RD-1415 authority before exposure.
+
+The [charge calculation check](memory-recovery-and-pin-review-2026-12-21.md#verify-the-charge-calculation-before-restart) covers a different question. It verifies recorded capacity during recovery. It cannot enumerate every buffer created by consumer code. RD-2363, dated 4 December, also distinguishes a callback that retains reachable data past its useful life from an unreachable allocation. Counting registrations and removals can help investigate retention. These counts alone cannot prove erasure.
+
 ## Mixed refusal and uncertainty
 
 In `packages/fungi/memory/src/owner-policy.fungi` the first pair in `ownerReleaseK3` returns early on UNKNOWN. For example, the six factors `0, 1, -1, 1, 1, 1` have unknown commit evidence and a proven custody refusal. The original returns 0 before it sees the refusal. Both outcomes withhold. The distinction matters for diagnosis and reconciliation.
