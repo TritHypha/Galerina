@@ -1554,7 +1554,25 @@ Baseline comparison (governance-cost):
     // --strict-types folds them into the hard, ✅-suppressing, exit-failing set. The security carve-out
     // above is ALWAYS folded (no --strict-types gate) — a fail-open must fail closed at plain check too.
     const dupFlowErrors = duplicateFlowDiagnostics(parsed.flows);
-    const allDiags = [...dupFlowErrors, ...errors, ...gov.diagnostics, ...eventDiagnostics, ...tierWarnings, ...valueStateErrors, ...boundaryWarnings, ...integrityEffectErrors, ...strictGovernanceEffectDiagnostics, ...securityTypeErrors, ...narrowingTypeErrors, ...(strictTypes ? typeErrors : [])];
+    const exitIssues = [];
+    if (strictGovernance && strictTypes) {
+      const policy = await strictExitPolicy(m);
+      if (!policy.ok) {
+        console.error("FUNGI-EXIT-POLICY: Strict exit policy unavailable or changed [UNKNOWN, exit -1]");
+        return process.exit(1);
+      }
+      exitIssues.push(...inspectExits(parsed.ast, m.lex(source, fungiFile).tokens, policy.rules));
+      if (!errors.length && !exitIssues.length && !typeErrors.length) {
+        const { gir } = m.emitGIR(parsed.ast, parsed.flows, fx);
+        const lowered = m.buildWATModuleFromGIR(gir, undefined, "wasm-standalone", parsed.ast, true);
+        const inspected = inspectLowering(parsed.ast, lowered.functions, policy.rules);
+        exitIssues.push(...inspected.issues);
+        if (inspected.withheld.length) {
+          console.error("Strict source only. Unsupported executable bodies withheld [UNKNOWN, exit -1]", inspected.withheld);
+        }
+      }
+    }
+    const allDiags = [...exitIssues, ...dupFlowErrors, ...errors, ...gov.diagnostics, ...eventDiagnostics, ...tierWarnings, ...valueStateErrors, ...boundaryWarnings, ...integrityEffectErrors, ...strictGovernanceEffectDiagnostics, ...securityTypeErrors, ...narrowingTypeErrors, ...(strictTypes ? typeErrors : [])];
     if (allDiags.length === 0) {
       // We're building the language — distinguish "compiled real content" from "found nothing". A clean
       // parse with ZERO top-level declarations (an empty or comment-only file) must NOT report a blanket
@@ -1615,7 +1633,7 @@ Baseline comparison (governance-cost):
     // Exit non-zero on parse errors OR fail-closed value-state errors (e.g. FUNGI-NUMERIC-001 for a
     // still-gated width) — these are unconditional correctness failures the build/run path also rejects.
     // Tier/boundary findings stay display-only WARNINGS in check mode and do NOT affect the exit code.
-    process.exit(dupFlowErrors.length > 0 || errors.length > 0 || valueStateErrors.length > 0 || integrityEffectErrors.length > 0
+    process.exit(exitIssues.length > 0 || dupFlowErrors.length > 0 || errors.length > 0 || valueStateErrors.length > 0 || integrityEffectErrors.length > 0
       || strictGovernanceEffectErrors.length > 0
       || governanceErrors.length > 0 || eventErrors.length > 0 || securityTypeErrors.length > 0 || narrowingTypeErrors.length > 0
       || (strictTypes && typeErrors.length > 0) ? 1 : 0);
@@ -3376,6 +3394,369 @@ export function withoutIntegerWidthHandled(diagnostics) {
     const c = classifyIntegerWidthDiagnostic(d);
     return c !== "ALIAS" && c !== "NARROWING";
   });
+}
+
+// Strict diagnostics only. These never run the program being inspected.
+// Build the small pure policy in memory. Verify both representations before
+// instantiation so a missing policy or an assembler stub cannot relax a check.
+export async function strictExitPolicy(m) {
+  const file = new URL("packages/fungi/core/strict-exits/src/strict-exits.fungi", import.meta.url);
+  if (!existsSync(file)) return { ok: false };
+  const stat = lstatSync(file);
+  if (!stat.isFile() || stat.size > 16384) return { ok: false };
+  const policy = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
+  const sha = bytes => createHash("sha256").update(bytes).digest("hex");
+  if (sha(policy) !== "11c19feba4fb1b6ee1c47bcefa4ca847ab6524b703bcb08d93a9263a62447c3e") return { ok: false };
+  const p = m.parseProgram(policy, "strict-exits.fungi", { requireVersionHeader: true });
+  if (p.diagnostics.length || m.checkTypes(p.ast).diagnostics.length) return { ok: false };
+  const fx = m.checkEffects(p.flows, p.ast, "production", true);
+  if (fx.some(f => f.qualifier !== "pure" || f.observedEffects.length || f.diagnostics.length)) return { ok: false };
+  const { gir } = m.emitGIR(p.ast, p.flows, fx);
+  const wat = m.buildWATModuleFromGIR(gir, undefined, "wasm-standalone", p.ast, true);
+  const result = await m.assembleWAT(m.renderWAT(wat));
+  if (!result.valid || result.diagnostics.length) return { ok: false };
+  if (sha(result.wasm) !== "35890f49f3ae2e5f47cdb7d37e80063765174de29decd9902fbcbcdcf3843c07") return { ok: false };
+  const module = new WebAssembly.Module(result.wasm);
+  if (WebAssembly.Module.imports(module).length) return { ok: false };
+  return { ok: true, rules: new WebAssembly.Instance(module).exports };
+}
+
+const exitChildren = n => n?.children ?? [];
+const exitFlows = ast => exitChildren(ast).filter(n => /^(?:flowDecl|\w+FlowDecl)$/.test(n.kind));
+function exitIssue(key, node, message, evidence = -1) {
+  const location = node?.location ?? node ?? { line: 1, column: 1 };
+  const state = evidence === -1 ? "DENY" : "UNKNOWN";
+  return { code: "FUNGI-EXIT-" + key, severity: "error", location, evidence, exit: -1,
+    message: location.line + "." + location.column + " " + message + " [" + state + ", exit -1]" };
+}
+
+// An unverified expression in a refusal position must not be treated as a denial.
+// Compare syntax without executing calls or substituting untrusted bindings.
+function exitRefusalFact(n) {
+  const c = exitChildren(n);
+  switch (n?.kind) {
+    case "numberLiteral": return Number(n.value) === 0 ? 1 : -1;
+    case "boolLiteral": return n.value === "false" ? 1 : -1;
+    case "stringLiteral": return ['"deny"', '"ambig"'].includes(n.value) ? 1 : 0;
+    case "unaryExpr": return n.value === "-" && c[0]?.kind === "numberLiteral" && c[0].value === "1" ? 1 : 0;
+    case "binaryExpr": return n.value === "-" && c.length === 2 && c.every((a,i) => a.kind === "numberLiteral" && a.value === String(i)) ? 1 : 0;
+    case "callExpr": return n.value === "Err" && c.length === 1 ? 1 : 0;
+    default: return 0;
+  }
+}
+
+function inspectExitTokens(tokens, report) {
+  const visible = tokens.filter(t => !/comment|newline/i.test(t.kind));
+  for (const [i,t] of visible.entries()) {
+    if (t.kind !== "identifier" && t.kind !== "keyword") continue;
+    const name = t.value.toLowerCase().replaceAll("_", "");
+    switch (name) {
+      case "elseif": case "elif":
+        report("CHAIN", t, "Use an exhaustive match for alternatives.");
+        continue;
+      case "else":
+        if (["if", "unless"].includes(visible[i+1]?.value)) {
+          report("CHAIN", t, "Chained alternatives are forbidden.");
+          continue;
+        }
+        continue;
+      case "try": case "catch": case "throw":
+        report("EXCEPTION", t, "Return a typed failure explicitly.");
+        continue;
+      case "null": case "nan": case "undefined": case "nil": case "infinity":
+        report("SENTINEL", t, "Represent uncertainty with ambig.");
+        continue;
+      default:
+        if (/(?:cached?|fallback|default)(?:authori[sz]ation|permit|grant|allow|admit|success|verdict)|(?:authori[sz]ation|permit|grant|allow|admit|verdict)cache/.test(name)) {
+          report("AUTH", t, "Cached or default decisions cannot grant authority.");
+          continue;
+        }
+        continue;
+    }
+  }
+}
+
+// Iterative traversal bounds the cost of malformed trees. Compute local facts
+// bottom-up once. A return after an if supplies its omitted false alternative,
+// but cannot repair an empty true branch or an incomplete match arm.
+export function inspectExits(ast, tokens, rules) {
+  const issues = [];
+  const report = (key, n, msg, evidence) => issues.push(exitIssue(key, n, msg, evidence));
+  inspectExitTokens(tokens, report);
+  const flows = exitFlows(ast);
+  const edges = new Map(flows.map(f => [f.value, new Set()]));
+  const parents = new Map();
+  const nodes = flows.map(flow => ({ n: flow, flow, depth: 0, refusal: false }));
+  for (let i = 0; i < nodes.length; i += 1) {
+    const { n, flow, depth, refusal } = nodes[i];
+    const c = exitChildren(n);
+    if (depth > 256 || nodes.length + c.length > 250000) {
+      report("DEPTH", n, "Control tree exceeds the checked limits.", 0);
+      return issues;
+    }
+    if (n.kind === "callExpr" && edges.has(n.value)) edges.get(flow.value).add(n.value);
+    const hold = refusal || (n.kind === "matchArm" && n.value === "_") || (n.kind === "checkArm" && n.value !== "if");
+    for (const [index, child] of c.entries()) {
+      parents.set(child, { n, index });
+      nodes.push({ n: child, flow, depth: depth + 1, refusal: hold });
+    }
+  }
+  // Remove the acyclic part in linear time. A remaining cycle has no depth proof.
+  const degree = new Map([...edges.keys()].map(k => [k, 0]));
+  for (const calls of edges.values()) {
+    for (const callee of calls) degree.set(callee, degree.get(callee) + 1);
+  }
+  const ready = [...degree.keys()].filter(k => degree.get(k) === 0);
+  for (let i = 0; i < ready.length; i += 1) {
+    for (const name of edges.get(ready[i])) {
+      degree.set(name, degree.get(name) - 1);
+      if (degree.get(name) === 0) { ready.push(name); continue; }
+      continue;
+    }
+  }
+  if (ready.length !== edges.size) report("RECURSION", flows.find(f => degree.get(f.value)), "Call cycle lacks a depth proof.", 0);
+
+  const returns = new Set();
+  const done = n => returns.has(n);
+  const ok = evidence => rules.exitEnforce(evidence) === 1;
+  for (const { n, refusal } of nodes.reverse()) {
+    const c = exitChildren(n);
+    const tail = c.at(-1);
+    const arms = c.slice(1);
+    const count = key => arms.filter(a => a.kind === "checkArm" && a.value === key).length;
+    let terminal = 0;
+    switch (n.kind) {
+      case "returnStmt": {
+        terminal = rules.exitTerminal(1, c.length, true, false);
+        if (!ok(terminal)) report("VALUE", n, "Return one explicit value.");
+        const fact = rules.exitRefusal(refusal, exitRefusalFact(c[0]));
+        if (!ok(fact)) report("AUTH", n, "A refusal or wildcard must establish a non-grant.", fact);
+        break;
+      }
+      case "block": case "matchArm": case "checkArm":
+        terminal = rules.exitTerminal(2, c.length, done(tail), false);
+        if (c.slice(0,-1).some(done)) report("DEAD", n, "Unreachable code follows a terminal decision.");
+        break;
+      case "ifStmt": {
+        const parent = parents.get(n);
+        const sequence = exitChildren(parent?.n);
+        const suffix = parent?.n.kind === "block" && parent.index < sequence.length - 1 && done(sequence.at(-1));
+        const guard = c[0] && c[0].value !== "#record";
+        if (!guard || !done(c[1])) report("TRUE", n, "True path requires an explicit exit.");
+        if (!ok(rules.exitFalse(c.length, done(c[2]), suffix))) report("FALSE", n, "False path requires an explicit exit.");
+        if (c[2]?.kind === "ifStmt" || exitChildren(c[2])[0]?.kind === "ifStmt") report("CHAIN", n, "Nested alternative disguises a chained test.");
+        if (c[0]?.kind === "boolLiteral" && c[0].value === "true") report("AUTH", n, "An unconditional guard cannot establish authority.");
+        terminal = rules.exitTerminal(3, c.length, arms.every(done), false);
+        break;
+      }
+      case "matchExpr": {
+        const wild = tail?.value === "_" && !arms.slice(0,-1).some(a => a.value === "_");
+        if (!ok(rules.exitMatch(c.length, wild))) report("WILDCARD", n, "End with exactly one returning wildcard.");
+        for (const a of arms) {
+          if (a.kind === "matchArm" && done(a)) continue;
+          report("ARM", a, "Each match arm must exit.");
+        }
+        terminal = rules.exitTerminal(4, c.length, arms.every(done), wild);
+        break;
+      }
+      case "checkExpr": {
+        const complete = ok(rules.exitCheck(c.length, count("deny"), count("ambig"), count("if")));
+        if (!complete) report("K3", n, "Require exactly one deny, ambig and if arm.");
+        for (const a of arms) {
+          if (a.kind === "checkArm" && done(a)) continue;
+          report("K3ARM", a, "Each Verdict arm must exit.");
+        }
+        terminal = rules.exitTerminal(5, c.length, complete && arms.every(done), false);
+        break;
+      }
+      case "whileStmt":
+        if (c.length !== 2 || c[0]?.value === "#record" || !exitChildren(c[1]).length) report("LOOP", n, "Require a loop condition and nonempty body.");
+        break;
+      default:
+        if (edges.has(n.value) && /^(?:flowDecl|\w+FlowDecl)$/.test(n.kind) && !done(c.find(a => a.kind === "block"))) report("FLOW", n, "Flow requires an explicit terminal result.");
+        if (/Stmt$/.test(n.kind) && n.kind !== "assignStmt") report("FORM", n, "Statement has no verified exit rule.", 0);
+        break;
+    }
+    if (ok(terminal)) { returns.add(n); continue; }
+    continue;
+  }
+  return issues;
+}
+
+// Structural paths keep nested alternatives distinct. Comparing just the number
+// of returns misses a refusal changed to success or moved to a different arm.
+function sourceExitPaths(flow) {
+  const paths = [];
+  const selectors = [];
+  let loops = 0;
+  function constant(n) {
+    const c = exitChildren(n);
+    if (n?.kind === "boolLiteral") return n.value === "true" ? "1" : "0";
+    if (n?.kind === "numberLiteral" && /^\d+$/.test(n.value)) return n.value;
+    if (n?.kind === "unaryExpr" && n.value === "-" && c[0]?.kind === "numberLiteral") return "-" + c[0].value;
+    if (n?.kind === "binaryExpr" && exitRefusalFact(n) === 1) return "-1";
+    return "";
+  }
+  function visit(n, route) {
+    const c = exitChildren(n);
+    switch (n.kind) {
+      case "returnStmt":
+        paths.push({ route, literal: constant(c[0]) });
+        return;
+      case "ifStmt":
+        visit(c[1], route + "T");
+        if (c[2]) { visit(c[2], route + "F"); return; }
+        return;
+      case "whileStmt":
+        loops += 1;
+        visit(c[1], route + "W");
+        return;
+      case "checkExpr": {
+        const trits = [["deny","-1"],["ambig","-128"],["if","1"]];
+        for (const [index,[key,literal]] of trits.entries()) {
+          const branch = route + "F".repeat(index);
+          selectors.push({ route: branch, literal });
+          visit(c.slice(1).find(a => a.value === key), branch + "T");
+        }
+        return;
+      }
+      case "matchExpr": {
+        const arms = c.slice(1);
+        const some = arms.find(a => a.value === "Some");
+        const none = arms.find(a => a.value === "None");
+        if (some && none && arms.length === 3) {
+          // The Option emitter dispatches None first and folds the typed wildcard.
+          // Only collapse identical scalar refusals. Other shapes require review.
+          function returned(a) {
+            if (!a) return "";
+            if (a.kind === "returnStmt") return constant(exitChildren(a)[0]);
+            return returned(exitChildren(a).at(-1));
+          }
+          if (returned(none) !== "" && returned(none) === returned(arms.at(-1))) {
+            visit(none, route + "T");
+            visit(some, route + "F");
+            return;
+          }
+        }
+        for (const [index,arm] of arms.entries()) {
+          const branch = route + "F".repeat(index);
+          if (/^-?\d+$/.test(arm.value)) selectors.push({ route: branch, literal: arm.value });
+          visit(arm, arm.value === "_" ? branch : branch + "T");
+        }
+        return;
+      }
+      default:
+        for (const child of c) visit(child, route);
+        return;
+    }
+  }
+  visit(flow, "");
+  return { paths, selectors, loops };
+}
+
+// Parse only the compiler's folded instruction form. Bound nesting and refuse
+// broken grouping. Multiline result blocks are single values, not lost exits.
+function foldedInstructions(body) {
+  const frames = [[]];
+  for (const token of body.replace(/;;[^\n]*/g,"").match(/\(|\)|[^\s()]+/g) ?? []) {
+    if (token === "(") {
+      if (frames.length > 512) return [];
+      const next = [];
+      frames.at(-1).push(next);
+      frames.push(next);
+      continue;
+    }
+    if (token === ")") {
+      if (frames.length < 2 || !frames.at(-1).length) return [];
+      frames.pop();
+      continue;
+    }
+    frames.at(-1).push(token);
+  }
+  return frames.length === 1 ? frames[0] : [];
+}
+
+function loweredExitPaths(body, rules) {
+  const root = foldedInstructions(body);
+  const paths = [], selectors = [];
+  let bounded = true;
+  let loops = 0;
+  const literal = e => /^(i32|i64)\.const$/.test(e?.[0]) ? e[1] : "";
+  const value = e => /^(?:[if](32|64)\.|local\.get$|global\.get$|call$|select$)/.test(e?.[0]) ||
+    (e?.[0] === "block" && e[1]?.[0] === "result" && value(e.at(-1)));
+  function visit(seq, route, yieldTail) {
+    for (const [index,e] of seq.entries()) {
+      const last = index === seq.length - 1;
+      const result = last && yieldTail;
+      if (e[0] === "return") {
+        if (e.length !== 2 || !Array.isArray(e[1]) || !last) return false;
+        paths.push({ route, literal: literal(e[1]) });
+        return true;
+      }
+      if (e[0] === "if") {
+        const gives = e[1]?.[0] === "result";
+        const test = e[gives ? 2 : 1];
+        const yes = e.find(a => a[0] === "then");
+        const no = e.find(a => a[0] === "else");
+        if (!yes || (gives && !no)) return false;
+        if (test?.[0] === "i32.eq" && literal(test[2]) !== "") selectors.push({ route, literal: literal(test[2]) });
+        if (gives && !result) continue;
+        if (!visit(yes.slice(1), route + "T", gives)) return false;
+        if (no && !visit(no.slice(1), route + "F", gives)) return false;
+        continue;
+      }
+      if (e[0] === "block" && typeof e[1] === "string" && e[2]?.[0] === "loop") {
+        loops += 1;
+        const loop = e[2];
+        const [test, inc, guard] = loop.slice(2,5);
+        const fuel = inc?.[1];
+        const check = guard?.[1];
+        const back = loop.at(-1);
+        const increments = inc?.[0] === "local.set" && /^\$__while_fuel_\d+$/.test(fuel)
+          && inc[2]?.[0] === "i32.add" && inc[2][1]?.[0] === "local.get" && inc[2][1][1] === fuel && literal(inc[2][2]) === "1";
+        const trap = guard?.[0] === "if" && check?.[0] === "i32.gt_u" && check[1]?.[0] === "local.get"
+          && check[1][1] === fuel && literal(check[2]) === "100000" && guard[2]?.[0] === "then" && guard[2][1] === "unreachable";
+        const exits = test?.[0] === "br_if" && test[1] === e[1] && back?.[0] === "br" && back[1] === loop[1];
+        const work = loop.slice(5,-1);
+        if (rules.exitLoop(exits, work.length > 0, increments && trap) !== 1) bounded = false;
+        if (!visit(work, route + "W", false)) return false;
+        continue;
+      }
+      if (e[0] === "loop" || e[0] === "br" || e[0] === "br_if") return false;
+      if (result && value(e)) { paths.push({ route, literal: literal(e) }); continue; }
+      if (result && e[0] !== "unreachable") return false;
+      continue;
+    }
+    return !yieldTail || seq.length > 0;
+  }
+  const complete = visit(root, "", true);
+  return { paths, selectors, complete, bounded, loops };
+}
+
+export function inspectLowering(ast, bodies, rules) {
+  const issues = [], withheld = [];
+  for (const flow of exitFlows(ast)) {
+    const rows = bodies.filter(f => f.name === flow.value);
+    const body = rows[0]?.body ?? "";
+    if (rows.length !== 1 || !body.trim()) {
+      issues.push(exitIssue("LOWER", flow, "Missing or duplicate lowered flow " + flow.value));
+      continue;
+    }
+    if (/unsupported-in-WASM|emitter cannot lower/.test(body)) {
+      withheld.push(flow.value);
+      continue;
+    }
+    const expected = sourceExitPaths(flow);
+    const actual = loweredExitPaths(body, rules);
+    const agrees = (item, candidate) => item.route === candidate?.route && (!item.literal || item.literal === candidate.literal);
+    const targets = expected.paths.every((v,i) => agrees(v,actual.paths[i])) &&
+      expected.selectors.every(v => actual.selectors.some(a => agrees(v,a)));
+    const evidence = rules.exitLowered(expected.paths.length, actual.paths.length, actual.complete, targets);
+    if (!actual.bounded || expected.loops !== actual.loops) issues.push(exitIssue("LOOP", flow, "Loop fuel or exit unverified in " + flow.value, 0));
+    if (rules.exitEnforce(evidence) !== 1) issues.push(exitIssue("LOWER", flow, "Exit path or result mismatch in " + flow.value, evidence));
+    continue;
+  }
+  return { issues, withheld };
 }
 
 function isDirectRun() {

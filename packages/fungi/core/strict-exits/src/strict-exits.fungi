@@ -1,0 +1,94 @@
+@version 1
+/// Evidence for the two-flag compiler check. A positive result describes syntax only.
+/// No operation, permission, credential or reusable authorisation is produced here.
+/// Statement tags are 1 return, 2 sequence, 3 if, 4 match, 5 check.
+pure flow exitTerminal(tag: Int, count: Int, complete: Bool, wildcard: Bool) -> Int
+contract { intent { "Recognise total local exits. An unknown statement cannot establish a return." } effects {} }
+{
+  if count < 1 { return -1 }
+  if complete == false { return -1 }
+  match tag {
+    1 => return exitCount(count, 1)
+    2 => return 1
+    3 => return exitCount(count, 3)
+    4 => return exitMatch(count, wildcard)
+    5 => return exitCount(count, 4)
+    _ => return 0
+  }
+}
+
+pure flow exitCount(count: Int, expected: Int) -> Int
+contract { intent { "Require exactly the declared number of components." } effects {} }
+{
+  if expected < 1 { return -1 }
+  if count != expected { return -1 }
+  return 1
+}
+
+pure flow exitMatch(count: Int, lastWildcardOnly: Bool) -> Int
+contract { intent { "Require a selector and a single final wildcard." } effects {} }
+{
+  if count < 2 { return -1 }
+  if lastWildcardOnly == false { return -1 }
+  return 1
+}
+
+pure flow exitFalse(count: Int, alternativeReturns: Bool, explicitTail: Bool) -> Int
+contract { intent { "An omitted alternative requires an explicit returning suffix in the same block." } effects {} }
+{
+  if count == 2 { return exitRequired(explicitTail) }
+  if count == 3 { return exitRequired(alternativeReturns) }
+  return -1
+}
+
+pure flow exitRequired(value: Bool) -> Int
+contract { intent { "Only a positive structural fact qualifies." } effects {} }
+{
+  if value == true { return 1 }
+  return -1
+}
+
+pure flow exitCheck(count: Int, denied: Int, uncertain: Int, allowed: Int) -> Int
+contract { intent { "Require exactly one occurrence of each typed Verdict arm." } effects {} }
+{
+  if count != 4 { return -1 }
+  if denied != 1 { return -1 }
+  if uncertain != 1 { return -1 }
+  if allowed != 1 { return -1 }
+  return 1
+}
+
+pure flow exitRefusal(required: Bool, observed: Int) -> Int
+contract { intent { "Withhold a fallback unless a non-grant is established. Retain uncertainty." } effects {} }
+{
+  if required == false { return 1 }
+  if observed == -1 { return -1 }
+  if observed == 1 { return 1 }
+  return 0
+}
+
+pure flow exitLoop(hasGuard: Bool, hasBody: Bool, bounded: Bool) -> Int
+contract { intent { "An executable loop requires a guard, work and a checked back edge." } effects {} }
+{
+  if hasGuard == false { return -1 }
+  if hasBody == false { return -1 }
+  if bounded == false { return 0 }
+  return 1
+}
+
+pure flow exitLowered(expected: Int, actual: Int, resultTail: Bool, targets: Bool) -> Int
+contract { intent { "Require matching exits and branch targets with a terminating result." } effects {} }
+{
+  if expected < 1 { return -1 }
+  if actual != expected { return -1 }
+  if resultTail == false { return -1 }
+  if targets == false { return -1 }
+  return 1
+}
+
+pure flow exitEnforce(evidence: Int) -> Int
+contract { intent { "Withhold every unverified diagnostic result including unknown evidence." } effects {} }
+{
+  if evidence == 1 { return 1 }
+  return -1
+}
