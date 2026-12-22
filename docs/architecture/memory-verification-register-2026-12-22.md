@@ -8,7 +8,7 @@ The [December TODO list](../TODO.md#L56) and [roadmap](../ROADMAP.md#L156) are t
 | --- | --- | --- |
 | M03 owner identity | With one allocation the synthetic host issued 256 successive generations and rejected spent tickets. A second controller fenced the first. | Prove a single protected issuer across all consumers and restarts, including rollback of the issuer itself. Caller fields cannot establish identity. |
 | M05 copy custody | Linux verification observed a zeroed original and a surviving owned copy. A deliberate change that admitted an untracked copy was caught. | Keep sensitive operations within the accountable owner. Bind every derivative to a bounded lease and prove erasure or quarantine before retiring the charge. |
-| M08 retention | The earlier 256 cancellations left zero live charges and 256 issuance rows. File lengths rose from 36,864 to 45,056 bytes. The [longer observation](#m08-retention-across-controller-restarts) measures 1,024 cancellations and an abandoned ticket separately. | Establish long-run bounds for resident pages and stored history. |
+| M08 retention | The earlier 256 cancellations left zero live charges and 256 issuance rows. File lengths rose from 36,864 to 45,056 bytes. The [longer observation](#m08-retention-across-controller-restarts) measures 1,024 cancellations and an abandoned ticket separately. The [mixed measurement](#m08-under-simultaneous-cancellation-and-quarantine) records the full history alongside 32 quarantined charges. | Establish long-run bounds for resident pages and stored history. |
 | M18 and M19 | The retained spent tickets could not cancel a later reservation. Restart left one 4,096-byte charge quarantined and blocked a new one-page request. | Exhaustion still withholds. No safe reclamation or audit compaction protocol has been approved. |
 | Five classes and M01–M20 | [Local checks](../../packages/fungi/core/memory-lifecycle/src/memory_lifecycle.fungi) distinguish live, leased, released, quarantined and exhausted. Only fresh live instances can pass class admission. | Verify each lifecycle transition, reason, allowed effect and resulting state on the actual host. The complete cross-repository matrix remains open. |
 | #13 reference twins | [Byte parity](memory-width-review-2026-12-22.md) passed for 256 inputs. Reasons vary. Rust/VOK was an independent verifier only. | Require an independent model per supported profile before any optimisation may remove a check. |
@@ -117,6 +117,68 @@ node --expose-gc packages/fungi/memory/tests/owner/retention-profile.mjs --capac
 ```
 
 The history limit constrains ticket records. Resident process memory and file lengths are measurements on one host. Neither establishes a universal byte bound. The owner has no approved protocol for reclaiming these records. Keep M08, M18 and M19 open.
+
+## M08 under simultaneous cancellation and quarantine
+
+The [mixed retention measurement](../../packages/fungi/memory/tests/owner/mixed-retention.mjs) uses a fresh pair of
+stores in a disposable process. Each of 32 epochs issues 127 one-byte
+reservations that the owner cancels, plus one reservation that remains
+charged. The controller recovers 16 abandoned tickets on restart. The
+other 16 go directly to quarantine after a synthetic unresolved copy
+report. Eight reports supply positive residue and eight lack proof of
+erasure. DENY and UNKNOWN both exit at −1. No worker runs.
+
+The requested sizes cycle through 1, 4,096, 4,097 and 8,193 bytes.
+The ledger charges 1, 1, 2 and 3 pages respectively. A second reader
+checks the identity, generation, requested bytes, page charge and state
+of every record at each ordinary sample. This independent read of the
+same store cannot establish protection against simultaneous rollback.
+
+| Observation per run | Result |
+| --- | ---: |
+| Cancelled tickets, each with a refused second cancellation | 4,064 |
+| Quarantined reservations | 32 |
+| Retained history records | 4,096 |
+| Largest batch of reachable ticket objects | 128 |
+| Reachable targets after dropping each batch | 0 |
+| Maximum quarantined charge | 229,376 bytes |
+| Maximum total charge while the last ticket was pending | 233,472 bytes |
+| Maximum active slots including quarantine | 33 |
+
+With one free page and one free slot, the owner refused 4,097 bytes.
+The next one-byte request fit. After the last cancellation freed its page,
+four further boots still refused the one-byte request because all history
+records remained occupied. Each refusal left the generation and ledger
+unchanged. These are logical limits for this test profile.
+
+Each platform ran twice on the same Windows host. All four runs agreed
+on the ledger and reference counts. The table records the highest
+reported process peak and sampled heap and file sizes for each run.
+
+| Platform and run | Process peak (KiB) | Used heap (bytes) | Data files (bytes) |
+| --- | ---: | ---: | ---: |
+| Windows 1 | 110,376 | 6,770,704 | 208,896 |
+| Windows 2 | 110,608 | 6,770,800 | 208,896 |
+| Ubuntu on WSL2 1 | 112,832 | 6,523,536 | 196,608 |
+| Ubuntu on WSL2 2 | 113,672 | 6,523,464 | 196,608 |
+
+Resident memory covers the entire process, including the diagnostic
+reader. The size of the data files excludes transient peaks between
+samples. Neither measurement demonstrates a resident memory bound,
+physical secret erasure or permission to reclaim a history record.
+The checks exercise the controller with declared counts and independent
+measurements. They cannot discover unreported consumer copies.
+
+Run in a disposable process from the repository root on Node 24.22.2.
+
+```powershell
+node --expose-gc packages/fungi/memory/tests/owner/mixed-retention.mjs
+```
+
+The negative control adds `--retain`. It holds one cancelled ticket
+after dropping the batch. On Windows it reported one live target and
+ended at −1 with UNKNOWN. Without `--expose-gc` the measurement refuses
+before opening either store. A successful observation grants no authority.
 
 ## Five classes and M01–M20 at the owner entry
 
