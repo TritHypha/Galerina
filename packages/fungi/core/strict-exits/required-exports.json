@@ -1,0 +1,22 @@
+[
+  {
+    "module": "packages/fungi/core/gpu-governance/review/operational_energy.fungi",
+    "flow": "energyReviewExit",
+    "parameters": ["avgPowerDeciW", "elapsedTenthMs", "functionalUnits", "limit10uJ", "auditK3", "measurementBindingK3", "supervisorTokenK3", "independentAuthorityK3"],
+    "guards": [
+      ["energyReviewEvidenceK3", "avgPowerDeciW", "elapsedTenthMs", "functionalUnits", "limit10uJ", "auditK3", "measurementBindingK3"],
+      ["supervisorTokenK3"]
+    ],
+    "authority": "independentAuthorityK3"
+  },
+  {
+    "module": "packages/fungi/core/runtime-invariants/hardware_supervisor.fungi",
+    "flow": "supervisorWorkerExit",
+    "parameters": ["latchedFault", "supervisorVerdictK3", "workerKind", "operationEvidenceK3", "independentAuthorityK3"],
+    "guards": [
+      ["admitWorkerTokenK3", "latchedFault", "supervisorVerdictK3", "workerKind"],
+      ["operationEvidenceK3"]
+    ],
+    "authority": "independentAuthorityK3"
+  }
+]

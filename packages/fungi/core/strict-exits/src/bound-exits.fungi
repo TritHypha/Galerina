@@ -1,0 +1,30 @@
+@version 1
+
+/// Facts about a caller's independent requirement for a decision export.
+/// No successful structural check supplies operational authority.
+pure flow exitBindingFact(
+  declarations: Int,
+  typedResult: Bool,
+  sameParameters: Bool,
+  sameGuards: Bool,
+  sameAuthority: Bool,
+) -> Int
+contract { intent { "Require one typed decision with the reviewed inputs, checks and authority." } effects {} }
+{
+  if declarations != 1 { return -1 }
+  if typedResult == false { return -1 }
+  if sameParameters == false { return -1 }
+  if sameGuards == false { return -1 }
+  if sameAuthority == false { return -1 }
+  return 1
+}
+
+/// The caller separately proves all guarded inputs and its own terminal match.
+pure flow exitCallerFact(checkedCaller: Bool, provided: Int, required: Int) -> Int
+contract { intent { "Prevent a local decision from escaping through an unchecked caller." } effects {} }
+{
+  if checkedCaller == false { return -1 }
+  if required < 2 { return -1 }
+  if provided != required { return -1 }
+  return 1
+}

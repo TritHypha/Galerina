@@ -20,7 +20,7 @@
  * This WASM path:                                  ~1,880,000 ops/sec  (588×)
  */
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, lstatSync, appendFileSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync, lstatSync, appendFileSync, realpathSync } from "node:fs";
 import { join, basename, dirname, resolve, sep, relative, isAbsolute } from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -1562,13 +1562,14 @@ Baseline comparison (governance-cost):
         console.error("FUNGI-EXIT-POLICY: Strict exit policy unavailable or changed [UNKNOWN, exit -1]");
         return process.exit(1);
       }
-      exitIssues.push(...inspectExits(parsed.ast, m.lex(source, fungiFile).tokens, policy.rules));
+      const canonical = realpathSync.native(fungiFile);
+      exitIssues.push(...inspectExits(parsed.ast, m.lex(source, fungiFile).tokens, policy.rules, canonical));
       if (!errors.length && !exitIssues.length && !typeErrors.length) {
         const { gir } = m.emitGIR(parsed.ast, parsed.flows, fx);
         const lowered = m.buildWATModuleFromGIR(gir, undefined, "wasm-standalone", parsed.ast, true);
         const strings = typeof m.getInternedStrings === "function" ? m.getInternedStrings() : [];
         const layouts = typeof m.buildWATRecordLayouts === "function" ? m.buildWATRecordLayouts(parsed.ast) : new Map();
-        const inspected = inspectLowering(parsed.ast, lowered.functions, policy.rules, strings, layouts);
+        const inspected = inspectLowering(parsed.ast, lowered.functions, policy.rules, strings, layouts, canonical);
         exitIssues.push(...inspected.issues);
         if (inspected.withheld.length) {
           console.error("Strict source only. Unsupported executable bodies withheld [UNKNOWN, exit -1]", inspected.withheld);
@@ -3421,8 +3422,31 @@ export async function strictExitPolicy(m) {
   if (!enforcement.ok || !["exitGuardFact","exitAuthorityFact","exitCarrierFact"].every(
     key => typeof enforcement.rules[key] === "function")) return { ok: false };
   const { exitGuardFact, exitAuthorityFact, exitCarrierFact } = enforcement.rules;
+  const bound = await loadExitPolicy(m, "bound-exits.fungi",
+    "69087421375d80f2a905d75a13bce90ec1e1aa8c76a5856a85cb05ac6f7eaf0c",
+    "c40e0863f2bb70ba07462270fe45fc702dd75a59610f5e5aa8711061e453f70f");
+  if (!bound.ok || typeof bound.rules.exitBindingFact !== "function" ||
+      typeof bound.rules.exitCallerFact !== "function") return { ok: false };
+  const contract = new URL("packages/fungi/core/strict-exits/required-exports.json", import.meta.url);
+  if (!existsSync(contract)) return { ok: false };
+  const info = lstatSync(contract);
+  if (!info.isFile() || info.size > 16384) return { ok: false };
+  const data = readFileSync(contract, "utf8").replaceAll("\r\n", "\n");
+  if (createHash("sha256").update(data).digest("hex") !==
+      "7e5b4ed92fef3bf67b8461f47bb24f38ed6a5332d67373fdcc8d61b43f541a00") return { ok: false };
+  // Decode only the reviewed bytes. Module identities are relative to this compiler.
+  const contracts = JSON.parse(data,(_key,value) => Object.freeze(value));
+  const root = dirname(fileURLToPath(import.meta.url));
+  const requiredExports = file => {
+    if (typeof file !== "string" || !file.length) return [];
+    const key = relative(root,resolve(file)).split(sep).join("/");
+    if (process.platform === "win32") return contracts.filter(row => row.module.toLowerCase() === key.toLowerCase());
+    return contracts.filter(row => row.module === key);
+  };
   return { ok: true, rules: { ...exits.rules, exitVerdictFact: verdicts.rules.exitVerdictFact,
-    exitSignedFact: signed.rules.exitSignedFact, exitGuardFact, exitAuthorityFact, exitCarrierFact } };
+    exitSignedFact: signed.rules.exitSignedFact, exitGuardFact, exitAuthorityFact, exitCarrierFact,
+    exitBindingFact: bound.rules.exitBindingFact, exitCallerFact: bound.rules.exitCallerFact,
+    requiredExports } };
 }
 
 async function loadExitPolicy(m, name, sourceDigest, wasmDigest) {
@@ -3611,7 +3635,7 @@ function enforcementDeclaration(ast) {
     target?.kind === "typeRef" && target.value === "Int" && !exitChildren(target).length;
 }
 
-function enforcementProof(flow, declared, rules) {
+function enforcementProof(flow, declared, rules, expected) {
   if (!declared || flow.kind !== "pureFlowDecl") return 0;
   const name = n => n.value.split(":")[0].trim();
   const intParam = p => exitChildren(p).length === 1 && exitChildren(p)[0].value === "Int";
@@ -3630,6 +3654,7 @@ function enforcementProof(flow, declared, rules) {
     return exitInteger(exitChildren(stmt)[0]);
   };
   const bindings = new Map(), checked = new Set(), declaredNames = new Set(inputs);
+  const checks = [];
   let guards = 0;
   for (const stmt of statements.slice(0,-1)) {
     const [expr, branch] = exitChildren(stmt);
@@ -3640,7 +3665,7 @@ function enforcementProof(flow, declared, rules) {
           expr?.kind !== "callExpr" || !args.length ||
           !args.every(arg => arg.kind === "identifier" && inputs.has(arg.value))) return 0;
       declaredNames.add(key);
-      bindings.set(key,args.map(arg => arg.value));
+      bindings.set(key,[expr.value,...args.map(arg => arg.value)]);
       continue;
     }
     if (stmt.kind !== "ifStmt" || exitChildren(stmt).length !== 2 ||
@@ -3651,7 +3676,9 @@ function enforcementProof(flow, declared, rules) {
     if (expected === "" || refusal === "") return 0;
     const guard = rules.exitGuardFact(Number(expr.value === "!="),expected,refusal);
     if (guard !== 1) return guard;
-    const used = bindings.get(left.value) ?? [left.value];
+    const call = bindings.get(left.value);
+    checks.push(call ?? [left.value]);
+    const used = call ? call.slice(1) : [left.value];
     for (const key of used) {
       if (!inputs.has(key) || checked.has(key)) return 0;
       checked.add(key);
@@ -3661,6 +3688,13 @@ function enforcementProof(flow, declared, rules) {
   }
   const accepted = returned(positive), fallback = returned(other);
   if (bindings.size || accepted === "" || fallback === "") return 0;
+  if (expected) {
+    const same = (x,y) => JSON.stringify(x) === JSON.stringify(y);
+    const typed = exitChildren(flow).find(c => c.kind === "typeRef")?.value === enforcementType;
+    const binding = rules.exitBindingFact(1,typed,same([...inputs],expected.parameters),
+      same(checks,expected.guards),subject.value === expected.authority);
+    if (binding !== 1) return binding;
+  }
   return rules.exitAuthorityFact(guards,inputs.size,checked.size,!checked.has(subject.value),
     Number(positive.value === "1"),accepted,fallback);
 }
@@ -3682,10 +3716,57 @@ function enforcementCarrier(row,actual,rules,count) {
     actual.paths.length,literal(actual.paths.at(-2)),literal(actual.paths.at(-1)));
 }
 
-export function inspectExits(ast, tokens, rules) {
+// The required interface comes from a separate reviewed input. A module
+// cannot erase its obligation by dropping both its local type and result.
+function inspectBoundExits(ast, rules, issues, canonical) {
+  const flows = exitFlows(ast);
+  const declared = enforcementDeclaration(ast);
+  const required = new Set([...rules.requiredExports(ast.location?.file),...rules.requiredExports(canonical)]);
+  for (const row of required) {
+    const matches = flows.filter(f => f.value === row.flow);
+    const evidence = matches.length === 1 ? enforcementProof(matches[0],declared,rules,row) :
+      rules.exitBindingFact(matches.length,false,false,false,false);
+    if (rules.exitEnforce(evidence) !== 1) {
+      issues.push(exitIssue("ENFORCEMENT",matches[0] ?? ast,"Missing or changed required decision " + row.flow,evidence));
+    }
+    continue;
+  }
+  const decisions = new Map();
+  for (const f of flows) {
+    if (exitChildren(f).find(t => t.kind === "typeRef")?.value !== enforcementType) continue;
+    decisions.set(f.value,exitChildren(f).filter(n => n.kind === "paramDecl").length);
+    continue;
+  }
+  if (decisions.size === 0) return;
+  // The proof for a typed caller already requires each local call to be
+  // guarded, with unique inputs, plus its own separate authority match.
+  const todo = flows.map(f => [f,exitChildren(f).find(t => t.kind === "typeRef")?.value === enforcementType]);
+  for (let i = 0; i < todo.length; i += 1) {
+    const [node,typed] = todo[i];
+    const children = exitChildren(node);
+    if (todo.length + children.length > 250000) {
+      issues.push(exitIssue("DEPTH",node,"Decision use exceeds the checked limit.",0));
+      return;
+    }
+    if (node.kind === "callExpr" && decisions.has(node.value)) {
+      const use = rules.exitCallerFact(typed,children.length,decisions.get(node.value));
+      if (rules.exitEnforce(use) !== 1) issues.push(exitIssue("ENFORCEMENT",node,
+        "Require a checked decision caller with all inputs for " + node.value,use));
+    }
+    for (const child of children) {
+      todo.push([child,typed]);
+      continue;
+    }
+    continue;
+  }
+  return;
+}
+
+export function inspectExits(ast, tokens, rules, canonical) {
   const issues = [];
   const report = (key, n, msg, evidence) => issues.push(exitIssue(key, n, msg, evidence));
   inspectExitTokens(tokens, report);
+  inspectBoundExits(ast,rules,issues,canonical);
   const flows = exitFlows(ast);
   const records = new Set(exitChildren(ast).filter(n => n.kind === "recordDecl" &&
     exitChildren(n).map(f => f.value).join(",") === "present: Bool,value: Int").map(n => n.value));
@@ -4305,9 +4386,10 @@ function exitSelectorsAgree(expected, actual, stringOperand, layouts) {
   });
 }
 
-export function inspectLowering(ast, bodies, rules, strings, layouts = new Map()) {
+export function inspectLowering(ast, bodies, rules, strings, layouts = new Map(), canonical) {
   const literals = exitLiteralTable(strings);
   const issues = [], withheld = [];
+  inspectBoundExits(ast,rules,issues,canonical);
   const declared = enforcementDeclaration(ast);
   for (const flow of exitFlows(ast)) {
     const rows = bodies.filter(f => f.name === flow.value);
