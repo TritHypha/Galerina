@@ -384,8 +384,8 @@ test("F1 frozen TS executed and flattened fungi packed code matches each row", a
 
 test("F1 tamper empty-require admit 0 to 1 turns differential RED", () => {
   withMutant(
-    "if requiredCount == 0 {\n    if providerPresent == 0 {\n      return finish(0, true)",
-    "if requiredCount == 0 {\n    if providerPresent == 0 {\n      return finish(1, true)",
+    "if requiredCount == 0 and providerPresent == 0 {\n    return finish(0, true)",
+    "if requiredCount == 0 and providerPresent == 0 {\n    return finish(1, true)",
     () => {
       const r = admitFungi({ requiredCount: 0, providerPresent: 0, epochPresentToken: 0 });
       assert.equal(r.present, true, r.reason + " " + r.text);

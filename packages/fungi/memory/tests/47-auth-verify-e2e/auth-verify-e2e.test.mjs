@@ -887,7 +887,7 @@ test("mutant G7 re-admit post-dispatch 106 as continue goes red", () => {
 
 test("mutant F2 crashAfterSink unlisted gate removed goes red", () => {
   withMutant(
-    "  if crashAfterSink != 0 {\n    if crashAfterSink != 1 {\n      return exitAfterBegin(cleanupStatus, 111)\n    }\n  }\n  if crashAfterSink == 1 {",
+    "  if crashAfterSink != 0 and crashAfterSink != 1 {\n    return exitAfterBegin(cleanupStatus, 111)\n  }\n  if crashAfterSink == 1 {",
     "  if crashAfterSink == 1 {",
     "f2 crash gate",
     () => {
@@ -899,7 +899,7 @@ test("mutant F2 crashAfterSink unlisted gate removed goes red", () => {
 
 test("mutant F2 priorAck unlisted gate removed goes red", () => {
   withMutant(
-    "  if priorAck != 0 {\n    if priorAck != 1 {\n      return exitAfterBegin(cleanupStatus, 111)\n    }\n  }\n  if priorAck == 1 {",
+    "  if priorAck != 0 and priorAck != 1 {\n    return exitAfterBegin(cleanupStatus, 111)\n  }\n  if priorAck == 1 {",
     "  if priorAck == 1 {",
     "f2 priorAck gate",
     () => {
@@ -911,7 +911,7 @@ test("mutant F2 priorAck unlisted gate removed goes red", () => {
 
 test("mutant F2 retryPrior unlisted gate removed goes red", () => {
   withMutant(
-    "  if retryPrior != 0 {\n    if retryPrior != 6 {\n      return exitAfterBegin(cleanupStatus, 111)\n    }\n  }\n  if retryPrior == 6 {",
+    "  if retryPrior != 0 and retryPrior != 6 {\n    return exitAfterBegin(cleanupStatus, 111)\n  }\n  if retryPrior == 6 {",
     "  if retryPrior == 6 {",
     "f2 retryPrior gate",
     () => {

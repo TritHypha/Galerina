@@ -61,18 +61,8 @@ contract {
     }
     return finish(10, true)
   }
-  if source != 0 {
-    if source != 1 {
-      return finish(11, true)
-    }
-  }
-  if mode != 0 {
-    if mode != 1 {
-      if mode != 2 {
-        return finish(11, true)
-      }
-    }
-  }
+  if source < 0 or source > 1 { return finish(11, true) }
+  if mode < 0 or mode > 2 { return finish(11, true) }
   if unknownCount < 0 {
     return finish(11, true)
   }
@@ -88,12 +78,8 @@ contract {
   if unknownCount > 0 {
     return finish(79, true)
   }
-  if source == 0 {
-    if mode == 0 {
-      if unknownCount == 0 {
-        return finish(0, true)
-      }
-    }
+  if source == 0 and mode == 0 and unknownCount == 0 {
+    return finish(0, true)
   }
   return finish(11, true)
 }
@@ -134,16 +120,8 @@ contract {
   if count < 0 {
     return finish(11, true)
   }
-  if empty != 0 {
-    if empty != 1 {
-      return finish(11, true)
-    }
-  }
-  if formatOk != 0 {
-    if formatOk != 1 {
-      return finish(11, true)
-    }
-  }
+  if empty < 0 or empty > 1 { return finish(11, true) }
+  if formatOk < 0 or formatOk > 1 { return finish(11, true) }
   if count == 0 {
     return finish(75, true)
   }
@@ -156,12 +134,8 @@ contract {
   if formatOk == 0 {
     return finish(77, true)
   }
-  if count == 1 {
-    if empty == 0 {
-      if formatOk == 1 {
-        return finish(0, true)
-      }
-    }
+  if count == 1 and empty == 0 and formatOk == 1 {
+    return finish(0, true)
   }
   return finish(11, true)
 }
@@ -190,26 +164,16 @@ contract {
     }
     return finish(10, true)
   }
-  if purposeMatch != 0 {
-    if purposeMatch != 1 {
-      return finish(11, true)
-    }
-  }
-  if rootMatch != 0 {
-    if rootMatch != 1 {
-      return finish(11, true)
-    }
-  }
+  if purposeMatch < 0 or purposeMatch > 1 { return finish(11, true) }
+  if rootMatch < 0 or rootMatch > 1 { return finish(11, true) }
   if purposeMatch == 0 {
     return finish(83, true)
   }
   if rootMatch == 0 {
     return finish(83, true)
   }
-  if purposeMatch == 1 {
-    if rootMatch == 1 {
-      return finish(0, true)
-    }
+  if purposeMatch == 1 and rootMatch == 1 {
+    return finish(0, true)
   }
   return finish(11, true)
 }
@@ -233,11 +197,7 @@ contract {
     }
     return finish(10, true)
   }
-  if faulted != 0 {
-    if faulted != 1 {
-      return finish(11, true)
-    }
-  }
+  if faulted < 0 or faulted > 1 { return finish(11, true) }
   let port: Int = portAccess(declaredClass, declared, providerClass, providerPresent)
   if port != 100 {
     return port

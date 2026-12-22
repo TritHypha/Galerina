@@ -39,6 +39,8 @@ contract {
   intent { "Pack refusal or admit code with wipe-flag construct. Unlisted wipe flag refuses as Unlisted." }
 }
 {
+  if refusalCode < 0 { return 11 }
+  if refusalCode > 99 { return 11 }
   if wiped == true {
     return refusalCode + 100
   }
@@ -92,17 +94,7 @@ contract {
     }
     return finish(10, true)
   }
-  if evStatus != 0 {
-    if evStatus != 1 {
-      if evStatus != 2 {
-        if evStatus != 3 {
-          if evStatus != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
+  if evStatus < 0 or evStatus > 4 { return finish(11, true) }
   return finish(1, true)
 }
 
@@ -139,63 +131,39 @@ contract {
   }
   let evOpIdForeignOn: Int = 1
   let evOpReason: Int = readForeignBoundedInteger(evOpIdClass, evOpId, -2147483647, 2147483647)
-  if evOpIdForeignOn == 1 {
-    if evOpReason != 0 {
-      if evOpReason == 11 {
-        return finish(11, true)
-      }
-      return finish(10, true)
-    }
+  if evOpIdForeignOn == 1 and evOpReason != 0 {
+    if evOpReason == 11 { return finish(11, true) }
+    return finish(10, true)
   }
   let callOpIdForeignOn: Int = 1
   let callOpReason: Int = readForeignBoundedInteger(callOpIdClass, callOpId, -2147483647, 2147483647)
-  if callOpIdForeignOn == 1 {
-    if callOpReason != 0 {
-      if callOpReason == 11 {
-        return finish(11, true)
-      }
-      return finish(10, true)
-    }
+  if callOpIdForeignOn == 1 and callOpReason != 0 {
+    if callOpReason == 11 { return finish(11, true) }
+    return finish(10, true)
   }
   let evGenForeignOn: Int = 1
   let evGenReason: Int = readForeignBoundedInteger(evGenClass, evGen, -2147483647, 2147483647)
-  if evGenForeignOn == 1 {
-    if evGenReason != 0 {
-      if evGenReason == 11 {
-        return finish(11, true)
-      }
-      return finish(10, true)
-    }
+  if evGenForeignOn == 1 and evGenReason != 0 {
+    if evGenReason == 11 { return finish(11, true) }
+    return finish(10, true)
   }
   let callGenForeignOn: Int = 1
   let callGenReason: Int = readForeignBoundedInteger(callGenClass, callGen, -2147483647, 2147483647)
-  if callGenForeignOn == 1 {
-    if callGenReason != 0 {
-      if callGenReason == 11 {
-        return finish(11, true)
-      }
-      return finish(10, true)
-    }
+  if callGenForeignOn == 1 and callGenReason != 0 {
+    if callGenReason == 11 { return finish(11, true) }
+    return finish(10, true)
   }
   let evDigestForeignOn: Int = 1
   let evDigestReason: Int = readForeignBoundedInteger(evDigestClass, evDigest, -2147483647, 2147483647)
-  if evDigestForeignOn == 1 {
-    if evDigestReason != 0 {
-      if evDigestReason == 11 {
-        return finish(11, true)
-      }
-      return finish(10, true)
-    }
+  if evDigestForeignOn == 1 and evDigestReason != 0 {
+    if evDigestReason == 11 { return finish(11, true) }
+    return finish(10, true)
   }
   let callDigestForeignOn: Int = 1
   let callDigestReason: Int = readForeignBoundedInteger(callDigestClass, callDigest, -2147483647, 2147483647)
-  if callDigestForeignOn == 1 {
-    if callDigestReason != 0 {
-      if callDigestReason == 11 {
-        return finish(11, true)
-      }
-      return finish(10, true)
-    }
+  if callDigestForeignOn == 1 and callDigestReason != 0 {
+    if callDigestReason == 11 { return finish(11, true) }
+    return finish(10, true)
   }
   let statusReason: Int = readForeignBoundedInteger(statusClass, evStatus, -2147483647, 2147483647)
   if statusReason != 0 {
@@ -211,40 +179,16 @@ contract {
     }
     return finish(10, true)
   }
-  if mintedToken != 0 {
-    if mintedToken != 1 {
+  if mintedToken < 0 or mintedToken > 1 { return finish(11, true) }
+  if evStatus < 0 or evStatus > 4 { return finish(11, true) }
+  let mintedCheckOn: Int = 1
+  if mintedCheckOn == 1 and mintedToken == 0 { return finish(9, true) }
+  let unlistedOpClassRefuseOn: Int = 1
+  if opClass < 0 or opClass > 3 {
+    if unlistedOpClassRefuseOn == 1 {
       return finish(11, true)
     }
-  }
-  if evStatus != 0 {
-    if evStatus != 1 {
-      if evStatus != 2 {
-        if evStatus != 3 {
-          if evStatus != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
-  let mintedCheckOn: Int = 1
-  if mintedCheckOn == 1 {
-    if mintedToken == 0 {
-      return finish(9, true)
-    }
-  }
-  let unlistedOpClassRefuseOn: Int = 1
-  if opClass != 0 {
-    if opClass != 1 {
-      if opClass != 2 {
-        if opClass != 3 {
-          if unlistedOpClassRefuseOn == 1 {
-            return finish(11, true)
-          }
-          return finish(0, true)
-        }
-      }
-    }
+    return finish(0, true)
   }
   let pendingRefuseOn: Int = 1
   if evStatus == 2 {
@@ -265,26 +209,19 @@ contract {
   }
   if evStatus == 0 {
     let opIdCheckOn: Int = 1
-    if opIdCheckOn == 1 {
-      if evOpId != callOpId {
-        let opIdMismatchCode: Int = 2
-        return finish(opIdMismatchCode, true)
-      }
+    if opIdCheckOn == 1 and evOpId != callOpId {
+      let opIdMismatchCode: Int = 2
+      return finish(opIdMismatchCode, true)
     }
     let genCheckOn: Int = 1
-    if genCheckOn == 1 {
-      if evGen != callGen {
-        let generationMismatchCode: Int = 3
-        return finish(generationMismatchCode, true)
-      }
+    if genCheckOn == 1 and evGen != callGen {
+      let generationMismatchCode: Int = 3
+      return finish(generationMismatchCode, true)
     }
     let digestCheckOn: Int = 1
-    if digestCheckOn == 1 {
-      let digestDiff: Int = digestEqual(evDigest, callDigest)
-      if digestDiff != 0 {
-        let digestMismatchCode: Int = 4
-        return finish(digestMismatchCode, true)
-      }
+    if digestCheckOn == 1 and digestEqual(evDigest, callDigest) != 0 {
+      let digestMismatchCode: Int = 4
+      return finish(digestMismatchCode, true)
     }
     return finish(0, true)
   }
@@ -333,17 +270,7 @@ contract {
   if phaseToken != 1 {
     return finish(11, true)
   }
-  if evStatus != 0 {
-    if evStatus != 1 {
-      if evStatus != 2 {
-        if evStatus != 3 {
-          if evStatus != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
+  if evStatus < 0 or evStatus > 4 { return finish(11, true) }
   if evStatus == 2 {
     let afterBeginPendingCode: Int = 6
     return finish(afterBeginPendingCode, true)
@@ -417,35 +344,9 @@ contract {
     }
     return finish(10, true)
   }
-  if fromState != 0 {
-    if fromState != 1 {
-      if fromState != 2 {
-        if fromState != 3 {
-          return finish(11, true)
-        }
-      }
-    }
-  }
-  if eventKind != 0 {
-    if eventKind != 1 {
-      if eventKind != 2 {
-        if eventKind != 3 {
-          if eventKind != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
-  if toState != 0 {
-    if toState != 1 {
-      if toState != 2 {
-        if toState != 3 {
-          return finish(11, true)
-        }
-      }
-    }
-  }
+  if fromState < 0 or fromState > 3 { return finish(11, true) }
+  if eventKind < 0 or eventKind > 4 { return finish(11, true) }
+  if toState < 0 or toState > 3 { return finish(11, true) }
   if fromState == 1 {
     if eventKind == 0 {
       let quarantinedReuseRefuseOn: Int = 1
@@ -527,11 +428,7 @@ contract {
     }
     return finish(10, true)
   }
-  if action != 0 {
-    if action != 1 {
-      return finish(11, true)
-    }
-  }
+  if action < 0 or action > 1 { return finish(11, true) }
   if action == 0 {
     let freeIsNotDoneOn: Int = 1
     if freeIsNotDoneOn == 1 {

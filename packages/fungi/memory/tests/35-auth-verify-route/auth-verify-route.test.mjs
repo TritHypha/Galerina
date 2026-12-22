@@ -733,8 +733,8 @@ test("RED mutant accept caller mint", () => {
 
 test("RED mutant drop default arm on recovery switch", () => {
   withMutant(
-    "if recovered == 111 {\n    return finish(38, true)\n  }\n  if recovered != 104 {",
-    "if recovered == 111 {\n    return finish(0, true)\n  }\n  if recovered != 104 {",
+    "if recovered == 111 {\n    return finish(38, true)\n  }\n  if recovered < 100 or recovered > 104 {",
+    "if recovered == 111 {\n    return finish(0, true)\n  }\n  if recovered < 100 or recovered > 104 {",
     () => {
       const r = pre({ recLeaseState: 9 });
       assert.notEqual(r.value, 138, "unlisted recovery must not stay 138");

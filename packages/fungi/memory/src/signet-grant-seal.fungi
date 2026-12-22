@@ -164,46 +164,14 @@ contract {
   if subjectCount < 0 {
     return finish(11, true)
   }
-  if duplicateToken != 0 {
-    if duplicateToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if digestOk != 0 {
-    if digestOk != 1 {
-      return finish(11, true)
-    }
-  }
-  if profilePresent != 0 {
-    if profilePresent != 1 {
-      return finish(11, true)
-    }
-  }
-  if clockPresent != 0 {
-    if clockPresent != 1 {
-      return finish(11, true)
-    }
-  }
-  if randomPresent != 0 {
-    if randomPresent != 1 {
-      return finish(11, true)
-    }
-  }
-  if keyPresent != 0 {
-    if keyPresent != 1 {
-      return finish(11, true)
-    }
-  }
-  if pqAvailable != 0 {
-    if pqAvailable != 1 {
-      return finish(11, true)
-    }
-  }
-  if suiteId != 0 {
-    if suiteId != 1 {
-      return finish(13, true)
-    }
-  }
+  if duplicateToken < 0 or duplicateToken > 1 { return finish(11, true) }
+  if digestOk < 0 or digestOk > 1 { return finish(11, true) }
+  if profilePresent < 0 or profilePresent > 1 { return finish(11, true) }
+  if clockPresent < 0 or clockPresent > 1 { return finish(11, true) }
+  if randomPresent < 0 or randomPresent > 1 { return finish(11, true) }
+  if keyPresent < 0 or keyPresent > 1 { return finish(11, true) }
+  if pqAvailable < 0 or pqAvailable > 1 { return finish(11, true) }
+  if suiteId < 0 or suiteId > 1 { return finish(13, true) }
   if subjectCount == 0 {
     return finish(1, true)
   }
@@ -384,64 +352,16 @@ contract {
     }
     return finish(10, true)
   }
-  if shapeToken != 0 {
-    if shapeToken != 1 {
-      if shapeToken != 2 {
-        if shapeToken != 3 {
-          if shapeToken != 4 {
-            if shapeToken != 5 {
-              return finish(11, true)
-            }
-          }
-        }
-      }
-    }
-  }
-  if tamperToken != 0 {
-    if tamperToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if issuerPinned != 0 {
-    if issuerPinned != 1 {
-      return finish(11, true)
-    }
-  }
-  if actionMatch != 0 {
-    if actionMatch != 1 {
-      return finish(11, true)
-    }
-  }
-  if epochMatch != 0 {
-    if epochMatch != 1 {
-      return finish(11, true)
-    }
-  }
-  if profileMatch != 0 {
-    if profileMatch != 1 {
-      return finish(11, true)
-    }
-  }
-  if declaredToken != 0 {
-    if declaredToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if expiredToken != 0 {
-    if expiredToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if pqAvailable != 0 {
-    if pqAvailable != 1 {
-      return finish(11, true)
-    }
-  }
-  if suiteId != 0 {
-    if suiteId != 1 {
-      return finish(13, true)
-    }
-  }
+  if shapeToken < 0 or shapeToken > 5 { return finish(11, true) }
+  if tamperToken < 0 or tamperToken > 1 { return finish(11, true) }
+  if issuerPinned < 0 or issuerPinned > 1 { return finish(11, true) }
+  if actionMatch < 0 or actionMatch > 1 { return finish(11, true) }
+  if epochMatch < 0 or epochMatch > 1 { return finish(11, true) }
+  if profileMatch < 0 or profileMatch > 1 { return finish(11, true) }
+  if declaredToken < 0 or declaredToken > 1 { return finish(11, true) }
+  if expiredToken < 0 or expiredToken > 1 { return finish(11, true) }
+  if pqAvailable < 0 or pqAvailable > 1 { return finish(11, true) }
+  if suiteId < 0 or suiteId > 1 { return finish(13, true) }
   if shapeToken != 0 {
     return finish(23, true)
   }
@@ -697,103 +617,23 @@ contract {
     }
     return finish(10, true)
   }
-  if consumedToken != 0 {
-    if consumedToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if restartToken != 0 {
-    if restartToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if epochExhausted != 0 {
-    if epochExhausted != 1 {
-      return finish(11, true)
-    }
-  }
-  if cleanupEvidence != 0 {
-    if cleanupEvidence != 1 {
-      if cleanupEvidence != 2 {
-        if cleanupEvidence != 3 {
-          if cleanupEvidence != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
-  if pqAvailable != 0 {
-    if pqAvailable != 1 {
-      return finish(11, true)
-    }
-  }
-  if clockEpochMatch != 0 {
-    if clockEpochMatch != 1 {
-      return finish(11, true)
-    }
-  }
-  if independentAuthToken != 0 {
-    if independentAuthToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if preparedCustodyToken != 0 {
-    if preparedCustodyToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if emptyObligationSetToken != 0 {
-    if emptyObligationSetToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if consumedAuthorityToken != 0 {
-    if consumedAuthorityToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if currentValidityToken != 0 {
-    if currentValidityToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if presentToken != 0 {
-    if presentToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if tokenMatchToken != 0 {
-    if tokenMatchToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if epochMatchToken != 0 {
-    if epochMatchToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if revokeCommittedToken != 0 {
-    if revokeCommittedToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if leaseState != 0 {
-    if leaseState != 1 {
-      if leaseState != 2 {
-        if leaseState != 3 {
-          if leaseState != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
-  if suiteId != 0 {
-    if suiteId != 1 {
-      return finish(13, true)
-    }
-  }
+  if consumedToken < 0 or consumedToken > 1 { return finish(11, true) }
+  if restartToken < 0 or restartToken > 1 { return finish(11, true) }
+  if epochExhausted < 0 or epochExhausted > 1 { return finish(11, true) }
+  if cleanupEvidence < 0 or cleanupEvidence > 4 { return finish(11, true) }
+  if pqAvailable < 0 or pqAvailable > 1 { return finish(11, true) }
+  if clockEpochMatch < 0 or clockEpochMatch > 1 { return finish(11, true) }
+  if independentAuthToken < 0 or independentAuthToken > 1 { return finish(11, true) }
+  if preparedCustodyToken < 0 or preparedCustodyToken > 1 { return finish(11, true) }
+  if emptyObligationSetToken < 0 or emptyObligationSetToken > 1 { return finish(11, true) }
+  if consumedAuthorityToken < 0 or consumedAuthorityToken > 1 { return finish(11, true) }
+  if currentValidityToken < 0 or currentValidityToken > 1 { return finish(11, true) }
+  if presentToken < 0 or presentToken > 1 { return finish(11, true) }
+  if tokenMatchToken < 0 or tokenMatchToken > 1 { return finish(11, true) }
+  if epochMatchToken < 0 or epochMatchToken > 1 { return finish(11, true) }
+  if revokeCommittedToken < 0 or revokeCommittedToken > 1 { return finish(11, true) }
+  if leaseState < 0 or leaseState > 4 { return finish(11, true) }
+  if suiteId < 0 or suiteId > 1 { return finish(13, true) }
   if authPacked != 100 {
     return finish(11, true)
   }
@@ -928,53 +768,13 @@ contract {
     }
     return finish(10, true)
   }
-  if sinkOutcome != 0 {
-    if sinkOutcome != 1 {
-      if sinkOutcome != 2 {
-        if sinkOutcome != 3 {
-          if sinkOutcome != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
-  if cleanupEvidence != 0 {
-    if cleanupEvidence != 1 {
-      if cleanupEvidence != 2 {
-        if cleanupEvidence != 3 {
-          if cleanupEvidence != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
-  if independentAuthToken != 0 {
-    if independentAuthToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if preparedCustodyToken != 0 {
-    if preparedCustodyToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if emptyObligationSetToken != 0 {
-    if emptyObligationSetToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if consumedAuthorityToken != 0 {
-    if consumedAuthorityToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if currentValidityToken != 0 {
-    if currentValidityToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if sinkOutcome < 0 or sinkOutcome > 4 { return finish(11, true) }
+  if cleanupEvidence < 0 or cleanupEvidence > 4 { return finish(11, true) }
+  if independentAuthToken < 0 or independentAuthToken > 1 { return finish(11, true) }
+  if preparedCustodyToken < 0 or preparedCustodyToken > 1 { return finish(11, true) }
+  if emptyObligationSetToken < 0 or emptyObligationSetToken > 1 { return finish(11, true) }
+  if consumedAuthorityToken < 0 or consumedAuthorityToken > 1 { return finish(11, true) }
+  if currentValidityToken < 0 or currentValidityToken > 1 { return finish(11, true) }
   if prePacked != 100 {
     return finish(11, true)
   }
@@ -1038,21 +838,9 @@ contract {
     }
     return finish(10, true)
   }
-  if identityPath != 0 {
-    if identityPath != 1 {
-      return finish(11, true)
-    }
-  }
-  if pqAvailable != 0 {
-    if pqAvailable != 1 {
-      return finish(11, true)
-    }
-  }
-  if suiteId != 0 {
-    if suiteId != 1 {
-      return finish(2, true)
-    }
-  }
+  if identityPath < 0 or identityPath > 1 { return finish(11, true) }
+  if pqAvailable < 0 or pqAvailable > 1 { return finish(11, true) }
+  if suiteId < 0 or suiteId > 1 { return finish(2, true) }
   if sealKind == 0 {
     return finish(1, true)
   }
@@ -1269,105 +1057,23 @@ contract {
     }
     return finish(10, true)
   }
-  if validatedBeforeSerialize != 0 {
-    if validatedBeforeSerialize != 1 {
-      return finish(11, true)
-    }
+  if validatedBeforeSerialize < 0 or validatedBeforeSerialize > 1 { return finish(11, true) }
+  if getterChanging < 0 or getterChanging > 1 { return finish(11, true) }
+  if verifierRead < 0 or verifierRead > 1 { return finish(11, true) }
+  if childKind < 0 or childKind > 1 { return finish(11, true) }
+  if authorizingToken < 0 or authorizingToken > 1 { return finish(11, true) }
+  if extraKey < 0 or extraKey > 1 { return finish(11, true) }
+  if testHook < 0 or testHook > 1 { return finish(11, true) }
+  if independentAuthToken < 0 or independentAuthToken > 1 { return finish(11, true) }
+  if preparedCustodyToken < 0 or preparedCustodyToken > 1 { return finish(11, true) }
+  if emptyObligationSetToken < 0 or emptyObligationSetToken > 1 { return finish(11, true) }
+  if consumedAuthorityToken < 0 or consumedAuthorityToken > 1 { return finish(11, true) }
+  if currentValidityToken < 0 or currentValidityToken > 1 { return finish(11, true) }
+  if tritToken < -1 or tritToken > 1 { return finish(50, true) }
+  if childExit != 137 and (childExit < -3 or childExit > 5) {
+    return finish(48, true)
   }
-  if getterChanging != 0 {
-    if getterChanging != 1 {
-      return finish(11, true)
-    }
-  }
-  if verifierRead != 0 {
-    if verifierRead != 1 {
-      return finish(11, true)
-    }
-  }
-  if childKind != 0 {
-    if childKind != 1 {
-      return finish(11, true)
-    }
-  }
-  if authorizingToken != 0 {
-    if authorizingToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if extraKey != 0 {
-    if extraKey != 1 {
-      return finish(11, true)
-    }
-  }
-  if testHook != 0 {
-    if testHook != 1 {
-      return finish(11, true)
-    }
-  }
-  if independentAuthToken != 0 {
-    if independentAuthToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if preparedCustodyToken != 0 {
-    if preparedCustodyToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if emptyObligationSetToken != 0 {
-    if emptyObligationSetToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if consumedAuthorityToken != 0 {
-    if consumedAuthorityToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if currentValidityToken != 0 {
-    if currentValidityToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if tritToken != 0 {
-    if tritToken != 1 {
-      if tritToken != -1 {
-        return finish(50, true)
-      }
-    }
-  }
-  if childExit != 0 {
-    if childExit != 1 {
-      if childExit != 2 {
-        if childExit != 3 {
-          if childExit != 4 {
-            if childExit != 5 {
-              if childExit != 137 {
-                if childExit != -1 {
-                  if childExit != -2 {
-                    if childExit != -3 {
-                      return finish(48, true)
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  if cleanupEvidence != 0 {
-    if cleanupEvidence != 1 {
-      if cleanupEvidence != 2 {
-        if cleanupEvidence != 3 {
-          if cleanupEvidence != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
+  if cleanupEvidence < 0 or cleanupEvidence > 4 { return finish(11, true) }
   if validatedBeforeSerialize == 0 {
     return finish(43, true)
   }
@@ -1398,15 +1104,11 @@ contract {
   if authorizingToken == 1 {
     return finish(53, true)
   }
-  if tritToken == 1 {
-    if childExit != 0 {
-      return finish(51, true)
-    }
+  if tritToken == 1 and childExit != 0 {
+    return finish(51, true)
   }
-  if childExit == 0 {
-    if tritToken != 1 {
-      return finish(59, true)
-    }
+  if childExit == 0 and tritToken != 1 {
+    return finish(59, true)
   }
   if childExit == -1 {
     return finish(56, true)

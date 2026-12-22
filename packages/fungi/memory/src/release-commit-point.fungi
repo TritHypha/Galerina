@@ -30,6 +30,8 @@ contract {
   intent { "Pack outcome/recovery code with wipe-flag construct. Unlisted wipe flag refuses as Unlisted." }
 }
 {
+  if refusalCode < 0 { return 11 }
+  if refusalCode > 99 { return 11 }
   if wiped == true {
     return refusalCode + 100
   }
@@ -49,37 +51,11 @@ contract {
   intent { "ONE OperationRecoveryStatus kind. Evicted/live/default report DELIVERY_UNKNOWN. Unlisted refuses 11." }
 }
 {
-  if presentToken != 0 {
-    if presentToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if retiredToken != 0 {
-    if retiredToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if tombstoneDroppedToken != 0 {
-    if tombstoneDroppedToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if presentToken == 0 {
-    if leaseState != 0 {
-      return finish(11, true)
-    }
-  }
-  if leaseState != 0 {
-    if leaseState != 1 {
-      if leaseState != 2 {
-        if leaseState != 3 {
-          if leaseState != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
+  if presentToken < 0 or presentToken > 1 { return finish(11, true) }
+  if retiredToken < 0 or retiredToken > 1 { return finish(11, true) }
+  if tombstoneDroppedToken < 0 or tombstoneDroppedToken > 1 { return finish(11, true) }
+  if presentToken == 0 and leaseState != 0 { return finish(11, true) }
+  if leaseState < 0 or leaseState > 4 { return finish(11, true) }
   if presentToken == 0 {
     if retiredToken == 1 {
       return finish(3, true)
@@ -123,60 +99,18 @@ contract {
   intent { "Admit a mint or return a packed typed refusal. Re-issue of an existing terminal lease is code 7, never a fresh mint." }
 }
 {
-  if idPresentToken != 0 {
-    if idPresentToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if existingPresentToken != 0 {
-    if existingPresentToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if retiredToken != 0 {
-    if retiredToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if randomnessPresentToken != 0 {
-    if randomnessPresentToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if atCapToken != 0 {
-    if atCapToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if issuedFreshToken != 0 {
-    if issuedFreshToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if issuedHereToken != 0 {
-    if issuedHereToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if idPresentToken < 0 or idPresentToken > 1 { return finish(11, true) }
+  if existingPresentToken < 0 or existingPresentToken > 1 { return finish(11, true) }
+  if retiredToken < 0 or retiredToken > 1 { return finish(11, true) }
+  if randomnessPresentToken < 0 or randomnessPresentToken > 1 { return finish(11, true) }
+  if atCapToken < 0 or atCapToken > 1 { return finish(11, true) }
+  if issuedFreshToken < 0 or issuedFreshToken > 1 { return finish(11, true) }
+  if issuedHereToken < 0 or issuedHereToken > 1 { return finish(11, true) }
   if epochClass != 0 {
     return finish(11, true)
   }
-  if existingLease != 0 {
-    if existingLease != 1 {
-      if existingLease != 2 {
-        if existingLease != 3 {
-          if existingLease != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
-  if existingPresentToken == 0 {
-    if existingLease != 0 {
-      return finish(11, true)
-    }
-  }
+  if existingLease < 0 or existingLease > 4 { return finish(11, true) }
+  if existingPresentToken == 0 and existingLease != 0 { return finish(11, true) }
   if idPresentToken == 0 {
     return finish(5, true)
   }
@@ -232,51 +166,17 @@ contract {
   intent { "Consume is the result-sink commit point D. Range-check every token first. Revocation committed first refuses. Released 100 only if releaseGuard admitted 100." }
 }
 {
-  if presentToken != 0 {
-    if presentToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if tokenMatchToken != 0 {
-    if tokenMatchToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if epochMatchToken != 0 {
-    if epochMatchToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if revokeCommittedToken != 0 {
-    if revokeCommittedToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if guardOutcome != 100 {
-    if guardOutcome != 102 {
-      if guardOutcome != 105 {
-        if guardOutcome != 106 {
-          if guardOutcome != 111 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
+  if presentToken < 0 or presentToken > 1 { return finish(11, true) }
+  if tokenMatchToken < 0 or tokenMatchToken > 1 { return finish(11, true) }
+  if epochMatchToken < 0 or epochMatchToken > 1 { return finish(11, true) }
+  if revokeCommittedToken < 0 or revokeCommittedToken > 1 { return finish(11, true) }
+  if guardOutcome != 100 and guardOutcome != 102 and guardOutcome != 105 and guardOutcome != 106 and guardOutcome != 111 {
+    return finish(11, true)
   }
   if epochClass != 0 {
     return finish(11, true)
   }
-  if leaseState != 0 {
-    if leaseState != 1 {
-      if leaseState != 2 {
-        if leaseState != 3 {
-          if leaseState != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
+  if leaseState < 0 or leaseState > 4 { return finish(11, true) }
   if presentToken == 0 {
     return finish(5, true)
   }
@@ -338,45 +238,15 @@ contract {
   intent { "ACK only after committed audit. Range-check every token first. Fenced reports 102 before audit-absent." }
 }
 {
-  if presentToken != 0 {
-    if presentToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if tokenMatchToken != 0 {
-    if tokenMatchToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if epochPresentToken != 0 {
-    if epochPresentToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if epochMatchToken != 0 {
-    if epochMatchToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if auditCommittedToken != 0 {
-    if auditCommittedToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if presentToken < 0 or presentToken > 1 { return finish(11, true) }
+  if tokenMatchToken < 0 or tokenMatchToken > 1 { return finish(11, true) }
+  if epochPresentToken < 0 or epochPresentToken > 1 { return finish(11, true) }
+  if epochMatchToken < 0 or epochMatchToken > 1 { return finish(11, true) }
+  if auditCommittedToken < 0 or auditCommittedToken > 1 { return finish(11, true) }
   if epochClass != 0 {
     return finish(11, true)
   }
-  if leaseState != 0 {
-    if leaseState != 1 {
-      if leaseState != 2 {
-        if leaseState != 3 {
-          if leaseState != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
+  if leaseState < 0 or leaseState > 4 { return finish(11, true) }
   if presentToken == 0 {
     return finish(5, true)
   }
@@ -415,17 +285,7 @@ contract {
   intent { "One-way acknowledged to delivery-unknown. No-op states return code 8, never released. Unlisted lease refuses." }
 }
 {
-  if leaseState != 0 {
-    if leaseState != 1 {
-      if leaseState != 2 {
-        if leaseState != 3 {
-          if leaseState != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
+  if leaseState < 0 or leaseState > 4 { return finish(11, true) }
   if leaseState == 2 {
     return finish(6, true)
   }
@@ -449,24 +309,8 @@ contract {
   intent { "Q07 one CAS. Range-check capState and competitor first. Unlisted competitor refuses even when non-OPEN." }
 }
 {
-  if capState != 0 {
-    if capState != 1 {
-      if capState != 2 {
-        if capState != 3 {
-          if capState != 4 {
-            if capState != 5 {
-              return finish(11, true)
-            }
-          }
-        }
-      }
-    }
-  }
-  if competitor != 0 {
-    if competitor != 1 {
-      return finish(11, true)
-    }
-  }
+  if capState < 0 or capState > 5 { return finish(11, true) }
+  if competitor < 0 or competitor > 1 { return finish(11, true) }
   if capState == 1 {
     return finish(3, true)
   }
@@ -502,39 +346,11 @@ contract {
   intent { "Q09 per-class commit. Range-check every token first. Out-of-process COMMITTED unreachable." }
 }
 {
-  if capState != 0 {
-    if capState != 1 {
-      if capState != 2 {
-        if capState != 3 {
-          if capState != 4 {
-            if capState != 5 {
-              return finish(11, true)
-            }
-          }
-        }
-      }
-    }
-  }
-  if adapterClass != 0 {
-    if adapterClass != 1 {
-      return finish(11, true)
-    }
-  }
-  if epochMatchToken != 0 {
-    if epochMatchToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if revokeAfterBeginToken != 0 {
-    if revokeAfterBeginToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if crashToken != 0 {
-    if crashToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if capState < 0 or capState > 5 { return finish(11, true) }
+  if adapterClass < 0 or adapterClass > 1 { return finish(11, true) }
+  if epochMatchToken < 0 or epochMatchToken > 1 { return finish(11, true) }
+  if revokeAfterBeginToken < 0 or revokeAfterBeginToken > 1 { return finish(11, true) }
+  if crashToken < 0 or crashToken > 1 { return finish(11, true) }
   if capState != 1 {
     if capState == 0 {
       return finish(5, true)
@@ -567,37 +383,7 @@ contract {
   intent { "Only CAS-begin is the release point. Addendum F rejected claims refuse. Post-write events stay DELIVERY_UNKNOWN." }
 }
 {
-  if kind != 0 {
-    if kind != 1 {
-      if kind != 2 {
-        if kind != 3 {
-          if kind != 4 {
-            if kind != 5 {
-              if kind != 6 {
-                if kind != 7 {
-                  if kind != 8 {
-                    if kind != 9 {
-                      if kind != 10 {
-                        if kind != 11 {
-                          if kind != 12 {
-                            if kind != 13 {
-                              if kind != 14 {
-                                return finish(11, true)
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
+  if kind < 0 or kind > 14 { return finish(11, true) }
   if kind == 0 {
     return finish(0, true)
   }
@@ -648,11 +434,7 @@ contract {
   if scanned < 0 {
     return finish(11, true)
   }
-  if mismatchFoundToken != 0 {
-    if mismatchFoundToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if mismatchFoundToken < 0 or mismatchFoundToken > 1 { return finish(11, true) }
   if lenA != lenB {
     return finish(1, true)
   }
@@ -758,31 +540,9 @@ contract {
   intent { "Map outcome 0-8+11 onto Success/Refused/Indeterminate. Missing/stale/unlisted before begin is Refused; after begin is Indeterminate." }
 }
 {
-  if phaseToken != 0 {
-    if phaseToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if outcomeCode != 0 {
-    if outcomeCode != 1 {
-      if outcomeCode != 2 {
-        if outcomeCode != 3 {
-          if outcomeCode != 4 {
-            if outcomeCode != 5 {
-              if outcomeCode != 6 {
-                if outcomeCode != 7 {
-                  if outcomeCode != 8 {
-                    if outcomeCode != 11 {
-                      return finish(11, true)
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
+  if phaseToken < 0 or phaseToken > 1 { return finish(11, true) }
+  if outcomeCode != 11 and (outcomeCode < 0 or outcomeCode > 8) {
+    return finish(11, true)
   }
   if outcomeCode == 0 {
     return finish(0, true)

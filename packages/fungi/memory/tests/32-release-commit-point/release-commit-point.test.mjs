@@ -331,8 +331,8 @@ test("mutant swap Q07 competitor order goes RED then restore", () => {
 test("mutant B1 consume unlisted lease goes RED then restore", () => {
   withMutant(
     RCP,
-    "          if leaseState != 4 {\n            return finish(11, true)\n          }\n        }\n      }\n    }\n  }\n  if presentToken == 0 {\n    return finish(5, true)\n  }\n  if revokeCommittedToken == 1 {",
-    "          if leaseState != 4 {\n            return finish(0, true)\n          }\n        }\n      }\n    }\n  }\n  if presentToken == 0 {\n    return finish(5, true)\n  }\n  if revokeCommittedToken == 1 {",
+    "  if leaseState < 0 or leaseState > 4 { return finish(11, true) }\n  if presentToken == 0 {\n    return finish(5, true)\n  }\n  if revokeCommittedToken == 1 {",
+    "  if leaseState < 0 or leaseState > 4 { return finish(0, true) }\n  if presentToken == 0 {\n    return finish(5, true)\n  }\n  if revokeCommittedToken == 1 {",
     () => {
       const red = consume( [1, 1, 0, 1, 9, 0]);
       assert.equal(red.present !== true || red.value !== 111, true, "must not keep 111: " + String(red.value));
@@ -774,8 +774,8 @@ test("G1 MUST-REFUSE consumeStep unlisted guardOutcome", () => {
 test("mutant G1 guardOutcome range check dead goes RED then restore", () => {
   withMutant(
     RCP,
-    "  if guardOutcome != 100 {\n    if guardOutcome != 102 {",
-    "  if guardOutcome == 7 {\n    if guardOutcome != 102 {",
+    "  if guardOutcome != 100 and guardOutcome != 102 and",
+    "  if guardOutcome == 7 and guardOutcome != 102 and",
     () => {
       const red0 = invoke(RCP, "consumeStep", [1, 1, 0, 1, 0, 0, 0]);
       const red101 = invoke(RCP, "consumeStep", [1, 1, 0, 1, 0, 0, 101]);
@@ -822,8 +822,8 @@ test("F6 inconsistent observation pairs refuse 111", () => {
 test("mutant F6 mint skip inconsistent pair goes RED then restore", () => {
   withMutant(
     RCP,
-    "  if existingPresentToken == 0 {\n    if existingLease != 0 {\n      return finish(11, true)\n    }\n  }",
-    "  if existingPresentToken == 99 {\n    if existingLease != 0 {\n      return finish(11, true)\n    }\n  }",
+    "  if existingPresentToken == 0 and existingLease != 0 { return finish(11, true) }",
+    "  if existingPresentToken == 99 and existingLease != 0 { return finish(11, true) }",
     () => {
       const red = invoke(RCP, "mintAdmit", [1, 0, 1, 0, 1, 0, 1, 0, 1, 0]);
       assert.equal(red.present, true, red.reason + " " + red.text);
@@ -836,8 +836,8 @@ test("mutant F6 mint skip inconsistent pair goes RED then restore", () => {
 test("mutant F6 recovery skip inconsistent pair goes RED then restore", () => {
   withMutant(
     RCP,
-    "  if presentToken == 0 {\n    if leaseState != 0 {\n      return finish(11, true)\n    }\n  }",
-    "  if presentToken == 99 {\n    if leaseState != 0 {\n      return finish(11, true)\n    }\n  }",
+    "  if presentToken == 0 and leaseState != 0 { return finish(11, true) }",
+    "  if presentToken == 99 and leaseState != 0 { return finish(11, true) }",
     () => {
       const red = invoke(RCP, "classifyRecovery", [0, 0, 0, 1]);
       assert.equal(red.present, true, red.reason + " " + red.text);

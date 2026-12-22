@@ -113,42 +113,12 @@ contract {
     }
     return finish(10, true)
   }
-  if methodToken != 0 {
-    if methodToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if pathToken != 0 {
-    if pathToken != 1 {
-      if pathToken != 2 {
-        if pathToken != 3 {
-          if pathToken != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
-  if contentTypeToken != 0 {
-    if contentTypeToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if channelToken != 0 {
-    if channelToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if unknownFieldToken != 0 {
-    if unknownFieldToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if malformedToken != 0 {
-    if malformedToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if methodToken < 0 or methodToken > 1 { return finish(11, true) }
+  if pathToken < 0 or pathToken > 4 { return finish(11, true) }
+  if contentTypeToken < 0 or contentTypeToken > 1 { return finish(11, true) }
+  if channelToken < 0 or channelToken > 1 { return finish(11, true) }
+  if unknownFieldToken < 0 or unknownFieldToken > 1 { return finish(11, true) }
+  if malformedToken < 0 or malformedToken > 1 { return finish(11, true) }
   if bodyPacked < 100 {
     return finish(11, true)
   }
@@ -576,47 +546,13 @@ contract {
     }
     return finish(10, true)
   }
-  if digestToken != 0 {
-    if digestToken != 1 {
-      if digestToken != 2 {
-        return finish(11, true)
-      }
-    }
-  }
-  if aotToken != 0 {
-    if aotToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if bytecodeToken != 0 {
-    if bytecodeToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if slideToken != 0 {
-    if slideToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if vokToken != 0 {
-    if vokToken != 1 {
-      if vokToken != 2 {
-        if vokToken != 3 {
-          return finish(11, true)
-        }
-      }
-    }
-  }
-  if verdictToken != 0 {
-    if verdictToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if tcbToken != 0 {
-    if tcbToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if digestToken < 0 or digestToken > 2 { return finish(11, true) }
+  if aotToken < 0 or aotToken > 1 { return finish(11, true) }
+  if bytecodeToken < 0 or bytecodeToken > 1 { return finish(11, true) }
+  if slideToken < 0 or slideToken > 1 { return finish(11, true) }
+  if vokToken < 0 or vokToken > 3 { return finish(11, true) }
+  if verdictToken < 0 or verdictToken > 1 { return finish(11, true) }
+  if tcbToken < 0 or tcbToken > 1 { return finish(11, true) }
   if mintedOp < 0 {
     return finish(11, true)
   }
@@ -636,16 +572,8 @@ contract {
   if recovered == 111 {
     return finish(38, true)
   }
-  if recovered != 104 {
-    if recovered != 100 {
-      if recovered != 101 {
-        if recovered != 102 {
-          if recovered != 103 {
-            return recovered
-          }
-        }
-      }
-    }
+  if recovered < 100 or recovered > 104 {
+    return recovered
   }
   if recovered != 104 {
     return finish(37, true)
@@ -886,72 +814,16 @@ contract {
   if validityReason != 0 {
     return finish(6, true)
   }
-  if guestToken != 0 {
-    if guestToken != 1 {
-      if guestToken != 2 {
-        return finish(6, true)
-      }
-    }
-  }
-  if disconnectToken != 0 {
-    if disconnectToken != 1 {
-      return finish(6, true)
-    }
-  }
-  if sinkToken != 0 {
-    if sinkToken != 1 {
-      if sinkToken != 2 {
-        if sinkToken != 3 {
-          if sinkToken != 4 {
-            return finish(6, true)
-          }
-        }
-      }
-    }
-  }
-  if cleanupEvidence != 0 {
-    if cleanupEvidence != 1 {
-      if cleanupEvidence != 2 {
-        if cleanupEvidence != 3 {
-          if cleanupEvidence != 4 {
-            return finish(6, true)
-          }
-        }
-      }
-    }
-  }
-  if ackToken != 0 {
-    if ackToken != 1 {
-      return finish(6, true)
-    }
-  }
-  if pqAvailable != 0 {
-    if pqAvailable != 1 {
-      return finish(6, true)
-    }
-  }
-  if independentAuthToken != 0 {
-    if independentAuthToken != 1 {
-      return finish(6, true)
-    }
-  }
-  if consumedAuthorityToken != 0 {
-    if consumedAuthorityToken != 1 {
-      return finish(6, true)
-    }
-  }
-  if currentValidityToken != 0 {
-    if currentValidityToken != 1 {
-      return finish(6, true)
-    }
-  }
-  if suiteId != 0 {
-    if suiteId != 1 {
-      if suiteId != 2 {
-        return finish(6, true)
-      }
-    }
-  }
+  if guestToken < 0 or guestToken > 2 { return finish(6, true) }
+  if disconnectToken < 0 or disconnectToken > 1 { return finish(6, true) }
+  if sinkToken < 0 or sinkToken > 4 { return finish(6, true) }
+  if cleanupEvidence < 0 or cleanupEvidence > 4 { return finish(6, true) }
+  if ackToken < 0 or ackToken > 1 { return finish(6, true) }
+  if pqAvailable < 0 or pqAvailable > 1 { return finish(6, true) }
+  if independentAuthToken < 0 or independentAuthToken > 1 { return finish(6, true) }
+  if consumedAuthorityToken < 0 or consumedAuthorityToken > 1 { return finish(6, true) }
+  if currentValidityToken < 0 or currentValidityToken > 1 { return finish(6, true) }
+  if suiteId < 0 or suiteId > 2 { return finish(6, true) }
   if prePacked != 100 {
     return finish(6, true)
   }
@@ -1142,18 +1014,8 @@ contract {
     }
     return finish(10, true)
   }
-  if pqAvailable != 0 {
-    if pqAvailable != 1 {
-      return finish(11, true)
-    }
-  }
-  if suiteId != 0 {
-    if suiteId != 1 {
-      if suiteId != 2 {
-        return finish(11, true)
-      }
-    }
-  }
+  if pqAvailable < 0 or pqAvailable > 1 { return finish(11, true) }
+  if suiteId < 0 or suiteId > 2 { return finish(11, true) }
   if suiteId == 2 {
     return finish(43, true)
   }

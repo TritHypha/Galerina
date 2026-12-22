@@ -62,6 +62,14 @@ function chunkArgs(over) {
   ];
 }
 
+test("reader refuses a second offset overflow and preserves the last legal endpoint", () => {
+  const chunks = { nChunks: 2, id1: 1, off1: 0, len1: 2, id2: 2, len2: 1, cap: 2147483647 };
+  const overflow = invoke(READER, "readChunks", chunkArgs({ ...chunks, off2: 2147483647 }));
+  expectPacked(overflow, 114, "two-chunk off2 overflow");
+  const exact = invoke(READER, "readChunks", chunkArgs({ ...chunks, off2: 2147483646 }));
+  expectPacked(exact, 100, "last legal endpoint");
+});
+
 test("helper admits SafeInteger", () => {
   const r = invoke(BOUNDARY, "readForeignSafeInteger", [0, 4]);
   expectPacked(r, 0, "admit SafeInteger");

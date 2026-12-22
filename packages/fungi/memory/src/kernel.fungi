@@ -164,58 +164,16 @@ contract {
     }
     return finish(10, true)
   }
-  if postureToken != 0 {
-    if postureToken != 1 {
-      if postureToken != 2 {
-        return finish(12, true)
-      }
-    }
-  }
-  if envToken != 0 {
-    if envToken != 1 {
-      return finish(13, true)
-    }
-  }
-  if closedTypeToken != 0 {
-    if closedTypeToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if validatorToken != 0 {
-    if validatorToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if duplicateToken != 0 {
-    if duplicateToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if rateToken != 0 {
-    if rateToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if secretRequiredToken != 0 {
-    if secretRequiredToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if providerToken != 0 {
-    if providerToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if intrinsicToken != 0 {
-    if intrinsicToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if closedTypeToken == 1 {
-    if validatorToken == 1 {
-      return finish(14, true)
-    }
-  }
+  if postureToken < 0 or postureToken > 2 { return finish(12, true) }
+  if envToken < 0 or envToken > 1 { return finish(13, true) }
+  if closedTypeToken < 0 or closedTypeToken > 1 { return finish(11, true) }
+  if validatorToken < 0 or validatorToken > 1 { return finish(11, true) }
+  if duplicateToken < 0 or duplicateToken > 1 { return finish(11, true) }
+  if rateToken < 0 or rateToken > 1 { return finish(11, true) }
+  if secretRequiredToken < 0 or secretRequiredToken > 1 { return finish(11, true) }
+  if providerToken < 0 or providerToken > 1 { return finish(11, true) }
+  if intrinsicToken < 0 or intrinsicToken > 1 { return finish(11, true) }
+  if closedTypeToken == 1 and validatorToken == 1 { return finish(14, true) }
   if duplicateToken == 1 {
     return finish(15, true)
   }
@@ -231,11 +189,7 @@ contract {
   if ttl < 1 {
     return finish(17, true)
   }
-  if secretRequiredToken == 1 {
-    if providerToken == 0 {
-      return finish(18, true)
-    }
-  }
+  if secretRequiredToken == 1 and providerToken == 0 { return finish(18, true) }
   if intrinsicToken == 1 {
     return finish(19, true)
   }
@@ -275,23 +229,9 @@ contract {
     }
     return finish(10, true)
   }
-  if pathToken != 0 {
-    if pathToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if methodToken != 0 {
-    if methodToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if policyToken != 0 {
-    if policyToken != 1 {
-      if policyToken != 2 {
-        return finish(11, true)
-      }
-    }
-  }
+  if pathToken < 0 or pathToken > 1 { return finish(11, true) }
+  if methodToken < 0 or methodToken > 1 { return finish(11, true) }
+  if policyToken < 0 or policyToken > 2 { return finish(11, true) }
   if pathToken == 1 {
     return finish(20, true)
   }
@@ -346,46 +286,18 @@ contract {
     }
     return finish(10, true)
   }
-  if channelToken != 0 {
-    if channelToken != 1 {
-      if channelToken != 2 {
-        if channelToken != 3 {
-          return finish(11, true)
-        }
-      }
-    }
-  }
-  if authModeToken != 0 {
-    if authModeToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if principalToken != 0 {
-    if principalToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if scopeToken != 0 {
-    if scopeToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if channelToken < 0 or channelToken > 3 { return finish(11, true) }
+  if authModeToken < 0 or authModeToken > 1 { return finish(11, true) }
+  if principalToken < 0 or principalToken > 1 { return finish(11, true) }
+  if scopeToken < 0 or scopeToken > 1 { return finish(11, true) }
   if channelToken == 1 {
     return finish(25, true)
   }
   if channelToken == 2 {
     return finish(25, true)
   }
-  if authModeToken == 1 {
-    if channelToken == 3 {
-      return finish(25, true)
-    }
-  }
-  if authModeToken == 1 {
-    if principalToken == 1 {
-      return finish(25, true)
-    }
-  }
+  if authModeToken == 1 and channelToken == 3 { return finish(25, true) }
+  if authModeToken == 1 and principalToken == 1 { return finish(25, true) }
   if scopeToken == 1 {
     return finish(26, true)
   }
@@ -425,18 +337,8 @@ contract {
     }
     return finish(10, true)
   }
-  if contentToken != 0 {
-    if contentToken != 1 {
-      if contentToken != 2 {
-        return finish(11, true)
-      }
-    }
-  }
-  if bodyPresentToken != 0 {
-    if bodyPresentToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if contentToken < 0 or contentToken > 2 { return finish(11, true) }
+  if bodyPresentToken < 0 or bodyPresentToken > 1 { return finish(11, true) }
   if bodyPacked < 100 {
     return finish(11, true)
   }
@@ -455,11 +357,7 @@ contract {
   if bodyPacked != 100 {
     return finish(29, true)
   }
-  if bodyPresentToken == 1 {
-    if contentToken != 0 {
-      return finish(24, true)
-    }
-  }
+  if bodyPresentToken == 1 and contentToken != 0 { return finish(24, true) }
   return finish(0, true)
 }
 
@@ -588,13 +486,7 @@ contract {
     }
     return finish(10, true)
   }
-  if jumpToken != 0 {
-    if jumpToken != 1 {
-      if jumpToken != 2 {
-        return finish(11, true)
-      }
-    }
-  }
+  if jumpToken < 0 or jumpToken > 2 { return finish(11, true) }
   if count < 0 {
     return finish(11, true)
   }
@@ -670,38 +562,12 @@ contract {
     }
     return finish(10, true)
   }
-  if bodyPresentToken != 0 {
-    if bodyPresentToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if malformedToken != 0 {
-    if malformedToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if jsonNullToken != 0 {
-    if jsonNullToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if dupKeysToken != 0 {
-    if dupKeysToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if unknownFieldToken != 0 {
-    if unknownFieldToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if decodeValidatorToken != 0 {
-    if decodeValidatorToken != 1 {
-      if decodeValidatorToken != 2 {
-        return finish(11, true)
-      }
-    }
-  }
+  if bodyPresentToken < 0 or bodyPresentToken > 1 { return finish(11, true) }
+  if malformedToken < 0 or malformedToken > 1 { return finish(11, true) }
+  if jsonNullToken < 0 or jsonNullToken > 1 { return finish(11, true) }
+  if dupKeysToken < 0 or dupKeysToken > 1 { return finish(11, true) }
+  if unknownFieldToken < 0 or unknownFieldToken > 1 { return finish(11, true) }
+  if decodeValidatorToken < 0 or decodeValidatorToken > 2 { return finish(11, true) }
   if bodyPresentToken == 0 {
     return finish(0, true)
   }
@@ -804,16 +670,8 @@ contract {
     }
     return finish(10, true)
   }
-  if releasedToken != 0 {
-    if releasedToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if handlerStillRunningToken != 0 {
-    if handlerStillRunningToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if releasedToken < 0 or releasedToken > 1 { return finish(11, true) }
+  if handlerStillRunningToken < 0 or handlerStillRunningToken > 1 { return finish(11, true) }
   if current < 0 {
     return finish(11, true)
   }
@@ -1081,14 +939,8 @@ contract {
   if admitted != 100 {
     return finish(35, true)
   }
-  if requiredCount > 0 {
-    if mintedOp != secretOp {
-      return finish(35, true)
-    }
-    if mintedEpoch != secretEpoch {
-      return finish(23, true)
-    }
-  }
+  if requiredCount > 0 and mintedOp != secretOp { return finish(35, true) }
+  if requiredCount > 0 and mintedEpoch != secretEpoch { return finish(23, true) }
   return finish(0, true)
 }
 
@@ -1117,11 +969,7 @@ contract {
     }
     return finish(10, true)
   }
-  if enabledToken != 0 {
-    if enabledToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if enabledToken < 0 or enabledToken > 1 { return finish(11, true) }
   if enabledToken == 0 {
     return finish(0, true)
   }
@@ -1132,6 +980,7 @@ contract {
       if cancelled != 100 {
         return cancelled
       }
+      return reserved
     }
     return reserved
   }
@@ -1154,17 +1003,7 @@ contract {
     }
     return finish(10, true)
   }
-  if handlerToken != 0 {
-    if handlerToken != 1 {
-      if handlerToken != 2 {
-        if handlerToken != 3 {
-          if handlerToken != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
-  }
+  if handlerToken < 0 or handlerToken > 4 { return finish(11, true) }
   if handlerToken == 1 {
     return finish(6, true)
   }
@@ -1383,11 +1222,7 @@ contract {
     }
     return finish(10, true)
   }
-  if spentToken != 0 {
-    if spentToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if spentToken < 0 or spentToken > 1 { return finish(11, true) }
   if spentToken == 0 {
     if consumePacked != 0 {
       return finish(6, true)
@@ -1500,36 +1335,12 @@ contract {
     }
     return finish(10, true)
   }
-  if activeToken != 0 {
-    if activeToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if deadlineToken != 0 {
-    if deadlineToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if spentToken != 0 {
-    if spentToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if reentrantToken != 0 {
-    if reentrantToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if failedToken != 0 {
-    if failedToken != 1 {
-      return finish(11, true)
-    }
-  }
-  if declaredToken != 0 {
-    if declaredToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if activeToken < 0 or activeToken > 1 { return finish(11, true) }
+  if deadlineToken < 0 or deadlineToken > 1 { return finish(11, true) }
+  if spentToken < 0 or spentToken > 1 { return finish(11, true) }
+  if reentrantToken < 0 or reentrantToken > 1 { return finish(11, true) }
+  if failedToken < 0 or failedToken > 1 { return finish(11, true) }
+  if declaredToken < 0 or declaredToken > 1 { return finish(11, true) }
   if activeToken == 0 {
     return finish(52, true)
   }
@@ -2175,11 +1986,7 @@ contract {
     }
     return finish(10, true)
   }
-  if spentToken != 0 {
-    if spentToken != 1 {
-      return finish(11, true)
-    }
-  }
+  if spentToken < 0 or spentToken > 1 { return finish(11, true) }
   let clockConsumeOut: Int = applyClock(clockClass, clockConsume, presentClass, clockPresent, armedClass, armedAt, budgetClass, budget, clockEpochClass, clockEpoch, armedEpochClass, armedEpoch)
   let releasedConsume: Int = applyConcurrency(currentClass, current, maxClass, maxConcurrent, releasedClass, releasedToken, zombieClass, handlerStillRunningToken)
   if clockConsumeOut != 100 {

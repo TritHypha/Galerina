@@ -576,8 +576,8 @@ test("RED mutant accept classical-only as hybrid issue", () => {
 
 test("RED mutant drop suite-id unknown check", () => {
   withMutant(
-    "  if suiteId != 0 {\n    if suiteId != 1 {\n      return finish(13, true)\n    }\n  }\n  if subjectCount == 0 {",
-    "  if suiteId != 0 {\n    if suiteId != 1 {\n      return finish(0, true)\n    }\n  }\n  if subjectCount == 0 {",
+    "  if suiteId < 0 or suiteId > 1 { return finish(13, true) }\n  if subjectCount == 0 {",
+    "  if suiteId < 0 or suiteId > 1 { return finish(0, true) }\n  if subjectCount == 0 {",
     () => {
       const r = issue({ suiteId: 2 });
       assert.notEqual(r.value, 113, "unknown suite must not stay unknown");
@@ -667,8 +667,8 @@ test("RED mutant serialise before validating", () => {
 
 test("RED mutant unlisted exit reaches stdout parsing", () => {
   withMutant(
-    "                    if childExit != -3 {\n                      return finish(48, true)\n                    }",
-    "                    if childExit != -3 {\n                      return finish(0, true)\n                    }",
+    "  if childExit != 137 and (childExit < -3 or childExit > 5) {\n    return finish(48, true)\n  }",
+    "  if childExit != 137 and (childExit < -3 or childExit > 5) {\n    return finish(0, true)\n  }",
     () => {
       const r = verify({ childExit: 99 });
       assert.notEqual(r.value, 148, "unlisted exit must not stay");
@@ -680,8 +680,8 @@ test("RED mutant unlisted exit reaches stdout parsing", () => {
 
 test("RED mutant accept trit plus one with nonzero exit", () => {
   withMutant(
-    "  if tritToken == 1 {\n    if childExit != 0 {\n      return finish(51, true)\n    }\n  }",
-    "  if tritToken == 1 {\n    if childExit != 0 {\n      return finish(0, true)\n    }\n  }",
+    "  if tritToken == 1 and childExit != 0 {\n    return finish(51, true)\n  }",
+    "  if tritToken == 1 and childExit != 0 {\n    return finish(0, true)\n  }",
     () => {
       const r = verify({ tritToken: 1, childExit: 1 });
       assert.notEqual(r.value, 151, "trit plus nonzero must not stay");
@@ -766,8 +766,8 @@ test("RED mutant F1 restore releaseGuard on Indeterminate", () => {
 
 test("RED mutant F4 skip trit allow gate", () => {
   withMutant(
-    "  if childExit == 0 {\n    if tritToken != 1 {\n      return finish(59, true)\n    }\n  }",
-    "  if childExit == 99 {\n    if tritToken != 1 {\n      return finish(59, true)\n    }\n  }",
+    "  if childExit == 0 and tritToken != 1 {\n    return finish(59, true)\n  }",
+    "  if childExit == 99 and tritToken != 1 {\n    return finish(59, true)\n  }",
     () => {
       const r = verify({ tritToken: 0, childExit: 0 });
       assert.notEqual(r.value, 159, "trit unknown must not stay");

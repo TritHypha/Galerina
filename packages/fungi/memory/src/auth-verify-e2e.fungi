@@ -61,16 +61,8 @@ contract {
   intent { "Host-mapped hybrid AND. Both halves 1 admit. One bad half refuses 15. Unlisted 11. Signet has no per-half ABI; this is composition-only." }
 }
 {
-  if pqHalfToken != 0 {
-    if pqHalfToken != 1 {
-      return 11
-    }
-  }
-  if classicalHalfToken != 0 {
-    if classicalHalfToken != 1 {
-      return 11
-    }
-  }
+  if pqHalfToken < 0 or pqHalfToken > 1 { return 11 }
+  if classicalHalfToken < 0 or classicalHalfToken > 1 { return 11 }
   if pqHalfToken != 1 {
     return 15
   }
@@ -232,10 +224,8 @@ contract {
 }
 {
   let cleaned: Int = admitCleanup(0, mintedToken, 0, evOpId, 0, callOpId, 0, evGen, 0, callGen, 0, evDigest, 0, callDigest, 0, evStatus, 0, opClass)
-  if cleaned != 100 {
-    if cleaned != 101 {
-      return listedOutcome(cleaned)
-    }
+  if cleaned != 100 and cleaned != 101 {
+    return listedOutcome(cleaned)
   }
   // Audit M01: invoke explicit wipe action (1 -> packed 118) and fail closed on any non-118 outcome.
   let freed: Int = freeStep(0, 1)
@@ -254,10 +244,8 @@ contract {
 }
 {
   let cleaned: Int = afterBeginCleanup(0, evStatus, 0, 1)
-  if cleaned != 106 {
-    if cleaned != 111 {
-      return listedOutcome(cleaned)
-    }
+  if cleaned != 106 and cleaned != 111 {
+    return listedOutcome(cleaned)
   }
   return listedOutcome(packed)
 }
@@ -428,10 +416,8 @@ contract {
   }
   let adapterRaw: Int = classifyAdapter(gClass, adapterKind, gClass, adapterAudit)
   let adapterPacked: Int = packAdapter(adapterRaw)
-  if adapterPacked != 0 {
-    if adapterPacked != 1 {
-      return exitBeforeBegin(cleanupMinted, cleanupEvOp, cleanupCallOp, cleanupEvGen, cleanupCallGen, cleanupEvDigest, cleanupCallDigest, cleanupStatus, cleanupOpClass, adapterPacked)
-    }
+  if adapterPacked != 0 and adapterPacked != 1 {
+    return exitBeforeBegin(cleanupMinted, cleanupEvOp, cleanupCallOp, cleanupEvGen, cleanupCallGen, cleanupEvDigest, cleanupCallDigest, cleanupStatus, cleanupOpClass, adapterPacked)
   }
   let bodyPacked: Int = readChunks(nChunksClass, nChunks, id1, off1Class, off1, len1Class, len1, id2, off2Class, off2, len2Class, len2, capClass, cap, declaredPresent, declaredLenClass, declaredLen, streamPresent, deadlineExpired, foreignThrow)
   if bodyPacked != 100 {
@@ -533,18 +519,14 @@ contract {
   if guarded != 100 {
     return exitAfterBegin(cleanupStatus, guarded)
   }
-  if crashAfterSink != 0 {
-    if crashAfterSink != 1 {
-      return exitAfterBegin(cleanupStatus, 111)
-    }
+  if crashAfterSink != 0 and crashAfterSink != 1 {
+    return exitAfterBegin(cleanupStatus, 111)
   }
   if crashAfterSink == 1 {
     return exitAfterBegin(cleanupStatus, 106)
   }
-  if priorAck != 0 {
-    if priorAck != 1 {
-      return exitAfterBegin(cleanupStatus, 111)
-    }
+  if priorAck != 0 and priorAck != 1 {
+    return exitAfterBegin(cleanupStatus, 111)
   }
   if priorAck == 1 {
     return exitAfterBegin(cleanupStatus, 163)
@@ -553,25 +535,19 @@ contract {
   if acked != 101 {
     return exitAfterBegin(cleanupStatus, acked)
   }
-  if retryPrior != 0 {
-    if retryPrior != 6 {
-      return exitAfterBegin(cleanupStatus, 111)
-    }
+  if retryPrior != 0 and retryPrior != 6 {
+    return exitAfterBegin(cleanupStatus, 111)
   }
   if retryPrior == 6 {
     let retried: Int = retryAfterUnknown(retryPrior)
     return exitAfterBegin(cleanupStatus, retried)
   }
-  if sinkOutcome != 0 {
-    if sinkOutcome != 1 {
-      return exitAfterBegin(cleanupStatus, 111)
-    }
+  if sinkOutcome != 0 and sinkOutcome != 1 {
+    return exitAfterBegin(cleanupStatus, 111)
   }
   let postSink: Int = applyPostSink(gClass, 100, gClass, sinkOutcome, gClass, cleanupEvidence, gClass, independentAuth, gClass, preparedCustody, gClass, emptyObligation, gClass, consumedAuth, gClass, currentValidity)
-  if sinkOutcome == 0 {
-    if postSink != 106 {
-      return exitAfterBegin(cleanupStatus, postSink)
-    }
+  if sinkOutcome == 0 and postSink != 106 {
+    return exitAfterBegin(cleanupStatus, postSink)
   }
   if sinkOutcome == 1 {
     return exitAfterBegin(cleanupStatus, postSink)

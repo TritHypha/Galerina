@@ -31,6 +31,8 @@ contract {
   intent { "Pack refusal code and wipe-flag construct. Unlisted wipe flag refuses as Unlisted." }
 }
 {
+  if refusalCode < 0 { return 11 }
+  if refusalCode > 99 { return 11 }
   if wiped == true {
     return refusalCode + 100
   }

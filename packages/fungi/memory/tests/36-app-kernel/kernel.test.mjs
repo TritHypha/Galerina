@@ -677,9 +677,9 @@ test("mutant untyped getSecret after deadline goes RED then restored green", () 
 });
 
 test("mutant skip minted bind goes RED then restored green", () => {
-  const needle = "if mintedOp != secretOp {\n      return finish(35, true)";
+  const needle = "if requiredCount > 0 and mintedOp != secretOp { return finish(35, true)";
   expect(secrets({ requiredCount: 1, providerPresent: 1, presenceStatus: 0, mintedOp: 1, secretOp: 2 }), 135, "landed bind");
-  withMutant(needle, "if mintedOp != secretOp {\n      return finish(0, true)", "bind mutant", () => {
+  withMutant(needle, "if requiredCount > 0 and mintedOp != secretOp { return finish(0, true)", "bind mutant", () => {
     const r = secrets({ requiredCount: 1, providerPresent: 1, presenceStatus: 0, mintedOp: 1, secretOp: 2 });
     assert.equal(r.present, true, "mutant present");
     assert.notEqual(r.value, 135, "mutant skips bind");
@@ -1040,9 +1040,9 @@ test("mutant map port throw to REFUSED goes RED then restored green", () => {
 });
 
 test("mutant set minted epoch from local flag goes RED then restored green", () => {
-  const needle = "if mintedEpoch != secretEpoch {\n      return finish(23, true)";
+  const needle = "if requiredCount > 0 and mintedEpoch != secretEpoch { return finish(23, true)";
   expect(secrets({ requiredCount: 1, providerPresent: 1, presenceStatus: 0, mintedOp: 1, secretOp: 1, mintedEpoch: 1, secretEpoch: 2 }), 123, "landed epoch bind");
-  withMutant(needle, "if mintedEpoch != secretEpoch {\n      return finish(0, true)", "minted local flag mutant", () => {
+  withMutant(needle, "if requiredCount > 0 and mintedEpoch != secretEpoch { return finish(0, true)", "minted local flag mutant", () => {
     const r = secrets({ requiredCount: 1, providerPresent: 1, presenceStatus: 0, mintedOp: 1, secretOp: 1, mintedEpoch: 1, secretEpoch: 2 });
     assert.equal(r.present, true, "mutant present");
     assert.notEqual(r.value, 123, "mutant skips minted epoch bind");

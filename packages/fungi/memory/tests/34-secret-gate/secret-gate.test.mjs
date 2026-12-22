@@ -362,8 +362,8 @@ test("RED mutant accept missing epoch", () => {
 
 test("RED mutant admit on faulted", () => {
   withMutant(
-    "if requiredCount == 1 {\n    if presenceStatus != 0 {\n      return finish(1, true)",
-    "if requiredCount == 1 {\n    if presenceStatus != 0 {\n      return finish(0, true)",
+    "if requiredCount == 1 and presenceStatus != 0 {\n    return finish(1, true)",
+    "if requiredCount == 1 and presenceStatus != 0 {\n    return finish(0, true)",
     () => {
       const r = admit({ presenceStatus: 2 });
       assert.notEqual(r.value, 101, "faulted must not stay SecretUnavailable");
@@ -401,8 +401,8 @@ test("RED mutant skip wipe check", () => {
 
 test("RED mutant drop the default arm", () => {
   withMutant(
-    "if presenceStatus != 3 {\n          if presenceStatus != 4 {\n            return finish(11, true)",
-    "if presenceStatus != 3 {\n          if presenceStatus != 4 {\n            return finish(0, true)",
+    "if presenceStatus < 0 or presenceStatus > 4 { return finish(11, true)",
+    "if presenceStatus < 0 or presenceStatus > 4 { return finish(0, true)",
     () => {
       const r = admit({ presenceStatus: 9 });
       assert.notEqual(r.value, 111, "unlisted presence must not stay Unlisted");

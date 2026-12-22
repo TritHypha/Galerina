@@ -109,12 +109,8 @@ contract {
   if release != 0 {
     return composedStageExit(release)
   }
-  if ingress == 0 {
-    if custody == 0 {
-      if release == 0 {
-        return composedPack(0)
-      }
-    }
+  if ingress == 0 and custody == 0 and release == 0 {
+    return composedPack(0)
   }
   return composedPack(11)
 }
@@ -130,33 +126,17 @@ contract {
   if letter > 6 {
     return composedPack(11)
   }
-  if successorBound != 0 {
-    if successorBound != 1 {
-      return composedPack(11)
-    }
-  }
-  if evidence != 0 {
-    if evidence != 1 {
-      if evidence != 2 {
-        return composedPack(11)
-      }
-    }
-  }
-  if ownerRetire != 0 {
-    if ownerRetire != 1 {
-      return composedPack(11)
-    }
-  }
+  if successorBound < 0 or successorBound > 1 { return composedPack(11) }
+  if evidence < 0 or evidence > 2 { return composedPack(11) }
+  if ownerRetire < 0 or ownerRetire > 1 { return composedPack(11) }
   if ownerRetire == 1 {
     return composedPack(8)
   }
   if letter == 6 {
     return composedPack(6)
   }
-  if successorBound == 1 {
-    if evidence == 1 {
-      return composedPack(0)
-    }
+  if successorBound == 1 and evidence == 1 {
+    return composedPack(0)
   }
   return composedPack(6)
 }
@@ -178,11 +158,7 @@ contract {
   if value == 100 {
     return 0
   }
-  if value > 100 {
-    if value < 200 {
-      return 1
-    }
-  }
+  if value > 100 and value < 200 { return 1 }
   return 11
 }
 
@@ -197,11 +173,7 @@ contract {
   if value == 106 {
     return 3
   }
-  if value > 100 {
-    if value < 200 {
-      return 1
-    }
-  }
+  if value > 100 and value < 200 { return 1 }
   return 11
 }
 
@@ -211,11 +183,7 @@ contract {
 }
 {
   if reserve != 100 {
-    if reserve > 100 {
-      if reserve < 200 {
-        return 1
-      }
-    }
+    if reserve > 100 and reserve < 200 { return 1 }
     return 11
   }
   if commit == 100 {
@@ -228,17 +196,9 @@ contract {
     if reconcile == 100 {
       return 0
     }
-    if reconcile > 100 {
-      if reconcile < 200 {
-        return 3
-      }
-    }
+    if reconcile > 100 and reconcile < 200 { return 3 }
     return 11
   }
-  if commit > 100 {
-    if commit < 200 {
-      return 2
-    }
-  }
+  if commit > 100 and commit < 200 { return 2 }
   return 11
 }
