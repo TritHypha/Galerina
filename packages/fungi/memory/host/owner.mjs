@@ -159,6 +159,14 @@ export function finishReservationReview(port,ticket,observation){
  return Object.freeze({exit:witness.gate.ownerWitnessExit(memory),memory});
 }
 
+// A trusted controller can only surrender a pending ticket here. No
+// reported residue count, including zero, can attest an independent wipe.
+export function reportUnresolvedCopy(port,ticket,residualBytes){
+ const account=accessPorts.get(port);
+ if(!account)return unknown;
+ return account.ledger.withholdCopy(ticket,residualBytes);
+}
+
 function readEvidence(input,o) {
  if(!input || typeof input!=="object" || isProxy(input) ||
     Object.getPrototypeOf(input)!==Object.prototype || Reflect.ownKeys(input).length!==facts.length)return [];
@@ -275,7 +283,7 @@ const sourcePin="59bc89fd4131431fa2d03ae399e26606a064060030b6c91b640f4a893c10c74
 const i32=x=>Number.isSafeInteger(x)&&!Object.is(x,-0)&&x>=0&&x<=2147483647;
 const refuse=(reason,cleanup="NONE",memory=0)=>Object.freeze({exit:-1,memory,reason,cleanup});
 const unknown=refuse("UNVERIFIED");
-const inactive=Object.freeze({beginReview:()=>missingReview,finishReview:()=>0,bind:()=>unbound,inspect:()=>unknown,reserve:()=>unknown,run:()=>unknown,
+const inactive=Object.freeze({withholdCopy:()=>unknown,beginReview:()=>missingReview,finishReview:()=>0,bind:()=>unbound,inspect:()=>unknown,reserve:()=>unknown,run:()=>unknown,
  cancel:()=>unknown,close:()=>unknown});
 
 const unavailableWindow=()=>false;
@@ -830,6 +838,18 @@ function openLedger(file,profile,previous) {
   if(held)return refuse("JOURNAL","QUARANTINED",observed);
   return refuse(reason,"QUARANTINED",observed);
  }
+ function withholdCopy(ticket,residualBytes){
+  if(closed||!tickets.has(ticket))return unknown;
+  const {id}=tickets.get(ticket);
+  // Withdraw the ticket even when the durable transition is fenced.
+  tickets.delete(ticket);
+  const life=ownerPolicy.gate;
+  const residue=i32(residualBytes)?life.k3LifeM07Stuck(residualBytes,1):life.k3LifeM07Stuck(0,0);
+  const custody=life.k3LifeAnd(residue,life.k3LifeM14Erase(0,0));
+  const settled=quarantine(id,1,"CUSTODY",custody);
+  // A missing storage observation must not erase a proved custody failure.
+  return refuse(settled.reason,settled.cleanup,life.k3LifeAnd(custody,settled.memory));
+ }
  function run(ticket,path,evidence){
   if(closed||!tickets.has(ticket))return unknown;
   if(!fresh())return stopped?storageRefusal():unknown;
@@ -883,5 +903,5 @@ function openLedger(file,profile,previous) {
   db.close();
   return 1;
  }
- return Object.freeze({bind,inspect,reserve,cancel,run,close,beginReview,finishReview});
+ return Object.freeze({bind,inspect,reserve,cancel,run,close,beginReview,finishReview,withholdCopy});
 }

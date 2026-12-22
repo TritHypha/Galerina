@@ -132,6 +132,36 @@ Wiping the source alone leaves that obligation open. See the
 [release review](../../../../docs/architecture/memory-rd-1413-1415-release-review.md)
 and the [reservation tests](../tests/owner/custody-extent.test.mjs).
 
+## Surrender a pending copy reservation
+
+Only the trusted controller holding the private port and original ticket can
+call `reportUnresolvedCopy(port, ticket, residualBytes)`. Use it as soon as
+the controller cannot establish custody of a separately budgeted copy.
+Make the report before normal cancellation or dispatch. Never cancel a
+possibly exposed reservation as unused.
+
+The call can only withhold. It revokes the ticket and records quarantine
+against the original reservation, including its entire rounded charge.
+The [Galerina lifecycle rules](../../core/memory-lifecycle/src/memory_lifecycle.fungi)
+check M07 for residual bytes and M14 for erasure. The report supplies no
+erasure proof. A measured positive Int32 count is DENY. Zero, absent or
+invalid observations alone leave custody UNKNOWN. Both exit at −1. The
+count cannot resize a charge, identify a different allocation, release
+bytes or attest that a consumer is clean.
+
+A successful transition reports `QUARANTINED`. A storage failure can
+instead report `HELD`. Preserve the records for independent recovery.
+Neither outcome permits a retry or refund. No report can quarantine an
+unrelated ticket or retroactively undo a completed release. The ledger
+persists the charge and state. The caller must preserve the returned
+reason and evidence separately without payloads.
+
+This does not track unreported buffers or make exposure safe. Keep the
+data within its named operation. If another allocation is necessary, charge
+it independently before any copy and track its own cleanup. The reference
+test uses synthetic bytes outside the controller and never invokes a real
+provider. See [the copy quarantine cases](../tests/owner/copy-quarantine.test.mjs).
+
 ## Stop after a failed storage check
 
 The budget and issuer databases must each remain a regular file with a

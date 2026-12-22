@@ -729,3 +729,46 @@ test("M03 simulated worker settlement consumes the pending identity during compa
  assert.equal(api.testClock.calls,1);
  return;
 });
+
+test("M05 the end of a request window cannot prevent surrender of a pending charge",async t=>{
+ const api=await timedController(true);
+ const {port,reserve}=fixture(t,{expires:101000},api);
+ const {ticket}=reserve(1,1);
+ api.testClock.tick=2000000000n;
+ const result=api.reportUnresolvedCopy(port,ticket,0);
+ assert.deepEqual(result,{exit:-1,memory:0,reason:"CUSTODY",cleanup:"QUARANTINED"});
+ assert.equal(port.inspect().quarantined,1);
+ assert.equal(port.cancel(ticket).exit,-1);
+ assert.equal(port.run(ticket,"fixture",freshGrant).exit,-1);
+ assert.equal(api.testClock.calls,0);
+ return;
+});
+
+test("M05 detects altered residue, erase, quarantine, consumption and recovery decisions",async t=>{
+ const variants=[
+  ["residue","life.k3LifeM07Stuck(residualBytes,1)","life.k3LifeM07Stuck(0,1)",1],
+  ["erase","life.k3LifeM14Erase(0,0)","life.k3LifeM14Erase(1,1)",0],
+  ["missing","life.k3LifeM07Stuck(0,0)","life.k3LifeM07Stuck(1,1)",-1],
+  ["state",'quarantine(id,1,"CUSTODY",custody)','quarantine(id,2,"CUSTODY",custody)',1],
+  ["charge","transition(id,state,4)","transition(id,state,5)",1],
+  ["consumption","tickets.delete(ticket);\n  const life=ownerPolicy.gate;","const life=ownerPolicy.gate;",1],
+  ["restart","UPDATE charges SET state=4 WHERE state IN (1,2,3)","UPDATE charges SET state=5 WHERE state IN (1,2,3,4)",1]
+ ];
+ for(const [name,from,to,count] of variants){
+  const api=await changedLedger(from,to);
+  const {port,reserve,db}=fixture(t,{},api);
+  const {ticket}=reserve(1,1);
+  assert.equal(ticket.exit,1);
+  const result=api.reportUnresolvedCopy(port,ticket,count);
+  const repeat=api.reportUnresolvedCopy(port,ticket,1);
+  const observed=port.inspect();
+  const next=fixture(t,{},api,db,1).port.inspect();
+  const expected=count===1?-1:0;
+  const conforming=result.exit===-1&&result.memory===expected&&result.cleanup==="QUARANTINED"&&
+   repeat.reason==="UNVERIFIED"&&observed.quarantined===1&&observed.used===page&&
+   next.quarantined===1&&next.used===page;
+  assert.equal(conforming,false,name);
+  continue;
+ }
+ return t.diagnostic(JSON.stringify({caught:variants.length,controls:variants.map(x=>x[0])}));
+});

@@ -53,6 +53,32 @@ In all five cases that reached the consumer, the local lease first showed `relea
 
 The [charge calculation check](memory-recovery-and-pin-review-2026-12-21.md#verify-the-charge-calculation-before-restart) covers a different question. It verifies recorded capacity during recovery. It cannot enumerate every buffer created by consumer code. RD-2363, dated 4 December, also distinguishes a callback that retains reachable data past its useful life from an unreachable allocation. Counting registrations and removals can help investigate retention. These counts alone cannot prove erasure.
 
+### Separate unresolved copy charges on 22 December 2026
+
+The [controller](../../packages/fungi/memory/host/owner-access.md#surrender-a-pending-copy-reservation)
+can now withhold a separately reserved charge when its private caller
+reports unresolved custody. A positive residual count is evidence against
+cleanup. Even an observed count of zero does not prove erasure. The
+report withdraws the original pending ticket before attempting to record
+quarantine. The stored row binds the charge to the original epoch,
+allocation and generation. A failed write leaves the charge held and
+requires independent recovery.
+
+The [synthetic comparison](../../packages/fungi/memory/tests/owner/copy-quarantine.test.mjs)
+uses independent diagnostic reservations of one and 4,097 bytes. An alias
+reads zero after the original is wiped. A separate buffer retains a marker.
+The owner keeps the second 8,192-byte page charge quarantined when the first
+unused diagnostic reservation is cancelled and the controller restarts.
+Neither ticket supplied a real payload. The original reservation can be
+cancelled in this fixture because it never left the pending state and no
+native handle was issued.
+
+This is a refusal path for a known ticket. It cannot discover a clandestine
+copy, bind a real consumer, retroactively invalidate an exposed value or
+prove erasure. Persistent recipient and operation evidence, recovery of
+unreported exposures and the legacy provider remain open. No authority
+to deliver a copy or publish a result follows.
+
 ## Mixed refusal and uncertainty
 
 In `packages/fungi/memory/src/owner-policy.fungi` the first pair in `ownerReleaseK3` returns early on UNKNOWN. For example, the six factors `0, 1, -1, 1, 1, 1` have unknown commit evidence and a proven custody refusal. The original returns 0 before it sees the refusal. Both outcomes withhold. The distinction matters for diagnosis and reconciliation.
