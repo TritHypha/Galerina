@@ -12,6 +12,16 @@ The issuer stores the journal path and file identity, byte length, record count,
 
 A journal holds at most 4,096 records of at most 512 bytes each. The controller permits at most 4,096 registered journals with an aggregate limit of 8 MiB. The [recovery tests](../../packages/fungi/memory/tests/owner/witness.test.mjs) cover recomputed links, a replacement receipt, old content, lost bytes, changed order, removal, identity substitution, a missing issuer and a stale ledger. They also check that a pending ticket cannot dispatch after journal damage.
 
+### Missing registrations and lost debits, 22 December 2026
+
+Two synthetic replays on the previous controller each admitted five incorrect restarts. A snapshot could lose a journal registration, restore a prior tail alongside older journal bytes, replace the issuer with a byte-identical file, discard an outstanding debit or change a record's allocation. Verifying just the surviving entries left those cases undetected.
+
+Each protected database now stores the same digest of the ordered records from both files. The digest binds the two file identities, the controller limits and epoch, the issuer state, the full anchor list and every charge with its allocation, generation and state. The host checks both observations before following any registered journal path. It uses the existing compiled witness to distinguish missing evidence from a proven disagreement. A missing or malformed proof is UNKNOWN. A confirmed mismatch is DENY. Both exit −1. A valid digest still requires the original content checks.
+
+Every change takes the write lock on the attached pair, rechecks the previous observations, applies the conditional change, writes both proofs and checks the resulting state before commit. This includes the separate interrupted-write stages below. A failure to record the second proof rolls back the debit. Recovery requires the supported schema and SQLite rollback journalling on both files. Keep older files for independent review. There is no automatic upgrade.
+
+The checks read at most 4,097 rows from each list and refuse more than 4,096. This adds work proportional to the recorded history per observation. The 256-cancellation replay checks logical retention and file growth only. No throughput, physical erasure or production qualification follows. This local check needs at least one intact protected record. Rolling back both files and all journals together still requires an independent witness. The pair authenticates no consumer cleanup. See the [three-boundary review](memory-rd-1413-1415-release-review.md).
+
 ### Interrupted refusal writes
 
 An earlier version could resume after the process stopped just before a write or after a zero-byte write. The file and its saved digest still matched. In both cases a second controller admitted a new 4,096-byte reservation in the diagnostic. Partial bytes already triggered a refusal.

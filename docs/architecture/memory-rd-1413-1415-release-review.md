@@ -12,6 +12,27 @@ The [roadmap](../ROADMAP.md#memory-completion-plan) requires one operation to cr
 
 A memory refund cannot authorise output. The synthetic inputs represent observations. They cannot establish that a real caller, recipient or device is trustworthy. A positive review result only records what the comparison would accept. SLIDE owns production admission and the one-use lease. VOK checks results off-build. Lyth-Weaver can provide evidence and cannot issue a grant.
 
+## Consumer-owned copies and M05
+
+The roadmap's [target evidence](../ROADMAP.md#memory-completion-plan) and [M05](../TODO.md#L62) require an account of each copy. The [integration ledger](../../governance/status-ledger.json#L48) keeps all three boundaries on hold. The private KB metadata lookup reported STALE. I checked the named records directly for the research history. They supply no permission to release data.
+
+| Research record | Decision to carry into the operation |
+| --- | --- |
+| RD-1374 lines 14–22, 25 September | A view of the same bytes observes their wipe. An independent copy can outlive it. This older experiment concerns the optional WebAssembly route. |
+| RD-1413 lines 55 and 336–340, O12 | Record the provider's lifetime and distinguish shared storage from simultaneous temporary allocations. Treat an unobservable external copy as UNKNOWN. |
+| RD-1414 lines 47–49 and 83 | The callback examples include a retained clone and a decoded string. Refusing a request later cannot revoke an earlier handoff. |
+| RD-1947 lines 57, 116 and 365, 18 October | Account for backing storage independently of handles. Block new access and wait for readers to finish before wiping. Bind each observation to the right generation and range. |
+| RD-1414 lines 509–519 and 530–534, 21 October | KG-08 keeps unresolved host custody UNKNOWN. CP3 records each charge and its one permitted release. The lease must close on each exit. |
+| RD-1414 lines 548–560, 26 October | SLIDE must enforce the production rules. The historical check at `697f6eb5b` reached Step Y only. Rust/VOK supplies independent verification. |
+
+In the local owner, `k3LifeM05Custody` evaluates the supplied tracking flag, byte count, limit and evidence. It cannot discover a copy someone else created. The previous verification-only Rust counterexample `secret_arena_owned_copy_survives_arena_cleanup` retained a synthetic byte after the original was clean. It is a successful reproduction of the custody gap.
+
+The separate SLIDE reference test `v2d-lease-evidence.test.mjs` now checks copies delivered by structured clone or transfer and a worker reporting close while a tracked copy remains readable. It rechecks a known location after worker exit. The worker has no output authority. Of twelve synthetic observations, three confirm a violation, eight lack cleanup proof and one verifies the two declared byte locations. All twelve withhold external release. This distinguishes proven failure, unresolved cleanup and the limited success of a local wipe.
+
+For the product route, keep access inside a named operation using an opaque handle. A necessary independent buffer needs its own bounded charge before copying, with subject, epoch, allocation, generation, recipient, extent and lifetime recorded. A view of the same backing needs a borrower record. Drain all borrowers, then verify wipe and retirement against each independent allocation. A known residual is DENY. Unknown custody stays UNKNOWN. Both exit −1, withhold output and keep unresolved capacity quarantined. Treat an intentional handoff as a separate RD-1415 decision before exposure. Releasing a page or clearing a known recipient buffer afterwards cannot cancel the handoff.
+
+The actual provider, consumer inventory, runtime enforcement, external receipts and hardware assurance are outstanding. This evidence does not close M05 or authorise a live operation.
+
 ## Mixed refusal and uncertainty
 
 In `packages/fungi/memory/src/owner-policy.fungi` the first pair in `ownerReleaseK3` returns early on UNKNOWN. For example, the six factors `0, 1, -1, 1, 1, 1` have unknown commit evidence and a proven custody refusal. The original returns 0 before it sees the refusal. Both outcomes withhold. The distinction matters for diagnosis and reconciliation.

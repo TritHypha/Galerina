@@ -37,6 +37,13 @@ file. Earlier issuers without this state also withhold on restart. Stop the
 controller if storage fails. Preserve both databases and all journals for
 [independent review](../../../../docs/architecture/memory-recovery-and-pin-review-2026-12-21.md).
 
+Both protected files must also carry the same current proof of the two
+identities, epochs, limits, journal state, registrations and charges.
+The host checks this before a restart and under a write lock for each
+change. An incomplete update cannot issue a ticket. Keep legacy files
+without the proof for review. Never fill the gap by trusting the newer file.
+These observations do not attest to the erasure of a consumer's own copy.
+
 The tests observe generation changes, debits and isolated zero-data workers.
 The private port separates callers within a trusted host. It cannot authenticate
 an external ACL provider, enforce process isolation or detect an administrator

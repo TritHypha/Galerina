@@ -152,6 +152,122 @@ test("unsettled refusal blocks siblings and restart even with no journal bytes w
  return;
 });
 
+// Use closed synthetic files and preserve file identity during a snapshot rollback.
+for(const kind of ["missing registration","older tail","copied issuer","missing debit","changed binding"]){
+ test("recovery withholds a one-sided rollback or replacement - "+kind,()=>{
+  const root=path(),db=join(root,"ledger"),issuer=db+".issuer",file=join(root,"journal");
+  const port=createAccessPort(db,profile(),0);
+  const empty=readFileSync(issuer);
+  const a=createOwner(file,1,1,1,port);
+  const request={...fields,...a.handle(),bytes:1};
+  const stale={...request,generation:2};
+  assert.equal(a.consume(stale),-1);
+  const prior=readFileSync(issuer),first=readFileSync(file);
+  assert.equal(a.consume({...stale,generation:3}),-1);
+  assert.equal(a.anchor().count,2);
+  const before=readFileSync(db);
+  const reserve=()=>port.decide(a,request,{...acl,...a.handle()}).exit;
+  assert.equal(kind==="missing debit"?reserve():1,1);
+  assert.equal(port.inspect().used,kind==="missing debit"?page:0);
+  assert.equal(a.close(),1);
+  assert.equal(port.close(),1);
+  const changes={
+   "missing registration":()=>writeFileSync(issuer,empty),
+   "older tail":()=>{writeFileSync(file,first);return writeFileSync(issuer,prior);},
+   "copied issuer":()=>{
+    renameSync(issuer,issuer+".original");
+    return writeFileSync(issuer,readFileSync(issuer+".original"),{flag:"wx",mode:0o600});
+   },
+   "missing debit":()=>writeFileSync(db,before),
+   "changed binding":()=>{
+    const other=new DatabaseSync(issuer);
+    assert.equal(other.prepare("UPDATE anchors SET allocation=2 WHERE allocation=1").run().changes,1);
+    return other.close();
+   }
+  };
+  changes[kind]();
+  for(const attempt of [1,2]){
+   const next=createAccessPort(db,profile(),1);
+   const result=next.inspect();
+   next.close();
+   assert.equal(result.exit,-1,kind+" attempt "+attempt);
+   assert.equal(result.memory,-1,kind);
+   const saved=new DatabaseSync(db,{readOnly:true});
+   assert.equal(saved.prepare("SELECT epoch FROM controller").get().epoch,1);
+   saved.close();
+  }
+  return;
+ });
+}
+
+test("missing state is UNKNOWN and a live disagreement is DENY without a refund",t=>{
+ for(const mode of ["issuer absent","budget absent","issuer changed","budget changed"]){
+  const {db,port,a,request,facts}=issue(t);
+  const decision=port.decide(a,request,facts);
+  assert.equal(decision.exit,1);
+  const absent=mode.endsWith("absent");
+  const evidence=absent?0:-1;
+  const other=new DatabaseSync(mode.startsWith("issuer")?db+".issuer":db);
+  const set=other.prepare("UPDATE ledger_proof SET digest=?");
+  const bad=absent?"":"0".repeat(64);
+  assert.equal(set.run(bad).changes,1);
+  other.close();
+  const observed=port.inspect();
+  assert.deepEqual([observed.exit,observed.memory],[-1,evidence],mode);
+  const h=a.handle();
+  const denied=port.decide(a,{...request,...h},{...facts,...h});
+  assert.deepEqual([denied.exit,denied.memory],[-1,evidence],mode);
+  assert.equal(port.run(decision.ticket,"unverified",facts).exit,-1);
+  assert.equal(port.cancel(decision.ticket).exit,-1);
+  assert.equal(port.close(),1);
+  const restart=createAccessPort(db,profile(),1);
+  const again=restart.inspect();
+  assert.deepEqual([again.exit,again.memory],[-1,evidence],mode);
+  const verify=new DatabaseSync(db,{readOnly:true});
+  assert.deepEqual({...verify.prepare("SELECT state,cost FROM charges").get()},{state:1,cost:page});
+  verify.close();
+ }
+ return;
+});
+
+test("neither half of a legacy proof can be adopted on restart",()=>{
+ for(const side of ["",".issuer"]){
+  const ledger=join(path(),"budget");
+  assert.equal(createAccessPort(ledger,profile(),0).close(),1);
+  const legacy=new DatabaseSync(ledger+side);
+  legacy.exec("ALTER TABLE ledger_proof RENAME TO prior_proof");
+  legacy.close();
+  const result=createAccessPort(ledger,profile(),1).inspect();
+  assert.deepEqual([result.exit,result.memory],[-1,0]);
+ }
+ return;
+});
+
+test("a failed second proof write rolls back a debit without consuming the generation",async t=>{
+ // Isolate a storage fault in memory. The actual adapter has no override.
+ const url=new URL("../../host/owner.mjs",import.meta.url);
+ const source=readFileSync(url,"utf8").replaceAll("import.meta.url",JSON.stringify(url.href));
+ const before="UPDATE issuer.ledger_proof SET digest=? WHERE id=1";
+ assert.equal(source.split(before).length,2);
+ const fault=source.replace(before,before+" AND (SELECT count(*) FROM main.charges)=0");
+ const api=await import("data:text/javascript;base64,"+Buffer.from(fault).toString("base64"));
+ const db=join(path(),"ledger");
+ const port=api.createAccessPort(db,profile(),0);
+ const a=api.createOwner(join(path(),"refusal"),1,3,1,port);
+ t.after(()=>{a.close();return port.close();});
+ const h=a.handle();
+ assert.equal(port.inspect().exit,1);
+ const result=port.decide(a,{...fields,...h,bytes:1},{...acl,...h});
+ assert.equal(result.exit,-1);
+ assert.equal(Object.hasOwn(result,"ticket"),false);
+ assert.deepEqual(a.handle(),h);
+ assert.deepEqual(port.inspect(),{epoch:1,used:0,active:0,issued:0,quarantined:0,exit:1});
+ const next=createAccessPort(db,profile(),1);
+ t.after(()=>next.close());
+ assert.deepEqual(next.inspect(),{epoch:2,used:0,active:0,issued:0,quarantined:0,exit:1});
+ return;
+});
+
 test("issuer without explicit journal state cannot resume or mint another epoch",()=>{
  const db=join(path(),"ledger");
  assert.equal(createAccessPort(db,profile(),0).close(),1);
