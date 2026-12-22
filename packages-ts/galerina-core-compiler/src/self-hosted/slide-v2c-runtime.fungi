@@ -14,6 +14,11 @@ record SLIDEV2CRuntimeResult {
   authorityReleased: Bool
 }
 
+record SLIDEV2CSlot {
+  present: Bool
+  value: Int
+}
+
 record SLIDEV2CRuntimeStore {
   values: Array<Int>
   failures: Array<Int>
@@ -65,16 +70,37 @@ contract { intent { "Return a new bounded store with one immutable SSA result." 
   return { values: values failures: failures defined: defined }
 }
 
-// Read one initialized scalar or return a terminal-only sentinel.
+// Read one initialized scalar without reserving any Int value as absence.
 pure flow slideV2CRuntimeRead(
   store: SLIDEV2CRuntimeStore,
   resultId: Int,
-) -> Int
-contract { intent { "Read one initialized scalar or return a terminal-only sentinel." } }
+) -> Option<Int>
+contract { intent { "Read one initialized scalar, or None when the slot is absent." } }
 {
-  if resultId < 0 or resultId >= 48 { return -2147483649 }
-  if slideV2CIntAt(store.defined, resultId) != 1 { return -2147483649 }
-  return slideV2CIntAt(store.values, resultId)
+  if resultId < 0 or resultId >= 48 { return None }
+  if store.values.count() != 48 or store.defined.count() != 48 { return None }
+  if store.failures.count() != 48 { return None }
+  if slideV2CIntAt(store.defined, resultId) != 1 { return None }
+  match store.values.get(resultId) {
+    Some(value) => { return Some(value) }
+    None => { return None }
+    _ => { return None }
+  }
+}
+
+// Keep the presence tag next to the payload until the caller has refused absence.
+// Only a checked, present slot can supply an operand.
+pure flow slideV2CSlot(
+  store: SLIDEV2CRuntimeStore,
+  resultId: Int,
+) -> SLIDEV2CSlot
+contract { intent { "Carry explicit presence through each instruction without a reserved Int32 value." } }
+{
+  match slideV2CRuntimeRead(store, resultId) {
+    Some(value) => { return { present: true value: value } }
+    None => { return { present: false value: 0 } }
+    _ => { return { present: false value: 0 } }
+  }
 }
 
 // Read the registered failure carried by one initialized result.
@@ -221,15 +247,15 @@ contract { intent { "Decode, admit, and instruction-drive immutable aggregates u
         mut built: Array<Int> = Array.empty()
         mut operandIndex: Int = 0
         while operandIndex < instruction.operands.count() {
-          let value = slideV2CRuntimeRead(
+          let valueSlot = slideV2CSlot(
             store, slideV2CIntAt(instruction.operands, operandIndex),
           )
-          if value == -2147483649 {
+          if valueSlot.present == false {
             return refuseSLIDEV2CRuntime(
-              "SLIDE-V2C-RUNTIME-006", "array operand is undefined",
+              "SLIDE-V2C-RUNTIME-006", "runtime operand is undefined",
             )
           }
-          built = built.append(value)
+          built = built.append(valueSlot.value)
           operandIndex = operandIndex + 1
         }
         arrayValues = built
@@ -245,9 +271,15 @@ contract { intent { "Decode, admit, and instruction-drive immutable aggregates u
         )
       }
       16 => {
-        let index = slideV2CRuntimeRead(
+        let indexSlot = slideV2CSlot(
           store, slideV2CIntAt(instruction.operands, 1),
         )
+        if indexSlot.present == false {
+          return refuseSLIDEV2CRuntime(
+            "SLIDE-V2C-RUNTIME-006", "runtime operand is undefined",
+          )
+        }
+        let index = indexSlot.value
         if index < 0 or index >= arrayValues.count() {
           store = slideV2CRuntimeStoreValue(
             store, instruction.resultId, 0, 4,
@@ -260,12 +292,24 @@ contract { intent { "Decode, admit, and instruction-drive immutable aggregates u
         }
       }
       4 => {
-        let left = slideV2CRuntimeRead(
+        let leftSlot = slideV2CSlot(
           store, slideV2CIntAt(instruction.operands, 0),
         )
-        let right = slideV2CRuntimeRead(
+        let rightSlot = slideV2CSlot(
           store, slideV2CIntAt(instruction.operands, 1),
         )
+        if leftSlot.present == false {
+          return refuseSLIDEV2CRuntime(
+            "SLIDE-V2C-RUNTIME-006", "runtime operand is undefined",
+          )
+        }
+        let left = leftSlot.value
+        if rightSlot.present == false {
+          return refuseSLIDEV2CRuntime(
+            "SLIDE-V2C-RUNTIME-006", "runtime operand is undefined",
+          )
+        }
+        let right = rightSlot.value
         mut compared: Int = 0
         if left >= right { compared = 1 }
         store = slideV2CRuntimeStoreValue(
@@ -284,11 +328,34 @@ contract { intent { "Decode, admit, and instruction-drive immutable aggregates u
             "SLIDE-V2C-RUNTIME-005", "record construction exceeds runtime copy budget",
           )
         }
-        recordValues = Array.of(
-          slideV2CRuntimeRead(store, slideV2CIntAt(instruction.operands, 0)),
-          slideV2CRuntimeRead(store, slideV2CIntAt(instruction.operands, 1)),
-          slideV2CRuntimeRead(store, slideV2CIntAt(instruction.operands, 2)),
+        let recordValue0Slot = slideV2CSlot(
+          store, slideV2CIntAt(instruction.operands, 0),
         )
+        let recordValue1Slot = slideV2CSlot(
+          store, slideV2CIntAt(instruction.operands, 1),
+        )
+        let recordValue2Slot = slideV2CSlot(
+          store, slideV2CIntAt(instruction.operands, 2),
+        )
+        if recordValue0Slot.present == false {
+          return refuseSLIDEV2CRuntime(
+            "SLIDE-V2C-RUNTIME-006", "runtime operand is undefined",
+          )
+        }
+        let recordValue0 = recordValue0Slot.value
+        if recordValue1Slot.present == false {
+          return refuseSLIDEV2CRuntime(
+            "SLIDE-V2C-RUNTIME-006", "runtime operand is undefined",
+          )
+        }
+        let recordValue1 = recordValue1Slot.value
+        if recordValue2Slot.present == false {
+          return refuseSLIDEV2CRuntime(
+            "SLIDE-V2C-RUNTIME-006", "runtime operand is undefined",
+          )
+        }
+        let recordValue2 = recordValue2Slot.value
+        recordValues = Array.of(recordValue0, recordValue1, recordValue2)
         recordFailures = Array.of(
           slideV2CRuntimeFailureAt(store, slideV2CIntAt(instruction.operands, 0)),
           0, 0,
@@ -319,9 +386,15 @@ contract { intent { "Decode, admit, and instruction-drive immutable aggregates u
             "SLIDE-V2C-RUNTIME-005", "variant construction exceeds runtime copy budget",
           )
         }
-        variantValue = slideV2CRuntimeRead(
+        let variantValueSlot = slideV2CSlot(
           store, slideV2CIntAt(instruction.operands, 0),
         )
+        if variantValueSlot.present == false {
+          return refuseSLIDEV2CRuntime(
+            "SLIDE-V2C-RUNTIME-006", "runtime operand is undefined",
+          )
+        }
+        variantValue = variantValueSlot.value
         variantFailure = slideV2CRuntimeFailureAt(
           store, slideV2CIntAt(instruction.operands, 0),
         )
@@ -357,13 +430,19 @@ contract { intent { "Decode, admit, and instruction-drive immutable aggregates u
   }
   let resultId = slideV2CIntAt(block.terminator.operands, 0)
   let failureId = slideV2CRuntimeFailureAt(store, resultId)
-  let resultValue = slideV2CRuntimeRead(store, resultId)
+  let resultSlot = slideV2CSlot(store, resultId)
   steps = steps + 1
   if aggregateDepth > imported.program.limits.aggregateDepth {
     return refuseSLIDEV2CRuntime(
       "SLIDE-V2C-RUNTIME-009", "aggregate nesting depth exceeded",
     )
   }
+  if resultSlot.present == false {
+    return refuseSLIDEV2CRuntime(
+      "SLIDE-V2C-RUNTIME-006", "returned runtime value is undefined",
+    )
+  }
+  let resultValue = resultSlot.value
   match failureId {
     0 => {
       return {

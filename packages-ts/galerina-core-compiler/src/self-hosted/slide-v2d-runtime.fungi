@@ -19,6 +19,11 @@ record SLIDEV2DRuntimeResult {
   authorityReleased: Bool
 }
 
+record SLIDEV2DSlot {
+  present: Bool
+  value: Int
+}
+
 record SLIDEV2DRuntimeStore {
   values: Array<Int>
   failures: Array<Int>
@@ -70,16 +75,37 @@ contract { intent { "Return a new bounded store with one immutable SSA result." 
   return { values: values failures: failures defined: defined }
 }
 
-// Read one initialized scalar or return a terminal-only sentinel.
+// Read one initialized scalar without reserving any Int value as absence.
 pure flow slideV2DRuntimeRead(
   store: SLIDEV2DRuntimeStore,
   resultId: Int,
-) -> Int
-contract { intent { "Read one initialized scalar or return a terminal-only sentinel." } }
+) -> Option<Int>
+contract { intent { "Read one initialized scalar, or None when the slot is absent." } }
 {
-  if resultId < 0 or resultId >= 48 { return -2147483649 }
-  if slideV2CIntAt(store.defined, resultId) != 1 { return -2147483649 }
-  return slideV2CIntAt(store.values, resultId)
+  if resultId < 0 or resultId >= 48 { return None }
+  if store.values.count() != 48 or store.defined.count() != 48 { return None }
+  if store.failures.count() != 48 { return None }
+  if slideV2CIntAt(store.defined, resultId) != 1 { return None }
+  match store.values.get(resultId) {
+    Some(value) => { return Some(value) }
+    None => { return None }
+    _ => { return None }
+  }
+}
+
+// Keep the presence tag next to the payload until the caller has refused absence.
+// Only a checked, present slot can supply an operand.
+pure flow slideV2DSlot(
+  store: SLIDEV2DRuntimeStore,
+  resultId: Int,
+) -> SLIDEV2DSlot
+contract { intent { "Carry explicit presence through each instruction without a reserved Int32 value." } }
+{
+  match slideV2DRuntimeRead(store, resultId) {
+    Some(value) => { return { present: true value: value } }
+    None => { return { present: false value: 0 } }
+    _ => { return { present: false value: 0 } }
+  }
 }
 
 // Read the registered failure carried by one initialized result.
@@ -258,15 +284,15 @@ contract { intent { "Decode, admit, and instruction-drive one guarded object und
         mut built: Array<Int> = Array.empty()
         mut operandIndex: Int = 0
         while operandIndex < instruction.operands.count() {
-          let value = slideV2DRuntimeRead(
+          let valueSlot = slideV2DSlot(
             store, slideV2CIntAt(instruction.operands, operandIndex),
           )
-          if value == -2147483649 {
+          if valueSlot.present == false {
             return refuseSLIDEV2DRuntime(
-              "SLIDE-V2D-RUNTIME-009", "array operand is undefined",
+              "SLIDE-V2D-RUNTIME-009", "runtime operand is undefined",
             )
           }
-          built = built.append(value)
+          built = built.append(valueSlot.value)
           operandIndex = operandIndex + 1
         }
         arrayValues = built
@@ -288,9 +314,15 @@ contract { intent { "Decode, admit, and instruction-drive one guarded object und
             "SLIDE-V2D-RUNTIME-010", "guard budget exhausted",
           )
         }
-        let index = slideV2DRuntimeRead(
+        let indexSlot = slideV2DSlot(
           store, slideV2CIntAt(instruction.operands, 1),
         )
+        if indexSlot.present == false {
+          return refuseSLIDEV2DRuntime(
+            "SLIDE-V2D-RUNTIME-009", "runtime operand is undefined",
+          )
+        }
+        let index = indexSlot.value
         guardChecks = guardChecks + 1
         if index < 0 or index >= arrayValues.count() {
           store = slideV2DRuntimeStoreValue(
@@ -303,14 +335,27 @@ contract { intent { "Decode, admit, and instruction-drive one guarded object und
         }
       }
       22 => {
-        let index = slideV2DRuntimeRead(
+        let indexSlot = slideV2DSlot(
           store, slideV2CIntAt(instruction.operands, 1),
         )
+        if indexSlot.present == false {
+          return refuseSLIDEV2DRuntime(
+            "SLIDE-V2D-RUNTIME-009", "runtime operand is undefined",
+          )
+        }
+        let index = indexSlot.value
         let guardResultId = slideV2CIntAt(instruction.operands, 2)
+        let guardValueSlot = slideV2DSlot(store, guardResultId)
+        if guardValueSlot.present == false {
+          return refuseSLIDEV2DRuntime(
+            "SLIDE-V2D-RUNTIME-011", "guard token is undefined",
+          )
+        }
+        let guardValue = guardValueSlot.value
         let guardFailure = slideV2DRuntimeFailureAt(store, guardResultId)
         match guardFailure {
           0 => {
-            if slideV2DRuntimeRead(store, guardResultId) != 1 or index < 0 or index >= arrayValues.count() {
+            if guardValue != 1 or index < 0 or index >= arrayValues.count() {
               return refuseSLIDEV2DRuntime(
                 "SLIDE-V2D-RUNTIME-011", "guard token and runtime bounds disagree",
               )
@@ -340,12 +385,24 @@ contract { intent { "Decode, admit, and instruction-drive one guarded object und
         }
       }
       4 => {
-        let left = slideV2DRuntimeRead(
+        let leftSlot = slideV2DSlot(
           store, slideV2CIntAt(instruction.operands, 0),
         )
-        let right = slideV2DRuntimeRead(
+        let rightSlot = slideV2DSlot(
           store, slideV2CIntAt(instruction.operands, 1),
         )
+        if leftSlot.present == false {
+          return refuseSLIDEV2DRuntime(
+            "SLIDE-V2D-RUNTIME-009", "runtime operand is undefined",
+          )
+        }
+        let left = leftSlot.value
+        if rightSlot.present == false {
+          return refuseSLIDEV2DRuntime(
+            "SLIDE-V2D-RUNTIME-009", "runtime operand is undefined",
+          )
+        }
+        let right = rightSlot.value
         mut compared: Int = 0
         if left >= right { compared = 1 }
         store = slideV2DRuntimeStoreValue(
@@ -363,11 +420,34 @@ contract { intent { "Decode, admit, and instruction-drive one guarded object und
             "SLIDE-V2D-RUNTIME-006", "record exceeds runtime copy budget",
           )
         }
-        recordValues = Array.of(
-          slideV2DRuntimeRead(store, slideV2CIntAt(instruction.operands, 0)),
-          slideV2DRuntimeRead(store, slideV2CIntAt(instruction.operands, 1)),
-          slideV2DRuntimeRead(store, slideV2CIntAt(instruction.operands, 2)),
+        let recordValue0Slot = slideV2DSlot(
+          store, slideV2CIntAt(instruction.operands, 0),
         )
+        let recordValue1Slot = slideV2DSlot(
+          store, slideV2CIntAt(instruction.operands, 1),
+        )
+        let recordValue2Slot = slideV2DSlot(
+          store, slideV2CIntAt(instruction.operands, 2),
+        )
+        if recordValue0Slot.present == false {
+          return refuseSLIDEV2DRuntime(
+            "SLIDE-V2D-RUNTIME-009", "runtime operand is undefined",
+          )
+        }
+        let recordValue0 = recordValue0Slot.value
+        if recordValue1Slot.present == false {
+          return refuseSLIDEV2DRuntime(
+            "SLIDE-V2D-RUNTIME-009", "runtime operand is undefined",
+          )
+        }
+        let recordValue1 = recordValue1Slot.value
+        if recordValue2Slot.present == false {
+          return refuseSLIDEV2DRuntime(
+            "SLIDE-V2D-RUNTIME-009", "runtime operand is undefined",
+          )
+        }
+        let recordValue2 = recordValue2Slot.value
+        recordValues = Array.of(recordValue0, recordValue1, recordValue2)
         recordFailures = Array.of(
           slideV2DRuntimeFailureAt(
             store, slideV2CIntAt(instruction.operands, 0),
@@ -399,9 +479,15 @@ contract { intent { "Decode, admit, and instruction-drive one guarded object und
             "SLIDE-V2D-RUNTIME-006", "variant exceeds runtime copy budget",
           )
         }
-        variantValue = slideV2DRuntimeRead(
+        let variantValueSlot = slideV2DSlot(
           store, slideV2CIntAt(instruction.operands, 0),
         )
+        if variantValueSlot.present == false {
+          return refuseSLIDEV2DRuntime(
+            "SLIDE-V2D-RUNTIME-009", "runtime operand is undefined",
+          )
+        }
+        variantValue = variantValueSlot.value
         variantFailure = slideV2DRuntimeFailureAt(
           store, slideV2CIntAt(instruction.operands, 0),
         )
@@ -433,12 +519,18 @@ contract { intent { "Decode, admit, and instruction-drive one guarded object und
   steps = steps + 1
   let resultId = slideV2CIntAt(block.terminator.operands, 0)
   let failureId = slideV2DRuntimeFailureAt(store, resultId)
-  let resultValue = slideV2DRuntimeRead(store, resultId)
+  let resultSlot = slideV2DSlot(store, resultId)
   if semanticMemoryBytes != imported.program.memoryLimits.memoryBytes or guardChecks != imported.program.guards.count() {
     return refuseSLIDEV2DRuntime(
       "SLIDE-V2D-RUNTIME-015", "runtime accounting disagrees with admitted plan",
     )
   }
+  if resultSlot.present == false {
+    return refuseSLIDEV2DRuntime(
+      "SLIDE-V2D-RUNTIME-009", "returned runtime value is undefined",
+    )
+  }
+  let resultValue = resultSlot.value
   match failureId {
     0 => {
       return {
