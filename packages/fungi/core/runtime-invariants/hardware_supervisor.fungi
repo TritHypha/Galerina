@@ -4,10 +4,9 @@
 /// @purpose: Passive Runtime Invariant 5 — Shared HardwareSupervisor
 ///           fault-cancellation tree.
 ///
-/// Eliminates: "Permanent CPU sensor failure can leave GPU running."
-/// All CPU, GPU, and I/O workers inherit one shared HardwareSupervisor token.
-/// Any latched K3 FAULT (-1) or persistent sensor-unknown escalation broadcasts
-/// cancellation to every sibling worker automatically.
+/// The host supplies one latch for CPU, GPU and I/O workers. It must persist
+/// and publish the updated latch before another decision or result check.
+/// A pure flow cannot interrupt a physical worker on its own.
 ///
 /// K3 Health / Verdict ABI:
 ///   1  = ALLOW / HEALTHY
@@ -30,26 +29,19 @@ contract {
   effects {}
 }
 {
+  // A known fault dominates malformed or missing evidence from a sibling.
   if priorLatchedFault == 1 { return -1 }
-  if priorLatchedFault != 0 { return 0 }
-
-  if cpuSensorK3 < -1 { return 0 }
-  if cpuSensorK3 > 1 { return 0 }
-  if gpuTelemetryK3 < -1 { return 0 }
-  if gpuTelemetryK3 > 1 { return 0 }
-  if ioHealthK3 < -1 { return 0 }
-  if ioHealthK3 > 1 { return 0 }
-
-  if consecutiveUnknowns < 0 { return 0 }
-  if maxAllowedUnknowns < 1 { return 0 }
-  if maxAllowedUnknowns > 100 { return 0 }
-
   if cpuSensorK3 == -1 { return -1 }
   if gpuTelemetryK3 == -1 { return -1 }
   if ioHealthK3 == -1 { return -1 }
 
+  // Only a bounded threshold can prove escalation.
+  if maxAllowedUnknowns < 1 { return 0 }
+  if maxAllowedUnknowns > 100 { return 0 }
   if consecutiveUnknowns >= maxAllowedUnknowns { return -1 }
 
+  if priorLatchedFault != 0 { return 0 }
+  if consecutiveUnknowns < 0 { return 0 }
   if cpuSensorK3 != 1 { return 0 }
   if gpuTelemetryK3 != 1 { return 0 }
   if ioHealthK3 != 1 { return 0 }
@@ -88,15 +80,34 @@ contract {
   effects {}
 }
 {
-  if workerKind < 1 { return 0 }
-  if workerKind > 3 { return 0 }
-  if latchedFault < 0 { return 0 }
-  if latchedFault > 1 { return 0 }
-  if supervisorVerdictK3 < -1 { return 0 }
-  if supervisorVerdictK3 > 1 { return 0 }
-
   if latchedFault == 1 { return -1 }
   if supervisorVerdictK3 == -1 { return -1 }
+  if workerKind < 1 { return 0 }
+  if workerKind > 3 { return 0 }
+  if latchedFault != 0 { return 0 }
   if supervisorVerdictK3 != 1 { return 0 }
   return 1
+}
+
+/// A terminal decision for one observation. Recheck for every result.
+/// Independent authority must come from outside the worker.
+pure flow supervisorWorkerExit(
+  latchedFault: Int,
+  supervisorVerdictK3: Int,
+  workerKind: Int,
+  operationEvidenceK3: Int,
+  independentAuthorityK3: Int,
+) -> Int
+contract {
+  intent { "Withhold on a missing token, incomplete operation evidence or missing independent authority." }
+  effects {}
+}
+{
+  let token: Int = admitWorkerTokenK3(latchedFault, supervisorVerdictK3, workerKind)
+  if token != 1 { return -1 }
+  if operationEvidenceK3 != 1 { return -1 }
+  match independentAuthorityK3 {
+    1 => return 1
+    _ => return -1
+  }
 }
