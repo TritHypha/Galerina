@@ -85,11 +85,12 @@ contract {
   if targetWorkerDutyPct > 85 { return 0 }
 
   let budgetThreadPct: Int = logicalThreads * targetSystemCpuPct
-  mut allocated: Int = budgetThreadPct / targetWorkerDutyPct
+  let allocated: Int = budgetThreadPct / targetWorkerDutyPct
 
   let headroomCap: Int = logicalThreads - minFreeThreads
-  if allocated > headroomCap { allocated = headroomCap }
-  if allocated < 0 { allocated = 0 }
+  if headroomCap < 1 { return 0 }
+  if allocated > headroomCap { return headroomCap }
+  if allocated < 0 { return 0 }
   return allocated
 }
 

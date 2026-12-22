@@ -4,9 +4,7 @@
 /// @purpose: Passive Compute-Pacing Primitive 3 — Three-zone
 ///           zero-sleep-when-cool thermal controller.
 ///
-/// Eliminates: the fixed 50 ms coolingMs sleep after every batch that capped
-///             D:\Bitcoinmining-5 at 9.85% active duty even while the CPU was
-///             completely cool.
+/// A cool worker can proceed without a fixed per-batch sleep.
 ///
 /// Zones (effectiveTempC = max(rawTempC, filteredTempC)):
 ///   GREEN  effectiveTempC <  taperStartC (e.g. < 65 C): sleep 0 ms, ALLOW (1)
@@ -40,9 +38,9 @@ contract {
   if filteredTempC < 0 { return -1 }
   if filteredTempC > 130 { return -1 }
 
-  mut effectiveTempC: Int = rawTempC
+  let effectiveTempC: Int = rawTempC
   if filteredTempC > effectiveTempC {
-    effectiveTempC = filteredTempC
+    return filteredTempC
   }
   return effectiveTempC
 }
@@ -153,9 +151,8 @@ contract {
   if effectiveTempC > 130 { return 0 }
 
   if effectiveTempC >= hardCapC { return 0 }
-  if holdLatched == 1 {
-    if effectiveTempC > resumeTempC { return 0 }
-  }
+  if holdLatched == 0 { return 1 }
+  if effectiveTempC > resumeTempC { return 0 }
 
   return 1
 }
@@ -190,10 +187,9 @@ contract {
     coolingPollSleepMs,
   )
   if verdict != 1 {
-    if coolingPollSleepMs >= 1 {
-      if coolingPollSleepMs <= 60000 { return coolingPollSleepMs }
-    }
-    return 1000
+    if coolingPollSleepMs < 1 { return 1000 }
+    if coolingPollSleepMs > 60000 { return 1000 }
+    return coolingPollSleepMs
   }
 
   if taperStartC <= 0 { return 1000 }
@@ -213,8 +209,8 @@ contract {
   if bandC < 1 { return 1000 }
   let excessC: Int = effectiveTempC - taperStartC
   let scaledSleep: Int = excessC * maxTaperSleepMs
-  mut sleepMs: Int = scaledSleep / bandC
-  if sleepMs > maxTaperSleepMs { sleepMs = maxTaperSleepMs }
-  if sleepMs < 0 { sleepMs = 0 }
+  let sleepMs: Int = scaledSleep / bandC
+  if sleepMs > maxTaperSleepMs { return maxTaperSleepMs }
+  if sleepMs < 0 { return 0 }
   return sleepMs
 }

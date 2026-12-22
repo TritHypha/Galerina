@@ -508,105 +508,120 @@ describe("Anti-Vacuity Mutants (Every Compute-Pacing Guard Must Be Caught)", () 
       name: "CP-M1: drop snapshot TTL expiry check",
       find: "if snapshotAgeMs > maxSnapshotAgeMs { return 0 }",
       replace: "// MUTANT CP-M1: snapshot expiry check dropped",
-      probe: (e) => assert.equal(e.readAsyncSnapshotK3(900001, 900001, 1, 1001, 1000), 0),
+      probe: (e) => e.readAsyncSnapshotK3(900001, 900001, 1, 1001, 1000),
+      expected: 0,
     },
     {
       file: "async_epoch_thermal.fungi",
       name: "CP-M2: drop stale-tip epoch mismatch check",
       find: "if snapshotEpoch < expectedEpoch { return -1 }",
       replace: "// MUTANT CP-M2: stale tip check dropped",
-      probe: (e) => assert.equal(e.readAsyncSnapshotK3(900001, 900002, 1, 10, 1000), -1),
+      probe: (e) => e.readAsyncSnapshotK3(900001, 900002, 1, 10, 1000),
+      expected: -1,
     },
     {
       file: "async_epoch_thermal.fungi",
       name: "CP-M3: drop thermal FAULT propagation from snapshot",
       find: "if thermalVerdictK3 == -1 { return -1 }",
       replace: "// MUTANT CP-M3: thermal FAULT check dropped",
-      probe: (e) => assert.equal(e.readAsyncSnapshotK3(900001, 900001, -1, 10, 1000), -1),
+      probe: (e) => e.readAsyncSnapshotK3(900001, 900001, -1, 10, 1000),
+      expected: -1,
     },
     {
       file: "time_budget_slice.fungi",
       name: "CP-M4: drop +25% upward growth clamp",
-      find: "if plannedUnits > growthCapUnits { plannedUnits = growthCapUnits }",
-      replace: "// MUTANT CP-M4: growth clamp dropped",
-      probe: (e) => assert.equal(e.planTimeBudgetSliceUnits(1, 1000000, 5, 75, 150, 1000, 20000000), 1250000),
+      find: "if plannedUnits > growthCapUnits {",
+      replace: "if plannedUnits < 0 { // MUTANT CP-M4",
+      probe: (e) => e.planTimeBudgetSliceUnits(1, 1000000, 5, 75, 150, 1000, 20000000),
+      expected: 1250000,
     },
     {
       file: "time_budget_slice.fungi",
       name: "CP-M5: drop immediate backoff above max slice",
-      find: "plannedUnits = currentUnits / 2",
-      replace: "plannedUnits = currentUnits // MUTANT CP-M5",
-      probe: (e) => assert.equal(e.planTimeBudgetSliceUnits(1, 1000000, 200, 75, 150, 1000, 20000000), 500000),
+      find: "let halvedUnits: Int = currentUnits / 2",
+      replace: "let halvedUnits: Int = currentUnits // MUTANT CP-M5",
+      probe: (e) => e.planTimeBudgetSliceUnits(1, 1000000, 200, 75, 150, 1000, 20000000),
+      expected: 500000,
     },
     {
       file: "time_budget_slice.fungi",
       name: "CP-M6: drop CPU <= 2% overhead budget cap",
       find: "if maxOverheadPct > 2 { return -1 }",
       replace: "// MUTANT CP-M6: CPU overhead budget cap dropped",
-      probe: (e) => assert.equal(e.validateBatchOverheadK3(1, 1, 75, 3), -1),
+      probe: (e) => e.validateBatchOverheadK3(1, 1, 75, 3),
+      expected: -1,
     },
     {
       file: "thermal_taper_controller.fungi",
       name: "CP-M7: smoothed filter hides raw spike (min instead of max)",
       find: "if filteredTempC > effectiveTempC {",
       replace: "if filteredTempC < effectiveTempC { // MUTANT CP-M7",
-      probe: (e) => assert.equal(e.evaluateThermalTaperVerdictK3(76, 60, 65, 70, 75, 0, 400, 250), 0),
+      probe: (e) => e.evaluateThermalTaperVerdictK3(76, 60, 65, 70, 75, 0, 400, 250),
+      expected: 0,
     },
     {
       file: "thermal_taper_controller.fungi",
       name: "CP-M8: drop red-zone hard-cap pause",
       find: "if effectiveTempC >= hardCapC { return 0 }",
       replace: "// MUTANT CP-M8: red-zone pause dropped",
-      probe: (e) => assert.equal(e.evaluateThermalTaperVerdictK3(75, 75, 65, 70, 75, 0, 400, 250), 0),
+      probe: (e) => e.evaluateThermalTaperVerdictK3(75, 75, 65, 70, 75, 0, 400, 250),
+      expected: 0,
     },
     {
       file: "thermal_taper_controller.fungi",
       name: "CP-M9: drop hysteresis hold pause",
       find: "if effectiveTempC > resumeTempC { return 0 }",
       replace: "// MUTANT CP-M9: hysteresis pause dropped",
-      probe: (e) => assert.equal(e.evaluateThermalTaperVerdictK3(72, 72, 65, 70, 75, 1, 400, 250), 0),
+      probe: (e) => e.evaluateThermalTaperVerdictK3(72, 72, 65, 70, 75, 1, 400, 250),
+      expected: 0,
     },
     {
       file: "thread_quota_politeness.fungi",
       name: "CP-M10: drop 50% system CPU politeness ceiling",
       find: "if targetSystemCpuPct > 50 { return -1 }",
       replace: "// MUTANT CP-M10: system CPU ceiling dropped",
-      probe: (e) => assert.equal(e.validatePolitenessPolicyK3(16, 51, 1, 80), -1),
+      probe: (e) => e.validatePolitenessPolicyK3(16, 51, 1, 80),
+      expected: -1,
     },
     {
       file: "thread_quota_politeness.fungi",
       name: "CP-M11: drop OS headroom (minFreeThreads >= 1) requirement",
       find: "if minFreeThreads < 1 { return -1 }",
       replace: "// MUTANT CP-M11: minFreeThreads requirement dropped",
-      probe: (e) => assert.equal(e.validatePolitenessPolicyK3(16, 50, 0, 80), -1),
+      probe: (e) => e.validatePolitenessPolicyK3(16, 50, 0, 80),
+      expected: -1,
     },
     {
       file: "thread_quota_politeness.fungi",
       name: "CP-M12: drop projected system CPU check on allocation",
       find: "if usedThreadPct > budgetThreadPct { return -1 }",
       replace: "// MUTANT CP-M12: projected system CPU check dropped",
-      probe: (e) => assert.equal(e.validateThreadAllocationK3(11, 16, 50, 1, 80), -1),
+      probe: (e) => e.validateThreadAllocationK3(11, 16, 50, 1, 80),
+      expected: -1,
     },
     {
       file: "kernel_chunk_guard.fungi",
       name: "CP-M13: drop <= 1% control-plane budget cap",
       find: "if maxControlPct > 1 { return -1 }",
       replace: "// MUTANT CP-M13: control budget cap dropped",
-      probe: (e) => assert.equal(e.validateControlPlaneOverheadK3(1, 100, 2), -1),
+      probe: (e) => e.validateControlPlaneOverheadK3(1, 100, 2),
+      expected: -1,
     },
     {
       file: "kernel_chunk_guard.fungi",
       name: "CP-M14: drop thermal taper DENY/UNKNOWN... thermal UNKNOWN propagation",
       find: "if thermalTaperVerdictK3 != 1 { return 0 }",
       replace: "// MUTANT CP-M14: thermal taper non-ALLOW propagation dropped",
-      probe: (e) => assert.equal(e.composeChunkAdmissionK3(1, 1, 1, 0, 1, 1), 0),
+      probe: (e) => e.composeChunkAdmissionK3(1, 1, 1, 0, 1, 1),
+      expected: 0,
     },
     {
       file: "kernel_chunk_guard.fungi",
       name: "CP-M15: drop gpu-governance DENY dominance",
       find: "if gpuGovernanceVerdictK3 == -1 { return -1 }",
       replace: "// MUTANT CP-M15: gpu governance DENY dropped",
-      probe: (e) => assert.equal(e.composeChunkAdmissionK3(1, 1, 1, 1, -1, 0), -1),
+      probe: (e) => e.composeChunkAdmissionK3(1, 1, 1, 1, -1, 0),
+      expected: -1,
     },
   ];
 
@@ -617,13 +632,10 @@ describe("Anti-Vacuity Mutants (Every Compute-Pacing Guard Must Be Caught)", () 
       assert.equal(baseSrc.split(m.find).length - 1, 1, `mutant anchor not unique in ${m.file} for ${m.name}`);
       const mutatedSrc = baseSrc.replace(m.find, m.replace);
       const mutated = await compileToWasm(mutatedSrc, `mutant_${m.file}`);
-      let caught = false;
-      try {
-        m.probe(mutated.exports);
-      } catch {
-        caught = true;
-      }
-      assert.equal(caught, true, `MUTANT ESCAPED: ${m.name}`);
+      assert.equal(m.probe(MODS[m.file].exports), m.expected, m.name);
+      const observed = m.probe(mutated.exports);
+      assert.ok(Number.isInteger(observed), m.name);
+      assert.notEqual(observed, m.expected, `MUTANT ESCAPED: ${m.name}`);
     });
   }
 });

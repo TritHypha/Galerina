@@ -346,93 +346,102 @@ describe("Anti-Vacuity Mutants (Every Passive Runtime Invariant Guard Must Be Ca
       name: "M1: drop mutable currentJob rejection",
       find: "if usedMutableCurrentJob != 0 { return -1 }",
       replace: "// MUTANT M1: mutable currentJob check dropped",
-      probe: (exp) => assert.equal(exp.admitSnapshotVerificationK3(101, 101, 900001, 900001, 1, 1, 1, 1), -1),
+      probe: (exp) => exp.admitSnapshotVerificationK3(101, 101, 900001, 900001, 1, 1, 1, 1),
+      expected: -1,
     },
     {
       file: "job_snapshot_epoch.fungi",
       name: "M2: drop ExternalEpoch advance staleness check",
-      find: "if activeExternalEpoch > snapshotExternalEpoch { return -1 }",
-      replace: "// MUTANT M2: ExternalEpoch staleness check dropped",
-      probe: (exp) => assert.equal(exp.checkExternalEpochFreshnessK3(900001, 900002), -1),
+      find: "if activeExternalEpoch > snapshotExternalEpoch { return -1 }\n  return 1",
+      replace: "return 1 // MUTANT M2",
+      probe: (exp) => exp.checkExternalEpochFreshnessK3(900001, 900002),
+      expected: -1,
     },
     {
       file: "scoped_worker_group.fungi",
       name: "M3: drop pendingResults drain check before final receipt",
-      find: "if pendingResults > 0 { return -1 }",
-      replace: "// MUTANT M3: pendingResults drain check dropped",
-      probe: (exp) => assert.equal(exp.validateScopePhaseTransitionK3(3, 4, 0, 0, 2), -1),
+      find: "if pendingResults > 0 { return -1 }\n    return 1",
+      replace: "return 1 // MUTANT M3",
+      probe: (exp) => exp.validateScopePhaseTransitionK3(3, 4, 0, 0, 2),
+      expected: -1,
     },
     {
       file: "k3_external_effect.fungi",
       name: "M4: drop post-call error downgrade to UNKNOWN",
       find: "if postCallError == 1 { return 0 }",
       replace: "// MUTANT M4: postCallError downgrade dropped",
-      probe: (exp) => assert.equal(exp.classifyExternalEffectOutcomeK3(1, 1, 1), 0),
+      probe: (exp) => exp.classifyExternalEffectOutcomeK3(1, 1, 1),
+      expected: 0,
     },
     {
       file: "k3_external_effect.fungi",
       name: "M5: drop confirmedLedgerPersisted requirement for CONFIRMED witness",
       find: "if confirmedLedgerPersisted != 1 { return -1 }",
       replace: "// MUTANT M5: confirmedLedgerPersisted check dropped",
-      probe: (exp) => assert.equal(exp.validateFinalEffectStatusK3(1, 1, 0), -1),
+      probe: (exp) => exp.validateFinalEffectStatusK3(1, 1, 0),
+      expected: -1,
     },
     {
       file: "tagged_metric_clocks.fungi",
       name: "M6: drop combined-work vs single-worker clock rejection",
-      find: "if clockTag != 1 { return -1 }",
+      find: "if binding != 1 { return -1 }",
       replace: "// MUTANT M6: mixed denominator check dropped",
-      probe: (exp) => assert.equal(exp.computeTaggedRatePerSec(500, 1000, 1, 2), -1),
+      probe: (exp) => exp.computeTaggedRatePerSec(500, 1000, 1, 2),
+      expected: -1,
     },
     {
       file: "hardware_supervisor.fungi",
       name: "M7: drop latched fault propagation to sibling workers",
       find: "if latchedFault == 1 { return -1 }",
       replace: "// MUTANT M7: latchedFault propagation dropped",
-      probe: (exp) => assert.equal(exp.admitWorkerTokenK3(1, 1, 2), -1),
+      probe: (exp) => exp.admitWorkerTokenK3(1, 1, 2),
+      expected: -1,
     },
     {
       file: "hardware_supervisor.fungi",
       name: "M8: drop CPU sensor FAULT cancellation of supervisor tree",
       find: "if cpuSensorK3 == -1 { return -1 }",
       replace: "// MUTANT M8: cpuSensorK3 fault check dropped",
-      probe: (exp) => assert.equal(exp.evaluateSupervisorTreeK3(0, -1, 1, 1, 0, 5), -1),
+      probe: (exp) => exp.evaluateSupervisorTreeK3(0, -1, 1, 1, 0, 5),
+      expected: -1,
     },
     {
       file: "receipt_ledger.fungi",
       name: "M9: drop submission accounting conservation check",
       find: "if accountedTotal != submissionsAttempted { return -1 }",
       replace: "// MUTANT M9: submission conservation check dropped",
-      probe: (exp) => assert.equal(exp.validateReceiptCompletenessK3(5, 1, 3, 0, 1, 900001, 900005, 1, 1), -1),
+      probe: (exp) => exp.validateReceiptCompletenessK3(5, 1, 3, 0, 1, 900001, 900005, 1, 1),
+      expected: -1,
     },
     {
       file: "receipt_ledger.fungi",
       name: "M10: drop pause-histogram eviction-loss check",
       find: "if evictedEvents > 0 { return -1 }",
       replace: "// MUTANT M10: eviction check dropped",
-      probe: (exp) => assert.equal(exp.validatePauseHistogramConservationK3(142, 142, 3), -1),
+      probe: (exp) => exp.validatePauseHistogramConservationK3(142, 142, 3),
+      expected: -1,
     },
     {
       file: "test_attestation_gate.fungi",
       name: "M11: drop source SHA-256 digest match requirement on live submit",
       find: "if sourceDigestMatch != 1 { return -1 }",
       replace: "// MUTANT M11: source digest match dropped",
-      probe: (exp) => assert.equal(exp.verifyAttestationK3(1, 1, 0, 1, 22, 0, 120, 3600), -1),
+      probe: (exp) => exp.verifyAttestationK3(1, 1, 0, 1, 22, 0, 120, 3600),
+      expected: -1,
     },
   ];
 
   for (const m of mutants) {
     it(`catches ${m.name}`, async () => {
-      const baseSrc = MODS[m.file].src;
+      const baseSrc = MODS[m.file].src.replaceAll("\r\n", "\n");
       assert.ok(baseSrc.includes(m.find), `mutant anchor missing in ${m.file} for ${m.name}`);
+      assert.equal(baseSrc.split(m.find).length - 1, 1, m.name);
       const mutatedSrc = baseSrc.replace(m.find, m.replace);
       const mutated = await compileToWasm(mutatedSrc, `mutant_${m.file}`);
-      let caught = false;
-      try {
-        m.probe(mutated.exports);
-      } catch {
-        caught = true;
-      }
-      assert.equal(caught, true, `MUTANT ESCAPED: ${m.name}`);
+      assert.equal(m.probe(MODS[m.file].exports), m.expected, m.name);
+      const observed = m.probe(mutated.exports);
+      assert.ok(Number.isInteger(observed), m.name);
+      assert.notEqual(observed, m.expected, `MUTANT ESCAPED: ${m.name}`);
     });
   }
 });

@@ -3,8 +3,7 @@
 /// @file: time_budget_slice.fungi
 /// @purpose: Passive Compute-Pacing Primitive 2 — Time-budgeted slice planner.
 ///
-/// Eliminates: the tiny-batch anti-pattern (D:\Bitcoinmining-5 ran ~4.7 ms
-///             CPU batches, each followed by fixed sleeps and per-batch I/O).
+/// Avoid tiny batches dominated by fixed sleeps and per-batch I/O.
 ///
 /// Adaptively sizes work batches toward a target wall window from
 ///   (currentUnits, measuredSliceMs, targetSliceMs, maxSliceMs, minUnits, maxUnits)
@@ -52,7 +51,8 @@ contract {
 }
 
 /// planTimeBudgetSliceUnits — Returns the next batch size in work units.
-/// Returns 0 (pause / no dispatch) on invalid input or invalid policy.
+/// Return 0 (no dispatch) for invalid inputs or a minimum above the safe ceiling.
+/// Only a faster-than-target slice permits growth.
 pure flow planTimeBudgetSliceUnits(
   workerKind: Int,
   currentUnits: Int,
@@ -86,32 +86,30 @@ contract {
   if maxSliceMs < 1 { return 0 }
   if maxSliceMs > 250 { return 0 }
 
-  mut plannedUnits: Int = currentUnits
+  if measuredSliceMs < targetSliceMs {
+    let growthCapUnits: Int = currentUnits + currentUnits / 4
+    if minUnits > growthCapUnits { return 0 }
+    let plannedUnits: Int = (currentUnits * targetSliceMs) / measuredSliceMs
+    if plannedUnits > growthCapUnits {
+      if maxUnits < growthCapUnits { return maxUnits }
+      return growthCapUnits
+    }
+    if plannedUnits < minUnits { return minUnits }
+    if plannedUnits > maxUnits { return maxUnits }
+    return plannedUnits
+  }
 
+  if minUnits > currentUnits { return 0 }
   if measuredSliceMs > maxSliceMs {
-    plannedUnits = currentUnits / 2
-    if plannedUnits > currentUnits { plannedUnits = currentUnits }
+    let halvedUnits: Int = currentUnits / 2
+    if halvedUnits < minUnits { return minUnits }
+    if halvedUnits > maxUnits { return maxUnits }
+    return halvedUnits
   }
-
-  if measuredSliceMs <= maxSliceMs {
-    if measuredSliceMs < targetSliceMs {
-      let scaledUnits: Int = (currentUnits * targetSliceMs) / measuredSliceMs
-      plannedUnits = scaledUnits
-      let growthCapUnits: Int = currentUnits + currentUnits / 4
-      if plannedUnits > growthCapUnits { plannedUnits = growthCapUnits }
-      if plannedUnits < currentUnits { plannedUnits = currentUnits }
-    }
-    if measuredSliceMs > targetSliceMs {
-      let shrinkUnits: Int = (currentUnits * targetSliceMs) / measuredSliceMs
-      plannedUnits = shrinkUnits
-      if plannedUnits > currentUnits { plannedUnits = currentUnits }
-    }
-  }
-
-  if plannedUnits < minUnits { plannedUnits = minUnits }
-  if plannedUnits > maxUnits { plannedUnits = maxUnits }
-  if plannedUnits < 1 { plannedUnits = 1 }
-  return plannedUnits
+  let shrinkUnits: Int = (currentUnits * targetSliceMs) / measuredSliceMs
+  if shrinkUnits < minUnits { return minUnits }
+  if shrinkUnits > maxUnits { return maxUnits }
+  return shrinkUnits
 }
 
 /// validateBatchOverheadK3 — Per-batch control/I/O overhead budget.
@@ -137,16 +135,13 @@ contract {
   if maxOverheadPct < 1 { return 0 }
   if maxOverheadPct > 100 { return 0 }
 
-  if workerKind == 1 {
-    if maxOverheadPct > 2 { return -1 }
-  }
-  if workerKind == 2 {
-    if maxOverheadPct > 5 { return -1 }
-  }
-
   let overheadScaled: Int = overheadMs * 100
   let budgetScaled: Int = sliceMs * maxOverheadPct
   if overheadScaled > budgetScaled { return -1 }
-
+  if workerKind == 1 {
+    if maxOverheadPct > 2 { return -1 }
+    return 1
+  }
+  if maxOverheadPct > 5 { return -1 }
   return 1
 }

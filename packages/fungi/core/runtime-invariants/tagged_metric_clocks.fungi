@@ -72,21 +72,8 @@ contract {
   if attemptsK > 2000000 { return -1 }
   if elapsedMs <= 0 { return -1 }
   if elapsedMs > 1000000000 { return -1 }
-  if workScopeTag < 1 { return -1 }
-  if workScopeTag > 3 { return -1 }
-  if clockTag < 1 { return -1 }
-  if clockTag > 3 { return -1 }
-
-  if workScopeTag == 1 {
-    if clockTag != 1 { return -1 }
-  }
-  if workScopeTag == 2 {
-    if clockTag == 3 { return -1 }
-  }
-  if workScopeTag == 3 {
-    if clockTag == 2 { return -1 }
-  }
-
+  let binding: Int = validateRateUnitBindingK3(workScopeTag, clockTag)
+  if binding != 1 { return -1 }
   let attemptsExact: Int = attemptsK * 1000
   let ratePerSec: Int = attemptsExact / elapsedMs
   return ratePerSec
