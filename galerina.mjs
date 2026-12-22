@@ -3600,6 +3600,8 @@ export function inspectExits(ast, tokens, rules) {
 // Structural paths keep nested alternatives distinct. Comparing just the number
 // of returns misses a refusal changed to success or moved to a different arm.
 function sourceExitPaths(flow) {
+  const params = exitChildren(flow).filter(n => n.kind === "paramDecl");
+  const types = new Map();
   const paths = [];
   const selectors = [];
   let loops = 0;
@@ -3614,14 +3616,22 @@ function sourceExitPaths(flow) {
   function visit(n, route) {
     const c = exitChildren(n);
     switch (n.kind) {
+      case "paramDecl": case "letDecl": case "mutDecl": {
+        const [name, type] = n.value.split(":");
+        types.set(name.trim(), type?.trim());
+        for (const child of c) visit(child, route);
+        return;
+      }
       case "returnStmt":
-        paths.push({ route, literal: constant(c[0]) });
+        paths.push({ route, literal: constant(c[0]), value: c[0] });
         return;
       case "ifStmt":
+        selectors.push({ route, kind: "if", subject: c[0] });
         visit(c[1], route + "T");
         if (c[2]) { visit(c[2], route + "F"); return; }
         return;
       case "whileStmt":
+        selectors.push({ route, kind: "while", subject: c[0] });
         loops += 1;
         visit(c[1], route + "W");
         return;
@@ -3629,7 +3639,7 @@ function sourceExitPaths(flow) {
         const trits = [["deny","-1"],["ambig","-128"],["if","1"]];
         for (const [index,[key,literal]] of trits.entries()) {
           const branch = route + "F".repeat(index);
-          selectors.push({ route: branch, literal });
+          selectors.push({ route: branch, literal, kind: "check", subject: c[0] });
           visit(c.slice(1).find(a => a.value === key), branch + "T");
         }
         return;
@@ -3647,6 +3657,7 @@ function sourceExitPaths(flow) {
             return returned(exitChildren(a).at(-1));
           }
           if (returned(none) !== "" && returned(none) === returned(arms.at(-1))) {
+            selectors.push({ route, kind: "option", subject: c[0] });
             visit(none, route + "T");
             visit(some, route + "F");
             return;
@@ -3654,7 +3665,10 @@ function sourceExitPaths(flow) {
         }
         for (const [index,arm] of arms.entries()) {
           const branch = route + "F".repeat(index);
-          if (/^-?\d+$/.test(arm.value)) selectors.push({ route: branch, literal: arm.value });
+          if (arm.value !== "_") {
+            const literal = arm.value === "true" ? "1" : arm.value === "false" ? "0" : arm.value;
+            selectors.push({ route: branch, literal, kind: "match", subject: c[0] });
+          }
           visit(arm, arm.value === "_" ? branch : branch + "T");
         }
         return;
@@ -3665,7 +3679,7 @@ function sourceExitPaths(flow) {
     }
   }
   visit(flow, "");
-  return { paths, selectors, loops };
+  return { paths, selectors, loops, params, types };
 }
 
 // Parse only the compiler's folded instruction form. Bound nesting and refuse
@@ -3692,19 +3706,32 @@ function foldedInstructions(body) {
 
 function loweredExitPaths(body, rules) {
   const root = foldedInstructions(body);
-  const paths = [], selectors = [];
+  const paths = [], selectors = [], abi = [];
+  const bindings = new Map(), writes = new Map();
+  const pending = [...root];
+  while (pending.length) {
+    const e = pending.pop();
+    if (!Array.isArray(e)) continue;
+    if (e[0] === "local.set" || e[0] === "local.tee") writes.set(e[1], (writes.get(e[1]) ?? 0) + 1);
+    for (const child of e) if (Array.isArray(child)) pending.push(child);
+  }
   let bounded = true;
   let loops = 0;
-  const literal = e => /^(i32|i64)\.const$/.test(e?.[0]) ? e[1] : "";
+  const literal = e => e?.length === 2 && /^(i32|i64)\.const$/.test(e?.[0]) ? e[1] : "";
   const value = e => /^(?:[if](32|64)\.|local\.get$|global\.get$|call$|select$)/.test(e?.[0]) ||
     (e?.[0] === "block" && e[1]?.[0] === "result" && value(e.at(-1)));
   function visit(seq, route, yieldTail) {
     for (const [index,e] of seq.entries()) {
       const last = index === seq.length - 1;
       const result = last && yieldTail;
+      if (e[0] === "local.set" && /^\$__fungi_(chk|match)_\d+$/.test(e[1])) {
+        if (e.length !== 3 || writes.get(e[1]) !== 1) return false;
+        bindings.set(e[1], e[2]);
+        continue;
+      }
       if (e[0] === "return") {
         if (e.length !== 2 || !Array.isArray(e[1]) || !last) return false;
-        paths.push({ route, literal: literal(e[1]) });
+        paths.push({ route, literal: literal(e[1]), expr: e[1] });
         return true;
       }
       if (e[0] === "if") {
@@ -3712,9 +3739,16 @@ function loweredExitPaths(body, rules) {
         const test = e[gives ? 2 : 1];
         const yes = e.find(a => a[0] === "then");
         const no = e.find(a => a[0] === "else");
-        if (!yes || (gives && !no)) return false;
-        if (test?.[0] === "i32.eq" && literal(test[2]) !== "") selectors.push({ route, literal: literal(test[2]) });
-        if (gives && !result) continue;
+        if (!yes || (gives && !no) || e.length !== 3 + Number(gives) + Number(Boolean(no)) ||
+            e[gives ? 3 : 2] !== yes || (no && e.at(-1) !== no)) return false;
+        if (!gives && !no && yes[1]?.[0] === "unreachable") {
+          if (route || selectors.length || paths.length) return false;
+          abi.push(e);
+          continue;
+        }
+        if (gives && !result) return false;
+        const input = test?.[0] === "call" ? test[2] : test?.[1];
+        selectors.push({ route, test, loop: false, binding: bindings.get(input?.[1]), fallback: no });
         if (!visit(yes.slice(1), route + "T", gives)) return false;
         if (no && !visit(no.slice(1), route + "F", gives)) return false;
         continue;
@@ -3727,24 +3761,166 @@ function loweredExitPaths(body, rules) {
         const check = guard?.[1];
         const back = loop.at(-1);
         const increments = inc?.[0] === "local.set" && /^\$__while_fuel_\d+$/.test(fuel)
-          && inc[2]?.[0] === "i32.add" && inc[2][1]?.[0] === "local.get" && inc[2][1][1] === fuel && literal(inc[2][2]) === "1";
-        const trap = guard?.[0] === "if" && check?.[0] === "i32.gt_u" && check[1]?.[0] === "local.get"
+          && writes.get(fuel) === 1 && inc.length === 3 && inc[2]?.length === 3 && inc[2]?.[0] === "i32.add" && inc[2][1]?.[0] === "local.get" && inc[2][1][1] === fuel && literal(inc[2][2]) === "1";
+        const trap = guard?.length === 3 && guard[0] === "if" && guard[2]?.length === 2 && check?.length === 3 && check[0] === "i32.gt_u" && check[1]?.[0] === "local.get"
           && check[1][1] === fuel && literal(check[2]) === "100000" && guard[2]?.[0] === "then" && guard[2][1] === "unreachable";
-        const exits = test?.[0] === "br_if" && test[1] === e[1] && back?.[0] === "br" && back[1] === loop[1];
+        const exits = e.length === 3 && test?.length === 3 && test[0] === "br_if" && test[1] === e[1] &&
+          back?.length === 2 && back[0] === "br" && back[1] === loop[1];
+        selectors.push({ route, loop: true, test: test?.[2] });
         const work = loop.slice(5,-1);
         if (rules.exitLoop(exits, work.length > 0, increments && trap) !== 1) bounded = false;
         if (!visit(work, route + "W", false)) return false;
         continue;
       }
       if (e[0] === "loop" || e[0] === "br" || e[0] === "br_if") return false;
-      if (result && value(e)) { paths.push({ route, literal: literal(e) }); continue; }
+      if (result && value(e)) { paths.push({ route, literal: literal(e), expr: e }); continue; }
       if (result && e[0] !== "unreachable") return false;
       continue;
     }
     return !yieldTail || seq.length > 0;
   }
-  const complete = visit(root, "", true);
-  return { paths, selectors, complete, bounded, loops };
+  const complete = ![...writes.keys()].some(name => /^\$p\d+$/.test(name)) && visit(root, "", true);
+  return { paths, selectors, complete, bounded, loops, abi };
+}
+
+// Compare the guard which chooses each exit, including the tested input.
+// This is a bounded check of folded instructions, not general WAT equivalence.
+function exitSelectorsAgree(expected, actual) {
+  const params = expected.params;
+  const names = params.map(p => p.value.split(":")[0].trim());
+  const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
+  const get = name => ["local.get",name];
+  const bit = value => ["i32.const",value];
+  const abi = [];
+  for (const [index,param] of params.entries()) {
+    if (exitChildren(param)[0]?.value !== "Verdict") continue;
+    const eq = v => ["i32.eq",get("$p" + index),bit(v)];
+    const valid = ["i32.or",eq("-1"),["i32.or",eq("-128"),eq("1")]];
+    abi.push(["if",["i32.eqz",valid],["then",["unreachable"]]]);
+  }
+  if (!same(abi,actual.abi) || expected.selectors.length !== actual.selectors.length) return false;
+  const comparison = new Map([["==","eq"],["!=","ne"],["<","lt"],[">","gt"],["<=","le"],[">=","ge"]]);
+  const inverse = new Map([["eq","ne"],["ne","eq"],["lt","ge"],["gt","le"],["le","gt"],["ge","lt"]]);
+  const checked = new Map([["+","add"],["-","sub"],["*","mul"]]);
+  const stringHandle = e => e?.length === 2 && e[0] === "i32.const" && /^[1-9]\d*$/.test(e[1]);
+  function operand(n,e,negate = false) {
+    if (!n || !Array.isArray(e)) return false;
+    if (e[0] === "call" && e[1] === "$fungi_assert_finite_f64" && e.length === 3) return operand(n,e[2],negate);
+    if (e[0] === "i64.extend_i32_s" && e.length === 2) return operand(n,e[1],negate);
+    if (negate && e[0] === "i32.eqz" && e.length === 2) return operand(n,e[1]);
+    const c = exitChildren(n);
+    if (negate && (n.kind !== "binaryExpr" || !comparison.has(n.value))) return false;
+    switch (n.kind) {
+      case "identifier": {
+        if (n.value === "None") return same(e,["call","$host___option_none_v2"]);
+        const index = names.indexOf(n.value);
+        return same(e,get(index < 0 ? "$" + n.value : "$p" + index));
+      }
+      case "boolLiteral":
+        return same(e,bit(n.value === "true" ? "1" : "0"));
+      case "stringLiteral":
+        // Literal text is absent from the function rows. Only the handle is visible.
+        return stringHandle(e);
+      case "numberLiteral":
+        return e.length === 2 && (/^i(32|64)\.const$/.test(e[0]) ? e[1] === n.value :
+          e[0] === "f64.const" && /^\d+(\.\d+)?$/.test(e[1]) && Number(e[1]) === Number(n.value));
+      case "unaryExpr":
+        if (n.value === "!") return e.length === 2 && e[0] === "i32.eqz" && operand(c[0],e[1]);
+        if (n.value !== "-" || e.length !== 2) return false;
+        if (e[0] === "f64.neg") return operand(c[0],e[1]);
+        return /^i(32|64)\.const$/.test(e[0]) && c[0]?.kind === "numberLiteral" && e[1] === "-" + c[0].value;
+      case "memberExpr":
+        return e.length === 2 && e[0] === "i32.load" && e[1]?.[0] === "i32.add" && e[1].length === 3 &&
+          operand(c[0],e[1][1]) && e[1][2]?.[0] === "i32.const" && /^\d+$/.test(e[1][2][1]);
+      case "callExpr": {
+        if (n.value === "#record") {
+          const base = e[2]?.[1];
+          if (e.length !== c.length + 5 || e[0] !== "block" || !same(e[1],["result","i32"]) ||
+              !/^\$__fungi_rec_\d+$/.test(base) || !same(e.at(-1),get(base))) return false;
+          return c.every((field,i) => {
+            const store = e[i+4];
+            return store?.length === 3 && store[0] === "i32.store" &&
+              same(store[1],["i32.add",get(base),bit(String(i*4))]) && operand(exitChildren(field)[0],store[2]);
+          });
+        }
+        const target = n.value === "count" ? "$host___array_length" : n.value === "Some" ? "$host___option_some_v2" :
+          n.value === "startsWith" ? "$host___str_starts_with" :
+          n.value === "Err" ? "$host___result_err" : n.value === "Ok" ? "$host___result_ok" : "$" + n.value;
+        return e[0] === "call" && e[1] === target && e.length === c.length + 2 && c.every((arg,i) => operand(arg,e[i+2]));
+      }
+      case "binaryExpr": {
+        const op = comparison.get(n.value);
+        if (op) {
+          const want = negate ? inverse.get(op) : op;
+          if (e[0] === "call" && e[1] === "$host___str_eq") {
+            return want === "eq" && e.length === 4 && operand(c[0],e[2]) && operand(c[1],e[3]);
+          }
+          const intOp = want === "eq" || want === "ne" ? want : want + "_s";
+          return e.length === 3 && ["i32."+intOp,"i64."+intOp,"f64."+want].includes(e[0]) &&
+            operand(c[0],e[1]) && operand(c[1],e[2]);
+        }
+        if (n.value === "&&" || n.value === "||") {
+          if (e.length !== 5 || e[0] !== "if" || !same(e[1],["result","i32"]) || !operand(c[0],e[2])) return false;
+          if (e[3]?.[0] !== "then" || e[4]?.[0] !== "else" || e[3].length !== 2 || e[4].length !== 2) return false;
+          if (n.value === "&&") return operand(c[1],e[3][1]) && same(e[4][1],bit("0"));
+          return same(e[3][1],bit("1")) && operand(c[1],e[4][1]);
+        }
+        if (n.value === "-" && e[0] === "i32.const" && e.length === 2 && c.length === 2 &&
+            c.every(a => a.kind === "numberLiteral" && /^\d{1,10}$/.test(a.value) && Number(a.value) <= 2147483647)) {
+          return e[1] === String(Number(c[0].value) - Number(c[1].value));
+        }
+        if (n.value === "/" && e[0] === "i32.div_s") return e.length === 3 && operand(c[0],e[1]) && operand(c[1],e[2]);
+        if (n.value === "+" && e[0] === "call" && e[1] === "$host___str_concat")
+          return e.length === 4 && operand(c[0],e[2]) && operand(c[1],e[3]);
+        if (checked.has(n.value)) return e[0] === "call" && ["_i32","_i64"].some(suffix =>
+          e[1] === "$fungi_checked_" + checked.get(n.value) + suffix) &&
+          e.length === 4 && operand(c[0],e[2]) && operand(c[1],e[3]);
+        return n.value === "%" && e[0] === "i32.rem_s" && e.length === 3 && operand(c[0],e[1]) && operand(c[1],e[2]);
+      }
+      default:
+        return false;
+    }
+  }
+  const checkedInputs = new Map();
+  function agrees(item,index) {
+    const row = actual.selectors[index];
+    if (!row || item.route !== row.route || (item.kind === "while") !== row.loop) return false;
+    const e = row.test;
+    if (!Array.isArray(e)) return false;
+    const subject = item.subject;
+    switch (item.kind) {
+      case "if": case "while":
+        return operand(subject,e,row.loop);
+      case "option": {
+        const name = e[2]?.[1];
+        return /^\$__fungi_match_\d+$/.test(name) && same(e,["call","$host___option_is_none_v2",get(name)]) &&
+          operand(subject,row.binding);
+      }
+      case "check": {
+        const name = e[1]?.[1];
+        if (!/^\$__fungi_chk_\d+$/.test(name) || !same(e,["i32.eq",get(name),bit(item.literal)])) return false;
+        if (item.literal === "-1") checkedInputs.set(subject,name);
+        if (checkedInputs.get(subject) !== name || !operand(subject,row.binding)) return false;
+        return item.literal !== "1" || same(row.fallback,["else",["unreachable"]]);
+      }
+      case "match": {
+        if (/^".*"$/.test(item.literal)) return e.length === 4 && e[0] === "call" && e[1] === "$host___str_eq" &&
+          operand(subject,e[2]) && stringHandle(e[3]);
+        if (!/^-?\d+$/.test(item.literal)) return false;
+        const width = expected.types.get(subject.value) === "Int64" ? "i64" : "i32";
+        return e[0] === width + ".eq" && e.length === 3 && operand(subject,e[1]) && same(e[2],[width + ".const",item.literal]);
+      }
+      default:
+        return false;
+    }
+  }
+  if (!expected.selectors.every(agrees)) return false;
+  return expected.paths.every((path,i) => {
+    const target = actual.paths[i];
+    if (!target || path.route !== target.route) return false;
+    if (path.literal) return path.literal === target.literal && target.expr?.length === 2;
+    return operand(path.value,target.expr);
+  });
 }
 
 export function inspectLowering(ast, bodies, rules) {
@@ -3762,9 +3938,7 @@ export function inspectLowering(ast, bodies, rules) {
     }
     const expected = sourceExitPaths(flow);
     const actual = loweredExitPaths(body, rules);
-    const agrees = (item, candidate) => item.route === candidate?.route && (!item.literal || item.literal === candidate.literal);
-    const targets = expected.paths.every((v,i) => agrees(v,actual.paths[i])) &&
-      expected.selectors.every(v => actual.selectors.some(a => agrees(v,a)));
+    const targets = exitSelectorsAgree(expected, actual);
     const evidence = rules.exitLowered(expected.paths.length, actual.paths.length, actual.complete, targets);
     if (!actual.bounded || expected.loops !== actual.loops) issues.push(exitIssue("LOOP", flow, "Loop fuel or exit unverified in " + flow.value, 0));
     if (rules.exitEnforce(evidence) !== 1) issues.push(exitIssue("LOWER", flow, "Exit path or result mismatch in " + flow.value, evidence));
