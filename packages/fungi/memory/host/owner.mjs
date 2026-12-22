@@ -44,7 +44,9 @@ const policy=loadControl(new URL("../wasm/owner_budget.wasm",import.meta.url),19
  "c01e1ffe86b9ee1b1955aca5215cdcb366104cf74ec5fea6557d3be1d231dac8");
 const windowPolicy=loadControl(new URL("../wasm/owner_window.wasm",import.meta.url),691,
  "ef9d9a0d50c2c89f78b9371f0f1174c47bfd00aa51594fceb58210a536371aae");
-const controls=[ownerPolicy,access,witness,policy,windowPolicy];
+const classPolicy=loadControl(new URL("../wasm/owner_class.wasm",import.meta.url),190,
+ "e69c2e8f01b840aea70777b2cf86013c02c1d8edeb0b118e2d322cf644474c84");
+const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy];
 const policyEvidence=controls.some(m=>m.evidence===-1)?-1:
  controls.every(m=>m.ready===true&&m.evidence===1)?1:0;
 const origin="0".repeat(64);
@@ -223,10 +225,15 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
   const values=entries.map(d=>d.value);
   const o=Object.fromEntries(fields.map((x,i)=>[x,values[i]]));
   o.expectedOwner=epoch;o.expectedAllocation=allocId;o.expectedGeneration=generation;
-  if(ownerPolicy.gate.refusedReuseK3(o.owner,o.allocation,generation,o.generation,o.classToken,o.consumed)===-1||
-     o.owner!==epoch||o.allocation!==allocId){
-   if(record(o)!==1)return Object.freeze({...withheld,memory:-1,reason:"JOURNAL"});
-   return Object.freeze({...withheld,memory:-1,reason:"IDENTITY"});
+  // The decoded class and actual owner snapshot are present here. A caller's
+  // separate freshness claim cannot turn a known stale handle into ambiguity.
+  const identity=ownerPolicy.gate.ownerIdentityK3(o.owner,epoch,o.allocation,allocId,o.generation,generation,1);
+  const ownership=ownerPolicy.gate.k3LifeM02Ownership(o.classToken,1);
+  const reuse=ownerPolicy.gate.refusedReuseK3(o.owner,o.allocation,generation,o.generation,o.classToken,o.consumed);
+  const memory=classPolicy.gate.ownerClassEvidence(identity,ownership,o.consumed,reuse);
+  if(classPolicy.gate.ownerClassExit(memory)!==1){
+   if(record(o)!==1)return Object.freeze({...withheld,memory,reason:"JOURNAL"});
+   return Object.freeze({...withheld,memory,reason:"IDENTITY"});
   }
   const {tokens,entitlement,permission}=authorityFor(evidence,o);
   if(permission!==1||entitlement!==1||!ledger)return Object.freeze({...withheld,entitlement,permission});

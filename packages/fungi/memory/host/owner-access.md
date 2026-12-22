@@ -2,8 +2,8 @@
 
 ## Verify the controller before opening storage
 
-The host checks the five installed Fungi modules for the owner, access,
-budget, journal witness and clock window before it can open either database
+The host checks the six installed Fungi modules for the owner, access,
+budget, journal witness, class check and clock window before it can open either database
 or create an owner journal. A controller with a damaged access module used
 to advance the epoch and quarantine a live reservation before discovering
 that it could not evaluate a grant.
@@ -285,3 +285,30 @@ one page and one slot free on restart, then asks for a different allocation.
 ```text
 node --expose-gc packages/fungi/memory/tests/owner/retention-profile.mjs --capacity
 ```
+
+## Class evidence before authority
+
+The previous reuse check returns −1 for every class except LIVE. Its
+refusal does not distinguish an unknown token from a known inactive
+class. The owner now uses the [class check](../src/owner-class.fungi)
+before reading authority. It combines the identity, consumption flag,
+M02 ownership observation and existing reuse result. The latter still
+prevents admission. The unchanged linked policy retains its original
+behaviour if called directly.
+
+| Handle presented | Local memory evidence | Class exit |
+| --- | --- | --- |
+| Current, unconsumed LIVE with confirmed reuse eligibility | 1 | 1, proceed to the authority check |
+| LEASED, RELEASED, QUARANTINED or EXHAUSTED | −1 | −1 |
+| Unrecognised class with a current unconsumed identity | 0 (UNKNOWN) | −1 |
+| Stale, foreign, terminal or consumed, including an unknown class | −1 | −1 |
+
+These are class tokens at the owner entry. Storage state numbers belong
+to a different encoding. Passing this check cannot issue a ticket by
+itself. Each decoded class refusal attempts the same linked journal write.
+Its verdict records the final −1. The returned memory field distinguishes
+uncertainty from denial. A failed write still stops this owner.
+
+Run `node packages/fungi/memory/wasm/class.mjs` for the independent
+rebuild and `node --test packages/fungi/memory/tests/owner/class-evidence.test.mjs`
+for the class matrix. The tests use synthetic reservations.

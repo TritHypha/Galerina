@@ -96,3 +96,27 @@ node --expose-gc packages/fungi/memory/tests/owner/retention-profile.mjs --capac
 ```
 
 The history limit constrains ticket records. Resident process memory and file lengths are measurements on one host. Neither establishes a universal byte bound. The owner has no approved protocol for reclaiming these records. Keep M08, M18 and M19 open.
+
+## Five classes and M01–M20 at the owner entry
+
+In the [class matrix](../../packages/fungi/memory/tests/owner/class-evidence.test.mjs),
+the Galerina owner produces a record for each of 20 cases and each token
+from 1 through 6. The first five are LIVE, LEASED, RELEASED, QUARANTINED
+and EXHAUSTED. Token 6 represents unrecognised input. The same owner
+continues across the 20 cases for each token. Its generation, issue count,
+refusal count and remaining charge are checked after each case.
+
+The M02 case presents the class itself. The remaining cases exercise
+the corresponding obligation in the [local mapping](memory-completion-post-mr30-2026-12-21.md#local-lifecycle-mapping).
+A class or identity refusal stops before later obligations. The 120
+observations include one LIVE reservation followed by an unused
+cancellation, 102 denials and 17 ambiguous observations. All 119
+refusals exit −1. A second cancellation of the LIVE ticket also exits −1.
+
+The host uses [Galerina class evidence](../../packages/fungi/memory/src/owner-class.fungi).
+The signed wire representation of UNKNOWN is −128. The local evidence
+value is 0. Test logs must retain this distinction. The independent
+lease, cleanup, restart and worker checks remain necessary. A caller's
+class field by itself cannot establish ownership, actual isolation or
+physical erasure. The three projects still require independent identity
+checks on real execution routes.

@@ -1,7 +1,7 @@
 {
   "schema": "galerina.flow-registry.v1",
   "generatedFrom": "packages/fungi/memory/src",
-  "total": 261,
+  "total": 263,
   "flows": [
     {
       "qualified": "adapter-profile.classifyAdapter",
@@ -1031,6 +1031,20 @@
       "flow": "ownerWipeExit",
       "file": "packages/fungi/memory/src/owner-budget.fungi",
       "line": 86
+    },
+    {
+      "qualified": "owner-class.ownerClassEvidence",
+      "unit": "owner-class",
+      "flow": "ownerClassEvidence",
+      "file": "packages/fungi/memory/src/owner-class.fungi",
+      "line": 6
+    },
+    {
+      "qualified": "owner-class.ownerClassExit",
+      "unit": "owner-class",
+      "flow": "ownerClassExit",
+      "file": "packages/fungi/memory/src/owner-class.fungi",
+      "line": 24
     },
     {
       "qualified": "owner-policy.admitRefusalRecordK3",

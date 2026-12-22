@@ -1,0 +1,34 @@
+@version 1
+
+/// Internal observations use 0 for UNKNOWN. The older reuse gate conflates
+/// an unrecognised class with a known refusal. Its negative exit still stands.
+/// The host supplies identity and M02 from separate, checked owner exports.
+pure flow ownerClassEvidence(
+  identity: Int, ownership: Int, consumed: Int, reuse: Int,
+) -> Int
+contract {
+  intent { "Preserve independent denial and unknown ownership. Only a current LIVE handle can proceed to the authority check." }
+  effects {}
+}
+{
+  if consumed != 0 { return -1 }
+  if identity == -1 { return -1 }
+  if ownership == -1 { return -1 }
+  if ownership != 1 { return 0 }
+  if reuse == -1 { return -1 }
+  if identity != 1 { return 0 }
+  if reuse != 1 { return 0 }
+  return 1
+}
+
+pure flow ownerClassExit(evidence: Int) -> Int
+contract {
+  intent { "Require positive class evidence before evaluating authority. Never grant a lease here." }
+  effects {}
+}
+{
+  match evidence {
+    1 => return 1
+    _ => return -1
+  }
+}
