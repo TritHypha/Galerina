@@ -469,3 +469,104 @@ if(import.meta.main&&process.argv.length===3){
   assert.equal(port.inspect().issued,3);
  });
 }
+
+// Preserve the model's repeated endpoints. A genuine ledger can only hold
+// whole pages in occupied slots. Never write invented values to protected rows.
+function seedGroup(t,cap,held,active){
+ const account=fixture(t,{cap});
+ const tickets=[];
+ for(let id=1;id<=active;id++){
+  const charge=id===active?held-(active-1)*page:page;
+  const seed=account.reserve(id,charge);
+  assert.equal(seed.exit,1);
+  assert.equal(seed.charge,charge);
+  tickets.push(seed.ticket);
+ }
+ const unavailable=fixture(t,{cap,measured:0},real,account.db,1);
+ assert.equal(unavailable.port.inspect().exit,-1);
+ const snapshot=issued=>({epoch:1,used:held,active,issued,quarantined:0,exit:1});
+ let issued=active,attempt=3;
+ assert.deepEqual(account.port.inspect(),snapshot(issued));
+ function replay(bytes,known,cost,expected){
+  // Check a missing profile and missing request evidence separately.
+  // The failed profile cannot bind a journal. Use a fresh owner each time.
+  if(known===0){
+   const blocked=unavailable.reserve(attempt++,bytes);
+   assert.equal(blocked.exit,-1);
+   assert.equal(blocked.memory,0);
+   assert.equal(Object.hasOwn(blocked,"ticket"),false);
+   assert.deepEqual(account.port.inspect(),snapshot(issued));
+  }
+  const request=account.reserve(3,bytes,{evidence:known});
+  // A known denial by the independent measured budget dominates UNKNOWN.
+  const over=held+cost>cap||active>=2;
+  assert.equal(request.memory,over?-1:expected);
+  assert.equal(request.exit,expected===1?1:-1);
+  if(expected!==1){
+   assert.equal(Object.hasOwn(request,"ticket"),false);
+   assert.deepEqual(account.port.inspect(),snapshot(issued));
+   return request.memory;
+  }
+  issued++;
+  assert.equal(request.charge,cost);
+  assert.deepEqual(account.port.inspect(),{...snapshot(issued),used:held+cost,active:active+1});
+  assert.equal(account.port.cancel(request.ticket).exit,1);
+  assert.equal(account.port.cancel(request.ticket).exit,-1);
+  assert.deepEqual(account.port.inspect(),snapshot(issued));
+  return request.memory;
+ }
+ function release(){
+  for(const ticket of tickets)assert.equal(account.port.cancel(ticket).exit,1);
+  assert.deepEqual(account.port.inspect(),{...snapshot(issued),used:0,active:0});
+  return tickets.length;
+ }
+ return {replay,release};
+}
+
+test("RD-1673 integrated grid through linked owner, real reservations and refused caller totals",t=>{
+ const bytes=readFileSync(new URL("../../wasm/owner_policy.wasm",import.meta.url));
+ const policy=new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+ const base=Object.fromEntries(keys.map((k,i)=>[k,good[i]]));
+ const caller=fixture(t);
+ const counts={linked:0,linkedAllows:0,forgedRefused:0,groups:0,allow:0,deny:0,unknown:0,missingProfile:0,unreachable:0};
+ for(const cap of [page,3*page,full])for(const held of [0,page,cap-page,cap,cap+page])
+ for(const active of [0,1,2,3]){
+  const reachable=active===0?held===0:active<=2&&held>=active*page&&held<=cap;
+  const group=reachable?seedGroup(t,cap,held,active):false;
+  for(const n of [1,page-1,page,page+1,8193,full-1,full,full+1])for(const known of [0,1]){
+   const cost=Number((BigInt(n)+4095n)/4096n*4096n);
+   const capacity=held+cost<=cap&&active<2?1:-1;
+   const expected=known===1?capacity:0;
+   const totals={used:held,ceiling:cap,active,chunks:2,evidence:known};
+   const inputs={...base,...totals,chunk:cost};
+   const result=policy.ownerAdmissionK3(...keys.map(k=>inputs[k]));
+   assert.equal(result,expected);
+   counts.linked++;
+   counts.linkedAllows+=Number(result===1);
+   const forged=caller.reserve(1,n,totals);
+   assert.equal(forged.exit,-1);
+   assert.equal(Object.hasOwn(forged,"ticket"),false);
+   counts.forgedRefused++;
+   if(group===false){
+    counts.unreachable++;
+    continue;
+   }
+   const memory=group.replay(n,known,cost,expected);
+   counts.allow+=Number(memory===1);
+   counts.deny+=Number(memory===-1);
+   counts.unknown+=Number(memory===0);
+   counts.missingProfile+=Number(known===0);
+  }
+  if(group===false)continue;
+  assert.equal(group.release(),active);
+  counts.groups++;
+ }
+ assert.deepEqual(caller.port.inspect(),{epoch:1,used:0,active:0,issued:0,quarantined:0,exit:1});
+ const live=caller.reserve(1,page);
+ assert.equal(live.exit,1);
+ assert.equal(caller.port.cancel(live.ticket).exit,1);
+ assert.deepEqual(counts,{linked:960,linkedAllows:66,forgedRefused:960,groups:16,
+  allow:33,deny:190,unknown:33,missingProfile:128,unreachable:704});
+ t.diagnostic(JSON.stringify({...counts,badAllows:0,traps:0}));
+ return;
+});
