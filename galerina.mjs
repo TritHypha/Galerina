@@ -3848,8 +3848,54 @@ function exitSelectorsAgree(expected, actual, stringOperand, layouts) {
     ["append","$host___array_append"],["count","$host___array_length"],["Some","$host___option_some_v2"],
     ["startsWith","$host___str_starts_with"],["Err","$host___result_err"],["Ok","$host___result_ok"]
   ]);
+  // The same i64 storage carries two different arithmetic contracts. Resolve
+  // the contract from source types before checking the emitted instruction.
+  const wide = t => t === "Int64" || t === "UInt64";
+  const sourceType = n => n.kind === "identifier" ? expected.types.get(n.value) : "";
+  function wideOperand(n,e,type) {
+    if (n.kind === "identifier") {
+      const t = sourceType(n);
+      if (t === type) return e?.[0] === "local.get" && operand(n,e);
+      return type === "Int64" && (t === "Int" || t === "Int32") &&
+        e?.length === 2 && e[0] === "i64.extend_i32_s" && e[1]?.[0] === "local.get" && operand(n,e[1]);
+    }
+    if (n.kind === "numberLiteral" || n.kind === "unaryExpr") {
+      return e?.[0] === "i64.const" && operand(n,e);
+    }
+    return n.kind === "binaryExpr" && operand(n,e,false,type);
+  }
+  function wideBinary(n,e,type,negate) {
+    const c = exitChildren(n);
+    if (c.length !== 2 || !wide(type)) return false;
+    const signed = type === "Int64";
+    const op = comparison.get(n.value);
+    if (op) {
+      const want = negate ? inverse.get(op) : op;
+      const suffix = want === "eq" || want === "ne" ? "" : (signed ? "_s" : "_u");
+      return e.length === 3 && e[0] === "i64." + want + suffix &&
+        wideOperand(c[0],e[1],type) && wideOperand(c[1],e[2],type);
+    }
+    if (negate) return false;
+    if (checked.has(n.value)) {
+      const helper = "$fungi_checked_" + checked.get(n.value) + (signed ? "_i64" : "_u64");
+      return e.length === 4 && e[0] === "call" && e[1] === helper &&
+        wideOperand(c[0],e[2],type) && wideOperand(c[1],e[3],type);
+    }
+    if (n.value !== "/" && n.value !== "%") return false;
+    const name = (n.value === "/" ? "i64.div" : "i64.rem") + (signed ? "_s" : "_u");
+    return e.length === 3 && e[0] === name &&
+      wideOperand(c[0],e[1],type) && wideOperand(c[1],e[2],type);
+  }
   function operand(n,e,negate = false,declared = "") {
     if (!n || !Array.isArray(e)) return false;
+    if (n.kind === "binaryExpr") {
+      const t = exitChildren(n).map(sourceType).find(wide);
+      if (t || wide(declared)) {
+        const type = t ?? declared;
+        if (!comparison.has(n.value) && declared && declared !== type) return false;
+        return wideBinary(n,e,type,negate);
+      }
+    }
     if (e[0] === "call" && e[1] === "$fungi_assert_finite_f64" && e.length === 3) {
       const inner = e[2];
       if (n.kind !== "binaryExpr" || !checked.has(n.value)) return operand(n,inner,negate);
@@ -3933,7 +3979,7 @@ function exitSelectorsAgree(expected, actual, stringOperand, layouts) {
               operand(c[0],text[2]) && operand(c[1],text[3]);
           }
           const intOp = want === "eq" || want === "ne" ? want : want + "_s";
-          return e.length === 3 && ["i32."+intOp,"i64."+intOp,"f64."+want].includes(e[0]) &&
+          return e.length === 3 && ["i32."+intOp,"f64."+want].includes(e[0]) &&
             operand(c[0],e[1]) && operand(c[1],e[2]);
         }
         if (n.value === "&&" || n.value === "||") {
@@ -3949,8 +3995,8 @@ function exitSelectorsAgree(expected, actual, stringOperand, layouts) {
         if (n.value === "/" && e[0] === "i32.div_s") return e.length === 3 && operand(c[0],e[1]) && operand(c[1],e[2]);
         if (n.value === "+" && e[0] === "call" && e[1] === "$host___str_concat")
           return e.length === 4 && operand(c[0],e[2]) && operand(c[1],e[3]);
-        if (checked.has(n.value)) return e[0] === "call" && ["_i32","_i64"].some(suffix =>
-          e[1] === "$fungi_checked_" + checked.get(n.value) + suffix) &&
+        if (checked.has(n.value)) return e[0] === "call" &&
+          e[1] === "$fungi_checked_" + checked.get(n.value) + "_i32" &&
           e.length === 4 && operand(c[0],e[2]) && operand(c[1],e[3]);
         return n.value === "%" && e[0] === "i32.rem_s" && e.length === 3 && operand(c[0],e[1]) && operand(c[1],e[2]);
       }
