@@ -25,6 +25,7 @@ import { join, basename, dirname, resolve, sep, relative, isAbsolute } from "nod
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { execSync, spawnSync } from "node:child_process";
+import { isProxy } from "node:util/types";
 import { totalmem, freemem } from "node:os";
 
 // ── Pre-governance ingest guard (threat-model: file-ingestion DoS) ────────────
@@ -1565,7 +1566,9 @@ Baseline comparison (governance-cost):
       if (!errors.length && !exitIssues.length && !typeErrors.length) {
         const { gir } = m.emitGIR(parsed.ast, parsed.flows, fx);
         const lowered = m.buildWATModuleFromGIR(gir, undefined, "wasm-standalone", parsed.ast, true);
-        const inspected = inspectLowering(parsed.ast, lowered.functions, policy.rules);
+        const strings = typeof m.getInternedStrings === "function" ? m.getInternedStrings() : [];
+        const layouts = typeof m.buildWATRecordLayouts === "function" ? m.buildWATRecordLayouts(parsed.ast) : new Map();
+        const inspected = inspectLowering(parsed.ast, lowered.functions, policy.rules, strings, layouts);
         exitIssues.push(...inspected.issues);
         if (inspected.withheld.length) {
           console.error("Strict source only. Unsupported executable bodies withheld [UNKNOWN, exit -1]", inspected.withheld);
@@ -3603,7 +3606,7 @@ function sourceExitPaths(flow) {
   const params = exitChildren(flow).filter(n => n.kind === "paramDecl");
   const types = new Map();
   const paths = [];
-  const selectors = [];
+  const selectors = [], assignments = [];
   let loops = 0;
   function constant(n) {
     const c = exitChildren(n);
@@ -3616,9 +3619,12 @@ function sourceExitPaths(flow) {
   function visit(n, route) {
     const c = exitChildren(n);
     switch (n.kind) {
-      case "paramDecl": case "letDecl": case "mutDecl": {
+      case "paramDecl": case "letDecl": case "mutDecl": case "assignStmt": {
         const [name, type] = n.value.split(":");
-        types.set(name.trim(), type?.trim());
+        if (n.kind !== "assignStmt") types.set(name.trim(), type?.trim());
+        if (n.kind !== "paramDecl") {
+          assignments.push({ name: "$" + name.trim(), route, step: selectors.length + paths.length, value: c[0] });
+        }
         for (const child of c) visit(child, route);
         return;
       }
@@ -3679,7 +3685,8 @@ function sourceExitPaths(flow) {
     }
   }
   visit(flow, "");
-  return { paths, selectors, loops, params, types };
+  const resultType = exitChildren(flow).find(n => n.kind === "typeRef")?.value;
+  return { paths, selectors, loops, params, types, assignments, resultType };
 }
 
 // Parse only the compiler's folded instruction form. Bound nesting and refuse
@@ -3706,7 +3713,7 @@ function foldedInstructions(body) {
 
 function loweredExitPaths(body, rules) {
   const root = foldedInstructions(body);
-  const paths = [], selectors = [], abi = [];
+  const paths = [], selectors = [], abi = [], assignments = [];
   const bindings = new Map(), writes = new Map();
   const pending = [...root];
   while (pending.length) {
@@ -3727,6 +3734,11 @@ function loweredExitPaths(body, rules) {
       if (e[0] === "local.set" && /^\$__fungi_(chk|match)_\d+$/.test(e[1])) {
         if (e.length !== 3 || writes.get(e[1]) !== 1) return false;
         bindings.set(e[1], e[2]);
+        continue;
+      }
+      if (e[0] === "local.set") {
+        if (e.length !== 3 || result) return false;
+        assignments.push({ name: e[1], route, step: selectors.length + paths.length, expr: e[2] });
         continue;
       }
       if (e[0] === "return") {
@@ -3780,12 +3792,34 @@ function loweredExitPaths(body, rules) {
     return !yieldTail || seq.length > 0;
   }
   const complete = ![...writes.keys()].some(name => /^\$p\d+$/.test(name)) && visit(root, "", true);
-  return { paths, selectors, complete, bounded, loops, abi };
+  return { paths, selectors, complete, bounded, loops, abi, assignments, writes };
+}
+
+// The emitter resets the intern table for every module. Validate the snapshot
+// from that same synchronous build. Reading a handle never interns new text.
+function exitLiteralTable(rows) {
+  const unknown = { evidence: 0 };
+  if (isProxy(rows) || !Array.isArray(rows) || rows.length < 1 || rows.length > 250001) return unknown;
+  const values = [], seen = new Set();
+  let length = 0;
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = Object.getOwnPropertyDescriptor(rows, i)?.value;
+    if (!row || typeof row !== "object" || isProxy(row) || Object.getPrototypeOf(row) !== Object.prototype) return unknown;
+    const handle = Object.getOwnPropertyDescriptor(row, "handle")?.value;
+    const value = Object.getOwnPropertyDescriptor(row, "value")?.value;
+    if (!Object.is(handle,i) || typeof value !== "string" || seen.has(value)) return unknown;
+    if ((i === 0) !== (value === "")) return unknown;
+    length += value.length;
+    if (length > MAX_SOURCE_BYTES) return unknown;
+    values.push(value);
+    seen.add(value);
+  }
+  return { evidence: 1, values };
 }
 
 // Compare the guard which chooses each exit, including the tested input.
 // This is a bounded check of folded instructions, not general WAT equivalence.
-function exitSelectorsAgree(expected, actual) {
+function exitSelectorsAgree(expected, actual, stringOperand, layouts) {
   const params = expected.params;
   const names = params.map(p => p.value.split(":")[0].trim());
   const same = (a,b) => JSON.stringify(a) === JSON.stringify(b);
@@ -3801,11 +3835,28 @@ function exitSelectorsAgree(expected, actual) {
   if (!same(abi,actual.abi) || expected.selectors.length !== actual.selectors.length) return false;
   const comparison = new Map([["==","eq"],["!=","ne"],["<","lt"],[">","gt"],["<=","le"],[">=","ge"]]);
   const inverse = new Map([["eq","ne"],["ne","eq"],["lt","ge"],["gt","le"],["le","gt"],["ge","lt"]]);
+  function stringValue(node) {
+    if (node.kind === "stringLiteral") return true;
+    if (node.kind === "identifier") return expected.types.get(node.value) === "String";
+    if (node.kind !== "memberExpr") return false;
+    const receiver = exitChildren(node)[0];
+    const layout = layouts.get(expected.types.get(receiver?.value));
+    return layout?.fields.find(field => field.name === node.value)?.type === "String";
+  }
   const checked = new Map([["+","add"],["-","sub"],["*","mul"]]);
-  const stringHandle = e => e?.length === 2 && e[0] === "i32.const" && /^[1-9]\d*$/.test(e[1]);
-  function operand(n,e,negate = false) {
+  const calls = new Map([
+    ["append","$host___array_append"],["count","$host___array_length"],["Some","$host___option_some_v2"],
+    ["startsWith","$host___str_starts_with"],["Err","$host___result_err"],["Ok","$host___result_ok"]
+  ]);
+  function operand(n,e,negate = false,declared = "") {
     if (!n || !Array.isArray(e)) return false;
-    if (e[0] === "call" && e[1] === "$fungi_assert_finite_f64" && e.length === 3) return operand(n,e[2],negate);
+    if (e[0] === "call" && e[1] === "$fungi_assert_finite_f64" && e.length === 3) {
+      const inner = e[2];
+      if (n.kind !== "binaryExpr" || !checked.has(n.value)) return operand(n,inner,negate);
+      const args = exitChildren(n);
+      return !negate && inner?.length === 3 && inner[0] === "f64." + checked.get(n.value) &&
+        operand(args[0],inner[1]) && operand(args[1],inner[2]);
+    }
     if (e[0] === "i64.extend_i32_s" && e.length === 2) return operand(n,e[1],negate);
     if (negate && e[0] === "i32.eqz" && e.length === 2) return operand(n,e[1]);
     const c = exitChildren(n);
@@ -3819,8 +3870,7 @@ function exitSelectorsAgree(expected, actual) {
       case "boolLiteral":
         return same(e,bit(n.value === "true" ? "1" : "0"));
       case "stringLiteral":
-        // Literal text is absent from the function rows. Only the handle is visible.
-        return stringHandle(e);
+        return stringOperand(n.value,e);
       case "numberLiteral":
         return e.length === 2 && (/^i(32|64)\.const$/.test(e[0]) ? e[1] === n.value :
           e[0] === "f64.const" && /^\d+(\.\d+)?$/.test(e[1]) && Number(e[1]) === Number(n.value));
@@ -3829,31 +3879,58 @@ function exitSelectorsAgree(expected, actual) {
         if (n.value !== "-" || e.length !== 2) return false;
         if (e[0] === "f64.neg") return operand(c[0],e[1]);
         return /^i(32|64)\.const$/.test(e[0]) && c[0]?.kind === "numberLiteral" && e[1] === "-" + c[0].value;
-      case "memberExpr":
-        return e.length === 2 && e[0] === "i32.load" && e[1]?.[0] === "i32.add" && e[1].length === 3 &&
-          operand(c[0],e[1][1]) && e[1][2]?.[0] === "i32.const" && /^\d+$/.test(e[1][2][1]);
+      case "memberExpr": {
+        if (c.length !== 1 || c[0].kind !== "identifier") return false;
+        const layout = layouts.get(expected.types.get(c[0].value));
+        const slot = layout?.fields.find(field => field.name === n.value);
+        if (!slot) return false;
+        return e.length === 2 && e[0] === slot.watType + ".load" && e[1]?.[0] === "i32.add" && e[1].length === 3 &&
+          operand(c[0],e[1][1]) && same(e[1][2],bit(String(slot.offset)));
+      }
       case "callExpr": {
         if (n.value === "#record") {
+          // Constructors can list fields in any order. Use their declared slots.
+          const layout = layouts.get(n.typeName ?? declared);
+          if (!layout || layout.fields.length !== c.length) return false;
           const base = e[2]?.[1];
+          const heap = ["global.get","$__fungi_heap"];
           if (e.length !== c.length + 5 || e[0] !== "block" || !same(e[1],["result","i32"]) ||
               !/^\$__fungi_rec_\d+$/.test(base) || !same(e.at(-1),get(base))) return false;
+          if (!same(e[2],["local.set",base,heap]) ||
+              !same(e[3],["global.set","$__fungi_heap",["i32.add",heap,bit(String(layout.size))]])) return false;
+          const fields = new Map(layout.fields.map(slot => [slot.name,slot]));
           return c.every((field,i) => {
+            const slot = fields.get(field.value);
+            if (!slot || !fields.delete(field.value)) return false;
             const store = e[i+4];
-            return store?.length === 3 && store[0] === "i32.store" &&
-              same(store[1],["i32.add",get(base),bit(String(i*4))]) && operand(exitChildren(field)[0],store[2]);
+            return store?.length === 3 && store[0] === slot.watType + ".store" &&
+              same(store[1],["i32.add",get(base),bit(String(slot.offset))]) && operand(exitChildren(field)[0],store[2]);
           });
         }
-        const target = n.value === "count" ? "$host___array_length" : n.value === "Some" ? "$host___option_some_v2" :
-          n.value === "startsWith" ? "$host___str_starts_with" :
-          n.value === "Err" ? "$host___result_err" : n.value === "Ok" ? "$host___result_ok" : "$" + n.value;
+        if (n.value === "toLower" && c.length === 1)
+          return e.length === 3 && e[0] === "call" && e[1] === "$host___str_to_lower" && operand(c[0],e[2]);
+        if (n.value === "toString" && c.length === 1 && c[0].kind === "callExpr" && c[0].value === "fromCode") {
+          const args = exitChildren(c[0]);
+          return args.length === 2 && args[0].kind === "identifier" && args[0].value === "Char" &&
+            e.length === 3 && e[0] === "call" && e[1] === "$host___int_to_str" && e[2]?.length === 3 &&
+            e[2][0] === "call" && e[2][1] === "$host___char_from_code" && operand(args[1],e[2][2]);
+        }
+        if (n.value === "empty" && c.length === 1 && c[0].kind === "identifier" && c[0].value === "Array")
+          return same(e,["call","$host___array_create"]);
+        const target = calls.get(n.value) ?? "$" + n.value;
         return e[0] === "call" && e[1] === target && e.length === c.length + 2 && c.every((arg,i) => operand(arg,e[i+2]));
       }
       case "binaryExpr": {
         const op = comparison.get(n.value);
         if (op) {
           const want = negate ? inverse.get(op) : op;
-          if (e[0] === "call" && e[1] === "$host___str_eq") {
-            return want === "eq" && e.length === 4 && operand(c[0],e[2]) && operand(c[1],e[3]);
+          // String equality compares content. Integer equality only compares handles.
+          if (c.some(stringValue)) {
+            if (want !== "eq" && want !== "ne") return false;
+            if (want === "ne" && (e.length !== 2 || e[0] !== "i32.eqz")) return false;
+            const text = want === "ne" ? e[1] : e;
+            return text?.length === 4 && text[0] === "call" && text[1] === "$host___str_eq" &&
+              operand(c[0],text[2]) && operand(c[1],text[3]);
           }
           const intOp = want === "eq" || want === "ne" ? want : want + "_s";
           return e.length === 3 && ["i32."+intOp,"i64."+intOp,"f64."+want].includes(e[0]) &&
@@ -3905,7 +3982,7 @@ function exitSelectorsAgree(expected, actual) {
       }
       case "match": {
         if (/^".*"$/.test(item.literal)) return e.length === 4 && e[0] === "call" && e[1] === "$host___str_eq" &&
-          operand(subject,e[2]) && stringHandle(e[3]);
+          operand(subject,e[2]) && stringOperand(item.literal,e[3]);
         if (!/^-?\d+$/.test(item.literal)) return false;
         const width = expected.types.get(subject.value) === "Int64" ? "i64" : "i32";
         return e[0] === width + ".eq" && e.length === 3 && operand(subject,e[1]) && same(e[2],[width + ".const",item.literal]);
@@ -3914,16 +3991,29 @@ function exitSelectorsAgree(expected, actual) {
         return false;
     }
   }
+  // A returned local is only as reliable as its writes. Bind each source
+  // assignment to the same branch and ordering relative to selectors and exits.
+  const counts = new Map();
+  for (const { name } of expected.assignments) counts.set(name,(counts.get(name) ?? 0) + 1);
+  for (const [name,count] of counts) if (actual.writes.get(name) !== count) return false;
+  const assigned = actual.assignments;
+  if (assigned.length !== expected.assignments.length) return false;
+  for (const [i,source] of expected.assignments.entries()) {
+    const row = assigned[i];
+    if (source.name !== row.name || source.route !== row.route || source.step !== row.step) return false;
+    if (!operand(source.value,row.expr,false,expected.types.get(source.name.slice(1)))) return false;
+  }
   if (!expected.selectors.every(agrees)) return false;
   return expected.paths.every((path,i) => {
     const target = actual.paths[i];
     if (!target || path.route !== target.route) return false;
     if (path.literal) return path.literal === target.literal && target.expr?.length === 2;
-    return operand(path.value,target.expr);
+    return operand(path.value,target.expr,false,expected.resultType);
   });
 }
 
-export function inspectLowering(ast, bodies, rules) {
+export function inspectLowering(ast, bodies, rules, strings, layouts = new Map()) {
+  const literals = exitLiteralTable(strings);
   const issues = [], withheld = [];
   for (const flow of exitFlows(ast)) {
     const rows = bodies.filter(f => f.name === flow.value);
@@ -3938,9 +4028,27 @@ export function inspectLowering(ast, bodies, rules) {
     }
     const expected = sourceExitPaths(flow);
     const actual = loweredExitPaths(body, rules);
-    const targets = exitSelectorsAgree(expected, actual);
+    // String handles may occur in guards, match patterns, calls and results.
+    // Compare the emitter's dequoted text exactly, without coercion or decoding.
+    let textEvidence = 1;
+    function stringOperand(quoted, e) {
+      if (literals.evidence !== 1) {
+        textEvidence = 0;
+        return false;
+      }
+      if (typeof quoted !== "string" || quoted.length < 2 || !quoted.startsWith('"') || !quoted.endsWith('"')) return false;
+      if (!Array.isArray(e) || e.length !== 2 || e[0] !== "i32.const" || typeof e[1] !== "string") return false;
+      if (!/^(0|[1-9]\d{0,5})$/.test(e[1])) return false;
+      const index = Number(e[1]);
+      return index < literals.values.length && literals.values[index] === quoted.slice(1,-1);
+    }
+    const targets = exitSelectorsAgree(expected, actual, stringOperand, layouts);
     const evidence = rules.exitLowered(expected.paths.length, actual.paths.length, actual.complete, targets);
     if (!actual.bounded || expected.loops !== actual.loops) issues.push(exitIssue("LOOP", flow, "Loop fuel or exit unverified in " + flow.value, 0));
+    if (rules.exitEnforce(textEvidence) !== 1) {
+      issues.push(exitIssue("LOWER", flow, "Unverified string table in " + flow.value, textEvidence));
+      continue;
+    }
     if (rules.exitEnforce(evidence) !== 1) issues.push(exitIssue("LOWER", flow, "Exit path or result mismatch in " + flow.value, evidence));
     continue;
   }
