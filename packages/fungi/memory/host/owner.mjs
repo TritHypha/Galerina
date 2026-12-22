@@ -353,10 +353,18 @@ function pairProof(db,store,external){
   db.prepare("SELECT json_array(epoch,cap,slots) AS row FROM main.controller WHERE id=1"),
   db.prepare("SELECT json_array(epoch,store,journal_state) AS row FROM issuer.head WHERE id=1"),
   db.prepare(`SELECT json_array(epoch,allocation,path,identity,count,digest,content,bytes) AS row
-   FROM issuer.anchors ORDER BY epoch,allocation LIMIT 4097`),
-  db.prepare(`SELECT json_array(epoch,allocation,generation,bytes,cost,state) AS row
-   FROM main.charges ORDER BY epoch,allocation,generation LIMIT 4097`)
+   FROM issuer.anchors ORDER BY epoch,allocation LIMIT 4097`)
  ];
+ // Preserve the owner-pair-v1 bytes, including the empty list. Aggregate only
+ // the six integers per charge, in primary-key order. The extra row detects
+ // overflow without materialising a JS object for each historical charge.
+ const charges=db.prepare(`SELECT count(*) AS n, CASE count(*) WHEN 0 THEN ''
+  ELSE group_concat(line,char(10) ORDER BY epoch,allocation,generation) END AS body
+  FROM (SELECT epoch,allocation,generation,CASE
+   WHEN typeof(epoch)='integer' AND typeof(allocation)='integer' AND typeof(generation)='integer'
+    AND typeof(bytes)='integer' AND typeof(cost)='integer' AND typeof(state)='integer'
+   THEN json_array(epoch,allocation,generation,bytes,cost,state) ELSE 'UNKNOWN' END AS line
+   FROM main.charges ORDER BY epoch,allocation,generation LIMIT 4097)`);
  const current=db.prepare(`SELECT m.digest AS budget,i.digest AS issuer
   FROM main.ledger_proof m,issuer.ledger_proof i WHERE m.id=1 AND i.id=1`);
  const saveMain=db.prepare("UPDATE main.ledger_proof SET digest=? WHERE id=1");
@@ -369,7 +377,13 @@ function pairProof(db,store,external){
    h.update("\n"+i+"/"+rows.length);
    for(const {row} of rows)h.update("\n"+row);
   }
-  return h.digest("hex");
+  const batch=charges.get();
+  if(!batch||!Number.isSafeInteger(batch.n)||batch.n<0||batch.n>MAX||typeof batch.body!=="string")return "";
+  // Six signed 64-bit decimal integers plus brackets, commas and separator.
+  if(batch.body.length>batch.n*128||(batch.n===0)!==(batch.body==="")||batch.body.includes("UNKNOWN"))return "";
+  h.update("\n3/"+batch.n);
+  if(batch.n===0)return h.digest("hex");
+  return h.update("\n").update(batch.body).digest("hex");
  }
  function observe(){
   const proof=current.get();

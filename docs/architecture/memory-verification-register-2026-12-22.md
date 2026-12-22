@@ -38,6 +38,32 @@ The resident process grew while the measured heap fell. Resident memory includes
 node --expose-gc packages/fungi/memory/tests/owner/retention-profile.mjs
 ```
 
+## M08 charge history and proof compatibility
+
+The [host](../../packages/fungi/memory/host/owner.mjs) now asks SQLite for the ordered charge rows as one bounded string on each check. It still reads the full history. Six signed 64-bit integers, brackets, commas and a separator fit in 128 ASCII bytes per row. A valid body fits in 524,288 bytes. One extra row detects overflow. This bound applies only to the encoded charge section. Sorting, the rest of the proof and the process need additional memory.
+
+The [comparison tests](../../packages/fungi/memory/tests/owner/charge-history.test.mjs) recompute the earlier row-by-row format. Both stores matched at 15 sizes from zero to 4,096 rows and at the signed 64-bit extremes. A change to any of the six fields produced DENY. Overflow and 18 malformed values left both saved proofs untouched, with UNKNOWN evidence and a −1 exit on persistence. The fixture allows invalid storage types so it can test the reader independently of the production schema.
+
+| Run | After change | Issued | Used heap (bytes) | Resident process (bytes) | Directory file lengths (bytes) | Charge (bytes) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | start | 0 | 5,928,104 | 66,895,872 | 45,056 | 0 |
+| 1 | released | 1,024 | 6,478,856 | 77,926,400 | 81,920 | 0 |
+| 1 | quarantined | 1,025 | 6,509,472 | 77,631,488 | 81,920 | 4,096 |
+| 2 | start | 0 | 5,928,032 | 67,055,616 | 45,056 | 0 |
+| 2 | released | 1,024 | 6,478,784 | 76,922,880 | 81,920 | 0 |
+| 2 | quarantined | 1,025 | 6,509,400 | 77,836,288 | 81,920 | 4,096 |
+
+At 1,024 cancellations, the two Windows observations used 38.5% and 39.6% less resident memory than the corresponding runs above. Used heap rose by about 1 MiB compared with the previous version at that point. Both new runs still recorded 1,025 rows after the abandoned reservation, a 4,096-byte quarantine through four restarts and zero reachable spent tickets after each release. These are process samples on one machine. They establish neither a peak nor a permanent bound. Keep M08 open.
+
+In each direction the two versions took turns opening the same new storage pair. Four epochs each generated eight cancelled tickets and eight recorded replay refusals. The next reader confirmed 32 settled charges, zero in use and zero quarantined. After one charge was changed in the disposable fixture, both readers returned DENY, exit −1 and HELD. The ledger, issuer and four journals retained their pre-attempt file digests. This exercises a change to one store. Coordinated rollback of every witness remains outside this test.
+
+Two separate Windows trials filled a fresh ledger using the ordinary host interface. Each cancelled 128 synthetic reservations in each of 32 epochs. At capacity, four more controllers each had a free page and valid synthetic permissions. The issue limit still blocked the next request. The host returned UNKNOWN with exit −1. There was no new ticket, handle generation change or charge row. Reopening did not recover capacity. An owner can still add a journal anchor on restart. The charge limit alone cannot bound all stored evidence. Each trial sampled 100 points. The refusal reason is UNVERIFIED for both a full history and an unavailable inspection. Report a full history only when the same controller returns a successful inspection with 4,096 issued entries. Otherwise keep the cause UNKNOWN and withhold. The final points are below.
+
+| Run | Sample | Epoch | Issued | Used heap (bytes) | Resident process (bytes) | File lengths (bytes) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | exhausted | 36 | 4,096 | 6,632,328 | 90,603,520 | 192,512 |
+| 2 | exhausted | 36 | 4,096 | 6,628,936 | 90,509,312 | 192,512 |
+
 ## Behavioural mutation testing
 
 The [catalogue](../../scripts/lib/fungi-mutation-review.mjs) checks a compiler constant, replay freshness, a small application example, copy and retention limits, cancellation, worker state, signed ranges, verdict types, minimum negation, DENY dominance, invalid wire input, conjunction and independent authority. Each case requires a clean source result, exactly one source edit, a separately compiled WASM variant and the specific wrong result predicted before the edit. The original bytes are rehashed. The original is never rewritten.
