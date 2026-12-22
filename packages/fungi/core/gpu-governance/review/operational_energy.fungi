@@ -1,0 +1,85 @@
+@version 1
+
+/// Verification only. Caller must bind the three measurements to the same
+/// operation, validate the i32 inputs before conversion and own the limit.
+/// The existing rounded energy figure remains useful for display.
+pure flow exactEnergyBudgetK3(
+  avgPowerDeciW: Int,
+  elapsedTenthMs: Int,
+  functionalUnits: Int,
+  limit10uJ: Int,
+) -> Int
+contract {
+  intent { "Check the full energy numerator against the per-unit limit without truncating a fractional excess." }
+  effects {}
+}
+{
+  if avgPowerDeciW < 0 { return 0 }
+  if avgPowerDeciW > 20000 { return 0 }
+  if elapsedTenthMs < 1 { return 0 }
+  if elapsedTenthMs > 100000 { return 0 }
+  if functionalUnits < 1 { return 0 }
+  if functionalUnits > 1000000 { return 0 }
+  if limit10uJ < 1 { return 0 }
+  if limit10uJ > 2000000000 { return 0 }
+
+  // The numerator fits in Int. The product of limit and units may not.
+  // For positive E, E > L * R exactly when floor((E - 1) / R) >= L.
+  let energy: Int = avgPowerDeciW * elapsedTenthMs
+  if energy == 0 { return 1 }
+  let lastUnit: Int = (energy - 1) / functionalUnits
+  if lastUnit >= limit10uJ { return -1 }
+  return 1
+}
+
+/// Internal K3 only. Legacy audit includes telemetry, courtesy and candidate
+/// evidence. Host must recheck cancellation and custody before any release.
+pure flow energyReviewEvidenceK3(
+  avgPowerDeciW: Int,
+  elapsedTenthMs: Int,
+  functionalUnits: Int,
+  limit10uJ: Int,
+  auditK3: Int,
+  measurementBindingK3: Int,
+) -> Int
+contract {
+  intent { "Preserve proven refusals, require current bound measurements and withhold uncertain evidence." }
+  effects {}
+}
+{
+  if auditK3 == -1 { return -1 }
+  if measurementBindingK3 == -1 { return -1 }
+  if measurementBindingK3 != 1 { return 0 }
+  let budgetK3: Int = exactEnergyBudgetK3(avgPowerDeciW, elapsedTenthMs, functionalUnits, limit10uJ)
+  if budgetK3 == -1 { return -1 }
+  if budgetK3 != 1 { return 0 }
+  if auditK3 != 1 { return 0 }
+  return 1
+}
+
+/// Evidence is always recomputed. No cached approval or hardware effects.
+pure flow energyReviewExit(
+  avgPowerDeciW: Int,
+  elapsedTenthMs: Int,
+  functionalUnits: Int,
+  limit10uJ: Int,
+  auditK3: Int,
+  measurementBindingK3: Int,
+  supervisorTokenK3: Int,
+  independentAuthorityK3: Int,
+) -> Int
+contract {
+  intent { "Require an exact budget, current evidence, live supervisor token and independent authority for a positive review." }
+  effects {}
+}
+{
+  let evidence: Int = energyReviewEvidenceK3(
+    avgPowerDeciW, elapsedTenthMs, functionalUnits, limit10uJ, auditK3, measurementBindingK3,
+  )
+  if evidence != 1 { return -1 }
+  if supervisorTokenK3 != 1 { return -1 }
+  match independentAuthorityK3 {
+    1 => return 1
+    _ => return -1
+  }
+}

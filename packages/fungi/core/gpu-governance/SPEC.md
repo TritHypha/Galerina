@@ -84,3 +84,13 @@ callers **must** convert explicitly via `internalVerdictToK3Wire(v)` (and `k3Wir
 - `-1` (`DENY`) <-> `-1` (`0xFF`)
 - `0` (`UNKNOWN`) <-> `-128` (`0x80`)
 - Any unrecognized integer fails closed to `UNKNOWN` (`-128` wire / `0` internal).
+
+## Exact energy review
+
+The installed integer display can hide a fractional overrun. A numerator of 21 in units of 10 µJ divided by two items displays 10. The actual ratio exceeds a per-item limit of 10. Keep the pinned module and its existing display contract unchanged.
+
+[The separate Galerina review](review/operational_energy.fungi) checks the original numerator before a positive decision. For positive energy E, item count R and limit L, `floor((E - 1) / R) >= L` means the limit was exceeded. This avoids multiplying L by R in a signed 32-bit value. Zero measured power is permitted only with valid, bound evidence. Missing measurements must never be encoded as measured zero.
+
+The review accepts internal K3 values. The caller must validate exact integer widths before conversion, bind readings and the owner-issued budget to the same operation, and supply current telemetry, courtesy, cancellation, CPU verification and independent authority. An unbound reading cannot establish a violation on the current operation. A confirmed refusal dominates incomplete evidence. An uncertain observation remains UNKNOWN. Only a complete positive review can return +1 at the exit. All other exits return −1.
+
+[The tests](tests/energy-review.test.mjs) use synthetic inputs, an independent full-width comparison and the compiled supervisor. No installed dispatch or release path calls this review. Physical measurement provenance, isolation, cleanup and release still require independent verification.
