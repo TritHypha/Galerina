@@ -3415,8 +3415,14 @@ export async function strictExitPolicy(m) {
     "431b5a157cbf8fe9b4689f2124fd9e9fcafe3652a17aa5d7c25b2f190ebbdf32",
     "25867b7fbeb62de51ed3cc18f6e81bfe5857c0576e25ad7a4f6ed0e8e3ef78b3");
   if (!signed.ok || typeof signed.rules.exitSignedFact !== "function") return { ok: false };
+  const enforcement = await loadExitPolicy(m, "enforcement-exits.fungi",
+    "b42a5866c77155bf6cb15afd9e3c4a3d737b21ba68a1ac70b60ecb15ff2b7b3a",
+    "0bdb799393ec12ed4f825af5650357640fc9781ef8424be5e02120749ca4565e");
+  if (!enforcement.ok || !["exitGuardFact","exitAuthorityFact","exitCarrierFact"].every(
+    key => typeof enforcement.rules[key] === "function")) return { ok: false };
+  const { exitGuardFact, exitAuthorityFact, exitCarrierFact } = enforcement.rules;
   return { ok: true, rules: { ...exits.rules, exitVerdictFact: verdicts.rules.exitVerdictFact,
-    exitSignedFact: signed.rules.exitSignedFact } };
+    exitSignedFact: signed.rules.exitSignedFact, exitGuardFact, exitAuthorityFact, exitCarrierFact } };
 }
 
 async function loadExitPolicy(m, name, sourceDigest, wasmDigest) {
@@ -3594,6 +3600,88 @@ function inspectExitTokens(tokens, report) {
 // Iterative traversal bounds the cost of malformed trees. Compute local facts
 // bottom-up once. A return after an if supplies its omitted false alternative,
 // but cannot repair an empty true branch or an incomplete match arm.
+// EnforcementExit is a local Int alias with a strict result contract.
+// Read actual bindings and constants, never infer authority from a name.
+// The Galerina policy decides which guard and terminal facts are sufficient.
+const enforcementType = "EnforcementExit";
+function enforcementDeclaration(ast) {
+  const declarations = exitChildren(ast).filter(n => n.kind === "typeDecl" && n.value === enforcementType);
+  const [target] = exitChildren(declarations[0]);
+  return declarations.length === 1 && exitChildren(declarations[0]).length === 1 &&
+    target?.kind === "typeRef" && target.value === "Int" && !exitChildren(target).length;
+}
+
+function enforcementProof(flow, declared, rules) {
+  if (!declared || flow.kind !== "pureFlowDecl") return 0;
+  const name = n => n.value.split(":")[0].trim();
+  const intParam = p => exitChildren(p).length === 1 && exitChildren(p)[0].value === "Int";
+  const params = exitChildren(flow).filter(n => n.kind === "paramDecl");
+  const inputs = new Set(params.map(name));
+  if (inputs.size !== params.length || !params.every(intParam)) return 0;
+  const statements = exitChildren(exitChildren(flow).at(-1));
+  const last = statements.at(-1);
+  const [subject, positive, other] = exitChildren(last);
+  if (last?.kind !== "matchExpr" || exitChildren(last).length !== 3 ||
+      subject?.kind !== "identifier" || !inputs.has(subject.value) ||
+      positive?.kind !== "matchArm" || other?.kind !== "matchArm" || other.value !== "_") return 0;
+  const returned = block => {
+    const [stmt] = exitChildren(block);
+    if (exitChildren(block).length !== 1 || stmt?.kind !== "returnStmt" || exitChildren(stmt).length !== 1) return "";
+    return exitInteger(exitChildren(stmt)[0]);
+  };
+  const bindings = new Map(), checked = new Set(), declaredNames = new Set(inputs);
+  let guards = 0;
+  for (const stmt of statements.slice(0,-1)) {
+    const [expr, branch] = exitChildren(stmt);
+    if (stmt.kind === "letDecl") {
+      const key = name(stmt);
+      const args = exitChildren(expr);
+      if (declaredNames.has(key) || exitChildren(stmt).length !== 1 ||
+          expr?.kind !== "callExpr" || !args.length ||
+          !args.every(arg => arg.kind === "identifier" && inputs.has(arg.value))) return 0;
+      declaredNames.add(key);
+      bindings.set(key,args.map(arg => arg.value));
+      continue;
+    }
+    if (stmt.kind !== "ifStmt" || exitChildren(stmt).length !== 2 ||
+        expr?.kind !== "binaryExpr" || exitChildren(expr).length !== 2) return 0;
+    const [left,right] = exitChildren(expr);
+    if (left.kind !== "identifier") return 0;
+    const expected = exitInteger(right), refusal = returned(branch);
+    if (expected === "" || refusal === "") return 0;
+    const guard = rules.exitGuardFact(Number(expr.value === "!="),expected,refusal);
+    if (guard !== 1) return guard;
+    const used = bindings.get(left.value) ?? [left.value];
+    for (const key of used) {
+      if (!inputs.has(key) || checked.has(key)) return 0;
+      checked.add(key);
+    }
+    bindings.delete(left.value);
+    guards += 1;
+  }
+  const accepted = returned(positive), fallback = returned(other);
+  if (bindings.size || accepted === "" || fallback === "") return 0;
+  return rules.exitAuthorityFact(guards,inputs.size,checked.size,!checked.has(subject.value),
+    Number(positive.value === "1"),accepted,fallback);
+}
+
+function enforcementCarrier(row,actual,rules,count) {
+  const params = row.type?.params;
+  if (!Array.isArray(params) || params.length !== count || !Array.isArray(row.namedParams) ||
+      row.namedParams.length !== count || /\b(?:i64|f32|f64)\./.test(row.body)) return 0;
+  for (let i = 0; i < count; i += 1) {
+    const p = row.namedParams[i];
+    if (params[i] !== "i32" || p?.name !== "$p" + i || p.type !== "i32") return 0;
+  }
+  const literal = p => p?.expr?.length === 2 && p.expr[0] === "i32.const" &&
+    (p.literal === "-1" || p.literal === "1") ? Number(p.literal) : 0;
+  const results = row.type?.results;
+  if (!actual.complete || actual.paths.slice(0,-2).some(p => literal(p) !== -1)) return -1;
+  return rules.exitCarrierFact(row.returnType === enforcementType,
+    Array.isArray(results) && results.length === 1 && results[0] === "i32",
+    actual.paths.length,literal(actual.paths.at(-2)),literal(actual.paths.at(-1)));
+}
+
 export function inspectExits(ast, tokens, rules) {
   const issues = [];
   const report = (key, n, msg, evidence) => issues.push(exitIssue(key, n, msg, evidence));
@@ -3603,7 +3691,23 @@ export function inspectExits(ast, tokens, rules) {
     exitChildren(n).map(f => f.value).join(",") === "present: Bool,value: Int").map(n => n.value));
   const resultTypes = new Map(flows.map(f => [f,exitChildren(f).find(t => t.kind === "typeRef")?.value]));
   const signedReaders = new Map();
+  const declared = enforcementDeclaration(ast);
+  const hasEnforcement = [...resultTypes.values()].includes(enforcementType);
+  for (const decl of exitChildren(ast)) {
+    if (decl.kind === "typeDecl" && decl.value === enforcementType && (!declared || !hasEnforcement)) {
+      report("ENFORCEMENT",decl,"EnforcementExit requires a direct Int declaration and an explicit result.",0);
+    }
+    if (decl.kind === "typeDecl" && exitChildren(decl)[0]?.value === enforcementType) {
+      report("ENFORCEMENT", decl, "Declare EnforcementExit directly. A second alias loses the terminal contract.");
+    }
+  }
   for (const [flow,type] of resultTypes) {
+    if (type === enforcementType) {
+      const evidence = enforcementProof(flow, declared, rules);
+      if (rules.exitEnforce(evidence) !== 1) report("ENFORCEMENT",flow,
+        "Require guarded evidence, independent authority and a terminal refusal of -1.",evidence);
+      continue;
+    }
     if (signedExitWidth(type)) signedReaders.set(flow,signedExitReader(flow,type,rules));
     continue;
   }
@@ -4204,6 +4308,7 @@ function exitSelectorsAgree(expected, actual, stringOperand, layouts) {
 export function inspectLowering(ast, bodies, rules, strings, layouts = new Map()) {
   const literals = exitLiteralTable(strings);
   const issues = [], withheld = [];
+  const declared = enforcementDeclaration(ast);
   for (const flow of exitFlows(ast)) {
     const rows = bodies.filter(f => f.name === flow.value);
     const body = rows[0]?.body ?? "";
@@ -4211,7 +4316,13 @@ export function inspectLowering(ast, bodies, rules, strings, layouts = new Map()
       issues.push(exitIssue("LOWER", flow, "Missing or duplicate lowered flow " + flow.value));
       continue;
     }
+    const enforcing = exitChildren(flow).find(n => n.kind === "typeRef")?.value === enforcementType;
+    if (enforcing && rules.exitEnforce(enforcementProof(flow,declared,rules)) !== 1) {
+      issues.push(exitIssue("ENFORCEMENT",flow,"Unproved enforcement contract in " + flow.value));
+      continue;
+    }
     if (/unsupported-in-WASM|emitter cannot lower/.test(body)) {
+      if (enforcing) issues.push(exitIssue("ENFORCEMENT",flow,"Missing enforcement body in " + flow.value,0));
       withheld.push(flow.value);
       continue;
     }
@@ -4248,7 +4359,11 @@ export function inspectLowering(ast, bodies, rules, strings, layouts = new Map()
         continue;
       }
     }
-    const actual = loweredExitPaths(instructions, rules, expected.resultType === "Verdict" || signed !== 0);
+    const actual = loweredExitPaths(instructions, rules, enforcing || expected.resultType === "Verdict" || signed !== 0);
+    if (enforcing && rules.exitEnforce(enforcementCarrier(rows[0],actual,rules,expected.params.length)) !== 1) {
+      issues.push(exitIssue("ENFORCEMENT",flow,"Lowered enforcement result differs in " + flow.value));
+      continue;
+    }
     if (signed) {
       const parameter = expected.paths.some(p => p.value?.kind === "identifier");
       const wrongLiteral = actual.paths.some(p => p.literal && p.expr[0] !== "i32.const");

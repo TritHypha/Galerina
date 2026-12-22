@@ -1,0 +1,52 @@
+@version 1
+
+/// Structural proof for a declared EnforcementExit. The compiler supplies
+/// bounded facts from the original tree and the lowered integer carrier.
+/// These results describe syntax. They never authorise an operation.
+
+pure flow exitGuardFact(comparison: Int, expected: Int, refusal: Int) -> Int
+contract { intent { "Require rejection of every value other than explicit positive evidence." } effects {} }
+{
+  if comparison != 1 { return -1 }
+  if expected != 1 { return -1 }
+  if refusal != -1 { return -1 }
+  return 1
+}
+
+pure flow exitAuthorityFact(
+  guardCount: Int,
+  inputs: Int,
+  checkedInputs: Int,
+  separateAuthority: Bool,
+  selector: Int,
+  accepted: Int,
+  wildcardResult: Int,
+) -> Int
+contract { intent { "Require complete guarded evidence and a distinct final positive authority arm with a denying wildcard." } effects {} }
+{
+  if wildcardResult != -1 { return -1 }
+  if accepted != 1 { return -1 }
+  if selector != 1 { return -1 }
+  if separateAuthority == false { return -1 }
+  if guardCount < 1 { return -1 }
+  if inputs < 2 { return -1 }
+  if checkedInputs != inputs - 1 { return -1 }
+  return 1
+}
+
+pure flow exitCarrierFact(
+  declared: Bool,
+  signedCarrier: Bool,
+  returnCount: Int,
+  accepted: Int,
+  wildcardResult: Int,
+) -> Int
+contract { intent { "Retain the declared result and the two terminal constants after lowering." } effects {} }
+{
+  if declared == false { return -1 }
+  if signedCarrier == false { return -1 }
+  if returnCount < 3 { return -1 }
+  if accepted != 1 { return -1 }
+  if wildcardResult != -1 { return -1 }
+  return 1
+}

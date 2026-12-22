@@ -1,5 +1,7 @@
 @version 1
 
+type EnforcementExit = Int
+
 /// Verification only. Caller must bind the three measurements to the same
 /// operation, validate the i32 inputs before conversion and own the limit.
 /// The existing rounded energy figure remains useful for display.
@@ -67,7 +69,7 @@ pure flow energyReviewExit(
   measurementBindingK3: Int,
   supervisorTokenK3: Int,
   independentAuthorityK3: Int,
-) -> Int
+) -> EnforcementExit
 contract {
   intent { "Require an exact budget, current evidence, live supervisor token and independent authority for a positive review." }
   effects {}

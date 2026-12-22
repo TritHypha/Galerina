@@ -1,5 +1,7 @@
 @version 1
 
+type EnforcementExit = Int
+
 /// @file: hardware_supervisor.fungi
 /// @purpose: Passive Runtime Invariant 5 — Shared HardwareSupervisor
 ///           fault-cancellation tree.
@@ -97,7 +99,7 @@ pure flow supervisorWorkerExit(
   workerKind: Int,
   operationEvidenceK3: Int,
   independentAuthorityK3: Int,
-) -> Int
+) -> EnforcementExit
 contract {
   intent { "Withhold on a missing token, incomplete operation evidence or missing independent authority." }
   effects {}
