@@ -3403,14 +3403,26 @@ export function withoutIntegerWidthHandled(diagnostics) {
 // Build the small pure policy in memory. Verify both representations before
 // instantiation so a missing policy or an assembler stub cannot relax a check.
 export async function strictExitPolicy(m) {
-  const file = new URL("packages/fungi/core/strict-exits/src/strict-exits.fungi", import.meta.url);
+  const exits = await loadExitPolicy(m, "strict-exits.fungi",
+    "11c19feba4fb1b6ee1c47bcefa4ca847ab6524b703bcb08d93a9263a62447c3e",
+    "35890f49f3ae2e5f47cdb7d37e80063765174de29decd9902fbcbcdcf3843c07");
+  if (!exits.ok) return { ok: false };
+  const verdicts = await loadExitPolicy(m, "verdict-exits.fungi",
+    "4b314e26bfe59b760f02a8a5a5e090c3c18adcb46ba36ce34c52517619c822ed",
+    "d78e831d3d8bc0a369196f00edbc8f992b45ab7c3980193d821e09e8719f01d3");
+  if (!verdicts.ok || typeof verdicts.rules.exitVerdictFact !== "function") return { ok: false };
+  return { ok: true, rules: { ...exits.rules, exitVerdictFact: verdicts.rules.exitVerdictFact } };
+}
+
+async function loadExitPolicy(m, name, sourceDigest, wasmDigest) {
+  const file = new URL("packages/fungi/core/strict-exits/src/" + name, import.meta.url);
   if (!existsSync(file)) return { ok: false };
   const stat = lstatSync(file);
   if (!stat.isFile() || stat.size > 16384) return { ok: false };
   const policy = readFileSync(file, "utf8").replaceAll("\r\n", "\n");
   const sha = bytes => createHash("sha256").update(bytes).digest("hex");
-  if (sha(policy) !== "11c19feba4fb1b6ee1c47bcefa4ca847ab6524b703bcb08d93a9263a62447c3e") return { ok: false };
-  const p = m.parseProgram(policy, "strict-exits.fungi", { requireVersionHeader: true });
+  if (sha(policy) !== sourceDigest) return { ok: false };
+  const p = m.parseProgram(policy, name, { requireVersionHeader: true });
   if (p.diagnostics.length || m.checkTypes(p.ast).diagnostics.length) return { ok: false };
   const fx = m.checkEffects(p.flows, p.ast, "production", true);
   if (fx.some(f => f.qualifier !== "pure" || f.observedEffects.length || f.diagnostics.length)) return { ok: false };
@@ -3418,7 +3430,7 @@ export async function strictExitPolicy(m) {
   const wat = m.buildWATModuleFromGIR(gir, undefined, "wasm-standalone", p.ast, true);
   const result = await m.assembleWAT(m.renderWAT(wat));
   if (!result.valid || result.diagnostics.length) return { ok: false };
-  if (sha(result.wasm) !== "35890f49f3ae2e5f47cdb7d37e80063765174de29decd9902fbcbcdcf3843c07") return { ok: false };
+  if (sha(result.wasm) !== wasmDigest) return { ok: false };
   const module = new WebAssembly.Module(result.wasm);
   if (WebAssembly.Module.imports(module).length) return { ok: false };
   return { ok: true, rules: new WebAssembly.Instance(module).exports };
@@ -3431,6 +3443,24 @@ function exitIssue(key, node, message, evidence = -1) {
   const state = evidence === -1 ? "DENY" : "UNKNOWN";
   return { code: "FUNGI-EXIT-" + key, severity: "error", location, evidence, exit: -1,
     message: location.line + "." + location.column + " " + message + " [" + state + ", exit -1]" };
+}
+
+// These are the three signed Verdict encodings emitted by Fungi. An Int
+// observation is a different type and must be converted in the source flow.
+function exitVerdictLiteral(n, type) {
+  if (type !== "Verdict" || n?.kind !== "memberExpr") return "";
+  const c = exitChildren(n);
+  if (c.length !== 1 || c[0]?.kind !== "identifier" || c[0].value !== "Verdict" || exitChildren(c[0]).length) return "";
+  return exitVerdictWire(n.value);
+}
+
+function exitVerdictWire(name) {
+  switch (name) {
+    case "Allow": return "1";
+    case "Deny": return "-1";
+    case "Unknown": return "-128";
+    default: return "";
+  }
 }
 
 // An unverified expression in a refusal position must not be treated as a denial.
@@ -3503,9 +3533,9 @@ export function inspectExits(ast, tokens, rules) {
   const resultTypes = new Map(flows.map(f => [f,exitChildren(f).find(t => t.kind === "typeRef")?.value]));
   const edges = new Map(flows.map(f => [f.value, new Set()]));
   const parents = new Map();
-  const nodes = flows.map(flow => ({ n: flow, flow, depth: 0, refusal: false }));
+  const nodes = flows.map(flow => ({ n: flow, flow, depth: 0, refusal: false, denied: false, ambiguous: false, selected: false }));
   for (let i = 0; i < nodes.length; i += 1) {
-    const { n, flow, depth, refusal } = nodes[i];
+    const { n, flow, depth, refusal, denied, ambiguous, selected } = nodes[i];
     const c = exitChildren(n);
     if (depth > 256 || nodes.length + c.length > 250000) {
       report("DEPTH", n, "Control tree exceeds the checked limits.", 0);
@@ -3515,7 +3545,11 @@ export function inspectExits(ast, tokens, rules) {
     const hold = refusal || (n.kind === "matchArm" && n.value === "_") || (n.kind === "checkArm" && n.value !== "if");
     for (const [index, child] of c.entries()) {
       parents.set(child, { n, index });
-      nodes.push({ n: child, flow, depth: depth + 1, refusal: hold });
+      nodes.push({ n: child, flow, depth: depth + 1, refusal: hold,
+        denied: denied || (n.kind === "checkArm" && n.value === "deny"),
+        ambiguous: ambiguous || (n.kind === "checkArm" && n.value === "ambig"),
+        selected: selected || (n.kind === "checkArm" && n.value === "if") ||
+          (n.kind === "matchArm" && n.value !== "_") || (n.kind === "ifStmt" && index === 1) });
     }
   }
   // Remove the acyclic part in linear time. A remaining cycle has no depth proof.
@@ -3536,7 +3570,7 @@ export function inspectExits(ast, tokens, rules) {
   const returns = new Set();
   const done = n => returns.has(n);
   const ok = evidence => rules.exitEnforce(evidence) === 1;
-  for (const { n, flow, refusal } of nodes.reverse()) {
+  for (const { n, flow, refusal, denied, ambiguous, selected } of nodes.reverse()) {
     const c = exitChildren(n);
     const tail = c.at(-1);
     const arms = c.slice(1);
@@ -3546,7 +3580,14 @@ export function inspectExits(ast, tokens, rules) {
       case "returnStmt": {
         terminal = rules.exitTerminal(1, c.length, true, false);
         if (!ok(terminal)) report("VALUE", n, "Return one explicit value.");
-        const fact = rules.exitRefusal(refusal, exitRefusalFact(c[0], resultTypes.get(flow), records));
+        const type = resultTypes.get(flow);
+        const wire = exitVerdictLiteral(c[0], type);
+        if (type === "Verdict" && (wire || refusal)) {
+          const evidence = rules.exitVerdictFact(Number(wire || "0"), denied, ambiguous, refusal, selected);
+          if (!ok(evidence)) report("AUTH", n, "Preserve typed refusal evidence and exclude default success.", evidence);
+          break;
+        }
+        const fact = rules.exitRefusal(refusal, exitRefusalFact(c[0], type, records));
         if (!ok(fact)) report("AUTH", n, "A refusal or wildcard must establish a non-grant.", fact);
         break;
       }
@@ -3711,7 +3752,7 @@ function foldedInstructions(body) {
   return frames.length === 1 ? frames[0] : [];
 }
 
-function loweredExitPaths(body, rules) {
+function loweredExitPaths(body, rules, typedVerdict) {
   const root = foldedInstructions(body);
   const paths = [], selectors = [], abi = [], assignments = [];
   const bindings = new Map(), writes = new Map();
@@ -3787,6 +3828,11 @@ function loweredExitPaths(body, rules) {
       if (e[0] === "loop" || e[0] === "br" || e[0] === "br_if") return false;
       if (result && value(e)) { paths.push({ route, literal: literal(e), expr: e }); continue; }
       if (result && e[0] !== "unreachable") return false;
+      if (typedVerdict) {
+        if (last && e.length === 1 && e[0] === "unreachable") continue;
+        if (!route && e.length === 3 && e[0] === "local" && /^\$[\w]+$/.test(e[1]) && e[2] === "i32") continue;
+        return false;
+      }
       continue;
     }
     return !yieldTail || seq.length > 0;
@@ -4053,6 +4099,8 @@ function exitSelectorsAgree(expected, actual, stringOperand, layouts) {
   return expected.paths.every((path,i) => {
     const target = actual.paths[i];
     if (!target || path.route !== target.route) return false;
+    const verdict = exitVerdictLiteral(path.value, expected.resultType);
+    if (verdict) return !expected.types.has("Verdict") && same(target.expr, bit(verdict));
     if (path.literal) return path.literal === target.literal && target.expr?.length === 2;
     return operand(path.value,target.expr,false,expected.resultType);
   });
@@ -4073,7 +4121,25 @@ export function inspectLowering(ast, bodies, rules, strings, layouts = new Map()
       continue;
     }
     const expected = sourceExitPaths(flow);
-    const actual = loweredExitPaths(body, rules);
+    // Only the exact annotations on typed literal returns are recognised.
+    // The selector comparison also checks the emitted i32 against the AST.
+    let instructions = body;
+    if (expected.resultType === "Verdict") {
+      const values = expected.paths.map(p => exitVerdictLiteral(p.value, expected.resultType)).filter(Boolean);
+      const emitted = [];
+      instructions = body.replace(/\(i32\.const (-1|-128|1)\) \(; Verdict\.(Deny|Unknown|Allow) ;\)/g, (text, value, name) => {
+        const label = exitVerdictWire(name);
+        if (label !== value) return text;
+        emitted.push(value);
+        return "(i32.const " + value + ")";
+      });
+      if (rows[0].returnType !== "Verdict" || rows[0].type?.results?.length !== 1 || rows[0].type.results[0] !== "i32" ||
+          values.length !== emitted.length || values.some((v,i) => v !== emitted[i]) || /\(;|;\)/.test(instructions)) {
+        issues.push(exitIssue("LOWER", flow, "Unverified Verdict result in " + flow.value, 0));
+        continue;
+      }
+    }
+    const actual = loweredExitPaths(instructions, rules, expected.resultType === "Verdict");
     // String handles may occur in guards, match patterns, calls and results.
     // Compare the emitter's dequoted text exactly, without coercion or decoding.
     let textEvidence = 1;

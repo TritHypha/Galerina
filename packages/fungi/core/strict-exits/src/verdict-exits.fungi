@@ -1,0 +1,39 @@
+@version 1
+
+/// Structural evidence for a literal in a flow that returns Verdict.
+/// A positive result describes the source only. It grants no authority.
+/// The compiler supplies the signed Verdict encoding. Zero means that the
+/// member has no proven encoding. A ledger Int requires its own conversion.
+pure flow exitVerdictFact(wire: Int, denied: Bool, ambiguous: Bool, refusal: Bool, selected: Bool) -> Int
+contract { intent { "Preserve each typed refusal and forbid default success." } effects {} }
+{
+  if wire == -1 { return exitDenyEvidence(denied, ambiguous) }
+  if wire == -128 { return exitUnknownEvidence(denied) }
+  if wire == 1 { return exitAllowEvidence(denied, ambiguous, refusal, selected) }
+  return 0
+}
+
+pure flow exitDenyEvidence(denied: Bool, ambiguous: Bool) -> Int
+contract { intent { "A proven denial dominates. Ambiguity alone must stay unknown." } effects {} }
+{
+  if denied == true { return 1 }
+  if ambiguous == true { return -1 }
+  return 1
+}
+
+pure flow exitUnknownEvidence(denied: Bool) -> Int
+contract { intent { "An unknown literal cannot erase a proven denial." } effects {} }
+{
+  if denied == true { return -1 }
+  return 1
+}
+
+pure flow exitAllowEvidence(denied: Bool, ambiguous: Bool, refusal: Bool, selected: Bool) -> Int
+contract { intent { "A positive literal needs an explicit branch outside every refusal." } effects {} }
+{
+  if denied == true { return -1 }
+  if ambiguous == true { return -1 }
+  if refusal == true { return -1 }
+  if selected == true { return 1 }
+  return -1
+}
