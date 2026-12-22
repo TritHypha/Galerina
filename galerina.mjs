@@ -3432,15 +3432,26 @@ function exitIssue(key, node, message, evidence = -1) {
 
 // An unverified expression in a refusal position must not be treated as a denial.
 // Compare syntax without executing calls or substituting untrusted bindings.
-function exitRefusalFact(n) {
+function exitRefusalFact(n, resultType, records) {
   const c = exitChildren(n);
   switch (n?.kind) {
+    case "identifier": return n.value === "None" && /^Option<.+>$/.test(resultType) ? 1 : 0;
     case "numberLiteral": return Number(n.value) === 0 ? 1 : -1;
     case "boolLiteral": return n.value === "false" ? 1 : -1;
     case "stringLiteral": return ['"deny"', '"ambig"'].includes(n.value) ? 1 : 0;
     case "unaryExpr": return n.value === "-" && c[0]?.kind === "numberLiteral" && c[0].value === "1" ? 1 : 0;
     case "binaryExpr": return n.value === "-" && c.length === 2 && c.every((a,i) => a.kind === "numberLiteral" && a.value === String(i)) ? 1 : 0;
-    case "callExpr": return n.value === "Err" && c.length === 1 ? 1 : 0;
+    case "callExpr": {
+      if (n.value === "Err" && c.length === 1 && /^Result<.+>$/.test(resultType)) return 1;
+      if (n.value !== "#record" || c.length !== 2 || !records?.has(resultType)) return 0;
+      // Only the exact absent-slot representation is provably inert. Additional
+      // fields, computed expressions and a nonzero payload need separate proof.
+      const [tag, payload] = c;
+      const absent = exitChildren(tag), data = exitChildren(payload);
+      if (tag.value !== "present" || payload.value !== "value" || absent.length !== 1 || data.length !== 1) return 0;
+      if (absent[0].kind !== "boolLiteral" || absent[0].value !== "false") return 0;
+      return data[0].kind === "numberLiteral" && data[0].value === "0" ? 1 : 0;
+    }
     default: return 0;
   }
 }
@@ -3484,6 +3495,9 @@ export function inspectExits(ast, tokens, rules) {
   const report = (key, n, msg, evidence) => issues.push(exitIssue(key, n, msg, evidence));
   inspectExitTokens(tokens, report);
   const flows = exitFlows(ast);
+  const records = new Set(exitChildren(ast).filter(n => n.kind === "recordDecl" &&
+    exitChildren(n).map(f => f.value).join(",") === "present: Bool,value: Int").map(n => n.value));
+  const resultTypes = new Map(flows.map(f => [f,exitChildren(f).find(t => t.kind === "typeRef")?.value]));
   const edges = new Map(flows.map(f => [f.value, new Set()]));
   const parents = new Map();
   const nodes = flows.map(flow => ({ n: flow, flow, depth: 0, refusal: false }));
@@ -3519,7 +3533,7 @@ export function inspectExits(ast, tokens, rules) {
   const returns = new Set();
   const done = n => returns.has(n);
   const ok = evidence => rules.exitEnforce(evidence) === 1;
-  for (const { n, refusal } of nodes.reverse()) {
+  for (const { n, flow, refusal } of nodes.reverse()) {
     const c = exitChildren(n);
     const tail = c.at(-1);
     const arms = c.slice(1);
@@ -3529,7 +3543,7 @@ export function inspectExits(ast, tokens, rules) {
       case "returnStmt": {
         terminal = rules.exitTerminal(1, c.length, true, false);
         if (!ok(terminal)) report("VALUE", n, "Return one explicit value.");
-        const fact = rules.exitRefusal(refusal, exitRefusalFact(c[0]));
+        const fact = rules.exitRefusal(refusal, exitRefusalFact(c[0], resultTypes.get(flow), records));
         if (!ok(fact)) report("AUTH", n, "A refusal or wildcard must establish a non-grant.", fact);
         break;
       }
