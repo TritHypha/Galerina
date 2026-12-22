@@ -32,18 +32,19 @@ contract {
   if clockReason != 0 {
     return clockReason
   }
-  if hasLast == 1 {
-    if lastTicks < 0 {
-      return 22
-    }
-    if epoch != lastEpoch {
-      let newEpochRefused: Int = 23
-      return newEpochRefused
-    }
-    if reading < lastTicks {
-      let backwardsReading: Int = 22
-      return backwardsReading
-    }
+  if hasLast == 0 {
+    return 0
+  }
+  if lastTicks < 0 {
+    return 22
+  }
+  if epoch != lastEpoch {
+    let newEpochRefused: Int = 23
+    return newEpochRefused
+  }
+  if reading < lastTicks {
+    let backwardsReading: Int = 22
+    return backwardsReading
   }
   return 0
 }
@@ -91,11 +92,9 @@ contract {
   if duration < 0 {
     return 22
   }
-  if duration > 0 {
-    if ticks > 2147483647 - duration {
-      let pointPlusOverflow: Int = 21
-      return pointPlusOverflow
-    }
+  if ticks > 2147483647 - duration {
+    let pointPlusOverflow: Int = 21
+    return pointPlusOverflow
   }
   return 0
 }
@@ -126,10 +125,8 @@ contract {
   if right < 0 {
     return 22
   }
-  if right > 0 {
-    if left > 2147483647 - right {
-      return 21
-    }
+  if left > 2147483647 - right {
+    return 21
   }
   return 0
 }
@@ -156,11 +153,6 @@ contract {
   }
   if ticksB < 0 {
     return 22
-  }
-  if epochA == epochA {
-    if epochB == epochB {
-      return 25
-    }
   }
   return 25
 }

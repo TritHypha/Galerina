@@ -259,7 +259,7 @@ test("mutant widened kind 0 arm admits a negative kind", () => {
 });
 
 test("mutant negative audit skipped into UNAUDITED", () => {
-  withMutant("if audit != 0 {", "if audit > 0 {", () => {
+  withMutant("if audit < 0 or audit > 2 {", "if audit > 2 {", () => {
     const r = classify([0, 0, 0, -1]);
     assert.equal(r.value, 1, r.text);
   });

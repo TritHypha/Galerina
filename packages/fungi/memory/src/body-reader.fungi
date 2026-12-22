@@ -85,10 +85,8 @@ contract {
     }
     return finish(10, true)
   }
-  if streamPresentToken != 0 {
-    if streamPresentToken != 1 {
-      return finish(11, true)
-    }
+  if streamPresentToken != 0 and streamPresentToken != 1 {
+    return finish(11, true)
   }
   if streamPresentToken == 0 {
     return finish(8, true)
@@ -102,10 +100,8 @@ contract {
   if cap < 0 {
     return finish(12, true)
   }
-  if declaredPresentToken != 0 {
-    if declaredPresentToken != 1 {
-      return finish(11, true)
-    }
+  if declaredPresentToken != 0 and declaredPresentToken != 1 {
+    return finish(11, true)
   }
   if declaredLenClass != 0 {
     return finish(11, true)
@@ -192,10 +188,8 @@ contract {
     if id1 == id2 {
       return finish(1, true)
     }
-    if off1 == off2 {
-      if len1 == len2 {
-        return finish(2, true)
-      }
+    if off1 == off2 and len1 == len2 {
+      return finish(2, true)
     }
     let overlapped: Bool = rangesOverlap(off1, len1, off2, len2)
     if overlapped == true {

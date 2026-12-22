@@ -78,12 +78,8 @@ contract {
     }
     return 4
   }
-  if audit != 0 {
-    if audit != 1 {
-      if audit != 2 {
-        return 11
-      }
-    }
+  if audit < 0 or audit > 2 {
+    return 11
   }
   if kind == 0 {
     if audit == 0 {

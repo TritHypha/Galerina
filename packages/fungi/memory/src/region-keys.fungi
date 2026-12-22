@@ -82,11 +82,9 @@ contract {
   if idRetired == 1 {
     return keyReuseRefused
   }
-  if sameIdOtherRegion == 0 {
-    if idRetired == 0 {
-      let admitted: Int = 100
-      return admitted
-    }
+  if sameIdOtherRegion == 0 and idRetired == 0 {
+    let admitted: Int = 100
+    return admitted
   }
   return 11
 }

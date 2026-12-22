@@ -455,8 +455,8 @@ test("MUST-REFUSE nChunks 3", () => {
 test("mutant GM9 declaredPresent token 2 goes RED then restore", () => {
   withMutant(
     READER,
-    "    if declaredPresentToken != 1 {\n      return finish(11, true)\n    }",
-    "    if declaredPresentToken == 99 {\n      return finish(11, true)\n    }",
+    "if declaredPresentToken != 0 and declaredPresentToken != 1 {",
+    "if declaredPresentToken != 0 and declaredPresentToken == 99 {",
     () => {
       const red = invoke(READER, "readChunks", chunkArgs({ nChunks: 0, declaredPresent: 2, streamPresent: 1 }));
       assert.equal(red.present, true, red.reason + " " + red.text);

@@ -33,7 +33,7 @@ test("D4 later lease opened against the stale state is killed", () => {
 });
 
 test("D5 signal 0 admitted as a death is killed", () => {
-  killed("    if detail < 1 {\n      return finish(10, true)", "    if detail < 0 {\n      return finish(10, true)", "D5",
+  killed("if exitKind == 2 and (detail < 1 or detail > 64) {", "if exitKind == 2 and (detail < 0 or detail > 64) {", "D5",
     () => liveness({ exitKind: 2, detail: 0 }), 110);
 });
 
