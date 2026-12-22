@@ -86,6 +86,34 @@ gives DENY. The host counts all outstanding charges directly for inspection
 and for the conditional debit. Preserve an incompatible pair for review.
 These observations do not attest to the erasure of a consumer's own copy.
 
+## Stop after a failed storage check
+
+The budget and issuer databases must each remain a regular file with a
+single link, a known identity and a size of 1 byte to 16 MiB. Only creation
+accepts empty files. On Linux the controller also requires the current
+user and mode 0600 with no special bits. The Windows tests exercise the
+ledger protocol in a private test directory. They supply no evidence of
+equivalent access control on Windows.
+
+A failed check of either database stops the entire live controller.
+Missing evidence leaves memory UNKNOWN (0). Confirmed proof divergence
+gives DENY (−1). Both exit at −1. The controller retains the first failure
+and withholds all further reservations, dispatches and refunds. Even a
+valid worker reply cannot restore authority. Leave outstanding charges in
+place. Restoring the old proof or permissions does not restart the session.
+
+Close the controller and preserve the files for review. A new controller
+must verify both stores, the predecessor epoch and every registered journal
+before it can advance the epoch. It quarantines outstanding charges. An
+old ticket cannot release them. These checks cover observed failures.
+They cannot detect a change reversed between observations.
+
+Run `node --test packages/fungi/memory/tests/owner/live-ledger.test.mjs`
+on Windows and Linux for the two stores, rollback controls and simulated
+worker replies. Linux also exercises permission changes.
+
+## Distinguish a journal failure
+
 A live reservation, dispatch and completed release require every registered
 journal to match, including journals from earlier epochs. If one disappears
 or diverges, preserve the group and stop issuing work. A restored path alone

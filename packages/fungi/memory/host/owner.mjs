@@ -528,6 +528,22 @@ function layoutWitness(db){
 // Compute live capacity from charged rows in the controller's own statement.
 const chargedTotals="(SELECT coalesce(sum(cost),0) AS used,count(*) AS active FROM main.charges WHERE state<>5)";
 
+// Bootstrap alone accepts an empty, newly created file. Repeat the same
+// storage checks before trusting either live identity.
+function ledgerFile(name,creating){
+ const st=lstatSync(name,{bigint:true,throwIfNoEntry:false});
+ if(!st?.isFile()||st.nlink!==1n||st.ino===0n||st.size>16777216n)return {evidence:0};
+ if((st.size===0n)!==creating)return {evidence:0};
+ if(process.platform==="linux"&&(st.uid!==BigInt(process.getuid())||(st.mode&0o7777n)!==0o600n))return {evidence:0};
+ return {evidence:1,identity:fileIdentity(st)};
+}
+
+function ledgerBinding(name,expected){
+ const file=ledgerFile(name,false);
+ if(file.evidence!==1)return 0;
+ return same(file.identity,expected);
+}
+
 // One boot per epoch. Reopening needs the prior epoch and never creates a
 // missing store. A replacement boot fences the prior controller atomically.
 function openLedger(file,profile,previous) {
@@ -544,14 +560,9 @@ function openLedger(file,profile,previous) {
   closeSync(openSync(issuer,"wx",0o600));
   closeSync(openSync(file,"wx",0o600));
  }
- for(const name of [file,issuer]){
-  if(!existsSync(name))return inactive;
-  const info=lstatSync(name);
-  if(!info.isFile()||info.nlink!==1||info.size>16777216||previous>0&&info.size===0)return inactive;
-  if(process.platform==="linux"&&(info.uid!==process.getuid()||(info.mode&0o777)!==0o600))return inactive;
- }
- const store=fileIdentity(lstatSync(file,{bigint:true}));
- const external=fileIdentity(lstatSync(issuer,{bigint:true}));
+ const budgetFile=ledgerFile(file,previous===0),issuerFile=ledgerFile(issuer,previous===0);
+ if(budgetFile.evidence!==1||issuerFile.evidence!==1)return inactive;
+ const store=budgetFile.identity,external=issuerFile.identity;
  const db=new DatabaseSync(file,{timeout:2000,enableDoubleQuotedStringLiterals:false,allowExtension:false});
  db.prepare("ATTACH DATABASE ? AS issuer").run(issuer);
  db.exec("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; PRAGMA issuer.synchronous=FULL; BEGIN IMMEDIATE;");
@@ -606,19 +617,31 @@ function openLedger(file,profile,previous) {
   AND bytes=? AND cost=? AND state=? AND epoch=(SELECT epoch FROM controller WHERE id=1)`);
  const tickets=new WeakMap();
  let closed=false;
- function status(phase="SEALED"){
-  if(closed)return 0;
-  for(const [name,identity] of [[file,store],[issuer,external]]){
-   const st=lstatSync(name,{bigint:true,throwIfNoEntry:false});
-   if(!st?.isFile()||st.nlink!==1n)return 0;
-   if(fileIdentity(st)!==identity)return -1;
-  }
+ // A failed storage witness fences every endpoint, including cancellation.
+ // Only a new boot can validate the pair again and quarantine pending charges.
+ let stopped=false,storeEvidence=0;
+ function observePair(phase){
+  const files=witness.gate.ownerWitnessK3(1,ledgerBinding(file,store),ledgerBinding(issuer,external),1,1);
+  if(witness.gate.ownerWitnessExit(files)!==1)return files;
   const observedLayout=checkLayout();
   if(witness.gate.ownerWitnessExit(observedLayout)!==1)return observedLayout;
   const observed=db.prepare("SELECT * FROM issuer.head WHERE id=1").get();
   if(observed?.epoch!==epoch||observed.journal_state!==phase)return 0;
   if(observed.store!==store)return -1;
   return proof.observe();
+ }
+ function status(phase="SEALED"){
+  if(closed)return 0;
+  if(stopped)return storeEvidence;
+  const observation=observePair(phase);
+  if(witness.gate.ownerWitnessExit(observation)===1)return 1;
+  storeEvidence=observation;
+  stopped=true;
+  return storeEvidence;
+ }
+ function storageRefusal(){
+  if(storeEvidence===-1)return refuse("DIVERGENCE","HELD",-1);
+  return refuse("UNVERIFIED","HELD",0);
  }
  // Remember refusals only. A restored path cannot revive this session.
  // A clean observation never substitutes for the next full read.
@@ -635,7 +658,7 @@ function openLedger(file,profile,previous) {
   return observed;
  }
  function beforeDispatch(){
-  if(closed||db.isTransaction!==false)return 0;
+  if(closed||stopped||db.isTransaction!==false)return 0;
   db.exec("BEGIN IMMEDIATE");
   const paired=status();
   const observed=paired===1?group():paired;
@@ -645,7 +668,7 @@ function openLedger(file,profile,previous) {
  // Lock both stores and recheck their evidence before changing either one.
  // Never save a digest over an already divergent pair.
  function commitChange(phase,mutate,needsWindow=true){
-  if(closed||db.isTransaction!==false)return false;
+  if(closed||stopped||db.isTransaction!==false)return false;
   db.exec("BEGIN IMMEDIATE");
   // Check the proposed anchors after a legitimate append and before commit.
   // Only quarantine and untouched cancellation may bypass this last check.
@@ -664,7 +687,7 @@ function openLedger(file,profile,previous) {
  }
  function inspect(){
   const observed=status();
-  if(observed===-1)return refuse("DIVERGENCE","HELD",-1);
+  if(stopped)return storageRefusal();
   if(observed!==1)return unknown;
   const s=totals.get(epoch,cap,slots);
   if(!s||!Object.values(s).every(i32)||s.issued>4096||s.active>slots||s.used>cap
@@ -674,16 +697,20 @@ function openLedger(file,profile,previous) {
  // Synchronous policy evaluation followed by a conditional insert. Changed
  // totals or epoch invalidate the quote. Only a durable insert issues a ticket.
  function reserve(o,assess,current) {
-  if(!i32(o.bytes)||o.bytes<1||o.bytes>2147479552||o.owner!==epoch||!fresh())return unknown;
+  if(!i32(o.bytes)||o.bytes<1||o.bytes>2147479552||o.owner!==epoch)return unknown;
+  if(!fresh())return stopped?storageRefusal():unknown;
   const s=inspect();
-  if(s.exit!==1||s.issued>=4096)return unknown;
+  if(s.exit!==1)return s;
+  if(s.issued>=4096)return unknown;
   const chunk=gate.ownerPageCharge(o.bytes,page);
   const debit=gate.ownerDebitK3(o.bytes,page,s.used,cap,s.active,slots,measured);
   const memory=assess({chunk,used:s.used,ceiling:cap,active:s.active,chunks:slots});
-  if(memory!==1||debit!==1||!fresh())return refuse("WITHHELD","NONE",gate.k3MemAnd(memory,debit));
+  if(memory!==1||debit!==1)return refuse("WITHHELD","NONE",gate.k3MemAnd(memory,debit));
+  if(!fresh())return stopped?storageRefusal():unknown;
   const id=[epoch,o.allocation,o.generation,o.bytes,chunk];
   const debitOnce=()=>fresh()&&insert.run(...id,epoch,cap,slots,s.used,s.active).changes===1;
   if(!commitChange("SEALED",debitOnce)){
+   if(stopped)return storageRefusal();
    if(held)return refuse("JOURNAL","NONE",refusal);
    if(!withinWindow())return unknown;
    return refuse("CONFLICT","NONE",-1);
@@ -706,18 +733,25 @@ function openLedger(file,profile,previous) {
   if(closed||!tickets.has(ticket))return unknown;
   const {id}=tickets.get(ticket);
   // Only state 1 is unissued. There is no native handle to release.
-  if(gate.ownerRefundExit(1,1,1,0,0,1,1)!==1||!transition(id,1,5))return refuse("STALE","HELD",-1);
+  if(gate.ownerRefundExit(1,1,1,0,0,1,1)!==1||!transition(id,1,5)){
+   if(stopped)return storageRefusal();
+   return refuse("STALE","HELD",-1);
+  }
   tickets.delete(ticket);
   return Object.freeze({exit:1,reason:"UNISSUED",cleanup:"RELEASED"});
  }
  function quarantine(id,state,reason,evidence=0) {
   const observed=held?refusal:evidence;
-  if(!transition(id,state,4))return refuse("FENCED","HELD",observed);
+  if(!transition(id,state,4)){
+   if(stopped)return storageRefusal();
+   return refuse("FENCED","HELD",observed);
+  }
   if(held)return refuse("JOURNAL","QUARANTINED",observed);
   return refuse(reason,"QUARANTINED",observed);
  }
  function run(ticket,path,evidence){
-  if(closed||!tickets.has(ticket)||!fresh())return unknown;
+  if(closed||!tickets.has(ticket))return unknown;
+  if(!fresh())return stopped?storageRefusal():unknown;
   const {id,args,op,current}=tickets.get(ticket);
   const [owner,allocation,generation]=id;
   const {tokens,entitlement,permission}=authorityFor(evidence,{owner,allocation,generation,op});
@@ -725,13 +759,18 @@ function openLedger(file,profile,previous) {
   if(tokens.length!==6||entitlement!==1||permission!==1)return pending(0);
   if(access.gate.memoryEffectExitK3(...tokens,1)!==1)return pending(0);
   const journals=beforeDispatch();
+  if(stopped)return storageRefusal();
   if(journals!==1)return pending(journals);
-  if(!current()||!withinWindow())return pending(held?refusal:0);
+  if(!current()||!withinWindow()){
+   if(stopped)return storageRefusal();
+   return pending(held?refusal:0);
+  }
   const fd=openWorker(path);
   if(fd<0)return refuse("PLATFORM","PENDING");
   const quote=[...args,randomBytes(16).toString("hex")].map(String);
   if(!fresh()||!transition(id,1,2)){
    closeSync(fd);
+   if(stopped)return storageRefusal();
    if(held)return pending(refusal);
    return refuse("WITHHELD","HELD");
   }
