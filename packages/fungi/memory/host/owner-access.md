@@ -87,6 +87,34 @@ gives DENY. The host counts all outstanding charges directly for inspection
 and for the conditional debit. Preserve an incompatible pair for review.
 These observations do not attest to the erasure of a consumer's own copy.
 
+## Detect a coordinated rollback in the same loaded controller module
+
+Two matching databases can both be old. After a successful commit, the
+host retains the issued epoch and the digest of the committed pair by
+budget file identity. It keeps no payload, journal path or ticket in this
+record. Closing a port keeps the record. A failed transaction cannot
+publish its proposed digest.
+
+The [Galerina lifecycle rules](../../core/memory-lifecycle/src/memory_lifecycle.fungi)
+limit this module to 4,096 distinct budget identities (M18). Opening a
+new one at capacity withholds before file creation. Existing records stay
+in place. A live port checks M16 and compares a fresh digest with both
+stores and the retained digest. [The witness flows](../src/owner-witness.fungi)
+preserve DENY for divergence and UNKNOWN for missing evidence. Both exit
+at −1 and stop the session. Restoring good bytes cannot revive it.
+
+On reopen, the same epoch needs the same digest. A lower epoch fails.
+A forward epoch from another controller must pass the Galerina generation
+comparison and all existing predecessor, storage and journal checks.
+The [rollback tests](../tests/owner/live-ledger.test.mjs) also cover
+recovery after restoring the latest pair and journal.
+
+This extra check reaches only commits seen by this instance of the module.
+It cannot detect every rollback across processes, module reloads, a new
+file identity or an unseen forward epoch. A protected external record of
+the latest commit and an independent epoch issuer are still required for
+that guarantee. Keep production recovery on hold.
+
 ## One unsettled reservation per allocation
 
 The owner still checks the exact epoch, allocation and generation. A newer

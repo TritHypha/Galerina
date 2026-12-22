@@ -445,21 +445,37 @@ function pairProof(db,store,external){
   if(batch.n===0)return h.digest("hex");
   return h.update("\n").update(batch.body).digest("hex");
  }
- function observe(){
+ let staged="";
+ function observe(expected=""){
   const proof=current.get();
   if(!proof||![proof.budget,proof.issuer].every(v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v)))return 0;
   const observed=digest();
   if(observed==="")return 0;
-  return witness.gate.ownerWitnessK3(1,same(proof.budget,proof.issuer),1,
+  const continuity=expected===""?1:same(observed,expected);
+  return witness.gate.ownerWitnessK3(1,same(proof.budget,proof.issuer),continuity,
    same(proof.issuer,observed),same(proof.budget,observed));
  }
  function persist(){
   if(db.isTransaction!==true)return -1;
   const next=digest();
   if(next===""||saveMain.run(next).changes!==1||saveIssuer.run(next).changes!==1)return -1;
+  staged=next;
   return witness.gate.ownerWitnessExit(observe());
  }
- return Object.freeze({observe,persist});
+ function compare(mark,epoch){
+  if(!mark||typeof mark.digest!=="string"||!/^[a-f0-9]{64}$/.test(mark.digest))return 0;
+  const bound=ownerPolicy.gate.k3LifeM16Epoch(epoch,mark.epoch,1);
+  return witness.gate.ownerWitnessK3(1,bound,observe(mark.digest),1,1);
+ }
+ function commit(epoch){
+  if(db.isTransaction!==true||staged==="")return false;
+  const mark=Object.freeze({epoch,digest:staged});
+  db.exec("COMMIT");
+  committedPairs.set(store,mark);
+  staged="";
+  return true;
+ }
+ return Object.freeze({observe,persist,compare,commit});
 }
 
 function newAnchor(db,epoch,allocation,path,identity) {
@@ -604,6 +620,11 @@ function ledgerBinding(name,expected){
  return same(file.identity,expected);
 }
 
+// One bounded witness per budget file identity for this loaded module.
+// Never evict on close. Losing the module loses this additional evidence.
+const committedPairs=new Map();
+const pairRoom=()=>ownerPolicy.gate.k3LifeM18Consumed(committedPairs.size+1,MAX,1);
+
 // One boot per epoch. Reopening needs the prior epoch and never creates a
 // missing store. A replacement boot fences the prior controller atomically.
 function openLedger(file,profile,previous) {
@@ -616,13 +637,16 @@ function openLedger(file,profile,previous) {
  if(!withinWindow()||gate.ownerProfileK3(page,cap,applicable,outside,slots,measured)!==1)return inactive;
  const issuer=file+".issuer";
  if(previous===0){
-  if(existsSync(file)||existsSync(issuer))return inactive;
+  if(pairRoom()!==1||existsSync(file)||existsSync(issuer))return inactive;
   closeSync(openSync(issuer,"wx",0o600));
   closeSync(openSync(file,"wx",0o600));
  }
  const budgetFile=ledgerFile(file,previous===0),issuerFile=ledgerFile(issuer,previous===0);
  if(budgetFile.evidence!==1||issuerFile.evidence!==1)return inactive;
  const store=budgetFile.identity,external=issuerFile.identity;
+ const known=committedPairs.get(store);
+ if(!known&&pairRoom()!==1)return inactive;
+ if(known&&previous===0)return inactive;
  const db=new DatabaseSync(file,{timeout:2000,enableDoubleQuotedStringLiterals:false,allowExtension:false});
  db.prepare("ATTACH DATABASE ? AS issuer").run(issuer);
  db.exec("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; PRAGMA issuer.synchronous=FULL; BEGIN IMMEDIATE;");
@@ -649,7 +673,14 @@ function openLedger(file,profile,previous) {
  if(head?.journal_state!=="SEALED"||!i32(head.epoch)||head.store!==store)return abort();
  const proof=pairProof(db,store,external);
  if(previous===0&&proof.persist()!==1)return abort();
- const paired=proof.observe();
+ // A different process can advance the epoch. Even then, all normal
+ // predecessor, pair and journal checks still apply under the lock.
+ function onOpen(){
+  if(!known)return proof.observe();
+  if(ownerPolicy.gate.k3LifeGeneration(known.epoch,head.epoch,1)===1)return proof.observe();
+  return proof.compare(known,head.epoch);
+ }
+ const paired=onOpen();
  if(witness.gate.ownerWitnessExit(paired)!==1)return abort(paired);
  const valid=witness.gate.ownerEpochK3(previous,head.epoch,1);
  if(valid!==1)return abort(valid);
@@ -666,7 +697,7 @@ function openLedger(file,profile,previous) {
  const sealed=journalSetK3(db);
  if(witness.gate.ownerWitnessExit(sealed)!==1)return abort(sealed);
  if(!withinWindow())return abort();
- db.exec("COMMIT");
+ if(!proof.commit(epoch))return abort();
  const totals=db.prepare(`SELECT used,active,(SELECT count(*) FROM charges) AS issued,
   (SELECT count(*) FROM charges WHERE state=4) AS quarantined
   FROM ${chargedTotals},controller WHERE id=1 AND epoch=? AND cap=? AND slots=?`);
@@ -711,7 +742,7 @@ function openLedger(file,profile,previous) {
   const observed=db.prepare("SELECT * FROM issuer.head WHERE id=1").get();
   if(observed?.epoch!==epoch||observed.journal_state!==phase)return 0;
   if(observed.store!==store)return -1;
-  return proof.observe();
+  return proof.compare(committedPairs.get(store),epoch);
  }
  function status(phase="SEALED"){
   if(closed)return 0;
@@ -760,8 +791,9 @@ function openLedger(file,profile,previous) {
    db.exec("ROLLBACK");
    return false;
   }
-  db.exec("COMMIT");
-  return true;
+  if(proof.commit(epoch))return true;
+  db.exec("ROLLBACK");
+  return false;
  }
  const fresh=()=>status()===1&&withinWindow();
  function bind(path,claimed,allocation,fd){
