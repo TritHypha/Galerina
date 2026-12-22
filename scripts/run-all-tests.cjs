@@ -1031,6 +1031,47 @@ function humanReport(report, results) {
   );
 }
 
+// Independent post-suite proof. A failed build, timeout, missing claim or
+// changed file never establishes detection. Fixture roots run their own suite.
+const mutationReceipt = [
+  "compiler-max", "runtime-fresh", "example-branch", "copy", "consumed",
+  "quarantine", "cancel", "worker", "range", "type", "minimum",
+  "dominance", "wire", "conjunction", "authority",
+].map((id) => id + "=detected").join(" ") + " bool-control=equivalent";
+
+function mutationResult(owned) {
+  if (!owned || typeof owned !== "object" || owned.status !== 0) return -1;
+  if (owned.outputLimitExceeded !== false || owned.timedOut !== false) return -1;
+  if (typeof owned.cleanupAttempted !== "boolean" || typeof owned.cleanupAcknowledged !== "boolean") return -1;
+  if (typeof owned.spawnError !== "object" || typeof owned.signal !== "object") return -1;
+  if (owned.spawnError || owned.signal || ownedProcessError(owned)) return -1;
+  if (typeof owned.stdout !== "string" || owned.stderr !== "") return -1;
+  if (owned.stdout !== mutationReceipt + "\n") return -1;
+  return 1;
+}
+
+async function verifyMutationReview() {
+  const [child] = await Promise.allSettled([runOwnedProcess({
+    command: process.execPath,
+    args: [path.join(__dirname, "lib", "fungi-mutation-review.mjs")],
+    cwd: DEFAULT_ROOT,
+    env: cleanFallbackEnvironment(),
+    timeoutMs: 60000,
+    maxOutputBytes: 16384,
+    windowsHide: true,
+  })]);
+  if (child.status !== "fulfilled") return -1;
+  return mutationResult(child.value);
+}
+
+async function mutationStatus(root, scope, packagesComplete) {
+  if (scope !== "all") return "OUT_OF_SCOPE";
+  if (fs.realpathSync(root) !== fs.realpathSync(DEFAULT_ROOT)) return "FIXTURE_ROOT";
+  if (!packagesComplete) return "PACKAGE_FAILURE";
+  if (await verifyMutationReview() !== 1) return "UNRESOLVED";
+  return "DETECTED_15_OF_15";
+}
+
 async function main() {
   const suiteStarted = Date.now();
   let options;
@@ -1223,13 +1264,15 @@ async function main() {
     (sum, result) => sum + (result.status === "pass" ? result.tests : 0),
     0,
   );
-  const complete = failed === 0
+  const packagesComplete = failed === 0
     && results.length === selection.length;
   const scope = options.named.length > 0
     ? "named"
     : options.core
       ? "core"
       : "all";
+  const mutations = await mutationStatus(options.root, scope, packagesComplete);
+  const complete = packagesComplete && ["DETECTED_15_OF_15", "OUT_OF_SCOPE", "FIXTURE_ROOT"].includes(mutations);
   let countWrite = null;
   if (options.emitCounts) {
     if (scope !== "all" || !complete) {
@@ -1248,6 +1291,7 @@ async function main() {
     ok,
     root: options.root,
     scope,
+    mutations,
     durationMs: Date.now() - suiteStarted,
     controls: {
       testConcurrency: options.testConcurrency,
@@ -1277,6 +1321,11 @@ async function main() {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {
     humanReport(report, results);
+    if (mutations === "UNRESOLVED") {
+      process.stderr.write("Fungi mutation review unresolved. Run node scripts/lib/fungi-mutation-review.mjs for the individual claims.\n");
+      process.exit(1);
+    }
+    process.stdout.write(mutations === "DETECTED_15_OF_15" ? "Fungi mutation review detected 15 of 15 faults. One equivalent control.\n" : "");
     if (countWrite && !countWrite.ok) {
       process.stderr.write(`--emit-counts refused: ${countWrite.detail}\n`);
     }
@@ -1292,6 +1341,8 @@ if (require.main === module) {
 }
 
 module.exports = Object.freeze({
+  mutationResult,
+  mutationStatus,
   admitFallbackPlatform,
   combineFallbackStepFailures,
   executeFallbackStep,
