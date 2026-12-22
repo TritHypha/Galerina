@@ -155,6 +155,16 @@ function readEvidence(input,o) {
  return tokens;
 }
 
+// Only the current, bound observation reaches the Fungi policy. Keep these
+// inputs inside the call. A reservation never supplies the dispatch verdict.
+function authorityFor(input,operation){
+ const tokens=readEvidence(input,operation);
+ if(tokens.length!==6)return {tokens,entitlement:0,permission:0};
+ const entitlement=access.gate.memoryEntitlementK3(...tokens.slice(0,5));
+ const permission=access.gate.k3AclEvaluate(...tokens);
+ return {tokens,entitlement,permission};
+}
+
 // An owner issues a single allocation and advances its generation on consumption.
 // A new owner needs a new file and a fresh externally issued epoch.
 export function createOwner(path,epoch,allocId,initialGeneration,port){
@@ -195,10 +205,7 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
    if(record(o)!==1)return Object.freeze({...withheld,memory:-1,reason:"JOURNAL"});
    return Object.freeze({...withheld,memory:-1,reason:"IDENTITY"});
   }
-  const tokens=readEvidence(evidence,o);
-  if(tokens.length!==6)return withheld;
-  const entitlement=access.gate.memoryEntitlementK3(...tokens.slice(0,5));
-  const permission=access.gate.k3AclEvaluate(...tokens);
+  const {tokens,entitlement,permission}=authorityFor(evidence,o);
   if(permission!==1||entitlement!==1||!ledger)return Object.freeze({...withheld,entitlement,permission});
   // Journal readback precedes the debit. A failed check cannot issue a ticket.
   failed=true;
@@ -699,18 +706,19 @@ function openLedger(file,profile,previous) {
   if(closed||!tickets.has(ticket)||!fresh())return unknown;
   const {id,args,op,current}=tickets.get(ticket);
   const [owner,allocation,generation]=id;
-  const tokens=readEvidence(evidence,{owner,allocation,generation,op});
-  if(tokens.length!==6||access.gate.memoryEffectExitK3(...tokens,1)!==1)
-   return refuse("AUTHORITY","PENDING");
+  const {tokens,entitlement,permission}=authorityFor(evidence,{owner,allocation,generation,op});
+  const pending=memory=>Object.freeze({exit:-1,reason:"AUTHORITY",cleanup:"PENDING",memory,entitlement,permission});
+  if(tokens.length!==6||entitlement!==1||permission!==1)return pending(0);
+  if(access.gate.memoryEffectExitK3(...tokens,1)!==1)return pending(0);
   const journals=beforeDispatch();
-  if(journals!==1)return refuse("AUTHORITY","PENDING",journals);
-  if(!current()||!withinWindow())return refuse("AUTHORITY","PENDING",held?refusal:0);
+  if(journals!==1)return pending(journals);
+  if(!current()||!withinWindow())return pending(held?refusal:0);
   const fd=openWorker(path);
   if(fd<0)return refuse("PLATFORM","PENDING");
   const quote=[...args,randomBytes(16).toString("hex")].map(String);
   if(!fresh()||!transition(id,1,2)){
    closeSync(fd);
-   if(held)return refuse("AUTHORITY","PENDING",refusal);
+   if(held)return pending(refusal);
    return refuse("WITHHELD","HELD");
   }
   tickets.delete(ticket);

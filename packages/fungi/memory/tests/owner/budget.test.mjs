@@ -216,6 +216,96 @@ async function timedController(dispatch=false){
  return await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64")+"#"+(++instance));
 }
 let instance=0;
+
+// A reservation attests only the earlier decision. Every dispatch reads the
+// bound facts again. Report both K3 verdicts even when no worker can run.
+test("RD-3579 dispatch distinguishes missing grants, incomplete evidence and missing effect authority",t=>{
+ const {port,reserve}=fixture(t);
+ const pending=reserve(1,1);
+ assert.equal(pending.exit,1);
+ const initial=port.inspect();
+ const rows=[
+  ["absent",{grant:-1},-1,-1],
+  ["absent and effect unknown",{grant:-1,effectAuth:0},-1,-1],
+  ["incomplete",{grant:-1,complete:0},0,0],
+  ["stale",{current:-1},0,0],
+  ["inapplicable",{applicable:0},0,0],
+  ["untrusted",{authoritative:0},0,0],
+  ["missing effect",{effectAuth:0},1,0],
+  ["effect denied",{effectAuth:-1},1,-1]
+ ];
+ const observations=[];
+ for(const [name,changes] of rows){
+  const result=port.run(pending.ticket,"unverified",{...freshGrant,...changes});
+  assert.deepEqual([result.exit,result.reason,result.memory,result.cleanup],[-1,"AUTHORITY",0,"PENDING"],name);
+  assert.equal(Object.isFrozen(result),true);
+  assert.deepEqual(port.inspect(),initial,name);
+  observations.push([name,result.entitlement,result.permission]);
+  t.diagnostic(JSON.stringify({name,result}));
+ }
+ assert.equal(port.run(pending.ticket,"unverified",{...freshGrant}).reason,"PLATFORM");
+ assert.equal(port.cancel(pending.ticket).exit,1);
+ assert.equal(port.cancel(pending.ticket).exit,-1);
+ assert.equal(port.inspect().used,0);
+ return assert.deepEqual(observations,rows.map(([name,,entitlement,permission])=>[name,entitlement,permission]));
+});
+
+test("RD-3579 dispatch rejects malformed evidence before calling any getter or worker",async t=>{
+ const api=await timedController(true);
+ const {port,reserve}=fixture(t,{expires:101000},api);
+ const pending=reserve(1,1);
+ assert.equal(pending.exit,1);
+ const before=port.inspect();
+ let reads=0;
+ const getter={...freshGrant,get current(){reads++;return 1;}};
+ const proxy=new Proxy(freshGrant,{ownKeys(){reads++;return [];}});
+ const wrong=["owner","allocation","generation","op"].map(key=>({...freshGrant,[key]:7}));
+ const grants=[-0,1.5,2**32+1,1n,true,"1"].map(grant=>({...freshGrant,grant}));
+ for(const input of [{},getter,proxy,...wrong,...grants]){
+  const r=port.run(pending.ticket,"fixture",input);
+  assert.deepEqual([r.exit,r.entitlement,r.permission,r.memory,r.cleanup],[-1,0,0,0,"PENDING"]);
+ }
+ assert.equal(reads,0);
+ assert.equal(api.testClock.calls,0);
+ assert.deepEqual(port.inspect(),before);
+ return assert.equal(port.cancel(pending.ticket).exit,1);
+});
+
+test("RD-3579 dispatch rechecks all 729 K3 combinations and issues only one effect",async t=>{
+ const api=await timedController(true);
+ const {port,reserve}=fixture(t,{expires:101000},api);
+ const pending=reserve(1,1);
+ assert.equal(pending.exit,1);
+ const before=port.inspect();
+ const trits=[-1,0,1];
+ let cells=0,denied=0,unknown=0;
+ // The only positive combination is deliberately last on this one-use ticket.
+ for(const grant of trits)for(const complete of trits)for(const current of trits)
+ for(const authoritative of trits)for(const applicable of trits)for(const effectAuth of trits){
+  const proof={...freshGrant,grant,complete,current,authoritative,applicable,effectAuth};
+  const usable=complete===1&&current===1&&authoritative===1&&applicable===1;
+  const entitlement=usable?grant:0;
+  const permission=usable?Math.min(grant,effectAuth):0;
+  const r=port.run(pending.ticket,"fixture",proof);
+  cells++;
+  if(permission===1){
+   assert.equal(cells,729);
+   assert.deepEqual([r.exit,r.memory,r.reason,r.cleanup],[1,1,"BACKED","RELEASED"]);
+   continue;
+  }
+  assert.deepEqual([r.entitlement,r.permission,r.exit,r.cleanup],[entitlement,permission,-1,"PENDING"]);
+  assert.equal(api.testClock.calls,0);
+  if(permission===-1)denied++;
+  if(permission===0)unknown++;
+ }
+ assert.deepEqual([cells,denied,unknown,api.testClock.calls],[729,5,723,1]);
+ assert.equal(port.run(pending.ticket,"fixture",freshGrant).exit,-1);
+ assert.equal(port.cancel(pending.ticket).exit,-1);
+ assert.equal(api.testClock.calls,1);
+ assert.deepEqual(port.inspect(),{...before,used:0,active:0});
+ return t.diagnostic(JSON.stringify({cells,denied,unknown,effects:api.testClock.calls,badAllows:0,traps:0}));
+});
+
 test("clock intake rejects bad origins and horizons before creating state",async t=>{
  for(const [wall,tick,expires] of [
   [100000,0n,100000],[100000,0n,160001],[100000,0n,100000.5],

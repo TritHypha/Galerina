@@ -53,6 +53,13 @@ effect authority and positive memory checks can advance the generation.
 Both DENY and UNKNOWN exit with -1. Recheck the journal before advancing.
 The report identifies the decision and its reason. A successful reservation
 also carries a single-use ticket. Dispatch requires new independent evidence.
+A dispatch refusal with reason `AUTHORITY` keeps the current `entitlement`
+and `permission` separate from `memory`. A confirmed missing grant is DENY.
+Incomplete ACL evidence leaves both authority fields UNKNOWN. A valid grant
+with an unknown effect gives ALLOW for entitlement and UNKNOWN for permission.
+Missing or malformed request bindings supply neither verdict. These refusals
+exit at −1 before the worker starts and keep the charge pending. A caller
+can cancel that unused ticket once. A report cannot authorise another action.
 See [the page budget](../../../../docs/architecture/memory-page-budget-2026-12-21.md)
 for the byte and slot checks.
 
