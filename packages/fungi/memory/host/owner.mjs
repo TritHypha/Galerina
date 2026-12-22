@@ -214,7 +214,12 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
    return Object.freeze({...withheld,memory:observed,reason:"JOURNAL"});
   const ticket=ledger.reserve(o,figures=>{
    const inputs={...o,...figures};
-   const memory=ownerPolicy.gate.ownerAdmissionK3(...names.map(k=>inputs[k]));
+   // The single ticket covers only its exact byte extent. Ask the same
+   // M05 Fungi policy about that bound as well as the declared copy limit.
+   // The rounded page charge is never an allocation of extra payload bytes.
+   const admission=ownerPolicy.gate.ownerAdmissionK3(...names.map(k=>inputs[k]));
+   const extent=ownerPolicy.gate.k3LifeM05Custody(o.tracked,o.amount,o.bytes,o.evidence);
+   const memory=ownerPolicy.gate.k3LifeAnd(admission,extent);
    if(access.gate.memoryEffectExitK3(...tokens,memory)!==1)return memory===-1?-1:0;
    return 1;
   },()=>!closed&&!failed&&generation===o.generation+1&&journal.verify(count,tail)===1);

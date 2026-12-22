@@ -86,6 +86,29 @@ gives DENY. The host counts all outstanding charges directly for inspection
 and for the conditional debit. Preserve an incompatible pair for review.
 These observations do not attest to the erasure of a consumer's own copy.
 
+## Check copy size before charging the ledger
+
+For RD-1414, one ticket covers at most the exact number of bytes requested.
+The [M05 rule](../../core/memory-lifecycle/src/memory_lifecycle.fungi)
+checks the declared copy limit `maxCopy` during admission. The owner calls
+the same rule with the reservation's `bytes` as a second limit and combines
+both results with `k3LifeAnd`. Both checks use the same snapshot of
+`tracked`, `amount` and `evidence`. Neither limit can relax the other.
+
+With a 4,096-byte page, a one-byte reservation can cover one declared
+byte. A two-byte copy fails even when `maxCopy` is two. A 4,097-byte
+reservation costs 8,192 bytes and still covers at most 4,097 bytes.
+A confirmed excess with valid evidence gives DENY. Insufficient evidence
+alone gives UNKNOWN. Both exit at −1 without a ticket, a new charge or
+a generation change. An earlier ticket keeps its charge.
+
+This check bounds a declaration. It cannot verify the caller's report of
+tracking or discover an independent copy. Before creating another buffer,
+account for it separately and establish who can verify its cleanup.
+Wiping the source alone leaves that obligation open. See the
+[release review](../../../../docs/architecture/memory-rd-1413-1415-release-review.md)
+and the [reservation tests](../tests/owner/custody-extent.test.mjs).
+
 ## Stop after a failed storage check
 
 The budget and issuer databases must each remain a regular file with a
