@@ -181,3 +181,51 @@ and its integrity pin remain unchanged. Run
 `node --test packages/fungi/memory/tests/owner/owner.test.mjs`
 to check evidence, effects, the exact-domain grid and altered policies.
 Deployment remains on hold.
+
+## Compare a pending reservation with a reference computation
+
+M03 provides a one-use observation for a private controller. This is a
+reference check. It issues no grant and changes no charge. Keep the port
+and both observations inside the controller.
+
+1. Call `beginReservationReview(port, ticket)` before the comparison.
+   Continue only on exit 1. Keep the exact frozen observation, which
+   describes the pending ticket’s epoch, allocation, generation, byte
+   extent, requested step count and operation. The owner’s public handle
+   already points at the next generation.
+2. Carry out the independent work without a database lock. The owner
+   can still cancel or dispatch the ticket with its own authority.
+3. Call `finishReservationReview(port, ticket, observation)` using those
+   same objects. The controller consumes that observation even if the
+   final read is inconclusive. A second comparison on that ticket is
+   withheld. A copy, replacement ticket or different issuer cannot
+   complete the original observation.
+
+Each read takes the ledger lock and rechecks the storage pair, journal
+set, owner, window and exact pending row. Galerina compares the recorded
+identity with the private ticket using `ownerIdentityK3`. Local UNKNOWN
+is 0. Both UNKNOWN and DENY exit at −1. No storage transaction spans a
+wait. Cancellation and worker settlement invalidate the observation.
+An interrupted review can never serve as evidence for a later request.
+An outstanding ticket still requires the normal cleanup procedure.
+
+Run the fixed reference comparison from the Galerina root with the
+prepared compiler, Node 24 and the two sibling repositories present.
+
+```powershell
+node packages/fungi/memory/verification/scalar-reservation.mjs
+```
+
+This verification script joins one fresh SLIDE scalar receipt and its
+Lyth binding to one comparison interval. Version 1 checks the synthetic
+operation 0, 65,536 bytes and eight steps. Its decision lives in
+`packages/fungi/core/memory-lifecycle/src/reservation-review.fungi`.
+Only this reference profile uses those values. The step count describes
+the admitted request. The durable row stores the byte extent and charge.
+The lifecycle and ledger tests run independently of these sibling projects.
+
+The signed interface represents UNKNOWN as −128. A bare wire zero is
+invalid. A positive result records an observation at a point in time.
+The sibling receipts themselves still carry no owner identity. A later
+effect requires independent current authority. This check cannot establish
+production custody, cross-process issuer trust or physical erasure.

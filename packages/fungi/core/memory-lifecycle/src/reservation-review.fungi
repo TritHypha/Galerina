@@ -1,0 +1,64 @@
+@version 1
+
+/// M03 reference comparison. Local evidence is K3 with 0 for ambiguity.
+/// A signed observation uses -128 for ambiguity. Zero on that wire is invalid.
+pure flow reservationLocalWire(local: Int) -> Int
+contract { intent { "Convert only a local observation, preserving UNKNOWN." } effects {} }
+{
+  if local == -1 { return -1 }
+  match local {
+    0 => return -128
+    1 => return 1
+    _ => return -1
+  }
+}
+
+pure flow reservationSignal(value: Int) -> Int
+contract { intent { "Withhold malformed signed evidence and preserve valid ambiguity." } effects {} }
+{
+  if value == -128 { return -128 }
+  match value {
+    1 => return 1
+    _ => return -1
+  }
+}
+
+/// Version 1 covers the bounded scalar reference only. No authority crosses here.
+pure flow reservationReviewEvidence(
+  version: Int, operation: Int, bytes: Int, steps: Int,
+  currentLocal: Int, slideWire: Int, lythWire: Int,
+) -> Verdict
+contract { intent { "Compare the exact reservation and both independent reference observations. Known denial dominates ambiguity." } effects {} }
+{
+  if version != 1 { return Verdict.Deny }
+  if operation != 0 { return Verdict.Deny }
+  if bytes != 65536 { return Verdict.Deny }
+  if steps != 8 { return Verdict.Deny }
+  let ticket = reservationLocalWire(currentLocal)
+  if ticket == -1 { return Verdict.Deny }
+  if reservationSignal(slideWire) == -1 { return Verdict.Deny }
+  if reservationSignal(lythWire) == -1 { return Verdict.Deny }
+  if ticket != 1 { return Verdict.Unknown }
+  if slideWire != 1 { return Verdict.Unknown }
+  if lythWire == 1 { return Verdict.Allow }
+  return Verdict.Unknown
+}
+
+pure flow reservationReviewExit(
+  version: Int, operation: Int, bytes: Int, steps: Int,
+  currentLocal: Int, slideWire: Int, lythWire: Int, boundSubject: Int,
+) -> Int
+contract { intent { "Record a comparison only for independently bound subject evidence. Never issue an execution grant." } effects {} }
+{
+  let evidence = reservationReviewEvidence(version, operation, bytes, steps, currentLocal, slideWire, lythWire)
+  check(evidence) {
+    deny: { return -1 }
+    ambig: { return -1 }
+    if: {
+      match boundSubject {
+        1 => return 1
+        _ => return -1
+      }
+    }
+  }
+}

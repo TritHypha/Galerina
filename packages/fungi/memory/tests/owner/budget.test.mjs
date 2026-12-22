@@ -701,3 +701,31 @@ test("RD-1673 integrated grid through linked owner, real reservations and refuse
  t.diagnostic(JSON.stringify({...counts,badAllows:0,traps:0}));
  return;
 });
+
+test("M03 expiry while a comparison is pending cannot attest the previous observation",async t=>{
+ const api=await timedController(true);
+ const {port,reserve}=fixture(t,{expires:101000},api);
+ const {ticket}=reserve(1,1);
+ const read=api.beginReservationReview(port,ticket);
+ assert.equal(read.exit,1);
+ api.testClock.tick=2000000000n;
+ assert.deepEqual(api.finishReservationReview(port,ticket,read),{exit:-1,memory:0});
+ assert.equal(port.inspect().used,page);
+ assert.equal(port.cancel(ticket).exit,1);
+ assert.equal(api.testClock.calls,0);
+ return;
+});
+
+test("M03 simulated worker settlement consumes the pending identity during comparison",async t=>{
+ const api=await timedController(true);
+ const {port,reserve}=fixture(t,{expires:101000},api);
+ const {ticket}=reserve(1,1);
+ const read=api.beginReservationReview(port,ticket);
+ assert.equal(read.exit,1);
+ assert.equal(port.run(ticket,"fixture",freshGrant).exit,1);
+ assert.deepEqual(api.finishReservationReview(port,ticket,read),{exit:-1,memory:-1});
+ assert.equal(port.inspect().used,0);
+ assert.equal(port.cancel(ticket).exit,-1);
+ assert.equal(api.testClock.calls,1);
+ return;
+});

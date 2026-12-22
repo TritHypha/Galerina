@@ -144,6 +144,21 @@ export function createAccessPort(file,profile,previous) {
  return port;
 }
 
+// A private controller may compare one pending reservation with one
+// reference computation. Neither the observation nor its fields are grants.
+const missingReview=Object.freeze({exit:-1,memory:0});
+export function beginReservationReview(port,ticket){
+ const account=accessPorts.get(port);
+ if(!account)return missingReview;
+ return account.ledger.beginReview(ticket);
+}
+export function finishReservationReview(port,ticket,observation){
+ const account=accessPorts.get(port);
+ if(!account)return missingReview;
+ const memory=account.ledger.finishReview(ticket,observation);
+ return Object.freeze({exit:witness.gate.ownerWitnessExit(memory),memory});
+}
+
 function readEvidence(input,o) {
  if(!input || typeof input!=="object" || isProxy(input) ||
     Object.getPrototypeOf(input)!==Object.prototype || Reflect.ownKeys(input).length!==facts.length)return [];
@@ -260,7 +275,7 @@ const sourcePin="59bc89fd4131431fa2d03ae399e26606a064060030b6c91b640f4a893c10c74
 const i32=x=>Number.isSafeInteger(x)&&!Object.is(x,-0)&&x>=0&&x<=2147483647;
 const refuse=(reason,cleanup="NONE",memory=0)=>Object.freeze({exit:-1,memory,reason,cleanup});
 const unknown=refuse("UNVERIFIED");
-const inactive=Object.freeze({bind:()=>unbound,inspect:()=>unknown,reserve:()=>unknown,run:()=>unknown,
+const inactive=Object.freeze({beginReview:()=>missingReview,finishReview:()=>0,bind:()=>unbound,inspect:()=>unknown,reserve:()=>unknown,run:()=>unknown,
  cancel:()=>unknown,close:()=>unknown});
 
 const unavailableWindow=()=>false;
@@ -741,8 +756,49 @@ function openLedger(file,profile,previous) {
    return refuse("CONFLICT","NONE",-1);
   }
   const ticket=Object.freeze({exit:1,memory:1,reason:"RESERVED",cleanup:"PENDING",charge:chunk});
-  tickets.set(ticket,{id,args:[...id,s.used,cap,s.active,slots,measured],op:o.op,current});
+  tickets.set(ticket,{id,args:[...id,s.used,cap,s.active,slots,measured],op:o.op,steps:o.steps,current});
   return ticket;
+ }
+ // A snapshot is valid at one instant under the ledger lock. Never
+ // retain that lock during reference verification or reuse the verdict.
+ const pendingRow=db.prepare(`SELECT epoch,allocation,generation FROM main.charges
+  WHERE epoch=? AND allocation=? AND generation=? AND bytes=? AND cost=? AND state=1`);
+ function readPending(entry){
+  const paired=status();
+  if(paired!==1)return paired;
+  const journals=group();
+  if(journals!==1)return journals;
+  if(!entry.current()||!withinWindow())return 0;
+  const [owner,allocation,generation]=entry.id;
+  const row=pendingRow.get(...entry.id);
+  if(!row)return -1;
+  return ownerPolicy.gate.ownerIdentityK3(row.epoch,owner,row.allocation,allocation,
+   row.generation,generation,1);
+ }
+ function reviewState(entry){
+  if(closed||db.isTransaction!==false)return 0;
+  db.exec("BEGIN IMMEDIATE");
+  const observed=readPending(entry);
+  db.exec("ROLLBACK");
+  if(stopped)return storeEvidence;
+  if(held)return refusal;
+  return observed;
+ }
+ function beginReview(ticket){
+  const entry=tickets.get(ticket);
+  if(!entry)return missingReview;
+  if(Object.hasOwn(entry,"review"))return Object.freeze({exit:-1,memory:-1});
+  const memory=reviewState(entry);
+  if(witness.gate.ownerWitnessExit(memory)!==1)return Object.freeze({exit:-1,memory});
+  const [owner,allocation,generation,bytes]=entry.id;
+  entry.review=Object.freeze({exit:1,owner,allocation,generation,bytes,steps:entry.steps,operation:entry.op});
+  return entry.review;
+ }
+ function finishReview(ticket,observation){
+  const entry=tickets.get(ticket);
+  if(!entry||!entry.review||entry.review!==observation)return -1;
+  entry.review=false;
+  return reviewState(entry);
  }
  function transition(id,from,to) {
   // Check again after waiting for the write lock. A stale window must
@@ -827,5 +883,5 @@ function openLedger(file,profile,previous) {
   db.close();
   return 1;
  }
- return Object.freeze({bind,inspect,reserve,cancel,run,close});
+ return Object.freeze({bind,inspect,reserve,cancel,run,close,beginReview,finishReview});
 }
