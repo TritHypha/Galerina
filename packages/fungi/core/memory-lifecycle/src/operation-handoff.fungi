@@ -1,0 +1,58 @@
+@version 1
+
+/// Isolated review of entry into a bounded owner operation after commitment.
+/// Values are signed wire observations, separate from local lifecycle codes.
+/// No handles, byte views, provider calls or grants cross this interface.
+pure flow handoffObservation(value: Int) -> Int
+contract { intent { "Refuse malformed observations. Wire UNKNOWN is distinct from zero." } effects {} }
+{
+  if value == -128 { return -128 }
+  match value {
+    1 => return 1
+    _ => return -1
+  }
+}
+
+pure flow handoffEvidence(
+  admittedEpoch: Int, currentEpoch: Int, sampled: Int, present: Int,
+  sameOwner: Int, confined: Int, unused: Int, boundOperation: Int,
+) -> Verdict
+contract { intent { "Require a fresh observation and one bound, unused operation within the owner." } effects {} }
+{
+  if admittedEpoch < 0 { return Verdict.Deny }
+  if currentEpoch < 0 { return Verdict.Deny }
+  if handoffObservation(sampled) == -1 { return Verdict.Deny }
+  if handoffObservation(present) == -1 { return Verdict.Deny }
+  if handoffObservation(sameOwner) == -1 { return Verdict.Deny }
+  if handoffObservation(confined) == -1 { return Verdict.Deny }
+  if handoffObservation(unused) == -1 { return Verdict.Deny }
+  if handoffObservation(boundOperation) == -1 { return Verdict.Deny }
+  if sampled != 1 { return Verdict.Unknown }
+  if admittedEpoch != currentEpoch { return Verdict.Deny }
+  if present != 1 { return Verdict.Unknown }
+  if sameOwner != 1 { return Verdict.Unknown }
+  if confined != 1 { return Verdict.Unknown }
+  if unused != 1 { return Verdict.Unknown }
+  if boundOperation == 1 { return Verdict.Allow }
+  return Verdict.Unknown
+}
+
+pure flow handoffExit(
+  admittedEpoch: Int, currentEpoch: Int, sampled: Int, present: Int,
+  sameOwner: Int, confined: Int, unused: Int, boundOperation: Int,
+  independent: Int,
+) -> Int
+contract { intent { "Consume the typed decision internally. Only a separate positive check can pass this review." } effects {} }
+{
+  let verdict = handoffEvidence(admittedEpoch, currentEpoch, sampled, present, sameOwner, confined, unused, boundOperation)
+  check(verdict) {
+    deny: { return -1 }
+    ambig: { return -1 }
+    if: {
+      match independent {
+        1 => return 1
+        _ => return -1
+      }
+    }
+  }
+}
