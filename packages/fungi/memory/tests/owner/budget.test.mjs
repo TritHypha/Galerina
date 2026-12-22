@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,readFileSync} from "node:fs";
+import {existsSync,mkdtempSync,readFileSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {spawn} from "node:child_process";
@@ -185,6 +185,157 @@ async function interrupted(mode) {
  return await import("data:text/javascript;base64,"+Buffer.from(patch).toString("base64"));
 }
 const freshGrant={...acl,owner:1,allocation:1,generation:1};
+
+// The clock belongs to a private, in-memory copy of the host. The real clock,
+// controller interface and worker are never patched by these tests.
+async function timedController(dispatch=false){
+ const url=new URL("../../host/owner.mjs",import.meta.url);
+ const original=readFileSync(url,"utf8").replaceAll("\r","");
+ let copy=original.replaceAll("import.meta.url",JSON.stringify(url.href))
+  .replaceAll("Date.now()","testClock.wall")
+  .replaceAll("hrtime.bigint()","testClock.tick")
+  .replace('return witness.gate.ownerWitnessExit(observe());',
+   'if(testClock.expireOnProof)testClock.tick=2000000000n; return witness.gate.ownerWitnessExit(observe());');
+ assert.ok(copy.includes("testClock.expireOnProof"));
+ if(dispatch){
+  // Drive just the receipt protocol. No external process can start in this copy.
+  copy=copy.replace("const fd=openWorker(path);",'const fd=openSync(new URL('+JSON.stringify(url.href)+'),"r");')
+   .replace('db.exec("BEGIN IMMEDIATE");','db.exec("BEGIN IMMEDIATE");if(testClock.when==="locked")testClock.tick=2000000000n;')
+   .replace('  tickets.delete(ticket);\n  if(!fresh())','  tickets.delete(ticket);\n  if(testClock.when==="committed")testClock.tick=2000000000n;\n  if(!fresh())')
+   .replace('  function move(){','  function move(){if(testClock.when==="settled"&&to===5)testClock.tick=2000000000n;')
+   .replace(/const result=spawnSync\("\/proc\/self\/fd\/3",quote,[\s\S]*?\}\);/,[
+    'testClock.calls++;',
+    'if(testClock.when==="acknowledged")testClock.tick=2000000000n;',
+    'const reply=quote.join(" ");',
+    'const result={status:0,stderr:"",stdout:"BACKED "+reply+"\\nCLEANED "+reply+"\\n"};'
+   ].join("\n"));
+  assert.equal(copy.includes("spawnSync("),false);
+  assert.ok(copy.includes("testClock.calls++"));
+ }
+ const code='export const testClock={wall:100000,tick:1000000000n,calls:0};\n'+copy;
+ return await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64")+"#"+(++instance));
+}
+let instance=0;
+test("clock intake rejects bad origins and horizons before creating state",async t=>{
+ for(const [wall,tick,expires] of [
+  [100000,0n,100000],[100000,0n,160001],[100000,0n,100000.5],
+  [100000,0n,4295067297],[100000.5,0n,101000],[100000,-1n,101000],[100000,7,101000]
+ ]){
+  const api=await timedController();
+  api.testClock.wall=wall;
+  api.testClock.tick=tick;
+  const {port,db}=fixture(t,{expires},api);
+  assert.deepEqual([port.inspect().exit,port.inspect().memory],[-1,0]);
+  assert.equal(existsSync(db),false);
+  assert.equal(existsSync(db+".issuer"),false);
+ }
+ const {port,reserve}=fixture(t,{expires:160000},await timedController());
+ const a=reserve(1,1);
+ assert.equal(a.exit,1);
+ return assert.equal(port.cancel(a.ticket).exit,1);
+});
+
+test("absent, truncated or altered clock modules withhold before creating state",async t=>{
+ const url=new URL("../../host/owner.mjs",import.meta.url);
+ const original=readFileSync(url,"utf8");
+ const bytes=readFileSync(new URL("../../wasm/owner_window.wasm",import.meta.url));
+ const changed=Buffer.from(bytes);
+ changed[changed.length-1]^=1;
+ for(const variant of ["absent","short","altered"]){
+  const file=join(path(),"candidate.wasm");
+  if(variant!=="absent")writeFileSync(file,variant==="short"?bytes.subarray(1):changed,{flag:"wx"});
+  const copy=original.replace('new URL("../wasm/owner_window.wasm",import.meta.url)',JSON.stringify(file))
+   .replaceAll("import.meta.url",JSON.stringify(url.href));
+  assert.ok(copy.includes(JSON.stringify(file)));
+  const api=await import("data:text/javascript;base64,"+Buffer.from(copy).toString("base64"));
+  const {port,db}=fixture(t,{},api);
+  assert.deepEqual([port.inspect().exit,port.inspect().memory],[-1,0]);
+  assert.equal(existsSync(db),false);
+  assert.equal(existsSync(db+".issuer"),false);
+ }
+ return t.diagnostic("Missing, short and wrong digest all withheld before storage.");
+});
+
+test("expiry before the debit is sealed rolls back the reservation",async t=>{
+ const api=await timedController();
+ const {port,reserve}=fixture(t,{expires:101000},api);
+ const first=reserve(1,1);
+ assert.equal(first.exit,1);
+ assert.equal(port.cancel(first.ticket).exit,1);
+ api.testClock.expireOnProof=true;
+ const second=reserve(1,1);
+ assert.deepEqual([second.exit,second.memory],[-1,0]);
+ assert.deepEqual(port.inspect(),{epoch:1,used:0,active:0,quarantined:0,issued:1,exit:1});
+});
+
+for(const timing of ["locked","committed","acknowledged","settled","none"]){
+ test("synthetic dispatch with profile expiry at "+timing,async t=>{
+  const api=await timedController(true);
+  const {port,reserve}=fixture(t,{expires:101000},api);
+  const a=reserve(1,1);
+  assert.equal(a.exit,1);
+  api.testClock.when=timing;
+  const result=port.run(a.ticket,"fixture",freshGrant);
+  const launched=["acknowledged","settled","none"].includes(timing);
+  assert.equal(api.testClock.calls,Number(launched));
+  const snapshot=port.inspect();
+  if(timing==="none"){
+   assert.deepEqual([result.exit,result.cleanup,snapshot.used,snapshot.quarantined],[1,"RELEASED",0,0]);
+   return assert.equal(port.cancel(a.ticket).exit,-1);
+  }
+  assert.deepEqual([result.exit,result.memory,snapshot.used],[-1,0,page]);
+  if(timing==="locked"){
+   assert.equal(snapshot.quarantined,0);
+   return assert.equal(port.cancel(a.ticket).exit,1);
+  }
+  assert.deepEqual([result.cleanup,snapshot.quarantined],["QUARANTINED",1]);
+  assert.equal(port.cancel(a.ticket).exit,-1);
+  return assert.equal(reserve(1,1).exit,-1);
+ });
+}
+for(const [name,wall,tick] of [
+ ["deadline then rollback",101000,1080000000n],
+ ["time moving backwards inside the window",100049,1080000000n],
+ ["frozen wall at elapsed deadline",100050,2000000000n],
+ ["monotonic regression below a millisecond",100051,1049999999n],
+ ["malformed clock reading",100050.25,1080000000n],
+ ["elapsed duration outside Int32",100051,4294967296000000n]
+]){
+ test("profile withholds after "+name,async t=>{
+  const api=await timedController();
+  const {port,reserve}=fixture(t,{expires:101000},api);
+  const clock=api.testClock;
+  clock.wall=100050;
+  clock.tick=1050000000n;
+  const admitted=reserve(1,1);
+  assert.equal(admitted.exit,1);
+  assert.equal(port.cancel(admitted.ticket).exit,1);
+  clock.wall=wall;
+  clock.tick=tick;
+  const first=reserve(1,1);
+  clock.wall=100090;
+  clock.tick=1090000000n;
+  const retry=reserve(1,1);
+  assert.deepEqual([first.exit,first.memory,retry.exit,retry.memory],[-1,0,-1,0]);
+  assert.deepEqual(port.inspect(),{epoch:1,used:0,active:0,quarantined:0,issued:1,exit:1});
+ });
+}
+
+test("last live instant admits, expiry cannot dispatch or double refund",async t=>{
+ const api=await timedController();
+ const {port,reserve}=fixture(t,{expires:101000},api);
+ api.testClock.tick=1999999999n;
+ api.testClock.wall=100999;
+ const a=reserve(1,1);
+ assert.equal(a.exit,1);
+ api.testClock.tick=2000000000n;
+ const result=port.run(a.ticket,"fixture",freshGrant);
+ assert.deepEqual([result.exit,result.memory,result.reason],[-1,0,"UNVERIFIED"]);
+ assert.equal(port.inspect().used,page);
+ assert.equal(port.cancel(a.ticket).exit,1);
+ assert.equal(port.cancel(a.ticket).exit,-1);
+ assert.equal(port.inspect().used,0);
+});
 test("death, timeout, malformed acknowledgement and failed wipe never return capacity",async t=>{
  for(const mode of ["death","timeout","damaged","wipe"]){
   const api=await interrupted(mode);

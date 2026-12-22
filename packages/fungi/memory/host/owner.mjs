@@ -5,6 +5,7 @@ import {DatabaseSync} from "node:sqlite";
 import {isAbsolute} from "node:path";
 import {spawnSync} from "node:child_process";
 import {release} from "node:os";
+import {hrtime} from "node:process";
 const code=readFileSync(new URL("../wasm/owner_policy.wasm",import.meta.url));
 const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
 if(hash(code)!=="e78dd7a6eba9e0faf04ff118543785c42b3c3bdc4a3b84e81e7085ed33619da4")throw Error("owner policy pin");
@@ -226,6 +227,48 @@ function loadPolicy() {
  return {ready:true,gate:new WebAssembly.Instance(mod).exports};
 }
 const policy=loadPolicy();
+function loadWindow(){
+ const path=new URL("../wasm/owner_window.wasm",import.meta.url);
+ const meta=lstatSync(path,{throwIfNoEntry:false});
+ if(!meta?.isFile()||meta.size!==691)return {ready:false};
+ return loadAccess(readFileSync(path),"ef9d9a0d50c2c89f78b9371f0f1174c47bfd00aa51594fceb58210a536371aae");
+}
+const windowPolicy=loadWindow();
+const unavailableWindow=()=>false;
+const clockOrigin=x=>Number.isSafeInteger(x)&&x>0;
+
+// Wall time can shorten the measured profile. A backwards jump cannot renew
+// it. Measure elapsed time independently, starting before the wall sample.
+// Only a fresh controller with new evidence may start another window.
+function controllerWindow(expires,epoch){
+ if(!windowPolicy.ready||!clockOrigin(expires))return unavailableWindow;
+ const start=hrtime.bigint();
+ const wallStart=Date.now();
+ if(typeof start!=="bigint"||start<0n||!clockOrigin(wallStart))return unavailableWindow;
+ const duration=expires-wallStart;
+ if(!i32(duration))return unavailableWindow;
+ let last=start,priorWall=0,priorElapsed=0,active=true;
+ function sample(){
+  if(!active)return false;
+  active=false;
+  const wallNow=Date.now();
+  const tick=hrtime.bigint();
+  if(!clockOrigin(wallNow)||typeof tick!=="bigint"||tick<last)return false;
+  const milliseconds=(tick-start)/1000000n;
+  if(milliseconds>2147483647n)return false;
+  const elapsed=Number(milliseconds),wall=wallNow-wallStart;
+  if(!i32(wall)||!i32(elapsed))return false;
+  const observed=windowPolicy.gate.ownerWindowK3(epoch,duration,priorWall,wall,priorElapsed,elapsed);
+  if(observed!==1)return false;
+  last=tick;
+  priorWall=wall;
+  priorElapsed=elapsed;
+  active=true;
+  return true;
+ }
+ return sample;
+}
+
 const profileKeys=["page","cap","applicable","outside","slots","measured","expires"];
 function profileValues(input) {
  if(!input||typeof input!=="object"||isProxy(input)||Object.getPrototypeOf(input)!==Object.prototype
@@ -446,8 +489,8 @@ function openLedger(file,profile,previous) {
     ||typeof file!=="string"||!isAbsolute(file))return inactive;
  const [page,cap,applicable,outside,slots,measured,expires]=values;
  const {gate}=policy;
- const now=Date.now();
- if(expires<=now||expires-now>60000||gate.ownerProfileK3(page,cap,applicable,outside,slots,measured)!==1)return inactive;
+ const withinWindow=controllerWindow(expires,previous+1);
+ if(!withinWindow()||gate.ownerProfileK3(page,cap,applicable,outside,slots,measured)!==1)return inactive;
  const issuer=file+".issuer";
  if(previous===0){
   if(existsSync(file)||existsSync(issuer))return inactive;
@@ -492,14 +535,14 @@ function openLedger(file,profile,previous) {
  if(witness.gate.ownerWitnessExit(paired)!==1)return abort(paired);
  const valid=witness.gate.ownerEpochK3(previous,head.epoch,1);
  if(valid!==1)return abort(valid);
- if(!verifyAnchors(db))return abort();
+ if(!verifyAnchors(db)||!withinWindow())return abort();
  const epoch=head.epoch+1;
  const fenced=db.prepare("UPDATE controller SET epoch=? WHERE id=1 AND epoch=? AND cap=? AND slots=?")
   .run(epoch,previous,cap,slots);
  if(fenced.changes!==1||db.prepare("UPDATE issuer.head SET epoch=? WHERE id=1 AND epoch=?")
     .run(epoch,previous).changes!==1)return abort();
  db.exec("UPDATE charges SET state=4 WHERE state IN (1,2,3);");
- if(proof.persist()!==1)return abort();
+ if(proof.persist()!==1||!withinWindow())return abort();
  db.exec("COMMIT");
  const totals=db.prepare(`SELECT used,active,(SELECT count(*) FROM charges) AS issued,
   (SELECT count(*) FROM charges WHERE state=4) AS quarantined
@@ -527,17 +570,18 @@ function openLedger(file,profile,previous) {
  }
  // Lock both stores and recheck their evidence before changing either one.
  // Never save a digest over an already divergent pair.
- function commitChange(phase,mutate){
+ function commitChange(phase,mutate,needsWindow=true){
   if(closed||db.isTransaction!==false)return false;
   db.exec("BEGIN IMMEDIATE");
-  if(status(phase)!==1||mutate()!==true||proof.persist()!==1){
+  if(status(phase)!==1||mutate()!==true||proof.persist()!==1||
+     (needsWindow!==false&&!withinWindow())){
    db.exec("ROLLBACK");
    return false;
   }
   db.exec("COMMIT");
   return true;
  }
- const fresh=()=>status()===1&&Date.now()>=now&&Date.now()<expires;
+ const fresh=()=>status()===1&&withinWindow();
  function bind(path,claimed,allocation,fd){
   if(!fresh()||claimed!==epoch)return unbound;
   return connectJournal(db,epoch,status,commitChange,path,allocation,fd);
@@ -563,13 +607,23 @@ function openLedger(file,profile,previous) {
   if(memory!==1||debit!==1||!fresh())return refuse("WITHHELD","NONE",gate.k3MemAnd(memory,debit));
   const id=[epoch,o.allocation,o.generation,o.bytes,chunk];
   const debitOnce=()=>fresh()&&insert.run(...id,epoch,cap,slots,s.used,s.active).changes===1;
-  if(!commitChange("SEALED",debitOnce))return refuse("CONFLICT","NONE",-1);
+  if(!commitChange("SEALED",debitOnce)){
+   if(!withinWindow())return unknown;
+   return refuse("CONFLICT","NONE",-1);
+  }
   const ticket=Object.freeze({exit:1,memory:1,reason:"RESERVED",cleanup:"PENDING",charge:chunk});
   tickets.set(ticket,{id,args:[...id,s.used,cap,s.active,slots,measured],op:o.op,current});
   return ticket;
  }
  function transition(id,from,to) {
-  return commitChange("SEALED",()=>change.run(to,...id,from).changes===1);
+  // Check again after waiting for the write lock. A stale window must
+  // still allow quarantine and cancellation of an untouched reservation.
+  const cleanup=to===4||(from===1&&to===5);
+  function move(){
+   if(!cleanup&&!withinWindow())return false;
+   return change.run(to,...id,from).changes===1;
+  }
+  return commitChange("SEALED",move,!cleanup);
  }
  function cancel(ticket){
   if(closed||!tickets.has(ticket))return unknown;
@@ -598,6 +652,10 @@ function openLedger(file,profile,previous) {
    return refuse("WITHHELD","HELD");
   }
   tickets.delete(ticket);
+  if(!fresh()){
+   closeSync(fd);
+   return quarantine(id,2,"STALE");
+  }
   // Execute the exact descriptor checked above. No input stream, payload,
   // inherited environment or caller-provided command. No signal recovery.
   const result=spawnSync("/proc/self/fd/3",quote,{env:{},stdio:["ignore","pipe","pipe",fd],

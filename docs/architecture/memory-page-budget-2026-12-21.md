@@ -12,6 +12,14 @@ The owner takes a byte count. Only the trusted controller has a port. It supplie
 4. The storage adapter in `packages/fungi/memory/host/owner.mjs` makes a synchronous conditional insert. The epoch, byte total and slot count must still match. An identity can occur only once, even after release. A full database of 4096 records withholds new work. There is no automatic rollover.
 5. A reservation permits no data access. Dispatch rechecks authority, generation, profile and ticket. The child accepts no payload. The controller verifies the source and executable digests, then runs the checked descriptor with a five-second timeout. A successful child must report the exact challenge, charge and identity for both backing and cleanup. A mapping alone has no effect.
 
+## Profile expiry and rollback
+
+The controller opens a window of at most 60,000 milliseconds. It samples a monotonic counter before taking the initial wall reading. Each later check supplies elapsed milliseconds from both readings to `ownerWindowK3` in `monotonic-time.fungi`. Both must stay within the original window. Repeated readings are permitted inside the window. Equality with the deadline is expired. The adapter also checks the counter at nanosecond precision before narrowing it. A regression, invalid reading or expiry ends that window permanently. The caller sees UNKNOWN evidence and exit -1. Reopening requires a fresh measurement and the existing recovery checks.
+
+The controller checks the window inside the ledger transaction before commit and after recording dispatch, before the worker can start. A pending debit may still be cancelled once when dispatch never started. Once the dispatch transition has committed, a missing or stale acknowledgement leaves the debit held. Quarantine and non-exposure cancellation remain available to reduce risk. Read-only inspection of counts does not grant permission.
+
+The diagnostic trusts the host clock sources and the initial measurement. This local elapsed counter cannot attest to a suspended machine, establish the age of a measurement before startup, or prove freshness across a simultaneous rollback of external state. Rebuild the separately pinned clock module with `node packages/fungi/memory/wasm/window.mjs`. The builder compares the bytes without writing a replacement. The controller cannot open a new window if the module is absent, truncated or has the wrong digest.
+
 ## Charge states
 
 | State | Held | Permitted transition |

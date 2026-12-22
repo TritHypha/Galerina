@@ -276,3 +276,23 @@ contract {
   if expiryV == -1 { return -1 }
   return clockV * epochV * expiryV
 }
+
+/// The controller supplies two relative millisecond readings for one epoch.
+/// Both must advance without regression and both must be strictly before expiry.
+/// A stale measurement cannot establish current entitlement to a new debit.
+pure flow ownerWindowK3(
+  epoch: Int, duration: Int, priorWall: Int, wall: Int, priorElapsed: Int, elapsed: Int,
+) -> Int
+contract {
+  intent { "Evidence for one measured budget window. Incomplete or stale readings stay UNKNOWN." }
+  effects {}
+}
+{
+  if duration < 1 { return 0 }
+  if duration > 60000 { return 0 }
+  if mintFromClock(0, wall, epoch, 1, epoch, priorWall) != 0 { return 0 }
+  if mintFromClock(0, elapsed, epoch, 1, epoch, priorElapsed) != 0 { return 0 }
+  if remainingReason(epoch, wall, epoch, duration) != 0 { return 0 }
+  if remainingReason(epoch, elapsed, epoch, duration) != 0 { return 0 }
+  return 1
+}
