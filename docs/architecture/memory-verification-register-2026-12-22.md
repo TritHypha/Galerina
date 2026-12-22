@@ -72,7 +72,7 @@ The [root runner](../../scripts/run-all-tests.cjs) requests this check after a s
 
 One separate positive control changes a Boolean guard to an explicit comparison with true. Both versions must return 333 on false and 777 on true. This exhausts the declared Boolean domain. The equivalent variant earns no detection.
 
-Only these explicit cases are covered. The example shows how to register a new application flow. Coverage of arbitrary projects, all compiler and runtime logic and all memory-envelope mutations remains open. The older in-place mutation script was not run. Neither this catalogue nor successful tests change the [integration hold](../../governance/status-ledger.json#L48).
+The 30 behavioural cases include the 13 memory-envelope changes from the [envelope suite](../../packages/fungi/core/memory-envelope/tests/memory_envelope.test.mjs) and two owner-class changes. Some exercise the same guard with different edits. The [Galerina evidence rules](../../packages/fungi/core/mutation-testing/src/observations.fungi) distinguish a predicted change (+1), survival (−1) and UNKNOWN (0). Only a predicted change earns a positive exit. Coverage is limited to the registered cases. The older in-place mutation script was not run. Neither this catalogue nor successful tests change the [integration hold](../../governance/status-ledger.json#L48).
 
 Windows currently withholds the supervised run. The local process warden receipt matches the binary, while the hashes of its source, manifest and lockfile differ. Keep the receipt intact and obtain a separately verified local build before relying on that runner. Direct diagnostic results cannot replace the supervised result. The WSL test uses the existing Git environment isolation utility for the child process only.
 
@@ -80,8 +80,29 @@ Windows currently withholds the supervised run. The local process warden receipt
 node --test packages/fungi/memory/tests/owner/retention-review.test.mjs
 node --test packages/fungi/core/compute-pacing/tests/host-review.test.mjs
 node scripts/lib/fungi-mutation-review.mjs
-node --test scripts/tests/fungi-mutation-review.test.mjs
+node --test scripts/tests/fungi-mutation-review.test.mjs scripts/tests/fungi-app-mutations.test.mjs
 ```
+
+### Register a Galerina application test
+
+For a synthetic example see the [complete test](../../scripts/tests/fungi-app-mutations.test.mjs). Place a test next to the source in your usual Node test suite. Adjust the import to the local verifier. Once registered, the check runs with that suite. The project runner does not discover arbitrary applications.
+
+```js
+import test from "node:test";
+import assert from "node:assert/strict";
+import {reviewFungiApp} from "./scripts/lib/fungi-app-mutations.mjs";
+
+test("the second item earns the quantity discount", async () => {
+  const report = await reviewFungiApp(new URL("./order.fungi", import.meta.url), [
+    ["lower", "count < 2", "count <= 2", "price", [2], 5, 8]
+  ]);
+  assert.equal(report.exit, 1, report.claims.join(" "));
+});
+```
+
+Each row contains a unique identifier, a literal fragment occurring once, replacement text, flow name, arguments, expected original result and predicted faulty result. Supply 1–32 rows, up to 32 arguments per row and at most 128 KiB each for the source and encoded plan. Use standalone pure flows with Int or Bool inputs and an Int result. Encode Bool arguments as 0 or 1. The [adapter](../../scripts/lib/fungi-app-mutations.mjs) runs one supervised verifier per file with a 60-second limit and 16 KiB output limit. Any unresolved claim, surviving fault, source change or missing process evidence returns −1. An empty claim list on refusal means there is no usable report.
+
+Use disposable public examples only. The verifier leaves temporary copies on disk and never edits the original. The digest binds the source and plan to the report for this test. It does not authenticate a hostile test host. No application callback is accepted as the verifier.
 
 ## M08 history exhaustion across epochs
 

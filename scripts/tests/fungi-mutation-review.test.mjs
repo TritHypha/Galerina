@@ -21,15 +21,18 @@ test("a supervised child must report every expected behavioural difference",asyn
   cwd:root,env:process.env,timeoutMs:60000,maxOutputBytes:16384,windowsHide:true
  });
  assert.equal(mutationResult(receipt),1,receipt.spawnError?.code??"missing mutation observations");
- assert.equal(await mutationStatus(root,"all",true),"DETECTED_15_OF_15");
+ assert.equal(await mutationStatus(root,"all",true),"DETECTED_30_OF_30");
  const failures=[
   {timedOut:true},{status:1},{outputLimitExceeded:true},{signal:"SIGTERM"},
   {cleanupAttempted:true,cleanupAcknowledged:false},{stderr:"abnormal exit"},
   {stdout:""},{stdout:receipt.stdout.repeat(2)},
+  {stdoutBytes:0},{stderrBytes:1},{cleanupAttempted:true,cleanupAcknowledged:true},
   {stdout:receipt.stdout.replace("type=detected","type=unresolved")},
   {stdout:receipt.stdout.replace("copy=detected","copy=survived")},
   {stdout:receipt.stdout.replace("wire=detected","wire=equivalent")},
   {stdout:receipt.stdout.replace("minimum=detected","range=detected")},
+  {stdout:receipt.stdout.replace("page-room=detected","page-room=survived")},
+  {stdout:receipt.stdout.replace("class-fallback=detected","class-fallback=unresolved")},
   {stdout:receipt.stdout.replace("bool-control=equivalent","bool-control=detected")}
  ];
  for(const patch of failures)assert.equal(mutationResult({...receipt,...patch}),-1);

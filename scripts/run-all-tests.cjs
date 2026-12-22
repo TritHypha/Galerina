@@ -1037,15 +1037,19 @@ const mutationReceipt = [
   "compiler-max", "runtime-fresh", "example-branch", "copy", "consumed",
   "quarantine", "cancel", "worker", "range", "type", "minimum",
   "dominance", "wire", "conjunction", "authority",
+  "owner-epoch", "allocation", "generation", "exhaustion", "page-room",
+  "last-slot", "child-limit", "cancel-guard", "worker-guard", "admission-or",
+  "domain", "stale-evidence", "bad-id", "unknown-class", "class-fallback",
 ].map((id) => id + "=detected").join(" ") + " bool-control=equivalent";
 
 function mutationResult(owned) {
   if (!owned || typeof owned !== "object" || owned.status !== 0) return -1;
   if (owned.outputLimitExceeded !== false || owned.timedOut !== false) return -1;
-  if (typeof owned.cleanupAttempted !== "boolean" || typeof owned.cleanupAcknowledged !== "boolean") return -1;
+  if (owned.cleanupAttempted !== false || owned.cleanupAcknowledged !== false) return -1;
   if (typeof owned.spawnError !== "object" || typeof owned.signal !== "object") return -1;
   if (owned.spawnError || owned.signal || ownedProcessError(owned)) return -1;
   if (typeof owned.stdout !== "string" || owned.stderr !== "") return -1;
+  if (owned.stdoutBytes !== Buffer.byteLength(owned.stdout) || owned.stderrBytes !== 0) return -1;
   if (owned.stdout !== mutationReceipt + "\n") return -1;
   return 1;
 }
@@ -1069,7 +1073,7 @@ async function mutationStatus(root, scope, packagesComplete) {
   if (fs.realpathSync(root) !== fs.realpathSync(DEFAULT_ROOT)) return "FIXTURE_ROOT";
   if (!packagesComplete) return "PACKAGE_FAILURE";
   if (await verifyMutationReview() !== 1) return "UNRESOLVED";
-  return "DETECTED_15_OF_15";
+  return "DETECTED_30_OF_30";
 }
 
 async function main() {
@@ -1272,7 +1276,7 @@ async function main() {
       ? "core"
       : "all";
   const mutations = await mutationStatus(options.root, scope, packagesComplete);
-  const complete = packagesComplete && ["DETECTED_15_OF_15", "OUT_OF_SCOPE", "FIXTURE_ROOT"].includes(mutations);
+  const complete = packagesComplete && ["DETECTED_30_OF_30", "OUT_OF_SCOPE", "FIXTURE_ROOT"].includes(mutations);
   let countWrite = null;
   if (options.emitCounts) {
     if (scope !== "all" || !complete) {
@@ -1325,7 +1329,7 @@ async function main() {
       process.stderr.write("Fungi mutation review unresolved. Run node scripts/lib/fungi-mutation-review.mjs for the individual claims.\n");
       process.exit(1);
     }
-    process.stdout.write(mutations === "DETECTED_15_OF_15" ? "Fungi mutation review detected 15 of 15 faults. One equivalent control.\n" : "");
+    process.stdout.write(mutations === "DETECTED_30_OF_30" ? "Fungi mutation review detected 30 of 30 faults. One equivalent control.\n" : "");
     if (countWrite && !countWrite.ok) {
       process.stderr.write(`--emit-counts refused: ${countWrite.detail}\n`);
     }

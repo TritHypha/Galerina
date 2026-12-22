@@ -1,0 +1,29 @@
+@version 1
+
+/// Diagnostic evidence only. The adapter must supply two completed,
+/// trap-free observations of the same typed flow on the same input.
+/// 1 means detected, -1 means survived this witness, 0 means UNKNOWN.
+/// Survival alone can never establish equivalence.
+pure flow mutationEvidence(
+  original: Int, altered: Int, expected: Int, predicted: Int,
+) -> Int
+contract {
+  intent { "Require the independent baseline and the predicted behavioural difference." }
+  effects {}
+}
+{
+  if original != expected { return 0 }
+  if expected == predicted { return 0 }
+  if altered == expected { return -1 }
+  if altered != predicted { return 0 }
+  return 1
+}
+
+pure flow mutationExit(evidence: Int) -> Int
+contract { intent { "Only a demonstrated change can count as detected." } effects {} }
+{
+  match evidence {
+    1 => return 1
+    _ => return -1
+  }
+}
