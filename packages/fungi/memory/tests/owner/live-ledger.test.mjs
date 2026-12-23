@@ -431,7 +431,7 @@ test("restart record detects corruption, truncation, replacement and an interrup
   const stable=[file,file+".issuer"].map(f=>readFileSync(f));
   if(mode==="corrupt"){
    const changed=readFileSync(record);
-   changed[40]^=1;
+   changed[40]=changed[40]===0x61?0x62:0x61;
    writeFileSync(record,changed);
   }
   if(mode==="short")writeFileSync(record,oldRecord.subarray(0,131));
