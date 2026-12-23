@@ -211,6 +211,102 @@ describe("memory_lifecycle.wasm manifest and rebuild", () => {
   });
 });
 
+it("composes consumed-handle and quarantine evidence independently", () => {
+  let checked = 0;
+  let allowed = 0;
+  for (const consumedV of BOUNDARY)
+    for (const quarantineV of BOUNDARY)
+      for (const classV of BOUNDARY)
+        for (const evidenceComplete of BOUNDARY)
+          for (const flags of [
+            { cancelRequested: 0, workerActive: 0 },
+            { cancelRequested: 1, workerActive: 1 },
+            { cancelRequested: 2, workerActive: 0 },
+            { cancelRequested: 0, workerActive: 2 },
+          ]) {
+            const input = { consumedV, quarantineV, classV, evidenceComplete, ...flags };
+            const actual = callAdmit(ex, input);
+            assert.equal(actual, refAdmit(input), JSON.stringify(input));
+            if (actual === ALLOW) allowed++;
+            checked++;
+          }
+  assert.equal(checked, 16384);
+  assert.equal(allowed, 1);
+});
+
+it("bounds consumed handles and quarantined bytes independently", () => {
+  let checked = 0;
+  for (const amount of BOUNDARY)
+    for (const limit of BOUNDARY)
+      for (const evidence of BOUNDARY) {
+        const expected = evidence !== ALLOW || amount < 0 || limit < 0
+          ? UNKNOWN
+          : amount > limit ? DENY : ALLOW;
+        assert.equal(ex.k3LifeM18Consumed(amount, limit, evidence), expected);
+        assert.equal(ex.k3LifeM19Quarantine(amount, limit, evidence), expected);
+        checked++;
+      }
+  assert.equal(checked, 512);
+});
+
+it("maps each named lifecycle obligation to its independent behaviour", () => {
+  const identity = (observed, expected, evidence) => {
+    if (observed <= 0 || expected <= 0) return DENY;
+    return refStale(observed, expected, evidence);
+  };
+  const capacity = (amount, limit, evidence) => {
+    if (!fresh(evidence) || amount < 0 || limit < 0) return UNKNOWN;
+    return amount > limit ? DENY : ALLOW;
+  };
+  const cases = [
+    ["M01Cleanup", 2, (done, evidence) => {
+      if (!fresh(evidence)) return UNKNOWN;
+      if (done === 0) return DENY;
+      return done === 1 ? ALLOW : UNKNOWN;
+    }],
+    ["M02Ownership", 2, refClass],
+    ["M03Generation", 2, (generation, evidence) => refGeneration(generation, 2147483646, evidence)],
+    ["M04WipeOrder", 3, (wipe, release, evidence) => {
+      if (!fresh(evidence) || wipe < 0 || release < 0) return UNKNOWN;
+      return wipe < release ? ALLOW : DENY;
+    }],
+    ["M05Custody", 4, refCustody],
+    ["M06Stale", 3, refStale],
+    ["M07Stuck", 2, refStuck],
+    ["M08Retention", 5, refRetention],
+    ["M09Lease", 2, refLease],
+    ["M10Expiry", 3, refExpiry],
+    ["M11Cancel", 2, refCancel],
+    ["M12Restart", 1, refRestart],
+    ["M13Reset", 2, refFlagDeny],
+    ["M14Erase", 2, refErase],
+    ["M15Alias", 2, refFlagDeny],
+    ["M16Epoch", 3, identity],
+    ["M17Allocation", 3, identity],
+    ["M18Consumed", 3, capacity],
+    ["M19Quarantine", 3, capacity],
+    ["M20Complete", 1, evidence => evidence === 1 ? ALLOW : UNKNOWN],
+  ];
+  const values = [...BOUNDARY, 2147483646];
+  let checked = 0;
+  for (const [name, arity, reference] of cases) {
+    const fn = ex["k3Life" + name];
+    assert.equal(typeof fn, "function", name);
+    assert.equal(fn.length, arity, name);
+    function visit(args) {
+      if (args.length === arity) {
+        assert.equal(fn(...args), reference(...args), name + " " + JSON.stringify(args));
+        checked++;
+        return;
+      }
+      for (const value of values) visit([...args, value]);
+    }
+    visit([]);
+  }
+  assert.equal(cases.length, 20);
+  assert.equal(checked, cases.reduce((sum, [, arity]) => sum + values.length ** arity, 0));
+});
+
 describe("lifecycle gates", () => {
   it("admits only the live class and withholds the other four", () => {
     assert.equal(ex.k3LifeClass(1, 1), ALLOW);
@@ -707,7 +803,43 @@ describe("anti-vacuity mutants", () => {
       replace: "if evidenceComplete == 3 { return 0 }",
       probe: (exp, compare) => compare(callAdmit(exp, { evidenceComplete: 2 }), UNKNOWN),
     },
+    {
+      name: "omit consumed-handle evidence from admission",
+      find: "let retained: Int = k3LifeAnd(consumedV, quarantineV)",
+      replace: "let retained: Int = quarantineV",
+      probe: (exp, compare) => compare(callAdmit(exp, { consumedV: DENY }), DENY),
+    },
+    {
+      name: "omit quarantine evidence from admission",
+      find: "let retained: Int = k3LifeAnd(consumedV, quarantineV)",
+      replace: "let retained: Int = consumedV",
+      probe: (exp, compare) => compare(callAdmit(exp, { quarantineV: DENY }), DENY),
+    },
+    {
+      name: "shift the named generation ceiling",
+      find: "return k3LifeGeneration(generation, 2147483646, evidence)",
+      replace: "return k3LifeGeneration(generation, 2147483647, evidence)",
+      probe: (exp, compare) => compare(exp.k3LifeM03Generation(2147483646, 1), DENY),
+    },
+    {
+      name: "allow equal wipe and release ticks",
+      find: "if wipeTick >= releaseTick { return -1 }",
+      replace: "if wipeTick > releaseTick { return -1 }",
+      probe: (exp, compare) => compare(exp.k3LifeM04WipeOrder(2, 2, 1), DENY),
+    },
+    {
+      name: "reject the exact consumed-handle limit",
+      find: "if consumedHandles > handleLimit { return -1 }",
+      replace: "if consumedHandles >= handleLimit { return -1 }",
+      probe: (exp, compare) => compare(exp.k3LifeM18Consumed(3, 3, 1), ALLOW),
+    },
+    {
+      name: "reject the exact quarantine limit",
+      find: "if quarantineBytes > quarantineLimit { return -1 }",
+      replace: "if quarantineBytes >= quarantineLimit { return -1 }",
+      probe: (exp, compare) => compare(exp.k3LifeM19Quarantine(3, 3, 1), ALLOW),
+    },
   ];
 
-  return verifyK3Mutants(mutants, 33, FUNGI_SRC, ex, mutatedExports);
+  return verifyK3Mutants(mutants, 39, FUNGI_SRC, ex, mutatedExports);
 });

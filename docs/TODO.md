@@ -1,17 +1,73 @@
 # TODO
 
+## Memory completion
+**Current work status, 23 December 2026.** The owner restarted the authorized
+memory work. Deployment and Step Z remain on hold. The latest bounded evidence
+is recorded in Galerina's docs/architecture/memory-conformance-observations-2026-12-23.md.
+Cross-repository K3 and selected scalar checks pass. Full lifecycle adoption,
+physical copy custody and independent authority remain unqualified.
+Coordinated rollback and independent epoch protection remain deferred.
+
+
+**Historical 21 December checkpoint.** Follow the [shared roadmap](ROADMAP.md#memory-completion-plan)
+in order after the owner restarts work. The [exit rule](ROADMAP.md#every-logic-path-requires-an-exit)
+applies to every logic path in the project. No deployment or Step Z change
+is authorised.
+
+- [ ] **1. Check authority first.** Finish RD-3579 at the real caller with
+  synthetic inputs. Distinguish absent grants, incomplete evidence and valid
+  grants without effect permission. Check each evidence verdict, the final
+  decision and the effect count.
+- [ ] **2a. Prove termination for every logic path.** Cover straight-line
+  work, short circuits, calls, loops, recursion, waits, retries, state changes,
+  cleanup and recovery. Record a bound, a responsible caller and exactly one
+  terminal outcome. [008](examples/golden/008-while-bool-guard.fungi) shows
+  an explicit exit after iteration. Test zero iterations, no progress, lost
+  replies, late completion, shutdown and cleanup failure under an independent
+  timeout.
+- [ ] **2a. Check branch exits.** Follow [001](examples/golden/001-bool-if.fungi)
+  for a Boolean `if` with a terminal false return and
+  [003](examples/golden/003-result-match.fungi) for `match` with an explicit
+  final `_ => return Err("MODE")` or the appropriate typed exit. Every arm
+  returns. Use all three [K3 check arms](examples/golden/004-k3-check.fungi).
+  Only UNKNOWN (`ambig`) represents uncertainty. Preserve the evidence and
+  exit K3 `-1` at enforcement unless every required check authorises the effect.
+  Forbid `elseif`, `else if`, `elif`, `try`, `catch`, `throw`, cached decisions,
+  `NULL` and `NaN`. Test missing or permissive exits at source and after
+  lowering. Review the golden runner and runtime file changes before refreshing
+  the saved evidence. Prove typed Verdict execution separately.
+- [ ] **2b. Restore compatibility.** Trace the five SLIDE V2-C/D failures to
+  the first divergent value. Preserve full Int32 range, explicit absence and
+  budget refusals. Require 12/12 and independent #06 route evidence.
+- [ ] **3–4. Close the host failure paths.** In
+  `packages/fungi/memory/host/owner.mjs`, replace exception-based handling
+  of journal creation, write, sync, verification and close with explicit
+  outcomes. Prove caller enforcement for both raw UNKNOWN and DENY. Check
+  interruption before and after recording a refusal. A failed record must
+  block reuse even if the supervisor restarts.
+- [ ] **3–4. Own the allocation from reservation to release.** Replace
+  caller-supplied totals with trusted, atomic, page-rounded accounting.
+  Bind epoch, allocation and generation across the host and Rust worker.
+  Test the last-page race, worker death, wipe failure, quarantine, double
+  refund and restart. Migrate callers and demonstrate that bypasses fail.
+- [ ] **5–6. Prove closure.** Reconcile M01–M20 by behaviour and run #13
+  against independent references. Verify widths, trit decoding and copy
+  custody. Resolve the [remaining host and evidence issues](architecture/memory-completion-post-mr30-2026-12-21.md#remaining-work),
+  including the Rust reservation assertion. Recheck the exact candidate
+  before asking for separate Step Y, Step Z and deployment decisions.
+
 ## 2026-12-20 Independent Audit Follow-ups (Work driver remains PAUSED; RD-3579 first when unpaused)
 
 - [x] **Quick audit fixes landed locally (2026-12-20, `t1285u`, uncommitted):** #01 mandatory `FUNGI-INT-OVF-001` CLI refusal, #02 exact `BigInt` static discharge in `invariant-discharge.ts`, #03 explicit `UNKNOWN` coverage in `i32-range-checker.ts`, #07 structured `typeMismatch` narrowing classification, #08 per-call WASM trap-reason reset, #09 dedicated `$fungi_checked_neg_i32` preserving `0 - x` subtraction identity, #10 canonical K3 wire conversion (`internalVerdictToK3Wire`/`k3WireToInternalVerdict`) in `gpu-governance`, #12 structured diagnostic verification in `computeAutoFix`, #16 repo-owned overflow test fixture + regressions, M01 `auth-verify-e2e.fungi` fail-closed `freeStep(0, 1) != 118` + negative test, M04 `secret_wipe.rs` 64-write + 64-read ordering verification.
 - [x] **#04 K3 `IMPLIES` mandatory evidence-completeness gate & local proof artifact:** Store the derived K3 truth-table/algebra proof artifact locally in-repo and enforce a mandatory evidence-completeness gate alongside policy evaluation so `(UNKNOWN => ALLOW) OR DENY` can never bypass missing evidence. Landed locally 2026-12-21 in `packages/fungi/core/k3-derived-ops/` and `docs/architecture/k3-derived-ops-proof-2026-12-21.md`. Bare Kleene `IMPLIES` keeps both fail-open cells and is not an admission result. `k3ImpliesRequiringEvidence` returns ALLOW only when `evidenceComplete == 1` and both operands are decided. Not pushed. DEPLOYMENT HOLD and Step Z flags unchanged.
 - [ ] **#05 / #11 / #15 Hygiene & decision register:** Consolidate December owner decisions, reconcile `ROADMAP.md` / `TODO.md` local-vs-committed statuses once committed, and clean up RD identifier collisions (`RD-0266`, `RD-0755`, `RD-0873`, and missing legacy RD references) in `ZTF-Knowledge-Bases`.
 - [x] **#05 Galerina half (2026-12-21, local, not pushed):** `docs/ROADMAP.md` and this file now record local Galerina commits `688e76725`, `4ee77035c`, `b8fe57cdc`, and the A4-Galerina commit that lands #04. Already completed locally by Grok Bot and not redone here: SLIDE `d16ddab`, lyth-weaver `36db16e`, ZTF-Knowledge-Bases `9f4ae70ee` (`RD-0266` → `RD-3948`, `RD-0755` → `RD-3949`, `RD-0873` → `RD-3950`, plus `RD-3947` ingestion). Historical rows kept. DEPLOYMENT HOLD and Step Z flip flags were not altered. December owner-decision consolidation beyond this status sync is not claimed by this row.
-- [ ] **#06 SLIDE Int64 V2-C/V2-F lowering (before Step Y):** Complete Int64 execution and packaged format in SLIDE before Step Y; keep Int64 hard-refused at i32-only boundaries until verified.
+- [ ] **#06 SLIDE Int64 V2-C/V2-F integration before Step Y.** SLIDE has local execution and packaging at `d16ddab1d6`. Verify the full Galerina route, including refusal at every i32-only boundary. Cross-repository sign-off remains open.
 - [ ] **#13 Mandatory cross-repo parity & reference-twin testing:** Require cross-repo parity (`Galerina` <-> `SLIDE` <-> `lyth-weaver`) and reference-twin verification before activating proof-carrying optimization certificates or eliding runtime checks.
 - [ ] **Host integration qualification:** Qualify local `gpu-governance`, `runtime-invariants`, and `compute-pacing` pure-`.fungi` modules through independent host-integration evidence before claiming production integration.
 - [ ] **M03 Unified owner-issued allocation/generation identity:** Replace divergent generation schemes (`.fungi` per-slot release counter, Rust store-wide `u64` insert counter, TS name lookup) with one authoritative owner-issued allocation identity verified at every layer. The new Galerina owner entry checks identity and reserves a next generation. External ownership parity and legacy caller migration remain open. DEPLOYMENT HOLD and Step Z unchanged.
 - [ ] **M05 Operation-based secret custody:** Close consumer-copy secret custody gaps so delivered buffers remain bounded/tracked or explicitly record custody limitations. The local owner gate denies untracked positive copies. Consumer-side enforcement and hardware assurance remain open. DEPLOYMENT HOLD and Step Z unchanged.
-- [ ] **M08 Consumed handle retention:** Measure and bound retained memory from repeated consumed handles and quarantined allocations. Local M08 checks total retention. M18 bounds consumed handles and M19 bounds quarantine bytes independently. Long-run measurements remain open. DEPLOYMENT HOLD and Step Z unchanged.
+- [ ] **M08 Consumed handle retention:** Measure and bound retained memory from repeated consumed handles and quarantined allocations. Local M08 checks total retention. M18 bounds consumed handles and M19 bounds quarantine bytes independently. A 65-second synthetic retention run is recorded in the memory conformance observations. Longer workloads and physical platform qualification remain open. DEPLOYMENT HOLD and Step Z unchanged.
 - [ ] **5-class memory lifecycle & M01–M20 verification programme:** Implement the common memory ownership/lifecycle contract across Galerina, SLIDE, and lyth-weaver and execute all 20 verification requirements (M01–M20, including stuck-byte quarantine, generation exhaustion without wrap, concurrent secret lease refusal, lease expiry at exact deadline, cancellation while worker active, restart after uncertain release). The Galerina owner entry composes twenty named local checks. The mapping and remaining work are in `docs/architecture/memory-completion-post-mr30-2026-12-21.md`. Cross-repository verification remains open. DEPLOYMENT HOLD and Step Z unchanged.
 - [ ] **Automated mutation-testing module (owner `t1352u`, logged 2026-12-21):** Build a proper mutation-testing module inside the testing framework, run automatically and passively with the normal test command, covering both Galerina project code (compiler, runtime, and pure-`.fungi` governance modules) and user apps written in `.fungi`. Requirements: compile each planted fault from a copy in a temporary directory so working trees stay clean and untouched; fail closed (a mutant that does not compile, times out, or cannot be classified counts as unresolved, never as killed); recompile every mutant from `.fungi` to `.wasm` and judge kills only by behavioral test failures, not by manifest SHA-256 or rebuild byte-identity pin checks, which fail on any source byte change; report behavioral mutants and equivalent mutants separately (an equivalent mutant changes no output for any input and cannot be caught by a behavioral test); keep a per-claim mutant catalogue (dropped or widened guards, boundary off-by-one, DENY-over-UNKNOWN dominance, out-of-domain and wire `-128` admission, cancel/worker withholding, AND-to-OR swaps); restore and re-hash sources after every run. Motivation: the independent Row B2 check found six behavior-changing `memory-envelope` mutants that the delivered suite’s behavioral tests did not catch. Not started. DEPLOYMENT HOLD and Step Z unchanged.
 
@@ -51,13 +107,19 @@
 
 ## Finish-up status — 2026-10-29 (work paused 08:28 GMT)
 
-Handover: `AI-RESTART/HANDOVER-20261029.md`.
+Historical source in AI-RESTART, `HANDOVER-20261029.md`. Reconciled with
+`HANDOVER-20261103.md`, prompt 08 and [current checks](ROADMAP.md#october-handover-reconciled-on-21-december)
+on 21 December. The [current work order](#memory-completion) takes precedence.
+
 - [x] MEM-R3..R10 merged (R9 VOK trap parity `d78df0bbc`, cargo 186/0).
 - [x] **Lock drift on main:** fixed `dbc6b6271` (lock + code-index regenerated, generated-only).
-- [ ] **K3 merge:** prep branch `grok/k3-frame-epoch-merge-main-20261029` @ `60f0b2294` (main merged, provenance regenerated, code-index green). re-merged @ `78bf93f14`; post-merge check RED at kleene-pin (no built core-runtime-wasm on this PC). Not merged. Step Z flags unchanged; flip is Phillip's.
-- [ ] VOK CLI verdict wiring; VOK lasting audit record for refused reuse (lib.rs) — both after K3 merge.
-- [ ] Ops 0-6 table-wide malformed rule.
-- [ ] Phillip: D-2 re-sign (`f3172a48372bfb23`) then D-3; VOK on-target zero-on-release; H5 PR_SET_DUMPABLE; serial-3 before 2027-01-25.
+- [x] K3 merges landed in Galerina `fcf67d527` and SLIDE `e2a0873`. The earlier preparation failure is historical. Step Z remains unchanged.
+- [x] MEM-R13 and R14 added `vok-lmb-check` and `vok-lease-audit`. The synthetic reference checks passed under Linux.
+- [x] The owner rejects replies 110 and 111 for operations 0–6. The arena quarantines malformed active responses except for terminal disposal.
+- [x] MEM-R19 H5 passed on the tested WSL2 host. The separate zero-before-unmap test passed there as well.
+- [ ] Prove coverage for every caller, including refused reuse after a restart, journal integrity and the distinction between disposal and confirmed wipe.
+- [ ] Recheck zero-on-release and process protection on each intended deployment target. Resolve the Rust second-reservation failure separately.
+- [ ] Retain owner signing decisions for D-2, D-3 and delegation renewal. Verify the active rotation policy and deadlines before relying on them.
 - Codex local branches pushed as-is; diverged memory-consolidation pushed as `codex/memory-consolidation-20261007-local-20261029`. Not merged.
 
 ## Not for now (deferred)
@@ -15847,3 +15909,37 @@ residuals and production admission are not cleared here.
   environment before assigning a cause or making a performance claim.
 - [ ] Expand Go beyond the single verified-native-operation control and add a
   C++ lane only when an exact recorded compiler is available.
+
+## Parked memory recovery issue and R&D, 23 December 2026
+
+- [ ] Coordinated rollback and independent epoch protection. DEFERRED by user direction. Documented only. Do not attempt or automatically resume this issue. See [evidence and eight R&D areas](architecture/memory-recovery-research-todo-2026-12-23.md). Other authorised memory tasks remain available.
+
+### Memory evidence update
+
+- [x] Compare canonical K3 bytes and all K3 operation pairs across the
+  three repositories, and compare shared signed-Int32 aligned-page bounds
+  with SLIDE. The [bounded evidence](architecture/memory-conformance-observations-2026-12-23.md)
+  includes a negative control.
+- [ ] Complete the remaining M01–M20 behavioral mappings and independently
+  bound ownership and physical resource evidence. The K3 comparison grants
+  no release or deployment authority.
+
+## Current memory gate recheck
+
+The restricted Windows inventory ran twice with signing case K3U-R7 withheld.
+Both passes retained 14 failures, 65 skips and one TODO. The separate current
+synthetic S10 review replays to Indeterminate 106. The historical S10 receipt
+remains stale. See the Galerina memory conformance observations for the
+failure names and evidence. No production or deployment authority changed.
+
+## Strict lowering follow-up
+
+- [ ] Provide supported executable lowering for the structured Array/Option
+  golden example, with source and lowered exit tests. Until then strict
+  governance refuses the example with FUNGI-EXIT-LOWER-UNKNOWN. Changes beyond
+  the authorized compiler files require the owner's decision.
+
+### Memory follow-up — derived K3 admission
+
+- [x] Add separate Fungi evidence gates for XOR, XNOR and ordered exactly-one. Test the independent tables, frame boundaries, malformed evidence and cross-repository comparisons. See [current observations](architecture/memory-conformance-observations-2026-12-23.md).
+- [ ] Complete supported-profile Rust/VOK parity and independent physical custody evidence. Keep Step Y and Step Z owner-gated.

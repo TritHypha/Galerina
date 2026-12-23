@@ -1,3 +1,4 @@
+import {withSimulatedDispatch} from "./simulated-dispatch.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {existsSync,mkdtempSync,readFileSync,writeFileSync} from "node:fs";
@@ -149,7 +150,7 @@ test("mutations of rounding, budget and release guards change the verdict",async
  const src=budgetSource();
  const controls=[
   ["tail","return bytes + (4096 - tail)","return bytes","ownerPageCharge",[8193,page],12288],
-  ["room","if chunkBytes > roomBytes { return -1 }","if chunkBytes > roomBytes { return 1 }","ownerDebitK3",[1,page,page,page,1,2,1],-1],
+  ["room","if chunkBytes > roomBytes { return -1 }","if chunkBytes > roomBytes { return 1 }","k3MemChunk",[page,page,page,1,2,1],-1],
   ["slot","if activeChunks >= maxChunks","if activeChunks > maxChunks","ownerDebitK3",[1,page,0,page,2,2,1],-1],
   ["foreign","if sameTicket != 1","if sameTicket == -1","ownerRefundExit",[3,0,0,1,1,1,1],-1],
   ["untouched","if proof != 1","if proof == -1","ownerRefundExit",[1,1,0,0,0,1,1],-1],
@@ -166,6 +167,16 @@ test("mutations of rounding, budget and release guards change the verdict",async
   assert.equal(base[key](...args),want,name);
   assert.notEqual(exports[key](...args),want,name);
  }
+ const weakened=src.replace("if chunkBytes > roomBytes { return -1 }","if chunkBytes > roomBytes { return 1 }");
+ const {exports:layered}=await compile(weakened,"owner-budget.fungi");
+ assert.equal(layered.ownerDebitK3(1,page,page,page,1,2,1),-1,"independent reservation bound");
+ const both=weakened.replace("if reserved > remaining { return -1 }","if reserved > remaining { return 1 }");
+ const {exports:combined}=await compile(both,"owner-budget.fungi");
+ assert.equal(combined.ownerDebitK3(1,page,page,page,1,2,1),-1,"whole-request remainder still refuses");
+ const allBounds=both.replace("if afterSnapshots < 0 { return -1 }","if afterSnapshots < 0 { return 1 }");
+ assert.notEqual(allBounds,both);
+ const {exports:unbounded}=await compile(allBounds,"owner-budget.fungi");
+ assert.equal(unbounded.ownerDebitK3(1,page,page,page,1,2,1),1,"all three byte bounds weakened");
  t.diagnostic(JSON.stringify({caught:controls.length,controls:controls.map(c=>c[0])}));
 });
 
@@ -173,7 +184,7 @@ test("mutations of rounding, budget and release guards change the verdict",async
 // adapter has no injectable code path. Use real children for death and timeout.
 async function interrupted(mode) {
  const url=new URL("../../host/owner.mjs",import.meta.url);
- const source=readFileSync(url,"utf8");
+ const source=withSimulatedDispatch(readFileSync(url,"utf8").replaceAll("\r",""));
  const body={
   death:"process.exit(19)",
   timeout:"setTimeout(()=>process.exit(0),15000)",
@@ -193,7 +204,7 @@ const freshGrant={...acl,owner:1,allocation:1,generation:1};
 // controller interface and worker are never patched by these tests.
 async function timedController(dispatch=false){
  const url=new URL("../../host/owner.mjs",import.meta.url);
- const original=readFileSync(url,"utf8").replaceAll("\r","");
+ const original=withSimulatedDispatch(readFileSync(url,"utf8").replaceAll("\r",""));
  let copy=original.replaceAll("import.meta.url",JSON.stringify(url.href))
   .replaceAll("Date.now()","testClock.wall")
   .replaceAll("hrtime.bigint()","testClock.tick")
@@ -581,27 +592,22 @@ test("death, timeout, malformed acknowledgement and failed wipe never return cap
  }
 });
 
-// The Linux diagnostic invokes this module directly with one verified binary.
-// No environment variable can enable dispatch during the regular test sweep.
-if(import.meta.main&&process.argv.length===3){
- test("pinned Linux child backs and cleans, then a fresh full reservation fits",t=>{
-  const {port,reserve}=fixture(t);
-  const worker=process.argv[2];
-  for(const [index,n] of [8193,full,full].entries()){
-   const a=reserve(1,n);
-   assert.equal(a.exit,1);
-   assert.equal(reserve(2,full).exit,-1);
-   const proof={...freshGrant,generation:index+1};
-   assert.equal(port.run(a.ticket,"unknown",proof).exit,-1);
-   const result=port.run(a.ticket,worker,proof);
-   assert.deepEqual(result,{exit:1,memory:1,reason:"BACKED",cleanup:"RELEASED"});
-   assert.equal(port.inspect().used,0);
-   assert.equal(port.run(a.ticket,worker,proof).exit,-1);
-   assert.equal(port.cancel(a.ticket).exit,-1);
-  }
-  assert.equal(port.inspect().issued,3);
+test("production withholds dispatch even with an asserted worker path",t=>{
+ const {port,reserve}=fixture(t);
+ const a=reserve(1,8193);
+ assert.equal(a.exit,1);
+ const before=port.inspect();
+ const untrustedPath=new Proxy({},{
+  get(){throw Error("worker path must not be inspected");},
+  getPrototypeOf(){throw Error("worker path must not be inspected");}
  });
-}
+ for(const path of ["worker",untrustedPath]){
+  assert.deepEqual(port.run(a.ticket,path,freshGrant),{exit:-1,memory:0,reason:"PLATFORM",cleanup:"PENDING"});
+  assert.deepEqual(port.inspect(),before);
+ }
+ assert.equal(port.inspect().used,12288);
+ assert.equal(port.cancel(a.ticket).exit,1);
+});
 
 // Preserve the model's repeated endpoints. A genuine ledger can only hold
 // whole pages in occupied slots. Never write invented values to protected rows.
@@ -752,7 +758,7 @@ test("M05 detects altered residue, erase, quarantine, consumption and recovery d
   ["erase","life.k3LifeM14Erase(0,0)","life.k3LifeM14Erase(1,1)",0],
   ["missing","life.k3LifeM07Stuck(0,0)","life.k3LifeM07Stuck(1,1)",-1],
   ["state",'quarantine(id,1,"CUSTODY",custody)','quarantine(id,2,"CUSTODY",custody)',1],
-  ["charge","transition(id,state,4)","transition(id,state,5)",1],
+  ["charge","transition(id,state,4,0)","transition(id,state,5,0)",1],
   ["consumption","tickets.delete(ticket);\n  const life=ownerPolicy.gate;","const life=ownerPolicy.gate;",1],
   ["restart","UPDATE charges SET state=4 WHERE state IN (1,2,3)","UPDATE charges SET state=5 WHERE state IN (1,2,3,4)",1]
  ];

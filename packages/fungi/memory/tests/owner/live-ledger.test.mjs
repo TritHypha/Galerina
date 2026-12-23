@@ -1,3 +1,4 @@
+import {withSimulatedDispatch} from "./simulated-dispatch.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,writeFileSync,existsSync,mkdtempSync,chmodSync,writeSync,openSync,closeSync,lstatSync} from "node:fs";
@@ -126,7 +127,7 @@ for(const side of ["budget","issuer"]){
 // Replace the worker with a counted receipt so no child process can run.
 async function interrupt(at){
  const url=new URL("../../host/owner.mjs",import.meta.url);
- const code=readFileSync(url,"utf8").replaceAll("\r","").replaceAll("import.meta.url",JSON.stringify(url.href))
+ const code=withSimulatedDispatch(readFileSync(url,"utf8").replaceAll("\r","")).replaceAll("import.meta.url",JSON.stringify(url.href))
   .replace("const fd=openWorker(path);",'const fd=openSync(new URL('+JSON.stringify(url.href)+'),"r");')
   .replace("const memory=assess({chunk,used:s.used,ceiling:cap,active:s.active,chunks:slots});",
    'const memory=assess({chunk,used:s.used,ceiling:cap,active:s.active,chunks:slots});fault("assessed");')
@@ -289,7 +290,7 @@ test("continuity prevents duplicate epoch issue after both stores roll back",t=>
 
 async function privatePair(from,to){
  const url=new URL("../../host/owner.mjs",import.meta.url);
- const source=readFileSync(url,"utf8").replaceAll("\r","").replaceAll("import.meta.url",JSON.stringify(url.href));
+ const source=withSimulatedDispatch(readFileSync(url,"utf8").replaceAll("\r","")).replaceAll("import.meta.url",JSON.stringify(url.href));
  assert.equal(source.split(from).length,2);
  const changed=source.replace(from,to);
  assert.notEqual(changed,source);

@@ -1,0 +1,55 @@
+@version 1
+
+/// Closed signed intervals carried by Int. This does not change native widths.
+/// Results use internal K3: 1 fits, -1 is invalid, 0 is unsupported width.
+pure flow intervalWidth(width: Int, low: Int, high: Int) -> Int
+contract { intent { "Check the complete inclusive interval against its signed width." } effects {} }
+{
+  if low > high { return -1 }
+  match width {
+    8 => {
+      if low < -128 || high > 127 { return -1 }
+      return 1
+    }
+    16 => {
+      if low < -32768 || high > 32767 { return -1 }
+      return 1
+    }
+    32 => return 1
+    _ => return 0
+  }
+}
+
+pure flow intervalAnd(a: Int, b: Int) -> Int
+contract { intent { "Combine interval evidence with denial taking precedence." } effects {} }
+{
+  if a == -1 || b == -1 { return -1 }
+  if a == 1 && b == 1 { return 1 }
+  return 0
+}
+
+pure flow intervalContained(
+  sourceWidth: Int, sourceLow: Int, sourceHigh: Int,
+  targetWidth: Int, targetLow: Int, targetHigh: Int,
+) -> Int
+contract { intent { "Require both representable intervals and containment of every source value." } effects {} }
+{
+  let source = intervalWidth(sourceWidth, sourceLow, sourceHigh)
+  let target = intervalWidth(targetWidth, targetLow, targetHigh)
+  let widths = intervalAnd(source, target)
+  if sourceLow < targetLow || sourceHigh > targetHigh { return -1 }
+  return widths
+}
+
+pure flow intervalOverlap(
+  sourceWidth: Int, sourceLow: Int, sourceHigh: Int,
+  targetWidth: Int, targetLow: Int, targetHigh: Int,
+) -> Int
+contract { intent { "Check whether two representable inclusive intervals share a value." } effects {} }
+{
+  let source = intervalWidth(sourceWidth, sourceLow, sourceHigh)
+  let target = intervalWidth(targetWidth, targetLow, targetHigh)
+  let widths = intervalAnd(source, target)
+  if sourceHigh < targetLow || targetHigh < sourceLow { return -1 }
+  return widths
+}

@@ -5,7 +5,7 @@ import {mkdtempSync,readdirSync,statSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {DatabaseSync} from "node:sqlite";
-import {setImmediate as nextTurn} from "node:timers/promises";
+import {setImmediate as nextTurn,setTimeout as delay} from "node:timers/promises";
 import {createAccessPort,createOwner,reportUnresolvedCopy} from "../../host/owner.mjs";
 
 const keys="owner expectedOwner allocation expectedAllocation generation expectedGeneration classToken consumed chunk used ceiling active chunks childMem parentMem fuel parentFuel steps parentSteps cancel worker cleanupDone wipeTick releaseTick tracked amount maxCopy stuckBytes retainedBytes retainedHandles maxBytes maxHandles leases nowTick deadline restart resetRef eraseProven aliasExpired consumedCount consumedLimit quarantineBytes quarantineLimit pureToken clockClass declared hi lo sign index length limit cli op reply evidence".split(" ");
@@ -20,7 +20,10 @@ function requireObservation(observed) {
  return process.exit(-1);
 }
 requireObservation(typeof globalThis.gc==="function");
-requireObservation(process.argv.length===2||(process.argv.length===3&&process.argv[2]==="--retain"));
+const paced=process.argv.length===4&&process.argv[2]==="--pace-ms"&&/^[1-9][0-9]{0,4}$/.test(process.argv[3]);
+const paceMs=paced?Number(process.argv[3]):0;
+requireObservation(process.argv.length===2||(process.argv.length===3&&process.argv[2]==="--retain")
+ ||(paced&&paceMs<=10000));
 const retain=process.argv.length===3;
 const folder=mkdtempSync(join(tmpdir(),"mixed-retention-"));
 const db=join(folder,"controller.db");
@@ -153,6 +156,7 @@ for(let epoch=1;epoch<=rounds;epoch++){
  }
  assert.equal(held.length,128);
  await sample("held",port,epoch,pending);
+ if(paceMs>0)await delay(paceMs);
  if(retain){control.push(held[1])}else{assert.equal(control.length,0)}
  held.length=0;
  await sample("dropped",port,epoch,pending);

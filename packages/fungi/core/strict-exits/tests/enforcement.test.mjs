@@ -2,6 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import * as compiler from "../../../../../packages-ts/galerina-core-compiler/dist/index.js";
 import { strictExitPolicy, inspectExits, inspectLowering } from "../../../../../galerina.mjs";
 import { compile, sha } from "../../tensor-plugin/wasm/build.mjs";
@@ -38,6 +40,16 @@ contract { intent { "Require current evidence and independent authority." } effe
 }`;
 
 const held = issue => issue.code === "FUNGI-EXIT-ENFORCEMENT" && issue.exit === -1;
+
+test("Unsupported executable lowering cannot pass the strict CLI", () => {
+  const root = fileURLToPath(new URL("../../../../../", import.meta.url));
+  const result = spawnSync(process.execPath, ["galerina.mjs", "check",
+    "docs/examples/golden/006-array-get-option.fungi", "--strict-types", "--strict-governance"],
+    {cwd: root, encoding: "utf8", timeout: 30000});
+  assert.notEqual(result.status, 0);
+  assert.match(result.stdout + result.stderr, /FUNGI-EXIT-LOWER-UNKNOWN|Executable exit cannot be proved/);
+  return;
+});
 
 test("A declared terminal flow is binary and an ordinary evidence flow can still report UNKNOWN", async () => {
   const observation = sample.replace("type EnforcementExit = Int", "").replace("-> EnforcementExit","-> Int")

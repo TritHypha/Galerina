@@ -1,0 +1,36 @@
+@version 1
+
+/// The checked SLIDE profile refuses the signed minimum divided by -1,
+/// including remainder. Test the operands before evaluating the operation.
+/// The result is internal K3 evidence, not permission to execute.
+pure flow signedRemainder64Admission(left: Int64, right: Int64) -> Int
+contract { intent { "Require a nonzero divisor and a representable signed quotient." } effects {} }
+{
+  if right == 0 { return -1 }
+  let limb: Int64 = -1073741824
+  let square: Int64 = limb * limb
+  let zero: Int64 = 0
+  let eight: Int64 = 8
+  let negative: Int64 = zero - square
+  let minimum: Int64 = negative * eight
+  let one: Int64 = 1
+  let negativeOne: Int64 = zero - one
+  if left == minimum && right == negativeOne { return -1 }
+  return 1
+}
+
+/// A rejected result carries a placeholder only. Consumers must inspect the
+/// evidence field before reading value.
+record CheckedRemainder64 {
+  evidence: Int
+  value: Int64
+}
+
+pure flow signedRemainder64(left: Int64, right: Int64) -> CheckedRemainder64
+contract { intent { "Evaluate remainder only for operands admitted by the checked profile." } effects {} }
+{
+  let evidence = signedRemainder64Admission(left, right)
+  let zero: Int64 = 0
+  if evidence != 1 { return { evidence: -1 value: zero } }
+  return { evidence: 1 value: left % right }
+}

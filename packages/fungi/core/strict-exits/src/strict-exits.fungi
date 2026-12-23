@@ -76,6 +76,18 @@ contract { intent { "An executable loop requires a guard, work and a checked bac
   return 1
 }
 
+/// The standalone emitter increments a zero-initialised i32 fuel local before
+/// testing its ceiling. The next increment must remain representable.
+pure flow exitFuelProgress(initial: Int, increment: Int, ceiling: Int) -> Int
+contract { intent { "Prove progress for the supported bounded fuel counter." } effects {} }
+{
+  if initial != 0 { return -1 }
+  if increment != 1 { return -1 }
+  if ceiling < 1 { return -1 }
+  if ceiling > 100000 { return -1 }
+  return 1
+}
+
 pure flow exitLowered(expected: Int, actual: Int, resultTail: Bool, targets: Bool) -> Int
 contract { intent { "Require matching exits and branch targets with a terminating result." } effects {} }
 {
@@ -91,4 +103,24 @@ contract { intent { "Withhold every unverified diagnostic result including unkno
 {
   if evidence == 1 { return 1 }
   return -1
+}
+
+/// Count active local frames including the entry frame. The strict profile
+/// limits the call chain independently of syntax tree depth.
+pure flow exitCallDepth(frames: Int) -> Int
+contract { intent { "Require a bounded positive local call depth." } effects {} }
+{
+  if frames < 1 { return -1 }
+  if frames > 256 { return -1 }
+  return 1
+}
+
+/// The host computes a conservative integer source-visit bound. This policy
+/// bounds the representation of its bit length, not the execution budget.
+pure flow exitWorkBudget(bits: Int) -> Int
+contract { intent { "Require a finite source bound representable within the proof profile." } effects {} }
+{
+  if bits < 1 { return -1 }
+  if bits > 8192 { return -1 }
+  return 1
 }

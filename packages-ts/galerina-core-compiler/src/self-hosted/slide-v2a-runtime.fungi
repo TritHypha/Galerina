@@ -134,6 +134,42 @@ contract { intent { "Terminate a V2-A invocation without executing a fallback." 
   }
 }
 
+// One instruction has one explicit outcome. A failed instruction keeps the
+// prior store and reports whether the instruction consumed a step.
+record SLIDEV2AStep {
+  store: SLIDEV2AValueStore
+  failureId: Int
+  counted: Int
+}
+
+pure flow slideV2AAddStep(store: SLIDEV2AValueStore, instruction: SLIDEV2AInstruction) -> SLIDEV2AStep
+contract { intent { "Check both operands and addition before updating the store." } }
+{
+  let leftSlot = slideV2ASlot(store, slideV2AIntAt(instruction.operands, 0))
+  let rightSlot = slideV2ASlot(store, slideV2AIntAt(instruction.operands, 1))
+  if leftSlot.present == false { return { store: store failureId: 4 counted: 1 } }
+  if rightSlot.present == false { return { store: store failureId: 4 counted: 1 } }
+  let added = slideV2ACheckedAdd(leftSlot.value, rightSlot.value)
+  if added.ok == false { return { store: store failureId: added.failureId counted: 1 } }
+  return { store: slideV2AStoreValue(store, instruction.resultId, added.value) failureId: 0 counted: 1 }
+}
+
+pure flow slideV2AExecuteStep(
+  store: SLIDEV2AValueStore, instruction: SLIDEV2AInstruction, argument: Int,
+) -> SLIDEV2AStep
+contract { intent { "Execute one admitted callee instruction or return a typed failure." } }
+{
+  if instruction.opcodeId == 1 {
+    if instruction.immediate != 0 { return { store: store failureId: 4 counted: 0 } }
+    return { store: slideV2AStoreValue(store, instruction.resultId, argument) failureId: 0 counted: 1 }
+  }
+  if instruction.opcodeId == 2 {
+    return { store: slideV2AStoreValue(store, instruction.resultId, instruction.immediate) failureId: 0 counted: 1 }
+  }
+  if instruction.opcodeId == 3 { return slideV2AAddStep(store, instruction) }
+  return { store: store failureId: 4 counted: 0 }
+}
+
 // Instruction-drive the admitted pure V2-A callee.
 pure flow executeSLIDEV2ACallee(
   function: SLIDEV2AFunction,
@@ -146,38 +182,16 @@ contract { intent { "Instruction-drive the admitted pure V2-A callee." } }
   mut store: SLIDEV2AValueStore = emptySLIDEV2AValueStore()
   mut steps: Int = 0
   mut i: Int = 0
-  while i < graphBlock.instructions.count() and steps < stepBudget {
+  mut failure: Int = 0
+  while i < graphBlock.instructions.count() and steps < stepBudget and failure == 0 {
     let instruction = slideV2AInstructionAt(graphBlock.instructions, i)
-    match instruction.opcodeId {
-      1 => {
-        if instruction.immediate != 0 {
-          return { ok: false value: 0 failureId: 4 steps: steps }
-        }
-        store = slideV2AStoreValue(store, instruction.resultId, argument)
-      }
-      2 => {
-        store = slideV2AStoreValue(store, instruction.resultId, instruction.immediate)
-      }
-      3 => {
-        let leftSlot = slideV2ASlot(store, slideV2AIntAt(instruction.operands, 0))
-        let rightSlot = slideV2ASlot(store, slideV2AIntAt(instruction.operands, 1))
-        if leftSlot.present == false { return { ok: false value: 0 failureId: 4 steps: steps + 1 } }
-        let left = leftSlot.value
-        if rightSlot.present == false { return { ok: false value: 0 failureId: 4 steps: steps + 1 } }
-        let right = rightSlot.value
-        let added = slideV2ACheckedAdd(left, right)
-        if added.ok == false {
-          return { ok: false value: 0 failureId: added.failureId steps: steps + 1 }
-        }
-        store = slideV2AStoreValue(store, instruction.resultId, added.value)
-      }
-      _ => {
-        return { ok: false value: 0 failureId: 4 steps: steps }
-      }
-    }
-    steps = steps + 1
+    let outcome = slideV2AExecuteStep(store, instruction, argument)
+    store = outcome.store
+    failure = outcome.failureId
+    steps = steps + outcome.counted
     i = i + 1
   }
+  if failure != 0 { return { ok: false value: 0 failureId: failure steps: steps } }
   if i != graphBlock.instructions.count() or steps >= stepBudget {
     return { ok: false value: 0 failureId: 4 steps: steps }
   }
@@ -216,6 +230,39 @@ contract { intent { "Transfer exact typed edge arguments into target block-param
     i = i + 1
   }
   return { ok: true store: bound }
+}
+
+// Entry instructions use distinct failure codes for parameter, operand and
+// opcode failures. A refused instruction leaves the store unchanged.
+pure flow slideV2AEntryStep(
+  store: SLIDEV2AValueStore, instruction: SLIDEV2AInstruction,
+  left: Int, right: Int, admission: Int,
+) -> SLIDEV2AStep
+contract { intent { "Execute one entry instruction with a typed outcome." } }
+{
+  if instruction.opcodeId == 1 {
+    if instruction.immediate == 0 {
+      return { store: slideV2AStoreValue(store, instruction.resultId, left) failureId: 0 counted: 1 }
+    }
+    if instruction.immediate == 1 {
+      return { store: slideV2AStoreValue(store, instruction.resultId, right) failureId: 0 counted: 1 }
+    }
+    if instruction.immediate == 2 {
+      return { store: slideV2AStoreValue(store, instruction.resultId, admission) failureId: 0 counted: 1 }
+    }
+    return { store: store failureId: 4 counted: 0 }
+  }
+  if instruction.opcodeId == 2 {
+    return { store: slideV2AStoreValue(store, instruction.resultId, instruction.immediate) failureId: 0 counted: 1 }
+  }
+  if instruction.opcodeId == 4 {
+    let a = slideV2ASlot(store, slideV2AIntAt(instruction.operands, 0))
+    let b = slideV2ASlot(store, slideV2AIntAt(instruction.operands, 1))
+    if a.present == false or b.present == false { return { store: store failureId: 5 counted: 0 } }
+    let compared = slideV2ACompareAtLeast(a.value, b.value)
+    return { store: slideV2AStoreValue(store, instruction.resultId, compared) failureId: 0 counted: 1 }
+  }
+  return { store: store failureId: 6 counted: 0 }
 }
 
 // Decode, validate, and instruction-drive the V2-A entry function without fallback.
@@ -268,51 +315,23 @@ contract { intent { "Decode, validate, and instruction-drive the V2-A entry func
   mut store: SLIDEV2AValueStore = emptySLIDEV2AValueStore()
   mut steps: Int = 0
   mut i: Int = 0
-  while i < entry.instructions.count() and steps < effectiveBudget {
+  mut entryFailure: Int = 0
+  while i < entry.instructions.count() and steps < effectiveBudget and entryFailure == 0 {
     let instruction = slideV2AInstructionAt(entry.instructions, i)
-    match instruction.opcodeId {
-      1 => {
-        match instruction.immediate {
-          0 => { store = slideV2AStoreValue(store, instruction.resultId, left) }
-          1 => { store = slideV2AStoreValue(store, instruction.resultId, right) }
-          2 => { store = slideV2AStoreValue(store, instruction.resultId, admission) }
-          _ => {
-            return slideV2ARuntimeRefusal(
-              "SLIDE-V2A-RUNTIME-004", "unknown entry parameter index",
-            )
-          }
-        }
-      }
-      2 => {
-        store = slideV2AStoreValue(store, instruction.resultId, instruction.immediate)
-      }
-      4 => {
-        let aSlot = slideV2ASlot(store, slideV2AIntAt(instruction.operands, 0))
-        let bSlot = slideV2ASlot(store, slideV2AIntAt(instruction.operands, 1))
-        if aSlot.present == false {
-          return slideV2ARuntimeRefusal(
-            "SLIDE-V2A-RUNTIME-005", "runtime operand is undefined",
-          )
-        }
-        let a = aSlot.value
-        if bSlot.present == false {
-          return slideV2ARuntimeRefusal(
-            "SLIDE-V2A-RUNTIME-005", "runtime operand is undefined",
-          )
-        }
-        let b = bSlot.value
-        mut compared: Int = 0
-        if a >= b { compared = 1 }
-        store = slideV2AStoreValue(store, instruction.resultId, compared)
-      }
-      _ => {
-        return slideV2ARuntimeRefusal(
-          "SLIDE-V2A-RUNTIME-005", "unsupported entry instruction",
-        )
-      }
-    }
-    steps = steps + 1
+    let outcome = slideV2AEntryStep(store, instruction, left, right, admission)
+    store = outcome.store
+    entryFailure = outcome.failureId
+    steps = steps + outcome.counted
     i = i + 1
+  }
+  if entryFailure == 4 {
+    return slideV2ARuntimeRefusal("SLIDE-V2A-RUNTIME-004", "unknown entry parameter index")
+  }
+  if entryFailure == 5 {
+    return slideV2ARuntimeRefusal("SLIDE-V2A-RUNTIME-005", "runtime operand is undefined")
+  }
+  if entryFailure != 0 {
+    return slideV2ARuntimeRefusal("SLIDE-V2A-RUNTIME-005", "unsupported entry instruction")
   }
   if i != entry.instructions.count() {
     return slideV2ARuntimeRefusal(
@@ -333,8 +352,7 @@ contract { intent { "Decode, validate, and instruction-drive the V2-A entry func
     )
   }
   let condition = conditionSlot.value
-  mut branchIndex: Int = 1
-  if condition == 1 { branchIndex = 0 }
+  let branchIndex = slideV2ABranchIndex(condition)
   let branchEdge = slideV2AEdgeAt(entry.terminator.edges, branchIndex)
   let branchBlock = slideV2ABlockAt(main.blocks, branchEdge.targetBlockId)
   let branchBinding = slideV2ABindEdge(store, branchEdge, branchBlock)
@@ -443,16 +461,11 @@ contract { intent { "Decode, validate, and instruction-drive the V2-A entry func
     )
   }
 
-  mut exitIndex: Int = 2
-  match admission + 1 {
-    2 => { exitIndex = 0 }
-    0 => { exitIndex = 1 }
-    1 => { exitIndex = 2 }
-    _ => {
-      return slideV2ARuntimeRefusal(
-        "SLIDE-V2A-RUNTIME-003", "invalid Verdict reached K3 dispatch",
-      )
-    }
+  let exitIndex = slideV2AExitIndex(admission)
+  if exitIndex < 0 {
+    return slideV2ARuntimeRefusal(
+      "SLIDE-V2A-RUNTIME-003", "invalid Verdict reached K3 dispatch",
+    )
   }
   let exitEdge = slideV2AEdgeAt(joinBlock.terminator.edges, exitIndex)
   let exitBlock = slideV2ABlockAt(main.blocks, exitEdge.targetBlockId)
@@ -520,6 +533,17 @@ contract { intent { "Decode, validate, and instruction-drive the V2-A entry func
   }
 }
 
+// Translate the admitted K3 value to the encoded edge order.
+pure flow slideV2AExitIndex(admission: Int) -> Int
+contract { intent { "Return the K3 exit edge or refuse an invalid verdict." } }
+{
+  if admission == -1 { return 1 }
+  match admission {
+    1 => return 0
+    0 => return 2
+    _ => return -1
+  }
+}
 // Execute V2-A under its exact admitted 64-step ceiling.
 pure flow executeSLIDEV2ABytes(
   body: Bytes,
@@ -530,4 +554,19 @@ pure flow executeSLIDEV2ABytes(
 contract { intent { "Execute V2-A under its exact admitted 64-step ceiling." } }
 {
   return executeSLIDEV2AWithBudget(body, left, right, admission, 64)
+}
+
+// Return the admitted Boolean encoding with an explicit exit on each path.
+pure flow slideV2ACompareAtLeast(left: Int, right: Int) -> Int
+contract { intent { "Encode the greater-than-or-equal comparison as 1 or 0." } }
+{
+  if left >= right { return 1 }
+  return 0
+}
+
+pure flow slideV2ABranchIndex(condition: Int) -> Int
+contract { intent { "Select the first edge only for the true encoding." } }
+{
+  if condition == 1 { return 0 }
+  return 1
 }

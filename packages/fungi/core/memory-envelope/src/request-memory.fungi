@@ -1,0 +1,55 @@
+@version 1
+
+/// Whole-request accounting uses disjoint measured byte counts.
+/// Evidence is internal K3. Zero means UNKNOWN, not a measured empty buffer.
+pure flow requestMemoryK3(
+  ceiling: Int, retained: Int, snapshots: Int, proofs: Int,
+  workers: Int, results: Int, complete: Int, disjoint: Int,
+) -> Int
+contract {
+  intent { "Admit only complete, disjoint byte measurements within the request ceiling." }
+  effects {}
+}
+{
+  if complete == -1 || disjoint == -1 { return -1 }
+  if complete != 1 || disjoint != 1 { return 0 }
+  if ceiling < 1 { return 0 }
+  if retained < 0 { return 0 }
+  if snapshots < 0 { return 0 }
+  if proofs < 0 { return 0 }
+  if workers < 0 { return 0 }
+  if results < 0 { return 0 }
+  let admission = reservationMemoryK3(ceiling, retained, snapshots, 1)
+  if admission != 1 { return admission }
+  let afterRetained = ceiling - retained
+  if afterRetained < 0 { return -1 }
+
+  let afterSnapshots = afterRetained - snapshots
+  if afterSnapshots < 0 { return -1 }
+  if proofs > afterSnapshots { return -1 }
+  let afterProofs = afterSnapshots - proofs
+  if afterProofs < 0 { return -1 }
+  if workers > afterProofs { return -1 }
+  let afterWorkers = afterProofs - workers
+  if afterWorkers < 0 { return -1 }
+  if results > afterWorkers { return -1 }
+  return 1
+}
+
+pure flow reservationMemoryK3(ceiling: Int, retained: Int, reserved: Int, evidence: Int) -> Int
+contract {
+  intent { "Check a reservation against remaining logical capacity without overflowing." }
+  effects {}
+}
+{
+  if evidence == -1 { return -1 }
+  if evidence != 1 { return 0 }
+  if ceiling < 1 { return 0 }
+  if retained < 0 { return 0 }
+  if reserved < 0 { return 0 }
+  if retained > ceiling { return -1 }
+  let remaining = ceiling - retained
+  if remaining < 0 { return -1 }
+  if reserved > remaining { return -1 }
+  return 1
+}

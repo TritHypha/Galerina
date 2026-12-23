@@ -1,0 +1,106 @@
+@version 1
+
+/// Checked signed arithmetic. A refused value is a placeholder and must not
+/// be consumed. Bounds are tested before evaluating the operation.
+record CheckedArithmetic64 {
+  evidence: Int
+  value: Int64
+}
+
+pure flow signedMinimum64() -> Int64
+contract { intent { "Return the signed 64-bit minimum without an overflowing intermediate." } effects {} }
+{
+  let limb: Int64 = -1073741824
+  let square: Int64 = limb * limb
+  let zero: Int64 = 0
+  let eight: Int64 = 8
+  return (zero - square) * eight
+}
+
+pure flow signedMaximum64() -> Int64
+contract { intent { "Return the signed 64-bit maximum." } effects {} }
+{
+  let minimum: Int64 = signedMinimum64()
+  let one: Int64 = 1
+  let zero: Int64 = 0
+  let next: Int64 = minimum + one
+  let maximum: Int64 = zero - next
+  return maximum
+}
+
+pure flow signedAdd64(left: Int64, right: Int64) -> CheckedArithmetic64
+contract { intent { "Add only when the signed result is representable." } effects {} }
+{
+  let zero: Int64 = 0
+  let minimum: Int64 = signedMinimum64()
+  let maximum: Int64 = signedMaximum64()
+  if right > zero {
+    let threshold: Int64 = maximum - right
+    if left > threshold { return { evidence: -1 value: zero } }
+    return { evidence: 1 value: left + right }
+  }
+  if right < zero {
+    let threshold: Int64 = minimum - right
+    if left < threshold { return { evidence: -1 value: zero } }
+    return { evidence: 1 value: left + right }
+  }
+  return { evidence: 1 value: left }
+}
+
+pure flow signedSubtract64(left: Int64, right: Int64) -> CheckedArithmetic64
+contract { intent { "Subtract only when the signed result is representable." } effects {} }
+{
+  let zero: Int64 = 0
+  let minimum: Int64 = signedMinimum64()
+  let maximum: Int64 = signedMaximum64()
+  if right > zero {
+    let threshold: Int64 = minimum + right
+    if left < threshold { return { evidence: -1 value: zero } }
+    return { evidence: 1 value: left - right }
+  }
+  if right < zero {
+    let threshold: Int64 = maximum + right
+    if left > threshold { return { evidence: -1 value: zero } }
+    return { evidence: 1 value: left - right }
+  }
+  return { evidence: 1 value: left }
+}
+
+pure flow signedMultiply64(left: Int64, right: Int64) -> CheckedArithmetic64
+contract { intent { "Check signed multiplication by division before multiplying." } effects {} }
+{
+  let zero: Int64 = 0
+  let minimum: Int64 = signedMinimum64()
+  let maximum: Int64 = signedMaximum64()
+  if left == zero || right == zero { return { evidence: 1 value: zero } }
+  if left > zero {
+    if right > zero {
+      let threshold: Int64 = maximum / right
+      if left > threshold { return { evidence: -1 value: zero } }
+      return { evidence: 1 value: left * right }
+    }
+    let threshold: Int64 = minimum / left
+    if right < threshold { return { evidence: -1 value: zero } }
+    return { evidence: 1 value: left * right }
+  }
+  if right > zero {
+    let threshold: Int64 = minimum / right
+    if left < threshold { return { evidence: -1 value: zero } }
+    return { evidence: 1 value: left * right }
+  }
+  let threshold: Int64 = maximum / right
+  if left < threshold { return { evidence: -1 value: zero } }
+  return { evidence: 1 value: left * right }
+}
+
+pure flow signedDivide64(left: Int64, right: Int64) -> CheckedArithmetic64
+contract { intent { "Reject zero divisors and the unrepresentable signed quotient." } effects {} }
+{
+  let zero: Int64 = 0
+  let one: Int64 = 1
+  let minimum: Int64 = signedMinimum64()
+  if right == zero { return { evidence: -1 value: zero } }
+  let negativeOne: Int64 = zero - one
+  if left == minimum && right == negativeOne { return { evidence: -1 value: zero } }
+  return { evidence: 1 value: left / right }
+}

@@ -147,3 +147,23 @@ test("M05 detects discarded policy results, page padding and substituted evidenc
  t.diagnostic(JSON.stringify({detected:changes.length,mutations:changes.length}));
  return;
 });
+
+test("a cancelled reservation cannot pass the local dispatch handoff",t=>{
+ const c=open(t);
+ const prior=c.owner.handle();
+ const first=c.request({bytes:1,amount:1});
+ assert.equal(first.exit,1);
+ const current=c.owner.handle();
+ assert.equal(c.request({bytes:1,amount:1}).exit,-1);
+ assert.equal(c.port.cancel(first.ticket).exit,1);
+ const second=c.request({bytes:1,amount:1});
+ assert.equal(second.exit,1);
+ const stale=c.port.run(first.ticket,"unused",{...grant,...prior});
+ assert.equal(stale.exit,-1);
+ assert.notEqual(stale.reason,"PLATFORM");
+ const fresh=c.port.run(second.ticket,"unused",{...grant,...current});
+ assert.equal(fresh.reason,"PLATFORM");
+ assert.equal(c.port.inspect().used,4096);
+ assert.equal(c.port.cancel(second.ticket).exit,1);
+ return assert.equal(c.port.inspect().used,0);
+});

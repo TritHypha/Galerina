@@ -1572,7 +1572,7 @@ Baseline comparison (governance-cost):
         const inspected = inspectLowering(parsed.ast, lowered.functions, policy.rules, strings, layouts, canonical);
         exitIssues.push(...inspected.issues);
         if (inspected.withheld.length) {
-          console.error("Strict source only. Unsupported executable bodies withheld [UNKNOWN, exit -1]", inspected.withheld);
+          console.error("Unsupported executable bodies withheld [UNKNOWN, exit -1]", inspected.withheld);
         }
       }
     }
@@ -3405,8 +3405,8 @@ export function withoutIntegerWidthHandled(diagnostics) {
 // instantiation so a missing policy or an assembler stub cannot relax a check.
 export async function strictExitPolicy(m) {
   const exits = await loadExitPolicy(m, "strict-exits.fungi",
-    "11c19feba4fb1b6ee1c47bcefa4ca847ab6524b703bcb08d93a9263a62447c3e",
-    "35890f49f3ae2e5f47cdb7d37e80063765174de29decd9902fbcbcdcf3843c07");
+    "de8e78240cd7bf1e1bce3827162e5785f37fa0d4b7abb66d471a1d291e3b8a12",
+    "b063716bd9037a1f83484068cc151a4d6b3171f60833c2aaedeb1fce3465f661");
   if (!exits.ok) return { ok: false };
   const verdicts = await loadExitPolicy(m, "verdict-exits.fungi",
     "4b314e26bfe59b760f02a8a5a5e090c3c18adcb46ba36ce34c52517619c822ed",
@@ -3762,6 +3762,44 @@ function inspectBoundExits(ast, rules, issues, canonical) {
   return;
 }
 
+// Count a conservative number of local source-node visits. Saturation keeps
+// repeated calls and nested loops representable even for very large graphs.
+// The loop factor includes the final condition check and is conditional on
+// the separately verified standalone lowering fuel bound.
+function inspectSourceWork(flows, order, rules, report) {
+  const saturated = 1n << 8192n;
+  const clamp = value => value >= saturated ? saturated : value;
+  const add = (a, b) => clamp(a + b);
+  const multiply = (a, b) => clamp(a * b);
+  const names = new Set(order);
+  const summaries = new Map();
+  for (const flow of flows) {
+    let visits = 0n;
+    const calls = new Map();
+    const pending = [[flow, 1n]];
+    for (let i = 0; i < pending.length; i += 1) {
+      const [node, weight] = pending[i];
+      visits = add(visits, weight);
+      if (node.kind === "callExpr" && names.has(node.value)) {
+        calls.set(node.value, add(calls.get(node.value) ?? 0n, weight));
+      }
+      const childWeight = node.kind === "whileStmt" ? multiply(weight, 100001n) : weight;
+      for (const child of exitChildren(node)) pending.push([child, childWeight]);
+    }
+    summaries.set(flow.value, { visits, calls, flow });
+  }
+  const totals = new Map();
+  for (const name of [...order].reverse()) {
+    const { visits, calls, flow } = summaries.get(name);
+    let total = visits;
+    for (const [callee, count] of calls) total = add(total, multiply(count, totals.get(callee)));
+    totals.set(name, total);
+    const bits = total.toString(2).length;
+    const proof = rules.exitWorkBudget(bits);
+    if (rules.exitEnforce(proof) !== 1) report("WORK", flow, "Local source work bound exceeds the proof representation.", proof);
+  }
+}
+
 export function inspectExits(ast, tokens, rules, canonical) {
   const issues = [];
   const report = (key, n, msg, evidence) => issues.push(exitIssue(key, n, msg, evidence));
@@ -3819,14 +3857,22 @@ export function inspectExits(ast, tokens, rules, canonical) {
     for (const callee of calls) degree.set(callee, degree.get(callee) + 1);
   }
   const ready = [...degree.keys()].filter(k => degree.get(k) === 0);
+  const frames = new Map([...degree.keys()].map(k => [k, 1]));
   for (let i = 0; i < ready.length; i += 1) {
     for (const name of edges.get(ready[i])) {
+      frames.set(name, Math.max(frames.get(name), frames.get(ready[i]) + 1));
       degree.set(name, degree.get(name) - 1);
       if (degree.get(name) === 0) { ready.push(name); continue; }
       continue;
     }
   }
   if (ready.length !== edges.size) report("RECURSION", flows.find(f => degree.get(f.value)), "Call cycle lacks a depth proof.", 0);
+  if (ready.length === edges.size) inspectSourceWork(flows, ready, rules, report);
+  for (const flow of flows) {
+    if (degree.get(flow.value) !== 0) continue;
+    const depth = rules.exitCallDepth(frames.get(flow.value));
+    if (rules.exitEnforce(depth) !== 1) report("CALL-DEPTH", flow, "Local call chain exceeds the strict frame limit.", depth);
+  }
 
   const returns = new Set();
   const done = n => returns.has(n);
@@ -4098,7 +4144,14 @@ function loweredExitPaths(body, rules, typedVerdict) {
           back?.length === 2 && back[0] === "br" && back[1] === loop[1];
         selectors.push({ route, loop: true, test: test?.[2] });
         const work = loop.slice(5,-1);
-        if (rules.exitLoop(exits, work.length > 0, increments && trap) !== 1) bounded = false;
+        // Wasm locals start at zero. Require a declared local, not a parameter,
+        // and exactly one write before passing the observed counter to Fungi.
+        const local = root.filter(row => Array.isArray(row) && row.length === 3 &&
+          row[0] === "local" && row[1] === fuel && row[2] === "i32").length === 1;
+        const progress = local && increments && trap
+          ? rules.exitFuelProgress(0, Number(literal(inc[2][2])), Number(literal(check[2])))
+          : 0;
+        if (rules.exitLoop(exits, work.length > 0, progress === 1) !== 1) bounded = false;
         if (!visit(work, route + "W", false)) return false;
         continue;
       }
@@ -4404,7 +4457,8 @@ export function inspectLowering(ast, bodies, rules, strings, layouts = new Map()
       continue;
     }
     if (/unsupported-in-WASM|emitter cannot lower/.test(body)) {
-      if (enforcing) issues.push(exitIssue("ENFORCEMENT",flow,"Missing enforcement body in " + flow.value,0));
+      issues.push(exitIssue(enforcing ? "ENFORCEMENT" : "LOWER-UNKNOWN", flow,
+        "Executable exit cannot be proved in " + flow.value, 0));
       withheld.push(flow.value);
       continue;
     }

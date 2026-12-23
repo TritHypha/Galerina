@@ -1,0 +1,137 @@
+{
+  "schema": "galerina.s10.composed-run-receipt.v1",
+  "authorizing": false,
+  "status": "NON_AUTHORIZING",
+  "secretsProvider": "synthetic",
+  "realCredential": "UNKNOWN",
+  "productionClearance": false,
+  "toolchain": {
+    "galerina": "galerina.mjs",
+    "galerinaSha256": "0fb6375823d0a605589e2cc3f5694d39f18932869d03d7fc8d1bf57a2559c10f",
+    "node": "v24.22.2"
+  },
+  "composedUnit": {
+    "path": "packages/fungi/memory/src/composed-route.fungi",
+    "sha256": "46186bde46445538f623e6b9d276b48c6124ee584a39f2f98801b60a7fcbf1d4"
+  },
+  "stageTokens": "0 Success 1 Refused(before begin) 2 Failed(after begin) 3 Indeterminate 4 MissingRecord 5 NotRun",
+  "stages": [
+    {
+      "stage": "1413-ingress",
+      "units": [
+        {
+          "path": "packages/fungi/memory/src/body-reader.fungi",
+          "sha256": "0ad6d7917c9194d676de73a3826b6db9a705fc80097d1be1d0969899a733ded0"
+        }
+      ],
+      "invocations": [
+        {
+          "file": "packages/fungi/memory/src/body-reader.fungi",
+          "flow": "readChunks",
+          "args": [
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            16,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            16384,
+            1,
+            0,
+            16,
+            1,
+            0,
+            0
+          ],
+          "value": 100
+        }
+      ],
+      "token": 0,
+      "tokenRule": "ingressStageToken: 100 Success; listed 101..199 Refused before begin; else Unlisted 11"
+    },
+    {
+      "stage": "1414-custody",
+      "units": [
+        {
+          "path": "packages/fungi/memory/src/release-commit-point.fungi",
+          "sha256": "5bbd4d417efbdf694024107922c951b345d8161a89b06b845d57552452356060"
+        }
+      ],
+      "invocations": [
+        {
+          "file": "packages/fungi/memory/src/release-commit-point.fungi",
+          "flow": "casBegin",
+          "args": [
+            0,
+            0
+          ],
+          "value": 100
+        }
+      ],
+      "token": 0,
+      "tokenRule": "custodyStageToken: 100 Success; 106 Indeterminate; other listed Refused before begin; else Unlisted 11"
+    },
+    {
+      "stage": "1415-release",
+      "units": [
+        {
+          "path": "packages/fungi/memory/src/release-idempotency.fungi",
+          "sha256": "df63e761ee2bbd4a6aded36a1c4ee16c9790695c28adc15d7c6f7ff3afa33c21"
+        }
+      ],
+      "invocations": [
+        {
+          "file": "packages/fungi/memory/src/release-idempotency.fungi",
+          "flow": "reserveReleaseIdempotency",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "value": 100
+        },
+        {
+          "file": "packages/fungi/memory/src/release-idempotency.fungi",
+          "flow": "commitReleaseIdempotency",
+          "args": [
+            1,
+            1,
+            2
+          ],
+          "value": 106
+        },
+        {
+          "file": "packages/fungi/memory/src/release-idempotency.fungi",
+          "flow": "reconcileReleaseIdempotency",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "value": 106
+        }
+      ],
+      "token": 3,
+      "tokenRule": "releaseStageToken: reserve!=100 listed Refused; commit 100 Success; commit 102 Failed; commit 106 settles only on reconcile 100, listed reconcile Indeterminate; other listed commit Failed; else Unlisted 11"
+    }
+  ],
+  "composed": {
+    "flow": "composeRouteOutcome",
+    "tokens": [
+      0,
+      0,
+      3
+    ],
+    "outcomeCode": 106,
+    "outcome": "Indeterminate"
+  },
+  "replayScope": "Replays only self-contained stage units (run --invoke cannot call imported helpers, B5). Importing units auth-verify-route, query-custody, secret-arena and secret-gate are covered by flattened S5-S8 suites, not by this receipt.",
+  "note": "Indeterminate is the honest composed outcome: post-dispatch delivery has no consumer acknowledgement and no durable consumer record, so the release stage stays DELIVERY_UNKNOWN. Not production clearance."
+}

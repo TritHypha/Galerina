@@ -38,3 +38,38 @@ This is a module contract. Unregistered modules can still remove a local declara
 Ordinary flows may return evidence including 0. This check alone cannot identify every legacy enforcement point, prove a called flow used its arguments honestly, or establish that independent inputs came from different trusted sources. The caller must verify origin, freshness and scope for every operation. Never reuse a past approval.
 
 Run `node --test packages/fungi/core/strict-exits/tests/*.test.mjs` from the repository root to check source refusals, module bindings, lowering faults and compiled behaviour.
+
+## Loop progress after lowering
+
+The standalone lowering check requires the emitter's declared i32 fuel local, one increment by one, the matching unsigned ceiling check and a back edge to the same loop. WebAssembly locals initialise to zero. The Fungi `exitFuelProgress` flow checks the supported initial value, increment and bounded ceiling. A missing or changed component leaves loop evidence UNKNOWN and the strict check withholds. This covers the current emitted loop shape. It does not prove termination of external calls, workers or host cleanup.
+
+## Local call depth
+
+The source checker orders the local call graph and propagates the longest
+active frame count from each entry. The Fungi policy accepts 1 through 256
+frames, including the entry frame. Cycles remain unproved and are refused
+separately. This is a strict compiler profile limit. It does not bound the
+total number of calls, external work or worker waits. Lowered call target
+agreement and runtime resource limits require separate evidence.
+
+## Local source work
+
+The strict checker conservatively counts source nodes, including all branches,
+repeated local call sites and up to 100,001 evaluations of each supported loop
+region. It propagates costs in reverse call order. Nested loops multiply the
+bound. Cycles are refused separately. The Fungi policy checks that the bound
+fits the 8,192-bit proof representation. Larger bounds saturate and are refused.
+
+This is a bound on the defined source-visit measure, not a practical execution
+budget. A very large finite bound can still be impractical. It depends on the
+separate lowered loop-fuel check and does not bound external calls, runtime
+instruction cost, memory, or wall-clock time. Source and lowered call-target
+agreement still require independent checks.
+
+## Unsupported lowering
+
+With both strict flags, a body reported as unsupported by the standalone
+emitter now produces FUNGI-EXIT-LOWER-UNKNOWN and exits nonzero. Source-only
+acceptance cannot establish executable exits. The golden array Option example
+is source-valid but currently cannot lower its structured array argument.
+The strict check therefore refuses it until lowering is supported.

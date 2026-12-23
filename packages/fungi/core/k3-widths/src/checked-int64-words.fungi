@@ -1,0 +1,52 @@
+@version 1
+
+/// Each word is a signed 32-bit two's-complement lane carried in Int64.
+/// This lets the boundary reject out-of-range lanes before narrowing.
+record CheckedWords64 {
+  evidence: Int
+  value: Int64
+}
+
+pure flow joinSignedWords64(high: Int64, low: Int64) -> CheckedWords64
+contract { intent { "Join exactly two validated signed 32-bit words." } effects {} }
+{
+  let zero: Int64 = 0
+  let halfWord: Int64 = 1073741824
+  let minimum: Int64 = zero - halfWord * 2
+  let maximum: Int64 = 2147483647
+  if high < minimum || high > maximum || low < minimum || low > maximum {
+    return { evidence: -1 value: zero }
+  }
+  let unit: Int64 = 65536
+  let radix: Int64 = unit * unit
+  if low < zero {
+    let lower: Int64 = low + radix
+    return { evidence: 1 value: high * radix + lower }
+  }
+  return { evidence: 1 value: high * radix + low }
+}
+
+/// Split into the same signed word lanes accepted by joinSignedWords64.
+record SignedWords64 {
+  high: Int64
+  low: Int64
+}
+
+pure flow splitSignedWords64(value: Int64) -> SignedWords64
+contract { intent { "Split an Int64 into signed high and low 32-bit lanes." } effects {} }
+{
+  let zero: Int64 = 0
+  let one: Int64 = 1
+  let unit: Int64 = 65536
+  let radix: Int64 = unit * unit
+  let sign: Int64 = radix / 2
+  let quotient: Int64 = value / radix
+  let remainder: Int64 = value % radix
+  if remainder < zero {
+    let high: Int64 = quotient - one
+    if remainder < zero - sign { return { high: high low: remainder + radix } }
+    return { high: high low: remainder }
+  }
+  if remainder >= sign { return { high: quotient low: remainder - radix } }
+  return { high: quotient low: remainder }
+}

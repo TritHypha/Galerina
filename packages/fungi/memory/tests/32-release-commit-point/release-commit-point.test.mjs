@@ -414,8 +414,8 @@ test("mutant B3 skip cleanup pending goes RED then restore", () => {
 test("mutant B3 skip NotRequired empty-set goes RED then restore", () => {
   withMutant(
     RCP,
-    "  if cleanupEvidence == 0 {\n    if emptyObligationSetToken == 0 {\n      return finish(2, true)\n    }\n  }",
-    "  if cleanupEvidence == 99 {\n    if emptyObligationSetToken == 0 {\n      return finish(2, true)\n    }\n  }",
+    "  if cleanupEvidence == 0 && emptyObligationSetToken == 0 {\n    return finish(2, true)\n  }",
+    "  if cleanupEvidence == 99 && emptyObligationSetToken == 0 {\n    return finish(2, true)\n  }",
     () => {
       const red = invoke(RCP, "releaseGuard", [1, 1, 0, 0, 1, 1]);
       assert.equal(red.present, true, red.reason + " " + red.text);

@@ -1,5 +1,197 @@
 # Galerina beta v1 to SLIDE roadmap
 
+## Memory completion plan
+**Current work status, 23 December 2026.** The owner restarted the authorized
+memory work. Deployment and Step Z remain on hold. The latest bounded evidence
+is recorded in Galerina's docs/architecture/memory-conformance-observations-2026-12-23.md.
+Cross-repository K3 and selected scalar checks pass. Full lifecycle adoption,
+physical copy custody and independent authority remain unqualified.
+Coordinated rollback and independent epoch protection remain deferred.
+
+
+**Historical 21 December checkpoint · deployment on hold.** The work driver
+remains paused until Phillip explicitly restarts it. Start with RD-3579.
+This section sets the current order for the three repositories. Earlier dated
+entries retain their original scope. Track delivery in [Galerina's TODO](TODO.md#memory-completion),
+SLIDE's root TODO and lyth-weaver's root TODO under **Memory completion**.
+
+### Every logic path requires an exit
+
+**Project-wide rule for Galerina, SLIDE and Lyth-Weaver.** For every unit
+of logic, identify who ends it, what it returns, how it terminates and what
+happens to any resources it owns. The rule applies even when there is no
+branch. Every reachable path must produce a defined result or transfer
+control explicitly to a named next step with a proven exit. Every operation
+must reach exactly one terminal outcome within a checked bound. If that
+cannot be established, withhold the operation and exit K3 `-1`.
+
+**Enforcement remains open.** The project must check this rule in source,
+generated code and host adapters. Existing exception paths in the Galerina
+owner, SLIDE execution core and Lyth route binding are tracked in their
+respective TODOs. The examples below are illustrative. The rule also applies
+to every new construct.
+
+| Decision | Required exit |
+| --- | --- |
+| Boolean `if` | Return on the true path. End the false path with an explicit return, as in [001](examples/golden/001-bool-if.fungi). No implicit fall-through. |
+| Non-K3 `match` | Return from every arm. Finish with a `_ =>` arm that returns explicitly. [003](examples/golden/003-result-match.fungi) uses `_ => return Err("MODE")`. An unrecognised selector cannot grant access. |
+| Typed K3 `Verdict` | Use [004](examples/golden/004-k3-check.fungi) for the three explicit `check` arms. `deny`, `ambig` and `if` must each exit. A positive arm still needs all applicable checks. |
+| Expressions, calls and short circuits | Consume each typed result. Define success, missing evidence, failure and skipped operands. Propagate any checked arithmetic or conversion failure before using a value. No silent default. |
+| Iteration, recursion and retries | Prove a finite bound and progress on every cycle. Cover zero iterations, normal completion, exhaustion and cancellation. [008](examples/golden/008-while-bool-guard.fungi) shows the return after the loop. Bound recursion depth and total work separately. |
+| Waiting, callbacks and workers | Set a trusted deadline or work limit before dispatch. An independent supervisor must terminate the request if the callee cannot respond. Resolve completion versus cancellation once. Ignore late or duplicate results for authority. |
+| Long-running services | Bound each request. Provide a reachable stop path, stop accepting work, settle or quarantine outstanding work and finish shutdown within a verified deadline. |
+| State changes, cleanup and recovery | Define the next state and exit for each event, including failed cleanup. Release once on proof. Otherwise quarantine and keep the charge. Bound recovery itself. No retry of an indeterminate effect. |
+| Traps, interruption and process loss | An outer owner records the unresolved outcome, withholds further effects and exits `-1`. If that owner also dies, the next owner must refuse reuse until it reconciles the protected record. |
+
+- No `elseif`, `else if`, `elif` or disguised chains. Use exhaustive `match`
+  for alternatives. Preserve evaluation order and effects. Stop the conversion
+  if that cannot be proved.
+- No `try`, `catch` or `throw`. Return typed results directly. No cached
+  grant, cached fallback or default success. A named error such as `MODE`
+  explains a known failure. A successful data return grants no authority.
+- No `NULL` or `NaN`, including as placeholders. **UNKNOWN** (ambiguous,
+  `ambig`) is the only uncertainty state. Reject malformed inputs at intake.
+  Preserve missing, stale or ambiguous evidence as UNKNOWN. A proven
+  violation is DENY. DENY dominates UNKNOWN in a conjunction of valid checks.
+  Keep a known absence or a named error distinct from uncertainty.
+- At enforcement, only a complete, fresh, applicable `+1` with independent
+  authorisation can proceed. **Every other path exits K3 `-1` and withholds
+  the operation**, including UNKNOWN. Record the evidence verdict, exit,
+  reason and cleanup state without payloads. An exit is a logical result.
+  A process status of zero can still carry `Err("MODE")`.
+- Verify trits at each boundary. SLIDE uses signed wire `-1 / -128 / +1`
+  for DENY / UNKNOWN / ALLOW. Internal `0` denotes UNKNOWN where specified.
+  Lyth retains `-128` until the explicit SLIDE conversion. Reject bare wire
+  zero. Keep the existing bounded, versioned legacy decoder isolated.
+  For photonic input, require evidence for the encoding, validity, freshness
+  and device profile. An unreadable or ambiguous signal gives UNKNOWN and
+  exits `-1`. No physical photonic profile is qualified by these tests.
+
+**Acceptance test for every stage.** Trace each entry to its possible exits
+in source and after lowering. Check all control-flow edges, including cycles
+and calls. Check supervisor behaviour separately at runtime. For each path
+record the bound, result, evidence, effect count and final resource state.
+
+- Delete a return, remove the wildcard, empty a nested arm, omit `ambig`,
+  drop a failure result and inject each forbidden form in isolated tests.
+- Remove loop progress, exhaust a retry budget, stall a dependency, race
+  timeout against completion, stop a busy service, deliver a late result and
+  fail cleanup or an audit write. Bound each test independently of the logic under
+  test so a hang fails the test.
+- Require the intended failure for every defect and normal completion on
+  clean input. Prove one terminal result, zero unauthorised effects, no
+  double release and no reuse after an uncertain outcome. A crash may
+  leave the actual effect unknown. Never record that as confirmed success
+  or confirmed absence.
+
+### Evidence at the start
+
+| Local revision | Checked on 21 December | Still open |
+| --- | --- | --- |
+| Galerina `46b547f3f8` | Four linked modules reproduced byte for byte. 211 focused checks and four owner tests passed. The owner tests caught all 30 deliberate changes. | Existing callers can bypass the single-allocation owner. All 11 golden records match, including 11 execution vectors across eight examples. The saved runner and runtime hashes differ from the current ones (320 runtime files versus 375). Example 004 has checker coverage only. |
+| SLIDE `d16ddab1d6` | 46 focused checks passed, including local Int64 execution. | Five of 12 Galerina compatibility tests failed, three in V2-C and two in V2-D. The prerequisite check reports `authorityReleased: false`. |
+| lyth-weaver `36db16ec2d` | K3, strand and scalar route checks passed and each detected its planted error. The repository type check passed. | Generation binding, the whole-request budget and independent verification of every claimed profile remain open. |
+
+### October handover reconciled on 21 December
+
+The 29 October checklist predates the 3 November handover, the 19 December
+design decisions and prompt 08. Use the latest owner instructions for scope.
+Git ancestry confirms the K3 merges in Galerina `fcf67d527` and SLIDE
+`e2a0873`. Keep Step Z unchanged. The old merge and lock repair are history.
+
+| Area | Fresh evidence | What still needs an exit test |
+| --- | --- | --- |
+| Galerina owner and arena | 95 tests passed across MR7, MR22, MR23 and the owner. For operations 0–6 the owner rejects replies 110 and 111. The arena quarantines an active allocation except for disposal, which remains terminal. | Follow every caller through refusal, cleanup and the receipt. A disposed state alone cannot prove a wipe. Verify that a raw UNKNOWN from the policy always withholds the effect. |
+| SLIDE bounds | 165 tests passed across the three MEM-1 suites, 5.3, 5.5, invariant refusal and R16. The V2-F one-page maximum and checked-index tests already exist. | Exercise the actual compiler-to-executor route with a missing guard. Distinguish a guest bounds failure from an internal invariant refusal. Keep the five compatibility failures open. |
+| Rust reference and lease records | 30 Rust CLI and trap checks passed. Another 27 SLIDE R17/R18 checks passed with the freshly built Rust lease checker enabled. | Correlate each refusal with its durable owner record. Check interruption before and after sync, duplicate delivery, a full journal and loss of the external checkpoint. |
+| Linux custodian and wipe | On Ubuntu WSL2, the non-dumpable and zero core-limit test passed with arena support required. A separate explicit test observed 4,097 zero bytes before unmap. | Repeat on each intended target. Keep the failed second-reservation assertion separate from wipe evidence. |
+
+These 319 focused checks include the four owner tests above. They cover
+synthetic cases. The Rust reference requires Unix file descriptors and did
+not build natively on Windows. The Linux checks used WSL2 kernel
+`6.18.58.1-microsoft-standard-WSL2`. The production route to qualify is GIR
+to SLIDE. The Rust command-line checkers independently compare results.
+They cannot authorise a live operation.
+
+### Order of work and evidence required to finish
+
+1. **Review authority first.** Reconcile the [local RD-3579 review](architecture/rd-3579-k3-acl-review-2026-12-21.md)
+   with the active caller. A missing grant in a complete, current, applicable
+   and authoritative list is DENY. An unavailable or incomplete list is
+   UNKNOWN. Replay both, a valid grant, and a grant without effect authority
+   through the host. Require the correct evidence, exit and effect count.
+2. **Agree on the contract and fix compatibility before Step Y.** Map the
+   [twenty local checks](architecture/memory-completion-post-mr30-2026-12-21.md#local-lifecycle-mapping)
+   by behaviour across LIVE, LEASED, RELEASED, QUARANTINED and EXHAUSTED.
+   For each applicable case, record the producer, verifier, expected result
+   and counterexample. Only fresh LIVE can start a new lease. An unknown
+   class yields UNKNOWN and an exit of `-1`. Reconcile conflicting M and W
+   numbers explicitly. Trace the five V2-C/D failures
+   across Galerina and SLIDE, including Int32 minimum, missing or malformed
+   slots and budget boundaries. Require all 12 to pass with the original
+   refusal checks intact. Recheck #06 end to end. Refuse Int64 at i32-only
+   boundaries.
+3. **Prove ownership and the memory limit.** Use one trusted issuer for
+   epoch, allocation ID and generation. Bind the handle, request, lease and
+   receipt to that identity. SLIDE must independently check it. Lyth can
+   return proof work or a typed refusal only. Deny stale, forged, concurrent,
+   expired and exhausted leases. At the terminal generation, stop without wrap.
+
+   On the tested WSL2 host, a second mapping succeeded at both the 12 KiB
+   and 64 MiB limits. Touching one extra page in a disposable child caused
+   `SIGBUS`. This earlier observation is specific to that host. Keep the
+   failing Rust assertion visible. Test OS behaviour and application refusal
+   separately.
+
+   Before dispatch, verify page size and the effective budget. Round each
+   mapping up with checked arithmetic. Atomically reserve the total across
+   all participating workers and processes, counting pending, live and
+   quarantined bytes once. Isolate or account for other users of the limit.
+   If any input cannot be verified, exit `-1`. Race two requests for the last
+   page. With two otherwise valid requests, require exactly one reservation
+   and one refusal before dispatch. Verify backing in an isolated worker
+   before handing it sensitive data. Use only synthetic data for qualification.
+4. **Prove cleanup and restart.** Bind each copy and alias to a bounded
+   operation. Require quiescence, wipe, readback, unmap and close before a
+   single refund. For an unused reservation, require proof of non-exposure
+   and resource release. Simulate cancellation during work, a stuck byte,
+   crash, restart, journal loss, rollback and duplicate release. Keep uncertain
+   resources charged and quarantined until independently reconciled. Protect
+   the epoch issuer and journal checkpoint outside the mutable journal.
+   Measure separate high-water marks for consumed handles, quarantine and
+   total retention during churn. No silent eviction or reuse at capacity.
+5. **Close parity and widths.** Replay identical versioned cases across the
+   three repositories, an independent JavaScript reference and Rust/VOK for
+   each supported profile. Compare results, reasons, allowed effects and
+   post-operation state. Record unsupported paths as UNKNOWN. Keep MEM-R30
+   F1/F2/F4 on the `.fungi` compiler path under the TypeScript freeze.
+   Require the compiler and each consumer to refuse an undeclared clock
+   effect, epoch zero and an invalid 64-bit high/low conversion. Check
+   the command line, operation replies and signed narrowing separately.
+   Only the 512 bounds cases in the owner grid used the Rust reference.
+   Record which other cases lack an independent counterpart.
+   Verify derived K3 operators and Int8/Int16/range checks after the lifetime
+   and width boundaries. Exercise signed minimum, overflow, narrowing before
+   store, wire conversion and invalid bitplanes. No inferred width or skipped
+   runtime check.
+6. **Review hardware and release evidence.** Address RD-3874, RD-3871 and
+   RD-3875. Demonstrate copy custody, erasure and isolation for each claimed
+   target. Reconcile historical WASM pins, signature failures, OS-specific
+   tests, pending crash cases and the ignored Rust test. Retain failed and
+   skipped cases in the record. Rerun S11 against the actual candidate.
+   For each case keep the revision, platform, test, expected and observed
+   results, refusal reason and reviewer. Use a synthetic `POST /auth/verify`
+   rehearsal. Require an explicit owner decision before any real operation.
+
+**Completion requires separate decisions.** Close a row only when the clean
+case passes, the test rejects the planted defect for the expected reason and
+the owners agree on the evidence. Step Y covers the compatibility path. Step Z
+requires independent SLIDE execution and the applicable VOK admission
+evidence for the exact subject. Keep RD-1413/1414/1415,
+the real-credential outcome 106 (indeterminate), offline signing and remaining
+owner decisions open. No deployment, certificate-based check removal or
+production cutover follows from this plan.
+
 ## Memory R&D and paused memory work — 2026-12-19
 
 Status sync only. It closes no RD, authorizes no implementation and does not

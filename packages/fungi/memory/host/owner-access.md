@@ -2,9 +2,9 @@
 
 ## Verify the controller before opening storage
 
-The host checks seven installed Galerina modules before it can open either
+The host checks eight installed Galerina modules before it can open either
 database or create an owner journal. They cover the owner, access, budget,
-journal witness, class check, clock window and independent overruns.
+journal witness, class check, clock window, independent overruns and recovery evidence.
 A controller with a damaged access module used
 to advance the epoch and quarantine a live reservation before discovering
 that it could not evaluate a grant.
@@ -399,17 +399,26 @@ for the class matrix. The tests use synthetic reservations.
 
 ## Keep a known refusal when another signal is unavailable
 
-The installed Galerina admission flow can return UNKNOWN immediately when
-the command, reply or restart observation is −128. That early result can
-hide a separate denial, such as an expired lease or a failed wipe.
+The Fungi admission policy decodes CLI, reply and restart observations in their
+respective gates and composes them with independent lifecycle decisions. A
+known denial remains DENY when another observation is UNKNOWN. An ambiguous
+observation without a denial remains UNKNOWN. Both outcomes withhold at -1.
 
-The owner keeps the first result. Only for UNKNOWN does it ask the Galerina
-`k5Cli`, `ownerOpsK3` and `k3LifeM12Restart` flows for the internal verdicts
-and evaluate the same snapshot with those verdicts. Galerina's `k3LifeAnd`
-combines both observations. A second observation of DENY preserves the
-reason for refusal. Every other second result leaves UNKNOWN in place.
+The host evaluates the policy once on the current snapshot. The previous
+host-side second evaluation is no longer needed. No allocation, dispatch or
+cleanup is repeated.
 
-Neither outcome can grant a ticket. Both exit at −1 before insertion. This
-is a second evaluation of pure rules on the same inputs, with no repeat
-of the allocation, dispatch or cleanup operation. The original wire
-values, journal and installed policies stay unchanged.
+## Journal host I/O outcomes
+
+The synchronous Node filesystem boundary translates operating-system exceptions
+into explicit outcomes. The governed Fungi policies retain their typed exits.
+Journal creation failure returns a blocked owner. A failed journal write or sync
+withholds the refusal and leaves the charge pending. A failed close returns
+-1. The diagnostic verifyJournal returns false for an unverified anchor or
+unavailable journal. It grants no authority.
+
+This covers the journal boundary. Other host and database initialization paths
+still need separate failure-path qualification. Preserve incomplete storage
+for review and do not retry an indeterminate append.
+
+An out-of-range operation remains DENY even when the reply is ambiguous. The Fungi operation check runs before reply decoding.

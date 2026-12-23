@@ -3,6 +3,7 @@
 /// Only an isolated, measured 4096-byte profile can use this entry.
 /// Zero from the size calculation is an invalid charge, never a free one.
 import "../../core/memory-envelope/src/memory_envelope.fungi"
+import "../../core/memory-envelope/src/request-memory.fungi"
 
 pure flow ownerPageCharge(bytes: Int, page: Int) -> Int
 contract {
@@ -49,7 +50,11 @@ contract {
 }
 {
   let cost = ownerPageCharge(bytes, page)
-  return k3MemChunk(cost, used, cap, active, slots, evidence)
+  let chunk = k3MemChunk(cost, used, cap, active, slots, evidence)
+  if chunk != 1 { return chunk }
+  /// This ledger counts disjoint logical payload charges only. Other physical
+  /// resources require separate measured evidence before a backend can run.
+  return requestMemoryK3(cap, used, cost, 0, 0, 0, evidence, evidence)
 }
 
 /// Pending 1, dispatched 2, live 3, quarantine 4, released 5.

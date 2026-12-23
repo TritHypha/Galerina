@@ -36,12 +36,12 @@ function variant(file,bytes,kind){
  }
 }
 
-async function sample(target,kind,missing=""){
+async function sample(target,kind,missing="",transform=source=>source){
  const dir=root();
  const file=join(dir,"host","owner.mjs");
  mkdirSync(join(dir,"host"));
  mkdirSync(join(dir,"wasm"));
- writeFileSync(file,readFileSync(new URL("../../host/owner.mjs",import.meta.url)),{flag:"wx"});
+ writeFileSync(file,transform(readFileSync(new URL("../../host/owner.mjs",import.meta.url),"utf8")),{flag:"wx"});
  for(const name of names){
   const tag="owner_"+name+".wasm";
   const bytes=readFileSync(new URL("../../wasm/"+tag,import.meta.url));
@@ -120,3 +120,91 @@ for(const [bad,missing] of [["access","window"],["window","access"],["class","po
   return assert.deepEqual([existsSync(db),existsSync(db+".issuer")],[false,false]);
  });
 }
+
+for(const [label,expression] of [
+ ["stat","lstatSync(path,{bigint:true,throwIfNoEntry:false})"],
+ ["open","openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0))"],
+ ["descriptor","fstatSync(fd,{bigint:true})"],
+ ["read","readSync(fd,bytes,0,bytes.length,0)"],
+ ["close","const closed=observeHostIO(()=>closeSync(fd));"]
+]){
+ test("bootstrap "+label+" failure withholds before provisioning",async t=>{
+  const dir=root(),host=join(dir,"host"),wasm=join(dir,"wasm");
+  mkdirSync(host);mkdirSync(wasm);
+  const source=readFileSync(new URL("../../host/owner.mjs",import.meta.url),"utf8");
+  assert.ok(source.includes(expression));
+  const injected=label==="close"?"(()=>{closeSync(fd);throw Error('injected');})()":"(()=>{throw Error('injected');})()";
+  writeFileSync(join(host,"owner.mjs"),source.replace(expression,label==="close"?"const closed=observeHostIO(()=>"+injected+");":injected));
+  for(const name of names){
+   const tag="owner_"+name+".wasm";
+   writeFileSync(join(wasm,tag),readFileSync(new URL("../../wasm/"+tag,import.meta.url)));
+  }
+  const api=await import(pathToFileURL(join(host,"owner.mjs")).href);
+  const db=join(dir,"ledger"),file=join(dir,"journal");
+  const port=api.createAccessPort(db,profile(),0);
+  const owner=api.createOwner(file,1,4,2,port);
+  t.after(()=>{owner.close();return port.close();});
+  assert.deepEqual([port.inspect().exit,port.inspect().policyEvidence],[-1,0]);
+  assert.equal(owner.consume({...fields,bytes:1}),-1);
+  return assert.deepEqual([db,db+".issuer",file].map(f=>existsSync(f)),[false,false,false]);
+ });
+}
+test("ledger creation failure withholds access",()=>{
+ const dir=root(),db=join(dir,"missing","ledger");
+ const port=createAccessPort(db,profile(),0);
+ assert.equal(port.inspect().exit,-1);
+ assert.equal(port.run({}).exit,-1);
+ assert.equal(existsSync(db),false);
+ assert.equal(port.close().exit,-1);
+});
+test("ledger initialization failure closes the opened connection and withholds",async ()=>{
+ const api=await sample("access","intact","",source=>{
+  const operation='db.prepare("ATTACH DATABASE ? AS issuer").run(issuer);';
+  assert.ok(source.includes(operation));
+  return source.replace(operation,'throw Error("injected initialization failure");');
+ });
+ const dir=root(),db=join(dir,"ledger");
+ const port=api.createAccessPort(db,profile(),0);
+ assert.equal(port.inspect().exit,-1);
+ assert.equal(port.run({}).exit,-1);
+ assert.equal(existsSync(db),true);
+ // A new connection can acquire the write lock after failed initialization.
+ const {DatabaseSync}=await import("node:sqlite");
+ const probe=new DatabaseSync(db,{timeout:100});
+ probe.exec("BEGIN IMMEDIATE; ROLLBACK;");
+ probe.close();
+ return assert.equal(port.close().exit,-1);
+});
+test("ledger observation failure fences the session without issuing a receipt",async ()=>{
+ const api=await sample("access","intact","",source=>{
+  const operation="const s=totals.get(epoch,cap,slots);";
+  assert.ok(source.includes(operation));
+  return source.replace(operation,'throw Error("injected observation failure");');
+ });
+ const dir=root(),db=join(dir,"ledger");
+ const port=api.createAccessPort(db,profile(),0);
+ assert.equal(port.inspect().exit,-1);
+ assert.equal(port.inspect().exit,-1);
+ assert.equal(port.run({}).exit,-1);
+ assert.equal(port.close(),1);
+ assert.equal(port.close(),-1);
+ return assert.equal(existsSync(db),true);
+});
+test("owner provisioning requires a registered current epoch before opening a journal",t=>{
+ const dir=root(),db=join(dir,"ledger");
+ const port=createAccessPort(db,profile(),0);
+ t.after(()=>port.close());
+ assert.equal(port.inspect().epoch,1);
+ for(const [index,epoch,allocation,generation,authority] of [
+  [0,1,4,2,undefined],[1,1,4,2,{}],[2,2,4,2,port],
+  [3,1,0,2,port],[4,1,4,2147483647,port]
+ ]){
+  const file=join(dir,"journal-"+index);
+  const owner=createOwner(file,epoch,allocation,generation,authority);
+  assert.equal(owner.handle().exit,-1);
+  assert.equal(owner.consume({}),-1);
+  assert.equal(owner.close(),-1);
+  assert.equal(existsSync(file),false);
+ }
+ return assert.equal(port.inspect().exit,1);
+});

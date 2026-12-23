@@ -9,7 +9,7 @@
 // the receipt says so in replayScope rather than claiming them.
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { REPO, SRC, EVIDENCE, GALERINA, invoke } from "./harness.mjs";
 
 const REL = "packages/fungi/memory/src/";
@@ -145,7 +145,17 @@ const table = {
   rows,
 };
 
-mkdirSync(join(EVIDENCE, "closure"), { recursive: true });
-writeFileSync(join(EVIDENCE, "closure", "S10-composed-run-receipt.json"), JSON.stringify(receipt, null, 2) + "\n");
-writeFileSync(join(EVIDENCE, "closure", "S10-rd1296-ae-disposition.json"), JSON.stringify(table, null, 2) + "\n");
+// Review output is separate from the historical evidence. Exclusive creation
+// prevents a repeated review from overwriting an existing receipt.
+const reviewArgs = process.argv.slice(2);
+if (reviewArgs.length !== 0 && (reviewArgs.length !== 2 || reviewArgs[0] !== "--review-output" || !reviewArgs[1])) {
+  throw new Error("usage: gen-composed-receipt.mjs [--review-output directory]");
+}
+const review = reviewArgs.length === 2;
+const output = review ? resolve(reviewArgs[1]) : join(EVIDENCE, "closure");
+if (review && output === resolve(EVIDENCE, "closure")) throw new Error("review output must be separate");
+mkdirSync(output, { recursive: true });
+const options = review ? { flag: "wx" } : {};
+writeFileSync(join(output, "S10-composed-run-receipt.json"), JSON.stringify(receipt, null, 2) + "\n", options);
+writeFileSync(join(output, "S10-rd1296-ae-disposition.json"), JSON.stringify(table, null, 2) + "\n", options);
 console.log("S10 receipt tokens " + tokens.join(",") + " composed " + c.value + " " + receipt.composed.outcome + "; A-E " + rows.map((r) => r.obligation + ":" + r.disposition).join(" "));

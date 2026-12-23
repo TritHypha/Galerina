@@ -4,6 +4,7 @@ import {test} from "node:test";
 import {readFileSync} from "node:fs";
 import {compile,sha} from "../../../core/tensor-plugin/wasm/build.mjs";
 import {link} from "../../wasm/link.mjs";
+import {historicalAdmission} from "./historical-policy.mjs";
 
 const read = name => readFileSync(new URL("../../" + name,import.meta.url));
 const source = read("src/owner-release-review.fungi").toString("utf8").replaceAll("\r\n","\n");
@@ -29,7 +30,14 @@ function rowOf(code,width){
 }
 
 test("the isolated policy compiles deterministically and leaves the original intact",async()=>{
- assert.equal(sha(original),"e78dd7a6eba9e0faf04ff118543785c42b3c3bdc4a3b84e81e7085ed33619da4");
+ const marker="  if evidence < 0 { return 0 }";
+ const current=link();
+ assert.equal(current.split(marker).length>1,true);
+ const start=current.indexOf("pure flow ownerAdmissionK3(");
+ const at=current.indexOf(marker,start);
+ assert.ok(start>=0&&at>start);
+ const historical=current.slice(0,at)+"  if cli == -128 { return 0 }\n  if reply == -128 { return 0 }\n  if restart == -128 { return 0 }\n"+current.slice(at);
+ assert.equal(sha((await compile(historicalAdmission(historical),"historical-owner-policy.fungi")).wasm),"3364d819bfc816cbd309ac26fb112bc811ce044501843d653ea15bc65cca44f7");
  assert.deepEqual((await compile(link(),"owner_policy.fungi")).wasm,original);
  assert.deepEqual((await compile(source,"owner-release-review.fungi")).wasm,candidate.wasm);
  console.log("review wasm",sha(candidate.wasm));

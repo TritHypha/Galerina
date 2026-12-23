@@ -1,0 +1,119 @@
+@version 1
+
+/// Unsigned linear-memory ranges carried as two nonnegative 32-bit words.
+/// A separate full flag represents the i64 memory size of exactly 2^64 bytes.
+pure flow rangeWord64(word: Int64) -> Int
+contract { intent { "Accept only an unsigned 32-bit lane carried without narrowing." } effects {} }
+{
+  let zero: Int64 = 0
+  let unit: Int64 = 65536
+  let radix: Int64 = unit * unit
+  if word < zero { return -1 }
+  if word >= radix { return -1 }
+  return 1
+}
+
+pure flow rangeCarry64(lowSum: Int64) -> Int64
+contract { intent { "Carry from a sum of two validated words." } effects {} }
+{
+  let unit: Int64 = 65536
+  let radix: Int64 = unit * unit
+  let one: Int64 = 1
+  let zero: Int64 = 0
+  let two: Int64 = 2
+  if lowSum < zero || lowSum >= radix * two { return zero - one }
+  if lowSum >= radix { return one }
+  return zero
+}
+
+pure flow rangeEndWithin64(
+  endHigh: Int64, endLow: Int64, memoryHigh: Int64, memoryLow: Int64, full: Int,
+) -> Int
+contract { intent { "Compare an exact carried endpoint with the declared memory size." } effects {} }
+{
+  let zero: Int64 = 0
+  let unit: Int64 = 65536
+  let radix: Int64 = unit * unit
+  if full != 0 && full != 1 { return -1 }
+  if rangeWord64(memoryHigh) != 1 || rangeWord64(memoryLow) != 1 { return -1 }
+  if rangeWord64(endLow) != 1 || endHigh < zero { return -1 }
+  let page: Int64 = 65536
+  if memoryLow % page != zero { return -1 }
+  if full == 1 && (memoryHigh != zero || memoryLow != zero) { return -1 }
+  if endHigh > radix { return -1 }
+  if endHigh == radix && endLow != zero { return -1 }
+  if full == 1 { return 1 }
+  if endHigh > memoryHigh { return -1 }
+  if endHigh == memoryHigh && endLow > memoryLow { return -1 }
+  return 1
+}
+
+pure flow linearRangeWords64(
+  indexBits: Int, startHigh: Int64, startLow: Int64,
+  lengthHigh: Int64, lengthLow: Int64, memoryHigh: Int64, memoryLow: Int64, full: Int,
+) -> Int
+contract { intent { "Validate unsigned range words, page alignment and the exact endpoint without wrapping." } effects {} }
+{
+  let zero: Int64 = 0
+  let one: Int64 = 1
+  let page: Int64 = 65536
+  let radix: Int64 = page * page
+  if indexBits != 32 && indexBits != 64 { return -1 }
+  if full != 0 && full != 1 { return -1 }
+  if rangeWord64(startHigh) != 1 || rangeWord64(startLow) != 1 { return -1 }
+  if rangeWord64(lengthHigh) != 1 || rangeWord64(lengthLow) != 1 { return -1 }
+  if rangeWord64(memoryHigh) != 1 || rangeWord64(memoryLow) != 1 { return -1 }
+  if full == 1 && indexBits != 64 { return -1 }
+  if full == 1 && (memoryHigh != zero || memoryLow != zero) { return -1 }
+  if memoryLow % page != zero { return -1 }
+  if indexBits == 32 && (startHigh != zero || lengthHigh != zero) { return -1 }
+  if indexBits == 32 && memoryHigh > one { return -1 }
+  if indexBits == 32 && memoryHigh == one && memoryLow != zero { return -1 }
+  let lowSum: Int64 = startLow + lengthLow
+  let carry: Int64 = rangeCarry64(lowSum)
+  let endLow: Int64 = lowSum - carry * radix
+  let endHigh: Int64 = startHigh + lengthHigh + carry
+  return rangeEndWithin64(endHigh, endLow, memoryHigh, memoryLow, full)
+}
+
+/// Check one load or store with a static offset and a supported byte width.
+/// The effective address must fit the selected index width before access.
+pure flow linearAccessWords64(
+  indexBits: Int, addressHigh: Int64, addressLow: Int64,
+  offsetHigh: Int64, offsetLow: Int64, width: Int64,
+  memoryHigh: Int64, memoryLow: Int64, full: Int,
+) -> Int
+contract { intent { "Validate the effective address and complete access without wrapping." } effects {} }
+{
+  let zero: Int64 = 0
+  let unit: Int64 = 65536
+  let radix: Int64 = unit * unit
+  if width != 1 && width != 2 && width != 4 && width != 8 && width != 16 { return -1 }
+  if rangeWord64(addressHigh) != 1 || rangeWord64(addressLow) != 1 { return -1 }
+  if rangeWord64(offsetHigh) != 1 || rangeWord64(offsetLow) != 1 { return -1 }
+  if indexBits == 32 && (addressHigh != zero || offsetHigh != zero) { return -1 }
+  let lowSum: Int64 = addressLow + offsetLow
+  let carry: Int64 = rangeCarry64(lowSum)
+  let effectiveLow: Int64 = lowSum - carry * radix
+  let effectiveHigh: Int64 = addressHigh + offsetHigh + carry
+  if effectiveHigh >= radix { return -1 }
+  return linearRangeWords64(indexBits, effectiveHigh, effectiveLow, zero, width, memoryHigh, memoryLow, full)
+}
+
+/// Both ranges must be admitted before a copy can begin. Overlap is permitted
+/// by the linear-memory profile. This flow performs no copy.
+pure flow linearCopyWords64(
+  indexBits: Int, sourceHigh: Int64, sourceLow: Int64,
+  targetHigh: Int64, targetLow: Int64, lengthHigh: Int64, lengthLow: Int64,
+  memoryHigh: Int64, memoryLow: Int64, full: Int,
+) -> Int
+contract { intent { "Require complete source and destination bounds for the same copy length." } effects {} }
+{
+  if linearRangeWords64(indexBits, sourceHigh, sourceLow, lengthHigh, lengthLow, memoryHigh, memoryLow, full) != 1 {
+    return -1
+  }
+  if linearRangeWords64(indexBits, targetHigh, targetLow, lengthHigh, lengthLow, memoryHigh, memoryLow, full) != 1 {
+    return -1
+  }
+  return 1
+}

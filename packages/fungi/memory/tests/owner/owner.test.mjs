@@ -56,7 +56,7 @@ test("independent Cartesian grids for bounds, identity, clock, width and evidenc
   verify(check(policy,{cancel:x,worker:y}),cancel);
   verify(check(policy,{nowTick:x,deadline:y}),x<0||y<0?0:deny(x<y));
   verify(check(policy,{generation:x,expectedGeneration:y}),deny(x===y&&x>0&&x<2147483646));
-  verify(check(policy,{reply:x,op:y}),x===-128?0:y<0||y>6?-1:x===0?0:deny(x===1));
+  verify(check(policy,{reply:x,op:y}),y<0||y>6?-1:x===-128||x===0?0:deny(x===1));
   verify(check(policy,{owner:x,expectedOwner:y}),deny(x>0&&x===y));
   verify(check(policy,{allocation:x,expectedAllocation:y}),deny(x>0&&x===y));
   verify(life.k3LifeM18Consumed(x,y,1),x<0||y<0?0:deny(x<=y));
@@ -101,9 +101,23 @@ test("M01 through M20 and packed reply refusal",()=>{
  refusals.forEach((o,i)=>assert.equal(check(policy,o),i===19?0:-1,"M"+(i+1)));
  for(const classToken of [2,3,4,5])assert.equal(check(policy,{classToken}),-1);
  for(let op=0;op<=6;op++)for(const reply of [2,100,110,111])assert.equal(check(policy,{op,reply}),-1);
- assert.equal(check(policy,{reply:-128,stuckBytes:1}),0);
+ assert.equal(check(policy,{reply:-128,stuckBytes:1}),-1);
  assert.equal(check(policy,{reply:0,stuckBytes:1}),-1);
  assert.equal(check(policy,{evidence:0,clockClass:1,declared:-1}),-1);
+});
+
+test("independent lifecycle denial survives each ambiguous wire observation",()=>{
+ for(const wire of ["cli","reply","restart"]){
+  assert.equal(check(policy,{[wire]:-128}),0,wire);
+  for(const denial of [{stuckBytes:1},{cleanupDone:0},{eraseProven:0},
+    {quarantineBytes:2},{consumedCount:2}]){
+   assert.equal(check(policy,{[wire]:-128,...denial}),-1,JSON.stringify([wire,denial]));
+  }
+ }
+ assert.equal(check(policy,{cli:-128,reply:-128,restart:-128}),0);
+ assert.equal(check(policy,{cli:-128,reply:-128,restart:-128,stuckBytes:1}),-1);
+ assert.equal(check(policy,{reply:-128,op:7}),-1);
+ assert.equal(check(policy,{reply:-128,op:-1}),-1);
 });
 
 function requestForOwner(changes={}) {
@@ -120,14 +134,59 @@ function measuredPort(){
 test("a memory request alone never grants authority",()=>{
  const a=createOwner(join(path(),"no-grant.jsonl"),1,4,2);
  const result=a.consume(requestForOwner());
- const generation=a.handle().generation;
+ const handle=a.handle();
  a.close();
  assert.equal(result,-1);
- assert.equal(generation,2);
+ assert.equal(handle.exit,-1);
 });
 
 const validAcl=Object.freeze({owner:1,allocation:4,generation:2,op:0,grant:1,complete:1,current:1,
  authoritative:1,applicable:1,effectAuth:1});
+
+test("journal write and sync failures return refusal and keep the charge",async()=>{
+ const url=new URL("../../host/owner.mjs",import.meta.url);
+ const source=readFileSync(url,"utf8").replaceAll("import.meta.url",JSON.stringify(url.href));
+ for(const [before,after] of [
+  ["observeHostIO(()=>writeSync(fd,b))","observeHostIO(()=>writeSync(-1,b))"],
+  ["observeHostIO(()=>fsyncSync(fd))","observeHostIO(()=>fsyncSync(-1))"],
+ ]){
+  assert.equal(source.split(before).length-1,1);
+  const edited=source.replace(before,after);
+  const api=await import("data:text/javascript;base64,"+Buffer.from(edited).toString("base64"));
+  const dir=path(),file=join(dir,"journal");
+  const port=api.createAccessPort(join(dir,"ledger"),{
+   page:4096,cap:8192,applicable:8192,outside:0,slots:1,measured:1,expires:Date.now()+30000
+  },0);
+  const owner=api.createOwner(file,1,4,2,port);
+  const request=requestForOwner(),issued=port.decide(owner,request,validAcl);
+  assert.equal(issued.exit,1);
+  const anchor=owner.anchor();
+  assert.equal(owner.consume(request),-1);
+  assert.equal(api.verifyJournal(file,anchor),false);
+  assert.equal(port.cancel(issued.ticket).exit,-1);
+  assert.equal(owner.close(),1);
+  port.close();
+ }
+});
+
+test("journal creation and close failures return explicit refusal",async()=>{
+ const url=new URL("../../host/owner.mjs",import.meta.url);
+ const source=readFileSync(url,"utf8").replaceAll("import.meta.url",JSON.stringify(url.href));
+ const before="if(!observeHostIO(()=>closeSync(fd)).ok)return -1;";
+ assert.equal(source.split(before).length-1,1);
+ const after='if(!observeHostIO(()=>{closeSync(fd);throw Error("injected close failure");}).ok)return -1;';
+ const api=await import("data:text/javascript;base64,"+Buffer.from(source.replace(before,after)).toString("base64"));
+ const dir=path();
+ const port=api.createAccessPort(join(dir,"ledger"),{page:4096,cap:8192,applicable:8192,outside:0,slots:1,measured:1,expires:Date.now()+30000},0);
+ const missing=api.createOwner(join(dir,"missing","journal"),1,4,2,port);
+ assert.equal(missing.handle().exit,-1);
+ assert.equal(missing.close(),-1);
+ const owner=api.createOwner(join(dir,"journal"),1,4,2,port);
+ assert.equal(owner.handle().generation,2);
+ assert.equal(owner.close(),-1);
+ assert.equal(owner.close(),-1);
+ port.close();
+});
 
 test("RD-3579 authority, evidence and actual effects are separate",t=>{
  const port=measuredPort();
@@ -250,10 +309,12 @@ test("generation reuse appends durable linked refusals and fails closed on tampe
   assert.equal(JSON.parse(records[0]).expectedGen,3);
   assert.equal(JSON.parse(records[0]).observedGen,2);
   for(const [i,variant] of [records[0]+"\n",text.replace('"verdict":-1','"verdict":1'),records.reverse().join("\n")+"\n"].entries()){
-   const bad=join(dir,"altered-"+i);writeFileSync(bad,variant);assert.throws(()=>verifyJournal(bad,anchor));
+   const bad=join(dir,"altered-"+i);writeFileSync(bad,variant);assert.equal(verifyJournal(bad,anchor),false);
   }
-  assert.throws(()=>a.consume({...request,generation:4294967299}));
-  assert.throws(()=>createOwner(file,1,4,3));
+  assert.equal(a.consume({...request,generation:4294967299}),-1);
+  const duplicate=createOwner(file,1,4,3);
+  assert.equal(duplicate.handle().exit,-1);
+  assert.equal(duplicate.close(),-1);
  }finally{a.close();port.close();}
 });
 
@@ -301,4 +362,20 @@ test("behavioral adversaries in isolated compiler inputs",async t=>{
   killed.push(label);
  }
  t.diagnostic(JSON.stringify({killed:killed.length,total:variants.length,names:killed}));
+});
+
+test("closed owner and malformed legacy intake return explicit refusal",()=>{
+ const port=measuredPort(),owner=createOwner(join(path(),"journal"),1,4,2,port);
+ assert.equal(owner.handle().generation,2);
+ let reads=0;
+ const request=requestForOwner();
+ Object.defineProperty(request,"generation",{enumerable:true,get(){reads++;return 2;}});
+ assert.equal(owner.consume(request),-1);
+ assert.equal(reads,0);
+ assert.equal(owner.consume(new Proxy({},{})),-1);
+ assert.equal(owner.close(),1);
+ assert.equal(owner.handle().exit,-1);
+ assert.equal(owner.anchor().exit,-1);
+ assert.equal(owner.consume(requestForOwner()),-1);
+ return assert.equal(port.close(),1);
 });

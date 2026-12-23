@@ -76,6 +76,65 @@ contract {
   return k3MemAnd(same, next)
 }
 
+/// A generation transition is data, never an independent grant. Zero means
+/// that no next generation can be issued. The owner must bind the result to
+/// its successful reservation before publishing the new handle.
+pure flow ownerNextGeneration(
+  owner: Int, expectedOwner: Int, allocation: Int, expectedAllocation: Int,
+  generation: Int, expectedGeneration: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Issue the next representable generation only for a matching current identity." }
+  effects {}
+}
+{
+  let identity = ownerIdentityK3(owner, expectedOwner, allocation, expectedAllocation, generation, expectedGeneration, evidence)
+  if identity != 1 { return 0 }
+  if generation < 1 { return 0 }
+  if generation >= 2147483646 { return 0 }
+  return generation + 1
+}
+/// Bind a reservation to its issuing identity and exact successor.
+/// The terminal successor may finish this reservation but cannot issue another.
+pure flow ownerLeaseBindingK3(
+  issuedOwner: Int, expectedOwner: Int, issuedAllocation: Int, expectedAllocation: Int,
+  issuedGeneration: Int, currentGeneration: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Bind an outstanding reservation to its owner and the exact successor generation." }
+  effects {}
+}
+{
+  if issuedGeneration < 1 { return -1 }
+  if issuedGeneration >= 2147483646 { return -1 }
+  if currentGeneration < 1 { return -1 }
+  let identity = ownerIdentityK3(issuedOwner, expectedOwner, issuedAllocation, expectedAllocation, issuedGeneration, issuedGeneration, evidence)
+  let successor = k3LifeM06Stale(currentGeneration, issuedGeneration + 1, evidence)
+  return k3LifeAnd(identity, successor)
+}
+
+/// Classify a ledger transition. The caller must establish proof independently
+/// and compare the stored identity and source state in the same transaction.
+/// Quarantine preserves the charge even when the observation is incomplete.
+pure flow ownerTransitionK3(from: Int, to: Int, proof: Int) -> Int
+contract {
+  intent { "Allow only listed state changes. Release and dispatch require positive proof." }
+  effects {}
+}
+{
+  if proof < -1 { return 0 }
+  if proof > 1 { return 0 }
+  if from < 1 { return -1 }
+  if from > 5 { return -1 }
+  if from == 4 { return -1 }
+  if from == 5 { return -1 }
+  if to == 4 { return 1 }
+  let allowed = (from == 1 && to == 2) || (from == 2 && to == 3) || (from == 1 && to == 5) || (from == 3 && to == 5)
+  if !allowed { return -1 }
+  if proof == -1 { return -1 }
+  if proof == 0 { return 0 }
+  return 1
+}
 pure flow ownerOpsK3(
   op: Int, reply: Int, evidence: Int,
 ) -> Int
@@ -84,9 +143,9 @@ contract {
   effects {}
 }
 {
-  if reply == -128 { return 0 }
   if op < 0 { return -1 }
   if op > 6 { return -1 }
+  if reply == -128 { return 0 }
   if reply == 0 { return 0 }
   if reply != 1 { return -1 }
   return k5Ops(op, 100, evidence)
@@ -136,9 +195,8 @@ contract {
   effects {}
 }
 {
-  if cli == -128 { return 0 }
-  if reply == -128 { return 0 }
-  if restart == -128 { return 0 }
+  /// Decode each signed observation in its own gate. A missing observation
+  /// must not suppress a known denial from an independent lifecycle stage.
   if evidence < 0 { return 0 }
   if evidence > 1 { return 0 }
   let identity = ownerIdentityK3(owner, expectedOwner, allocation, expectedAllocation, generation, expectedGeneration, evidence)

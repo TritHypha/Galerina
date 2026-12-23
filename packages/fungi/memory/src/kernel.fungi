@@ -421,10 +421,8 @@ contract {
     }
     return finish(10, true)
   }
-  if clockPresent != 0 {
-    if clockPresent != 1 {
-      return finish(11, true)
-    }
+  if clockPresent != 0 && clockPresent != 1 {
+    return finish(11, true)
   }
   if clockPresent == 0 {
     return finish(21, true)
@@ -786,15 +784,11 @@ contract {
     }
     return finish(10, true)
   }
-  if randomnessPresentToken != 0 {
-    if randomnessPresentToken != 1 {
-      return finish(11, true)
-    }
+  if randomnessPresentToken != 0 && randomnessPresentToken != 1 {
+    return finish(11, true)
   }
-  if callerMintToken != 0 {
-    if callerMintToken != 1 {
-      return finish(11, true)
-    }
+  if callerMintToken != 0 && callerMintToken != 1 {
+    return finish(11, true)
   }
   if epoch < 0 {
     return finish(23, true)

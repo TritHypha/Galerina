@@ -1,3 +1,4 @@
+import {withSimulatedDispatch} from "./simulated-dispatch.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {mkdtempSync,readFileSync,writeFileSync,renameSync} from "node:fs";
@@ -65,7 +66,7 @@ test("externally witnessed refusal log rejects forged tails, rollback, loss and 
    "same bytes":()=>{renameSync(file,file+".away");return writeFileSync(file,text,{flag:"wx"});}
   };
   changes[kind]();
-  for(const value of [latest,prior,{...prior},fresh.anchor])assert.throws(()=>verifyJournal(file,value));
+  for(const value of [latest,prior,{...prior},fresh.anchor])assert.equal(verifyJournal(file,value),false);
   const result=port.decide(a,request,facts);
   assert.equal(result.exit,-1,kind);
   assert.equal(result.reason,"JOURNAL",kind);
@@ -78,7 +79,7 @@ test("externally witnessed refusal log rejects forged tails, rollback, loss and 
 
 test("missing issuer or a rolled back ledger cannot issue the same epoch twice",t=>{
  const {db,port,file,a,request,facts,latest}=issue(t);
- assert.throws(()=>verifyJournal(file,{...latest}));
+  assert.equal(verifyJournal(file,{...latest}),false);
  assert.equal(port.close(),1);
  const snapshot=readFileSync(db);
  const next=createAccessPort(db,profile(),1);
@@ -211,13 +212,13 @@ test("live peer journal withholds new registrations and needs verified recovery"
 test("live peer journal distinguishes a stale receipt from actual missing bytes",t=>{
  const {file,prior,latest,port}=issue(t);
  const peer=sibling(t,local,port);
- assert.throws(()=>verifyJournal(file,prior));
+  assert.equal(verifyJournal(file,prior),false);
  const permitted=peer.reserve();
  assert.equal(permitted.exit,1);
  assert.equal(port.cancel(permitted.ticket).exit,1);
  const other=sibling(t,local,port,1,3);
  renameSync(file,file+".held");
- assert.throws(()=>verifyJournal(file,latest));
+  assert.equal(verifyJournal(file,latest),false);
  renameSync(file+".held",file);
  const result=other.reserve();
  assert.deepEqual([result.exit,result.memory],[-1,0]);
@@ -231,7 +232,7 @@ test("live peer journal distinguishes a stale receipt from actual missing bytes"
 // in the production API. Damage a different journal at each handoff.
 async function journalHandoff(event,file){
  const url=new URL("../../host/owner.mjs",import.meta.url);
- const source=readFileSync(url,"utf8").replaceAll("\r","").replaceAll("import.meta.url",JSON.stringify(url.href));
+ const source=withSimulatedDispatch(readFileSync(url,"utf8").replaceAll("\r","")).replaceAll("import.meta.url",JSON.stringify(url.href));
  const copy=source.replace("const fd=openWorker(path);",'const fd=openSync(new URL('+JSON.stringify(url.href)+'),"r");')
   .replace('  tickets.delete(ticket);\n  if(!fresh())','  tickets.delete(ticket);\n  damage("committed");\n  if(!fresh())')
   .replace('  function move(){','  function move(){damage("to"+to);')
@@ -434,7 +435,7 @@ for(const side of ["budget","issuer"]){
   other.close();
   const state=port.inspect();
   assert.deepEqual([state.exit,state.memory],[-1,-1],side);
-  assert.throws(()=>verifyJournal(file,latest),/owner policy withheld/);
+  assert.equal(verifyJournal(file,latest),false);
   assert.equal(port.cancel(held.ticket).exit,-1);
   const h=a.handle();
   const refused=port.decide(a,{...request,...h},{...facts,...h});

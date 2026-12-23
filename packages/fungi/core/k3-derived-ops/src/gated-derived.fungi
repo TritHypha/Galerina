@@ -1,0 +1,54 @@
+@version 1
+import "./k3_derived_ops.fungi"
+import "./checked-wire.fungi"
+
+/// Admission results require complete evidence. These pure checks issue no grant.
+pure flow derivedEvidenceGate(value: Int, complete: Int) -> Int
+contract { intent { "Preserve known denial and withhold incomplete or malformed evidence." } effects {} }
+{
+  if k3DomainOk(value) != 1 { return 0 }
+  if complete < 0 { return 0 }
+  if complete > 1 { return 0 }
+  if complete == 0 { return k3And(value, 0) }
+  return value
+}
+
+pure flow k3XorRequiringEvidence(a: Int, b: Int, complete: Int) -> Int
+contract { intent { "Gate XOR independently of its lattice computation." } effects {} }
+{
+  return derivedEvidenceGate(k3Xor(a, b), complete)
+}
+
+pure flow k3XnorRequiringEvidence(a: Int, b: Int, complete: Int) -> Int
+contract { intent { "Gate equivalence independently of its lattice computation." } effects {} }
+{
+  return derivedEvidenceGate(k3Iff(a, b), complete)
+}
+
+/// The cursor is bounded and ordered by oneStep. It is not a credential.
+pure flow exactlyOneFinishRequiringEvidence(
+  cursor: Int, processed: Int, size: Int, complete: Int,
+) -> Verdict
+contract { intent { "Require a complete frame and separate evidence for exactly-one." } effects {} }
+{
+  if complete < 0 { return Verdict.Unknown }
+  if complete > 1 { return Verdict.Unknown }
+  let result = oneFinish(cursor, processed, size)
+  check(result) {
+    deny: { return Verdict.Deny }
+    ambig: { return Verdict.Unknown }
+    if: {
+      if complete == 1 { return Verdict.Allow }
+      return Verdict.Unknown
+    }
+  }
+}
+
+pure flow derivedAdmissionExit(value: Int, complete: Int, authorityToken: Int) -> Int
+contract { intent { "Require a positive result, complete evidence and independent authority." } effects {} }
+{
+  if value != 1 { return -1 }
+  if complete != 1 { return -1 }
+  if authorityToken != 1 { return -1 }
+  return 1
+}

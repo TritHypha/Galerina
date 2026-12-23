@@ -470,41 +470,23 @@ contract {
   intent { "Three-part release guard plus separate consumed-authority and current-validity. No admit unless all hold." }
 }
 {
-  if independentAuthToken != 0 {
-    if independentAuthToken != 1 {
-      return finish(11, true)
-    }
+  if independentAuthToken != 0 && independentAuthToken != 1 {
+    return finish(11, true)
   }
-  if preparedCustodyToken != 0 {
-    if preparedCustodyToken != 1 {
-      return finish(11, true)
-    }
+  if preparedCustodyToken != 0 && preparedCustodyToken != 1 {
+    return finish(11, true)
   }
-  if emptyObligationSetToken != 0 {
-    if emptyObligationSetToken != 1 {
-      return finish(11, true)
-    }
+  if emptyObligationSetToken != 0 && emptyObligationSetToken != 1 {
+    return finish(11, true)
   }
-  if consumedAuthorityToken != 0 {
-    if consumedAuthorityToken != 1 {
-      return finish(11, true)
-    }
+  if consumedAuthorityToken != 0 && consumedAuthorityToken != 1 {
+    return finish(11, true)
   }
-  if currentValidityToken != 0 {
-    if currentValidityToken != 1 {
-      return finish(11, true)
-    }
+  if currentValidityToken != 0 && currentValidityToken != 1 {
+    return finish(11, true)
   }
-  if cleanupEvidence != 0 {
-    if cleanupEvidence != 1 {
-      if cleanupEvidence != 2 {
-        if cleanupEvidence != 3 {
-          if cleanupEvidence != 4 {
-            return finish(11, true)
-          }
-        }
-      }
-    }
+  if cleanupEvidence != 0 && cleanupEvidence != 1 && cleanupEvidence != 2 && cleanupEvidence != 3 && cleanupEvidence != 4 {
+    return finish(11, true)
   }
   if independentAuthToken == 0 {
     return finish(5, true)
@@ -521,10 +503,8 @@ contract {
   if cleanupEvidence == 4 {
     return finish(6, true)
   }
-  if cleanupEvidence == 0 {
-    if emptyObligationSetToken == 0 {
-      return finish(2, true)
-    }
+  if cleanupEvidence == 0 && emptyObligationSetToken == 0 {
+    return finish(2, true)
   }
   if consumedAuthorityToken == 0 {
     return finish(6, true)

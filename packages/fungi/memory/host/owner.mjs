@@ -1,11 +1,24 @@
-import {constants,existsSync,lstatSync,closeSync,fsyncSync,openSync,readSync,readFileSync,writeSync,fstatSync} from "node:fs";
-import {randomBytes,createHash} from "node:crypto";
+import {constants,existsSync,lstatSync,closeSync,fsyncSync,openSync,readSync,writeSync,fstatSync} from "node:fs";
+import {createHash} from "node:crypto";
 import {isProxy} from "node:util/types";
 import {DatabaseSync} from "node:sqlite";
 import {isAbsolute} from "node:path";
-import {spawnSync} from "node:child_process";
-import {release} from "node:os";
 import {hrtime} from "node:process";
+// Translate synchronous operating-system failures at the host boundary.
+// Governed policy receives explicit outcomes and never handles exceptions.
+const unavailableIO=Object.freeze({ok:false});
+function observeHostIO(operation){
+ try {
+  return Object.freeze({ok:true,value:operation()});
+ } catch {
+  return unavailableIO;
+ }
+}
+function journalOutcome(operation,unavailable){
+ const observed=observeHostIO(operation);
+ if(!observed.ok)return unavailable;
+ return observed.value;
+}
 const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
 const fileIdentity=st=>st.dev.toString()+"/"+st.ino.toString();
 
@@ -14,34 +27,39 @@ const fileIdentity=st=>st.dev.toString()+"/"+st.ino.toString();
 const unavailableModule=Object.freeze({ready:false,evidence:0});
 const conflictingModule=Object.freeze({ready:false,evidence:-1});
 function loadControl(path,size,pin){
- const before=lstatSync(path,{bigint:true,throwIfNoEntry:false});
+ const measured=observeHostIO(()=>lstatSync(path,{bigint:true,throwIfNoEntry:false}));
+ if(!measured.ok)return unavailableModule;
+ const before=measured.value;
  const matches=st=>st?.isFile()&&st.nlink===1n&&st.size===BigInt(size)&&st.ino!==0n;
  if(!matches(before))return unavailableModule;
  const unchanged=st=>matches(st)&&fileIdentity(st)===fileIdentity(before)&&st.ctimeNs===before.ctimeNs;
- const fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
- if(!unchanged(fstatSync(fd,{bigint:true}))){
-  closeSync(fd);
+ const opened=observeHostIO(()=>openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0)));
+ if(!opened.ok)return unavailableModule;
+ const fd=opened.value;
+ const initial=observeHostIO(()=>fstatSync(fd,{bigint:true}));
+ if(!initial.ok||!unchanged(initial.value)){
+  observeHostIO(()=>closeSync(fd));
   return unavailableModule;
  }
  const bytes=Buffer.alloc(size+1);
- const count=readSync(fd,bytes,0,bytes.length,0);
- const after=fstatSync(fd,{bigint:true});
- closeSync(fd);
- if(count!==size||!unchanged(after)||!unchanged(lstatSync(path,{bigint:true,throwIfNoEntry:false})))return unavailableModule;
+ const count=observeHostIO(()=>readSync(fd,bytes,0,bytes.length,0));
+ const after=observeHostIO(()=>fstatSync(fd,{bigint:true}));
+ const closed=observeHostIO(()=>closeSync(fd));
+ const final=observeHostIO(()=>lstatSync(path,{bigint:true,throwIfNoEntry:false}));
+ if(!count.ok||count.value!==size||!after.ok||!unchanged(after.value)||!closed.ok||!final.ok||!unchanged(final.value))return unavailableModule;
  const code=bytes.subarray(0,size);
  if(hash(code)!==pin||!WebAssembly.validate(code))return conflictingModule;
  const module=new WebAssembly.Module(code);
  if(WebAssembly.Module.imports(module).length!==0)return conflictingModule;
  return Object.freeze({ready:true,evidence:1,gate:new WebAssembly.Instance(module).exports});
 }
-const ownerPolicy=loadControl(new URL("../wasm/owner_policy.wasm",import.meta.url),8973,
- "e78dd7a6eba9e0faf04ff118543785c42b3c3bdc4a3b84e81e7085ed33619da4");
+const ownerPolicy=loadControl(new URL("../wasm/owner_policy.wasm",import.meta.url),9392,
+ "eddf67a5182c20c8d1df10fa1f6231968be89effd17535ba2d923fcd9eab0144");
 const access=loadControl(new URL("../wasm/owner_access.wasm",import.meta.url),582,
  "8daaad7cdb1aaeaecae4f9792afd7a32619c72e2397073162de14bf06ad0026a");
 const witness=loadControl(new URL("../wasm/owner_witness.wasm",import.meta.url),288,
  "de6ac324db716207c7fb2c4eb58007a09385153b854320662dbba9f62613c79c");
-const policy=loadControl(new URL("../wasm/owner_budget.wasm",import.meta.url),1949,
- "c01e1ffe86b9ee1b1955aca5215cdcb366104cf74ec5fea6557d3be1d231dac8");
+const policy=loadControl(new URL("../wasm/owner_budget.wasm",import.meta.url),2391, "35a06fea93459a22f98f61b81737a72a710c9f2a29015c6ec1080c7054c6148c");
 const windowPolicy=loadControl(new URL("../wasm/owner_window.wasm",import.meta.url),691,
  "ef9d9a0d50c2c89f78b9371f0f1174c47bfd00aa51594fceb58210a536371aae");
 const classPolicy=loadControl(new URL("../wasm/owner_class.wasm",import.meta.url),190,
@@ -58,17 +76,6 @@ const names="owner expectedOwner allocation expectedAllocation generation expect
 const integer=v=>Number.isSafeInteger(v)&&v>=-2147483648&&v<=2147483647;
 const equal=(a,b)=>Number(a===b);
 const MAX=4096;
-const check=x=>{if(!x)throw Error("owner policy withheld");};
-
-function snapshot(input,keys){
- check(input&&typeof input==="object"&&!isProxy(input)&&Object.getPrototypeOf(input)===Object.prototype&&
-  Reflect.ownKeys(input).length===keys.length);
- return keys.map(k=>{
-  const d=Object.getOwnPropertyDescriptor(input,k);
-  check(d?.enumerable&&Object.hasOwn(d,"value")&&integer(d.value));return d.value;
- });
-}
-
 const receipts=new WeakMap();
 const same=(a,b)=>a===b?1:-1;
 function metadata(path) {
@@ -81,21 +88,31 @@ function metadata(path) {
 // both before and after reading. No parsing of caller-replaced JSON is needed.
 function readJournal(path,identity,bytes) {
  if(!i32(bytes)||bytes>MAX*512)return {ok:false,evidence:0};
- const st=metadata(path);
+ const measured=observeHostIO(()=>metadata(path));
+ if(!measured.ok)return {ok:false,evidence:0};
+ const st=measured.value;
  if(!st.ok)return {ok:false,evidence:0};
  if(st.identity!==identity||st.size!==bytes)return {ok:false,evidence:-1};
- const fd=openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
+ const openedFile=observeHostIO(()=>openSync(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0)));
+ if(!openedFile.ok)return {ok:false,evidence:0};
+ const fd=openedFile.value;
  const size=st.size;
- const opened=fstatSync(fd,{bigint:true});
+ const observed=observeHostIO(()=>fstatSync(fd,{bigint:true}));
+ if(!observed.ok){observeHostIO(()=>closeSync(fd));return {ok:false,evidence:0};}
+ const opened=observed.value;
  if(!opened.isFile()||fileIdentity(opened)!==identity||opened.size!==BigInt(size)){
-  closeSync(fd);
+  observeHostIO(()=>closeSync(fd));
   return {ok:false,evidence:0};
  }
  const raw=Buffer.alloc(size+1);
- const n=readSync(fd,raw,0,raw.length,0);
- const after=fstatSync(fd,{bigint:true});
- closeSync(fd);
- const last=metadata(path);
+ const read=observeHostIO(()=>readSync(fd,raw,0,raw.length,0));
+ const stat=observeHostIO(()=>fstatSync(fd,{bigint:true}));
+ const closed=observeHostIO(()=>closeSync(fd));
+ if(!read.ok||!stat.ok||!closed.ok)return {ok:false,evidence:0};
+ const n=read.value,after=stat.value;
+ const final=observeHostIO(()=>metadata(path));
+ if(!final.ok)return {ok:false,evidence:0};
+ const last=final.value;
  if(n!==size||after.ctimeNs!==opened.ctimeNs||!last.ok||last.identity!==identity||last.size!==size)return {ok:false,evidence:0};
  return {ok:true,raw:raw.subarray(0,n)};
 }
@@ -118,8 +135,9 @@ function verifyBytes(a) {
 // This compatibility assertion is diagnostic. An anchor supplied by a caller
 // is never an authority, even if every link has been recomputed.
 export function verifyJournal(path,anchor){
- check(receipts.has(anchor)&&receipts.get(anchor)(path)===1);
- return true;
+ if(!receipts.has(anchor))return false;
+ const observed=observeHostIO(()=>receipts.get(anchor)(path));
+ return observed.ok&&observed.value===1;
 }
 
 // Only the composing host has this port. It supplies fresh facts for one
@@ -184,20 +202,9 @@ function readEvidence(input,o) {
  return tokens;
 }
 
-// The pinned admission flow returns UNKNOWN immediately on a wire sentinel.
-// Ask the existing Galerina gates for internal trits on the same snapshot so
-// an independent denial can still be observed. The first verdict always
-// participates in the final AND. This second observation can never grant.
+// Fungi composes each observation with independent lifecycle verdicts.
 function admissionEvidence(inputs){
- const gate=ownerPolicy.gate;
- const original=gate.ownerAdmissionK3(...names.map(k=>inputs[k]));
- if(original!==0)return original;
- const internal={...inputs,
-  cli:gate.k5Cli(inputs.cli,inputs.evidence),
-  reply:gate.ownerOpsK3(inputs.op,inputs.reply,inputs.evidence),
-  restart:gate.k3LifeM12Restart(inputs.restart)};
- const observed=gate.ownerAdmissionK3(...names.map(k=>internal[k]));
- return gate.k3LifeAnd(original,observed);
+ return ownerPolicy.gate.ownerAdmissionK3(...names.map(k=>inputs[k]));
 }
 
 // Only the current, bound observation reaches the Fungi policy. Keep these
@@ -214,10 +221,27 @@ function authorityFor(input,operation){
 // A new owner needs a new file and a fresh externally issued epoch.
 export function createOwner(path,epoch,allocId,initialGeneration,port){
  if(policyEvidence!==1)return blockedOwner;
- check([epoch,allocId,initialGeneration].every(x=>integer(x)&&x>0)&&initialGeneration<=2147483646);
- const fd=openSync(path,"ax+",0o600);
+ if(![epoch,allocId,initialGeneration].every(x=>integer(x)&&x>0)||initialGeneration>2147483646)
+  return blockedOwner;
+ if(typeof path!=="string"||!isAbsolute(path)||path.length>4096)return blockedOwner;
  const binding=accessPorts.get(port);
- const journal=binding?.ledger.bind(path,epoch,allocId,fd)??unbound;
+ if(!binding)return blockedOwner;
+ const account=binding.ledger.inspect();
+ if(account.exit!==1||account.epoch!==epoch)return blockedOwner;
+ const opened=observeHostIO(()=>openSync(path,"ax+",0o600));
+ if(!opened.ok)return blockedOwner;
+ const fd=opened.value;
+ const connected=observeHostIO(()=>binding?.ledger.bind(path,epoch,allocId,fd)??unbound);
+ if(!connected.ok){
+  observeHostIO(()=>closeSync(fd));
+  return blockedOwner;
+ }
+ const rawJournal=connected.value;
+ const journal=Object.freeze({
+  begin:()=>journalOutcome(()=>rawJournal.begin(),-1),
+  verify:(...args)=>journalOutcome(()=>rawJournal.verify(...args),0),
+  append:(...args)=>journalOutcome(()=>rawJournal.append(...args),-1),
+ });
  let generation=initialGeneration,count=0,tail=origin,failed=false,closed=false;
  const fields=[...names.filter(x=>!["expectedOwner","expectedAllocation","expectedGeneration",
   "chunk","used","ceiling","active","chunks"].includes(x)),"bytes"];
@@ -255,6 +279,8 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
    if(record(o)!==1)return Object.freeze({...withheld,memory,reason:"JOURNAL"});
    return Object.freeze({...withheld,memory,reason:"IDENTITY"});
   }
+  const nextGeneration=ownerPolicy.gate.ownerNextGeneration(o.owner,epoch,o.allocation,allocId,generation,generation,1);
+  if(!integer(nextGeneration)||nextGeneration<=generation)return withheld;
   const {tokens,entitlement,permission}=authorityFor(evidence,o);
   if(permission!==1||entitlement!==1||!ledger)return Object.freeze({...withheld,entitlement,permission});
   // Journal readback precedes the debit. A failed check cannot issue a ticket.
@@ -279,28 +305,28 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
    }
    if(access.gate.memoryEffectExitK3(...tokens,memory)!==1)return memory===-1?-1:0;
    return 1;
-  },()=>!closed&&!failed&&generation===o.generation+1&&journal.verify(count,tail)===1);
+  },()=>!closed&&!failed&&ownerPolicy.gate.ownerLeaseBindingK3(o.owner,epoch,o.allocation,allocId,o.generation,generation,1)===1&&journal.verify(count,tail)===1);
   failed=false;
   if(ticket.exit!==1)return Object.freeze({...ticket,entitlement,permission});
-  generation++;
+  generation=nextGeneration;
   return Object.freeze({...ticket,entitlement,permission,ticket});
  }
  const owner=Object.freeze({
-  handle(){check(!closed&&!failed);return {owner:epoch,allocation:allocId,generation};},
+  handle(){if(closed||failed)return unverifiedPolicy;return {owner:epoch,allocation:allocId,generation};},
   consume(request){
-   // Legacy entry retains its malformed-handle rejection and cannot reserve.
-   snapshot(request,fields);
+   // Legacy entry cannot reserve. Malformed input is an explicit refusal.
    return decide(request,{}).exit;
   },
   anchor(){
-   check(!failed&&!closed);
+   if(failed||closed)return unverifiedPolicy;
    const anchor=Object.freeze({count,digest:tail});
    receipts.set(anchor,file=>file===path&&!closed&&!failed?journal.verify(anchor.count,anchor.digest):0);
    return anchor;
   },
   close(){
    if(closed)return -1;
-   closed=true;closeSync(fd);
+   closed=true;
+   if(!observeHostIO(()=>closeSync(fd)).ok)return -1;
    return 1;
   }
  });
@@ -311,8 +337,6 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
 // Private storage adapter. Only the controller opens this file in its protected
 // directory. Workers get neither the path nor the port. No RPC or payload input.
 
-const workerPin="464e0bc3539132d931c1ea657c576ce2bc09d50b8f2404572da9d60a30c3d4ed";
-const sourcePin="59bc89fd4131431fa2d03ae399e26606a064060030b6c91b640f4a893c10c747";
 
 const i32=x=>Number.isSafeInteger(x)&&!Object.is(x,-0)&&x>=0&&x<=2147483647;
 const refuse=(reason,cleanup="NONE",memory=0)=>Object.freeze({exit:-1,memory,reason,cleanup});
@@ -366,18 +390,6 @@ function profileValues(input) {
  return values;
 }
 
-function openWorker(path) {
- if(process.platform!=="linux"||process.arch!=="x64"||release()!=="6.18.58.1-microsoft-standard-WSL2"
-    ||typeof path!=="string"||!isAbsolute(path)||!existsSync(path))return -1;
- const src=readFileSync(new URL("../../core/memory-envelope/native/owner_worker.rs",import.meta.url));
- if(hash(src)!==sourcePin||!lstatSync(path).isFile())return -1;
- const fd=openSync(path,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
- const st=fstatSync(fd);
- if(st.isFile()&&st.uid===process.getuid()&&st.nlink===1&&(st.mode&0o7777)===0o500
-    &&st.size>0&&st.size<=4194304&&hash(readFileSync(fd))===workerPin)return fd;
- closeSync(fd);
- return -1;
-}
 
 const externalSchema=`
  CREATE TABLE issuer.head(id INTEGER PRIMARY KEY CHECK(id=1), epoch INTEGER, store TEXT,
@@ -611,8 +623,9 @@ function connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember
   const before=readJournal(path,info.identity,a.bytes);
   if(!before.ok||hash(before.raw)!==a.content)return -1;
   const expected=hash(Buffer.concat([before.raw,b]));
-  if(writeSync(fd,b)!==b.length)return -1;
-  fsyncSync(fd);
+  const written=observeHostIO(()=>writeSync(fd,b));
+  if(!written.ok||written.value!==b.length)return -1;
+  if(!observeHostIO(()=>fsyncSync(fd)).ok)return -1;
   const next=readJournal(path,info.identity,a.bytes+b.length);
   if(!next.ok||hash(next.raw)!==expected)return -1;
   const save=()=>update.run(count+1,digest,expected,next.raw.length,epoch,allocation,count,tail,a.content,info.identity,b.length).changes===1;
@@ -696,6 +709,17 @@ const pairRoom=()=>ownerPolicy.gate.k3LifeM18Consumed(committedPairs.size+1,MAX,
 // One boot per epoch. Reopening needs the prior epoch and never creates a
 // missing store. A replacement boot fences the prior controller atomically.
 function openLedger(file,profile,previous) {
+ let opened=Object.freeze({ok:false});
+ const result=observeHostIO(()=>openLedgerObserved(file,profile,previous,db=>{
+  opened=Object.freeze({ok:true,value:db});
+ }));
+ if(result.ok)return result.value;
+ // A failed startup never returns a usable ledger. Closing a SQLite
+ // connection releases its transaction. Preserve files for inspection.
+ if(opened.ok)observeHostIO(()=>opened.value.close());
+ return inactive;
+}
+function openLedgerObserved(file,profile,previous,observeOpened) {
  const values=profileValues(profile);
  if(!policy.ready||!witness.ready||values.length!==7||!i32(previous)||previous>=2147483646
     ||typeof file!=="string"||!isAbsolute(file))return inactive;
@@ -720,6 +744,7 @@ function openLedger(file,profile,previous) {
  if(!known&&pairRoom()!==1)return inactive;
  if(known&&previous===0)return inactive;
  const db=new DatabaseSync(file,{timeout:2000,enableDoubleQuotedStringLiterals:false,allowExtension:false});
+ observeOpened(db);
  db.prepare("ATTACH DATABASE ? AS issuer").run(issuer);
  db.exec("PRAGMA trusted_schema=OFF; PRAGMA synchronous=FULL; PRAGMA issuer.synchronous=FULL; BEGIN IMMEDIATE;");
  function abort(evidence=0){
@@ -976,7 +1001,8 @@ function openLedger(file,profile,previous) {
   entry.review=false;
   return reviewState(entry);
  }
- function transition(id,from,to) {
+ function transition(id,from,to,proof) {
+  if(ownerPolicy.gate.ownerTransitionK3(from,to,proof)!==1)return false;
   // Check again after waiting for the write lock. A stale window must
   // still allow quarantine and cancellation of an untouched reservation.
   const cleanup=to===4||(from===1&&to===5);
@@ -990,7 +1016,7 @@ function openLedger(file,profile,previous) {
   if(closed||!tickets.has(ticket))return unknown;
   const {id}=tickets.get(ticket);
   // Only state 1 is unissued. There is no native handle to release.
-  if(gate.ownerRefundExit(1,1,1,0,0,1,1)!==1||!transition(id,1,5)){
+  if(gate.ownerRefundExit(1,1,1,0,0,1,1)!==1||!transition(id,1,5,1)){
    if(stopped)return storageRefusal();
    return refuse("STALE","HELD",-1);
   }
@@ -999,7 +1025,7 @@ function openLedger(file,profile,previous) {
  }
  function quarantine(id,state,reason,evidence=0) {
   const observed=held?refusal:evidence;
-  if(!transition(id,state,4)){
+  if(!transition(id,state,4,0)){
    if(stopped)return storageRefusal();
    return refuse("FENCED","HELD",observed);
   }
@@ -1034,42 +1060,35 @@ function openLedger(file,profile,previous) {
    if(stopped)return storageRefusal();
    return pending(held?refusal:0);
   }
-  const fd=openWorker(path);
-  if(fd<0)return refuse("PLATFORM","PENDING");
-  const quote=[...args,randomBytes(16).toString("hex")].map(String);
-  if(!fresh()||!transition(id,1,2)){
-   closeSync(fd);
-   if(stopped)return storageRefusal();
-   if(held)return pending(refusal);
-   return refuse("WITHHELD","HELD");
-  }
-  tickets.delete(ticket);
-  if(!fresh()){
-   closeSync(fd);
-   return quarantine(id,2,"STALE");
-  }
-  const checked=beforeDispatch();
-  if(checked!==1||!withinWindow()){
-   closeSync(fd);
-   return quarantine(id,2,"STALE",checked===1?0:checked);
-  }
-  // Execute the exact descriptor checked above. No input stream, payload,
-  // inherited environment or caller-provided command. No signal recovery.
-  const result=spawnSync("/proc/self/fd/3",quote,{env:{},stdio:["ignore","pipe","pipe",fd],
-   timeout:5000,killSignal:"SIGKILL",maxBuffer:512,encoding:"utf8"});
-  closeSync(fd);
-  if(result.error||result.status!==0||result.signal||result.stderr!=="")return quarantine(id,2,"WORKER");
-  const key=quote.join(" ");
-  if(result.stdout!=="BACKED "+key+"\nCLEANED "+key+"\n")return quarantine(id,2,"RECEIPT");
-  if(!fresh()||!transition(id,2,3))return quarantine(id,2,"STALE");
-  if(gate.ownerRefundExit(3,1,0,1,1,1,1)!==1||!transition(id,3,5))return quarantine(id,3,"CLEANUP");
-  return Object.freeze({exit:1,memory:1,reason:"BACKED",cleanup:"RELEASED"});
+  // No qualified production memory backend is available. Verification workers
+  // cannot release a production reservation. Keep the ticket unissued.
+  return refuse("PLATFORM","PENDING");
  }
  function close(){
   if(closed)return -1;
   closed=true;
-  db.close();
+  const result=observeHostIO(()=>db.close());
+  if(!result.ok)return -1;
   return 1;
  }
- return Object.freeze({bind,inspect,reserve,cancel,run,close,beginReview,finishReview,withholdCopy});
+ // An interrupted host operation may have changed durable state. Fence this
+ // session and retain the charge. Never retry or issue a success receipt.
+ let ioFailed=false;
+ function observeOperation(operation,fallback){
+  return (...args)=>{
+   if(ioFailed||closed)return fallback;
+   const result=observeHostIO(()=>operation(...args));
+   if(result.ok)return result.value;
+   stopped=true;
+   ioFailed=true;
+   storeEvidence=0;
+   return fallback;
+  };
+ }
+ return Object.freeze({
+  bind:observeOperation(bind,unbound),inspect:observeOperation(inspect,unknown),
+  reserve:observeOperation(reserve,unknown),cancel:observeOperation(cancel,unknown),
+  run:observeOperation(run,unknown),close,beginReview:observeOperation(beginReview,missingReview),
+  finishReview:observeOperation(finishReview,0),withholdCopy:observeOperation(withholdCopy,unknown)
+ });
 }

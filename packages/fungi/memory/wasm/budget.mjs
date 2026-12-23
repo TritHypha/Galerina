@@ -7,10 +7,13 @@ const read = path => readFileSync(new URL(path,import.meta.url),"utf8").replaceA
 
 export function budgetSource() {
  const envelope = read("../../core/memory-envelope/src/memory_envelope.fungi");
+ const request = read("../../core/memory-envelope/src/request-memory.fungi");
  const entry = read("../src/owner-budget.fungi");
  const directive = 'import "../../core/memory-envelope/src/memory_envelope.fungi"';
- assert.deepEqual(entry.split("\n").filter(line=>line.startsWith("import ")),[directive]);
- return entry.replace(directive,()=>envelope.replace(/^@version 1\n/,""));
+ const requestDirective = 'import "../../core/memory-envelope/src/request-memory.fungi"';
+ assert.deepEqual(entry.split("\n").filter(line=>line.startsWith("import ")),[directive,requestDirective]);
+ return entry.replace(directive,()=>envelope.replace(/^@version 1\n/,""))
+  .replace(requestDirective,()=>request.replace(/^@version 1\n/,""));
 }
 
 export async function buildBudget() {

@@ -403,8 +403,7 @@ contract { intent { "Decode, admit, and instruction-drive one guarded object und
           )
         }
         let right = rightSlot.value
-        mut compared: Int = 0
-        if left >= right { compared = 1 }
+        let compared = slideV2DCompareAtLeast(left, right)
         store = slideV2DRuntimeStoreValue(
           store, instruction.resultId, compared, 0,
         )
@@ -570,4 +569,12 @@ contract { intent { "Execute V2-D only under its admitted finite ceilings." } }
   return executeSLIDEV2DWithAllBudgets(
     body, checkedIndex, 112, 4096, 4, 12, 1,
   )
+}
+
+// Return the admitted Boolean encoding with an explicit exit on each path.
+pure flow slideV2DCompareAtLeast(left: Int, right: Int) -> Int
+contract { intent { "Encode the greater-than-or-equal comparison as 1 or 0." } }
+{
+  if left >= right { return 1 }
+  return 0
 }

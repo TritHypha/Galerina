@@ -1,6 +1,20 @@
 # packages/fungi/memory
 
-**SCAFFOLD ONLY, NON_AUTHORIZING.**
+## Current evidence and scope
+
+This directory now contains hand-written Fungi policies, host adapters and
+verification fixtures. The historical scaffold and owner rulings below
+describe their original gate. They do not establish current production
+admission. Inspect the current source, ledger and exact-subject evidence before
+making any claim about a route.
+
+The current local owner test run passed 225 tests in the latest focused run. Its log is
+in the memory conformance receipts. These tests do not establish independent
+platform admission, production caller migration or release approval. See
+[conformance observations](../../../docs/architecture/memory-conformance-observations-2026-12-23.md)
+for limits and outstanding work. Coordinated rollback and independent epoch
+authority remain deferred by owner direction.
+**Historical scaffold record — NON_AUTHORIZING.**
 
 Hand-written `.fungi` memory code will live here. This commit adds the folder, READMEs and a unit manifest. It adds **no** `.fungi` source. RD-1413, RD-1414 and RD-1415 stay **HOLD / NON_AUTHORIZING**. `packages-ts/galerina-framework-app-kernel/src/hold-pin.ts` refuses those acts in TypeScript. This folder does not lift that gate.
 
@@ -32,4 +46,16 @@ Do not add TS secret-authority logic. Before a Fungi-owned implementation slice,
 - No GitHub CI and nothing that triggers it; every commit carries [skip ci]; no force-push, rebase, or --no-verify; nothing deleted without Phillip.
 - Synthetic data and keys only; never export RD bodies or keys.
 - FULL AUTO: don't stop to ask; make the zero-trust choice and record it. Verify, never assume.
+
+
+## Current execution boundary
+
+The owner host withholds production dispatch with PLATFORM/PENDING until
+a qualified production backend is supplied. The Rust worker is verification
+only. Synthetic receipt transitions are tested in isolated test copies.
+See the memory conformance observations for current evidence and limitations.
+
+## Platform bounds diagnostic
+
+Run node packages/fungi/memory/host/platform-profile.mjs 67108864 from the repository root. The report compares a logical ceiling with observed platform limits. A compatible bound does not prove isolation. The command exits 1 while isolation is unproved. Rebuild and compare the pinned artifact with node packages/fungi/memory/wasm/platform-profile.mjs. This diagnostic cannot issue reservations.
 

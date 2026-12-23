@@ -1,0 +1,22 @@
+@version 1
+
+/// Signed Int64 carrier for a bounded subset of SLIDE linear-memory ranges.
+/// Negative carriers are refused. Full unsigned i64 addresses need a wider
+/// representation and are outside this profile.
+pure flow linearRange64(indexBits: Int, start: Int64, length: Int64, memory: Int64) -> Int
+contract { intent { "Check a page-aligned linear range without adding potentially overflowing endpoints." } effects {} }
+{
+  let zero: Int64 = 0
+  let page: Int64 = 65536
+  let max32: Int64 = page * page
+  let remainder: Int64 = memory % page
+  if indexBits != 32 && indexBits != 64 { return -1 }
+  if start < zero || length < zero || memory < zero { return -1 }
+  if remainder != zero { return -1 }
+  if indexBits == 32 && memory > max32 { return -1 }
+  if indexBits == 32 && (start >= max32 || length >= max32) { return -1 }
+  if start > memory { return -1 }
+  let remaining: Int64 = memory - start
+  if length > remaining { return -1 }
+  return 1
+}

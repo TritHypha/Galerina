@@ -116,10 +116,28 @@ async function compare(account,ticket,permission,observed=inputs){
   const closed=finishReservationReview(account,ticket,token);
   return Object.freeze({exit:-1,evidenceK3,independent,closed:closed.exit,authorityReleased:false});
  }
+ // Own the exact bytes before crossing the asynchronous boundary. The live
+ // inputs must still match after each await before a comparison is recorded.
+ const snapshot=Object.freeze({source:Uint8Array.from(observed.source),
+  artifact:Uint8Array.from(observed.artifact),limit:Uint8Array.from(observed.limit)});
+ function currentInputs(){
+  const checks=[binding(observed.source,requirementRecord.requirementDigest),
+   binding(observed.artifact,artifactDigest),
+   binding(observed.limit,requirementRecord.workloadResourceCeilingIdentity)];
+  if(checks.includes(-1))return -1;
+  if(checks.every(v=>v===1))return 1;
+  return 0;
+ }
+ function changedResult(){
+  const closed=finishReservationReview(account,ticket,token);
+  return Object.freeze({generation:token.generation,evidence:currentInputs()===-1?-1:-128,
+   exit:-1,closed:closed.exit,authorityReleased:false});
+ }
  routeCalls++;
  const receipt=await route.executeGalerinaScalarRequirementBlockRoute({
-  checkedArtifactBytes:observed.artifact,sourceBytes:observed.source,workDirectory:mkdtempSync(join(root,"reference-")),context,gates,budgets:{steps:8}
+  checkedArtifactBytes:snapshot.artifact,sourceBytes:snapshot.source,workDirectory:mkdtempSync(join(root,"reference-")),context,gates,budgets:{steps:8}
  });
+ if(currentInputs()!==1)return changedResult();
  assert.equal(receipt.status,"ROUTE_GREEN_REFERENCE_ONLY");
  assert.equal(receipt.authorityReleased,false);
  assert.equal(receipt.executionPolicy.leasesPerExecution,1);
@@ -130,8 +148,9 @@ async function compare(account,ticket,permission,observed=inputs){
  assert.equal(observation.status,"VERIFIED_REFERENCE_ONLY");
  assert.equal(observation.authorityReleased,false);
  assert.equal(observation.verdict,1);
- const proof=await bind({requirementRecord,retainedBytes:Uint8Array.from(observed.source),
-  ceilingBytes:Uint8Array.from(observed.limit),current,routeReceipt:receipt,routeExpectation:expectation});
+ const proof=await bind({requirementRecord,retainedBytes:Uint8Array.from(snapshot.source),
+  ceilingBytes:Uint8Array.from(snapshot.limit),current,routeReceipt:receipt,routeExpectation:expectation});
+ if(currentInputs()!==1)return changedResult();
  assert.equal(proof.status,"ROUTE_BOUND");
  assert.equal(proof.authorityReleased,false);
  assert.equal(proof.admissionAuthority,false);
@@ -205,10 +224,27 @@ for(const key of ["source","artifact","limit"]){
 }
 assert.equal(routeCalls,3);
 assert.equal(refused,16);
+let changedDuringReview=0;
+for(const key of ["source","artifact","limit"]){
+ const ticket=reserve(65536,8,successor,controls);
+ const mutable=Object.fromEntries(Object.entries(inputs).map(([name,value])=>[name,Uint8Array.from(value)]));
+ const review=compare(successor,ticket,1,mutable);
+ mutable[key][0]^=1;
+ const result=await review;
+ assert.equal(result.evidence,-1);
+ assert.equal(result.exit,-1);
+ assert.equal(result.closed,1);
+ assert.equal(result.authorityReleased,false);
+ assert.equal(successor.cancel(ticket).exit,1);
+ changedDuringReview++;
+ continue;
+}
+assert.equal(changedDuringReview,3);
+assert.equal(routeCalls,6);
 assert.equal(successor.inspect().quarantined,1);
 assert.equal(controls.close(),1);
 assert.equal(successor.close(),1);
 assert.equal(owner.close(),1);
 assert.equal(port.close(),1);
 console.log(JSON.stringify({profile:current.currentPlatformProfileIdentity,subject:requirementRecord.requirementDigest,
- replaced,fresh,restarted,routeCalls,refused,quarantinedBytes:65536,authorityReleased:false}));
+ replaced,fresh,restarted,routeCalls,refused,changedDuringReview,quarantinedBytes:65536,authorityReleased:false}));
