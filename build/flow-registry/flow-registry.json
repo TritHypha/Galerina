@@ -1,7 +1,7 @@
 {
   "schema": "galerina.flow-registry.v1",
   "generatedFrom": "packages/fungi/memory/src",
-  "total": 266,
+  "total": 270,
   "flows": [
     {
       "qualified": "adapter-profile.classifyAdapter",
@@ -1143,6 +1143,34 @@
       "flow": "spanOwnerK3",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
       "line": 38
+    },
+    {
+      "qualified": "owner-recovery.recoveryEpochEvidence",
+      "unit": "owner-recovery",
+      "flow": "recoveryEpochEvidence",
+      "file": "packages/fungi/memory/src/owner-recovery.fungi",
+      "line": 8
+    },
+    {
+      "qualified": "owner-recovery.recoveryEvidence",
+      "unit": "owner-recovery",
+      "flow": "recoveryEvidence",
+      "file": "packages/fungi/memory/src/owner-recovery.fungi",
+      "line": 19
+    },
+    {
+      "qualified": "owner-recovery.recoveryExit",
+      "unit": "owner-recovery",
+      "flow": "recoveryExit",
+      "file": "packages/fungi/memory/src/owner-recovery.fungi",
+      "line": 59
+    },
+    {
+      "qualified": "owner-recovery.recoveryK3",
+      "unit": "owner-recovery",
+      "flow": "recoveryK3",
+      "file": "packages/fungi/memory/src/owner-recovery.fungi",
+      "line": 44
     },
     {
       "qualified": "owner-release-review.reviewEnforcementExit",

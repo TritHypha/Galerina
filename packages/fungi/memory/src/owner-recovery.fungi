@@ -1,0 +1,71 @@
+@version 1
+
+type EnforcementExit = Int
+
+/// Recovery of an existing ledger. Use measured facts from the controller.
+/// Reopening an existing store requires two positive epoch observations.
+/// A zero observation means no evidence. Exhaustion cannot wrap to one.
+pure flow recoveryEpochEvidence(ledgerEpoch: Int, externalEpoch: Int) -> Int
+contract { intent { "Require the last issued epoch at both boundaries and room for one new epoch." } effects {} }
+{
+  if externalEpoch >= 2147483646 { return -1 }
+  if ledgerEpoch >= 2147483646 { return -1 }
+  if ledgerEpoch < 1 { return 0 }
+  if externalEpoch < 1 { return 0 }
+  if ledgerEpoch != externalEpoch { return -1 }
+  return 1
+}
+
+pure flow recoveryEvidence(
+  epoch: Int, issuer: Int, binding: Int, journal: Int,
+  charges: Int, sealed: Int, exclusive: Int, fresh: Int,
+) -> Verdict
+contract { intent { "A measured conflict dominates a separate uncertainty. Only a complete current record can reach the authority check." } effects {} }
+{
+  if epoch == -1 { return Verdict.Deny }
+  if issuer == -1 { return Verdict.Deny }
+  if binding == -1 { return Verdict.Deny }
+  if journal == -1 { return Verdict.Deny }
+  if charges == -1 { return Verdict.Deny }
+  if sealed == -1 { return Verdict.Deny }
+  if exclusive == -1 { return Verdict.Deny }
+  if fresh == -1 { return Verdict.Deny }
+  if epoch != 1 { return Verdict.Unknown }
+  if issuer != 1 { return Verdict.Unknown }
+  if binding != 1 { return Verdict.Unknown }
+  if journal != 1 { return Verdict.Unknown }
+  if charges != 1 { return Verdict.Unknown }
+  if sealed != 1 { return Verdict.Unknown }
+  if exclusive != 1 { return Verdict.Unknown }
+  if fresh == 1 { return Verdict.Allow }
+  return Verdict.Unknown
+}
+
+pure flow recoveryK3(
+  ledgerEpoch: Int, externalEpoch: Int, issuer: Int, binding: Int,
+  journal: Int, charges: Int, sealed: Int, exclusive: Int, fresh: Int,
+) -> Int
+contract { intent { "Return only local K3 evidence. This value cannot issue a ticket or start a controller." } effects {} }
+{
+  let epoch = recoveryEpochEvidence(ledgerEpoch, externalEpoch)
+  let observed = recoveryEvidence(epoch, issuer, binding, journal, charges, sealed, exclusive, fresh)
+  check(observed) {
+    deny: { return -1 }
+    ambig: { return 0 }
+    if: { return 1 }
+  }
+}
+
+pure flow recoveryExit(
+  ledgerEpoch: Int, externalEpoch: Int, issuer: Int, binding: Int,
+  journal: Int, charges: Int, sealed: Int, exclusive: Int, fresh: Int, actionEvidence: Int,
+) -> EnforcementExit
+contract { intent { "Require separate action authority after the observation. Withhold all other combinations." } effects {} }
+{
+  let observation = recoveryK3(ledgerEpoch, externalEpoch, issuer, binding, journal, charges, sealed, exclusive, fresh)
+  if observation != 1 { return -1 }
+  match actionEvidence {
+    1 => return 1
+    _ => return -1
+  }
+}

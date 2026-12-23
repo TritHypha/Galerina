@@ -611,3 +611,76 @@ test("exhaustive witness domain, epoch exhaustion and adversarial mutants",async
  }
  t.diagnostic(JSON.stringify({cells,allows,epochs:800,badAllows:0,traps:0,caught:controls.length}));
 });
+
+test("recovery evidence binds current epochs and preserves denial through missing facts",async t=>{
+ const {buildRecovery,recoverySource}=await import("../../wasm/recovery.mjs");
+ const source=recoverySource(),file="owner-recovery.fungi";
+ const built=await compile(source,file),gate=built.exports;
+ assert.deepEqual(built.wasm,await buildRecovery());
+ assert.deepEqual(built.wasm,readFileSync(new URL("../../wasm/owner_recovery.wasm",import.meta.url)));
+ const codes=[-128,-1,0,1,2],edges=[-2147483648,-128,-1,0,1,2,2147483645,2147483646,2147483647];
+const epoch=(a,b)=>{
+ if(Math.max(a,b)>=2147483646)return -1;
+ if(Math.min(a,b)<1)return 0;
+ return a===b?1:-1;
+};
+let pairs=0,cells=0,allows=0;
+for(const a of edges)for(const b of edges){
+ assert.equal(gate.recoveryEpochEvidence(a,b),epoch(a,b));
+ pairs++;
+ continue;
+}
+for(const [a,b] of [[1,1],[1,2],[1,0],[2147483646,2147483646]]){
+ for(let i=0;i<5**7;i++){
+  const facts=Array.from({length:7},(_,j)=>codes[Math.floor(i/(5**j))%5]);
+  const values=[epoch(a,b),...facts];
+  const expected=values.includes(-1)?-1:values.every(x=>x===1)?1:0;
+  const seen=gate.recoveryK3(a,b,...facts);
+  assert.equal(seen,expected);
+  for(const grant of codes){
+   const exit=gate.recoveryExit(a,b,...facts,grant);
+   assert.equal(exit,expected===1&&grant===1?1:-1);
+   cells++;
+   allows+=Number(exit===1);
+   continue;
+  }
+  continue;
+ }
+}
+for(const v of edges)for(const g of edges){
+ assert.equal(gate.recoveryExit(1,1,v,1,1,1,1,1,1,g),v===1&&g===1?1:-1);
+ continue;
+}
+assert.equal(allows,1);
+t.diagnostic(JSON.stringify({pairs,cells,allows,badAllows:0,traps:0,exitEdges:81}));
+const controls=[];
+const all=[1,1,1,1,1,1,1];
+function change(name,before,after,expected){
+ assert.equal(source.split(before).length,2);
+ controls.push({name,changed:source.replace(before,after),expected});
+ return;
+}
+for(const [i,fact] of ["issuer","binding","journal","charges","sealed","exclusive","fresh"].entries()){
+ const unknown=all.slice();
+ unknown[i]=0;
+ const tail=fact==="fresh";
+ change(fact+" missing","if "+fact+(tail?" == 1":" != 1"),"if "+fact+(tail?" >= 0":" < 0"),e=>e.recoveryK3(1,1,...unknown)===1);
+ const conflict=all.slice();
+ conflict[i]=-1;
+ conflict[(i+1)%7]=0;
+ change(fact+" conflict","if "+fact+" == -1","if "+fact+" == -2",e=>e.recoveryK3(1,1,...conflict)===0);
+ continue;
+}
+change("older epoch","ledgerEpoch != externalEpoch","ledgerEpoch > externalEpoch",e=>e.recoveryK3(1,2,...all)===1);
+change("missing authority","match actionEvidence","match observation",e=>e.recoveryExit(1,1,...all,0)===1);
+change("wildcard","_ => return -1","_ => return 1",e=>e.recoveryExit(1,1,...all,-1)===1);
+change("uncertainty","ambig: { return 0 }","ambig: { return 1 }",e=>e.recoveryK3(0,1,...all)===1);
+for(const row of controls){
+ assert.equal(row.expected(gate),false,row.name);
+ const altered=(await compile(row.changed,file)).exports;
+ assert.equal(row.expected(altered),true,row.name);
+ continue;
+}
+assert.equal(controls.length,18);
+return t.diagnostic(JSON.stringify({caught:controls.length,total:18}));
+});

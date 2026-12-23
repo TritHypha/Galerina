@@ -109,11 +109,32 @@ comparison and all existing predecessor, storage and journal checks.
 The [rollback tests](../tests/owner/live-ledger.test.mjs) also cover
 recovery after restoring the latest pair and journal.
 
-This extra check reaches only commits seen by this instance of the module.
-It cannot detect every rollback across processes, module reloads, a new
-file identity or an unseen forward epoch. A protected external record of
-the latest commit and an independent epoch issuer are still required for
-that guarantee. Keep production recovery on hold.
+The in-memory observation covers only commits seen by this module. The
+controller also requires a separate record at the ledger path with
+`.recovery` appended. Provisioning creates it exclusively alongside a new
+pair. Reopening never creates a missing record.
+
+The fixed 132-byte record binds the issued epoch, committed pair digest,
+and all three file identities. Its digest includes charges, registrations,
+journal state and anchors through the existing pair proof. A different file
+identity, a conflicting digest or a stale epoch withholds with DENY.
+Missing evidence withholds as UNKNOWN. Only positive evidence reaches the
+[Galerina recovery rule](../src/owner-recovery.fungi) and its separate exit.
+
+The controller holds the SQLite transaction across validation, record
+publication, flush, readback and pair commit. The record is published first.
+A crash between publication and commit produces conflicting evidence and
+withholds. The host never rolls back the record automatically or adopts a
+new value from a caller. The live controller checks it before each change.
+Keep all three files and journals intact after any failure.
+
+This requires the operator to protect the recovery record from the pair's
+writers and backups. Its checksum detects accidental changes and identity
+substitution. It cannot authenticate an authorised writer or detect an
+in-place rollback of the pair and recovery record together. A test proves
+that complete rollback still repeats an epoch. Durable independent epoch
+issuance and authenticated recovery remain open. Keep production recovery
+on hold.
 
 ## One unsettled reservation per allocation
 

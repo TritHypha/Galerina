@@ -8,7 +8,7 @@ import {createAccessPort,createOwner} from "../../host/owner.mjs";
 
 // All changed inputs live in separate directories. The live controller and its
 // code stay untouched even while another test uses the same installed files.
-const names=["access","policy","budget","witness","window","class","overrun"];
+const names=["access","policy","budget","witness","window","class","overrun","recovery"];
 const root=()=>mkdtempSync(join(tmpdir(),"owner-module-"));
 const profile=()=>({page:4096,cap:4096,applicable:4096,outside:0,slots:1,measured:1,expires:Date.now()+30000});
 const keys="owner expectedOwner allocation expectedAllocation generation expectedGeneration classToken consumed chunk used ceiling active chunks childMem parentMem fuel parentFuel steps parentSteps cancel worker cleanupDone wipeTick releaseTick tracked amount maxCopy stuckBytes retainedBytes retainedHandles maxBytes maxHandles leases nowTick deadline restart resetRef eraseProven aliasExpired consumedCount consumedLimit quarantineBytes quarantineLimit pureToken clockClass declared hi lo sign index length limit cli op reply evidence".split(" ");

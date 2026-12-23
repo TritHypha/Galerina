@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {readFileSync,writeFileSync,existsSync,mkdtempSync,chmodSync,writeSync,openSync,closeSync,lstatSync} from "node:fs";
 import {join} from "node:path";
 import {DatabaseSync} from "node:sqlite";
+import {spawnSync} from "node:child_process";
+import {renameSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {createOwner,createAccessPort} from "../../host/owner.mjs";
 
@@ -339,9 +341,148 @@ test("continuity detects changes to live comparison, recovery and epoch ordering
   previous();
   const corrupt=reopen?api.createAccessPort(file,profile(),1):port;
   const seen=corrupt.inspect();
-  assert.deepEqual([seen.exit,seen.epoch,seen.used],[1,reopen?2:1,0],name);
-  assert.equal(corrupt.close(),1);
+  if(reopen)refusal(seen,-1);
+  if(!reopen)assert.deepEqual([seen.exit,seen.epoch,seen.used],[1,1,0],name);
+  const closed=corrupt.close();
+  if(reopen)assert.equal(closed.exit,-1);
+  if(!reopen)assert.equal(closed,1);
   continue;
  }
  return t.diagnostic(JSON.stringify({caught:variants.length,controls:variants.map(x=>x[0])}));
+});
+
+// Every restart uses a new module instance in a fresh process. Its only
+// inputs are the disposable file name, the profile and a predecessor.
+function reopenChild(file,previous){
+ const url=new URL("../../host/owner.mjs",import.meta.url).href;
+ const code=[
+  'import {readFileSync} from "node:fs";',
+  'const {url,file,previous,limits}=JSON.parse(readFileSync(0,"utf8"));',
+  'const {createAccessPort}=await import(url);',
+  'const port=createAccessPort(file,limits,previous);',
+  'console.log(JSON.stringify(port.inspect()));',
+  'port.close();'
+ ].join("\n");
+ const result=spawnSync(process.execPath,["--input-type=module","-e",code],
+  {input:JSON.stringify({url,file,previous,limits:profile()}),env:{},encoding:"utf8",timeout:12000,maxBuffer:8192,windowsHide:true});
+ assert.equal(result.status,0,result.stderr);
+ return JSON.parse(result.stdout);
+}
+
+test("restart record prevents reissuing an epoch after a coordinated rollback",()=>{
+ const file=join(path(),"budget"),first=createAccessPort(file,profile(),0);
+ assert.equal(first.inspect().epoch,1);
+ assert.equal(first.close(),1);
+ const previous=capture(file);
+ assert.equal(reopenChild(file,1).epoch,2);
+ const latest=capture(file);
+ previous();
+ const snapshot=[file,file+".issuer"].map(f=>readFileSync(f));
+ refusal(reopenChild(file,1),-1);
+ assert.deepEqual([file,file+".issuer"].map(f=>readFileSync(f)),snapshot);
+ latest();
+ return assert.equal(reopenChild(file,2).epoch,3);
+});
+
+test("restart record preserves the last charge and the entire refusal history",()=>{
+ for(const event of ["charge","journal"]){
+  const root=path(),log=join(root,"first"),file=join(root,"ledger");
+  const port=createAccessPort(file,profile(),0),owner=createOwner(log,1,1,1,port);
+  const h=owner.handle(),request={...fields,...h,bytes:1};
+  assert.equal(owner.consume({...request,generation:2}),-1);
+  const earlier=capture(file,log);
+  if(event==="journal"){
+   assert.equal(owner.consume({...request,generation:3}),-1);
+   assert.equal(owner.anchor().count,2);
+  }
+  if(event==="charge")assert.equal(port.decide(owner,request,{...acl,...h}).exit,1);
+  assert.equal(owner.close(),1);
+  assert.equal(port.close(),1);
+  const latest=capture(file,log);
+  earlier();
+  refusal(reopenChild(file,1),-1);
+  latest();
+  const seen=reopenChild(file,1);
+  assert.deepEqual([seen.exit,seen.epoch,seen.quarantined,seen.used],[1,2,Number(event==="charge"),event==="charge"?page:0]);
+  continue;
+ }
+ return;
+});
+
+test("restart record loss withholds without recreating a missing file",()=>{
+ const file=join(path(),"ledger"),record=file+".recovery";
+ const port=createAccessPort(file,profile(),0);
+ assert.equal(port.inspect().epoch,1);
+ port.close();
+ const before=[file,file+".issuer"].map(f=>readFileSync(f));
+ if(existsSync(record))renameSync(record,record+".away");
+ refusal(reopenChild(file,1),0);
+ assert.equal(existsSync(record),false);
+ return assert.deepEqual([file,file+".issuer"].map(f=>readFileSync(f)),before);
+});
+
+test("restart record detects corruption, truncation, replacement and an interrupted seal",()=>{
+ for(const mode of ["corrupt","short","replace","old-record","old-pair"]){
+  const file=join(path(),"ledger"),record=file+".recovery",one=createAccessPort(file,profile(),0);
+  assert.equal(one.inspect().epoch,1);
+  one.close();
+  const early=capture(file),oldRecord=readFileSync(record);
+  assert.equal(reopenChild(file,1).epoch,2);
+  const stable=[file,file+".issuer"].map(f=>readFileSync(f));
+  if(mode==="corrupt"){
+   const changed=readFileSync(record);
+   changed[40]^=1;
+   writeFileSync(record,changed);
+  }
+  if(mode==="short")writeFileSync(record,oldRecord.subarray(0,131));
+  if(mode==="replace"){
+   const bytes=readFileSync(record);
+   renameSync(record,record+".original");
+   writeFileSync(record,bytes,{flag:"wx",mode:0o600});
+  }
+  if(mode==="old-record")writeFileSync(record,oldRecord);
+  if(mode==="old-pair")early();
+  const before=[file,file+".issuer",record].map(f=>readFileSync(f));
+  const seen=reopenChild(file,mode==="old-pair"?1:2);
+  assert.deepEqual([seen.exit,seen.memory],[-1,-1],mode);
+  assert.deepEqual([file,file+".issuer",record].map(f=>readFileSync(f)),before);
+  if(mode!=="old-pair")assert.deepEqual(before.slice(0,2),stable);
+  continue;
+ }
+ return;
+});
+
+test("restart record publishes before commit and refuses an interrupted transaction",()=>{
+ const file=join(path(),"ledger"),port=createAccessPort(file,profile(),0);
+ assert.equal(port.inspect().epoch,1);
+ port.close();
+ const pair=[file,file+".issuer"].map(f=>readFileSync(f));
+ const record=readFileSync(file+".recovery");
+ const url=new URL("../../host/owner.mjs",import.meta.url);
+ const source=readFileSync(url,"utf8").replaceAll("import.meta.url",JSON.stringify(url.href));
+ const anchor='  db.exec("COMMIT");\n  committedPairs.set(store,mark);';
+ assert.equal(source.split(anchor).length,2);
+ const altered=source.replace(anchor,'  process.exit(71);\n  committedPairs.set(store,mark);');
+ const code='const {createAccessPort}=await import('+JSON.stringify("data:text/javascript;base64,"+Buffer.from(altered).toString("base64"))+');createAccessPort('+JSON.stringify(file)+','+JSON.stringify(profile())+',1);';
+ const child=spawnSync(process.execPath,["--input-type=module"],
+  {input:code,env:{},timeout:12000,encoding:"utf8",maxBuffer:8192,windowsHide:true});
+ assert.equal(child.status,71,child.stderr);
+ assert.notDeepEqual(readFileSync(file+".recovery"),record);
+ assert.deepEqual([file,file+".issuer"].map(f=>readFileSync(f)),pair);
+ const before=[file,file+".issuer",file+".recovery"].map(f=>readFileSync(f));
+ refusal(reopenChild(file,1),-1);
+ assert.deepEqual([file,file+".issuer",file+".recovery"].map(f=>readFileSync(f)),before);
+ return;
+});
+
+test("restart record cannot attest to its own complete rollback",()=>{
+ const file=join(path(),"ledger"),one=createAccessPort(file,profile(),0);
+ assert.equal(one.inspect().epoch,1);
+ one.close();
+ const saved=capture(file,file+".recovery");
+ assert.equal(reopenChild(file,1).epoch,2);
+ saved();
+ const replay=reopenChild(file,1);
+ assert.deepEqual([replay.exit,replay.epoch],[1,2]);
+ return;
 });

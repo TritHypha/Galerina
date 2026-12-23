@@ -48,7 +48,9 @@ const classPolicy=loadControl(new URL("../wasm/owner_class.wasm",import.meta.url
  "e69c2e8f01b840aea70777b2cf86013c02c1d8edeb0b118e2d322cf644474c84");
 const overrunPolicy=loadControl(new URL("../wasm/owner_overrun.wasm",import.meta.url),267,
  "b22a3cd2e9a6a45abef9f9b3455d4a54a1fe9c24d09157be39d4d84db2acf0e8");
-const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy];
+const recovery=loadControl(new URL("../wasm/owner_recovery.wasm",import.meta.url),545,
+ "b9ffa905ff91343a0cbc0215b47ff305188ebbbafe9dac78498a4de8956e3b7f");
+const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy,recovery];
 const policyEvidence=controls.some(m=>m.evidence===-1)?-1:
  controls.every(m=>m.ready===true&&m.evidence===1)?1:0;
 const origin="0".repeat(64);
@@ -408,6 +410,70 @@ function pairFormat(db){
  return db.prepare("PRAGMA issuer.journal_mode").get().journal_mode==="delete";
 }
 
+// A separate, fixed-size record survives closing the controller. It is
+// meaningful only while its storage is protected from the pair's writers.
+// The binding detects substitution. It does not authenticate a writer.
+function restartRecord(path,identity,store,external){
+ const size=132;
+ let expected=Buffer.alloc(0);
+ function encode(epoch,digest){
+  const bytes=Buffer.alloc(size);
+  bytes.writeUInt32BE(epoch);
+  bytes.write(digest,4,64,"ascii");
+  bytes.write(hash(JSON.stringify(["owner-restart-v1",identity,store,external,epoch,digest])),68,64,"ascii");
+  return bytes;
+ }
+ function inspect(length){
+  const current=ledgerFile(path,length===0);
+  if(current.evidence!==1)return {evidence:0};
+  if(current.identity!==identity)return {evidence:-1};
+  const observed=readJournal(path,identity,length);
+  if(!observed.ok)return {evidence:observed.evidence};
+  return {evidence:1,bytes:observed.raw};
+ }
+ function load(){
+  const row=inspect(size);
+  if(row.evidence!==1)return {epoch:0,binding:row.evidence,digest:""};
+  const epoch=row.bytes.readUInt32BE(0);
+  if(!i32(epoch)||epoch===0)return {epoch:0,binding:0,digest:""};
+  const digest=row.bytes.toString("latin1",4,68);
+  if(!/^[0-9a-f]{64}$/.test(digest))return {epoch:0,binding:0,digest:""};
+  const binding=same(row.bytes.equals(encode(epoch,digest)),true);
+  expected=row.bytes;
+  return {epoch,binding,digest};
+ }
+ function check(){
+  const row=inspect(expected.length);
+  if(row.evidence!==1)return row.evidence;
+  return same(row.bytes.equals(expected),true);
+ }
+ // The caller holds BEGIN IMMEDIATE across check, write, readback and
+ // database commit. A crash in the gap leaves divergent evidence. Withhold
+ // that state for review without repairing either side from the other.
+ function publish(epoch,digest){
+  if(!i32(epoch)||epoch===0||!/^[0-9a-f]{64}$/.test(digest))return 0;
+  const prior=check();
+  if(prior!==1)return prior;
+  const fd=openSync(path,constants.O_RDWR|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
+  const st=fstatSync(fd,{bigint:true});
+  if(!st.isFile()||st.nlink!==1n||fileIdentity(st)!==identity||st.size!==BigInt(expected.length)){
+   closeSync(fd);
+   return 0;
+  }
+  const next=encode(epoch,digest);
+  const written=writeSync(fd,next,0,size,0);
+  fsyncSync(fd);
+  closeSync(fd);
+  if(written!==size)return 0;
+  const saved=inspect(size);
+  if(saved.evidence!==1)return saved.evidence;
+  if(!next.equals(saved.bytes))return -1;
+  expected=next;
+  return 1;
+ }
+ return Object.freeze({load,check,publish});
+}
+
 function pairProof(db,store,external){
  const queries=[
   db.prepare("SELECT json_array(epoch,cap,slots) AS row FROM main.controller WHERE id=1"),
@@ -467,13 +533,15 @@ function pairProof(db,store,external){
   const bound=ownerPolicy.gate.k3LifeM16Epoch(epoch,mark.epoch,1);
   return witness.gate.ownerWitnessK3(1,bound,observe(mark.digest),1,1);
  }
- function commit(epoch){
-  if(db.isTransaction!==true||staged==="")return false;
+ function commit(epoch,record){
+  if(db.isTransaction!==true||staged==="")return 0;
   const mark=Object.freeze({epoch,digest:staged});
+  const saved=record.publish(epoch,staged);
+  if(witness.gate.ownerWitnessExit(saved)!==1)return saved;
   db.exec("COMMIT");
   committedPairs.set(store,mark);
   staged="";
-  return true;
+  return 1;
  }
  return Object.freeze({observe,persist,compare,commit});
 }
@@ -635,15 +703,19 @@ function openLedger(file,profile,previous) {
  const {gate}=policy;
  const withinWindow=controllerWindow(expires,previous+1);
  if(!withinWindow()||gate.ownerProfileK3(page,cap,applicable,outside,slots,measured)!==1)return inactive;
- const issuer=file+".issuer";
+ const issuer=file+".issuer",checkpoint=file+".recovery";
  if(previous===0){
-  if(pairRoom()!==1||existsSync(file)||existsSync(issuer))return inactive;
+  if(pairRoom()!==1||existsSync(file)||existsSync(issuer)||existsSync(checkpoint))return inactive;
+  closeSync(openSync(checkpoint,"wx",0o600));
   closeSync(openSync(issuer,"wx",0o600));
   closeSync(openSync(file,"wx",0o600));
  }
  const budgetFile=ledgerFile(file,previous===0),issuerFile=ledgerFile(issuer,previous===0);
  if(budgetFile.evidence!==1||issuerFile.evidence!==1)return inactive;
+ const recordFile=ledgerFile(checkpoint,previous===0);
+ if(recordFile.evidence!==1)return inactive;
  const store=budgetFile.identity,external=issuerFile.identity;
+ const record=restartRecord(checkpoint,recordFile.identity,store,external);
  const known=committedPairs.get(store);
  if(!known&&pairRoom()!==1)return inactive;
  if(known&&previous===0)return inactive;
@@ -684,8 +756,22 @@ function openLedger(file,profile,previous) {
  if(witness.gate.ownerWitnessExit(paired)!==1)return abort(paired);
  const valid=witness.gate.ownerEpochK3(previous,head.epoch,1);
  if(valid!==1)return abort(valid);
- const journals=journalSetK3(db);
- if(witness.gate.ownerWitnessExit(journals)!==1)return abort(journals);
+ // Never follow journal paths from a restored pair before checking
+ // the protected predecessor. Bootstrap has no previous epoch to load.
+ if(previous!==0){
+  const saved=record.load();
+  const epochProof=recovery.gate.recoveryEpochEvidence(head.epoch,saved.epoch);
+  const content=saved.digest===""?0:proof.observe(saved.digest);
+  const bound=witness.gate.ownerWitnessK3(1,saved.binding,epochProof,content,paired);
+  if(witness.gate.ownerWitnessExit(bound)!==1)return abort(bound);
+  const measured=[head.epoch,saved.epoch,saved.binding,content,journalSetK3(db),paired,
+   same(head.journal_state,"SEALED"),equal(db.isTransaction,true),equal(withinWindow(),true)];
+  if(recovery.gate.recoveryExit(...measured,valid)!==1)return abort(recovery.gate.recoveryK3(...measured));
+ }
+ if(previous===0){
+  const journals=journalSetK3(db);
+  if(witness.gate.ownerWitnessExit(journals)!==1)return abort(journals);
+ }
  if(!withinWindow())return abort();
  const epoch=head.epoch+1;
  const fenced=db.prepare("UPDATE controller SET epoch=? WHERE id=1 AND epoch=? AND cap=? AND slots=?")
@@ -697,7 +783,8 @@ function openLedger(file,profile,previous) {
  const sealed=journalSetK3(db);
  if(witness.gate.ownerWitnessExit(sealed)!==1)return abort(sealed);
  if(!withinWindow())return abort();
- if(!proof.commit(epoch))return abort();
+ const issued=proof.commit(epoch,record);
+ if(witness.gate.ownerWitnessExit(issued)!==1)return abort(issued);
  const totals=db.prepare(`SELECT used,active,(SELECT count(*) FROM charges) AS issued,
   (SELECT count(*) FROM charges WHERE state=4) AS quarantined
   FROM ${chargedTotals},controller WHERE id=1 AND epoch=? AND cap=? AND slots=?`);
@@ -742,7 +829,8 @@ function openLedger(file,profile,previous) {
   const observed=db.prepare("SELECT * FROM issuer.head WHERE id=1").get();
   if(observed?.epoch!==epoch||observed.journal_state!==phase)return 0;
   if(observed.store!==store)return -1;
-  return proof.compare(committedPairs.get(store),epoch);
+  const charged=proof.compare(committedPairs.get(store),epoch);
+  return witness.gate.ownerWitnessK3(1,charged,record.check(),1,1);
  }
  function status(phase="SEALED"){
   if(closed)return 0;
@@ -791,8 +879,11 @@ function openLedger(file,profile,previous) {
    db.exec("ROLLBACK");
    return false;
   }
-  if(proof.commit(epoch))return true;
+  const saved=proof.commit(epoch,record);
+  if(witness.gate.ownerWitnessExit(saved)===1)return true;
   db.exec("ROLLBACK");
+  stopped=true;
+  storeEvidence=saved;
   return false;
  }
  const fresh=()=>status()===1&&withinWindow();
