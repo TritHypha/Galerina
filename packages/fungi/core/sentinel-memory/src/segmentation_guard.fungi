@@ -1,0 +1,31 @@
+@version 1
+
+/// Compute/Governance isolation guard for SegmentationController.
+/// Segment codes: 1 = compute, 2 = governance. Any other value is UNKNOWN and fails closed.
+
+// K3 cross-segment isolation verdict: +1 ALLOW iff actual == intended and both are in {1, 2}; 0 UNKNOWN if either code is unrecognized; -1 DENY on mismatch.
+pure flow segmentAccessK3(actualSeg: Int, intendedSeg: Int) -> Int
+contract {
+  intent { "Fail-closed K3 isolation verdict between compute (1) and governance (2) segments." }
+  effects {}
+}
+{
+  if actualSeg < 1 { return 0 }
+  if actualSeg > 2 { return 0 }
+  if intendedSeg < 1 { return 0 }
+  if intendedSeg > 2 { return 0 }
+  if actualSeg == intendedSeg { return 1 }
+  return -1
+}
+
+// Return trap code for segment access: 0 (ok) iff segmentAccessK3 == +1, else 9 (LSM-SEGV-001).
+pure flow segmentAccessTrap(actualSeg: Int, intendedSeg: Int) -> Int
+contract {
+  intent { "Return 0 iff actualSeg and intendedSeg are valid and equal, else 9 (LSM-SEGV-001)." }
+  effects {}
+}
+{
+  let v: Int = segmentAccessK3(actualSeg, intendedSeg)
+  if v == 1 { return 0 }
+  return 9
+}

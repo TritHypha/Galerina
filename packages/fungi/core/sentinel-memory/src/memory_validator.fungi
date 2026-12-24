@@ -1,0 +1,109 @@
+@version 1
+
+/// Stateless alignment and bounds verification for Galerina Sentinel Memory (LSM).
+/// Mirrors MemoryValidator (ALIGN_BYTES=16, isAligned, assertAligned, assertInBounds, alignUp).
+
+// Return the canonical 128-bit alignment in bytes (16).
+pure flow alignBytes() -> Int
+contract {
+  intent { "Return the 128-bit SIMD alignment requirement in bytes (16)." }
+  effects {}
+}
+{
+  return 16
+}
+
+// K3 alignment verdict: +1 iff ptr >= 0, align > 0, and ptr % align == 0; -1 DENY otherwise.
+pure flow isAlignedK3(ptr: Int, align: Int, safeIntOk: Int) -> Int
+contract {
+  intent { "Fail-closed K3 alignment check for non-negative ptr and positive align." }
+  effects {}
+}
+{
+  if safeIntOk != 1 { return -1 }
+  if ptr < 0 { return -1 }
+  if align <= 0 { return -1 }
+  let rem: Int = ptr % align
+  if rem == 0 { return 1 }
+  return -1
+}
+
+// Return trap code for alignment check: 0 (ok) or 1 (LSM-ALIGN-001).
+pure flow checkAlignedTrap(ptr: Int, align: Int, safeIntOk: Int) -> Int
+contract {
+  intent { "Return 0 if aligned, else 1 (LSM-ALIGN-001)." }
+  effects {}
+}
+{
+  let v: Int = isAlignedK3(ptr, align, safeIntOk)
+  if v == 1 { return 0 }
+  return 1
+}
+
+// K3 bounds verdict: +1 iff [ptr, ptr+len) lies fully inside [0, capacity) using overflow-safe subtraction.
+pure flow isInBoundsK3(ptr: Int, len: Int, capacity: Int, safeIntOk: Int) -> Int
+contract {
+  intent { "Overflow-safe K3 bounds check for [ptr, ptr+len) inside [0, capacity)." }
+  effects {}
+}
+{
+  if safeIntOk != 1 { return -1 }
+  if ptr < 0 { return -1 }
+  if len < 0 { return -1 }
+  if capacity < 0 { return -1 }
+  if ptr > capacity { return -1 }
+  let avail: Int = capacity - ptr
+  if len > avail { return -1 }
+  return 1
+}
+
+// Return trap code for bounds check: 0 (ok) or 2 (LSM-BOUNDS-001).
+pure flow checkInBoundsTrap(ptr: Int, len: Int, capacity: Int, safeIntOk: Int) -> Int
+contract {
+  intent { "Return 0 if [ptr, ptr+len) is inside [0, capacity), else 2 (LSM-BOUNDS-001)." }
+  effects {}
+}
+{
+  let v: Int = isInBoundsK3(ptr, len, capacity, safeIntOk)
+  if v == 1 { return 0 }
+  return 2
+}
+
+// K3 admission check for alignUp(n, align) within statically proven i32 range.
+pure flow alignUpK3(n: Int, align: Int, safeIntOk: Int) -> Int
+contract {
+  intent { "Verify n >= 0, align > 0, and that rounding n up to a multiple of align is statically proven i32-safe." }
+  effects {}
+}
+{
+  if safeIntOk != 1 { return -1 }
+  if n < 0 { return -1 }
+  if align <= 0 { return -1 }
+  let rem: Int = n % align
+  if rem == 0 { return 1 }
+  if n > 1073741823 { return 0 }
+  if align > 1073741823 { return 0 }
+  return 1
+}
+
+// Round n up to the next multiple of align using integer arithmetic; returns -1 unless alignUpK3 == +1.
+pure flow alignUpValue(n: Int, align: Int, safeIntOk: Int) -> Int
+contract {
+  intent { "Return n rounded up to the next multiple of align, or -1 if alignment is denied or outside i32 proof bound." }
+  effects {}
+}
+{
+  if safeIntOk != 1 { return -1 }
+  if n < 0 { return -1 }
+  if align <= 0 { return -1 }
+  let rem: Int = n % align
+  if rem == 0 { return n }
+  if n > 1073741823 { return -1 }
+  if align > 1073741823 { return -1 }
+  if rem < 1 { return -1 }
+  if rem >= align { return -1 }
+  let delta: Int = align - rem
+  if delta < 1 { return -1 }
+  if delta > 1073741823 { return -1 }
+  return n + delta
+}

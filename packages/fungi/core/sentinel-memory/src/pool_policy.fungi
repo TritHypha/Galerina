@@ -1,0 +1,189 @@
+@version 1
+
+/// Governed admission, segment, allocation, free, use-after-free, and scrub-byte decisions
+/// for StaticMemoryPool. Segment codes: 1 = compute, 2 = governance.
+
+// Validate pool configuration: returns 0 (ok), 3 (LSM-CFG-001), or 4 (LSM-CFG-002).
+pure flow poolConfigTrap(blockBytes: Int, totalBytes: Int, align: Int) -> Int
+contract {
+  intent { "Check blockBytes is a positive multiple of align (LSM-CFG-001) and totalBytes is a positive multiple of blockBytes (LSM-CFG-002)." }
+  effects {}
+}
+{
+  if align <= 0 { return 3 }
+  if blockBytes <= 0 { return 3 }
+  let bRem: Int = blockBytes % align
+  if bRem != 0 { return 3 }
+  if totalBytes <= 0 { return 4 }
+  let tRem: Int = totalBytes % blockBytes
+  if tRem != 0 { return 4 }
+  return 0
+}
+
+// K3 verdict for pool configuration: +1 ALLOW if valid, 0 UNKNOWN if align <= 0, -1 DENY if config violates LSM-CFG-001/002.
+pure flow poolConfigK3(blockBytes: Int, totalBytes: Int, align: Int) -> Int
+contract {
+  intent { "K3 verdict for StaticMemoryPool constructor configuration." }
+  effects {}
+}
+{
+  if align <= 0 { return 0 }
+  let trap: Int = poolConfigTrap(blockBytes, totalBytes, align)
+  if trap == 0 { return 1 }
+  return -1
+}
+
+// Resolve segment of ptr: 1 (compute) if ptr < governanceBase, 2 (governance) if >= governanceBase, -1 (LSM-BOUNDS-001) if outside [0, capacityBytes).
+pure flow segmentOfPtr(ptr: Int, capacityBytes: Int, governanceBase: Int) -> Int
+contract {
+  intent { "Resolve pool segment for ptr: 1 (compute), 2 (governance), or -1 if outside [0, capacityBytes)." }
+  effects {}
+}
+{
+  if capacityBytes < 0 { return -1 }
+  if governanceBase < 0 { return -1 }
+  if governanceBase > capacityBytes { return -1 }
+  if ptr < 0 { return -1 }
+  if ptr >= capacityBytes { return -1 }
+  if ptr < governanceBase { return 1 }
+  return 2
+}
+
+// K3 verdict for segmentOfPtr: +1 iff ptr is inside a valid pool, 0 UNKNOWN if pool bounds are malformed, -1 DENY if ptr is out of bounds.
+pure flow segmentOfPtrK3(ptr: Int, capacityBytes: Int, governanceBase: Int) -> Int
+contract {
+  intent { "K3 verdict for pointer segment lookup." }
+  effects {}
+}
+{
+  if capacityBytes < 0 { return 0 }
+  if governanceBase < 0 { return 0 }
+  if governanceBase > capacityBytes { return 0 }
+  if ptr < 0 { return -1 }
+  if ptr >= capacityBytes { return -1 }
+  return 1
+}
+
+// Compute blocks needed for a byte request using integer ceiling division (minimum 1 block). Returns -1 on invalid input.
+pure flow blocksNeeded(bytes: Int, blockBytes: Int) -> Int
+contract {
+  intent { "Compute max(1, ceil(bytes / blockBytes)) in pure integer arithmetic; return -1 if inputs are invalid." }
+  effects {}
+}
+{
+  if blockBytes <= 0 { return -1 }
+  if bytes < 0 { return -1 }
+  if bytes == 0 { return 1 }
+  let adjusted: Int = bytes - 1
+  let q: Int = adjusted / blockBytes
+  if q >= 2147483647 { return -1 }
+  return q + 1
+}
+
+// Fail-closed allocate gate: returns 0 (ok), 5 (LSM-FLIGHT-LOCKED), 2 (LSM-BOUNDS-001), or 6 (LSM-POOL-EXHAUSTED).
+pure flow allocateTrap(flightLocked: Int, bytesNegative: Int, runAvailable: Int) -> Int
+contract {
+  intent { "Gate pool allocation in canonical order: flight-lock, negative bytes, contiguous run availability." }
+  effects {}
+}
+{
+  if flightLocked != 0 { return 5 }
+  if bytesNegative != 0 { return 2 }
+  if runAvailable != 1 { return 6 }
+  return 0
+}
+
+// K3 allocate verdict: +1 ALLOW iff unlocked, non-negative bytes, and contiguous run available; 0 UNKNOWN on non-boolean flags; -1 DENY otherwise.
+pure flow allocateK3(flightLocked: Int, bytesNegative: Int, runAvailable: Int) -> Int
+contract {
+  intent { "K3 verdict for pool allocation with strict boolean domain validation." }
+  effects {}
+}
+{
+  if flightLocked < 0 { return 0 }
+  if flightLocked > 1 { return 0 }
+  if bytesNegative < 0 { return 0 }
+  if bytesNegative > 1 { return 0 }
+  if runAvailable < 0 { return 0 }
+  if runAvailable > 1 { return 0 }
+  let trap: Int = allocateTrap(flightLocked, bytesNegative, runAvailable)
+  if trap == 0 { return 1 }
+  return -1
+}
+
+// Fail-closed free gate: returns 0 (ok) iff ptrIsLive == 1, else 7 (LSM-FREE-001).
+pure flow freeTrap(ptrIsLive: Int) -> Int
+contract {
+  intent { "Refuse freeing any pointer without a live allocation record (LSM-FREE-001)." }
+  effects {}
+}
+{
+  if ptrIsLive == 1 { return 0 }
+  return 7
+}
+
+// K3 free verdict: +1 ALLOW iff ptrIsLive == 1, -1 DENY iff ptrIsLive == 0, 0 UNKNOWN otherwise.
+pure flow freeK3(ptrIsLive: Int) -> Int
+contract {
+  intent { "K3 verdict for freeing a pointer." }
+  effects {}
+}
+{
+  if ptrIsLive == 1 { return 1 }
+  if ptrIsLive == 0 { return -1 }
+  return 0
+}
+
+// Fail-closed use-after-free / ABA guard: returns 0 (ok) iff ptrIsLive == 1 and generationMatches == 1, else 8 (LSM-UAF-001).
+pure flow useAfterFreeTrap(ptrIsLive: Int, generationMatches: Int) -> Int
+contract {
+  intent { "Trap stale or reallocated Block handles with LSM-UAF-001." }
+  effects {}
+}
+{
+  if ptrIsLive != 1 { return 8 }
+  if generationMatches != 1 { return 8 }
+  return 0
+}
+
+// K3 use-after-free verdict: +1 ALLOW, -1 DENY on stale/ABA handle, 0 UNKNOWN on non-boolean evidence.
+pure flow useAfterFreeK3(ptrIsLive: Int, generationMatches: Int) -> Int
+contract {
+  intent { "K3 verdict for handle liveness and generation match." }
+  effects {}
+}
+{
+  if ptrIsLive < 0 { return 0 }
+  if ptrIsLive > 1 { return 0 }
+  if generationMatches < 0 { return 0 }
+  if generationMatches > 1 { return 0 }
+  if ptrIsLive != 1 { return -1 }
+  if generationMatches != 1 { return -1 }
+  return 1
+}
+
+// Gate typed-array view creation (i32/u8): checks UAF first, optional alignment second, then live bytes+segment match.
+pure flow blockViewTrap(ptrIsLive: Int, generationMatches: Int, requireAlign: Int, alignedOk: Int, bytesMatch: Int, segmentMatch: Int) -> Int
+contract {
+  intent { "Return 0 if view creation is authorized, else 8 (LSM-UAF-001), 1 (LSM-ALIGN-001), or 2 (LSM-BOUNDS-001)." }
+  effects {}
+}
+{
+  let uaf: Int = useAfterFreeTrap(ptrIsLive, generationMatches)
+  if uaf != 0 { return uaf }
+  if requireAlign == 1 && alignedOk != 1 { return 1 }
+  if bytesMatch != 1 { return 2 }
+  if segmentMatch != 1 { return 2 }
+  return 0
+}
+
+// Segment-correct REJECT-fill scrub byte on free: 255 (0xFF) only for compute (1); 0 (0x00) for governance (2) or any unknown segment.
+pure flow scrubFillByte(segmentCode: Int) -> Int
+contract {
+  intent { "Return 0xFF (255) for compute segment (1) and fail-safe 0x00 (0) for governance (2) or unknown segments." }
+  effects {}
+}
+{
+  if segmentCode == 1 { return 255 }
+  return 0
+}

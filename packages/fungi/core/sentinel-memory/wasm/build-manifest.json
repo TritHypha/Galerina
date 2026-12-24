@@ -1,0 +1,147 @@
+{
+  "schema": "galerina.sentinel-memory.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "sentinel_traps": [
+      "trapVerdictK3",
+      "trapFamily"
+    ],
+    "memory_validator": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "alignBytes",
+      "isAlignedK3",
+      "checkAlignedTrap",
+      "isInBoundsK3",
+      "checkInBoundsTrap",
+      "alignUpK3",
+      "alignUpValue"
+    ],
+    "pool_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "poolConfigTrap",
+      "poolConfigK3",
+      "segmentOfPtr",
+      "segmentOfPtrK3",
+      "blocksNeeded",
+      "allocateTrap",
+      "allocateK3",
+      "freeTrap",
+      "freeK3",
+      "useAfterFreeTrap",
+      "useAfterFreeK3",
+      "blockViewTrap",
+      "scrubFillByte"
+    ],
+    "segmentation_guard": [
+      "segmentAccessK3",
+      "segmentAccessTrap"
+    ],
+    "tpl_state_guard": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "tritsPerWord",
+      "tritCountK3",
+      "tritWordsNeeded",
+      "tritValueK3",
+      "tritIndexK3",
+      "tritEncode",
+      "tritEncK3",
+      "tritDecode",
+      "tritWordIndex",
+      "tritBitShift"
+    ],
+    "photonic_bridge_guard": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "channelStride",
+      "channelMaxInts",
+      "attachExternalBusK3",
+      "channelOpenTrap",
+      "channelOpenK3",
+      "channelAccessK3",
+      "channelByteOffset",
+      "busIntegrityK3"
+    ]
+  },
+  "artifacts": {
+    "src/sentinel_traps.fungi": {
+      "bytes": 1554,
+      "sha256": "560b6d349ffbb4c922dd196d5ed186e17beb8b3e1be650fb7c921c960ccbb51a"
+    },
+    "wasm/sentinel_traps.wat": {
+      "bytes": 993,
+      "sha256": "3aed7914f9abde73d343de5a6fd5a4ec40f7d8a8e98aad414d30df0fc5511fa9"
+    },
+    "wasm/sentinel_traps.wasm": {
+      "bytes": 148,
+      "sha256": "3167487b154fe899cf4f05367fe3441a0824f43d1d623e09d68c4caf5e9ef97d"
+    },
+    "src/memory_validator.fungi": {
+      "bytes": 3297,
+      "sha256": "cba22285a5cd1e302d654d881d4c9af00c6835ab7b84425d29c5aead47542869"
+    },
+    "wasm/memory_validator.wat": {
+      "bytes": 7508,
+      "sha256": "bd2f4663237143058ea1fd7e14560f545231dc3ba5eb299b92045f0bf5c91fe9"
+    },
+    "wasm/memory_validator.wasm": {
+      "bytes": 798,
+      "sha256": "70ff316d5301f8671007b896b0cab5d38fc3db23f9eda0e77357a83acc5b8cde"
+    },
+    "src/pool_policy.fungi": {
+      "bytes": 6517,
+      "sha256": "5cdb43076b1fe5b99daa560c812bf597ab8043c03c374c47fa178d526349c909"
+    },
+    "wasm/pool_policy.wat": {
+      "bytes": 11423,
+      "sha256": "2d0818c947ea27fbcee5177ae63d8ab5f1915b76e32bca48d7ccc3030b0a1e33"
+    },
+    "wasm/pool_policy.wasm": {
+      "bytes": 1163,
+      "sha256": "052cb429d1c56f9900b561051012e67a1f97695f47f44da80d7c4827eb399851"
+    },
+    "src/segmentation_guard.fungi": {
+      "bytes": 1098,
+      "sha256": "1e90632f9ce9fee5f9251311cf4c116afbb587fc75c02d9ec0a3eed2c709f9c4"
+    },
+    "wasm/segmentation_guard.wat": {
+      "bytes": 1151,
+      "sha256": "85af0a2cb59830ceda7177f9aca8a51749c4d525ad4e5bb9e72f25f0d8573d61"
+    },
+    "wasm/segmentation_guard.wasm": {
+      "bytes": 168,
+      "sha256": "f8b6089c00c3994174d8577f728652e09788ce6da29f23027f2860c47ee5b998"
+    },
+    "src/tpl_state_guard.fungi": {
+      "bytes": 3869,
+      "sha256": "2bea3de07ab48158c9e3c740fef3f28dbea5b381b2b70eef83a54629ff740e22"
+    },
+    "wasm/tpl_state_guard.wat": {
+      "bytes": 7983,
+      "sha256": "d866e9477474b58e1efaec6868eeb61871a8afa7a1973bc4d5bdab0e1c255e06"
+    },
+    "wasm/tpl_state_guard.wasm": {
+      "bytes": 798,
+      "sha256": "25c824fc89cc2630c9448ec30d9d505e9cdeaf1067608d24c66f20b4319bda39"
+    },
+    "src/photonic_bridge_guard.fungi": {
+      "bytes": 3386,
+      "sha256": "003b415b816cccbd42512e5e53c6993e783dd37497259ff39635db5dcc60dd4d"
+    },
+    "wasm/photonic_bridge_guard.wat": {
+      "bytes": 7259,
+      "sha256": "b1ea9386ff17f33f08f52fddde62a559febbaa8eeb595c7c8b2d378122775814"
+    },
+    "wasm/photonic_bridge_guard.wasm": {
+      "bytes": 763,
+      "sha256": "8298908a553709643aab14dda584ef409fac986738099255aa863edb1a7a35bb"
+    }
+  }
+}

@@ -1,0 +1,46 @@
+@version 1
+
+/// Canonical trap-code taxonomy and K3 verdicts for Galerina Sentinel Memory (LSM).
+/// Trap codes:
+///   0  = OK (no trap)
+///   1  = LSM-ALIGN-001 (SecurityTrap)
+///   2  = LSM-BOUNDS-001 (SecurityTrap)
+///   3  = LSM-CFG-001 (SecurityTrap)
+///   4  = LSM-CFG-002 (SecurityTrap)
+///   5  = LSM-FLIGHT-LOCKED (SecurityTrap)
+///   6  = LSM-POOL-EXHAUSTED (SecurityTrap)
+///   7  = LSM-FREE-001 (SecurityTrap)
+///   8  = LSM-UAF-001 (SecurityTrap)
+///   9  = LSM-SEGV-001 (SecurityTrap)
+///   10 = LSM-TRIT-INDEX (SecurityTrap)
+///   11 = LSM-TRIT-RANGE (SecurityTrap)
+///   12 = LSM-TRIT-CORRUPT (SecurityTrap)
+///   13 = LSM-PBI-001 (HardenedBorderViolation)
+///   14 = LSM-PBI-002 (HardenedBorderViolation)
+///   15 = LSM-PBI-003 (HardenedBorderViolation)
+
+// Convert an LSM trap code into a K3 verdict: +1 ALLOW (0), -1 DENY (1..15), 0 UNKNOWN (unrecognized).
+pure flow trapVerdictK3(code: Int) -> Int
+contract {
+  intent { "Map an LSM trap code to K3: 0 -> +1 ALLOW, 1..15 -> -1 DENY, anything else -> 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code == 0 { return 1 }
+  if code < 1 { return 0 }
+  if code > 15 { return 0 }
+  return -1
+}
+
+// Classify an LSM trap code into its error family: 0 = none/unknown, 1 = SecurityTrap, 2 = HardenedBorderViolation.
+pure flow trapFamily(code: Int) -> Int
+contract {
+  intent { "Classify LSM trap code: 1..12 -> 1 (SecurityTrap), 13..15 -> 2 (HardenedBorderViolation), 0 or unknown -> 0." }
+  effects {}
+}
+{
+  if code < 1 { return 0 }
+  if code <= 12 { return 1 }
+  if code <= 15 { return 2 }
+  return 0
+}

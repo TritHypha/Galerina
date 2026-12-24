@@ -1,0 +1,109 @@
+@version 1
+
+/// Governed boundary and stride checks for PhotonicBridgeInterface / LocalSramBus.
+/// Channel stride is fixed at 2048 bytes (512 Int32 elements).
+
+// Return the local SRAM channel stride in bytes (2048).
+pure flow channelStride() -> Int
+contract {
+  intent { "Return the fixed 2 KiB channel stride in bytes (2048)." }
+  effects {}
+}
+{
+  return 2048
+}
+
+// Return the number of Int32 elements per channel stride (512).
+pure flow channelMaxInts() -> Int
+contract {
+  intent { "Return the maximum Int32 elements per channel stride (512)." }
+  effects {}
+}
+{
+  return 512
+}
+
+// K3 verdict for attachExternalBus: +1 ALLOW iff isLocalBus == 1, -1 DENY (LSM-PBI-001) iff 0, 0 UNKNOWN otherwise.
+pure flow attachExternalBusK3(isLocalBus: Int) -> Int
+contract {
+  intent { "Seal the external photonic border: only local bus (1) is admitted; external (0) trips LSM-PBI-001." }
+  effects {}
+}
+{
+  if isLocalBus == 1 { return 1 }
+  if isLocalBus == 0 { return -1 }
+  return 0
+}
+
+// Trap code for opening a channel id against pool capacityBytes: 0 (ok), 14 (LSM-PBI-002), or 2 (LSM-BOUNDS-001).
+pure flow channelOpenTrap(id: Int, capacityBytes: Int, idSafeIntOk: Int) -> Int
+contract {
+  intent { "Validate channel id is non-negative safe integer (LSM-PBI-002) and [id*2048, id*2048+2048) fits in capacityBytes (LSM-BOUNDS-001)." }
+  effects {}
+}
+{
+  if idSafeIntOk != 1 { return 14 }
+  if id < 0 { return 14 }
+  if capacityBytes < 2048 { return 2 }
+  let maxBase: Int = capacityBytes - 2048
+  let maxId: Int = maxBase / 2048
+  if id > maxId { return 2 }
+  return 0
+}
+
+// K3 verdict for opening a channel: +1 ALLOW, 0 UNKNOWN if capacityBytes < 0, -1 DENY otherwise.
+pure flow channelOpenK3(id: Int, capacityBytes: Int, idSafeIntOk: Int) -> Int
+contract {
+  intent { "K3 verdict for LocalSramBus.channel(id)." }
+  effects {}
+}
+{
+  if capacityBytes < 0 { return 0 }
+  let trap: Int = channelOpenTrap(id, capacityBytes, idSafeIntOk)
+  if trap == 0 { return 1 }
+  return -1
+}
+
+// K3 verdict for channel read/write offset and Int32 length within the 512-element stride; -1 maps to LSM-PBI-003.
+pure flow channelAccessK3(offset: Int, length: Int, safeIntOk: Int) -> Int
+contract {
+  intent { "Verify offset and length are non-negative safe integers and [offset, offset+length) lies inside [0, 512)." }
+  effects {}
+}
+{
+  if safeIntOk != 1 { return -1 }
+  if offset < 0 { return -1 }
+  if length < 0 { return -1 }
+  if offset > 512 { return -1 }
+  let avail: Int = 512 - offset
+  if length > avail { return -1 }
+  return 1
+}
+
+// Compute the byte offset id * 2048 + offset * 4 for an already-admitted channel access; returns -1 on overflow or invalid input.
+pure flow channelByteOffset(id: Int, offset: Int) -> Int
+contract {
+  intent { "Return byte offset id * 2048 + offset * 4 within i32 bounds, or -1 if out of range." }
+  effects {}
+}
+{
+  if id < 0 { return -1 }
+  if id > 1048574 { return -1 }
+  if offset < 0 { return -1 }
+  if offset > 512 { return -1 }
+  let base: Int = id * 2048
+  let rel: Int = offset * 4
+  return base + rel
+}
+
+// K3 verdict for local bus integrity: +1 ALLOW iff coherent == 1, -1 DENY iff coherent == -1, 0 UNKNOWN otherwise.
+pure flow busIntegrityK3(coherent: Int) -> Int
+contract {
+  intent { "Return K3 integrity verdict for local SRAM bus coherence evidence." }
+  effects {}
+}
+{
+  if coherent == 1 { return 1 }
+  if coherent == -1 { return -1 }
+  return 0
+}
