@@ -1,0 +1,156 @@
+@version 1
+
+/// Pure governance rules for Galerina Sentinel I/O IntegrityMonitor and PhotonicBusInterface.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate IntegrityMonitor constructor hmacKey flags: 0 OK, 1 LSIO-KEY-001, -1 UNKNOWN.
+pure flow hmacKeyTrapCode(keyPresent: Int, isUint8: Int, lenGt0: Int, allZero: Int) -> Int
+contract {
+  intent { "Validate IntegrityMonitor optional hmacKey; return 0 OK, 1 LSIO-KEY-001, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(keyPresent) == 0 { return -1 }
+  if isBinaryFlag(isUint8) == 0 { return -1 }
+  if isBinaryFlag(lenGt0) == 0 { return -1 }
+  if isBinaryFlag(allZero) == 0 { return -1 }
+  if keyPresent == 0 { return 0 }
+  if isUint8 == 0 { return 1 }
+  if lenGt0 == 0 { return 1 }
+  if allZero == 1 { return 1 }
+  return 0
+}
+
+// K3 verdict for IntegrityMonitor hmacKey: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow hmacKeyVerdictK3(keyPresent: Int, isUint8: Int, lenGt0: Int, allZero: Int) -> Int
+contract {
+  intent { "K3 verdict for IntegrityMonitor hmacKey: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = hmacKeyTrapCode(keyPresent, isUint8, lenGt0, allZero)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Enforce per-block integrity digest match: 0 OK, 8 LSIO-INTEGRITY-001, -1 UNKNOWN.
+pure flow integrityGateTrapCode(digestMatch: Int) -> Int
+contract {
+  intent { "Enforce constant-time block digest equality; return 0 OK, 8 LSIO-INTEGRITY-001, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(digestMatch) == 0 { return -1 }
+  if digestMatch == 0 { return 8 }
+  return 0
+}
+
+// K3 verdict for per-block integrity gate: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow integrityGateVerdictK3(digestMatch: Int) -> Int
+contract {
+  intent { "K3 verdict for per-block integrity gate: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = integrityGateTrapCode(digestMatch)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate LocalDiskBus.stream call preconditions: 0 OK, 3 LSIO-BUS-001, -1 UNKNOWN.
+pure flow diskBusStreamTrapCode(
+  connected: Int,
+  offsetInt: Int,
+  lengthInt: Int,
+  offsetGe0: Int,
+  lengthGe0: Int,
+  rangeInBounds: Int
+) -> Int
+contract {
+  intent { "Validate LocalDiskBus connection and stream range; return 0 OK, 3 LSIO-BUS-001, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(connected) == 0 { return -1 }
+  if isBinaryFlag(offsetInt) == 0 { return -1 }
+  if isBinaryFlag(lengthInt) == 0 { return -1 }
+  if isBinaryFlag(offsetGe0) == 0 { return -1 }
+  if isBinaryFlag(lengthGe0) == 0 { return -1 }
+  if isBinaryFlag(rangeInBounds) == 0 { return -1 }
+  if connected == 0 { return 3 }
+  if offsetInt == 0 { return 3 }
+  if lengthInt == 0 { return 3 }
+  if offsetGe0 == 0 { return 3 }
+  if lengthGe0 == 0 { return 3 }
+  if rangeInBounds == 0 { return 3 }
+  return 0
+}
+
+// K3 verdict for LocalDiskBus.stream: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow diskBusStreamVerdictK3(
+  connected: Int,
+  offsetInt: Int,
+  lengthInt: Int,
+  offsetGe0: Int,
+  lengthGe0: Int,
+  rangeInBounds: Int
+) -> Int
+contract {
+  intent { "K3 verdict for LocalDiskBus.stream: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = diskBusStreamTrapCode(connected, offsetInt, lengthInt, offsetGe0, lengthGe0, rangeInBounds)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Refusal trap code for unimplemented PhotonicBus operations (opKind: 1=connect, 2=stream -> 9 LSIO-PBI-001, else -1).
+pure flow photonicBusOpTrapCode(opKind: Int) -> Int
+contract {
+  intent { "Refuse PhotonicBus connect (1) and stream (2) with 9 LSIO-PBI-001; return -1 on unknown opKind." }
+  effects {}
+}
+{
+  if opKind == 1 { return 9 }
+  if opKind == 2 { return 9 }
+  return -1
+}
+
+// K3 verdict for PhotonicBus operations: -1 DENY for known ops (1..2), 0 UNKNOWN otherwise.
+pure flow photonicBusOpVerdictK3(opKind: Int) -> Int
+contract {
+  intent { "K3 verdict for PhotonicBus operations: -1 DENY for connect/stream, 0 UNKNOWN otherwise." }
+  effects {}
+}
+{
+  let code = photonicBusOpTrapCode(opKind)
+  if code == 9 { return -1 }
+  return 0
+}
+
+// K3 verdict for validateBusIntegrity by bus kind: 1 (disk) -> +1 ALLOW, 2 (photonic) -> -1 DENY, else 0 UNKNOWN.
+pure flow busIntegrityVerdictK3(busKind: Int) -> Int
+contract {
+  intent { "K3 verdict for bus integrity: 1 (LocalDiskBus) -> +1 ALLOW, 2 (PhotonicBus) -> -1 DENY, else 0 UNKNOWN." }
+  effects {}
+}
+{
+  if busKind == 1 { return 1 }
+  if busKind == 2 { return -1 }
+  return 0
+}

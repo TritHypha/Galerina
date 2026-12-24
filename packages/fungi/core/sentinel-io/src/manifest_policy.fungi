@@ -1,0 +1,163 @@
+@version 1
+
+/// Pure governance rules for Galerina Sentinel I/O ManifestLoader structural and tiling validation.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate manifest top-level header fields: 0 OK, 2 LSIO-MANIFEST-001, -1 UNKNOWN.
+pure flow manifestHeaderTrapCode(
+  isObj: Int,
+  versionOk: Int,
+  sourceOk: Int,
+  totalBytesOk: Int,
+  blocksIsArray: Int
+) -> Int
+contract {
+  intent { "Validate IoManifest top-level header flags; return 0 OK, 2 LSIO-MANIFEST-001, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isObj) == 0 { return -1 }
+  if isBinaryFlag(versionOk) == 0 { return -1 }
+  if isBinaryFlag(sourceOk) == 0 { return -1 }
+  if isBinaryFlag(totalBytesOk) == 0 { return -1 }
+  if isBinaryFlag(blocksIsArray) == 0 { return -1 }
+  if isObj == 0 { return 2 }
+  if versionOk == 0 { return 2 }
+  if sourceOk == 0 { return 2 }
+  if totalBytesOk == 0 { return 2 }
+  if blocksIsArray == 0 { return 2 }
+  return 0
+}
+
+// K3 verdict for manifest top-level header: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow manifestHeaderVerdictK3(
+  isObj: Int,
+  versionOk: Int,
+  sourceOk: Int,
+  totalBytesOk: Int,
+  blocksIsArray: Int
+) -> Int
+contract {
+  intent { "K3 verdict for IoManifest top-level header: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = manifestHeaderTrapCode(isObj, versionOk, sourceOk, totalBytesOk, blocksIsArray)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate one manifest block's shape and id uniqueness: 0 OK, 2 LSIO-MANIFEST-001, -1 UNKNOWN.
+pure flow manifestBlockShapeTrapCode(
+  isObj: Int,
+  idOk: Int,
+  offsetOk: Int,
+  lengthOk: Int,
+  sha256Ok: Int,
+  idUnique: Int
+) -> Int
+contract {
+  intent { "Validate IoBlock shape and id uniqueness; return 0 OK, 2 LSIO-MANIFEST-001, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isObj) == 0 { return -1 }
+  if isBinaryFlag(idOk) == 0 { return -1 }
+  if isBinaryFlag(offsetOk) == 0 { return -1 }
+  if isBinaryFlag(lengthOk) == 0 { return -1 }
+  if isBinaryFlag(sha256Ok) == 0 { return -1 }
+  if isBinaryFlag(idUnique) == 0 { return -1 }
+  if isObj == 0 { return 2 }
+  if idOk == 0 { return 2 }
+  if offsetOk == 0 { return 2 }
+  if lengthOk == 0 { return 2 }
+  if sha256Ok == 0 { return 2 }
+  if idUnique == 0 { return 2 }
+  return 0
+}
+
+// K3 verdict for manifest block shape and uniqueness: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow manifestBlockShapeVerdictK3(
+  isObj: Int,
+  idOk: Int,
+  offsetOk: Int,
+  lengthOk: Int,
+  sha256Ok: Int,
+  idUnique: Int
+) -> Int
+contract {
+  intent { "K3 verdict for IoBlock shape and uniqueness: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = manifestBlockShapeTrapCode(isObj, idOk, offsetOk, lengthOk, sha256Ok, idUnique)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate one manifest block's contiguous tiling invariants: 0 OK, 2 LSIO-MANIFEST-001, -1 UNKNOWN.
+pure flow manifestBlockTilingTrapCode(withinTotal: Int, noOverlap: Int, noGap: Int) -> Int
+contract {
+  intent { "Validate IoBlock bounds, non-overlap, and gap-free tiling; return 0 OK, 2 LSIO-MANIFEST-001, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(withinTotal) == 0 { return -1 }
+  if isBinaryFlag(noOverlap) == 0 { return -1 }
+  if isBinaryFlag(noGap) == 0 { return -1 }
+  if withinTotal == 0 { return 2 }
+  if noOverlap == 0 { return 2 }
+  if noGap == 0 { return 2 }
+  return 0
+}
+
+// K3 verdict for manifest block tiling: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow manifestBlockTilingVerdictK3(withinTotal: Int, noOverlap: Int, noGap: Int) -> Int
+contract {
+  intent { "K3 verdict for IoBlock tiling: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = manifestBlockTilingTrapCode(withinTotal, noOverlap, noGap)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate manifest total byte coverage: 0 OK, 2 LSIO-MANIFEST-001, -1 UNKNOWN.
+pure flow manifestCoverageTrapCode(prevEndEqualsTotal: Int) -> Int
+contract {
+  intent { "Validate manifest blocks cover totalBytes exactly; return 0 OK, 2 LSIO-MANIFEST-001, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(prevEndEqualsTotal) == 0 { return -1 }
+  if prevEndEqualsTotal == 0 { return 2 }
+  return 0
+}
+
+// K3 verdict for manifest total byte coverage: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow manifestCoverageVerdictK3(prevEndEqualsTotal: Int) -> Int
+contract {
+  intent { "K3 verdict for manifest coverage: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = manifestCoverageTrapCode(prevEndEqualsTotal)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}

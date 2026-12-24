@@ -1,0 +1,99 @@
+{
+  "schema": "galerina.sentinel-io.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "sentinel_io_traps": [
+      "trapVerdictK3",
+      "trapFamily"
+    ],
+    "manifest_policy": [
+      "isBinaryFlag",
+      "manifestHeaderTrapCode",
+      "manifestHeaderVerdictK3",
+      "manifestBlockShapeTrapCode",
+      "manifestBlockShapeVerdictK3",
+      "manifestBlockTilingTrapCode",
+      "manifestBlockTilingVerdictK3",
+      "manifestCoverageTrapCode",
+      "manifestCoverageVerdictK3"
+    ],
+    "integrity_bus_policy": [
+      "isBinaryFlag",
+      "hmacKeyTrapCode",
+      "hmacKeyVerdictK3",
+      "integrityGateTrapCode",
+      "integrityGateVerdictK3",
+      "diskBusStreamTrapCode",
+      "diskBusStreamVerdictK3",
+      "photonicBusOpTrapCode",
+      "photonicBusOpVerdictK3",
+      "busIntegrityVerdictK3"
+    ],
+    "mapper_lifecycle_policy": [
+      "isBinaryFlag",
+      "isValidStatus",
+      "mapAdmissionTrapCode",
+      "mapAdmissionVerdictK3",
+      "mappingLiveTrapCode",
+      "mappingLiveVerdictK3",
+      "disposeAction",
+      "cleanupFailureTrapCode",
+      "cleanupFailureVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/sentinel_io_traps.fungi": {
+      "bytes": 1665,
+      "sha256": "95b2ddf76b93d640b8a38c33b3b489ba9126fa9f4dae767c6cf27755b1e92b07"
+    },
+    "wasm/sentinel_io_traps.wat": {
+      "bytes": 990,
+      "sha256": "d9c6c847f865f18c4f655267df6ef21c7922b0fd94782e0af18b115e7d467409"
+    },
+    "wasm/sentinel_io_traps.wasm": {
+      "bytes": 148,
+      "sha256": "13719d72df80da7b77dda41e87cf7fd9602e501710ea1d201f4e1d790ed4d404"
+    },
+    "src/manifest_policy.fungi": {
+      "bytes": 4763,
+      "sha256": "d54afc2704e2409c5abcb3ff1c77ca9ca65eec3067e2258adccdf4ab27a1338b"
+    },
+    "wasm/manifest_policy.wat": {
+      "bytes": 7254,
+      "sha256": "6f516fa0d790547934713b225d00678f8d2ae2c44a9b4a2a38fd7a3481af95b0"
+    },
+    "wasm/manifest_policy.wasm": {
+      "bytes": 889,
+      "sha256": "fa689f3f43b3671b0500f4630ffde6f44a193237d350ee027f9cb30536cebfa4"
+    },
+    "src/integrity_bus_policy.fungi": {
+      "bytes": 4675,
+      "sha256": "cf6c23cfcaef9288cece39e9b691758965e075f3d9291a973e1495657c53023e"
+    },
+    "wasm/integrity_bus_policy.wat": {
+      "bytes": 6497,
+      "sha256": "d1ead77b2599725ecdd3dcffeef16b6c0ab5d70d3c45c933ca8fec16d5ff3cb7"
+    },
+    "wasm/integrity_bus_policy.wasm": {
+      "bytes": 800,
+      "sha256": "3e733b039e59aa1276ae893c199413d2fc150a743b17497ecf8febe0bcb9fc54"
+    },
+    "src/mapper_lifecycle_policy.fungi": {
+      "bytes": 3918,
+      "sha256": "24518ddae5063d01198e019f4c04712a9109cce8052e057e4ace65d47c183242"
+    },
+    "wasm/mapper_lifecycle_policy.wat": {
+      "bytes": 5101,
+      "sha256": "eae5759432225767aaee179672165fc9cbe51893f28da6a605db8a3a2b83df3c"
+    },
+    "wasm/mapper_lifecycle_policy.wasm": {
+      "bytes": 639,
+      "sha256": "11011acb46f8789ee1fe618d7b13bbcfa3c18baad54c9415df7c3000398b410f"
+    }
+  }
+}

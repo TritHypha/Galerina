@@ -1,0 +1,106 @@
+{
+  "schema": "galerina.sentinel-state.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "sentinel_state_traps": [
+      "trapVerdictK3",
+      "trapFamily"
+    ],
+    "serializer_policy": [
+      "isBinaryFlag",
+      "bothOne",
+      "bothZero",
+      "constructorTrapCode",
+      "constructorVerdictK3",
+      "serializeTrapCode",
+      "serializeVerdictK3",
+      "verifyVerdictK3",
+      "deserializeTrapCode",
+      "deserializeVerdictK3"
+    ],
+    "atomic_writer_policy": [
+      "isBinaryFlag",
+      "snapshotNameTrapCode",
+      "snapshotNameVerdictK3",
+      "containmentTrapCode",
+      "containmentVerdictK3",
+      "specialFileTrapCode",
+      "specialFileVerdictK3",
+      "writeSizeTrapCode",
+      "writeSizeVerdictK3",
+      "readGateTrapCode",
+      "readGateVerdictK3",
+      "scrubGateTrapCode",
+      "scrubGateVerdictK3"
+    ],
+    "cold_boot_policy": [
+      "isBinaryFlag",
+      "restoreVerdict",
+      "orchestratorConfigTrapCode",
+      "orchestratorConfigVerdictK3",
+      "checkpointTrapCode",
+      "checkpointVerdictK3",
+      "restoreAuthorityCheckTrapCode",
+      "restoreAuthorityCheckVerdictK3",
+      "restoreGateTrapCode",
+      "restoreGateVerdictK3",
+      "persistedFloorTrapCode",
+      "persistedFloorVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/sentinel_state_traps.fungi": {
+      "bytes": 2107,
+      "sha256": "d0510c8d2bb1340e907e70f0532dd388ddecc375e1f0efd8ac3baa88e06b79a8"
+    },
+    "wasm/sentinel_state_traps.wat": {
+      "bytes": 993,
+      "sha256": "99b9e8cb13d823079efd66fe51827c990b52187151364659a1a7b7712c4c554c"
+    },
+    "wasm/sentinel_state_traps.wasm": {
+      "bytes": 148,
+      "sha256": "3121cf3e5936fb3571ae3d37b373172d7411c41bcb5261d31df66f06ef6e0767"
+    },
+    "src/serializer_policy.fungi": {
+      "bytes": 5247,
+      "sha256": "ad42a650e780d8e5a9e0be12032bae5609e39c764cf15a01459d79f598a31c9a"
+    },
+    "wasm/serializer_policy.wat": {
+      "bytes": 7701,
+      "sha256": "6bf0dcde39de7177c546121a059fc4dda464e050381ff1cbb1f14d13e8650d80"
+    },
+    "wasm/serializer_policy.wasm": {
+      "bytes": 911,
+      "sha256": "a15df9f05d012fe8cd08d6107d53f3550287b01a410ef1fe5616c87adfeab8d4"
+    },
+    "src/atomic_writer_policy.fungi": {
+      "bytes": 5880,
+      "sha256": "ffb9413480ac7d64a696288add4beae9188234074d6a6773b1630b618597d9a1"
+    },
+    "wasm/atomic_writer_policy.wat": {
+      "bytes": 7949,
+      "sha256": "32342518d3379f0bf37462dff7ff8f0e5ab02a6465289b14f78ec59f16af1e4b"
+    },
+    "wasm/atomic_writer_policy.wasm": {
+      "bytes": 961,
+      "sha256": "d704996295bd3addb8a2db3a8e9a5cbcb87a81b3865eb2449ab82e644c7c4558"
+    },
+    "src/cold_boot_policy.fungi": {
+      "bytes": 6250,
+      "sha256": "8f2f4fc12e7fd971c0772d42a6e5fb26fac50c81f81f72a8446d8771505aebcf"
+    },
+    "wasm/cold_boot_policy.wat": {
+      "bytes": 8480,
+      "sha256": "f4d763ba48b6d6868545f91f25751779d835aa2d6dc15185c1550ee2f39ed12a"
+    },
+    "wasm/cold_boot_policy.wasm": {
+      "bytes": 1032,
+      "sha256": "4c998d42c171534d65c65bd8b8277353e5e3292dd12d69189600fe4688b38ee9"
+    }
+  }
+}

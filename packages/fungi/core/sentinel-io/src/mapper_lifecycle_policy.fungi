@@ -1,0 +1,125 @@
+@version 1
+
+/// Pure governance rules for Galerina Sentinel I/O ZeroCopyMapper lifecycle and mapping admission.
+/// Status codes: 0 = EMPTY, 1 = ACTIVE, 2 = DISPOSED, 3 = CLEANUP_FAILED.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate a ZeroCopyMapper status code is in 0..3.
+pure flow isValidStatus(status: Int) -> Int
+contract {
+  intent { "Return 1 iff status is in 0..3 (EMPTY, ACTIVE, DISPOSED, CLEANUP_FAILED), else 0." }
+  effects {}
+}
+{
+  if status < 0 { return 0 }
+  if status > 3 { return 0 }
+  return 1
+}
+
+// Validate ZeroCopyMapper.map preconditions in strict precedence order:
+//   0 OK, 6 LSIO-MAP-003, 7 LSIO-MAP-004, 4 LSIO-MAP-001, 5 LSIO-MAP-002, -1 UNKNOWN.
+pure flow mapAdmissionTrapCode(status: Int, sourceCoversTotal: Int, sourceIsShared: Int) -> Int
+contract {
+  intent { "Validate ZeroCopyMapper.map status and source invariants; return trap code or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isValidStatus(status) == 0 { return -1 }
+  if isBinaryFlag(sourceCoversTotal) == 0 { return -1 }
+  if isBinaryFlag(sourceIsShared) == 0 { return -1 }
+  if status == 2 { return 6 }
+  if status == 3 { return 7 }
+  if sourceCoversTotal == 0 { return 4 }
+  if sourceIsShared == 1 { return 5 }
+  return 0
+}
+
+// K3 verdict for ZeroCopyMapper.map admission: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow mapAdmissionVerdictK3(status: Int, sourceCoversTotal: Int, sourceIsShared: Int) -> Int
+contract {
+  intent { "K3 verdict for ZeroCopyMapper.map admission: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = mapAdmissionTrapCode(status, sourceCoversTotal, sourceIsShared)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate MappedBlock view()/i32() liveness: 0 OK, 6 LSIO-MAP-003, -1 UNKNOWN.
+pure flow mappingLiveTrapCode(status: Int, genMatch: Int, bufferMatch: Int) -> Int
+contract {
+  intent { "Validate mapped block liveness against mapper status, generation, and backing; return 0, 6, or -1." }
+  effects {}
+}
+{
+  if isValidStatus(status) == 0 { return -1 }
+  if isBinaryFlag(genMatch) == 0 { return -1 }
+  if isBinaryFlag(bufferMatch) == 0 { return -1 }
+  if status != 1 { return 6 }
+  if genMatch == 0 { return 6 }
+  if bufferMatch == 0 { return 6 }
+  return 0
+}
+
+// K3 verdict for MappedBlock liveness: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow mappingLiveVerdictK3(status: Int, genMatch: Int, bufferMatch: Int) -> Int
+contract {
+  intent { "K3 verdict for MappedBlock liveness: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = mappingLiveTrapCode(status, genMatch, bufferMatch)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Determine ZeroCopyMapper.dispose action: 0 = NO-OP (already DISPOSED), 1 = ZERO_AND_DISPOSE, -1 = UNKNOWN.
+pure flow disposeAction(status: Int) -> Int
+contract {
+  intent { "Return 0 if already DISPOSED, 1 if backing must be zeroed and disposed, -1 on unknown status." }
+  effects {}
+}
+{
+  if isValidStatus(status) == 0 { return -1 }
+  if status == 2 { return 0 }
+  return 1
+}
+
+// Validate backing-zero cleanup outcome: 0 OK, 7 LSIO-MAP-004, -1 UNKNOWN.
+pure flow cleanupFailureTrapCode(cleanupOk: Int) -> Int
+contract {
+  intent { "Map backing cleanup success flag to 0 OK, 7 LSIO-MAP-004 on failure, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(cleanupOk) == 0 { return -1 }
+  if cleanupOk == 0 { return 7 }
+  return 0
+}
+
+// K3 verdict for backing-zero cleanup outcome: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow cleanupFailureVerdictK3(cleanupOk: Int) -> Int
+contract {
+  intent { "K3 verdict for backing-zero cleanup outcome: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = cleanupFailureTrapCode(cleanupOk)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}

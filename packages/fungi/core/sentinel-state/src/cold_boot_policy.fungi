@@ -1,0 +1,187 @@
+@version 1
+
+/// Pure governance rules for Galerina Sentinel State ColdBootOrchestrator checkpoint/restore and rollback floor.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Canonical cold-boot restore K3 verdict: +1 ALLOW iff snapshotPresent == 1 and integrityOk == 1, -1 DENY, 0 UNKNOWN.
+pure flow restoreVerdict(snapshotPresent: Int, integrityOk: Int) -> Int
+contract {
+  intent { "Canonical restoreVerdict: +1 ALLOW iff snapshotPresent and integrityOk are both 1, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(snapshotPresent) == 0 { return 0 }
+  if isBinaryFlag(integrityOk) == 0 { return 0 }
+  if snapshotPresent == 0 { return -1 }
+  if integrityOk == 0 { return -1 }
+  return 1
+}
+
+// Validate ColdBootOrchestrator constructor preconditions: 0 OK, 11 LSS-RESTORE-AUTHORITY-001, -1 UNKNOWN.
+pure flow orchestratorConfigTrapCode(authorityOk: Int, minTickValid: Int) -> Int
+contract {
+  intent { "Validate ColdBootOrchestrator authority port and minLogicalTick; return 0, 11, or -1." }
+  effects {}
+}
+{
+  if isBinaryFlag(authorityOk) == 0 { return -1 }
+  if isBinaryFlag(minTickValid) == 0 { return -1 }
+  if authorityOk == 0 { return 11 }
+  if minTickValid == 0 { return 11 }
+  return 0
+}
+
+// K3 verdict for ColdBootOrchestrator constructor: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow orchestratorConfigVerdictK3(authorityOk: Int, minTickValid: Int) -> Int
+contract {
+  intent { "K3 verdict for ColdBootOrchestrator constructor: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = orchestratorConfigTrapCode(authorityOk, minTickValid)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate checkpoint name and rollback floor: 0 OK, 12 LSS-ROLLBACK-001, -1 UNKNOWN.
+pure flow checkpointTrapCode(isReservedName: Int, tickGeFloor: Int) -> Int
+contract {
+  intent { "Validate checkpoint name is not reserved and tick >= floor; return 0, 12, or -1." }
+  effects {}
+}
+{
+  if isBinaryFlag(isReservedName) == 0 { return -1 }
+  if isBinaryFlag(tickGeFloor) == 0 { return -1 }
+  if isReservedName == 1 { return 12 }
+  if tickGeFloor == 0 { return 12 }
+  return 0
+}
+
+// K3 verdict for checkpoint admission: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow checkpointVerdictK3(isReservedName: Int, tickGeFloor: Int) -> Int
+contract {
+  intent { "K3 verdict for checkpoint admission: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = checkpointTrapCode(isReservedName, tickGeFloor)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate external restore authority response: 0 OK, 11 LSS-RESTORE-AUTHORITY-001, -1 UNKNOWN.
+pure flow restoreAuthorityCheckTrapCode(execOk: Int, verdictIsExact: Int, verdictMatchesExpected: Int) -> Int
+contract {
+  intent { "Validate restore authority execution, exact +1/-1 return, and agreement with local facts." }
+  effects {}
+}
+{
+  if isBinaryFlag(execOk) == 0 { return -1 }
+  if isBinaryFlag(verdictIsExact) == 0 { return -1 }
+  if isBinaryFlag(verdictMatchesExpected) == 0 { return -1 }
+  if execOk == 0 { return 11 }
+  if verdictIsExact == 0 { return 11 }
+  if verdictMatchesExpected == 0 { return 11 }
+  return 0
+}
+
+// K3 verdict for external restore authority check: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow restoreAuthorityCheckVerdictK3(execOk: Int, verdictIsExact: Int, verdictMatchesExpected: Int) -> Int
+contract {
+  intent { "K3 verdict for restore authority agreement: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = restoreAuthorityCheckTrapCode(execOk, verdictIsExact, verdictMatchesExpected)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate cold-boot restore gate in strict precedence order:
+//   0 OK, 12 LSS-ROLLBACK-001, 13 LSS-NOSNAP-001, 5 LSS-INTEGRITY-001, -1 UNKNOWN.
+pure flow restoreGateTrapCode(
+  isReservedName: Int,
+  snapshotPresent: Int,
+  floorPresent: Int,
+  tickGeFloor: Int,
+  integrityOk: Int
+) -> Int
+contract {
+  intent { "Validate cold-boot restore name, presence, rollback floor, and integrity; return trap code or -1." }
+  effects {}
+}
+{
+  if isBinaryFlag(isReservedName) == 0 { return -1 }
+  if isBinaryFlag(snapshotPresent) == 0 { return -1 }
+  if isBinaryFlag(floorPresent) == 0 { return -1 }
+  if isBinaryFlag(tickGeFloor) == 0 { return -1 }
+  if isBinaryFlag(integrityOk) == 0 { return -1 }
+  if isReservedName == 1 { return 12 }
+  if snapshotPresent == 0 { return 13 }
+  if floorPresent == 0 { return 12 }
+  if tickGeFloor == 0 { return 12 }
+  if integrityOk == 0 { return 5 }
+  return 0
+}
+
+// K3 verdict for cold-boot restore gate: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow restoreGateVerdictK3(
+  isReservedName: Int,
+  snapshotPresent: Int,
+  floorPresent: Int,
+  tickGeFloor: Int,
+  integrityOk: Int
+) -> Int
+contract {
+  intent { "K3 verdict for cold-boot restore gate: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = restoreGateTrapCode(isReservedName, snapshotPresent, floorPresent, tickGeFloor, integrityOk)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate persisted rollback-floor snapshot: 0 OK, 5 LSS-INTEGRITY-001, 12 LSS-ROLLBACK-001, -1 UNKNOWN.
+pure flow persistedFloorTrapCode(integrityOk: Int, tickValid: Int, payloadBindsTick: Int) -> Int
+contract {
+  intent { "Validate durable rollback floor integrity, tick, and payload binding; return trap code or -1." }
+  effects {}
+}
+{
+  if isBinaryFlag(integrityOk) == 0 { return -1 }
+  if isBinaryFlag(tickValid) == 0 { return -1 }
+  if isBinaryFlag(payloadBindsTick) == 0 { return -1 }
+  if integrityOk == 0 { return 5 }
+  if tickValid == 0 { return 12 }
+  if payloadBindsTick == 0 { return 12 }
+  return 0
+}
+
+// K3 verdict for persisted rollback-floor snapshot: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow persistedFloorVerdictK3(integrityOk: Int, tickValid: Int, payloadBindsTick: Int) -> Int
+contract {
+  intent { "K3 verdict for persisted rollback floor: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = persistedFloorTrapCode(integrityOk, tickValid, payloadBindsTick)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}

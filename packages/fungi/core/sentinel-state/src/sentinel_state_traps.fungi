@@ -1,0 +1,44 @@
+@version 1
+
+/// Canonical trap-code taxonomy and K3 verdicts for Galerina Sentinel State (LSS).
+/// Trap codes:
+///   0  = OK (no trap)
+///   1  = LSS-KEY-001               (SecurityTrap: missing or weak epoch key)
+///   2  = LSS-KEY-002               (SecurityTrap: no valid active snapshot-signing epoch)
+///   3  = LSS-KEY-003               (SecurityTrap: conflicting or malformed key authority)
+///   4  = LSS-SNAPSHOT-001          (SecurityTrap: invalid logicalTick or non-JSON-serializable payload)
+///   5  = LSS-INTEGRITY-001         (SecurityTrap: checksum, epoch authority, or HMAC mismatch)
+///   6  = LSS-NAME-001              (SecurityTrap: invalid snapshot name or path escape)
+///   7  = LSS-FIFO-001              (SecurityTrap: snapshot path is a FIFO)
+///   8  = LSS-LINK-001              (SecurityTrap: symlink, non-regular file, or identity changed)
+///   9  = LSS-READ-001              (SecurityTrap: malformed JSON on disk)
+///   10 = LSS-READ-002              (SecurityTrap: snapshot exceeds admitted size ceiling)
+///   11 = LSS-RESTORE-AUTHORITY-001 (HardenedBorderViolation: restore authority refused or disagreed)
+///   12 = LSS-ROLLBACK-001          (HardenedBorderViolation: reserved name, rollback violation, or missing/invalid floor)
+///   13 = LSS-NOSNAP-001            (HardenedBorderViolation: cold-boot restore snapshot missing)
+
+// Convert an LSS trap code into a K3 verdict: +1 ALLOW (0), -1 DENY (1..13), 0 UNKNOWN.
+pure flow trapVerdictK3(code: Int) -> Int
+contract {
+  intent { "Map an LSS trap code to K3: 0 -> +1 ALLOW, 1..13 -> -1 DENY, anything else -> 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code == 0 { return 1 }
+  if code < 1 { return 0 }
+  if code > 13 { return 0 }
+  return -1
+}
+
+// Classify an LSS trap code: 1..10 -> 1 (SecurityTrap), 11..13 -> 2 (HardenedBorderViolation), else 0.
+pure flow trapFamily(code: Int) -> Int
+contract {
+  intent { "Classify LSS trap code: 1..10 -> 1 (SecurityTrap), 11..13 -> 2 (HardenedBorderViolation), else 0." }
+  effects {}
+}
+{
+  if code < 1 { return 0 }
+  if code <= 10 { return 1 }
+  if code <= 13 { return 2 }
+  return 0
+}

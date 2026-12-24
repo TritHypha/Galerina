@@ -1,0 +1,181 @@
+@version 1
+
+/// Pure governance rules for Galerina Sentinel State AtomicWriter naming, containment, and file safety.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate snapshot name admission: 0 OK, 6 LSS-NAME-001, -1 UNKNOWN.
+pure flow snapshotNameTrapCode(isStr: Int, regexOk: Int, hasDotDot: Int) -> Int
+contract {
+  intent { "Validate snapshot filename admission; return 0 OK, 6 LSS-NAME-001, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isStr) == 0 { return -1 }
+  if isBinaryFlag(regexOk) == 0 { return -1 }
+  if isBinaryFlag(hasDotDot) == 0 { return -1 }
+  if isStr == 0 { return 6 }
+  if regexOk == 0 { return 6 }
+  if hasDotDot == 1 { return 6 }
+  return 0
+}
+
+// K3 verdict for snapshot name admission: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow snapshotNameVerdictK3(isStr: Int, regexOk: Int, hasDotDot: Int) -> Int
+contract {
+  intent { "K3 verdict for snapshot filename admission: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = snapshotNameTrapCode(isStr, regexOk, hasDotDot)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate directory containment of a snapshot path: 0 OK, 6 LSS-NAME-001, -1 UNKNOWN.
+pure flow containmentTrapCode(basenameMatch: Int, escapesRoot: Int) -> Int
+contract {
+  intent { "Validate snapshot path stays inside storage root; return 0 OK, 6 LSS-NAME-001, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(basenameMatch) == 0 { return -1 }
+  if isBinaryFlag(escapesRoot) == 0 { return -1 }
+  if basenameMatch == 0 { return 6 }
+  if escapesRoot == 1 { return 6 }
+  return 0
+}
+
+// K3 verdict for directory containment: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow containmentVerdictK3(basenameMatch: Int, escapesRoot: Int) -> Int
+contract {
+  intent { "K3 verdict for snapshot path containment: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = containmentTrapCode(basenameMatch, escapesRoot)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Refuse FIFOs and symlinks: 0 OK, 7 LSS-FIFO-001, 8 LSS-LINK-001, -1 UNKNOWN.
+pure flow specialFileTrapCode(isFifo: Int, isSymlink: Int) -> Int
+contract {
+  intent { "Refuse FIFO (7) and symlink (8) snapshot paths; return 0 OK or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isFifo) == 0 { return -1 }
+  if isBinaryFlag(isSymlink) == 0 { return -1 }
+  if isFifo == 1 { return 7 }
+  if isSymlink == 1 { return 8 }
+  return 0
+}
+
+// K3 verdict for special-file check: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow specialFileVerdictK3(isFifo: Int, isSymlink: Int) -> Int
+contract {
+  intent { "K3 verdict for special-file check: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = specialFileTrapCode(isFifo, isSymlink)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate snapshot payload size ceiling on write: 0 OK, 10 LSS-READ-002, -1 UNKNOWN.
+pure flow writeSizeTrapCode(sizeWithinLimit: Int) -> Int
+contract {
+  intent { "Validate snapshot byte length against MAX_SNAPSHOT_BYTES; return 0 OK, 10 LSS-READ-002, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(sizeWithinLimit) == 0 { return -1 }
+  if sizeWithinLimit == 0 { return 10 }
+  return 0
+}
+
+// K3 verdict for write size ceiling: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow writeSizeVerdictK3(sizeWithinLimit: Int) -> Int
+contract {
+  intent { "K3 verdict for snapshot write size ceiling: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = writeSizeTrapCode(sizeWithinLimit)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate snapshot read file-type, size, and inode identity: 0 OK, 10 LSS-READ-002, 8 LSS-LINK-001, -1 UNKNOWN.
+pure flow readGateTrapCode(isRegularFile: Int, sizeWithinLimit: Int, identityUnchanged: Int) -> Int
+contract {
+  intent { "Validate snapshot read preconditions; return 0 OK, 10 LSS-READ-002, 8 LSS-LINK-001, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isRegularFile) == 0 { return -1 }
+  if isBinaryFlag(sizeWithinLimit) == 0 { return -1 }
+  if isBinaryFlag(identityUnchanged) == 0 { return -1 }
+  if isRegularFile == 0 { return 10 }
+  if sizeWithinLimit == 0 { return 10 }
+  if identityUnchanged == 0 { return 8 }
+  return 0
+}
+
+// K3 verdict for snapshot read gate: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow readGateVerdictK3(isRegularFile: Int, sizeWithinLimit: Int, identityUnchanged: Int) -> Int
+contract {
+  intent { "K3 verdict for snapshot read gate: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = readGateTrapCode(isRegularFile, sizeWithinLimit, identityUnchanged)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Validate snapshot scrub file-type, size, and inode identity: 0 OK, 8 LSS-LINK-001, 10 LSS-READ-002, -1 UNKNOWN.
+pure flow scrubGateTrapCode(isRegularFile: Int, sizeWithinLimit: Int, identityUnchanged: Int) -> Int
+contract {
+  intent { "Validate snapshot scrub preconditions; return 0 OK, 8 LSS-LINK-001, 10 LSS-READ-002, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isRegularFile) == 0 { return -1 }
+  if isBinaryFlag(sizeWithinLimit) == 0 { return -1 }
+  if isBinaryFlag(identityUnchanged) == 0 { return -1 }
+  if isRegularFile == 0 { return 8 }
+  if sizeWithinLimit == 0 { return 10 }
+  if identityUnchanged == 0 { return 8 }
+  return 0
+}
+
+// K3 verdict for snapshot scrub gate: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow scrubGateVerdictK3(isRegularFile: Int, sizeWithinLimit: Int, identityUnchanged: Int) -> Int
+contract {
+  intent { "K3 verdict for snapshot scrub gate: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = scrubGateTrapCode(isRegularFile, sizeWithinLimit, identityUnchanged)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
