@@ -52,6 +52,17 @@ reservations remain held until the worker exits. Short CPU/GPU slices are
 bounded by their 100/20 ms deadlines and check evidence at admission and
 completion rather than issuing high-frequency sensor reads per slice.
 
+
+## Runtime thermal thresholds
+
+The `65 / 70 / 75 °C` figures above are an illustrative example of the three-zone controller. They are not the policy enforced at runtime.
+
+`packages/fungi/core/hardware-sensor-plugin/index.mjs` enforces the live GPU taper policy of **60 °C taper start**, **62 °C resume**, and **70 °C hard cap** (`evaluateThermalTaperVerdictK3(..., 60, 62, 70, holdLatched, 25, 250)`).
+
+Hysteresis latch state is persisted across readings by `nextThermalHoldLatch`. After a red-zone excursion (`>= 70 °C`), temperatures above the `62 °C` resume threshold stay held (`UNKNOWN`, `0`) until a valid reading is at or below `62 °C`. A missing or invalid reading latches the hold, so a later reading in the hysteresis band cannot resume work by itself.
+
+Yellow-zone `planThermalSleepMs` delays are currently advisory. `passive-supervisor.mjs` does not insert those taper sleeps; it refuses or aborts when the verdict is not `ALLOW`.
+
 ## 5. Composition with `gpu-governance` and `runtime-invariants`
 
 1. `async_epoch_thermal` consumes the thermal verdict produced by the supervisor path (`runtime-invariants/hardware_supervisor.fungi`, which aggregates CPU sensor and `gpu_governance.wasm::evaluateGpuTelemetryK3`), so a latched hardware fault reaches pacing as a non-`ALLOW` snapshot verdict.

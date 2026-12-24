@@ -85,6 +85,21 @@ import {execFileSync} from "node:child_process";
 function mock(cpu=[49,29,3300,0,0],flags=0){
  return evaluate([[43,90,38000,115000,115000,645,15,flags,3100,3000,190000,6144],cpu,10],1,performance.now());
 }
+function gpuAt(tempC){
+ return evaluate([[tempC,90,38000,115000,115000,645,15,0,3100,3000,190000,6144],[49,29,3300,0,0],10],1,performance.now());
+}
+test("thermal hysteresis latch stays held after a red excursion until cooled",()=>{
+ assert.equal(gpuAt(43).taper,1);
+ assert.equal(gpuAt(70).taper,0);
+ for(const tempC of [69,66,63]) assert.equal(gpuAt(tempC).taper,0,"held at "+tempC);
+ assert.equal(gpuAt(62).taper,1);
+ assert.equal(gpuAt(66).taper,1);
+ assert.equal(gpuAt(71).taper,0);
+ assert.throws(()=>evaluate([[43],[49,29,3300,0,0],10],1,performance.now()));
+ assert.equal(gpuAt(66).taper,0,"invalid reading must latch the hold");
+ assert.equal(gpuAt(61).taper,1);
+ assert.equal(gpuAt(66).taper,1);
+});
 test("CPU evidence and device gates",()=>{
  assert.equal(mock().verdict,1);
  assert.equal(mock([-128,-128,-128,-128,-128]).verdict,0);

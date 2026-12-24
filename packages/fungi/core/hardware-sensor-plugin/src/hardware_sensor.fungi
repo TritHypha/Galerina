@@ -1,5 +1,6 @@
 @version 1
 
+/// admitSensorSampleK3 — Admit only a current sample inside the bounded physical domain.
 pure flow admitSensorSampleK3(
   sourceOk: Int, tempC: Int, powerW: Int, ageMs: Int, maxAgeMs: Int,
 ) -> Int
@@ -20,6 +21,7 @@ contract {
   return 1
 }
 
+/// admitThermalHeadroomK3 — Require thermal headroom, no throttling, and board power at most 65 percent of TDP.
 pure flow admitThermalHeadroomK3(
   tempC: Int, slowC: Int, marginC: Int, powerW: Int, ceilingW: Int, tdpW: Int, throttle: Int,
 ) -> Int
@@ -50,6 +52,7 @@ contract {
   return 1
 }
 
+/// admitPassiveOffloadSensorsK3 — Compose CPU, GPU, headroom, device and taper evidence; DENY dominates, then UNKNOWN.
 pure flow admitPassiveOffloadSensorsK3(
   cpu: Int, gpu: Int, cpuHead: Int, gpuHead: Int, deviceGate: Int, taper: Int,
 ) -> Int

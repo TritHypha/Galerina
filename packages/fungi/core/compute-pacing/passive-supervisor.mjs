@@ -136,7 +136,7 @@ export async function runPassiveSlice(kind, operation) {
 export async function runPassiveSession(kind, operation) {
   if (!isMainThread || closed || typeof operation !== 'function') throw Error('passive session unavailable');
   if (kind !== 'cpu' && kind !== 'gpu') throw Error('unknown work kind');
-  const cpu = 1, gpu = Number(kind === 'gpu'), workSliceMs = 100;
+  const cpu = 1, gpu = Number(kind === 'gpu'), workSliceMs = gpu ? 20 : 100;
   const initial = await observe(kind);
   if (closed || decision(initial, cpu, gpu, workSliceMs) !== 1) throw Error('passive session withheld');
   activeCpu += cpu;

@@ -2,6 +2,7 @@
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { availableParallelism } from 'node:os';
+import { readFileSync } from 'node:fs';
 
 let verdict = 1, age = 0, load = 0, closes = 0;
 mock.module(new URL('../../packages/fungi/core/hardware-sensor-plugin/index.mjs', import.meta.url), {
@@ -212,6 +213,21 @@ contract { intent { "passive worker parity" } } {
   })));
   assert.deepEqual(actual.execution.effectsObserved, expected.execution.audit.effectsObserved);
   assert.equal(passiveStatus().activeCpu, 0);
+});
+
+test('GPU passive sessions use the 20 ms dispatch cap and stay admitted when healthy', async () => {
+  verdict = 1; age = 0; load = 0;
+  assert.equal(await runPassiveSession('gpu', () => 42), 42);
+  assert.equal(passiveStatus().activeGpu, 0);
+  const source = readFileSync(new URL('../../packages/fungi/core/compute-pacing/passive-supervisor.mjs', import.meta.url), 'utf8');
+  assert.match(source, /workSliceMs = gpu \? 20 : 100/);
+  const bytes = readFileSync(new URL('../../packages/fungi/core/compute-pacing/passive_dispatch_budget.wasm', import.meta.url));
+  const budget = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports.admitPassiveDispatchBudgetK3;
+  const threads = availableParallelism();
+  assert.equal(budget(1, 0, threads, 0, 0, 1, 0, 1, 20), 1);
+  assert.equal(budget(1, 0, threads, 0, 0, 1, 0, 1, 21), -1);
+  assert.equal(budget(1, 0, threads, 0, 0, 1, 0, 1, 100), -1);
+  assert.equal(await runPassiveSession('cpu', () => 7), 7);
 });
 
 test('host keeps a GPU reservation until the operation settles', async () => {

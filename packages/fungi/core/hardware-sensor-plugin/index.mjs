@@ -67,7 +67,25 @@ export function decodeGpu(g,sampleUs,at){
 }
 
 const policy=gates(),gov=gates("gpu_governance"),pace=gates("thermal_taper_controller");
+// Module latch for the one GPU. 0 = released, 1 = held. Starts released so a
+// cool first reading can be admitted; missing or invalid readings latch it.
+let thermalHoldLatched=0;
+function latchThermalHold(){ thermalHoldLatched=1; }
+function updateThermalHoldLatch(rawTempC,filteredTempC){
+ const next=pace.nextThermalHoldLatch(thermalHoldLatched,rawTempC,filteredTempC,62,70);
+ if(next!==0 && next!==1){ thermalHoldLatched=1; return 1; }
+ thermalHoldLatched=next;
+ return thermalHoldLatched;
+}
 export function evaluate(data,us,at){
+ try {
+ return evaluateReading(data,us,at);
+ } catch (error) {
+  latchThermalHold();
+  throw error;
+ }
+}
+function evaluateReading(data,us,at){
  const [g,c,load]=data;
  if(data.length!==3||!Number.isSafeInteger(load)||!(load===-128||load>=0&&load<=100)||
     !Array.isArray(c)||c.length!==5||c.some(x=>!Number.isInteger(x)||x< -128||x>2147483647))throw Error("CPU shape");
@@ -83,7 +101,8 @@ export function evaluate(data,us,at){
  const gpuStatus=policy.admitSensorSampleK3(1,gpu.tempC,watts,age,1500);
  const gpuHead=policy.admitThermalHeadroomK3(gpu.tempC,gpu.slowdownTempC,15,watts,limit,190,flags);
  const device=gov.evaluateGpuTelemetryK3(gpu.tempC,60,70,gpu.slowdownTempC,15,watts,limit,190,gpu.utilPct,65,flags,age,1500);
- const taper=pace.evaluateThermalTaperVerdictK3(gpu.tempC,gpu.tempC,60,62,70,0,25,250);
+ const holdLatched=updateThermalHoldLatch(gpu.tempC,gpu.tempC);
+ const taper=pace.evaluateThermalTaperVerdictK3(gpu.tempC,gpu.tempC,60,62,70,holdLatched,25,250);
  const complete=load>=0&&clockMHz>0&&clockMHz<=10000;
  const verdict=policy.admitPassiveOffloadSensorsK3(cpu,gpuStatus,cpuHead,gpuHead,device,taper);
  return { ...gpu,freeMiB:g[8],usedMiB:g[9],cpuTempAvailable,
@@ -142,5 +161,5 @@ export function sensors(kind='combined'){
   const cpu=await readCpuEvidence();
   if(cpu) return {...evaluate([data[0],cpu,data[2]],us,at),provenance:'SIGNED_DEVICE_EVIDENCE'};
   return limitUnverifiedCpuOrigin(evaluate(data,us,at));
- }catch{return {ok:false,verdict:0,cpuTempAvailable:0};}},close:pipe.close};
+ }catch{latchThermalHold();return {ok:false,verdict:0,cpuTempAvailable:0};}},close:pipe.close};
 }
