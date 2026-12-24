@@ -14,7 +14,7 @@ test("linked page debit agrees with whole-request accounting at capacity boundar
  for(const requested of [1,page-1,page,page+1,cap-1,cap,cap+1])
  for(const active of [0,1]){
   const cost=Number((BigInt(requested)+4095n)/4096n*4096n);
-  const debit=gate.ownerDebitK3(requested,page,held,cap,active,2,1);
+  const debit=gate.ownerDebitK3(requested,page,held,cap,active,2,1,1);
   const whole=gate.requestMemoryK3(cap,held,cost,0,0,0,1,1);
   const expected=BigInt(held)+BigInt(cost)<=BigInt(cap)?1:-1;
   assert.equal(debit,expected,JSON.stringify({cap,held,requested,active}));

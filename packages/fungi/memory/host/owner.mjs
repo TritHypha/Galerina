@@ -53,13 +53,13 @@ function loadControl(path,size,pin){
  if(WebAssembly.Module.imports(module).length!==0)return conflictingModule;
  return Object.freeze({ready:true,evidence:1,gate:new WebAssembly.Instance(module).exports});
 }
-const ownerPolicy=loadControl(new URL("../wasm/owner_policy.wasm",import.meta.url),9392,
- "eddf67a5182c20c8d1df10fa1f6231968be89effd17535ba2d923fcd9eab0144");
+const ownerPolicy=loadControl(new URL("../wasm/owner_policy.wasm",import.meta.url),9483,
+ "1890a99cf1ffaa2c4a5b47ed2ca10c8862f86e9755432b8dab139daa66f96928");
 const access=loadControl(new URL("../wasm/owner_access.wasm",import.meta.url),582,
  "8daaad7cdb1aaeaecae4f9792afd7a32619c72e2397073162de14bf06ad0026a");
 const witness=loadControl(new URL("../wasm/owner_witness.wasm",import.meta.url),288,
  "de6ac324db716207c7fb2c4eb58007a09385153b854320662dbba9f62613c79c");
-const policy=loadControl(new URL("../wasm/owner_budget.wasm",import.meta.url),2391, "35a06fea93459a22f98f61b81737a72a710c9f2a29015c6ec1080c7054c6148c");
+const policy=loadControl(new URL("../wasm/owner_budget.wasm",import.meta.url),2413, "27fed0f37a730d161211d0ddd8e3c04d0bc246063002f51362bc11041095260f");
 const windowPolicy=loadControl(new URL("../wasm/owner_window.wasm",import.meta.url),691,
  "ef9d9a0d50c2c89f78b9371f0f1174c47bfd00aa51594fceb58210a536371aae");
 const classPolicy=loadControl(new URL("../wasm/owner_class.wasm",import.meta.url),190,
@@ -279,6 +279,10 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
    if(record(o)!==1)return Object.freeze({...withheld,memory,reason:"JOURNAL"});
    return Object.freeze({...withheld,memory,reason:"IDENTITY"});
   }
+  // The K3 verdict and the next-generation value are separate results.
+  // Only a verified +1 verdict may release a generation value.
+  const nextVerdict=ownerPolicy.gate.ownerNextGenerationK3(o.owner,epoch,o.allocation,allocId,generation,generation,1);
+  if(nextVerdict!==1)return withheld;
   const nextGeneration=ownerPolicy.gate.ownerNextGeneration(o.owner,epoch,o.allocation,allocId,generation,generation,1);
   if(!integer(nextGeneration)||nextGeneration<=generation)return withheld;
   const {tokens,entitlement,permission}=authorityFor(evidence,o);
@@ -927,13 +931,29 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
  }
  // Synchronous policy evaluation followed by a conditional insert. Changed
  // totals or epoch invalidate the quote. Only a durable insert issues a ticket.
+ // Logical payload charges are disjoint only when every persisted charge row
+ // has its own (epoch, allocation, generation) identity. A failed observation
+ // is UNKNOWN. A duplicated identity is DENY. This proves nothing about
+ // physical resources, which still need their own measured evidence.
+ function disjointnessEvidence(){
+  const observed=observeHostIO(()=>db.prepare(`SELECT count(*) AS rows,
+   (SELECT count(*) FROM (SELECT DISTINCT epoch,allocation,generation FROM main.charges)) AS identities
+   FROM main.charges`).get());
+  if(!observed.ok)return 0;
+  const row=observed.value;
+  if(!row||!i32(row.rows)||!i32(row.identities)||row.rows<0||row.identities<0)return 0;
+  if(row.identities>row.rows)return 0;
+  if(row.identities<row.rows)return -1;
+  return 1;
+ }
  function reserve(o,assess,current) {
   if(!i32(o.bytes)||o.bytes<1||o.bytes>2147479552||o.owner!==epoch)return unknown;
   if(!fresh())return stopped?storageRefusal():unknown;
   const s=inspect();
   if(s.exit!==1)return s;
   const chunk=gate.ownerPageCharge(o.bytes,page);
-  const debit=gate.ownerDebitK3(o.bytes,page,s.used,cap,s.active,slots,measured);
+  const disjoint=disjointnessEvidence();
+  const debit=gate.ownerDebitK3(o.bytes,page,s.used,cap,s.active,slots,measured,disjoint);
   const memory=assess({chunk,used:s.used,ceiling:cap,active:s.active,chunks:slots});
   if(!fresh())return stopped?storageRefusal():unknown;
   const id=[epoch,o.allocation,o.generation,o.bytes,chunk];

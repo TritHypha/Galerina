@@ -130,7 +130,7 @@ test("960 identical RD-1673 comparisons through the shipped debit and linked env
   const cost=Number((BigInt(n)+4095n)/4096n*4096n);
   const expected=known===0?0:held+cost<=cap&&slots<2?1:-1;
   assert.equal(g.ownerPageCharge(n,page),cost);
-  assert.equal(g.ownerDebitK3(n,page,held,cap,slots,2,known),expected);
+  assert.equal(g.ownerDebitK3(n,page,held,cap,slots,2,known,1),expected);
   if(expected===1)allows++;
   cells++;
  }
@@ -151,7 +151,7 @@ test("mutations of rounding, budget and release guards change the verdict",async
  const controls=[
   ["tail","return bytes + (4096 - tail)","return bytes","ownerPageCharge",[8193,page],12288],
   ["room","if chunkBytes > roomBytes { return -1 }","if chunkBytes > roomBytes { return 1 }","k3MemChunk",[page,page,page,1,2,1],-1],
-  ["slot","if activeChunks >= maxChunks","if activeChunks > maxChunks","ownerDebitK3",[1,page,0,page,2,2,1],-1],
+  ["slot","if activeChunks >= maxChunks","if activeChunks > maxChunks","ownerDebitK3",[1,page,0,page,2,2,1,1],-1],
   ["foreign","if sameTicket != 1","if sameTicket == -1","ownerRefundExit",[3,0,0,1,1,1,1],-1],
   ["untouched","if proof != 1","if proof == -1","ownerRefundExit",[1,1,0,0,0,1,1],-1],
   ["wipe","if wiped != 1","if wiped == -1","ownerRefundExit",[3,1,0,0,1,1,1],-1],
@@ -169,14 +169,14 @@ test("mutations of rounding, budget and release guards change the verdict",async
  }
  const weakened=src.replace("if chunkBytes > roomBytes { return -1 }","if chunkBytes > roomBytes { return 1 }");
  const {exports:layered}=await compile(weakened,"owner-budget.fungi");
- assert.equal(layered.ownerDebitK3(1,page,page,page,1,2,1),-1,"independent reservation bound");
+ assert.equal(layered.ownerDebitK3(1,page,page,page,1,2,1,1),-1,"independent reservation bound");
  const both=weakened.replace("if reserved > remaining { return -1 }","if reserved > remaining { return 1 }");
  const {exports:combined}=await compile(both,"owner-budget.fungi");
- assert.equal(combined.ownerDebitK3(1,page,page,page,1,2,1),-1,"whole-request remainder still refuses");
+ assert.equal(combined.ownerDebitK3(1,page,page,page,1,2,1,1),-1,"whole-request remainder still refuses");
  const allBounds=both.replace("if afterSnapshots < 0 { return -1 }","if afterSnapshots < 0 { return 1 }");
  assert.notEqual(allBounds,both);
  const {exports:unbounded}=await compile(allBounds,"owner-budget.fungi");
- assert.equal(unbounded.ownerDebitK3(1,page,page,page,1,2,1),1,"all three byte bounds weakened");
+ assert.equal(unbounded.ownerDebitK3(1,page,page,page,1,2,1,1),1,"all three byte bounds weakened");
  t.diagnostic(JSON.stringify({caught:controls.length,controls:controls.map(c=>c[0])}));
 });
 
@@ -860,4 +860,30 @@ test("M08 detects changes to the retained handle budget in isolated controllers"
   continue;
  }
  return t.diagnostic(JSON.stringify({caught:variants.length,controls:variants.map(x=>x[0])}));
+});
+
+test("ownerDebitK3 admits only with explicit disjointness evidence",async()=>{
+ const bytes=await buildBudget();
+ assert.deepEqual(bytes,readFileSync(new URL("../../wasm/owner_budget.wasm",import.meta.url)));
+ const g=new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports;
+ // Proved disjointness with complete evidence admits a debit that fits.
+ assert.equal(g.ownerDebitK3(1,page,0,full,0,2,1,1),1);
+ assert.equal(g.ownerDebitK3(1,page,0,full,0,2,1),0,"a missing disjointness argument is UNKNOWN");
+ // Completeness evidence alone cannot stand in for disjointness.
+ for(const unproved of [0,2,-2,-128,2147483647,-2147483648]){
+  assert.equal(g.ownerDebitK3(1,page,0,full,0,2,1,unproved),0,String(unproved));
+ }
+ // Proved overlap, such as duplicate charge-row identities, is DENY.
+ assert.equal(g.ownerDebitK3(1,page,0,full,0,2,1,-1),-1);
+ // Disjointness never upgrades a refused or unknown chunk guard.
+ assert.equal(g.ownerDebitK3(1,page,0,full,2,2,1,1),-1);
+ assert.equal(g.ownerDebitK3(1,page,0,full,0,2,0,1),0);
+ assert.equal(g.ownerDebitK3(1,page,0,full,0,2,-1,1),0);
+ assert.equal(g.ownerDebitK3(1,page,full,full,0,2,1,1),-1);
+ // Host: duplicate charge-row identities map to DENY and a failed observation to UNKNOWN.
+ const host=readFileSync(new URL("../../host/owner.mjs",import.meta.url),"utf8").replaceAll("\r\n","\n");
+ assert.ok(host.includes("if(row.identities<row.rows)return -1;"));
+ assert.ok(host.includes("if(!observed.ok)return 0;"));
+ assert.ok(host.includes("gate.ownerDebitK3(o.bytes,page,s.used,cap,s.active,slots,measured,disjoint)"));
+ assert.ok(!host.includes("ownerDebitK3(o.bytes,page,s.used,cap,s.active,slots,measured)"));
 });

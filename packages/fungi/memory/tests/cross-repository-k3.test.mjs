@@ -250,9 +250,9 @@ test("Lyth ceilings and SLIDE ranges agree with the linked owner payload debit",
     length:BigInt(charge),memoryBytes:BigInt(cap)});
    assert.equal(checkedWideRange(32,BigInt(used),BigInt(charge),BigInt(cap)),range.verdict);
    const expected=range.verdict===1&&active<2?1:-1;
-   const verdict=owner.ownerDebitK3(bytes,4096,used,cap,active,2,1);
+   const verdict=owner.ownerDebitK3(bytes,4096,used,cap,active,2,1,1);
    assert.equal(verdict,expected,JSON.stringify({cap,used,bytes,active}));
-   assert.equal(owner.ownerDebitK3(bytes,4096,used,cap,active,2,0),0);
+   assert.equal(owner.ownerDebitK3(bytes,4096,used,cap,active,2,0,1),0);
    cases++;
    if(verdict===1)allowed++;
    if(verdict===-1)refused++;

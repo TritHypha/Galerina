@@ -37,7 +37,76 @@ test("the isolated policy compiles deterministically and leaves the original int
  const at=current.indexOf(marker,start);
  assert.ok(start>=0&&at>start);
  const historical=current.slice(0,at)+"  if cli == -128 { return 0 }\n  if reply == -128 { return 0 }\n  if restart == -128 { return 0 }\n"+current.slice(at);
- assert.equal(sha((await compile(historicalAdmission(historical),"historical-owner-policy.fungi")).wasm),"3364d819bfc816cbd309ac26fb112bc811ce044501843d653ea15bc65cca44f7");
+// The historical pin covers the admission rewrite only. Restore the generation
+// flows exactly as they were pinned, so the later generation-verdict change is
+// not mistaken for an admission change and the pin itself stays unchanged.
+const pinnedGeneration=[
+  "/// A generation transition is data, never an independent grant. Zero means",
+  "/// that no next generation can be issued. The owner must bind the result to",
+  "/// its successful reservation before publishing the new handle.",
+  "pure flow ownerNextGeneration(",
+  "  owner: Int, expectedOwner: Int, allocation: Int, expectedAllocation: Int,",
+  "  generation: Int, expectedGeneration: Int, evidence: Int,",
+  ") -> Int",
+  "contract {",
+  "  intent { \"Issue the next representable generation only for a matching current identity.\" }",
+  "  effects {}",
+  "}",
+  "{",
+  "  let identity = ownerIdentityK3(owner, expectedOwner, allocation, expectedAllocation, generation, expectedGeneration, evidence)",
+  "  if identity != 1 { return 0 }",
+  "  if generation < 1 { return 0 }",
+  "  if generation >= 2147483646 { return 0 }",
+  "  return generation + 1",
+  "}",
+  "/// Bind a reservation to its issuing identity and exact successor.",
+  "/// The terminal successor may finish this reservation but cannot issue another.",
+  "pure flow ownerLeaseBindingK3(",
+  "  issuedOwner: Int, expectedOwner: Int, issuedAllocation: Int, expectedAllocation: Int,",
+  "  issuedGeneration: Int, currentGeneration: Int, evidence: Int,",
+  ") -> Int",
+  "contract {",
+  "  intent { \"Bind an outstanding reservation to its owner and the exact successor generation.\" }",
+  "  effects {}",
+  "}",
+  "{",
+  "  if issuedGeneration < 1 { return -1 }",
+  "  if issuedGeneration >= 2147483646 { return -1 }",
+  "  if currentGeneration < 1 { return -1 }",
+  "  let identity = ownerIdentityK3(issuedOwner, expectedOwner, issuedAllocation, expectedAllocation, issuedGeneration, issuedGeneration, evidence)",
+  "  let successor = k3LifeM06Stale(currentGeneration, issuedGeneration + 1, evidence)",
+  "  return k3LifeAnd(identity, successor)",
+  "}",
+  "",
+  "/// Classify a ledger transition. The caller must establish proof independently",
+  "/// and compare the stored identity and source state in the same transaction.",
+  "/// Quarantine preserves the charge even when the observation is incomplete.",
+  "pure flow ownerTransitionK3(from: Int, to: Int, proof: Int) -> Int",
+  "contract {",
+  "  intent { \"Allow only listed state changes. Release and dispatch require positive proof.\" }",
+  "  effects {}",
+  "}",
+  "{",
+  "  if proof < -1 { return 0 }",
+  "  if proof > 1 { return 0 }",
+  "  if from < 1 { return -1 }",
+  "  if from > 5 { return -1 }",
+  "  if from == 4 { return -1 }",
+  "  if from == 5 { return -1 }",
+  "  if to == 4 { return 1 }",
+  "  let allowed = (from == 1 && to == 2) || (from == 2 && to == 3) || (from == 1 && to == 5) || (from == 3 && to == 5)",
+  "  if !allowed { return -1 }",
+  "  if proof == -1 { return -1 }",
+  "  if proof == 0 { return 0 }",
+  "  return 1",
+  "}",
+  "",
+].join("\n");
+const generationStart=historical.indexOf("/// The K3 verdict for a generation transition");
+const generationEnd=historical.indexOf("pure flow ownerOpsK3(",generationStart);
+assert.ok(generationStart>=0&&generationEnd>generationStart);
+const pinnedHistorical=historical.slice(0,generationStart)+pinnedGeneration+historical.slice(generationEnd);
+ assert.equal(sha((await compile(historicalAdmission(pinnedHistorical),"historical-owner-policy.fungi")).wasm),"3364d819bfc816cbd309ac26fb112bc811ce044501843d653ea15bc65cca44f7");
  assert.deepEqual((await compile(link(),"owner_policy.fungi")).wasm,original);
  assert.deepEqual((await compile(source,"owner-release-review.fungi")).wasm,candidate.wasm);
  console.log("review wasm",sha(candidate.wasm));
@@ -93,8 +162,8 @@ test("RD-1413 through RD-1415 control all 531441 synthetic combinations",()=>{
 });
 
 test("the last page, failed readback, wrong recipient and uncertain delivery each withhold",()=>{
- const last=budget.ownerDebitK3(1,4096,4096,8192,1,2,1);
- const over=budget.ownerDebitK3(4097,4096,4096,8192,1,2,1);
+ const last=budget.ownerDebitK3(1,4096,4096,8192,1,2,1,1);
+ const over=budget.ownerDebitK3(4097,4096,4096,8192,1,2,1,1);
  const clean=budget.ownerRefundExit(3,1,0,1,1,1,1);
  const dirty=budget.ownerRefundExit(3,1,0,1,0,1,1);
  assert.deepEqual([last,over,clean,dirty],[1,-1,1,-1]);

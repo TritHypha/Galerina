@@ -86,5 +86,5 @@ test("the linked Fungi profile refuses an unproved isolation observation", async
   // The synthetic numeric values are a positive control, never a measurement.
   assert.equal(gate.ownerProfileK3(4096, 67108864, 67108864, 0, 2, 1), 1);
   assert.equal(gate.ownerProfileK3(4096, 67108864, 67108864, 0, 2, observed.evidence), 0);
-  assert.equal(gate.ownerDebitK3(1, 4096, 0, 67108864, 0, 2, observed.evidence), 0);
+  assert.equal(gate.ownerDebitK3(1, 4096, 0, 67108864, 0, 2, observed.evidence, 1), 0);
 });

@@ -15,6 +15,7 @@ import "./monotonic-time.fungi"
 import "./int-narrowing.fungi"
 import "./c-boundary.fungi"
 
+// Combine restart, cleanup and retention verdicts; any DENY refuses the release commit.
 pure flow commitOwnerK3(
   restartV: Int, cleanupV: Int, retentionV: Int,
 ) -> Int
@@ -35,6 +36,7 @@ contract {
   return restartV * cleanupV * retentionV
 }
 
+// Combine bounds, width and epoch verdicts before a foreign span is accepted.
 pure flow spanOwnerK3(
   boundsV: Int, widthV: Int, epochV: Int,
 ) -> Int
@@ -55,6 +57,7 @@ contract {
   return boundsV * widthV * epochV
 }
 
+// Require a matching current identity that can still issue a successor generation.
 pure flow ownerIdentityK3(
   owner: Int, expectedOwner: Int, allocation: Int, expectedAllocation: Int, generation: Int, expectedGeneration: Int, evidence: Int,
 ) -> Int
@@ -76,9 +79,34 @@ contract {
   return k3MemAnd(same, next)
 }
 
-/// A generation transition is data, never an independent grant. Zero means
-/// that no next generation can be issued. The owner must bind the result to
-/// its successful reservation before publishing the new handle.
+/// The K3 verdict for a generation transition is separate from the generation
+/// value. +1 means a next generation can be issued. 0 is UNKNOWN. -1 is DENY.
+/// A denied or unknown identity keeps its own verdict; it is never rewritten.
+pure flow ownerNextGenerationK3(
+  owner: Int, expectedOwner: Int, allocation: Int, expectedAllocation: Int,
+  generation: Int, expectedGeneration: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Decide in K3 whether a next generation may be issued for a matching current identity." }
+  effects {}
+}
+{
+  let identity = ownerIdentityK3(owner, expectedOwner, allocation, expectedAllocation, generation, expectedGeneration, evidence)
+  // Only an ALLOW identity can issue a successor.
+  if identity != 1 { return identity }
+  // A non-positive generation is not a current identity.
+  if generation < 1 { return -1 }
+  // The terminal generation cannot issue another and must not wrap.
+  if generation >= 2147483646 { return -1 }
+  return 1
+}
+
+/// A generation transition is data, never an independent grant. The value is
+/// meaningful only when ownerNextGenerationK3 returns +1. On any other verdict
+/// this flow returns -1, which is never a generation, so 0 is never used as a
+/// "no next generation" sentinel that could be read as K3 UNKNOWN. The owner
+/// must bind the verdict and the value to its successful reservation before
+/// publishing the new handle.
 pure flow ownerNextGeneration(
   owner: Int, expectedOwner: Int, allocation: Int, expectedAllocation: Int,
   generation: Int, expectedGeneration: Int, evidence: Int,
@@ -88,10 +116,12 @@ contract {
   effects {}
 }
 {
-  let identity = ownerIdentityK3(owner, expectedOwner, allocation, expectedAllocation, generation, expectedGeneration, evidence)
-  if identity != 1 { return 0 }
-  if generation < 1 { return 0 }
-  if generation >= 2147483646 { return 0 }
+  let verdict = ownerNextGenerationK3(owner, expectedOwner, allocation, expectedAllocation, generation, expectedGeneration, evidence)
+  // Without a verified verdict there is no next generation value.
+  if verdict != 1 { return -1 }
+  // Repeat the representable-range bounds so the successor cannot overflow i32.
+  if generation < 1 { return -1 }
+  if generation >= 2147483646 { return -1 }
   return generation + 1
 }
 /// Bind a reservation to its issuing identity and exact successor.
@@ -135,6 +165,7 @@ contract {
   if proof == 0 { return 0 }
   return 1
 }
+// Accept only canonical signed replies for a listed operation.
 pure flow ownerOpsK3(
   op: Int, reply: Int, evidence: Int,
 ) -> Int
@@ -151,6 +182,7 @@ contract {
   return k5Ops(op, 100, evidence)
 }
 
+// Refuse reuse of a consumed or stale owner handle.
 pure flow refusedReuseK3(
   owner: Int, allocation: Int, expectedGen: Int, observedGen: Int, classToken: Int, consumed: Int,
 ) -> Int
@@ -169,6 +201,7 @@ contract {
   return 1
 }
 
+// Admit a refusal journal record only when its sequence and digest chain match.
 pure flow admitRefusalRecordK3(
   prior: Int, sequence: Int, verdict: Int, previousMatches: Int, digestMatches: Int, durable: Int,
 ) -> Int
@@ -187,6 +220,7 @@ contract {
   return 1
 }
 
+// Authorise a new operation only when every admission observation is verified.
 pure flow ownerAdmissionK3(
   owner: Int, expectedOwner: Int, allocation: Int, expectedAllocation: Int, generation: Int, expectedGeneration: Int, classToken: Int, consumed: Int, chunk: Int, used: Int, ceiling: Int, active: Int, chunks: Int, childMem: Int, parentMem: Int, fuel: Int, parentFuel: Int, steps: Int, parentSteps: Int, cancel: Int, worker: Int, cleanupDone: Int, wipeTick: Int, releaseTick: Int, tracked: Int, amount: Int, maxCopy: Int, stuckBytes: Int, retainedBytes: Int, retainedHandles: Int, maxBytes: Int, maxHandles: Int, leases: Int, nowTick: Int, deadline: Int, restart: Int, resetRef: Int, eraseProven: Int, aliasExpired: Int, consumedCount: Int, consumedLimit: Int, quarantineBytes: Int, quarantineLimit: Int, pureToken: Int, clockClass: Int, declared: Int, hi: Int, lo: Int, sign: Int, index: Int, length: Int, limit: Int, cli: Int, op: Int, reply: Int, evidence: Int,
 ) -> Int
@@ -249,6 +283,7 @@ contract {
   return k3LifeAnd(k3LifeAnd(stages, authV), k3LifeAnd(m11, m20))
 }
 
+// Check page bounds before any owner page access.
 pure flow ownerPageBoundsK3(
   index: Int, length: Int, memoryBytes: Int,
 ) -> Int
@@ -262,6 +297,7 @@ contract {
   return k5Bounds(index, length, memoryBytes, 1)
 }
 
+// Check byte bounds before any owner byte access.
 pure flow ownerByteBoundsK3(
   index: Int, length: Int, limit: Int, evidence: Int,
 ) -> Int
@@ -276,6 +312,7 @@ contract {
   return 1
 }
 
+// Decide release only from the listed release factors.
 pure flow ownerReleaseK3(
   commitV: Int, retryV: Int, custodyV: Int, bound: Int, cleanupV: Int, restartV: Int,
 ) -> Int

@@ -31,7 +31,7 @@ test('strict release guard rewrite reproduces the previously pinned policy', asy
   assert.equal(prior.split(last).length, 2);
   prior = prior.replace(last, '  if cleanupEvidence == 0 {\n    if emptyObligationSetToken == 0 {\n' +
     '      return ownerFinish(2, true)\n    }\n  }');
-  const generationStart = current.indexOf('/// A generation transition is data');
+  const generationStart = current.indexOf('/// The K3 verdict for a generation transition');
   const generationEnd = current.indexOf('pure flow ownerOpsK3(', generationStart);
   assert.ok(generationStart >= 0 && generationEnd > generationStart);
   const withoutGeneration = current.slice(0, generationStart) + current.slice(generationEnd);
