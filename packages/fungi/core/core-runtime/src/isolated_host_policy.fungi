@@ -1,0 +1,99 @@
+@version 1
+
+/// Pure isolated-host configuration, task-spec bounds, and HMAC receipt verification
+/// rules (isolated-host.ts).
+/// Constants: MIN_ISOLATED_NODE_MAJOR = 22, MAX_ISOLATED_INPUT_BYTES = 65536,
+/// MAX_ISOLATED_OUTPUT_BYTES = 1048576, MAX_ISOLATED_DEADLINE_MS = 600000,
+/// MIN_ISOLATED_HEAP_MB = 16, MAX_ISOLATED_HEAP_MB = 4096, MAX_RECEIPT_SCOPES = 4096.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// K3 verdict for createIsolatedHost configuration.
+pure flow isolatedHostConfigVerdictK3(
+  execPathSafe: Int,
+  nodeMajor: Int,
+  hasSpawn: Int,
+  hasSigner: Int,
+  hasElapsed: Int
+) -> Int
+contract {
+  intent { "K3 verdict for isolated host configuration: +1 valid, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(execPathSafe) == 0 { return 0 }
+  if isBinaryFlag(hasSpawn) == 0 { return 0 }
+  if isBinaryFlag(hasSigner) == 0 { return 0 }
+  if isBinaryFlag(hasElapsed) == 0 { return 0 }
+  if execPathSafe == 0 { return -1 }
+  if nodeMajor < 22 { return -1 }
+  if hasSpawn == 0 { return -1 }
+  if hasSigner == 0 { return -1 }
+  if hasElapsed == 0 { return -1 }
+  return 1
+}
+
+// K3 verdict for IsolatedTaskSpec resource bounds.
+pure flow isolatedTaskSpecVerdictK3(
+  inputBytes: Int,
+  maxOutputBytes: Int,
+  deadlineMs: Int,
+  maxHeapMb: Int
+) -> Int
+contract {
+  intent { "K3 verdict for isolated task spec bounds: +1 admitted, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if inputBytes < 0 { return -1 }
+  if inputBytes > 65536 { return -1 }
+  if maxOutputBytes < 1 { return -1 }
+  if maxOutputBytes > 1048576 { return -1 }
+  if deadlineMs < 1 { return -1 }
+  if deadlineMs > 600000 { return -1 }
+  if maxHeapMb < 16 { return -1 }
+  if maxHeapMb > 4096 { return -1 }
+  return 1
+}
+
+// K3 verdict for authenticated task receipt verification.
+pure flow receiptVerifyVerdictK3(
+  shapeOk: Int,
+  versionOk: Int,
+  keyAdmitted: Int,
+  causeAgrees: Int,
+  macOk: Int,
+  seqMonotonic: Int,
+  scopeCount: Int
+) -> Int
+contract {
+  intent { "K3 verdict for task receipt verification: +1 verified, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(shapeOk) == 0 { return 0 }
+  if isBinaryFlag(versionOk) == 0 { return 0 }
+  if isBinaryFlag(keyAdmitted) == 0 { return 0 }
+  if isBinaryFlag(causeAgrees) == 0 { return 0 }
+  if isBinaryFlag(macOk) == 0 { return 0 }
+  if isBinaryFlag(seqMonotonic) == 0 { return 0 }
+  if scopeCount < 0 { return 0 }
+  if shapeOk == 0 { return -1 }
+  if versionOk == 0 { return -1 }
+  if keyAdmitted == 0 { return -1 }
+  if causeAgrees == 0 { return -1 }
+  if macOk == 0 { return -1 }
+  if seqMonotonic == 0 { return -1 }
+  if scopeCount > 4096 { return -1 }
+  return 1
+}

@@ -1,0 +1,150 @@
+{
+  "schema": "galerina.core-runtime.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "runtime_hold_pin": [
+      "isBinaryFlag",
+      "holdRequestCode",
+      "holdRequestVerdictK3",
+      "forbiddenActionCode",
+      "forbiddenActionVerdictK3"
+    ],
+    "native_floor_policy": [
+      "isBinaryFlag",
+      "vmResourceTransferCode",
+      "vmResourceTransferVerdictK3",
+      "veoReturnU64VerdictK3",
+      "generalVeoLinkerVerdictK3",
+      "isolationClaimVerdictK3"
+    ],
+    "runtime_context_policy": [
+      "isBinaryFlag",
+      "contextValidationVerdictK3",
+      "contextProductionWarning",
+      "effectDecisionVerdictK3",
+      "governedExecutorGateVerdictK3"
+    ],
+    "runtime_contracts_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "streamBackpressureAction",
+      "streamBackpressureVerdictK3",
+      "runtimeAllocationVerdictK3",
+      "resourceBudgetVerdictK3",
+      "untrustedDataIntakeVerdictK3"
+    ],
+    "governed_plan_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "stageTransitionVerdictK3",
+      "actorZoneVerdictK3",
+      "fastPathVerdictK3",
+      "aiComputePlanVerdictK3",
+      "aiComputeOutputVerdictK3"
+    ],
+    "structured_await_policy": [
+      "isBinaryFlag",
+      "awaitPlanAdmitVerdictK3",
+      "awaitAdvanceVerdictK3"
+    ],
+    "isolated_host_policy": [
+      "isBinaryFlag",
+      "isolatedHostConfigVerdictK3",
+      "isolatedTaskSpecVerdictK3",
+      "receiptVerifyVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/runtime_hold_pin.fungi": {
+      "bytes": 2579,
+      "sha256": "a897d674467b0d8c85f3861babeed8e44e45cbf78de4c3bda92a8694f17b1283"
+    },
+    "wasm/runtime_hold_pin.wat": {
+      "bytes": 3252,
+      "sha256": "e0b93ebd6f81c7ba6039ddf7b198a8791fc3e41b0e70807908a3d181ccd76331"
+    },
+    "wasm/runtime_hold_pin.wasm": {
+      "bytes": 405,
+      "sha256": "e63483c61e10f4e5bae8ed5659a050df314247d769ca117f473fc1c346342cb5"
+    },
+    "src/native_floor_policy.fungi": {
+      "bytes": 3510,
+      "sha256": "7e8a0b963fe4f1d1d114483715265cfc05b2a425e4c6018b269d4d519e849b8a"
+    },
+    "wasm/native_floor_policy.wat": {
+      "bytes": 5376,
+      "sha256": "18a4875b140b7deb7731e8aeddb3fbd08f444d84aecdaeb6a6d3956ce1fc81aa"
+    },
+    "wasm/native_floor_policy.wasm": {
+      "bytes": 647,
+      "sha256": "2bf4295102468a2c457ae34793bc38cc02823f076f0cc3aea3898ea581c2f4d5"
+    },
+    "src/runtime_context_policy.fungi": {
+      "bytes": 2851,
+      "sha256": "bf0c3dcffc2fae858ba65515dbc4a117c7b1b65090348b08f0d2ed236eadce5a"
+    },
+    "wasm/runtime_context_policy.wat": {
+      "bytes": 4319,
+      "sha256": "d36824c4b39376a32478b901c511211b0dfd9299b89dd2963b5439ce1395e698"
+    },
+    "wasm/runtime_context_policy.wasm": {
+      "bytes": 565,
+      "sha256": "0273fd24cabc4f444cff5d86e33249d2e1f49f9f3d997298db7c50fa93b140bc"
+    },
+    "src/runtime_contracts_policy.fungi": {
+      "bytes": 3651,
+      "sha256": "3639399bb0462fde3cf51768248a6c98acf6a276e1e4febcefaf6d2dd622a037"
+    },
+    "wasm/runtime_contracts_policy.wat": {
+      "bytes": 7550,
+      "sha256": "6721c8140a7a4c5a59e2a8fa951966e96445f8ae5b9428c9bdcd42cadb67e5e3"
+    },
+    "wasm/runtime_contracts_policy.wasm": {
+      "bytes": 854,
+      "sha256": "4ea5c8943a18f751ef3a6cca9c137fc04c11688fb1af34cf5aefa59b8ba78ea8"
+    },
+    "src/governed_plan_policy.fungi": {
+      "bytes": 3886,
+      "sha256": "f63db47af1d2bc80026ef305a199c7a5f1661749da3011ab4c1f908dc67f345b"
+    },
+    "wasm/governed_plan_policy.wat": {
+      "bytes": 7732,
+      "sha256": "4b44b080a95e2ef000b802232c460f10b428d46544ba76757f145ad4de1245be"
+    },
+    "wasm/governed_plan_policy.wasm": {
+      "bytes": 871,
+      "sha256": "78106e5b6dd656b26418a2b99106126eb1b7d479f57b8abc133ac99127d56f45"
+    },
+    "src/structured_await_policy.fungi": {
+      "bytes": 2592,
+      "sha256": "01a7902cb490edef8bca2cfba2db9f19399e4165b8680da82c51bf09f4e42006"
+    },
+    "wasm/structured_await_policy.wat": {
+      "bytes": 4182,
+      "sha256": "224c052242acc13b8ef48723cce9759afcf43bd0a8e35d870df91bc923fdaadf"
+    },
+    "wasm/structured_await_policy.wasm": {
+      "bytes": 504,
+      "sha256": "59ac970884eea7e5121dcc7d56a3b573d39de67189143ca1161d64723a8cb1b4"
+    },
+    "src/isolated_host_policy.fungi": {
+      "bytes": 2827,
+      "sha256": "2ce8fb720c7730ef58c0eff3e15468978ea38f8a1db21fa46bcdecf7690b5614"
+    },
+    "wasm/isolated_host_policy.wat": {
+      "bytes": 4726,
+      "sha256": "ef7b10959df51ac1bd7be3b464a7e1b62971925ff9c1d888655d611d19d503f2"
+    },
+    "wasm/isolated_host_policy.wasm": {
+      "bytes": 585,
+      "sha256": "fa69ef1530ad2c3dc2bfecae9f5ed558ef67e8a5b6c898ae425cec1159a8978d"
+    }
+  }
+}

@@ -1,0 +1,92 @@
+@version 1
+
+/// Pure v1 core scope classification, admission, and production-maturity claim
+/// decision rules for Galerina Core Root (@galerina/core).
+/// Scope class codes:
+///   0 = unknown
+///   1 = admitted
+///   2 = post_v1
+///   3 = excluded_from_core
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Classify a token into v1 scope class code (1=admitted, 2=post_v1, 3=excluded_from_core, 0=unknown, -1=invalid).
+pure flow scopeClassCode(isAdmitted: Int, isPostV1: Int, isExcluded: Int) -> Int
+contract {
+  intent { "Classify a token by membership flags in strict precedence order: admitted, post_v1, excluded, unknown." }
+  effects {}
+}
+{
+  if isBinaryFlag(isAdmitted) == 0 { return -1 }
+  if isBinaryFlag(isPostV1) == 0 { return -1 }
+  if isBinaryFlag(isExcluded) == 0 { return -1 }
+  if isAdmitted == 1 { return 1 }
+  if isPostV1 == 1 { return 2 }
+  if isExcluded == 1 { return 3 }
+  return 0
+}
+
+// Evaluate whether a v1 scope admission decision is allowed: 1 allowed, 0 refused, -1 invalid input.
+pure flow scopeDecisionAllowed(tokenPresent: Int, scopeClass: Int) -> Int
+contract {
+  intent { "Return 1 iff token is present and scopeClass is 1 (admitted), 0 if refused, -1 if invalid." }
+  effects {}
+}
+{
+  if isBinaryFlag(tokenPresent) == 0 { return -1 }
+  if scopeClass < 0 { return -1 }
+  if scopeClass > 3 { return -1 }
+  if tokenPresent == 0 { return 0 }
+  if scopeClass == 1 { return 1 }
+  return 0
+}
+
+// K3 verdict for v1 scope admission: +1 admitted, -1 refused (missing/post_v1/excluded/unknown), 0 UNKNOWN (invalid).
+pure flow scopeAdmissionVerdictK3(tokenPresent: Int, scopeClass: Int) -> Int
+contract {
+  intent { "K3 verdict for v1 scope admission: +1 admitted, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let allowed = scopeDecisionAllowed(tokenPresent, scopeClass)
+  if allowed < 0 { return 0 }
+  if allowed == 1 { return 1 }
+  return -1
+}
+
+// Evaluate claimProductionMaturity: 0 admitted, 1 checklist mismatch, 2 claimed not false, -1 invalid.
+pure flow maturityClaimCode(checklistMatches: Int, claimedFalse: Int) -> Int
+contract {
+  intent { "Evaluate production maturity claim: 0 admitted, 1 checklist mismatch, 2 claim refused, -1 invalid." }
+  effects {}
+}
+{
+  if isBinaryFlag(checklistMatches) == 0 { return -1 }
+  if isBinaryFlag(claimedFalse) == 0 { return -1 }
+  if checklistMatches == 0 { return 1 }
+  if claimedFalse == 0 { return 2 }
+  return 0
+}
+
+// K3 verdict for claimProductionMaturity: +1 admitted (not claimed + right checklist), -1 refused, 0 UNKNOWN.
+pure flow maturityClaimVerdictK3(checklistMatches: Int, claimedFalse: Int) -> Int
+contract {
+  intent { "K3 verdict for production maturity claim: +1 admitted, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = maturityClaimCode(checklistMatches, claimedFalse)
+  if code < 0 { return 0 }
+  if code == 0 { return 1 }
+  return -1
+}

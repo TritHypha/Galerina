@@ -1,0 +1,83 @@
+@version 1
+
+/// Pure Structured Await plan admission and reducer event-step rules
+/// (structured-await.ts, MAX_STRUCTURED_AWAIT_TASKS = 1024).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// K3 verdict for admitStructuredAwaitPlan:
+// requires shapeOk, versionOk, scopeIdOk, 1<=taskCount<=1024, tasksUniqueOk,
+// timeoutPositive, 1<=maxInFlight<=taskCount, completionValid.
+pure flow awaitPlanAdmitVerdictK3(
+  shapeOk: Int,
+  versionOk: Int,
+  scopeIdOk: Int,
+  taskCount: Int,
+  tasksUniqueOk: Int,
+  timeoutPositive: Int,
+  maxInFlight: Int,
+  completionValid: Int
+) -> Int
+contract {
+  intent { "K3 verdict for Structured Await plan admission: +1 admitted, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(shapeOk) == 0 { return 0 }
+  if isBinaryFlag(versionOk) == 0 { return 0 }
+  if isBinaryFlag(scopeIdOk) == 0 { return 0 }
+  if isBinaryFlag(tasksUniqueOk) == 0 { return 0 }
+  if isBinaryFlag(timeoutPositive) == 0 { return 0 }
+  if isBinaryFlag(completionValid) == 0 { return 0 }
+  if shapeOk == 0 { return -1 }
+  if versionOk == 0 { return -1 }
+  if scopeIdOk == 0 { return -1 }
+  if taskCount < 1 { return -1 }
+  if taskCount > 1024 { return -1 }
+  if tasksUniqueOk == 0 { return -1 }
+  if timeoutPositive == 0 { return -1 }
+  if maxInFlight < 1 { return -1 }
+  if maxInFlight > taskCount { return -1 }
+  if completionValid == 0 { return -1 }
+  return 1
+}
+
+// K3 verdict for advanceStructuredAwait step admission:
+// refuses unowned state, terminal state, malformed event, time regression, unknown task, or contradictory task state.
+pure flow awaitAdvanceVerdictK3(
+  stateOwned: Int,
+  isTerminal: Int,
+  eventValid: Int,
+  elapsedNonRegressing: Int,
+  taskKnown: Int,
+  taskStateCompatible: Int
+) -> Int
+contract {
+  intent { "K3 verdict for Structured Await advance step: +1 advance, -1 refuse, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(stateOwned) == 0 { return 0 }
+  if isBinaryFlag(isTerminal) == 0 { return 0 }
+  if isBinaryFlag(eventValid) == 0 { return 0 }
+  if isBinaryFlag(elapsedNonRegressing) == 0 { return 0 }
+  if isBinaryFlag(taskKnown) == 0 { return 0 }
+  if isBinaryFlag(taskStateCompatible) == 0 { return 0 }
+  if stateOwned == 0 { return -1 }
+  if isTerminal == 1 { return -1 }
+  if eventValid == 0 { return -1 }
+  if elapsedNonRegressing == 0 { return -1 }
+  if taskKnown == 0 { return -1 }
+  if taskStateCompatible == 0 { return -1 }
+  return 1
+}

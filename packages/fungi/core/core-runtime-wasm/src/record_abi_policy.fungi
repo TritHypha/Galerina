@@ -1,0 +1,46 @@
+@version 1
+
+/// Pure WASM record-layout ABI rules (WAT_HEAP_BASE = 1024, WAT_REC_FIELD_SIZE = 4,
+/// MAX_COPIED_RECORD_WORDS = 64) for Galerina Core Runtime WASM.
+
+// Canonical WAT_HEAP_BASE constant (1024 bytes).
+pure flow watHeapBase() -> Int
+contract {
+  intent { "Return canonical WAT_HEAP_BASE (1024)." }
+  effects {}
+}
+{
+  return 1024
+}
+
+// Canonical WAT_REC_FIELD_SIZE constant (4 bytes per i32 slot).
+pure flow watRecFieldSize() -> Int
+contract {
+  intent { "Return canonical WAT_REC_FIELD_SIZE (4)." }
+  effects {}
+}
+{
+  return 4
+}
+
+// Validate a record handle word offset and field count against linear memory word length.
+// Uses pre-divided wordOffset = byteOffset >>> 2 and alignedFlag (1 iff (byteOffset & 3) == 0).
+// Returns: +1 valid handle in bounds, -1 refused, 0 UNKNOWN (invalid flags or negative bounds).
+pure flow recordHandleVerdictK3(alignedFlag: Int, byteOffset: Int, wordOffset: Int, fieldCount: Int, memWords: Int) -> Int
+contract {
+  intent { "K3 verdict for WASM record handle bounds and alignment: +1 valid, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if alignedFlag != 0 && alignedFlag != 1 { return 0 }
+  if memWords < 0 { return 0 }
+  if byteOffset < 1024 { return -1 }
+  if alignedFlag == 0 { return -1 }
+  if wordOffset < 256 { return -1 }
+  if fieldCount <= 0 { return -1 }
+  if fieldCount > 64 { return -1 }
+  if wordOffset > memWords { return -1 }
+  let remaining = memWords - wordOffset
+  if remaining < fieldCount { return -1 }
+  return 1
+}

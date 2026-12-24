@@ -1,0 +1,118 @@
+@version 1
+
+/// Pure stream backpressure, runtime memory allocation, target fallback, resource budget,
+/// and untrusted data intake rules for Galerina Core Runtime (runtime-contracts.ts).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Decide stream backpressure action: 0=accept, 1=pause-producer, 2=fail-stream, -1=invalid.
+pure flow streamBackpressureAction(bufferedBytes: Int, highWaterMark: Int, maxBufferBytes: Int) -> Int
+contract {
+  intent { "Decide stream backpressure: 0 accept, 1 pause-producer, 2 fail-stream, -1 invalid." }
+  effects {}
+}
+{
+  if bufferedBytes < 0 { return -1 }
+  if highWaterMark <= 0 { return -1 }
+  if maxBufferBytes < highWaterMark { return -1 }
+  if bufferedBytes > maxBufferBytes { return 2 }
+  if bufferedBytes >= highWaterMark { return 1 }
+  return 0
+}
+
+// K3 verdict for stream backpressure: +1 accept, 0 pause/invalid, -1 fail-stream.
+pure flow streamBackpressureVerdictK3(bufferedBytes: Int, highWaterMark: Int, maxBufferBytes: Int) -> Int
+contract {
+  intent { "K3 verdict for stream backpressure: +1 accept, 0 pause/UNKNOWN, -1 fail-stream." }
+  effects {}
+}
+{
+  let act = streamBackpressureAction(bufferedBytes, highWaterMark, maxBufferBytes)
+  if act == 0 { return 1 }
+  if act == 2 { return -1 }
+  return 0
+}
+
+// K3 verdict for runtime memory allocation: +1 allow, -1 deny, 0 UNKNOWN.
+pure flow runtimeAllocationVerdictK3(currentHeap: Int, requestBytes: Int, maxHeap: Int, maxSingleAlloc: Int) -> Int
+contract {
+  intent { "K3 verdict for runtime memory allocation: +1 allow, -1 deny, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if currentHeap < 0 { return 0 }
+  if requestBytes < 0 { return 0 }
+  if maxHeap <= 0 { return 0 }
+  if maxSingleAlloc <= 0 { return 0 }
+  if requestBytes > maxSingleAlloc { return -1 }
+  if currentHeap > maxHeap { return -1 }
+  let headroom = maxHeap - currentHeap
+  if requestBytes > headroom { return -1 }
+  return 1
+}
+
+// K3 verdict for runtime resource usage vs budget: +1 within budget, -1 exceeded, 0 UNKNOWN.
+pure flow resourceBudgetVerdictK3(
+  usageCpu: Int,
+  budgetCpu: Int,
+  usageMem: Int,
+  budgetMem: Int,
+  usageIo: Int,
+  budgetIo: Int
+) -> Int
+contract {
+  intent { "K3 verdict for runtime resource usage against budget: +1 ok, -1 exceeded, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if usageCpu < 0 { return 0 }
+  if budgetCpu <= 0 { return 0 }
+  if usageMem < 0 { return 0 }
+  if budgetMem <= 0 { return 0 }
+  if usageIo < 0 { return 0 }
+  if budgetIo <= 0 { return 0 }
+  if usageCpu > budgetCpu { return -1 }
+  if usageMem > budgetMem { return -1 }
+  if usageIo > budgetIo { return -1 }
+  return 1
+}
+
+// K3 verdict for untrusted data intake pipeline:
+// requires policyValid, sizeOk, parseOk, rootObjOk, boundsOk, keysOk all == 1.
+pure flow untrustedDataIntakeVerdictK3(
+  policyValid: Int,
+  sizeOk: Int,
+  parseOk: Int,
+  rootObjOk: Int,
+  boundsOk: Int,
+  keysOk: Int
+) -> Int
+contract {
+  intent { "K3 verdict for untrusted data intake: +1 admitted, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(policyValid) == 0 { return 0 }
+  if isBinaryFlag(sizeOk) == 0 { return 0 }
+  if isBinaryFlag(parseOk) == 0 { return 0 }
+  if isBinaryFlag(rootObjOk) == 0 { return 0 }
+  if isBinaryFlag(boundsOk) == 0 { return 0 }
+  if isBinaryFlag(keysOk) == 0 { return 0 }
+  if policyValid == 0 { return -1 }
+  if sizeOk == 0 { return -1 }
+  if parseOk == 0 { return -1 }
+  if rootObjOk == 0 { return -1 }
+  if boundsOk == 0 { return -1 }
+  if keysOk == 0 { return -1 }
+  return 1
+}

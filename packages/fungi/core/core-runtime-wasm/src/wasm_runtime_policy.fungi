@@ -1,0 +1,151 @@
+@version 1
+
+/// Pure WASM attestation verification (RD-0236 #11 / #173), host resource quota,
+/// and guest-owned secret export finalization rules for Galerina Core Runtime WASM.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// RD-0236 finding #11: certified profile ALWAYS forces requireSigned = 1.
+pure flow effectiveRequireSigned(requireSigned: Int, requireCertified: Int) -> Int
+contract {
+  intent { "Return 1 if requireSigned or requireCertified is 1, 0 if both 0, -1 on invalid flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(requireSigned) == 0 { return -1 }
+  if isBinaryFlag(requireCertified) == 0 { return -1 }
+  if requireCertified == 1 { return 1 }
+  if requireSigned == 1 { return 1 }
+  return 0
+}
+
+// Evaluate verifyWasm in strict precedence order:
+//   0 OK, 1 no attestation, 2 hash mismatch, 3 certified profile required,
+//   4 binary hash not pinned, 5 signature absent, 6 no public key, 7 signature failed, -1 UNKNOWN.
+pure flow verifyWasmCode(
+  hasAttestation: Int,
+  hashMatches: Int,
+  requireCertified: Int,
+  isCertifiedProfile: Int,
+  pinListActive: Int,
+  hashPinned: Int,
+  requireSigned: Int,
+  hasSignature: Int,
+  hasPublicKey: Int,
+  sigVerified: Int
+) -> Int
+contract {
+  intent { "Evaluate verifyWasm policy in strict precedence order; return 0 ok, 1..7 refusal code, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasAttestation) == 0 { return -1 }
+  if isBinaryFlag(hashMatches) == 0 { return -1 }
+  if isBinaryFlag(requireCertified) == 0 { return -1 }
+  if isBinaryFlag(isCertifiedProfile) == 0 { return -1 }
+  if isBinaryFlag(pinListActive) == 0 { return -1 }
+  if isBinaryFlag(hashPinned) == 0 { return -1 }
+  if isBinaryFlag(requireSigned) == 0 { return -1 }
+  if isBinaryFlag(hasSignature) == 0 { return -1 }
+  if isBinaryFlag(hasPublicKey) == 0 { return -1 }
+  if isBinaryFlag(sigVerified) == 0 { return -1 }
+
+  if hasAttestation == 0 { return 1 }
+  if hashMatches == 0 { return 2 }
+  if requireCertified == 1 && isCertifiedProfile == 0 { return 3 }
+  if pinListActive == 1 && hashPinned == 0 { return 4 }
+
+  let needSig = effectiveRequireSigned(requireSigned, requireCertified)
+  if needSig == 1 {
+    if hasSignature == 0 { return 5 }
+    if hasPublicKey == 0 { return 6 }
+    if sigVerified == 0 { return 7 }
+    return 0
+  }
+  return 0
+}
+
+// K3 verdict for verifyWasm: +1 admitted, -1 refused, 0 UNKNOWN.
+pure flow verifyWasmVerdictK3(
+  hasAttestation: Int,
+  hashMatches: Int,
+  requireCertified: Int,
+  isCertifiedProfile: Int,
+  pinListActive: Int,
+  hashPinned: Int,
+  requireSigned: Int,
+  hasSignature: Int,
+  hasPublicKey: Int,
+  sigVerified: Int
+) -> Int
+contract {
+  intent { "K3 verdict for verifyWasm: +1 admitted, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = verifyWasmCode(
+    hasAttestation,
+    hashMatches,
+    requireCertified,
+    isCertifiedProfile,
+    pinListActive,
+    hashPinned,
+    requireSigned,
+    hasSignature,
+    hasPublicKey,
+    sigVerified
+  )
+  if code < 0 { return 0 }
+  if code == 0 { return 1 }
+  return -1
+}
+
+// K3 verdict for host runtime resource quotas:
+// arrays <= 4096, strings <= 4096, hostRecords <= 4096, copyDepth <= 8, copyNodes <= 4096.
+pure flow hostResourceQuotaVerdictK3(arrays: Int, strings: Int, hostRecords: Int, copyDepth: Int, copyNodes: Int) -> Int
+contract {
+  intent { "K3 verdict for host runtime resource quotas: +1 within bounds, -1 exceeded, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if arrays < 0 { return 0 }
+  if strings < 0 { return 0 }
+  if hostRecords < 0 { return 0 }
+  if copyDepth < 0 { return 0 }
+  if copyNodes < 0 { return 0 }
+  if arrays > 4096 { return -1 }
+  if strings > 4096 { return -1 }
+  if hostRecords > 4096 { return -1 }
+  if copyDepth > 8 { return -1 }
+  if copyNodes > 4096 { return -1 }
+  return 1
+}
+
+// K3 verdict for guest-owned secret export copy:
+// if isHeapPtr == 0 -> +1 (scalar pass-through); else requires alignedAndAboveBase==1, 1<=taggedWords<=64, remainingWords>=taggedWords.
+pure flow secretCopyVerdictK3(isHeapPtr: Int, alignedAndAboveBase: Int, taggedWords: Int, remainingWords: Int) -> Int
+contract {
+  intent { "K3 verdict for guest-owned secret export copy: +1 safe, -1 incomplete/refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isHeapPtr) == 0 { return 0 }
+  if isBinaryFlag(alignedAndAboveBase) == 0 { return 0 }
+  if remainingWords < 0 { return 0 }
+  if isHeapPtr == 0 { return 1 }
+  if alignedAndAboveBase == 0 { return -1 }
+  if taggedWords <= 0 { return -1 }
+  if taggedWords > 64 { return -1 }
+  if remainingWords < taggedWords { return -1 }
+  return 1
+}

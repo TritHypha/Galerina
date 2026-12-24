@@ -1,0 +1,112 @@
+@version 1
+
+/// Pure governed execution plan stage transitions, actor/zone rules, fast-path
+/// lease validation, and AI compute plan/output contracts (governed-plan-contracts.ts).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// K3 verdict for governed execution stage transition:
+// stages 0=request -> 1=planning -> 2=verification -> 3=capability-locking -> 4=execution -> 5=audit-proof.
+pure flow stageTransitionVerdictK3(currentStage: Int, nextStage: Int) -> Int
+contract {
+  intent { "K3 verdict for governed execution stage transition: +1 iff nextStage == currentStage + 1 within 0..5." }
+  effects {}
+}
+{
+  if currentStage < 0 { return 0 }
+  if currentStage > 5 { return 0 }
+  if nextStage < 0 { return 0 }
+  if nextStage > 5 { return 0 }
+  if currentStage == 5 { return -1 }
+  if nextStage - currentStage == 1 { return 1 }
+  return -1
+}
+
+// K3 verdict for actor/zone policy:
+// actorKind: 0=human, 1=service, 2=ai; zoneCode: 0=trusted-core, 1=governed, 2=untrusted.
+// AI actors need a leaseId and never run in trusted-core; untrusted zone requires a declared boundary.
+pure flow actorZoneVerdictK3(actorKind: Int, zoneCode: Int, hasLeaseId: Int, hasBoundary: Int) -> Int
+contract {
+  intent { "K3 verdict for actor/zone rules: +1 allowed, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if actorKind < 0 { return 0 }
+  if actorKind > 2 { return 0 }
+  if zoneCode < 0 { return 0 }
+  if zoneCode > 2 { return 0 }
+  if isBinaryFlag(hasLeaseId) == 0 { return 0 }
+  if isBinaryFlag(hasBoundary) == 0 { return 0 }
+  if actorKind == 2 && hasLeaseId == 0 { return -1 }
+  if actorKind == 2 && zoneCode == 0 { return -1 }
+  if zoneCode == 2 && hasBoundary == 0 { return -1 }
+  return 1
+}
+
+// K3 verdict for verified fast-path reuse:
+// leaseSeconds must be 1..3600 (1 hour cap), contextMatches==1, policyGatesActive==1.
+pure flow fastPathVerdictK3(signatureValid: Int, leaseSeconds: Int, contextMatches: Int, policyGatesActive: Int) -> Int
+contract {
+  intent { "K3 verdict for fast-path reuse: +1 reuse allowed, -1 invalidated/refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(signatureValid) == 0 { return 0 }
+  if isBinaryFlag(contextMatches) == 0 { return 0 }
+  if isBinaryFlag(policyGatesActive) == 0 { return 0 }
+  if signatureValid == 0 { return -1 }
+  if leaseSeconds <= 0 { return -1 }
+  if leaseSeconds > 3600 { return -1 }
+  if contextMatches == 0 { return -1 }
+  if policyGatesActive == 0 { return -1 }
+  return 1
+}
+
+// K3 verdict for AI compute plan admission.
+pure flow aiComputePlanVerdictK3(
+  hasLease: Int,
+  memoryWithinLimit: Int,
+  toolsAllowed: Int,
+  auditRequired: Int
+) -> Int
+contract {
+  intent { "K3 verdict for AI compute plan admission: +1 admitted, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasLease) == 0 { return 0 }
+  if isBinaryFlag(memoryWithinLimit) == 0 { return 0 }
+  if isBinaryFlag(toolsAllowed) == 0 { return 0 }
+  if isBinaryFlag(auditRequired) == 0 { return 0 }
+  if hasLease == 0 { return -1 }
+  if memoryWithinLimit == 0 { return -1 }
+  if toolsAllowed == 0 { return -1 }
+  if auditRequired == 0 { return -1 }
+  return 1
+}
+
+// K3 verdict for post-execution AI compute output validation.
+pure flow aiComputeOutputVerdictK3(outputTypeValid: Int, validatorPresent: Int, validatorReturnedTrue: Int) -> Int
+contract {
+  intent { "K3 verdict for AI compute output check: +1 valid, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(outputTypeValid) == 0 { return 0 }
+  if isBinaryFlag(validatorPresent) == 0 { return 0 }
+  if isBinaryFlag(validatorReturnedTrue) == 0 { return 0 }
+  if outputTypeValid == 0 { return -1 }
+  if validatorPresent == 0 { return -1 }
+  if validatorReturnedTrue == 0 { return -1 }
+  return 1
+}

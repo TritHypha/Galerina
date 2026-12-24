@@ -1,0 +1,126 @@
+@version 1
+
+/// Pure bounded native-floor admission rules (opaque VM resource transfer,
+/// RD-0656 VEO return-u64 profile, and memory isolation claims).
+/// Constants: MAX_RESOURCES_PER_LEASE = 16, VEO_RETURN_U64_PROFILE = 1.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Evaluate admitVmResourceTransfer: 0 ok, 1 kind, 2 pointer, 3 path, 4 not_code, 5 budget, -1 UNKNOWN.
+pure flow vmResourceTransferCode(
+  kindValid: Int,
+  hasPointer: Int,
+  hasPath: Int,
+  hasMachineBytes: Int,
+  countProvided: Int,
+  count: Int
+) -> Int
+contract {
+  intent { "Evaluate VM resource transfer admission; return 0 ok, 1..5 refusal, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(kindValid) == 0 { return -1 }
+  if isBinaryFlag(hasPointer) == 0 { return -1 }
+  if isBinaryFlag(hasPath) == 0 { return -1 }
+  if isBinaryFlag(hasMachineBytes) == 0 { return -1 }
+  if isBinaryFlag(countProvided) == 0 { return -1 }
+  if kindValid == 0 { return 1 }
+  if hasPointer == 1 { return 2 }
+  if hasPath == 1 { return 3 }
+  if hasMachineBytes == 1 { return 4 }
+  if countProvided == 1 {
+    if count < 1 { return 5 }
+    if count > 16 { return 5 }
+    return 0
+  }
+  return 0
+}
+
+// K3 verdict for admitVmResourceTransfer: +1 allowed, -1 refused, 0 UNKNOWN.
+pure flow vmResourceTransferVerdictK3(
+  kindValid: Int,
+  hasPointer: Int,
+  hasPath: Int,
+  hasMachineBytes: Int,
+  countProvided: Int,
+  count: Int
+) -> Int
+contract {
+  intent { "K3 verdict for VM resource transfer: +1 allowed, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = vmResourceTransferCode(kindValid, hasPointer, hasPath, hasMachineBytes, countProvided, count)
+  if code < 0 { return 0 }
+  if code == 0 { return 1 }
+  return -1
+}
+
+// K3 verdict for admitVeoReturnU64Profile: +1 admitted, -1 refused, 0 UNKNOWN.
+pure flow veoReturnU64VerdictK3(
+  profile: Int,
+  importCount: Int,
+  relocCount: Int,
+  constructorCount: Int,
+  pathPresent: Int,
+  objectValid: Int,
+  identityComplete: Int
+) -> Int
+contract {
+  intent { "K3 verdict for RD-0656 VEO return-u64 admission: +1 admitted, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(pathPresent) == 0 { return 0 }
+  if isBinaryFlag(objectValid) == 0 { return 0 }
+  if isBinaryFlag(identityComplete) == 0 { return 0 }
+  if profile != 1 { return -1 }
+  if importCount != 0 { return -1 }
+  if relocCount != 0 { return -1 }
+  if constructorCount != 0 { return -1 }
+  if pathPresent != 0 { return -1 }
+  if objectValid != 1 { return -1 }
+  if identityComplete != 1 { return -1 }
+  return 1
+}
+
+// K3 verdict for admitGeneralVeoLinker: always -1 DENY.
+pure flow generalVeoLinkerVerdictK3() -> Int
+contract {
+  intent { "General VEO linker is unavailable on this floor; always return -1 DENY." }
+  effects {}
+}
+{
+  return -1
+}
+
+// K3 verdict for admitIsolationClaim:
+// 0=forged-handle, 1=cross-table-handle, 2=resource-as-machine-code,
+// 3=writable-and-executable, 4=logical-wipe-verified (+1), 5=physical-media-wipe (-1), else 0 UNKNOWN.
+pure flow isolationClaimVerdictK3(claimCode: Int) -> Int
+contract {
+  intent { "K3 verdict for isolation claim code 0..5: +1 only for logical-wipe-verified (4), -1 for others, 0 UNKNOWN." }
+  effects {}
+}
+{
+  match claimCode {
+    0 => return -1
+    1 => return -1
+    2 => return -1
+    3 => return -1
+    4 => return 1
+    5 => return -1
+    _ => return 0
+  }
+}

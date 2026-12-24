@@ -1,0 +1,130 @@
+@version 1
+
+/// Pure Decimal and Money admission, rounding-mode, scale, and trap K3 rules
+/// for Galerina Core Runtime WASM (@galerina/core-runtime-wasm).
+/// Constants: MAX_DECIMAL_SCALE = 100, MAX_DECIMAL_DIGITS = 256.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// K3 verdict for decimal scale (0..100): +1 valid, -1 ScaleOutOfRange.
+pure flow decScaleVerdictK3(scale: Int) -> Int
+contract {
+  intent { "K3 verdict for decimal scale 0..100: +1 valid, -1 out of range." }
+  effects {}
+}
+{
+  if scale < 0 { return -1 }
+  if scale > 100 { return -1 }
+  return 1
+}
+
+// K3 verdict for decimal significant digits (1..256): +1 valid, -1 DecimalOverflow, 0 UNKNOWN if <0.
+pure flow decDigitsVerdictK3(digits: Int) -> Int
+contract {
+  intent { "K3 verdict for decimal digit count 1..256: +1 valid, -1 overflow/invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if digits < 0 { return 0 }
+  if digits == 0 { return -1 }
+  if digits > 256 { return -1 }
+  return 1
+}
+
+// K3 verdict for rounding-mode validity flag: +1 valid, -1 InvalidRoundMode, 0 UNKNOWN.
+pure flow roundModeVerdictK3(modeValid: Int) -> Int
+contract {
+  intent { "K3 verdict for rounding-mode validity: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(modeValid) == 0 { return 0 }
+  if modeValid == 1 { return 1 }
+  return -1
+}
+
+// K3 verdict for decimal trap flag: +1 non-trap, -1 trap, 0 UNKNOWN.
+pure flow decTrapVerdictK3(isTrap: Int) -> Int
+contract {
+  intent { "K3 verdict for decimal trap flag: +1 ok, -1 trap, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isTrap) == 0 { return 0 }
+  if isTrap == 0 { return 1 }
+  return -1
+}
+
+// Evaluate decimal division admission in strict precedence order:
+//   0 OK, 1 MalformedDecimal, 2 DivideByZero, 3 ScaleOutOfRange, 4 InvalidRoundMode, -1 UNKNOWN.
+pure flow decDivAdmitCode(aValid: Int, bValid: Int, bIsZero: Int, scale: Int, modeValid: Int) -> Int
+contract {
+  intent { "Evaluate decimal division preconditions; return 0 ok, 1..4 trap code, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(aValid) == 0 { return -1 }
+  if isBinaryFlag(bValid) == 0 { return -1 }
+  if isBinaryFlag(bIsZero) == 0 { return -1 }
+  if isBinaryFlag(modeValid) == 0 { return -1 }
+  if aValid == 0 { return 1 }
+  if bValid == 0 { return 1 }
+  if bIsZero == 1 { return 2 }
+  if decScaleVerdictK3(scale) != 1 { return 3 }
+  if modeValid == 0 { return 4 }
+  return 0
+}
+
+// K3 verdict for decimal division admission: +1 ok, -1 trap, 0 UNKNOWN.
+pure flow decDivVerdictK3(aValid: Int, bValid: Int, bIsZero: Int, scale: Int, modeValid: Int) -> Int
+contract {
+  intent { "K3 verdict for decimal division admission: +1 ok, -1 trap, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = decDivAdmitCode(aValid, bValid, bIsZero, scale, modeValid)
+  if code < 0 { return 0 }
+  if code == 0 { return 1 }
+  return -1
+}
+
+// Evaluate R11 admitMoneyAmount preconditions:
+//   0 OK, 1 UnknownCurrency, 2 MalformedMoneyAmount, 3 MoneyScaleExceedsMinorUnits, -1 UNKNOWN.
+pure flow admitMoneyCode(minorUnitsValid: Int, minorUnits: Int, parsedOk: Int, decScale: Int) -> Int
+contract {
+  intent { "Evaluate money amount admission: 0 ok, 1 unknown currency, 2 malformed, 3 scale exceeds minor units, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(minorUnitsValid) == 0 { return -1 }
+  if isBinaryFlag(parsedOk) == 0 { return -1 }
+  if minorUnitsValid == 0 { return 1 }
+  if decScaleVerdictK3(minorUnits) != 1 { return 1 }
+  if parsedOk == 0 { return 2 }
+  if decScale < 0 { return -1 }
+  if decScale > minorUnits { return 3 }
+  return 0
+}
+
+// K3 verdict for admitMoneyAmount: +1 admitted, -1 trapped, 0 UNKNOWN.
+pure flow admitMoneyVerdictK3(minorUnitsValid: Int, minorUnits: Int, parsedOk: Int, decScale: Int) -> Int
+contract {
+  intent { "K3 verdict for money amount admission: +1 admitted, -1 trapped, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = admitMoneyCode(minorUnitsValid, minorUnits, parsedOk, decScale)
+  if code < 0 { return 0 }
+  if code == 0 { return 1 }
+  return -1
+}

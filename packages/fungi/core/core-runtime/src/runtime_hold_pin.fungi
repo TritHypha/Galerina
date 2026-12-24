@@ -1,0 +1,84 @@
+@version 1
+
+/// Pure HOLD-row refusal and request packaging rules for Galerina Core Runtime.
+/// Codes:
+///   0 = REQUESTED_NOT_ADMITTED (valid request packaged, never admitted)
+///   1 = RT_VEO_GENERAL_LINKER_FORBIDDEN
+///   2 = RT_MACOS_WX_RECEIPT_FORBIDDEN
+///   3 = RT_PHYSICAL_ERASURE_FORBIDDEN
+///   4 = RT_TRIT_WIDTH_8_16_FORBIDDEN
+///   5 = RT_BINARY_SAME_SEMANTICS_FORBIDDEN
+///   6 = RT_RETRY_BUDGET_OWNER_FORBIDDEN
+///   7 = RT_HOLD_REQUEST_AUTHORITY_FIELD_PRESENT
+///   8 = RT_HOLD_REQUEST_MALFORMED
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Evaluate prepareCoreRuntimeHoldRequest in strict precedence order.
+pure flow holdRequestCode(hasAuthorityField: Int, isPlainObject: Int, topicValid: Int) -> Int
+contract {
+  intent { "Evaluate runtime HOLD request packaging; return 0 packaged, 7/8 refused, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasAuthorityField) == 0 { return -1 }
+  if isBinaryFlag(isPlainObject) == 0 { return -1 }
+  if isBinaryFlag(topicValid) == 0 { return -1 }
+  if hasAuthorityField == 1 { return 7 }
+  if isPlainObject == 0 { return 8 }
+  if topicValid == 0 { return 8 }
+  return 0
+}
+
+// K3 verdict for runtime HOLD request packaging: +1 packaged (never admitted), -1 REFUSED, 0 UNKNOWN.
+pure flow holdRequestVerdictK3(hasAuthorityField: Int, isPlainObject: Int, topicValid: Int) -> Int
+contract {
+  intent { "K3 verdict for runtime HOLD request packaging: +1 packaged, -1 REFUSED, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = holdRequestCode(hasAuthorityField, isPlainObject, topicValid)
+  if code < 0 { return 0 }
+  if code == 0 { return 1 }
+  return -1
+}
+
+// Map a forbidden runtime HOLD action (1..6) to its refusal code, or -1 UNKNOWN.
+pure flow forbiddenActionCode(actionId: Int) -> Int
+contract {
+  intent { "Map forbidden runtime HOLD action 1..6 to its refusal code, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  match actionId {
+    1 => return 1
+    2 => return 2
+    3 => return 3
+    4 => return 4
+    5 => return 5
+    6 => return 6
+    _ => return -1
+  }
+}
+
+// K3 verdict for forbidden runtime HOLD actions: always -1 DENY for 1..6, 0 UNKNOWN otherwise.
+pure flow forbiddenActionVerdictK3(actionId: Int) -> Int
+contract {
+  intent { "K3 verdict for forbidden runtime HOLD actions: always -1 DENY for 1..6, 0 UNKNOWN otherwise." }
+  effects {}
+}
+{
+  let code = forbiddenActionCode(actionId)
+  if code < 0 { return 0 }
+  return -1
+}

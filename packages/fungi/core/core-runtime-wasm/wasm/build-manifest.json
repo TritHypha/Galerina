@@ -1,0 +1,93 @@
+{
+  "schema": "galerina.core-runtime-wasm.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "decimal_policy": [
+      "isBinaryFlag",
+      "decScaleVerdictK3",
+      "decDigitsVerdictK3",
+      "roundModeVerdictK3",
+      "decTrapVerdictK3",
+      "decDivAdmitCode",
+      "decDivVerdictK3",
+      "admitMoneyCode",
+      "admitMoneyVerdictK3"
+    ],
+    "record_abi_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "watHeapBase",
+      "watRecFieldSize",
+      "recordHandleVerdictK3"
+    ],
+    "seam_admission_policy": [
+      "isBinaryFlag",
+      "attestationWireCode",
+      "attestationWireVerdictK3",
+      "seamExportGateVerdictK3"
+    ],
+    "wasm_runtime_policy": [
+      "isBinaryFlag",
+      "effectiveRequireSigned",
+      "verifyWasmCode",
+      "verifyWasmVerdictK3",
+      "hostResourceQuotaVerdictK3",
+      "secretCopyVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/decimal_policy.fungi": {
+      "bytes": 4154,
+      "sha256": "b3567e41675f3a16a1117e12c6f73cb9bf6636310368006bf2b5a0a4abef7600"
+    },
+    "wasm/decimal_policy.wat": {
+      "bytes": 5545,
+      "sha256": "8863bdea790ad61893a67339533787e72d942ba4c50f489d755429bef818f39a"
+    },
+    "wasm/decimal_policy.wasm": {
+      "bytes": 678,
+      "sha256": "2696e90eab722e4b2ff5ac3b521845d14ec9d085a7dffc2e32524e43217cc95c"
+    },
+    "src/record_abi_policy.fungi": {
+      "bytes": 1483,
+      "sha256": "285818027075c971ab699d5d3d6aa2af6e40bd24efc3bb59ba561c352485d8bb"
+    },
+    "wasm/record_abi_policy.wat": {
+      "bytes": 3125,
+      "sha256": "146dcdcae54854339485758063474105e4eff1b1fbffaea78bdca9d8b8d6df9e"
+    },
+    "wasm/record_abi_policy.wasm": {
+      "bytes": 383,
+      "sha256": "32b802de4bb401a5e9d3cb53249e70931eed7227d3cb5b6b1415e7ee4035ea56"
+    },
+    "src/seam_admission_policy.fungi": {
+      "bytes": 2311,
+      "sha256": "d508ab4e8c541e1788d45c238f84eefbff3a58c570236b05a1db37e1ab549a00"
+    },
+    "wasm/seam_admission_policy.wat": {
+      "bytes": 3322,
+      "sha256": "a7c79c27ce05e6b9837679692f9b5bbeb20303c07109cb2e7c50c84238f46d93"
+    },
+    "wasm/seam_admission_policy.wasm": {
+      "bytes": 414,
+      "sha256": "5e9dfeeae771053abd089c903e526143d358ca9bac33f23c0ea373997d597cac"
+    },
+    "src/wasm_runtime_policy.fungi": {
+      "bytes": 4729,
+      "sha256": "6dd65235026577e0d01db5c310690daf7bce955f261dc53a5bed019e56a1a034"
+    },
+    "wasm/wasm_runtime_policy.wat": {
+      "bytes": 7051,
+      "sha256": "7ebc0bb6038690a145e7e1ce73f1aba217f36a91e4cf6a5ed47638a2dde19344"
+    },
+    "wasm/wasm_runtime_policy.wasm": {
+      "bytes": 822,
+      "sha256": "0372ba8d4ce491e181405dc259922f0ac08c3732ffff9d88a850afb95464aa26"
+    }
+  }
+}

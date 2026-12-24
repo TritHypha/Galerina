@@ -1,0 +1,66 @@
+@version 1
+
+/// Pure border-safe seam attestation-wire and low-level WASM executor gate rules
+/// for Galerina Core Runtime WASM (@galerina/core-runtime-wasm).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Evaluate parsed attestation wire shape: 0 valid, 1 missing/bad sha256, 2 bad profile, 3 bad sig type, -1 UNKNOWN.
+pure flow attestationWireCode(isPlainObj: Int, sha256Valid: Int, profileValid: Int, sigTypeValid: Int) -> Int
+contract {
+  intent { "Validate attestation wire record fields; return 0 valid, 1..3 refusal, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isPlainObj) == 0 { return -1 }
+  if isBinaryFlag(sha256Valid) == 0 { return -1 }
+  if isBinaryFlag(profileValid) == 0 { return -1 }
+  if isBinaryFlag(sigTypeValid) == 0 { return -1 }
+  if isPlainObj == 0 { return 1 }
+  if sha256Valid == 0 { return 1 }
+  if profileValid == 0 { return 2 }
+  if sigTypeValid == 0 { return 3 }
+  return 0
+}
+
+// K3 verdict for attestation wire shape: +1 valid, -1 malformed, 0 UNKNOWN.
+pure flow attestationWireVerdictK3(isPlainObj: Int, sha256Valid: Int, profileValid: Int, sigTypeValid: Int) -> Int
+contract {
+  intent { "K3 verdict for attestation wire shape: +1 valid, -1 malformed, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = attestationWireCode(isPlainObj, sha256Valid, profileValid, sigTypeValid)
+  if code < 0 { return 0 }
+  if code == 0 { return 1 }
+  return -1
+}
+
+// K3 verdict for low-level seam export invocation gate:
+// requires attestationOk=1, moduleParseOk=1, exportDefined=1, argsNumeric=1.
+pure flow seamExportGateVerdictK3(attestationOk: Int, moduleParseOk: Int, exportDefined: Int, argsNumeric: Int) -> Int
+contract {
+  intent { "K3 verdict for seam export invocation gate: +1 allow, -1 deny, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(attestationOk) == 0 { return 0 }
+  if isBinaryFlag(moduleParseOk) == 0 { return 0 }
+  if isBinaryFlag(exportDefined) == 0 { return 0 }
+  if isBinaryFlag(argsNumeric) == 0 { return 0 }
+  if attestationOk == 0 { return -1 }
+  if moduleParseOk == 0 { return -1 }
+  if exportDefined == 0 { return -1 }
+  if argsNumeric == 0 { return -1 }
+  return 1
+}

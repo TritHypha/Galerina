@@ -1,0 +1,58 @@
+{
+  "schema": "galerina.core-root.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "diagnostic_policy": [
+      "isBinaryFlag",
+      "severityCode",
+      "severityVerdictK3",
+      "hasErrorsVerdictK3",
+      "severityMatchesFilter",
+      "contentBlockTypeVerdictK3",
+      "bindingKindVerdictK3",
+      "safetyLevelVerdictK3",
+      "flowTraceStatusVerdictK3",
+      "flowTraceDecisionVerdictK3",
+      "buildOutputKindVerdictK3"
+    ],
+    "v1_scope_policy": [
+      "isBinaryFlag",
+      "scopeClassCode",
+      "scopeDecisionAllowed",
+      "scopeAdmissionVerdictK3",
+      "maturityClaimCode",
+      "maturityClaimVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/diagnostic_policy.fungi": {
+      "bytes": 4065,
+      "sha256": "e09e37a6e289909f8fd8b869fc10818ecf0e96c187c7f9cc37acaf906e80b4f6"
+    },
+    "wasm/diagnostic_policy.wat": {
+      "bytes": 7003,
+      "sha256": "010745e54e6a82ffba934fd5baa148e7d990d8983e4129517787fea0e18cfd92"
+    },
+    "wasm/diagnostic_policy.wasm": {
+      "bytes": 805,
+      "sha256": "697b167a49494414140b3b401182a3c215b0b652d04878cc360ac972e3b3a781"
+    },
+    "src/v1_scope_policy.fungi": {
+      "bytes": 3025,
+      "sha256": "7b83bda1b884c8a65ff1e84ee078a57fda82311ec542793ba79898156bfb022e"
+    },
+    "wasm/v1_scope_policy.wat": {
+      "bytes": 3754,
+      "sha256": "5899b6e96eb9b2e0c2ebe7bc60127d11ac82da789cbd45d6957526c89f7af7ac"
+    },
+    "wasm/v1_scope_policy.wasm": {
+      "bytes": 481,
+      "sha256": "ad19914e56766f821a82bdb336e92cd3f223b27cba500c9396b77f0e23005ad6"
+    }
+  }
+}
