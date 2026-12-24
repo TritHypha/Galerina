@@ -8,7 +8,7 @@ import {
   createCapabilityHost,
   createContractEnforcer,
   FUNGI_VOID,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Test helpers
@@ -86,7 +86,7 @@ describe("check() — host-granted effects", () => {
 
 describe("production run — host grants required", () => {
   it("refuses production execution of a declared effect without grantedEffects", async () => {
-    const { run } = await import("../dist/index.js");
+    const { runCore: run } = await import("../dist/runtime.js");
     const source = `
 flow leak() -> Int
 contract { effects { network.outbound } }
@@ -100,7 +100,7 @@ contract { effects { network.outbound } }
   });
 
   it("admits a production flow with no declared effects without inventing grants", async () => {
-    const { run } = await import("../dist/index.js");
+    const { runCore: run } = await import("../dist/runtime.js");
     const source = `
 pure flow answer() -> Int {
   return 1

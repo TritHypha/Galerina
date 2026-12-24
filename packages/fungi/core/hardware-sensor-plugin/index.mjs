@@ -1,5 +1,8 @@
 import {spawn} from 'node:child_process';
 import {worker,gates} from './artifacts.mjs';
+import {readCpuEvidence} from './cpu-evidence.mjs';
+import {cpus} from 'node:os';
+import {setTimeout as delay} from 'node:timers/promises';
 // Exactly one pending sample. The age starts before IPC, including startup.
 function openProbe(verify,decode) {
   let child,done,seq=0,pending,closed=false;
@@ -87,8 +90,57 @@ export function evaluate(data,us,at){
    cpu:{tempC,powerW,clockMHz,throttle,utilPct:load,ageMs:cpuAge},cpuHead,gpuHead,device,taper,
    verdict:!complete&&verdict===1?0:verdict};
 }
+// A named user-space shared mapping does not authenticate its producer.
+// Preserve its observations for diagnostics while withholding dispatch authority.
+export function limitUnverifiedCpuOrigin(sample) {
+ return {...sample, observedVerdict:sample.verdict,
+   verdict:sample.verdict===-1?-1:0, provenance:'UNVERIFIED_CPU_MAPPING'};
+}
+
 // The assessment is observational evidence. Recheck freshness before acting.
-export function sensors(){
- const pipe=openProbe(worker,evaluate);
- return {async read(){try{return await pipe.read();}catch{return {ok:false,verdict:0,cpuTempAvailable:0};}},close:pipe.close};
+function cpuTimes() {
+ const cores=cpus();
+ if(!cores.length)throw Error('CPU load unavailable');
+ let idle=0,total=0;
+ for(const {times} of cores){
+  if(!Object.values(times).every(x=>Number.isSafeInteger(x)&&x>=0))throw Error('CPU times');
+  idle+=times.idle;total+=Object.values(times).reduce((a,b)=>a+b,0);
+ }
+ return {idle,total,count:cores.length};
+}
+
+// CPU-only work does not require a GPU. It still requires signed CPU
+// evidence, the reviewed device profile and a current OS load measurement.
+function cpuSensors(){
+ let previous=cpuTimes(),closed=false;
+ return {async read(){try{
+  if(closed)return {ok:false,verdict:0};
+  const at=performance.now(),fields=await readCpuEvidence();
+  if(!fields)return {ok:false,verdict:0};
+  let current=cpuTimes();
+  if(current.total<=previous.total){await delay(25);current=cpuTimes();}
+  const old=previous;previous=current;
+  if(!fields||old.count!==current.count||current.total<=old.total||current.idle<old.idle)
+   return {ok:false,verdict:0};
+  const load=Math.ceil(100*(1-(current.idle-old.idle)/(current.total-old.total)));
+  const [temp,power,clock,throttle,age]=fields;
+  const measuredAge=age+Math.ceil(performance.now()-at);
+  const available=policy.admitSensorSampleK3(1,temp,power,measuredAge,1000);
+  const head=policy.admitThermalHeadroomK3(temp,100,15,power,61,95,throttle);
+  const verdict=available===-1||head===-1?-1:available===1&&head===1&&load>=0&&load<=100?1:0;
+  return {ok:true,verdict,at,cpu:{tempC:temp,powerW:power,clockMHz:clock,throttle,ageMs:age,utilPct:load},
+   provenance:'SIGNED_DEVICE_EVIDENCE'};
+ }catch{return {ok:false,verdict:0};}},async close(){closed=true;}};
+}
+
+export function sensors(kind='combined'){
+ if(kind==='cpu')return cpuSensors();
+ if(kind!=='gpu'&&kind!=='combined')throw Error('unknown sensor scope');
+ const pipe=openProbe(worker,(data,us,at)=>({data,us,at}));
+ return {async read(){try{
+  const {data,us,at}=await pipe.read();
+  const cpu=await readCpuEvidence();
+  if(cpu) return {...evaluate([data[0],cpu,data[2]],us,at),provenance:'SIGNED_DEVICE_EVIDENCE'};
+  return limitUnverifiedCpuOrigin(evaluate(data,us,at));
+ }catch{return {ok:false,verdict:0,cpuTempAvailable:0};}},close:pipe.close};
 }

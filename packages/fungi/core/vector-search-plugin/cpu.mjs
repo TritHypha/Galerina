@@ -14,15 +14,16 @@ export function scalar({dim,count,topK,metric,rows,query}){
  return ranks.sort(sortScores).slice(0,topK);
 }
 
-export function walk({start,depth,offsets,edges},gate){
+export function* walkSteps({start,depth,offsets,edges},gate){
  const seen=new Set([start]),hits=[];
- let front=[start];
+ let front=[start],steps=0;
  for(let hop=1;hop<=depth&&front.length;hop++){
   const next=[];
   for(const src of front){
    const a=offsets[src],b=offsets[src+1];
    if(b<a||b>edges.length/2||b-a>1024)throw Error("row");
    for(let i=a;i<b;i++){
+    if(++steps%1024===0)yield;
     const id=edges[i*2],weight=edges[i*2+1];
     if(id>=offsets.length-1||weight>1000)throw Error("edge");
     if(seen.has(id))continue;
@@ -33,4 +34,10 @@ export function walk({start,depth,offsets,edges},gate){
   front=next;
  }
  return hits;
+}
+export function walk(job,gate){
+ const steps=walkSteps(job,gate);
+ let step;
+ do { step=steps.next(); } while(!step.done);
+ return step.value;
 }

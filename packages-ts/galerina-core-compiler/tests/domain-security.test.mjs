@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, checkTypes, checkValueStates } from "../dist/index.js";
+import { parseProgram, checkTypes, checkValueStates } from "./runtime-testing.mjs";
 
 // =============================================================================
 // Security Domain Tests — domain-security.test.mjs

@@ -9,7 +9,7 @@
 // Mirrors wat-arena-memory-fill-g5.test.mjs (the part-a harness).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 // `checkPos` is a secret-handling LEAF entry-point that USES THE HEAP (constructs a record) and carries a
 // runtime-precheck invariant (`ensure s > 0` — `s` is unknown at compile time, so it lowers to a WAT

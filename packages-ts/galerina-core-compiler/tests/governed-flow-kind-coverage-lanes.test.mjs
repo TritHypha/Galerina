@@ -16,7 +16,7 @@ import {
   analyzeMillionReadLoopEnvelope,
   compileToBytecode,
   emitGIR,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import { collectLocalBindings } from "../dist/effect-checker.js";
 import { generateManifest } from "../dist/manifest-generator.js";
 import * as flowNameModule from "../dist/flow-name.js";

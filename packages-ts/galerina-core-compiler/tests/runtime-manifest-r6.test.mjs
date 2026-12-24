@@ -15,7 +15,7 @@ import {
   parseProgram,
   verifyRuntimeManifestHash,
   generateStageBReport,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers

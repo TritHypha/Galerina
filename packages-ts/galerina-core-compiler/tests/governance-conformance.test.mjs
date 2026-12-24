@@ -18,7 +18,7 @@ import {
   effectResultsToDiagnostics,
   verifyGovernance,
   checkEvents,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Pipeline helper: runs all checkers and collects every diagnostic

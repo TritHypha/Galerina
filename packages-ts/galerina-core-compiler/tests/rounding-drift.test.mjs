@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ROUND_MODES as COMPILER_MODES, isRoundMode } from "../dist/decimal-arith.js";
 import { MONEY_MINOR_UNITS } from "../dist/unit-registry.generated.js";
-import { ROUND_MODES as HOST_MODES, HOST_MONEY_MINOR_UNITS, checkRoundMode } from "@galerina/core-runtime-wasm";
+import { ROUND_MODES as HOST_MODES, HOST_MONEY_MINOR_UNITS, checkRoundMode } from "./runtime-testing.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PACKAGES = join(HERE, "..", "..");

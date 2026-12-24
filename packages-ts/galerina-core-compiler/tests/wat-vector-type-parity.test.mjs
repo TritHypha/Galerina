@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import { validateVectorType } from "../../galerina-core-vector/dist/index.js";
 
 // The Fungi twin is tested as a typed pure core.  The retained TypeScript

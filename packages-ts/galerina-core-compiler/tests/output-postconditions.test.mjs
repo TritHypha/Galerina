@@ -18,7 +18,7 @@ import { describe, it } from "node:test";
 
 import {
   run, parseProgram, executeFlow, executeFlowSync, clearBytecodeCache, clearPureFlowCache,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const I = (value) => ({ __tag: "int", value });
 const errCodes = (r) => r.diagnostics.filter((d) => d.severity === "error").map((d) => d.code);

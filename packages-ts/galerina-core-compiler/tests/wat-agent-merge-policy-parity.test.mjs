@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import { applyAgentMergePolicy } from "../../galerina-ai-agent/dist/index.js";
 
 // Executes the actual policy twin on typed inert records. This proves ordered

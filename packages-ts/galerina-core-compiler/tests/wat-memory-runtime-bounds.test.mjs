@@ -7,7 +7,7 @@
 // Tri-Pipe verdict: Binary-only (this is the digital WASM linear-memory model; no Hybrid/Photonic facet).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 async function instantiate(src) {
   const prog = L.parseProgram(src, "rb.fungi");

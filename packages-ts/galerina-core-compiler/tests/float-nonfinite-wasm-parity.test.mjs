@@ -5,7 +5,7 @@
 // This asserts: non-finite ⇒ BOTH tiers fail closed; finite ⇒ BOTH tiers compute the same value.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 async function walkerTraps(src, flow) {
   const p = L.parseProgram(src, "p.fungi");

@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { before, describe, it } from "node:test";
 
-import { checkTypes, executeFlow, parseProgram } from "../dist/index.js";
+import { checkTypes, executeFlow, parseProgram } from "./runtime-testing.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SOURCE_PATH = join(

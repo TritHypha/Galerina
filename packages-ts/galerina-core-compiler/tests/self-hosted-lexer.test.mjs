@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 
-import { parseProgram, resolveSymbols, checkTypes, executeFlow } from "../dist/index.js";
+import { parseProgram, resolveSymbols, checkTypes, executeFlow } from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -46,7 +46,7 @@ function loadLexer() {
 /**
  * Run the tokenize flow from the self-hosted lexer.
  * @param {string} input - Galerina source text to tokenize
- * @returns {Promise<import("../dist/index.js").FlowExecutionResult>}
+ * @returns {Promise<import("./runtime-testing.mjs").FlowExecutionResult>}
  */
 async function tokenize(ast, input) {
   return await executeFlow(
@@ -58,7 +58,7 @@ async function tokenize(ast, input) {
 
 /**
  * Extract token kind name and value from a record-shaped token value.
- * @param {import("../dist/index.js").GalerinaValue} token
+ * @param {import("./runtime-testing.mjs").GalerinaValue} token
  * @returns {{ kind: string, value: string }}
  */
 function extractToken(token) {

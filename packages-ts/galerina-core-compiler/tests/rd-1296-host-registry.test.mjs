@@ -4,14 +4,14 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import {
   createHostRuntime,
   generateRunnerKeypair,
   signWasm,
   admitAndInstantiate,
   WAT_HEAP_BASE,
-} from "@galerina/core-runtime-wasm";
+} from "./runtime-testing.mjs";
 
 async function admitWat(wat, host, extra = {}) {
   const asm = await L.assembleWAT(wat);

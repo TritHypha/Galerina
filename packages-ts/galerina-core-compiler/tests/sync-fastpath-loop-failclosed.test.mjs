@@ -13,7 +13,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, tryPureFlowSync, executeFlow, clearBytecodeCache, clearPureFlowCache } from "../dist/index.js";
+import { parseProgram, tryPureFlowSync, executeFlow, clearBytecodeCache, clearPureFlowCache } from "./runtime-testing.mjs";
 
 function parse(src) {
   const p = parseProgram(src, "inline.fungi");

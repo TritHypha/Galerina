@@ -14,7 +14,7 @@
 // silently tightened to something that rejects legitimate circuits.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseGateV3, GATE_V3_LIMITS, dispatchGateSource } from "../dist/index.js";
+import { parseGateV3, GATE_V3_LIMITS, dispatchGateSource } from "./runtime-testing.mjs";
 
 const L = GATE_V3_LIMITS;
 

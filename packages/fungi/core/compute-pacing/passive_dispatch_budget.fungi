@@ -1,0 +1,70 @@
+@version 1
+
+/// Core policy for aggregate, cooperative dispatch. Counts are owned by the
+/// host supervisor and must include all live reservations. No caller policy
+/// parameter can raise the limits. This flow does not authenticate sensors.
+pure flow admitPassiveDispatchBudgetK3(
+  thermal: Int, ageMs: Int, logicalThreads: Int, cpuLoadPct: Int,
+  activeCpu: Int, requestedCpu: Int, activeGpu: Int, requestedGpu: Int,
+  sliceMs: Int,
+) -> Int
+contract {
+  intent { "Admit bounded work only with fresh thermal evidence and aggregate desktop headroom." }
+  effects {}
+}
+{
+  if thermal < -1 { return 0 }
+  if thermal > 1 { return 0 }
+  if ageMs < 0 { return 0 }
+  if ageMs > 1000 { return 0 }
+  if logicalThreads < 2 { return 0 }
+  if logicalThreads > 1024 { return 0 }
+  if cpuLoadPct < 0 { return 0 }
+  if cpuLoadPct > 100 { return 0 }
+  if activeCpu < 0 { return 0 }
+  if activeCpu > 1024 { return 0 }
+  if requestedCpu < 0 { return 0 }
+  if requestedCpu > 1024 { return 0 }
+  if activeGpu < 0 { return 0 }
+  if activeGpu > 1 { return 0 }
+  if requestedGpu < 0 { return 0 }
+  if requestedGpu > 1 { return 0 }
+  if sliceMs < 1 { return 0 }
+  if sliceMs > 100 { return -1 }
+  if thermal == -1 { return -1 }
+  if thermal == 0 { return 0 }
+  if requestedCpu == 0 {
+    if requestedGpu == 0 { return -1 }
+  }
+  if activeCpu + requestedCpu > logicalThreads / 2 { return -1 }
+  if cpuLoadPct > 50 { return -1 }
+  if (activeCpu + requestedCpu) * 100 > (50 - cpuLoadPct) * logicalThreads { return -1 }
+  if activeGpu + requestedGpu > 1 { return -1 }
+  if requestedGpu == 1 {
+    if sliceMs > 20 { return -1 }
+  }
+  return 1
+}
+
+/// Bound passive-session sensor polling and the time before a failed poll
+/// expires the current lease. The host remains responsible for the timer.
+pure flow validatePassiveSessionCadenceK3(
+  pollIntervalMs: Int,
+  leaseMs: Int,
+) -> Int
+contract {
+  intent { "Require modest background sensor polling and a bounded renewable execution lease." }
+  effects {}
+}
+{
+  if pollIntervalMs <= 0 { return 0 }
+  if pollIntervalMs > 60000 { return 0 }
+  if leaseMs <= 0 { return 0 }
+  if leaseMs > 60000 { return 0 }
+  if pollIntervalMs < 250 { return -1 }
+  if pollIntervalMs > 500 { return -1 }
+  if leaseMs > 2000 { return -1 }
+  let minLeaseMs: Int = pollIntervalMs * 2
+  if leaseMs < minLeaseMs { return -1 }
+  return 1
+}

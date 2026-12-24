@@ -21,7 +21,7 @@ import {
   parseGateV3,
   verifyGateV3Structure,
   dispatchGateSource,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const port = (name, type) => ({ name, type });
 

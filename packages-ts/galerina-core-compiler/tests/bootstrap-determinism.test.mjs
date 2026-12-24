@@ -21,7 +21,7 @@ import {
   buildSemanticGraph,
   EFFECT_REGISTRY,
   parseProgram,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Test 1 — Key order independence

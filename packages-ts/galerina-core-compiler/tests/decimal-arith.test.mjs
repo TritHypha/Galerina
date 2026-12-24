@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decAdd, decSub, decMul, decCompare, isDecTrap, decDiv, decRem, isRoundMode } from "../dist/decimal-arith.js";
-import { parseProgram, resolveSymbols, checkTypes, executeFlow } from "../dist/index.js";
+import { parseProgram, resolveSymbols, checkTypes, executeFlow } from "./runtime-testing.mjs";
 
 // ── the exactness oracle (vs the f64 trap) ──
 test("0.1 + 0.2 = 0.3 EXACTLY (the classic f64 failure, fixed)", () => {

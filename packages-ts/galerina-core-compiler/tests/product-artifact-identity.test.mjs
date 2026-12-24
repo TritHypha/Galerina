@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const CONTENT_DIGEST = `sha256:${"2".repeat(64)}`;
 const BASE = Object.freeze({

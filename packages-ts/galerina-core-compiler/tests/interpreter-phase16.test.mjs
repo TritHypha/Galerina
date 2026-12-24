@@ -19,7 +19,7 @@ import {
   executePlan,
   createCapabilityHost,
   createContractEnforcer,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Task 1: executePlan() with pure flow PurePlan → returns correct result

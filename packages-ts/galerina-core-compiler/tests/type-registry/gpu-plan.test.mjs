@@ -13,7 +13,7 @@ import {
   buildWebGPUPlan,
   buildNPUPlan,
   buildAPUSharedMemoryPlan,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Phase 22B — WebGPU Compute Plan

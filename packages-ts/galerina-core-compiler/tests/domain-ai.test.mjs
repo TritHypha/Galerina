@@ -6,7 +6,7 @@ import {
   checkEffects,
   effectResultsToDiagnostics,
   verifyGovernance,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

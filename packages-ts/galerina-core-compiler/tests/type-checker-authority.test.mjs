@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { checkTypes, parseProgram } from "../dist/index.js";
+import { checkTypes, parseProgram } from "./runtime-testing.mjs";
 
 const errors = (source) => {
   const parsed = parseProgram(`@version 1\n${source}`, "authority-type.test.fungi");

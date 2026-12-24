@@ -24,7 +24,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { assembleWAT } from "../dist/index.js";
+import { assembleWAT } from "./runtime-testing.mjs";
 
 // Bundle A — cross-calling function chain (the linker shape that used to flake).
 const WAT_A = `(module

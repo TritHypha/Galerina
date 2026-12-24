@@ -47,7 +47,7 @@ import {
   GIR_OP,
   unpackOp,
   lex,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 import { assembleWAT } from "../../dist/wat-assembler.js";
 

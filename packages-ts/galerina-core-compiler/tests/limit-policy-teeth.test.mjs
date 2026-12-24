@@ -6,7 +6,7 @@
 // =============================================================================================
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, createContractEnforcer } from "../dist/index.js";
+import { parseProgram, createContractEnforcer } from "./runtime-testing.mjs";
 import { parseLimitConfig } from "../dist/runtime/limitPolicy.js";
 
 // Recursively find the single contractDecl node (parseLimitConfig / createContractEnforcer consume it).

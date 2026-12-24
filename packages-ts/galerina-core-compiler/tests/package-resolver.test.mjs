@@ -20,9 +20,9 @@ import {
   loadPackageManifest,
   resolvePackageTypes,
   resolveImports,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
-import { parseProgram } from "../dist/index.js";
+import { parseProgram } from "./runtime-testing.mjs";
 
 // ── loadPackageManifest ───────────────────────────────────────────────────────
 

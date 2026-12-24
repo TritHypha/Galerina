@@ -17,7 +17,7 @@ import {
   executePlan,
   createCapabilityHost,
   createContractEnforcer,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // canonicalHash — basic properties
@@ -347,7 +347,7 @@ pure flow add(a: Int, b: Int) -> Int {
 
   it("executePlan emitSemanticGraph option produces a hash in RuntimeResult", async () => {
     // This tests Task 2: semanticGraphHash wired into RuntimeResult
-    const { run } = await import("../dist/index.js");
+    const { runCore: run } = await import("../dist/runtime.js");
     const result = await run(
       `pure flow greet() -> String { return "hello" }`,
       "test.fungi",
@@ -360,7 +360,7 @@ pure flow add(a: Int, b: Int) -> Int {
   });
 
   it("semanticGraphHash is stable across two identical runs", async () => {
-    const { run } = await import("../dist/index.js");
+    const { runCore: run } = await import("../dist/runtime.js");
     const source = `pure flow greet() -> String { return "hello" }`;
     const r1 = await run(source, "test.fungi", "greet", new Map(), { emitSemanticGraph: true });
     const r2 = await run(source, "test.fungi", "greet", new Map(), { emitSemanticGraph: true });

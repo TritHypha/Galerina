@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const digest = (digit) => `sha256:${digit.repeat(64)}`;
 const source = "@version 1\npure flow choose(v: Bool) -> Int { if v { return 1 } return 0 }\n";

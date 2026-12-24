@@ -3,7 +3,7 @@
  * Tests the full pipeline: Galerina source → WAT → binary WASM → execute
  */
 
-import { parseProgram, checkEffects, emitGIR, buildWATModuleFromGIR, renderWAT } from "../dist/index.js";
+import { parseProgram, checkEffects, emitGIR, buildWATModuleFromGIR, renderWAT } from "./runtime-testing.mjs";
 import wabtInit from "wabt";
 
 async function compileAndRun(src, flowName, args) {

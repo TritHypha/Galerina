@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const values = [
   { name: "finite", value: 4.5, expected: true },

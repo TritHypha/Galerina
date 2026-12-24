@@ -43,6 +43,15 @@ Planner flows that return sizes/counts (`planTimeBudgetSliceUnits`, `planAllocat
 | 4 | Thread-quota & OS-headroom politeness planner | `thread_quota_politeness.fungi` | `validatePolitenessPolicyK3`, `planAllocatedWorkerThreads`, `validateThreadAllocationK3`, `computeProjectedSystemCpuPct` | `allocated = min(floor(logicalThreads * targetSystemCpuPct / targetWorkerDutyPct), logicalThreads - minFreeThreads)`. Policy requires `minFreeThreads >= 1`, `targetSystemCpuPct <= 50`, `targetWorkerDutyPct 70..85`. Rejects allocations exceeding OS headroom or whose projected system CPU (`allocated * duty / logicalThreads`) exceeds the ceiling. |
 | 5 | Control-plane / hot-kernel chunking guard | `kernel_chunk_guard.fungi` | `validateChunkBoundsK3`, `validateControlPlaneOverheadK3`, `composeChunkAdmissionK3` | Keeps `.fungi`/WASM as the zero-trust control plane while contiguous SIMD/GPU chunks execute: chunk within `[minChunkUnits, maxChunkUnits]`; `controlMs * 100 <= totalMs * maxControlPct` with budget capped at **1%**. `composeChunkAdmissionK3` applies Strong Kleene fail-closed conjunction over chunk bounds, control overhead, async snapshot, thermal taper, `gpu-governance`, and `runtime-invariants` verdicts (`DENY` dominates; any non-`ALLOW` -> `UNKNOWN`). |
 
+The host's long-lived passive worker session uses the same bounded background
+cadence principle: `passive_dispatch_budget.fungi::validatePassiveSessionCadenceK3`
+admits a 250..500 ms poll interval and a lease of at least two polls, capped at
+2000 ms. The current host pins 250 ms polling and a 750 ms lease. A failed,
+stale or non-ALLOW poll expires the lease and cancels the worker; worker
+reservations remain held until the worker exits. Short CPU/GPU slices are
+bounded by their 100/20 ms deadlines and check evidence at admission and
+completion rather than issuing high-frequency sensor reads per slice.
+
 ## 5. Composition with `gpu-governance` and `runtime-invariants`
 
 1. `async_epoch_thermal` consumes the thermal verdict produced by the supervisor path (`runtime-invariants/hardware_supervisor.fungi`, which aggregates CPU sensor and `gpu_governance.wasm::evaluateGpuTelemetryK3`), so a latched hardware fault reaches pacing as a non-`ALLOW` snapshot verdict.

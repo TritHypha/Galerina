@@ -16,7 +16,7 @@ import {
   lex,
   parseProgram,
   NativeCapabilityId,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -92,7 +92,7 @@ describe("Phase 27: classifyMessage parses correctly", () => {
 describe("NativePluginManifest: type structure", () => {
   it("a valid NativePluginManifest object satisfies all required fields", () => {
     // Construct a manifest that matches the interface shape
-    /** @type {import("../../dist/index.js").NativePluginManifest} */
+    /** @type {import(".././runtime-testing.mjs").NativePluginManifest} */
     const manifest = {
       schemaVersion: "fungi.native-plugin.v1",
       name: "galerina-tensor-dot-npu",
@@ -121,7 +121,7 @@ describe("NativePluginManifest: type structure", () => {
   it("NativePluginManifest.childProcess is always true (Phase 27 isolation invariant)", () => {
     // The childProcess field is typed as literal `true` — not boolean.
     // This test proves the runtime value satisfies the compile-time invariant.
-    /** @type {import("../../dist/index.js").NativePluginManifest} */
+    /** @type {import(".././runtime-testing.mjs").NativePluginManifest} */
     const tensorDotManifest = {
       schemaVersion: "fungi.native-plugin.v1",
       name: "galerina-tensor-dot-npu",

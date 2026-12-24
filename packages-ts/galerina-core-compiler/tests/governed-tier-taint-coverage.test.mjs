@@ -17,7 +17,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { parseProgram, checkTaint } from "../dist/index.js";
+import { parseProgram, checkTaint } from "./runtime-testing.mjs";
 
 function taint(src) {
   const p = parseProgram(src, "governed-taint.fungi");

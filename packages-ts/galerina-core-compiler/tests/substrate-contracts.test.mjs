@@ -16,7 +16,7 @@ import {
   parseProgram, checkEffects, verifyGovernance,
   FUNGI_SUBSTRATE_001, FUNGI_SUBSTRATE_002, FUNGI_SUBSTRATE_003, FUNGI_SUBSTRATE_004,
   singleLaneErrorProbability, nmrFailureProbability,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function parseAndVerify(source, profile = "dev") {
   const parsed = parseProgram(source, "test.fungi");

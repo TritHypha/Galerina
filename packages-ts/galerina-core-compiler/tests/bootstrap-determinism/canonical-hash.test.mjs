@@ -33,7 +33,7 @@ import {
   executionGraphCacheKey,
   requireFixedGalerinaProductContext,
   getGraphCacheStats,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 import { __diskCacheDirForTest } from "../../dist/execution-graph.js";
 
 const PRODUCT_CONTEXT = requireFixedGalerinaProductContext();

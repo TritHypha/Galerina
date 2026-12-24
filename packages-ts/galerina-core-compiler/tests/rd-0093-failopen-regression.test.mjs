@@ -8,7 +8,7 @@
 //           value-state-walked: a tainted binding reaching a governed sink fired ZERO diagnostics.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkValueStates } from "../dist/index.js";
+import { parseProgram, checkValueStates } from "./runtime-testing.mjs";
 import { executeWASMFlow, assembleWAT } from "../dist/wat-assembler.js";
 
 // ── #163: a wabt-rejected module must be DECLINED, never run as a stub ─────────

@@ -20,7 +20,7 @@
  */
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const CONTROL_SRC = `pure flow ctl(n: Int) -> Int
 contract { intent { "control: no fromCode" } }

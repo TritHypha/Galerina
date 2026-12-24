@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import {
   buildAttestation, signAttestation, verifyAttestation, generateAttestationKey,
   signAttestationHybrid, verifyAttestationHybrid, generateHybridAttestationKey,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const mkAtt = () => buildAttestation({ flowName: "f", sourceText: "let x = 1", contractSource: "contract {}" });
 

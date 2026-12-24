@@ -3,7 +3,7 @@
 // condition is a fail-open. check(){} is the Verdict-dispatch construct; if/while are Bool-only.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, checkTypes, resolveSymbols } from "../dist/index.js";
+import { parseProgram, checkTypes, resolveSymbols } from "./runtime-testing.mjs";
 
 function checkDiags(src) {
   const p = parseProgram(src, "t.fungi");

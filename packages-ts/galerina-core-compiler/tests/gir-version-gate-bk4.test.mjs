@@ -7,7 +7,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 describe("BK-4 GIR schemaVersion reject-on-unknown", () => {
   const emptyCaps = new Map();

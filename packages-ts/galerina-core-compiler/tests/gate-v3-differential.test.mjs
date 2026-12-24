@@ -19,7 +19,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { parseGateV3, verifyGateV3Structure, loadGateV3Registry, resolveGateV3, checkGateV3Liveness, verifyEffectEnvelope } from "../dist/index.js";
+import { parseGateV3, verifyGateV3Structure, loadGateV3Registry, resolveGateV3, checkGateV3Liveness, verifyEffectEnvelope } from "./runtime-testing.mjs";
 
 const FIXTURES = resolve(import.meta.dirname, "fixtures", "gate-v3");
 

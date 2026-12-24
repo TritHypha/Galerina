@@ -2,6 +2,7 @@ import {randomBytes,timingSafeEqual} from "node:crypto";
 import {reference} from "./cpu.mjs";
 import {open} from "./pipe.mjs";
 import {gates} from "./artifacts.mjs";
+import {runPassiveSlice} from '../compute-pacing/passive-supervisor.mjs';
 
 const policy=gates(),empty=Buffer.alloc(0);
 function check(b,n){
@@ -24,7 +25,10 @@ export function integrity(){
   const packet=Buffer.concat([Buffer.of(op),key,iv,tag,msg]);
   let expected;
   try{
-   expected=reference(op,msg,key,iv,tag);
+   await runPassiveSlice('cpu', signal=>{
+    if(signal.aborted)throw Error('passive reference cancelled');
+    expected=reference(op,msg,key,iv,tag);
+   });
    const {data,us}=await pipe.call(packet,expected.length);
    if(closed||data.length!==expected.length||!timingSafeEqual(data,expected)){
     data.fill(0);throw Error("receipt");

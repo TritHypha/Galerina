@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { parseProgram, checkEffects, verifyGovernance } from "../dist/index.js";
+import { parseProgram, checkEffects, verifyGovernance } from "./runtime-testing.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 // Keep this focused custody contract independent of unrelated compiler entry-point imports.

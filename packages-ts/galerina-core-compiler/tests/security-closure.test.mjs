@@ -6,7 +6,7 @@ import {
   callStdlib,
   getResolverReport,
   parseProgram,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import { RateLimiter, startServer } from "../dist/route-dispatcher.js";
 
 const ctx = {

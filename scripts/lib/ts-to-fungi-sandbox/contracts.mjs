@@ -49,7 +49,10 @@ export function canonicalRelativeTsPath(value) {
   if (parts.some((part) => part === "" || part === "." || part === "..")) {
     throw new SandboxRefusal("SOURCE_PATH_INVALID", "source path contains a non-canonical segment");
   }
-  if (parts.some((part) => part === "node_modules" || part === "dist" || part === "build")) {
+  if (parts[0] !== "packages-ts" || parts[2] !== "src" || parts.length < 4) {
+    throw new SandboxRefusal("SOURCE_PATH_INVALID", "source must be beneath one packages-ts source root");
+  }
+  if (parts.some((part) => part === "node_modules" || part === "dist") || parts.slice(0, 3).includes("build")) {
     throw new SandboxRefusal("SOURCE_PATH_GENERATED", "generated and dependency sources are outside the sandbox boundary");
   }
   return value;

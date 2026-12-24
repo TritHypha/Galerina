@@ -21,7 +21,7 @@ import {
   buildGateGraph,
   condenseGateGraph,
   verifyGateGraphAcyclic,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 /** Parse a fixture that MUST be valid. */
 function circuitOf(source) {

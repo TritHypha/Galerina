@@ -6,7 +6,7 @@
 // `?` guard (three distinct arms, K3 no-collapse) passes -003 AND -004 with zero special-casing.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkTypes } from "../../dist/index.js";
+import { parseProgram, checkTypes } from ".././runtime-testing.mjs";
 
 const diagsOf = (src) => {
   const prog = parseProgram(src, "tri-lint-match.fungi");

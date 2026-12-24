@@ -9,7 +9,7 @@ TCB cannot live there once its verdict is authoritative.
 ## The one hard rule — dependency direction (machine-checked)
 
 ```
-   ✅  @galerina/core-compiler   →  @galerina/core-runtime-wasm   (compiler re-exports for back-compat)
+   ✅  @galerina/core-compiler   →  @galerina/core-runtime-wasm   (internal implementation dependency)
    ✅  kernel / DSS supervisor   →  @galerina/core-runtime-wasm   (reachable — the whole point)
    ✅  @galerina/core-runtime-wasm →  @galerina/core-runtime      (TYPE-ONLY seam interfaces)  +  node:crypto
    ❌  @galerina/core-runtime-wasm →  @galerina/core-compiler     (would re-cross the Hardened Border)
@@ -29,6 +29,15 @@ compiler import here fails the build) — the border is not a convention, it is 
   provides the `LowLevelWasmExecutor` / admission-verify / hash which `core-runtime`'s
   `createGovernedRuntimeExecutor` **injects** — never imported by core-runtime.
 
-Status: the #143 TCB extraction is complete (record-abi + the TCB both live here; the compiler re-exports
-them for back-compat). Remaining #143 work is the per-surface R4 authority flip (secret-gate first,
-byte-parity order, shadow-bake), which is a runtime-authority change, not a code move.
+Status: the #143 TCB extraction is complete (record-abi + the TCB both live here). The public
+`@galerina/core-runtime-wasm` package root intentionally withholds raw host creation, instantiation,
+admission and invocation capabilities. The passive raw-WASM worker reaches the host runtime through the
+package's in-repository `worker-internal` bridge; this is an internal route, not a public API or a
+security boundary against direct filesystem access. The compiler's former public re-exports have been
+removed. `@galerina/core-runtime` still exposes `createGovernedRuntimeExecutor` as a synchronous,
+injectable composition seam, but no production caller was found in this repository and it is not wired
+to the passive supervisor. Treat that seam as unqualified for production execution until a caller and
+worker-compatible cancellable contract are implemented and audited.
+
+Remaining #143 work is the per-surface R4 authority flip (secret-gate first, byte-parity order,
+shadow-bake), which is a runtime-authority change, not a code move.

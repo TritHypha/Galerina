@@ -1,7 +1,7 @@
 // #56 safe fix applier — pure, fail-safe single-line span replacement.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyFixEdits, computeAutoFix } from "../dist/index.js";
+import { applyFixEdits, computeAutoFix } from "./runtime-testing.mjs";
 
 const SRC = "pure flow f() -> Void {\n  let x: Emial = bad\n  let y: Strng = z\n}\n";
 

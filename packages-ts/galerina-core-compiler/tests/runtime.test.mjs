@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { run } from "../dist/index.js";
+import { runCore as run } from "../dist/runtime.js";
 
 describe("Runtime pipeline", () => {
   it("check-only mode runs checkers without executing", async () => {

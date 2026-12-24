@@ -10,7 +10,7 @@ import {
   FUNGI_LEX_003,
   FUNGI_LEX_004,
   FUNGI_LEX_005,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 describe("Lexer — keyword table", () => {
   it("active keywords include the three valid flow qualifiers", () => {

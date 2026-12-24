@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-import { checkEffects, checkTypes, executeFlow, parseProgram, snapshotCheckedFlow } from '../dist/index.js';
+import { checkEffects, checkTypes, executeFlow, parseProgram, snapshotCheckedFlow } from './runtime-testing.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const SOURCE = join(ROOT, 'packages', 'fungi', 'products', 'galerina', 'rd0873-first-native-slice', 'slice.fungi');

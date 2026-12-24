@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 import { describe, it } from "node:test";
 
-import { parseProgram } from "../dist/index.js";
+import { parseProgram } from "./runtime-testing.mjs";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, resolveSymbols, checkTypes, assignSlots, SlottedScope, tryWhileFastPath } from "../dist/index.js";
+import { parseProgram, resolveSymbols, checkTypes, assignSlots, SlottedScope, tryWhileFastPath } from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers

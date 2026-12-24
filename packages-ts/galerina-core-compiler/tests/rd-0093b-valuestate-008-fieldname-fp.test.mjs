@@ -24,7 +24,7 @@
 // =============================================================================
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkValueStates } from "../dist/index.js";
+import { parseProgram, checkValueStates } from "./runtime-testing.mjs";
 
 const check = (src, mode) => checkValueStates(parseProgram(src, "t.fungi").ast, mode);
 const diags = (r, code) => r.diagnostics.filter((d) => d.code === code);

@@ -6,7 +6,7 @@
 // target's REAL params (reduce's {acc,item} → 2 params), and FAILS CLOSED on an unresolvable fn.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, resolveSymbols, checkTypes, executeFlow } from "../dist/index.js";
+import { parseProgram, resolveSymbols, checkTypes, executeFlow } from "./runtime-testing.mjs";
 
 const FNS = `fn g(x: Int) -> Int { return x * 2 }
   fn h(y: Int) -> Bool { return y > 4 }

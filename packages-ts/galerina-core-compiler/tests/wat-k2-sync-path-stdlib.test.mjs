@@ -10,7 +10,7 @@ import {
   executeFlow,
   clearBytecodeCache,
   clearPureFlowCache,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function parse(src, file = "k2.fungi") {
   const p = parseProgram(src, file);

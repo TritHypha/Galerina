@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildTestWitness, testSuiteDigest, canonicalTestWitness, testWitnessDigest, witnessVouchesClean,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const WASM = "a".repeat(64);            // a stand-in wasm sha256 hex
 const OTHER = "b".repeat(64);

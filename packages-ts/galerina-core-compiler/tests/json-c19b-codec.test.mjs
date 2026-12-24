@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { FUNGI_VOID, callStdlib } from "../dist/index.js";
+import { FUNGI_VOID, callStdlib } from "./runtime-testing.mjs";
 
 function ctx() {
   return {

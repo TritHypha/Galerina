@@ -1,0 +1,97 @@
+@version 1
+
+/// Coordination only. The owning host obtains each fact from its respective
+/// authority. A proof-work cache hit is never an admission or an execution lease.
+pure flow assessWorkerCoordinationK3(
+  hardware: Int, slideAdmission: Int, vokAuthority: Int,
+  ownerLease: Int, sameSubject: Int, currentEpoch: Int,
+) -> Int
+contract {
+  intent { "Require fresh hardware, independent admission, one-use authority and matching ownership." }
+  effects {}
+}
+{
+  if hardware < -1 { return 0 }
+  if hardware > 1 { return 0 }
+  if slideAdmission < -1 { return 0 }
+  if slideAdmission > 1 { return 0 }
+  if vokAuthority < -1 { return 0 }
+  if vokAuthority > 1 { return 0 }
+  if ownerLease < -1 { return 0 }
+  if ownerLease > 1 { return 0 }
+  if sameSubject < -1 { return 0 }
+  if sameSubject > 1 { return 0 }
+  if currentEpoch < -1 { return 0 }
+  if currentEpoch > 1 { return 0 }
+  if hardware == -1 { return -1 }
+  if slideAdmission == -1 { return -1 }
+  if vokAuthority == -1 { return -1 }
+  if ownerLease == -1 { return -1 }
+  if sameSubject == -1 { return -1 }
+  if currentEpoch == -1 { return -1 }
+  if hardware == 0 { return 0 }
+  if slideAdmission == 0 { return 0 }
+  if vokAuthority == 0 { return 0 }
+  if ownerLease == 0 { return 0 }
+  if sameSubject == 0 { return 0 }
+  if currentEpoch == 0 { return 0 }
+  return 1
+}
+
+/// Lyth supplies only a desired worker count. The host supplies independently
+/// established hardware, capacity, admission and ownership facts. A positive
+/// result is a bounded schedule hint, never an admission or VOK execution lease.
+pure flow planLythWorkerQuotaK3(
+  lythRequestedThreads: Int, policyMaxThreads: Int, freeThreads: Int,
+  hardware: Int, capacityFresh: Int, slideAdmission: Int, vokAuthority: Int,
+  ownerLease: Int, sameSubject: Int, currentEpoch: Int,
+) -> Int
+contract {
+  intent { "Clamp a Lyth scheduling hint to fresh Galerina policy and OS capacity after independent gates." }
+  effects {}
+}
+{
+  if hardware < -1 { return 0 }
+  if hardware > 1 { return 0 }
+  if capacityFresh < -1 { return 0 }
+  if capacityFresh > 1 { return 0 }
+  if slideAdmission < -1 { return 0 }
+  if slideAdmission > 1 { return 0 }
+  if vokAuthority < -1 { return 0 }
+  if vokAuthority > 1 { return 0 }
+  if ownerLease < -1 { return 0 }
+  if ownerLease > 1 { return 0 }
+  if sameSubject < -1 { return 0 }
+  if sameSubject > 1 { return 0 }
+  if currentEpoch < -1 { return 0 }
+  if currentEpoch > 1 { return 0 }
+  if hardware == -1 { return -1 }
+  if capacityFresh == -1 { return -1 }
+  if slideAdmission == -1 { return -1 }
+  if vokAuthority == -1 { return -1 }
+  if ownerLease == -1 { return -1 }
+  if sameSubject == -1 { return -1 }
+  if currentEpoch == -1 { return -1 }
+  if hardware == 0 { return 0 }
+  if capacityFresh == 0 { return 0 }
+  if slideAdmission == 0 { return 0 }
+  if vokAuthority == 0 { return 0 }
+  if ownerLease == 0 { return 0 }
+  if sameSubject == 0 { return 0 }
+  if currentEpoch == 0 { return 0 }
+  if lythRequestedThreads == -128 { return 0 }
+  if policyMaxThreads == -128 { return 0 }
+  if freeThreads == -128 { return 0 }
+  if lythRequestedThreads < 0 { return -1 }
+  if policyMaxThreads < 0 { return -1 }
+  if freeThreads < 0 { return -1 }
+  if lythRequestedThreads == 0 { return 0 }
+  if policyMaxThreads == 0 { return 0 }
+  if freeThreads == 0 { return 0 }
+  if lythRequestedThreads > policyMaxThreads {
+    if policyMaxThreads > freeThreads { return freeThreads }
+    return policyMaxThreads
+  }
+  if lythRequestedThreads > freeThreads { return freeThreads }
+  return lythRequestedThreads
+}

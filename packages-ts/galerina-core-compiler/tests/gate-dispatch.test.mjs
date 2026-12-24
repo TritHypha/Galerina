@@ -7,7 +7,7 @@
 // v3 file still carries an error-severity diagnostic that withholds signing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dispatchGateSource, FUNGI_GATELANG_002 } from "../dist/index.js";
+import { dispatchGateSource, FUNGI_GATELANG_002 } from "./runtime-testing.mjs";
 
 const V3 = [
   "@gate 3.0.0",

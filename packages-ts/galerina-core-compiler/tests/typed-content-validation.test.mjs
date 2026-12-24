@@ -7,7 +7,7 @@ import {
   validateTypedContentBlock,
   MAX_TYPED_CONTENT_CHARS,
   MAX_TYPED_CONTENT_INTERPOLATIONS,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function typeErrors(source) {
   const parsed = parseProgram(source, "content.fungi");

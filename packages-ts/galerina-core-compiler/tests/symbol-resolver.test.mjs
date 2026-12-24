@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, resolveSymbols } from "../dist/index.js";
+import { parseProgram, resolveSymbols } from "./runtime-testing.mjs";
 
 function parseAndResolve(source) {
   const parsed = parseProgram(source, "test.fungi");

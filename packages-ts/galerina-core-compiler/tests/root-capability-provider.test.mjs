@@ -11,7 +11,7 @@ import {
   createRootCapabilityProvider,
   COMPILER_MINIMUM_CAPABILITIES,
   FUNGI_BUILD_001,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 describe("createRootCapabilityProvider", () => {
   it("returns a provider object", () => {

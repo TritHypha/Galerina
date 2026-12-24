@@ -14,7 +14,7 @@ import {
   analyzeFlowDependencies,
   analyzeProgramFlowDependencies,
   renderDependencyComments,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function deps(src) {
   const p = parseProgram(src, "deps.fungi");

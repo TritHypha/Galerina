@@ -4,7 +4,7 @@
 // bypass of the effect gate + tier floor that key off the same name).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, inferDirectEffectsForFlow, buildModuleAliasMap, checkStdlibEffects } from "../dist/index.js";
+import { parseProgram, inferDirectEffectsForFlow, buildModuleAliasMap, checkStdlibEffects } from "./runtime-testing.mjs";
 
 function flowNode(src) {
   const p = parseProgram(src, "c1.fungi");

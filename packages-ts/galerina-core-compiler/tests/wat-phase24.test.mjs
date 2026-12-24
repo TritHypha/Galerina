@@ -22,7 +22,7 @@ import {
   renderWAT,
   emitWATBody,
   STDLIB_CAPABILITY_MAP,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // 24A — emitWATBody: real WAT instructions from PassiveExecutionPlan patterns

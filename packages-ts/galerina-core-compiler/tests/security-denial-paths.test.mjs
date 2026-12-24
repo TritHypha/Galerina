@@ -49,7 +49,7 @@ import {
   FUNGI_NET_001,
   checkSourceEscapes,
   FUNGI_SOURCE_ESCAPE_001,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Shared helpers

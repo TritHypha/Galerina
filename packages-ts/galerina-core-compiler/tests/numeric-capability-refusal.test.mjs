@@ -20,7 +20,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, existsSync, rmSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const CLI = resolve(import.meta.dirname, "..", "dist", "cli.js");
 

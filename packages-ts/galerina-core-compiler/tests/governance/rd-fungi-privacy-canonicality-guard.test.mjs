@@ -28,7 +28,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { join } from "node:path";
 
 const DIST = process.env.GAL_DIST ??
-  fileURLToPath(new URL("../../dist/index.js", import.meta.url));
+  fileURLToPath(new URL(".././runtime-testing.mjs", import.meta.url));
 const { parseProgram, checkEffects, verifyGovernance } = await import(pathToFileURL(DIST).href);
 
 const CORPUS_ROOTS = [

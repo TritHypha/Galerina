@@ -15,7 +15,7 @@ import {
   parseProgram,
   SLIDEV2BAtomicStateReference,
   verifySLIDEV2BHybridLeaseSignature,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SOURCE = join(

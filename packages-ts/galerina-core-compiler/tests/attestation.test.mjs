@@ -7,8 +7,8 @@ import {
   generateAttestationKey,
   attestationToYaml,
   attestationFromJson,
-} from "../dist/index.js";
-import { parseProgram } from "../dist/index.js";
+} from "./runtime-testing.mjs";
+import { parseProgram } from "./runtime-testing.mjs";
 
 describe("Attestation — buildAttestation", () => {
   it("produces correct artifact and schemaVersion fields", async () => {

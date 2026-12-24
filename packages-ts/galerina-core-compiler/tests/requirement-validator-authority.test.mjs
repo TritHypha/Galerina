@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import {
   createRequirementValidatorAuthorityRegistry,
   verifyRequirementValidatorAuthority,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const SOURCE_UNIT = "package.example.policy";
 const FLOW = "validateAge";

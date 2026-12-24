@@ -18,7 +18,7 @@
 // automatic: to have a network effect at all is to be a sink.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseGateV3, buildGateGraph, loadGateV3Registry, verifyTaintReachesSink, dispatchGateSource } from "../dist/index.js";
+import { parseGateV3, buildGateGraph, loadGateV3Registry, verifyTaintReachesSink, dispatchGateSource } from "./runtime-testing.mjs";
 
 const digest = (s) => `sha256:${s.repeat(64).slice(0, 64)}`;
 

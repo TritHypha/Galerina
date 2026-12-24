@@ -5,7 +5,7 @@
 // crypto/hash/sign stays owned by B1/FUNGI-SUBSTRATE-001. A digital lane (or no substrate block) is inert.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, checkEffects, verifyGovernance } from "../dist/index.js";
+import { parseProgram, checkEffects, verifyGovernance } from "./runtime-testing.mjs";
 
 function verify(source, profile = "production") {
   const parsed = parseProgram(source, "test.fungi");

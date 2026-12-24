@@ -16,7 +16,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const P = (arms, subjType = "Verdict") =>
   `@version 1\npure flow f(v: ${subjType}) -> String\ncontract { effects {} }\n{\n  prefilter(v) { ${arms} }\n  return "fell-through"\n}`;

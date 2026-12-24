@@ -5,7 +5,7 @@
 // may revisit): a rounding mode is a string LITERAL from the closed set; there is no default mode.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, resolveSymbols, checkTypes } from "../dist/index.js";
+import { parseProgram, resolveSymbols, checkTypes } from "./runtime-testing.mjs";
 
 function diags(body, ret = "Decimal", params = "") {
   const src = `pure flow probe(${params}) -> ${ret} {\n${body}\n}`;

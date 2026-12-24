@@ -35,7 +35,7 @@ import {
   clearPureFlowCache,
   pureFlowCacheKey,
   generateROIReport,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // GovernanceFlags constant shape

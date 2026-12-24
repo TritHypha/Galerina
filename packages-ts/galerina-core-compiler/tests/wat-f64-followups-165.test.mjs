@@ -6,7 +6,7 @@
 // Tri-Pipe verdict: Binary-only (exact IEEE-754 digital arithmetic).
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 async function runWithWAT(src) {
   const p = L.parseProgram(src, "t.fungi");

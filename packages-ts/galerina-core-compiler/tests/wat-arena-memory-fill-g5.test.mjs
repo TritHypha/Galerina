@@ -6,7 +6,7 @@
 // module leaves it host-readable (so the fill is what clears it). Mirrors wat-arena-secret-zero-b2b.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 // wide allocates a 3-field secret record across [1024,1036); narrow's 1-field record folds to a value, so
 // narrow's leaf entry reclaims (and, in a secret module, zero-fills) the whole of wide's region.

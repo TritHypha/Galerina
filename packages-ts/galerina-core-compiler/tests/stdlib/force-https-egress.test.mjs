@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { callStdlib } from "../../dist/index.js";
+import { callStdlib } from ".././runtime-testing.mjs";
 
 const ctx = { recordEffect: () => {}, resolveIdentifier: () => undefined, callFlow: async () => ({}), applyFn: async () => ({}) };
 const str = (v) => ({ __tag: "string", value: v });

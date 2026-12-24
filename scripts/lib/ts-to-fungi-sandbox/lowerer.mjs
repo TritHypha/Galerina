@@ -248,7 +248,9 @@ export function lowerClassifiedSymbol(classification) {
     const bitwiseRestriction = classification.bitwiseProfile === "signed-i32-bitwise-and"
       ? "/// Operator contract: JavaScript signed-i32 binary & lowered to Int.bitAnd; no other bitwise operators admitted.\n"
       : "";
-    const source = `@version 1\n/// Non-authorizing sandbox candidate; TypeScript remains the oracle.\n/// TypeScript oracle: ${classification.file}#${classification.symbol}\n${numericRestriction}${bitwiseRestriction}pure flow ${flow}(${parameters}) -> ${returnType} {\n${body.join("\n")}\n}\n`;
+    // The selected SLIDE profile accepts line comments and one contract clause.
+    // Pure flows have no effects by default; intent is part of the exact source.
+    const source = `@version 1\n/// Non-authorizing sandbox candidate; TypeScript remains the oracle.\n/// TypeScript oracle: ${classification.file}#${classification.symbol}\n${numericRestriction}${bitwiseRestriction}// This candidate cannot authorize a consumer switch or retire its TypeScript oracle.\n// @cause [Conversion verification] -> compare the admitted source behavior.\n// @effect [Return value] -> produce a value without host effects.\npure flow ${flow}(${parameters}) -> ${returnType}\ncontract {\n  intent { "Evaluate the isolated source behavior for conversion verification." }\n}\n{\n${body.join("\n")}\n}\n`;
     const parsed = parseProgram(source, `sandbox/${flow}.fungi`, { requireVersionHeader: true });
     const errors = parsed.diagnostics.filter((diagnostic) => diagnostic.severity === "error");
     if (errors.length === 0 && parsed.flows.length === 1 && parsed.flows[0]?.name === flow) {

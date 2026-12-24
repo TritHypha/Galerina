@@ -15,7 +15,7 @@ import {
   parseProgram,
   FUNGI_ECON_001,
   FUNGI_ECON_002,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Parser tests

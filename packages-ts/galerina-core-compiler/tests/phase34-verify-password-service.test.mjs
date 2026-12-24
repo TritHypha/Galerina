@@ -9,7 +9,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { parseProgram, serve, executeFlow, checkEffects, verifyGovernance, checkTaint, createNodePasswordKdfProvider } from "../dist/index.js";
+import { parseProgram, executeFlow, checkEffects, verifyGovernance, checkTaint, createNodePasswordKdfProvider } from "./runtime-testing.mjs";
+import { serveCore as serve } from "../dist/runtime.js";
 import bcrypt from "bcryptjs";
 
 const kdf = { cryptoProvider: createNodePasswordKdfProvider() };

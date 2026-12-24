@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { parseProgram } from "../dist/index.js";
+import { parseProgram } from "./runtime-testing.mjs";
 import { compileFile, MAX_COMPILER_SOURCE_BYTES } from "../dist/cli.js";
 
 test("shallow unary minus still parses without PARSE-DEPTH", () => {

@@ -6,7 +6,7 @@
 // A governed flow is a posture-gated boundary, so it now registers params + is treated like secure/guarded.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkValueStates } from "../dist/index.js";
+import { parseProgram, checkValueStates } from "./runtime-testing.mjs";
 
 const check = (src) => checkValueStates(parseProgram(src, "t.fungi").ast);
 const diags = (r, code) => r.diagnostics.filter((d) => d.code === code);

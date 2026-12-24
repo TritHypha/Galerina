@@ -20,7 +20,7 @@ import {
   ELEMENT_TYPE_TO_TYPED_ARRAY,
   PRODUCTION_ERASURE,
   DEV_ERASURE,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Phase 21A — TypedArray lowering plan
@@ -213,9 +213,9 @@ describe("buildLazyIteratorChain: chain properties", () => {
 // GIR: TypedArrayLoweringPlan wired into GIRFlow
 // ---------------------------------------------------------------------------
 
-import { emitGIR } from "../../dist/index.js";
-import { parseProgram } from "../../dist/index.js";
-import { checkEffects } from "../../dist/index.js";
+import { emitGIR } from ".././runtime-testing.mjs";
+import { parseProgram } from ".././runtime-testing.mjs";
+import { checkEffects } from ".././runtime-testing.mjs";
 
 describe("GIR: TypedArrayLoweringPlan wired into GIRFlow", () => {
   function makeGIR(source) {

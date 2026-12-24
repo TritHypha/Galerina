@@ -10,7 +10,7 @@
 // Hybrid/Photonic facet (floats only reach the photonic seam as tensor kernels, a separate path).
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, checkEffects, emitGIR, renderWAT, buildWATModuleFromGIR, assembleWAT } from "../dist/index.js";
+import { parseProgram, checkEffects, emitGIR, renderWAT, buildWATModuleFromGIR, assembleWAT } from "./runtime-testing.mjs";
 
 async function run(src) {
   const p = parseProgram(src, "t.fungi");

@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { createHash, createPublicKey } from "node:crypto";
 import {
   generateHybridGovernanceKeyPair, makeManifestEnvelope, signProofGraphHybrid, makeLmanifestHybridVerifier,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const sha256hex = (buf) => createHash("sha256").update(buf).digest("hex");
 

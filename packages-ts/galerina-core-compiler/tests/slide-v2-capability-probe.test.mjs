@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "slide-v2", "slide-k3-checked-add-probe.fungi");

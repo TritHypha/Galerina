@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import { validateAgentTaskGroupPlan } from "../../galerina-ai-agent/dist/index.js";
 
 // The native task-group validator is tested as a pure typed core. The retained

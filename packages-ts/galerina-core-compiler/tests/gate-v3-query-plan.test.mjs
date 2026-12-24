@@ -33,7 +33,7 @@ import {
   verifyZoneDomination,
   dispatchGateSource,
   GATE_SEM_014,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const port = (name, type) => ({ name, type });
 // Digests must be hex — the registry's DIGEST_RE says `[a-f0-9]{64}`, so a

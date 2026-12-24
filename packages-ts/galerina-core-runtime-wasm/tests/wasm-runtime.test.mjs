@@ -7,7 +7,16 @@ import {
   wasmHash, generateRunnerKeypair, signWasm, verifyWasm, createHostRuntime,
   admitAndInstantiate, MAX_WASM_ARRAYS, MAX_WASM_ARRAY_ITEMS, MAX_WASM_STRINGS, MAX_WASM_STRING_CHARS, MAX_WASM_HOST_RECORDS,
   MAX_RECORD_COPY_NODES,
-} from "../dist/index.js";
+} from "../dist/test-internals.js";
+import * as publicApi from "../dist/index.js";
+
+test("package root withholds raw WASM instantiation and invocation APIs", () => {
+  assert.equal(Object.hasOwn(publicApi, "createHostRuntime"), false);
+  assert.equal(Object.hasOwn(publicApi, "admitAndInstantiate"), false);
+  assert.equal(Object.hasOwn(publicApi, "invokeAdmittedExport"), false);
+  assert.equal(Object.hasOwn(publicApi, "createLowLevelWasmExecutor"), false);
+  assert.equal(Object.hasOwn(publicApi, "createBorderSafeRuntimeDeps"), false);
+});
 
 const bin = (bytes) => new Uint8Array(bytes);
 

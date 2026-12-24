@@ -14,7 +14,7 @@
 // serialize to the identical string.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseGateV3, buildGateGraph, serializeGateGraph } from "../dist/index.js";
+import { parseGateV3, buildGateGraph, serializeGateGraph } from "./runtime-testing.mjs";
 
 /** Parse a source that MUST be valid, or fail the test loudly. */
 function circuitOf(source) {

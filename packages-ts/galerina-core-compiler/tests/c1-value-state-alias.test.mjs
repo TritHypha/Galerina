@@ -5,7 +5,7 @@
 // effect/tier fix in c1-effect-alias.test.mjs).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkValueStates } from "../dist/index.js";
+import { parseProgram, checkValueStates } from "./runtime-testing.mjs";
 
 const wrap = (body) => `guarded flow f(msg: String) -> Result<Bool, ApiError>
 contract { intent { "c1 sink" } effects { audit.write } }

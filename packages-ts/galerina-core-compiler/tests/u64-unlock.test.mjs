@@ -4,7 +4,7 @@
 // emitter DECLINES it (unsigned ≠ signed i64), so there is no silent tier divergence.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 async function run(body, ret = "UInt64") {
   const src = `pure flow probe() -> ${ret} {\n${body}\n}`;

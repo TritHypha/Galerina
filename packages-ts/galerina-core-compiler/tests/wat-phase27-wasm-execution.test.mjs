@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import {
   parseProgram, checkEffects, emitGIR,
   buildWATModuleFromGIR, renderWAT, assembleWAT, executeWASMFlow,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helper: full pipeline compile + execute

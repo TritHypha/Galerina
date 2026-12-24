@@ -28,7 +28,7 @@ import assert from "node:assert/strict";
 import {
   parseProgram, checkEffects, emitGIR,
   buildWATModuleFromGIR, renderWAT,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import { assembleWAT } from "../dist/wat-assembler.js";
 
 function compileToWAT(src) {

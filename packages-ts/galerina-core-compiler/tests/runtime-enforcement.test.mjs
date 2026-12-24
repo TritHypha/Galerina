@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { run } from "../dist/index.js";
+import { runCore as run } from "../dist/runtime.js";
 
 // ---------------------------------------------------------------------------
 // Test 1: Flow with no contract runs without enforcement errors

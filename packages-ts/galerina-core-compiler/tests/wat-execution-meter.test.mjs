@@ -2,7 +2,7 @@
 // around instantiate cannot stop a guest loop. Dummy numeric args only.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { executeWASMFlow, injectLoopFuel } from "../dist/index.js";
+import { executeWASMFlow, injectLoopFuel } from "./runtime-testing.mjs";
 
 const SPIN = `(module
   (func $spin (result i32)

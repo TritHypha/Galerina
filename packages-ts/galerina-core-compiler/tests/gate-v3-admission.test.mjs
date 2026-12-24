@@ -22,7 +22,7 @@ import {
   buildAdmissionStatement,
   verifyAdmissionBindings,
   dispatchGateSource,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const { canonicalReleaseEvidenceBytes } = await import(
   pathToFileURL(resolve(import.meta.dirname, "..", "..", "..", "scripts", "lib", "beta-release-evidence-envelope.mjs")).href

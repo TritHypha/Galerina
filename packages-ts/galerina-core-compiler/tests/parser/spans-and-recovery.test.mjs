@@ -15,7 +15,7 @@ import { describe, it } from "node:test";
 import {
   parseProgram,
   FUNGI_SYNTAX_LEGACY_001,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // SourceLocation span fields

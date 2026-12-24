@@ -10,7 +10,7 @@ import {
   composeWorstCaseBudgets,
   verifyBudgetComposition,
   dispatchGateSource,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const EXAMPLES = resolve(import.meta.dirname, "..", "..", "..", "docs", "examples", "gate");
 

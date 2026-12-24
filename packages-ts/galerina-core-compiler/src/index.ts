@@ -1269,7 +1269,6 @@ export {
 
 // Stage A - AST Interpreter
 export {
-  executeFlow,
   BINARY_DISPATCH,
   isPureEffectFree,
   extractRequestTimeMs,
@@ -1282,8 +1281,6 @@ export {
   SlottedScope,
   // Optimization B: while loop Int counted-loop fast-path
   tryWhileFastPath,
-  tryPureFlowSync,
-  executeFlowSync,
   // Phase 29A: NaN-boxing helpers
   tagInt,
   isTagged,
@@ -1342,7 +1339,6 @@ export {
 // Phase 25 — WAT Assembler (WAT → WASM binary)
 export {
   assembleWAT,
-  executeWASMFlow,
   injectLoopFuel,
   WASM_FLOW_DEADLINE_MS,
   WASM_FLOW_MAX_LOOP_BACKEDGES,
@@ -1357,13 +1353,13 @@ export {
 // (compiler → core-runtime-wasm is the ALLOWED direction; the kernel reaches the TCB without the compiler).
 export {
   wasmHash, generateRunnerKeypair, signWasm, verifyWasm,
-  createHostRuntime, compareUtf16CodeUnits, admitAndInstantiate,
+  compareUtf16CodeUnits,
   WASM_EFFECT_GRANT_ABI, FUNGI_WASM_GRANT_001,
-  invokeAdmittedExport, finalizeSecretExportResult,
+  finalizeSecretExportResult,
 } from "@galerina/core-runtime-wasm";
 export type {
   AdmissionPolicy, RunnerProfile, WasmAttestation, AdmissionVerdict,
-  Observer, HostRuntime, AdmissionResult,
+  Observer,
 } from "@galerina/core-runtime-wasm";
 
 // Phase 19 / 22A / 22 / 27D — WAT Emitter (WebAssembly Text Format) — skeleton + SIMD types + pure bodies + SIMD ops
@@ -1434,9 +1430,11 @@ export {
 export {
   run,
   serve,
-  type RuntimeResult,
-  type RuntimeOptions,
-  type RuntimeMode,
+} from "./runtime-entry.js";
+export type {
+  RuntimeResult,
+  RuntimeOptions,
+  RuntimeMode,
 } from "./runtime.js";
 
 // Stage A - Route Registry

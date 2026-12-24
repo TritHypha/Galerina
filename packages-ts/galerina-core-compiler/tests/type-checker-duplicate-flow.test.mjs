@@ -8,7 +8,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const typeErrors = (src) => {
   const prog = L.parseProgram(`@version 1\n${src}`, "dup-flow.fungi");

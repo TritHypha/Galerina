@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { describe, it } from "node:test";
 import { types as nodeUtilTypes } from "node:util";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const sourceForRequirement = (flowName, constraints) =>
   `@version 1\npure flow ${flowName}() -> Verdict\n` +

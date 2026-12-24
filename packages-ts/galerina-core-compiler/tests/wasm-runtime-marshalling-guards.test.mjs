@@ -5,7 +5,7 @@
 // memory, or a zero-field record) that the differential might not surface.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHostRuntime } from "../dist/index.js";
+import { createHostRuntime } from "./runtime-testing.mjs";
 
 // The record staging base is WAT_HEAP_BASE = 1024; a 2-page memory is 128 KiB.
 const twoPageMemory = () => new WebAssembly.Memory({ initial: 2, maximum: 2048 });

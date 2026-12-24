@@ -25,7 +25,7 @@ import {
   resolveSymbols,
   checkTypes,
   executeFlow,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Flip to true once parser.fungi achieves full parity with the TS parser.

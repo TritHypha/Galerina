@@ -23,7 +23,7 @@
 // =============================================================================================
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkTaint } from "../dist/index.js";
+import { parseProgram, checkTaint } from "./runtime-testing.mjs";
 
 function taintCodes(src) {
   const prog = parseProgram(src, "test.fungi");

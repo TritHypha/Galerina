@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, checkEffects, emitGIR, emitExpr, verifyGovernance } from "../dist/index.js";
+import { parseProgram, checkEffects, emitGIR, emitExpr, verifyGovernance } from "./runtime-testing.mjs";
 import { computeGIRHash } from "../dist/gir-emitter.js";
 
 function parseAndEmit(source) {

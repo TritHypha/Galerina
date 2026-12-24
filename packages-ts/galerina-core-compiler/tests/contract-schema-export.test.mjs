@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import {
   CONTRACT_TYPES_SCHEMA,
   exportContractSchemasFromSource,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 describe("exportContractSchemasFromSource — C17", () => {
   it("exports record fields as a versioned source-backed schema", () => {

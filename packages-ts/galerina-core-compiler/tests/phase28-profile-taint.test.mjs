@@ -14,7 +14,7 @@ import {
   checkProfiles, FUNGI_PROFILE_001, FUNGI_PROFILE_002, FUNGI_PROFILE_006,
   checkTaint, FUNGI_TAINT_001, FUNGI_TAINT_003, FUNGI_TAINT_004,
   UNTAINT_BOUNDARIES, INJECTION_SINKS,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function profileCodes(src, profiles) {
   const prog = parseProgram(src, "test.fungi");

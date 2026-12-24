@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 describe("RD-0858 requirement semantic algebra", () => {
   it("exports the closed semantic helpers", () => {

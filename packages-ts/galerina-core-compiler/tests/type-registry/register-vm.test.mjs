@@ -14,7 +14,7 @@ import { describe, it } from "node:test";
 
 import {
   emitBytecode,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // emitBytecode: module schema

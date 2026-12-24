@@ -31,7 +31,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 
-import { parseProgram, resolveSymbols, checkTypes, executeFlow } from "../dist/index.js";
+import { parseProgram, resolveSymbols, checkTypes, executeFlow } from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Paths

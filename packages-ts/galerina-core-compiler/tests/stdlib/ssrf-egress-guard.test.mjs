@@ -14,7 +14,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { callStdlib } from "../../dist/index.js";
+import { callStdlib } from ".././runtime-testing.mjs";
 
 // SSRF protection is asserted in the SECURE baseline — clear any ambient local-dev loopback signal so the
 // loopback case below stays denied (loopback is only opened on an explicit dev signal; see force-https-egress.test.mjs).

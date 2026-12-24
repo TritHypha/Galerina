@@ -16,7 +16,7 @@ import {
   isPureEffectFree,
   createContractEnforcer,
   createCapabilityHost,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Test 1: pure flow with no effects executes without ContractEnforcer

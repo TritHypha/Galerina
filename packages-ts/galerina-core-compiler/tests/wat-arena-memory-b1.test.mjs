@@ -5,7 +5,7 @@
 // (memory min max) reflects the contract; an undeclared flow keeps the default ceiling (fail-safe).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 function emitMemory(src) {
   const prog = L.parseProgram(src, "b1.fungi");

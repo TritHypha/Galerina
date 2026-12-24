@@ -8,7 +8,7 @@ import {
   checkEffects,
   executeFlow,
   parseProgram,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import {
   ADMISSION_CAPABILITIES,
   isAdmissibleCapability,

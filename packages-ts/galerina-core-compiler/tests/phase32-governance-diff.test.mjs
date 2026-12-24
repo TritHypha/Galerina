@@ -8,7 +8,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { parseProgram, diffGovernance, renderGovernanceDiff } from "../dist/index.js";
+import { parseProgram, diffGovernance, renderGovernanceDiff } from "./runtime-testing.mjs";
 
 function diff(beforeSrc, afterSrc) {
   const before = parseProgram(beforeSrc, "before.fungi");

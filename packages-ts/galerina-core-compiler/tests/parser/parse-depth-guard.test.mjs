@@ -11,7 +11,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram } from "../../dist/index.js";
+import { parseProgram } from ".././runtime-testing.mjs";
 
 const wrap = (body) => `pure flow main() -> Int contract { effects {} } { ${body} }`;
 const errs = (p) => (p.diagnostics ?? []).filter((d) => d.severity === "error");

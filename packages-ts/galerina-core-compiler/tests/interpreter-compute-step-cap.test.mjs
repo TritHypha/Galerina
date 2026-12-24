@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { executeFlow, parseProgram, callStdlib, MAX_UNMETERED_ARRAY_RANGE } from "../dist/index.js";
+import { executeFlow, parseProgram, callStdlib, MAX_UNMETERED_ARRAY_RANGE } from "./runtime-testing.mjs";
 
 // Two NESTED loops, each only `n` iterations — far below the 100k per-loop maxIterations cap. The total
 // work (n²) is what a global budget must bound; the per-loop cap never fires here.

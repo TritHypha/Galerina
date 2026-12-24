@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram } from "../dist/index.js";
+import { parseProgram } from "./runtime-testing.mjs";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -1065,7 +1065,7 @@ contract { intent { "test" } }
   });
 
   it("named args produce the same result as positional args", async () => {
-    const { parseProgram, executeFlow } = await import("../dist/index.js");
+    const { parseProgram, executeFlow } = await import("./runtime-testing.mjs");
     const src = `
 pure flow add(a: Int, b: Int) -> Int
 contract { intent { "add" } }
@@ -1086,7 +1086,7 @@ contract { intent { "named" } }
   });
 
   it("named args work with string values", async () => {
-    const { parseProgram, executeFlow } = await import("../dist/index.js");
+    const { parseProgram, executeFlow } = await import("./runtime-testing.mjs");
     const src = `
 pure flow greet(name: String, greeting: String) -> String
 contract { intent { "greet" } }

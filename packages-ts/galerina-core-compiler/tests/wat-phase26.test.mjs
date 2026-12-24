@@ -26,7 +26,7 @@ import {
   assembleWAT,
   verifyGovernance,
   STDLIB_CAPABILITY_MAP,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const GET_PATIENT_PATH = join(__dir, "../../../examples/healthcare/getPatient.fungi");

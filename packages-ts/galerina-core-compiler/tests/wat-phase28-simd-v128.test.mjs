@@ -4,7 +4,7 @@ import {
   assembleWAT,
   emitPhase28K3BitplaneSimdWAT,
   emitPhase28F32x4DotSimdWAT,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // Wire K3 values: TRUE = 1, FALSE = -1, UNKNOWN = -128 (internal ordered = 0)
 const K3_TRUE = 1;

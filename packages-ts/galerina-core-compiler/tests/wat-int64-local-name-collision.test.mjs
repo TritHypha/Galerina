@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 for (const [local, valueType] of [["save", "Int"], ["v64", "Int"], ["unrelated", "Int"], ["save", "Int64"]]) {
   test(`${valueType} return validates with unrelated Int64 local ${local}`, async () => {

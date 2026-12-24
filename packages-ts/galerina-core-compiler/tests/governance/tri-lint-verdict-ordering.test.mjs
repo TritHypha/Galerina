@@ -7,7 +7,7 @@
 // the K3 algebra (min/max folds), never for a user authorization decision (which is `== Verdict.Allow`).
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkTypes } from "../../dist/index.js";
+import { parseProgram, checkTypes } from ".././runtime-testing.mjs";
 
 const diagsOf = (src) => {
   const prog = parseProgram(src, "tri-lint.fungi");

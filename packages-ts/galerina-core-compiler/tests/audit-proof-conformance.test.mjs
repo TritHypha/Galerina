@@ -18,7 +18,7 @@ import {
   generateAttestationKey,
   signAttestation,
   verifyAttestation,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Shared source used for determinism tests

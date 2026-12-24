@@ -1,7 +1,7 @@
 // sbom.test.mjs — CycloneDX SBOM emitter, fail-closed on missing integrity (R&D 0120-F3, FUNGI-SBOM-001).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateCycloneDxSbom } from "../dist/index.js";
+import { generateCycloneDxSbom } from "./runtime-testing.mjs";
 
 const HASH = "sha256:" + "a".repeat(64);
 const pkg = (name, extra = {}) => ({ name, version: "1.0.0", exports: {}, hash: HASH, ...extra });

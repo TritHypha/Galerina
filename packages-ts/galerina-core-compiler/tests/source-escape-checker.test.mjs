@@ -9,7 +9,7 @@ import {
   parseProgram,
   checkSourceEscapes,
   FUNGI_SOURCE_ESCAPE_001,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function parseAndCheck(source) {
   const parsed = parseProgram(source, "test.fungi");

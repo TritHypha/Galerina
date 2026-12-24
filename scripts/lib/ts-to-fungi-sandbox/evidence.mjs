@@ -11,7 +11,7 @@ import {
   checkEffects,
   checkTypes,
   emitGIR,
-  executeFlow,
+  run,
   hashGIR,
   parseProgram,
   verifyGovernance,
@@ -161,8 +161,12 @@ export async function buildCompilerEvidence({ source, file, flow, expected, para
     }
     for (const vector of selectedVectors) {
       const arguments_ = new Map(parameterNames.map((name, index) => [name, runtimeValue(vector.arguments[index])]));
-      const execution = await executeFlow(flow, arguments_, first.parsed.ast, first.parsed.flows);
-      executionErrors = [...executionErrors, ...errors(execution.diagnostics)];
+      // Use the supported supervised entry. Missing hardware evidence refuses
+      // execution rather than bypassing the passive boundary for this tool.
+      const execution = await run(source, file, flow, arguments_, { mode: "dev" });
+      executionErrors = [...executionErrors, ...errors(execution.diagnostics),
+        ...errors(execution.governanceDiagnostics), ...errors(execution.escapeDiagnostics)];
+      if (!execution.ok || execution.value === undefined) executionErrors.push("PASSIVE_EXECUTION_REFUSED");
       executedValues.push(unwrapRuntimeValue(execution.value));
     }
   }

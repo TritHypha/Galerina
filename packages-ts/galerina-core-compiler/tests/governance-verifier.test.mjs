@@ -14,7 +14,7 @@ import {
   FUNGI_GOV_019,
   FUNGI_GOV_020,
   FUNGI_TERM_001,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import {
   FUNGI_GOV_005,
   FUNGI_GOV_007,
@@ -362,7 +362,7 @@ contract {
 
 describe("Governance verifier — runtime integration", () => {
   it("run() includes governanceDiagnostics in result", async () => {
-    const { run } = await import("../dist/index.js");
+    const { runCore: run } = await import("../dist/runtime.js");
     const result = await run(
       `pure flow greet() -> String { return "hello" }`,
       "test.fungi",
@@ -372,7 +372,7 @@ describe("Governance verifier — runtime integration", () => {
   });
 
   it("check-only mode still produces governanceDiagnostics", async () => {
-    const { run } = await import("../dist/index.js");
+    const { runCore: run } = await import("../dist/runtime.js");
     const result = await run(
       `secure flow test(request: Request) -> Result<Response, ApiError>
 contract { effects { database.write } } { return Ok(Response.ok({})) }`,
@@ -390,7 +390,7 @@ contract { effects { database.write } } { return Ok(Response.ok({})) }`,
   });
 
   it("production mode generates proofChain", async () => {
-    const { run } = await import("../dist/index.js");
+    const { runCore: run } = await import("../dist/runtime.js");
     const result = await run(
       `pure flow answer() -> Int { return 42 }`,
       "test.fungi",
@@ -403,7 +403,7 @@ contract { effects { database.write } } { return Ok(Response.ok({})) }`,
   });
 
   it("dev mode does not generate proofChain", async () => {
-    const { run } = await import("../dist/index.js");
+    const { runCore: run } = await import("../dist/runtime.js");
     const result = await run(
       `pure flow answer() -> Int { return 42 }`,
       "test.fungi",

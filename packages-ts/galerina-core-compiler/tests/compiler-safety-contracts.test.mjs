@@ -53,7 +53,7 @@ import {
   FUNGI_SAFETY_DIAGNOSTICS,
   FUNGI_SEC_020,
   FUNGI_SEC_021,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 describe("galerina-core-compiler syntax safety contracts", () => {
   it("rejects Tri values used directly as branch conditions", () => {

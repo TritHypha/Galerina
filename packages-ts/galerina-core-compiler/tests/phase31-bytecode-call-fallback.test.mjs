@@ -17,7 +17,7 @@ import assert from "node:assert/strict";
 
 import {
   parseProgram, executeFlow, clearPureFlowCache, clearBytecodeCache,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 describe("Phase 31: pure-flow-calls-pure-flow under pureFastPath", () => {
   it("main() calling leaf(10) returns 21, not 0", async () => {

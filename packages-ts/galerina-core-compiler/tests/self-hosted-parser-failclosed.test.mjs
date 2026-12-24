@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
 
-import { parseProgram, resolveSymbols, checkTypes, executeFlow } from "../dist/index.js";
+import { parseProgram, resolveSymbols, checkTypes, executeFlow } from "./runtime-testing.mjs";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const stripBom = (s) => (s.charCodeAt(0) === 0xfeff ? s.slice(1) : s);

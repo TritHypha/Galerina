@@ -23,7 +23,7 @@ import {
   checkEffects,
   verifyGovernance,
   executeFlow,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers

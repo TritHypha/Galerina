@@ -5,6 +5,7 @@ import {checkedWorker,matrixId,observerId,matrixGateId,verifierId,loadModule} fr
 import {acquire,childOptions,observe} from "./gpu.mjs";
 import {requireRecord} from "./input.mjs";
 import {admission,pack,prepare,verifyMatrix} from "./verify.mjs";
+import {runPassiveSlice} from '../compute-pacing/passive-supervisor.mjs';
 
 const clock=()=>performance.now();
 const deadlineMs=10000;
@@ -126,26 +127,40 @@ export function createTensorSession(){
       return s;
     }
     try{
-      if(channel?.seq===256) {
-        const old=channel;
-        channel=null;
-        await old.stop();
-      }
-      if(!channel){
-        const initial=sample();
-        channel=new Channel();
-        const hello=await channel.exchange([],0,deadline);
-        if(hello.head!=="TC1 "+initial.bus+" 75") throw Error("device handshake mismatch");
-        channel.bus=initial.bus;
-      }
-      const id=++channel.seq;
-      const header=Buffer.alloc(20);
-      [id,kind,m,n,k].forEach((x,i)=>header.writeUInt32LE(x,4*i));
-      const ready=await channel.exchange([header,...pack(job)],0,deadline);
-      if(ready.head!=="READY "+id) throw Error("wrong GPU job");
-      const before=sample();
       const send=clock();
-      const reply=await channel.exchange(["G"],4*count,deadline);
+      let id, before;
+      const reply=await runPassiveSlice('gpu', async signal => {
+        const cancel=()=>channel.fail(Error('GPU slice cancelled'));
+        if(signal.aborted) throw Error('GPU slice cancelled');
+        const abort=()=>{ if(channel) cancel(); };
+        signal.addEventListener('abort',abort,{once:true});
+        try {
+          if(channel?.seq===256) {
+            const old=channel;
+            channel=null;
+            await old.stop();
+          }
+          if(signal.aborted) throw Error('GPU slice cancelled');
+          if(!channel){
+            const initial=sample();
+            channel=new Channel();
+            const hello=await channel.exchange([],0,deadline);
+            if(hello.head!=="TC1 "+initial.bus+" 75") throw Error("device handshake mismatch");
+            channel.bus=initial.bus;
+          }
+          id=++channel.seq;
+          const header=Buffer.alloc(20);
+          [id,kind,m,n,k].forEach((x,i)=>header.writeUInt32LE(x,4*i));
+          const ready=await channel.exchange([header,...pack(job)],0,deadline);
+          if(ready.head!=="READY "+id) throw Error("wrong GPU job");
+          before=sample();
+          if(signal.aborted) throw Error('GPU slice cancelled');
+          return await channel.exchange(["G"],4*count,deadline);
+        } catch(error) {
+          if(channel) { channel.fail(error); await channel.closed; }
+          throw error;
+        } finally { signal.removeEventListener('abort',abort); }
+      });
       const responseMs=clock()-send;
       sample();
       const times=decodeDone(reply.head,id,kind);
@@ -153,7 +168,10 @@ export function createTensorSession(){
       const out=kind===1?new Float32Array(count):new Int32Array(count);
       new Uint8Array(out.buffer).set(reply.data);
       const t=clock();
-      const check=verifyMatrix(job,out);
+      const check=await runPassiveSlice('cpu', signal => {
+        if(signal.aborted) throw Error('verification slice cancelled');
+        return verifyMatrix(job,out);
+      });
       const verificationMs=clock()-t;
       const {rounds,bits,bounded,checked,maxAbsError}=check;
       const fresh=Number(clock()-start<2000);
@@ -177,12 +195,15 @@ export function createTensorSession(){
   async function batch(inputs,options={verify:"full"}){
     if(active || ended || closing) throw Error("session unavailable");
     const begin=clock();
-    lease ??= acquire();
     active=true;
     clearTimeout(idle);
     try {
-      const jobs=batchSnapshot(inputs,options);
+      const jobs=await runPassiveSlice('cpu',signal=>{
+        if(signal.aborted) throw Error('matrix preparation cancelled');
+        return batchSnapshot(inputs,options);
+      });
       const prepareMs=clock()-begin;
+      lease ??= acquire();
       const results=[];
       for(const job of jobs) results.push(await execute(job));
       if(clock()-begin>=2000) throw Error("stale batch");

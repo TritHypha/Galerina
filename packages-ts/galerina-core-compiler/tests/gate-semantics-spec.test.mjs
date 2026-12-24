@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { GATE_V3_LIMITS } from "../dist/index.js";
+import { GATE_V3_LIMITS } from "./runtime-testing.mjs";
 
 const GATE_DOCS = resolve(import.meta.dirname, "..", "..", "..", "docs", "examples", "gate");
 const spec = () => readFileSync(join(GATE_DOCS, "SEMANTICS.md"), "utf8");

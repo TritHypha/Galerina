@@ -4,7 +4,7 @@
 // fail-open / monotonicity-violating declarations are rejected (FUNGI-FAULT-003 / FUNGI-FAULT-001).
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, checkEffects, verifyGovernance, emitGIR } from "../dist/index.js";
+import { parseProgram, checkEffects, verifyGovernance, emitGIR } from "./runtime-testing.mjs";
 
 function pipeline(source) {
   const parsed = parseProgram(source, "test.fungi");

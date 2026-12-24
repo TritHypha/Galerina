@@ -14,7 +14,7 @@ import {
   wasmHash, generateRunnerKeypair, signWasm,
   hashArtifact, serializeAttestation, parseAttestation,
   createWasmAdmissionVerifier, createLowLevelWasmExecutor, createBorderSafeRuntimeDeps,
-} from "../dist/index.js";
+} from "../dist/test-internals.js";
 import { GOVERNED_RUNTIME_SEAM_VERSION, createGovernedRuntimeExecutor } from "@galerina/core-runtime";
 
 // A minimal, VALID wasm module exporting: add(i32,i32)->i32 (i32.add) and boom()->() (unreachable → traps).

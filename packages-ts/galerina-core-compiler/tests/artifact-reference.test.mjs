@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const digest = (digit) => `sha256:${digit.repeat(64)}`;
 const bytes = (text = "payload") => new TextEncoder().encode(text);

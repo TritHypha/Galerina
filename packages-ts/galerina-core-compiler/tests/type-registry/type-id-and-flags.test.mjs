@@ -24,7 +24,7 @@ import {
   tensorDimensionCountsCompatible,
   FUNGI_TYPE_030,
   FUNGI_TYPE_031,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // TypeId shape

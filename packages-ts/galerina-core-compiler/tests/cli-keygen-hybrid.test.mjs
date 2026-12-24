@@ -18,7 +18,7 @@ import { createPublicKey, createPrivateKey } from "node:crypto";
 import {
   buildProofGraph, computeExecutionSignature,
   signProofGraphHybrid, verifyGovernanceSignatureHybrid,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const CLI = join(REPO, "galerina.mjs");

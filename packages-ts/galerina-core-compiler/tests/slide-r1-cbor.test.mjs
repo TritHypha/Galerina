@@ -11,7 +11,7 @@ import {
   checkTypes,
   executeFlow,
   parseProgram,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import { decodeCBOR } from "../dist/manifest-generator.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { executeFlow, parseProgram } from "../dist/index.js";
+import { executeFlow, parseProgram } from "./runtime-testing.mjs";
 import { galerinaValuesEqual } from "../dist/stdlib.js";
 
 const run = (source, flowName, args = new Map()) => {

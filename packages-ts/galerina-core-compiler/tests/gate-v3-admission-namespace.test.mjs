@@ -20,7 +20,7 @@
 // silently is exactly how a namespace stops meaning anything.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as compiler from "../dist/index.js";
+import * as compiler from "./runtime-testing.mjs";
 
 /** Every admission-named export, its tier, and the question it answers. */
 const REGISTER = Object.freeze({

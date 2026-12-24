@@ -10,7 +10,7 @@ import {
   buildAttestation,
   parseProgram,
   checkEffects,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers

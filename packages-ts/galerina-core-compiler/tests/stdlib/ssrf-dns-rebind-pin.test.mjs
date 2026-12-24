@@ -18,7 +18,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { callStdlib } from "../../dist/index.js";
+import { callStdlib } from ".././runtime-testing.mjs";
 
 delete process.env.GALERINA_ALLOW_LOCALHOST;
 delete process.env.NODE_ENV;

@@ -6,7 +6,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { rewriteGeneratedComments } from "../dist/index.js";
+import { rewriteGeneratedComments } from "./runtime-testing.mjs";
 
 const gen = new Map([
   ["leaf", ["//fungi: USEDBY: (1) top", "//fungi: IMPACT: (1)", "//fungi: COMPLEXITY: 3"]],

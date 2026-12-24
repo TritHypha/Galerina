@@ -21,7 +21,7 @@ import {
   parseProgram,
   checkEffects,
   verifyGovernance,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers

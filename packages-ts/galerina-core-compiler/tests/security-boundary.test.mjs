@@ -23,7 +23,7 @@ import {
   FUNGI_TAINT_001, FUNGI_TAINT_003, FUNGI_TAINT_004, FUNGI_TAINT_005, FUNGI_TAINT_006,
   FUNGI_PROFILE_001, FUNGI_PROFILE_002, FUNGI_PROFILE_005B, FUNGI_PROFILE_006,
   FUNGI_VAL_001, FUNGI_VAL_002, FUNGI_HW_001, FUNGI_HW_002,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers

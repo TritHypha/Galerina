@@ -1,10 +1,32 @@
 import {open} from "./pipe.mjs";
 import {gates} from "./artifacts.mjs";
 import {createTensorSession} from "../tensor-plugin/index.mjs";
-import {scalar,walk,sortScores} from "./cpu.mjs";
+import {scalar,walkSteps,sortScores} from "./cpu.mjs";
 import {isProxy} from "node:util/types";
+import {setImmediate as yieldHost} from 'node:timers/promises';
+import {runPassiveSlice} from '../compute-pacing/passive-supervisor.mjs';
 
 const g=gates(),i32=x=>Number.isSafeInteger(x)&&x>=0&&x<=2147483647;
+async function scalarPassive(job){
+ const rowsPerSlice=Math.max(1,Math.floor(32768/job.dim));
+ let best=[];
+ for(let start=0;start<job.count;start+=rowsPerSlice){
+  const count=Math.min(rowsPerSlice,job.count-start);
+  const local=await runPassiveSlice('cpu',()=>scalar({...job,count,topK:Math.min(job.topK,count),
+   rows:job.rows.subarray(start*job.dim,(start+count)*job.dim)}));
+  best=best.concat(local.map(({id,score})=>({id:id+start,score}))).sort(sortScores).slice(0,job.topK);
+  await yieldHost();
+ }
+ return best;
+}
+async function walkPassive(job){
+ const steps=walkSteps(job,g.admitGraphHopK3);
+ for(;;){
+  const step=await runPassiveSlice('cpu',()=>steps.next());
+  if(step.done)return step.value;
+  await yieldHost();
+ }
+}
 function copy(a,T,size){
  if(isProxy(a)||!(a instanceof T)||Object.getPrototypeOf(a)!==T.prototype||
     a.buffer instanceof SharedArrayBuffer||a.buffer.resizable||a.length!==size)throw Error("storage");
@@ -49,12 +71,16 @@ export function search(){
     g.admitVectorQueryK3(dim,count,topK,format,budget)!==1||
     ![1,2,3].includes(metric)||(format===3)!==(metric===3)||typeof gpu!=="boolean")throw Error("shape");
   const T=[null,Float16Array,Int8Array,Uint8Array][format];
-  query=copy(query,T,dim);rows=copy(rows,T,dim*count);
-  if(format!==2)for(const a of [rows,query])for(const x of a){
-   if(format===3?x>1:!Number.isInteger(x*8)||x*8< -128||x*8>127)throw Error("lane");
-  }
+  ({query,rows}=await runPassiveSlice('cpu',signal=>{
+   if(signal.aborted)throw Error('vector preparation cancelled');
+   const q=copy(query,T,dim),r=copy(rows,T,dim*count);
+   if(format!==2)for(const a of [r,q])for(const x of a){
+    if(format===3?x>1:!Number.isInteger(x*8)||x*8< -128||x*8>127)throw Error("lane");
+   }
+   return {query:q,rows:r};
+  }));
   const job={dim,count,topK,format,metric,query,rows};
-  const at=performance.now(),ref=scalar(job),scalarMs=performance.now()-at;
+  const at=performance.now(),ref=await scalarPassive(job),scalarMs=performance.now()-at;
   const start=performance.now();
   const {data,us}=await pipe.call(packet([1,count,dim,topK,format,metric],query,rows),topK*12);
   if(data.length!==topK*12)throw Error("rank size");
@@ -70,7 +96,7 @@ export function search(){
     g.admitGraphHopK3(depth,1,1,1)!==1)throw Error("bounds");
   offsets=copy(offsets,Uint32Array,n+1);edges=copy(edges,Uint32Array,2*e);
   if(offsets[0]||offsets[n]!==e)throw Error("offsets");
-  const at=performance.now(),hits=walk({start,depth,offsets,edges},g.admitGraphHopK3),scalarMs=performance.now()-at;
+  const at=performance.now(),hits=await walkPassive({start,depth,offsets,edges}),scalarMs=performance.now()-at;
   const {data,us}=await pipe.call(packet([2,n,e,start,depth,1],offsets,edges),hits.length*12);
   if(data.length!==12*hits.length||hits.some(({id,hop,weight},i)=>id!==data.readUInt32LE(12*i)||
    hop!==data.readUInt32LE(12*i+4)||weight!==data.readUInt32LE(12*i+8)))throw Error("traversal withheld");

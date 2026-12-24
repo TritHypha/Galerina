@@ -21,7 +21,7 @@ import {
   parseProgram,
   NodeFlags,
   FUNGI_COMPUTE_001,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helper: find the top-level flow declaration AST node by name

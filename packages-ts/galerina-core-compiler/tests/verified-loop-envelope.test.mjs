@@ -6,7 +6,7 @@ import {
   analyzeMillionReadLoopEnvelope,
   checkProfiles,
   parseProgram,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const VALID_SOURCE = `
 secure flow readMillionValues(values: Array<Int>) -> Result<Int,String>

@@ -25,7 +25,7 @@ import {
   renderWAT,
   getWATImportsForEffects,
   STDLIB_CAPABILITY_MAP,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const VERIFY_PASSWORD_PATH = join(__dir, "../../../examples/auth-service/verifyPassword.fungi");

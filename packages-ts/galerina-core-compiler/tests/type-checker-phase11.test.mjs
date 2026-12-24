@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, checkTypes, checkValueStates } from "../dist/index.js";
+import { parseProgram, checkTypes, checkValueStates } from "./runtime-testing.mjs";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -474,7 +474,7 @@ flow test(x: String) -> String {
 
 describe("FUNGI_TYPE_010..019 exported constants", () => {
   it("exports FUNGI_TYPE_010 through FUNGI_TYPE_019 from the package", async () => {
-    const pkg = await import("../dist/index.js");
+    const pkg = await import("./runtime-testing.mjs");
     for (let n = 10; n <= 19; n++) {
       const key = `FUNGI_TYPE_0${n}`;
       assert.ok(pkg[key] !== undefined, `Expected ${key} to be exported`);
@@ -483,31 +483,31 @@ describe("FUNGI_TYPE_010..019 exported constants", () => {
   });
 
   it("FUNGI_TYPE_017 has severity warning (QuantizedPrecisionMismatch)", async () => {
-    const { FUNGI_TYPE_017 } = await import("../dist/index.js");
+    const { FUNGI_TYPE_017 } = await import("./runtime-testing.mjs");
     assert.equal(FUNGI_TYPE_017.severity, "warning");
     assert.equal(FUNGI_TYPE_017.name, "QUANTIZED_PRECISION_MISMATCH");
   });
 
   it("FUNGI_TYPE_018 has severity error (InvalidRuntimeTargetType)", async () => {
-    const { FUNGI_TYPE_018 } = await import("../dist/index.js");
+    const { FUNGI_TYPE_018 } = await import("./runtime-testing.mjs");
     assert.equal(FUNGI_TYPE_018.severity, "error");
     assert.equal(FUNGI_TYPE_018.name, "INVALID_RUNTIME_TARGET_TYPE");
   });
 
   it("FUNGI_TYPE_019 has severity error (UnknownSymbol)", async () => {
-    const { FUNGI_TYPE_019 } = await import("../dist/index.js");
+    const { FUNGI_TYPE_019 } = await import("./runtime-testing.mjs");
     assert.equal(FUNGI_TYPE_019.severity, "error");
     assert.equal(FUNGI_TYPE_019.name, "UNKNOWN_SYMBOL");
   });
 
   it("FUNGI_TYPE_010 has severity error (UnsatisfiedGenericConstraint)", async () => {
-    const { FUNGI_TYPE_010 } = await import("../dist/index.js");
+    const { FUNGI_TYPE_010 } = await import("./runtime-testing.mjs");
     assert.equal(FUNGI_TYPE_010.severity, "error");
     assert.equal(FUNGI_TYPE_010.name, "UNSATISFIED_GENERIC_CONSTRAINT");
   });
 
   it("FUNGI_TYPE_011 has name InvalidCollectionElement", async () => {
-    const { FUNGI_TYPE_011 } = await import("../dist/index.js");
+    const { FUNGI_TYPE_011 } = await import("./runtime-testing.mjs");
     assert.equal(FUNGI_TYPE_011.name, "INVALID_COLLECTION_ELEMENT");
   });
 });
@@ -516,7 +516,7 @@ describe("FUNGI_TYPE_010..019 exported constants", () => {
 
 describe("FUNGI_VALUESTATE_006 and FUNGI_VALUESTATE_007 exported constants", () => {
   it("exports FUNGI_VALUESTATE_006 with correct code and name", async () => {
-    const { FUNGI_VALUESTATE_006 } = await import("../dist/index.js");
+    const { FUNGI_VALUESTATE_006 } = await import("./runtime-testing.mjs");
     assert.ok(FUNGI_VALUESTATE_006 !== undefined, "Expected FUNGI_VALUESTATE_006 to be exported");
     assert.equal(FUNGI_VALUESTATE_006.code, "FUNGI-VALUESTATE-006");
     assert.equal(FUNGI_VALUESTATE_006.name, "PROTECTED_BOUNDARY_VIOLATION");
@@ -524,7 +524,7 @@ describe("FUNGI_VALUESTATE_006 and FUNGI_VALUESTATE_007 exported constants", () 
   });
 
   it("exports FUNGI_VALUESTATE_007 with correct code and name", async () => {
-    const { FUNGI_VALUESTATE_007 } = await import("../dist/index.js");
+    const { FUNGI_VALUESTATE_007 } = await import("./runtime-testing.mjs");
     assert.ok(FUNGI_VALUESTATE_007 !== undefined, "Expected FUNGI_VALUESTATE_007 to be exported");
     assert.equal(FUNGI_VALUESTATE_007.code, "FUNGI-VALUESTATE-007");
     assert.equal(FUNGI_VALUESTATE_007.name, "REDACTED_BOUNDARY_VIOLATION");

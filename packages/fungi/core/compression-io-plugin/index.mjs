@@ -2,6 +2,7 @@ import {open} from "./pipe.mjs";
 import {gates} from "./artifacts.mjs";
 import {hash,parse,record} from "./cpu.mjs";
 import {createHash} from "node:crypto";
+import {runPassiveSlice} from '../compute-pacing/passive-supervisor.mjs';
 const g=gates(),mem=gates("memory_envelope");
 const denied=()=>{throw Error("DENY");};
 const int=x=>Number.isSafeInteger(x)&&x>=0&&x<=2147483647;
@@ -17,16 +18,20 @@ export async function stream(chunks,stage,{codec,direction,maxOutBytes,maxRatio=
     (direction===2&&(typeof expectedSha256!=="string"||!/^[0-9a-f]{64}$/.test(expectedSha256))))denied();
  const pipe=open(),sha=createHash("sha256");
  let count=0,emitted=0,peak=0,nativeUs=0;
+ async function cpu(operation){return runPassiveSlice('cpu',signal=>{
+  if(signal.aborted)denied();
+  return operation();
+ });}
  async function transform(dir,input,raw,room){
   if(signal?.aborted||room<=0||dir===2&&(raw>room||raw>maxRatio*input.length))denied();
   const h=Buffer.alloc(56);
   [codec,dir,input.length,raw,room,maxRatio].forEach((x,i)=>h.writeUInt32LE(x,4*i));
-  hash(input).copy(h,24);
+  (await cpu(()=>hash(input))).copy(h,24);
   const {data,us}=await pipe.call(Buffer.concat([h,input]),40+Math.min(131072,room));
   if(data.length<=40)denied();
   nativeUs+=us;peak=Math.max(peak,Number(data.readBigUInt64LE()));
   const result=data.subarray(40);
-  if(peak>childMem||peak<1||!hash(result).equals(data.subarray(8,40))||
+  if(peak>childMem||peak<1||!await cpu(()=>hash(result).equals(data.subarray(8,40)))||
     (dir===2&&result.length!==raw)||signal?.aborted)denied();
   return result;
  }
@@ -39,13 +44,14 @@ export async function stream(chunks,stage,{codec,direction,maxOutBytes,maxRatio=
    if(direction===1){
     const data=await transform(1,src,src.length,left-84);
     const check=await transform(2,data,src.length,src.length);
-    if(!check.equals(src))denied();
-    out=record(codec,src,data);sha.update(src);
+    if(!await cpu(()=>check.equals(src)))denied();
+    out=await cpu(()=>record(codec,src,data));
+    await cpu(()=>sha.update(src));
    }else{
-    const {payload,raw,digest}=parse(codec,src);
+    const {payload,raw,digest}=await cpu(()=>parse(codec,src));
     out=await transform(2,payload,raw,left);
-    if(!hash(out).equals(digest))denied();
-    sha.update(out);
+    if(!await cpu(()=>hash(out).equals(digest)))denied();
+    await cpu(()=>sha.update(out));
    }
    const cancel=Number(!!signal?.aborted);
    if(g.admitStreamChunkK3(emitted,out.length,maxOutBytes,count-1,maxChunks,cancel)!==1||
@@ -54,7 +60,7 @@ export async function stream(chunks,stage,{codec,direction,maxOutBytes,maxRatio=
    emitted+=out.length;
    await stage(out);
   }
-  const sha256=sha.digest("hex");
+  const sha256=await cpu(()=>sha.digest("hex"));
   if(g.admitStreamFinalizeK3(expectedSha256===undefined||sha256===expectedSha256?1:-1,
     count>0&&!signal?.aborted?1:-1)!==1)denied();
   return {verdict:1,emitted,count,sha256,peakWorkerBytes:peak,nativeUs};

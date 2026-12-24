@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import { admitPatternCapability } from "../dist/pattern-capability.js";
 import { planPatternMatchWat, WAT_PATTERN_MAX_SLOTS } from "../dist/wat-emitter-pattern.js";
 

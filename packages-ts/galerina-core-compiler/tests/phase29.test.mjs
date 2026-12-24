@@ -19,7 +19,7 @@ import {
   MAX_TAGGED,
   MIN_TAGGED,
   checkProductionReadiness,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // =============================================================================
 // 29A: NaN-boxing tagged integer helpers

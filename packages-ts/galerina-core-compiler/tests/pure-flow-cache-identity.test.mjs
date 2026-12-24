@@ -11,7 +11,7 @@ import {
   setCachedPureFlow,
   admitPureFlowCacheIdentity,
   composeSourceBoundTag,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const BASE = Object.freeze({
   schemaVersion: 1,

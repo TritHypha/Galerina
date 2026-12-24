@@ -10,7 +10,7 @@ import {
   checkEffects,
   emitGIR,
   parseProgram,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import {
   canonicalJson,
   generateManifest,

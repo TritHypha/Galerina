@@ -8,7 +8,7 @@
 // Tri-Pipe verdict: Binary-only (host stdlib bridge; no Hybrid/Photonic facet).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 // A spread of pure flows exercising string + char + array + option methods that lower to host imports.
 const SRC = `pure flow sw(s: String) -> Bool contract { effects {} } { return s.startsWith("x") }

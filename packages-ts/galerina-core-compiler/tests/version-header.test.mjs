@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, FUNGI_CURRENT_VERSION } from "../dist/index.js";
+import { parseProgram, FUNGI_CURRENT_VERSION } from "./runtime-testing.mjs";
 
 const FLOW = 'pure flow f() -> Void {\n  return\n}\n';
 const code = (r, c) => r.diagnostics.filter((d) => d.code === c);

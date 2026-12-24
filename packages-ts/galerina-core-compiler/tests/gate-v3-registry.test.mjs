@@ -8,7 +8,7 @@
 // Tests-first: written before the loader, red then green.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadGateV3Registry, GATE_V3_REGISTRY_CODES } from "../dist/index.js";
+import { loadGateV3Registry, GATE_V3_REGISTRY_CODES } from "./runtime-testing.mjs";
 
 const DIGEST = `sha256:${"a".repeat(64)}`;
 const base = () => ({

@@ -6,7 +6,7 @@
 //   effects { crypto.sign }                       ← FAIL in a certified profile (no algorithm)
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, checkEffects, verifyGovernance } from "../dist/index.js";
+import { parseProgram, checkEffects, verifyGovernance } from "./runtime-testing.mjs";
 
 function verify(effects, profile) {
   const src = `secure flow signReceipt(req: Request) -> Result<Response, ApiError>

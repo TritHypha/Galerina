@@ -8,7 +8,7 @@ import {
   parseGate, parseGateHeader, parseGateFlow, parseGateNode, parseGateEdge,
   FUNGI_GATELANG_001, FUNGI_GATELANG_002,
   parseProgram, checkEffects, emitGIR,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const VALID = [
   "@version 1.0.0",

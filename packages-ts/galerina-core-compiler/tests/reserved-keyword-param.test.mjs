@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram } from "../dist/index.js";
+import { parseProgram } from "./runtime-testing.mjs";
 
 // DX regression (tri-encryption dogfooding finding #1): a reserved Galerina keyword (e.g. `governance`,
 // a V1 active keyword for the `governance {}` block) in PARAMETER position previously raised the bare

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { lex, parseProgram } from "../dist/index.js";
+import { lex, parseProgram } from "./runtime-testing.mjs";
 
 describe("typed content block AST seam", () => {
   const source = `pure flow render() -> Html {

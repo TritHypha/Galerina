@@ -10,7 +10,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import { flowDeclaresUnlowerable64, flowDeclaresSyncTierUnlowerable } from "../dist/numeric-lowering.js";
 
 const flow = (sig, body) => `@version 1\npure flow ${sig}\ncontract { effects {} }\n{\n${body}\n}\n`;

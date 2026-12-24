@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkTypes, checkValueStates, parseProgram } from "../../dist/index.js";
+import { checkTypes, checkValueStates, parseProgram } from ".././runtime-testing.mjs";
 
 function secretReturns(source) {
   const parsed = parseProgram(`@version 1\n${source}`, "helper-return-context.fungi");

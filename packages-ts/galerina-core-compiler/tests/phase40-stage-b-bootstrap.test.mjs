@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
-import { parseProgram, executeFlow } from "../dist/index.js";
+import { parseProgram, executeFlow } from "./runtime-testing.mjs";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const SELF_HOSTED = join(__dir, "..", "src", "self-hosted");

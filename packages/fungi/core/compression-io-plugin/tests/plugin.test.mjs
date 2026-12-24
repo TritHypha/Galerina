@@ -86,11 +86,14 @@ test("bounded decision grid and recompiled behavioral witnesses",async t=>{
  assert.ok(cells>0 && allows>0);
  t.diagnostic(JSON.stringify({cells,allows,badAllows:0,traps:0,killed,total:mutations.length}));
 });
-import {stream} from "../index.mjs";
+import {qualifyTestHardware} from '../../../../../scripts/tests/support/passive-test-hardware.mjs';
+const qualified=await qualifyTestHardware();
+const {stream}=await import('../index.mjs');
+const hardwareTest=(name,fn)=>test(name,{skip:qualified?false:'qualified passive sensor evidence unavailable'},fn);
 import {gzipSync,gunzipSync,zstdCompressSync} from "node:zlib";
 import {record,hash} from "../cpu.mjs";
 
-test("truncation, checksum, header, budget, end, abort and bomb",async()=>{
+hardwareTest("truncation, checksum, header, budget, end, abort and bomb",async()=>{
  const src=Buffer.from("an independent test record");
  for(const codec of [1,2]){
   const opt={codec,direction:1,maxOutBytes:2048},items=[];
@@ -119,7 +122,7 @@ test("truncation, checksum, header, budget, end, abort and bomb",async()=>{
   {codec:2,direction:2,maxOutBytes:65536,expectedSha256:hash(raw).toString("hex")}),/DENY/);
  assert.equal(emitted,0);
 });
-test("32 MiB deterministic transcript with per-frame gzip baseline",async t=>{
+hardwareTest("32 MiB deterministic transcript with per-frame gzip baseline",async t=>{
  const log=Buffer.alloc(32*1048576),template=Buffer.from("sample 00000 event observed worker 0 reading ready bytes recorded\n");
  let state=49;
  for(let i=0;i+template.length<=log.length;i+=template.length){

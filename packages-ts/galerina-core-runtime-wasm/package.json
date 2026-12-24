@@ -5,6 +5,16 @@
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./decimal-core": {
+      "types": "./dist/decimal-core.d.ts",
+      "import": "./dist/decimal-core.js"
+    }
+  },
   "packageGraph": {
     "loadedAssets": [
       "src/self-hosted/wasm-admit-domain.fungi",

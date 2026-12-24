@@ -6,7 +6,7 @@
 // so `(return (i32.load …))` zeros the record and then loads 0.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import {
   createLowLevelWasmExecutor,
   createHostRuntime,
@@ -15,7 +15,7 @@ import {
   admitAndInstantiate,
   invokeAdmittedExport,
   finalizeSecretExportResult,
-} from "@galerina/core-runtime-wasm";
+} from "./runtime-testing.mjs";
 
 const HEAP_BASE = 1024;
 

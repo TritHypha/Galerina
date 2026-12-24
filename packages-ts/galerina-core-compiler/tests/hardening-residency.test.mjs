@@ -11,7 +11,7 @@
 //   STUB     — the RD-0337 type-state composition is a marked STUB, not faked as done
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const SECRET = { isSecret: true, isTainted: false, hasSecretReadEffect: false };
 const TAINT = { isSecret: false, isTainted: true, hasSecretReadEffect: false };

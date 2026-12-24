@@ -13,7 +13,7 @@ import {
   uniqueStageBAtoms,
   hashStageBParity,
   parseProgram,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const TC_FUNGI = join(__dir, "..", "src", "self-hosted", "type-checker.fungi");

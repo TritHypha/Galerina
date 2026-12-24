@@ -19,7 +19,7 @@ import {
   FUNGI_VAL_002,
   FUNGI_VAL_003,
   RECOGNISED_VALUE_CLASSIFICATIONS,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers

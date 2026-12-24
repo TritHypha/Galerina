@@ -11,7 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { loadGateV3Registry, dispatchGateSource } from "../dist/index.js";
+import { loadGateV3Registry, dispatchGateSource } from "./runtime-testing.mjs";
 
 const REGISTRIES = resolve(import.meta.dirname, "fixtures", "gate-registries");
 const base = () => JSON.parse(readFileSync(join(REGISTRIES, "01-authorized-read.registry.json"), "utf8"));

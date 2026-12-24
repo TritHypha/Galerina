@@ -14,7 +14,7 @@
 // substrings are loose enough; comparing the whole set is what rules that out.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseGateV3 } from "../dist/index.js";
+import { parseGateV3 } from "./runtime-testing.mjs";
 
 /** A circuit whose single part carries one argument — the value under test. */
 const withArgument = (literal) => `@gate 3.0.0

@@ -15,7 +15,7 @@
 // misreported an unbounded loop as TERM-004. Conformance twins: CV-087..089.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dispatchGateSource } from "../dist/index.js";
+import { dispatchGateSource } from "./runtime-testing.mjs";
 
 // A noise-free relay: an `aux` input so IN can feed a cycle node without
 // fan-in, copyable outputs so fan-out never co-fires WIRE-102. The cycle

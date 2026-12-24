@@ -7,12 +7,12 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import {
   finalizeSecretExportResult,
   invokeAdmittedExport,
   WAT_HEAP_BASE,
-} from "@galerina/core-runtime-wasm";
+} from "./runtime-testing.mjs";
 
 const HELPERS = `
   (memory (export "memory") 1)

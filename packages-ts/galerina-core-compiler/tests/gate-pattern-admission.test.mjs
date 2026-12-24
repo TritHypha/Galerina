@@ -21,7 +21,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { dispatchGateSource } from "../dist/index.js";
+import { dispatchGateSource } from "./runtime-testing.mjs";
 
 const EXAMPLES = resolve(import.meta.dirname, "..", "..", "..", "docs", "examples", "gate");
 const REGISTRIES = resolve(import.meta.dirname, "fixtures", "gate-registries");

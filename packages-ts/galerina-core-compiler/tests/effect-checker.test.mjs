@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, checkEffects, checkFlowEffects, effectResultsToDiagnostics } from "../dist/index.js";
+import { parseProgram, checkEffects, checkFlowEffects, effectResultsToDiagnostics } from "./runtime-testing.mjs";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

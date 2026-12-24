@@ -19,7 +19,7 @@ import {
   parseProgram, checkEffects, emitGIR,
   buildWATModuleFromGIR, renderWAT, assembleWAT,
   executeWASMFlow, executeFlow,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(__dir, "fixtures", "wat-jr8-before-hashes.json");

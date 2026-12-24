@@ -469,6 +469,8 @@ jobs:
         run: node scripts/build-core-chain.mjs --self-test
       - name: Build the gate subjects + their file-dep closures (derived, topological)
         run: node scripts/build-core-chain.mjs --gate-subjects
+      - name: Hardware politeness policy audit (offline)
+        run: npm run audit:hardware-politeness
       - name: CG-4 signing-boundary + CG-7 signed-fixture guard (build-dependent, enforcing)
         run: node --test scripts/tests/cg4-signing-boundary.test.mjs scripts/tests/signed-fixture-guard.test.mjs
       # gate-selftests — the META-gate ("is any detector neutered?"). It spawns every audit-*/lint-*

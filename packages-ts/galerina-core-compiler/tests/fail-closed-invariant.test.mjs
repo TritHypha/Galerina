@@ -14,7 +14,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, executeFlow } from "../dist/index.js";
+import { parseProgram, executeFlow } from "./runtime-testing.mjs";
 
 async function runFlow(body, opts = {}) {
   const src = `pure flow main() -> Int\ncontract { effects {} }\n{ ${body} }`;

@@ -25,7 +25,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, resolveSymbols, checkTypes, executeFlow, run } from "../dist/index.js";
+import { parseProgram, resolveSymbols, checkTypes, executeFlow } from "./runtime-testing.mjs";
+import { runCore as run } from "../dist/runtime.js";
 
 // ---------------------------------------------------------------------------
 // Helpers

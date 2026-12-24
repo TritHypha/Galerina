@@ -11,8 +11,8 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram } from "../dist/index.js";
-import * as L from "../dist/index.js";
+import { parseProgram } from "./runtime-testing.mjs";
+import * as L from "./runtime-testing.mjs";
 
 const I64_MAX = 9223372036854775807n;
 const I64_MIN = -9223372036854775808n;

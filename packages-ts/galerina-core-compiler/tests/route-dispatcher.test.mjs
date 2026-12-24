@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import { describe, it } from "node:test";
 
-import { serve } from "../dist/index.js";
+import { serveCore as serve } from "../dist/runtime.js";
 
 async function withServer(source, fn) {
   const server = await serve(source, "test.fungi", { port: 0 });

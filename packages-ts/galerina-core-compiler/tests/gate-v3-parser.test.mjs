@@ -10,7 +10,7 @@
 // Tests-first (KAT discipline): written before the code, red then green.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseGateV3, formatGateV3, GATE_V3_VERSION, GATE_PARSE_002 } from "../dist/index.js";
+import { parseGateV3, formatGateV3, GATE_V3_VERSION, GATE_PARSE_002 } from "./runtime-testing.mjs";
 
 const codesOf = (r) => r.diagnostics.map((d) => d.code);
 

@@ -21,7 +21,7 @@ import {
   FUNGI_HW_001, FUNGI_HW_002, FUNGI_HW_003,
   HardwareGovernanceClass, HardwareObservabilityLevel, ProofLevel,
   HARDWARE_TRUST_PROFILES, HARDWARE_GOVERNANCE_CLASS_MAP,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function verifySource(src, profile = "production") {
   const prog = parseProgram(src, "test.fungi");

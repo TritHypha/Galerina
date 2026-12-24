@@ -14,8 +14,8 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram } from "../dist/index.js";
-import * as L from "../dist/index.js";
+import { parseProgram } from "./runtime-testing.mjs";
+import * as L from "./runtime-testing.mjs";
 
 // callee takes two Int64 params. The callers pass Int64 LITERALS / const-expressions / negations as args —
 // the exact shape the single-flow differential could not see.

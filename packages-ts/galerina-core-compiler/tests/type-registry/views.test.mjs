@@ -14,7 +14,7 @@ import {
   createStringView,
   createBytesView,
   sliceStringView,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // createStringView

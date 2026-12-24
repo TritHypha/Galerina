@@ -9,7 +9,7 @@ import {
   diffGovernance,
   parseProgram,
   verifyGovernance,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const SECURE_SOURCE = `@version 1
 governed floor_3 secure flow transmit(payload: String) -> String

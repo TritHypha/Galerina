@@ -10,7 +10,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { run } from "../dist/index.js";
+import { runCore as run } from "../dist/runtime.js";
 
 const evalInt = async (body) => {
   const src = `pure flow main() -> Int contract { effects {} } { ${body} }`;

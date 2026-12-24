@@ -11,7 +11,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { lex, parseProgram } from "../../dist/index.js";
+import { lex, parseProgram } from ".././runtime-testing.mjs";
 
 describe("Lexer — bitwise operators give a clear hint, not 'unexpected character'", () => {
   for (const ch of ["^", "~"]) {

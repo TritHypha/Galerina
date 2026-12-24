@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, checkEvents, FUNGI_EVENT_003, FUNGI_EVENT_004, FUNGI_EVENT_005 } from "../dist/index.js";
+import { parseProgram, checkEvents, FUNGI_EVENT_003, FUNGI_EVENT_004, FUNGI_EVENT_005 } from "./runtime-testing.mjs";
 
 function parseAndCheckEvents(source) {
   const { ast } = parseProgram(source, "test.fungi");

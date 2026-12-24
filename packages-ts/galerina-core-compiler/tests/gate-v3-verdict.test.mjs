@@ -3,7 +3,7 @@
 // here against THIS implementation, not assumed from the KB).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { vAnd, foldVerdicts } from "../dist/index.js";
+import { vAnd, foldVerdicts } from "./runtime-testing.mjs";
 
 const ALL = ["deny", "indeterminate", "allow"];
 const rank = { deny: 0, indeterminate: 1, allow: 2 };

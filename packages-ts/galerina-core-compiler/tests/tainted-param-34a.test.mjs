@@ -12,7 +12,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkValueStates } from "../dist/index.js";
+import { parseProgram, checkValueStates } from "./runtime-testing.mjs";
 
 function vsCodes(src) {
   const pr = parseProgram(src, "t.fungi");

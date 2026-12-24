@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import {
   parseProgram, checkEffects, emitGIR,
   buildWATModuleFromGIR, renderWAT, assembleWAT,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const WAT_HEAP_BASE = 1024;
 

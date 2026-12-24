@@ -11,7 +11,7 @@ import {
   buildWATModule,
   emitWATBody,
   STDLIB_CAPABILITY_MAP,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const WHERE_SRC = `@version 1\npure flow gated(p: Int where all{}) -> Int { return p }`;
 const PLAIN_SRC = `@version 1\npure flow plain(p: Int) -> Int { return p }`;

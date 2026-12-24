@@ -4,7 +4,7 @@
 // parse + gate + diagnostics land as one unit and are proven together here.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, checkTypes, resolveSymbols, executeFlow } from "../dist/index.js";
+import { parseProgram, checkTypes, resolveSymbols, executeFlow } from "./runtime-testing.mjs";
 
 async function parseAndRun(source, flowName, args = new Map()) {
   const parsed = parseProgram(source, "test.fungi");

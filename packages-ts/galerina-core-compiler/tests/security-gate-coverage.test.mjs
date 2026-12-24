@@ -13,7 +13,7 @@
 
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, runProductionSecurityGate, productionGateBlocks } from "../dist/index.js";
+import { parseProgram, runProductionSecurityGate, productionGateBlocks } from "./runtime-testing.mjs";
 
 // Each case: a minimal .fungi source that violates ONE gated security rule, and the
 // diagnostic code the wired checker must emit. The fixture need not be otherwise-clean;

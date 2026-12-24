@@ -14,7 +14,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkTypes } from "../dist/index.js";
+import { parseProgram, checkTypes } from "./runtime-testing.mjs";
 
 function ty024(ret, expr) {
   const p = parseProgram(

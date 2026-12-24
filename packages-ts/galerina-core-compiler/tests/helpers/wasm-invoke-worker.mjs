@@ -4,7 +4,7 @@
 // lets the parent hold a wall-clock watchdog and `terminate()` to RECLAIM a hang, turning it into a
 // reportable divergence finding (the RD-0314 class) instead of a frozen harness.
 import { parentPort, workerData } from "node:worker_threads";
-import * as L from "../../dist/index.js";
+import * as L from ".././runtime-testing.mjs";
 
 const { wasmB64, attestation, publicKeyPem, flow, args } = workerData;
 try {

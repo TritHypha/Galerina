@@ -8,7 +8,7 @@
 // (certified !== true) keeps the lenient behaviour. Mirrors the rd-0094 acceptance oracle (B5a-d).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateEpilogueReceipt } from "../dist/index.js";
+import { generateEpilogueReceipt } from "./runtime-testing.mjs";
 
 const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString("base64");
 const placeholderProof = {

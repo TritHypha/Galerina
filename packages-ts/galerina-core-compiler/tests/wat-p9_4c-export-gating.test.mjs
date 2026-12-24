@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import {
   parseProgram, checkEffects, emitGIR,
   buildWATModuleFromGIR, renderWAT, assembleWAT,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 async function compile(src) {
   const prog = parseProgram(src, "test.fungi");

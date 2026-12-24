@@ -8,7 +8,7 @@ import {
   decodeCanonicalFrame,
   encodeCanonicalFrame,
   runRequirementProcessWorker,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const NONCE = "00112233445566778899aabbccddeeff";
 const ARTIFACT_BYTES = readFileSync(new URL(

@@ -14,7 +14,7 @@
 // Tests-first: written before the verifier, red then green.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseGateV3, verifyGateV3Structure, analyzeGateV3Liveness, GATE_V3_CODES } from "../dist/index.js";
+import { parseGateV3, verifyGateV3Structure, analyzeGateV3Liveness, GATE_V3_CODES } from "./runtime-testing.mjs";
 
 const circuit = (parts, wires, params = "value: T", ret = "T", requires = "") =>
   `@gate 3.0.0\nCIRCUIT probe(${params}) -> ${ret}\n  INTENT "probe"\n  REQUIRES:\n${requires}  PARTS:\n${parts}\n  WIRES:\n${wires}\nEND\n`;

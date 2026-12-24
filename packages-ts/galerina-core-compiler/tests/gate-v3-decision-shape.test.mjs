@@ -8,7 +8,7 @@
 // non-decision components silent).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseGateV3, loadGateV3Registry, verifyDecisionShapes, dispatchGateSource } from "../dist/index.js";
+import { parseGateV3, loadGateV3Registry, verifyDecisionShapes, dispatchGateSource } from "./runtime-testing.mjs";
 
 const decider = (extra = {}) => ({
   id: "test.decider",

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
-import { finalizeSecretExportResult, invokeAdmittedExport, WAT_HEAP_BASE } from "@galerina/core-runtime-wasm";
+import * as L from "./runtime-testing.mjs";
+import { finalizeSecretExportResult, invokeAdmittedExport, WAT_HEAP_BASE } from "./runtime-testing.mjs";
 
 async function trapOnWipeModule() {
   const wat = `(module

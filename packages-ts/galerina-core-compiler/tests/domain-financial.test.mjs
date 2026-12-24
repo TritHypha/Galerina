@@ -6,7 +6,7 @@ import {
   checkTypes,
   resolveSymbols,
   executeFlow,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

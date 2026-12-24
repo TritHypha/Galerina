@@ -15,7 +15,7 @@
 // =============================================================================
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram } from "../../dist/index.js";
+import { parseProgram } from ".././runtime-testing.mjs";
 import { scanDeclassifierShadows } from "../../dist/value-state-checker.js";
 
 const errorsOf = (src, file = "shadow.fungi") => {

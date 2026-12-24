@@ -22,7 +22,7 @@ import {
   verifyGovernance,
   checkValueStates,
   executeFlow,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers

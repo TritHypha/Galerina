@@ -7,7 +7,7 @@ import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import { checkTypes } from "../dist/type-checker.js";
 
 const __dir = dirname(fileURLToPath(import.meta.url));

@@ -21,7 +21,7 @@ import {
   loadGateV3Registry,
   lowerCircuitToGIR,
   dispatchGateSource,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import { computeGIRHash } from "../dist/gir-emitter.js";
 
 const EXAMPLES = resolve(import.meta.dirname, "..", "..", "..", "docs", "examples", "gate");

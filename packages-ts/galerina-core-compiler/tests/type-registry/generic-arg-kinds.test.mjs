@@ -15,7 +15,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, checkTypes } from "../../dist/index.js";
+import { parseProgram, checkTypes } from ".././runtime-testing.mjs";
 
 function codesFor(source) {
   const parsed = parseProgram(source, "test.fungi");

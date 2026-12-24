@@ -14,9 +14,9 @@ import {
   effectResultsToDiagnostics,
   parseProgram,
   runProductionSecurityGate,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import { compileFile } from "../dist/cli.js";
-import * as compiler from "../dist/index.js";
+import * as compiler from "./runtime-testing.mjs";
 import { analyzeRequirementTaintForValueState } from "../dist/taint-checker.js";
 
 describe("parser type structure snapshot identity", () => {

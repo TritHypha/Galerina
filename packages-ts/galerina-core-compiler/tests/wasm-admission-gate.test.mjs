@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import {
   parseProgram, checkEffects, emitGIR, buildWATModuleFromGIR, renderWAT, assembleWAT,
   generateRunnerKeypair, signWasm, verifyWasm, wasmHash, createHostRuntime, admitAndInstantiate,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // A flow that uses a host import: n.toStr() → host.__int_to_str
 const HOST_FLOW = "pure flow numStr(n: Int) -> String contract { effects {} } { return n.toStr() }";

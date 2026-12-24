@@ -15,7 +15,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkValueStates } from "../../dist/index.js";
+import { parseProgram, checkValueStates } from ".././runtime-testing.mjs";
 
 const v6count = (body) => {
   const src = `secure flow f(email: protected String) -> Result<Int, ApiError> contract { effects { audit.write } } { ${body}  return Ok(1) }`;

@@ -17,7 +17,7 @@ import {
   parseProgram,
   renderWAT,
   signWasm,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import { parseRetryPolicy } from "../dist/runtime/retryPolicy.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

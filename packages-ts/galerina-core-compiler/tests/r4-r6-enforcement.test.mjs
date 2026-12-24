@@ -14,7 +14,7 @@ import {
   createCapabilityHost,
   createContractEnforcer,
   FUNGI_VOID,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers

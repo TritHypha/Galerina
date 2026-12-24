@@ -7,7 +7,7 @@ import {
   FUNGI_WAT_CHECKED_001,
   isCheckedProgram,
   renderWAT,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const CLEAN = `@version 1
 pure flow add(a: Int, b: Int) -> Int {

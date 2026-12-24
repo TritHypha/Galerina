@@ -14,7 +14,7 @@ import {
   buildWATModuleFromGIR, renderWAT,
   emitWATExpr, extractFlowParamNames,
   findFlowNodeInAST, emitBlockLastExpr,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // Cycle-end audit (2026-06-18): emitBlockLastExpr was the ONE fail-open the 9-site hardening pass
 // missed (a double-quoted `return`, not a backtick — so the harden-grep skipped it). A non-empty

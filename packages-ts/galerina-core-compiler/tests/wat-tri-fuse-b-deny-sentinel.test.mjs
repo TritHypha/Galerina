@@ -12,7 +12,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { GOVERNANCE_VERDICT_DENY_SENTINEL, emitVerdictSlotInitWAT } from "../dist/wat-emitter.js";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 function compileWAT(src) {
   const p = L.parseProgram(src, "b.fungi");

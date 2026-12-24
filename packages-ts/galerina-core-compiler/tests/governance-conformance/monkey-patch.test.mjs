@@ -19,7 +19,7 @@ import {
   parseProgram,
   checkMonkeyPatching,
   checkMonkeyPatchingSource,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helper

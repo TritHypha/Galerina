@@ -14,7 +14,7 @@
 // =============================================================================
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { NodeFlags, parseProgram } from "../dist/index.js";
+import { NodeFlags, parseProgram } from "./runtime-testing.mjs";
 import * as flowNameModule from "../dist/flow-name.js";
 
 const { decodeFlowDecl, isFlowDeclNamed, declaredFlowName, FLOW_DECL_KINDS } = flowNameModule;

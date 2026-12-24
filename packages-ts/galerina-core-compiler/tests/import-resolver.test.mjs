@@ -16,7 +16,7 @@ import {
   resolveImports,
   resolveSymbols,
   checkTypes,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 

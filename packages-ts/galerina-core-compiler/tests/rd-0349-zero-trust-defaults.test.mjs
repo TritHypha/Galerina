@@ -14,7 +14,7 @@
 //                   are reserved NOW, so a user record cannot pose as the governed type before it ships.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const errors = (src) => {
   const prog = L.parseProgram(`@version 1\n${src}`, "rd-0349-zero-trust.fungi");

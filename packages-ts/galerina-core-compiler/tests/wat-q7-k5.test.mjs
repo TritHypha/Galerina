@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import { faultHandlerDiagMeta } from "../dist/governance-verifier.js";
 import { watLoweringLadderAsync } from "../../../scripts/lib/wat-lowering-ladder.mjs";
 

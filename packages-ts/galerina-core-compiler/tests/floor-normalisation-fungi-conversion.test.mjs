@@ -9,7 +9,7 @@ import {
   executeFlow,
   parseProgram,
   verifyGovernance,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import { normaliseFloor } from "../dist/capability-types.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

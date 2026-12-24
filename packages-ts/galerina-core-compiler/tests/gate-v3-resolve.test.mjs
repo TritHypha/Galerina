@@ -10,7 +10,7 @@
 // Tests-first: written before the resolver, red then green.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseGateV3, loadGateV3Registry, resolveGateV3, GATE_V3_RESOLVE_CODES } from "../dist/index.js";
+import { parseGateV3, loadGateV3Registry, resolveGateV3, GATE_V3_RESOLVE_CODES } from "./runtime-testing.mjs";
 
 const DIGEST = (c) => `sha256:${c.repeat(64)}`;
 const circuit = (parts, wires, params = "value: T", ret = "T") =>

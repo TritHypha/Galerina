@@ -19,8 +19,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Worker } from "node:worker_threads"; // slice-6c: watchdogged WASM invoke (a catch can't catch a hang)
 import { fileURLToPath } from "node:url";
-import { parseProgram, executeFlow, clearBytecodeCache } from "../dist/index.js";
-import * as L from "../dist/index.js"; // WASM-tier path (assembleWAT / admitAndInstantiate / …) for slice-2
+import { parseProgram, executeFlow, clearBytecodeCache } from "./runtime-testing.mjs";
+import * as L from "./runtime-testing.mjs"; // WASM-tier path (assembleWAT / admitAndInstantiate / …) for slice-2
 import { resolveGovernanceMode } from "../dist/governance-mode.js"; // slice-3 (not re-exported from the index barrel)
 
 const MIN = -2147483648;

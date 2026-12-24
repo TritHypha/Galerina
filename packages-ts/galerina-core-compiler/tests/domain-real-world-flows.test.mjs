@@ -19,7 +19,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, checkTypes, resolveSymbols, executeFlow } from "../dist/index.js";
+import { parseProgram, checkTypes, resolveSymbols, executeFlow } from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Test harness

@@ -12,7 +12,7 @@ import {
   executeFlowSync,
   parseProgram,
   run,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const SOURCE_FILE = "governed-secure-runtime.fungi";
 const VALID_SOURCE = `governed floor_3 secure flow secureRuntime(value: Int) -> Int

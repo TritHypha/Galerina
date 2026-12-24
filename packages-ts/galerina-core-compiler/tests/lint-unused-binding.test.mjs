@@ -9,7 +9,7 @@
 // =============================================================================
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, checkUnusedBindings } from "../dist/index.js";
+import { parseProgram, checkUnusedBindings } from "./runtime-testing.mjs";
 
 function flagged(src) {
   const p = parseProgram(src, "unused.fungi");

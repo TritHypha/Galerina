@@ -17,7 +17,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkValueStates } from "../dist/index.js";
+import { parseProgram, checkValueStates } from "./runtime-testing.mjs";
 import { BACKEND_UNLOWERABLE_SCALAR, FAST_TIER_UNLOWERABLE_SCALAR, flowDeclaresUnlowerable64 } from "../dist/numeric-lowering.js";
 
 const gateDiags = (src) => {

@@ -2296,7 +2296,15 @@ Baseline comparison (governance-cost):
       const gargs = new Map();
       for (let i = 0; i < gparams.length; i++) gargs.set(gparams[i].name, gverdicts[i].value);
 
-      const gres = await m.run(source, fungiFile, gflow, gargs, { mode: "dev" });
+      let gres;
+      try {
+        const { runPassiveGovernedFlow } = await import("./packages/fungi/core/compute-pacing/passive-governed-run.mjs");
+        gres = await runPassiveGovernedFlow({ source, file: fungiFile, flowName: gflow, args: gargs });
+      } catch {
+        console.error("REFUSED: governed execution requires current passive hardware ALLOW evidence and a clean worker exit.");
+        process.exit(2);
+      }
+      for (const line of gres.output ?? []) console.log(line);
 
       for (const d of gres.diagnostics ?? []) if (d.severity === "error") console.error(`  ✗ ${d.code}: ${d.message}`);
       for (const g of gres.governanceDiagnostics ?? []) if (g.severity === "error") console.error(`  ⛔ ${g.code}: ${g.message}`);
@@ -2958,82 +2966,26 @@ Baseline comparison (governance-cost):
     }
     const args = rawResults.map((r) => r.value);
 
-    // ── Host runtime (P9.3) — the CANONICAL closed import object ───────────────
-    // Single source of truth: createHostRuntime() (wasm-runtime.ts) — the registry the
-    // emitter's HOST_RUNTIME_IMPORTS declares against and wat-host-runtime-completeness
-    // pins. An inline copy here drifted twice (#169 char classifiers, then the whole
-    // Result/Option surface — every ADT-touching module failed at instantiate) and
-    // diverged semantically (None 0 vs the -1 sentinel, void __array_append, UTF-16
-    // charAt vs code points, ASCII-only isLetter). Do not re-inline it.
-    // No admission gate on this path: the module was compiled from source in-process
-    // above — there is no foreign binary to attest. Foreign/persisted binaries are
-    // admitted via admitAndInstantiate (attestation-first, fail-closed).
-    const host = m.createHostRuntime();
-    // Seed the emitter's string-literal handles from the structured intern table (#145),
-    // not by re-parsing the `;; ID = "value"` WAT comments.
-    for (const { handle, value } of m.getInternedStrings()) host.seedString(handle, value);
-
-    // Resolve an i32 return by the flow's DECLARED type — string/array/result handles
-    // are registry indices, so the type is the only sound disambiguator (an Int that
-    // happens to equal an interned-string handle must still print as the Int; the old
-    // registry-membership probe got that wrong). One generic level is enough here.
-    function splitGenericArgs(t) {
-      const inner = t.slice(t.indexOf("<") + 1, t.lastIndexOf(">"));
-      const parts = []; let depth = 0, cur = "";
-      for (const ch of inner) {
-        if (ch === "<") depth += 1;
-        else if (ch === ">") depth -= 1;
-        if (ch === "," && depth === 0) { parts.push(cur.trim()); cur = ""; continue; }
-        cur += ch;
-      }
-      if (cur.trim() !== "") parts.push(cur.trim());
-      return parts;
+    // Raw pure WASM runs in a terminable worker. The owning host renews a passive
+    // K3 lease from current sensor evidence while the guest executes; the worker
+    // is terminated on refusal and its reservation is held until exit.
+    const declaredReturn = (parsed.flows ?? []).find((f) => f.name === flowName)?.returnType ?? "";
+    let invoked;
+    try {
+      const { runPassiveWasmInvoke } = await import("./packages/fungi/core/compute-pacing/passive-wasm-invoke.mjs");
+      invoked = await runPassiveWasmInvoke({
+        wasm: assembled.wasm,
+        flowName,
+        args,
+        seedStrings: m.getInternedStrings(),
+        declaredReturn,
+      });
+    } catch {
+      console.error("REFUSED: raw WASM invocation requires current passive hardware ALLOW evidence and a clean worker exit.");
+      process.exit(2);
     }
-    function formatRunOutput(raw, declaredType) {
-      // MEM-R30: an i64 export returns a bigint; print the exact decimal (console.log showed "123n").
-      if (typeof raw === "bigint") {
-        const bt = String(declaredType).trim();
-        return (bt === "UInt64" ? BigInt.asUintN(64, raw) : raw).toString();
-      }
-      if (typeof raw !== "number") return raw;
-      const t = String(declaredType).trim();
-      if (t === "String") {
-        const s = host.readString(raw);
-        return s === undefined ? raw : `"${s}"`;
-      }
-      if (t.startsWith("Result<")) {
-        const r = host.readResult(raw);
-        if (r === undefined) return raw;
-        const [okT = "", errT = ""] = splitGenericArgs(t);
-        return `${r.tag === "ok" ? "Ok" : "Err"}(${formatRunOutput(r.value, r.tag === "ok" ? okT : errT)})`;
-      }
-      if (t.startsWith("Option<")) {
-        // Sentinel convention at the WASM boundary (wasm-runtime.ts): None = -1, Some(v) = v.
-        if (raw === -1) return "None";
-        return `Some(${formatRunOutput(raw, splitGenericArgs(t)[0] ?? "")})`;
-      }
-      if (t.startsWith("Array<") || t.startsWith("List<")) {
-        const a = host.readArray(raw);
-        if (a === undefined) return raw;
-        const elemT = splitGenericArgs(t)[0] ?? "";
-        return "[" + a.map((x) => formatRunOutput(x, elemT)).join(", ") + "]";
-      }
-      // No declared type: legacy heuristic (array, then string) for un-annotated flows.
-      if (t === "") {
-        const a = host.readArray(raw);
-        if (a !== undefined) return "[" + a.map((x) => formatRunOutput(x, "")).join(", ") + "]";
-        const s = raw > 0 ? host.readString(raw) : undefined;
-        if (s !== undefined) return `"${s}"`;
-      }
-      return raw;
-    }
-
-    const result = await WebAssembly.instantiate(assembled.wasm, host.imports);
-    const memExport = result.instance.exports.memory;
-    if (memExport instanceof WebAssembly.Memory) host.bindMemory(memExport);
-    const fn = result.instance.exports[flowName];
-    if (typeof fn !== "function") {
-      const exported = Object.keys(result.instance.exports).filter(k => k !== "memory");
+    if (invoked.ok !== true && invoked.kind === "missing") {
+      const exported = Array.isArray(invoked.exports) ? invoked.exports : [];
       const declared = (parsed.flows ?? []).some(f => f.name === flowName);
       if (declared) {
         // The flow EXISTS in the source but is not a WASM export. Only pure flows (and effect-free
@@ -3051,21 +3003,25 @@ Baseline comparison (governance-cost):
     // S2 (closure path X-N1): exact arity on the raw WASM --invoke surface, as the governed path
     // already requires. A JS call into a WebAssembly export pads missing params with 0 and drops
     // extra ones, so a wrong-arity call used to run and could print a Success value. Refuse instead.
-    if (Number.isSafeInteger(fn.length) !== true || args.length !== fn.length) {
+    if (invoked.ok !== true && invoked.kind === "arity") {
+      const expected = Number.isSafeInteger(invoked.expected) ? invoked.expected : -1;
       console.error(
-        `REFUSED: raw invoke of '${flowName}' expected ${fn.length} positional argument(s) ` +
+        `REFUSED: raw invoke of '${flowName}' expected ${expected} positional argument(s) ` +
         `but received ${args.length}; exact arity is required.`,
       );
       process.exit(2);
     }
-    const rawOutput = fn(...args);
-    const declaredReturn = (parsed.flows ?? []).find((f) => f.name === flowName)?.returnType ?? "";
+    if (invoked.ok !== true) {
+      console.error("REFUSED: raw WASM worker could not complete the invocation safely.");
+      process.exit(2);
+    }
+    const rawOutput = invoked.raw;
     const rawNarrow = checkDeclaredIntegerResult(rawOutput, declaredReturn);
     if (rawNarrow !== null) {
       console.error(`REFUSED: raw result of '${flowName}' does not fit declared ${String(declaredReturn).trim()} (K3 DENY ${rawNarrow}); the value is not printed.`);
       process.exit(2);
     }
-    console.log(formatRunOutput(rawOutput, declaredReturn));
+    console.log(invoked.display);
     return;
   }
 

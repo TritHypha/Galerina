@@ -10,7 +10,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkEffects } from "../dist/index.js";
+import { parseProgram, checkEffects } from "./runtime-testing.mjs";
 
 function eff004(name) {
   const p = parseProgram(

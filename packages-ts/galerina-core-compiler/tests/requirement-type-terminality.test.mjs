@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const requirementSource = (constraints) =>
   `@version 1\npure flow decide(age: Int, admitted: Verdict) -> Verdict\n` +

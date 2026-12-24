@@ -10,7 +10,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram } from "../../dist/index.js";
+import { parseProgram } from ".././runtime-testing.mjs";
 
 const BOM = "﻿";
 const FLOW = `pure flow main() -> Int contract { effects {} } { return 42 }`;

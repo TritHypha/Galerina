@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseProgram, checkTypes } from "../dist/index.js";
+import { parseProgram, checkTypes } from "./runtime-testing.mjs";
 
 function errors(source) {
   const parsed = parseProgram(source, "pipeline.fungi");

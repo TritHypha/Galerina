@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join, dirname } from "node:path";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 function finiteNumber(x, label) {
   let value = x;

@@ -9,7 +9,7 @@ import {
   executeFlow,
   FUNGI_VOID,
   callStdlib,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

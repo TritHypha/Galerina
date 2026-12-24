@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { run, serve } from "../dist/index.js";
+import { serve } from "./runtime-testing.mjs";
+import { runCore as run } from "../dist/runtime.js";
 
 async function assertServeRejects(start, pattern) {
   let server;

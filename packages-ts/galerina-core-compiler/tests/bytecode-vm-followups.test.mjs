@@ -16,7 +16,7 @@ import assert from "node:assert/strict";
 import {
   parseProgram, runBytecode, compileToBytecode, tryRunBytecode,
   clearBytecodeCache, clearPureFlowCache, executeFlow,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function parse(src, file) {
   const p = parseProgram(src, file);

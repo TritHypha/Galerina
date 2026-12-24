@@ -28,7 +28,7 @@ import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const DIST = process.env.GAL_DIST ??
-  fileURLToPath(new URL("../../dist/index.js", import.meta.url));
+  fileURLToPath(new URL(".././runtime-testing.mjs", import.meta.url));
 const { parseProgram, checkEffects, verifyGovernance } = await import(pathToFileURL(DIST).href);
 
 function gov(source, profile = "production") {

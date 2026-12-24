@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { before, describe, it } from "node:test";
 import { promisify } from "node:util";
 
-import { checkTypes, executeFlow, parseProgram } from "../dist/index.js";
+import { checkTypes, executeFlow, parseProgram } from "./runtime-testing.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SELF_HOSTED = join(HERE, "..", "src", "self-hosted");

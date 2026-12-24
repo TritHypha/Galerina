@@ -14,8 +14,8 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, executeFlow } from "../dist/index.js";
-import * as L from "../dist/index.js";
+import { parseProgram, executeFlow } from "./runtime-testing.mjs";
+import * as L from "./runtime-testing.mjs";
 
 const i64 = (v) => ({ __tag: "int64", value: v });
 const int = (v) => ({ __tag: "int", value: v });

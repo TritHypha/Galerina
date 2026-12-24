@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { buildRouteRegistry, parseProgram } from "../dist/index.js";
+import { buildRouteRegistry, parseProgram } from "./runtime-testing.mjs";
 
 function buildRegistry(source) {
   const parsed = parseProgram(source, "test.fungi");

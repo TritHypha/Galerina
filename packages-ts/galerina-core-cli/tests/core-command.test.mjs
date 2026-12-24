@@ -15,8 +15,13 @@ describe("Galerina core command integrations", () => {
     assert.equal(check.ok, true);
     assert.match(check.details?.join("\n") ?? "", /Core command: Galerina check/);
     assert.match(check.details?.join("\n") ?? "", /Galerina check: 0 errors/);
-    assert.equal(run.ok, true);
-    assert.match(run.details?.join("\n") ?? "", /hello from Galerina/);
+    if (run.ok) {
+      assert.match(run.details?.join("\n") ?? "", /hello from Galerina/);
+    } else {
+      assert.equal(run.code, 2);
+      assert.match(run.message, /withheld by core passive hardware policy/);
+      assert.doesNotMatch(run.details?.join("\n") ?? "", /hello from Galerina/);
+    }
   });
 
   it("runs closed-shape build admission and reports through galerina-core", async () => {

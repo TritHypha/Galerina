@@ -30,7 +30,7 @@ import {
   effectResultsToDiagnostics,
   verifyGovernance,
   checkEvents,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ── Path resolution ───────────────────────────────────────────────────────────
 // tests/ → galerina-core-compiler/ → packages-ts/ → LO/docs/Examples

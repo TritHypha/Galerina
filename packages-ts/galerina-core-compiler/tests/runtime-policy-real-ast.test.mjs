@@ -20,7 +20,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram } from "../dist/index.js";
+import { parseProgram } from "./runtime-testing.mjs";
 import { parseLimitConfig } from "../dist/runtime/limitPolicy.js";
 import { parseTimeoutConfig } from "../dist/runtime/timeoutPolicy.js";
 import { parseRetryPolicy } from "../dist/runtime/retryPolicy.js";

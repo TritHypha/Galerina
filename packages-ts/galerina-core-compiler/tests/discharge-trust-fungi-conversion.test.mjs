@@ -10,7 +10,7 @@ import {
   dischargeTrust,
   executeFlow,
   parseProgram,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SOURCE = join(HERE, "..", "src", "self-hosted", "hardening-trust-boundary.fungi");

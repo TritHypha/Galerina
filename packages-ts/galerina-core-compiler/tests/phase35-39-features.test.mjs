@@ -11,7 +11,7 @@ import {
   buildProofGraph, computeExecutionSignature,
   signProofGraph, verifyGovernanceSignature, generateGovernanceKeyPair,
   createNodePasswordKdfProvider,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const kdf = { cryptoProvider: createNodePasswordKdfProvider() };
 

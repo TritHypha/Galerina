@@ -4,7 +4,7 @@
 // an ERROR (fail-closed); in dev it stays a warning (separate-compilation iteration).
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, checkEffects, verifyGovernance } from "../dist/index.js";
+import { parseProgram, checkEffects, verifyGovernance } from "./runtime-testing.mjs";
 
 function gov(source, profile) {
   const p = parseProgram(source, "test.fungi");

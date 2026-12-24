@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, checkEffects } from "../dist/index.js";
+import { parseProgram, checkEffects } from "./runtime-testing.mjs";
 
 // FUNGI-TIER-001 — flow-kind tier floor (landing B, production-gated / default-off).
 // These tests drive checkEffects with the explicit 4th arg enforceTierFloor.

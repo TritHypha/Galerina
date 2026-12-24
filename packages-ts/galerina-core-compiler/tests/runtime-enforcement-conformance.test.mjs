@@ -13,7 +13,7 @@ import {
   COMPILER_MINIMUM_CAPABILITIES,
   run,
   FUNGI_VOID,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Shared context fixture used in capability-host tests

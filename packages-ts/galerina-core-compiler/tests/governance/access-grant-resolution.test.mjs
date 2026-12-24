@@ -14,7 +14,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, checkEffects, verifyGovernance } from "../../dist/index.js";
+import { parseProgram, checkEffects, verifyGovernance } from ".././runtime-testing.mjs";
 
 function verify(source, profile) {
   const parsed = parseProgram(source, "test.fungi");

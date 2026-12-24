@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 // barrel, and adding it there would be a public-surface change this rung has no
 // business making.
 import { computeGIRHash } from "../dist/gir-emitter.js";
-import { parseProgram, checkEffects, emitGIR } from "../dist/index.js";
+import { parseProgram, checkEffects, emitGIR } from "./runtime-testing.mjs";
 
 /** A minimal program in the shape `computeGIRHash` canonicalises. */
 function program(extra = {}) {

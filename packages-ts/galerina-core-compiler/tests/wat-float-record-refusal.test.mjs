@@ -9,7 +9,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 /** parse (assert clean — the guard is emitter-only, so these still TYPE-CHECK clean) → GIR → build. */
 function toGir(program) {

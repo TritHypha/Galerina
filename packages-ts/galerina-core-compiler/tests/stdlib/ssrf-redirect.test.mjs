@@ -15,7 +15,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { callStdlib } from "../../dist/index.js";
+import { callStdlib } from ".././runtime-testing.mjs";
 
 // Redirect re-guard is asserted in the SECURE baseline — clear any ambient local-dev loopback signal so the
 // internal redirect TARGETS (loopback/private/metadata) stay denied regardless of the runner's environment.

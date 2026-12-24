@@ -3,7 +3,7 @@
 // actual interpreter dispatch without reopening corpus assurance.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { executeFlow, parseProgram, resolveSymbols } from "../../dist/index.js";
+import { executeFlow, parseProgram, resolveSymbols } from ".././runtime-testing.mjs";
 
 function money(currency, amount) {
   return {

@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { annotate, TypeId } from "../../dist/index.js";
+import { annotate, TypeId } from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Helpers — minimal AstNode factories

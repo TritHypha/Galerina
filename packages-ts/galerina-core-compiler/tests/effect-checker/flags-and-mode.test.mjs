@@ -22,7 +22,7 @@ import {
   effectsToFlags,
   FUNGI_EFFECT_005,
   LEGACY_EFFECT_CALL_PATTERNS_COUNT,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // EffectCheckerFlags shape

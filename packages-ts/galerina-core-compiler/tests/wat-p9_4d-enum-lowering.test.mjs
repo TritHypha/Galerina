@@ -16,7 +16,7 @@ import { join, dirname } from "node:path";
 import {
   parseProgram, checkEffects, emitGIR, buildWATModuleFromGIR, renderWAT, assembleWAT,
   buildEnumVariants,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 

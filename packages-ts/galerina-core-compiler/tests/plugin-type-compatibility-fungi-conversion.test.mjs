@@ -17,7 +17,7 @@ import {
   parseProgram,
   renderWAT,
   signWasm,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 import { validatePluginInput } from "../dist/plugin-schema.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

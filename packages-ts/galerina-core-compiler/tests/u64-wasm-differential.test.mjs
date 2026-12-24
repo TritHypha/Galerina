@@ -5,7 +5,7 @@
 // bits are identical). Overflow / unsigned underflow / ÷0 TRAP on BOTH tiers (no silent 2^64 wrap).
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const C = `contract { effects {} }`;
 const flowU64 = (body) => `pure flow f() -> UInt64\n${C}\n{ ${body} }`;

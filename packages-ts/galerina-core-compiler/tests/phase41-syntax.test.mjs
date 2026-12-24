@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, executeFlow } from "../dist/index.js";
+import { parseProgram, executeFlow } from "./runtime-testing.mjs";
 
 async function run(src, flowName, args = new Map()) {
   const prog = parseProgram(src, "test.fungi");

@@ -9,7 +9,7 @@ import {
   inferEffectsForOperation,
   inferDirectEffectsForFlow,
   buildFlowEffectSummary,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 

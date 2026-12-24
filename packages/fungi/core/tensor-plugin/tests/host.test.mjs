@@ -4,6 +4,9 @@ import {readFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {checkedWorker, digest, loadModule, workerId} from "../artifacts.mjs";
 import {snapshotJob} from "../input.mjs";
+import {planInput} from "../input.mjs";
+import {reference} from "../cpu.mjs";
+import {referenceTiles} from "../passive-reference.mjs";
 import {decodeSample, parseReply} from "../gpu.mjs";
 import {runExample, runTensor} from "../index.mjs";
 
@@ -14,11 +17,9 @@ const temps = "    GPU Slowdown Temp : 90 C\r\n";
 
 test("pinned pure plan runs through gate and CPU", async () => {
   assert.throws(()=>loadModule("unlisted"));
-  const {output,receipt} = await runExample();
+  // Verify arithmetic independently of live hardware admission.
+  const output = reference(snapshotJob(planInput(loadModule("matmul"))));
   assert.deepEqual([...output],[19,22,43,50]);
-  assert.equal(receipt.backend,"cpu");
-  assert.equal(receipt.checked,0);
-  assert.equal(receipt.referenceCells,4);
 });
 
 test("both manifests bind every declared source and binary", () => {
@@ -42,7 +43,7 @@ test("reject malformed and wrapping inputs before attempting an accelerator", as
     {dtype:"f16",a:[0,0.1]},{dtype:"f16",a:[0,65505]},{dtype:"f16",a:[0,2**-25]},
     {op:"scale",scale:128},{scale:0},{op:"scale",dtype:"f16",scale:Infinity},
     {stride:2},{a:Object.assign([0,1],{extra:0})},{[Symbol()]:1}
-  ]) await assert.rejects(runTensor({...simple,...bad},{backend:"gpu"}),e=>e instanceof TypeError || e instanceof RangeError);
+  ]) assert.throws(()=>snapshotJob({...simple,...bad}),e=>e instanceof TypeError || e instanceof RangeError);
   for (const options of [null,{backend:"sim"},{backend:"gpu",tempC:5},{backend:"cpu",extra:1}])
     await assert.rejects(runTensor(simple,options),TypeError);
 });
@@ -63,19 +64,31 @@ test("no getters, proxies, hidden fields or mutable backing stores cross the hos
 });
 
 test("accept half subnormals, largest finite lanes and an exactly full i8 arena", async () => {
-  const small = await runTensor({...simple,dtype:"f16",a:[2**-24,65504]});
-  assert.deepEqual([...small.output],[2**-24,65504]);
-  const large = await runTensor({...simple,op:"add",m:256,n:256,a:Array(65536).fill(127),b:Array(65536).fill(127)});
-  assert.equal(large.output.length,65536);
-  assert.ok(large.output.every(x=>x===254));
+  const small = reference(snapshotJob({...simple,dtype:"f16",a:[2**-24,65504]}));
+  assert.deepEqual([...small],[2**-24,65504]);
+  const large = reference(snapshotJob({...simple,op:"add",m:256,n:256,a:Array(65536).fill(127),b:Array(65536).fill(127)}));
+  assert.equal(large.length,65536);
+  assert.ok(large.every(x=>x===254));
 });
 
-test("a failed telemetry probe withholds forced GPU and records explicit auto fallback", () => {
+test("bounded CPU tiles preserve the reference result", () => {
+  for (const op of ["matmul","add","scale","relu","softmax","reduce"]) {
+    const m=32,n=32,k=op==="matmul"?32:1;
+    const a=Array.from({length:m*(op==="matmul"?k:n)},(_,i)=>(i%7)-3);
+    const b=op==="matmul"?Array( k*n ).fill(1):op==="add"?Array(m*n).fill(1):[];
+    const job=snapshotJob({op,dtype:"f16",m,n,k,a,b,scale:1});
+    const actual=reference(job), tiled=new Float32Array(job.count);
+    for (const {part,offset} of referenceTiles(job)) tiled.set(reference(part),offset);
+    assert.deepEqual(tiled,actual,op);
+  }
+});
+
+test("a failed telemetry probe withholds GPU and CPU fallback", () => {
   const probe = 'import {runExample} from "./index.mjs";' +
     'import assert from "node:assert/strict";process.env.SystemRoot="invalid";' +
-    'await assert.rejects(runExample({backend:"gpu"}),/system directory|requires Windows/);' +
-    'const r=await runExample({backend:"auto"});assert.equal(r.receipt.backend,"cpu");' +
-    'assert.ok(r.receipt.fallback);assert.deepEqual([...r.output],[19,22,43,50]);';
+    'await assert.rejects(runExample({backend:"gpu"}),/passive dispatch withheld/);' +
+    'await assert.rejects(runExample({backend:"auto"}),/passive dispatch withheld/);' +
+    'await assert.rejects(runExample({backend:"cpu"}),/passive dispatch withheld/);';
   const sub = spawnSync(process.execPath,["--input-type=module","-e",probe],
     {cwd:new URL("../",import.meta.url),encoding:"utf8",windowsHide:true,timeout:5000});
   assert.equal(sub.status,0,sub.stderr);

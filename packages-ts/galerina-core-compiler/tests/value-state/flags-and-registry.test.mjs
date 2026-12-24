@@ -16,7 +16,7 @@ import {
   SINK_REQUIREMENTS,
   getSinkRequirement,
   FUNGI_GATE_003,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // ValueStateFlags shape and values

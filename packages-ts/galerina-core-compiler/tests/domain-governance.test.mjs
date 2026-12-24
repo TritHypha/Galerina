@@ -26,7 +26,7 @@ import {
   FUNGI_GOV_012,
   FUNGI_EVENT_001,
   FUNGI_EVENT_002,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // Pipeline helpers

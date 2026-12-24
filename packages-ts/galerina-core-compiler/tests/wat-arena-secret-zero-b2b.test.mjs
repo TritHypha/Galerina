@@ -4,7 +4,7 @@
 // reclaimed region [WAT_HEAP_BASE, prev-heap) before rebasing. Non-secret modules pay nothing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 // wide allocates a 3-field secret record; narrow's 1-field record folds away (n.v → s), so after
 // wide→narrow the whole of wide's region is reclaimed and (in a secret module) zeroed.

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import { validateTensorOperation } from "../../galerina-core-vector/dist/index.js";
 
 // The native tensor-operation validator is tested as a pure typed core. The

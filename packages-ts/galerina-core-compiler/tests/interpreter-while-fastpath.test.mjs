@@ -4,7 +4,7 @@
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, resolveSymbols, checkTypes, executeFlow, tryWhileFastPath } from "../dist/index.js";
+import { parseProgram, resolveSymbols, checkTypes, executeFlow, tryWhileFastPath } from "./runtime-testing.mjs";
 import { createContractEnforcer } from "../dist/runtime/contractEnforcer.js";
 
 async function parseAndRun(source, flowName, runtimeOptions) {

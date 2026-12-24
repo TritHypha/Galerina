@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { BINARY_DISPATCH, dispatchKey } from "../dist/interpreter.js";
-import { checkTypes, executeFlow, executeFlowSync, parseProgram, resolveSymbols, tryPureFlowSync } from "../dist/index.js";
+import { checkTypes, executeFlow, executeFlowSync, parseProgram, resolveSymbols, tryPureFlowSync } from "./runtime-testing.mjs";
 import { I64_MAX, I64_MIN } from "../dist/i64-arith.js";
 
 const i64 = (v) => ({ __tag: "int64", value: v });

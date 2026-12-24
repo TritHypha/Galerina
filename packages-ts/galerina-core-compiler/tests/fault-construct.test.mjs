@@ -17,7 +17,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const FLOW = (body, sig = "pure flow f(v: String) -> String", contract = "contract { effects {} }") =>
   `@version 1\n${sig}\n${contract}\n{\n  ${body}\n}`;

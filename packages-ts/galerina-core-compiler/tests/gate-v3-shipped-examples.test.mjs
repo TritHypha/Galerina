@@ -25,7 +25,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { parseGateV3, verifyGateV3Structure, GATE_V3_VERSION, dispatchGateSource } from "../dist/index.js";
+import { parseGateV3, verifyGateV3Structure, GATE_V3_VERSION, dispatchGateSource } from "./runtime-testing.mjs";
 
 // tests -> galerina-core-compiler -> packages-ts -> repository root
 const EXAMPLES = resolve(import.meta.dirname, "..", "..", "..", "docs", "examples", "gate");

@@ -19,7 +19,7 @@ import {
   makeManifestEnvelope, buildProofGraph,
   signProofGraphHybrid, verifyGovernanceSignatureHybrid,
   generateHybridGovernanceKeyPair,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 // The EXACT literal that lived (identically) in all four hardcoded call sites.
 const hardcodedEnvelope = (bodyHash, generatedAt) =>

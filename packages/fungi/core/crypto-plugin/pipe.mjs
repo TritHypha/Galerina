@@ -1,8 +1,10 @@
 import {spawn} from "node:child_process";
 import {worker} from "./artifacts.mjs";
+import {passiveNativeSession} from '../compute-pacing/passive-native-session.mjs';
 
 // One request in flight. Any framing error permanently closes the session.
-export function open(){
+export function open(){ return passiveNativeSession(openNative); }
+function openNative(){
  const {SystemRoot}=process.env;
  const child=spawn(worker(),[],{cwd:SystemRoot,env:{SystemRoot},stdio:["pipe","pipe","pipe"]});
  const exited=new Promise(r=>child.once("close",r));

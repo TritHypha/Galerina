@@ -6,7 +6,7 @@
 // un-reset bump allocator traps after ~16,256 eight-byte records; a reset module runs unboundedly.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const ALLOC_FLOW = `record Point { x: Int, y: Int }
 pure flow makePair(a: Int, b: Int) -> Int

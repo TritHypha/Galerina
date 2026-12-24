@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import {
   parseProgram, checkEffects, emitGIR,
   buildWATModuleFromGIR, renderWAT,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function compileToWAT(src) {
   const prog = parseProgram(src, "test.fungi");

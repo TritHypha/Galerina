@@ -6,7 +6,7 @@
 // cannot lower faithfully are refused (FUNGI-WAT-FLOAT32-001), and the fast tiers bail to the walker.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 import { roundToNarrowFloat, softF16Round } from "../dist/narrow-float.js";
 import { flowDeclaresUnlowerable64, flowDeclaresSyncTierUnlowerable } from "../dist/numeric-lowering.js";
 

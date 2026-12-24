@@ -42,7 +42,7 @@ import {
   resolveImportedTypes,
   parseProgram,
   checkTypes,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 // A real, well-formed sha256 content hash (64 hex chars). Fixtures use this so the
 // tightened SHA256_RE accepts them; tests that need an INVALID hash use placeholders.

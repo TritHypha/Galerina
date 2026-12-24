@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { parseProgram, checkTypes, checkValueStates } from "../../dist/index.js";
+import { parseProgram, checkTypes, checkValueStates } from ".././runtime-testing.mjs";
 
 // RD-1413--1415: unary operations are not declassification boundaries.
 // Exercise Fungi source through the real bootstrap parser/checkers. These tests

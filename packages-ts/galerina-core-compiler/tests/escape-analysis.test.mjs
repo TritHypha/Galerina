@@ -27,7 +27,7 @@ import {
   collectRecordFieldTypes,
   collectRecordLiterals,
   windowIsArenaSafe,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const FLOW_KINDS = new Set([
   "pureFlowDecl",

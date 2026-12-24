@@ -8,7 +8,7 @@
 // is absence of the CHECK, labelled (GD-018), never a silent green.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseGateV3, loadGateV3Registry, verifyTerminalVocabulary, dispatchGateSource } from "../dist/index.js";
+import { parseGateV3, loadGateV3Registry, verifyTerminalVocabulary, dispatchGateSource } from "./runtime-testing.mjs";
 
 const SOURCE = `@gate 3.0.0
 CIRCUIT probe(v: T) -> T

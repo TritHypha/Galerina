@@ -15,7 +15,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { parseProgram, checkValueStates } from "../dist/index.js";
+import { parseProgram, checkValueStates } from "./runtime-testing.mjs";
 
 const wrap = (body) => `secure flow f(req: Request) -> Int
 contract { effects { ai.inference  network.outbound } secrets { credential k { provider "vault" } } }

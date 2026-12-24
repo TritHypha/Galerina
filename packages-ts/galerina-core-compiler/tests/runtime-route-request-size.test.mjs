@@ -1,6 +1,7 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildRouteRegistry, parseProgram, serve } from "../dist/index.js";
+import { buildRouteRegistry, parseProgram } from "./runtime-testing.mjs";
+import { serveCore as serve } from "../dist/runtime.js";
 
 const SOURCE = `secure flow accept(request: Request) -> Response
 contract {

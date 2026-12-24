@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const root = new URL(".", import.meta.url);
 const fixture = fileURLToPath(new URL("./fixtures/detached-scalar/branching-i32.fungi", root));

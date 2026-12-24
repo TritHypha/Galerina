@@ -2,7 +2,7 @@
 // certainly an attempted mutation and must fail closed instead of doing nothing.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { checkTypes, parseProgram } from "../dist/index.js";
+import { checkTypes, parseProgram } from "./runtime-testing.mjs";
 
 const CODE = "FUNGI-TYPE-028";
 

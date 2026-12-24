@@ -30,7 +30,7 @@
 // the one response that destroys the test's value entirely.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, checkEffects, emitGIR } from "../dist/index.js";
+import { parseProgram, checkEffects, emitGIR } from "./runtime-testing.mjs";
 import { computeGIRHash } from "../dist/gir-emitter.js";
 
 // Sources are INLINE, not fixture files: a golden whose input can be edited

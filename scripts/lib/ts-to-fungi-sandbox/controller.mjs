@@ -278,6 +278,15 @@ function trackedTypeScriptSources(root) {
     .sort(codeUnitCompare);
 }
 
+export function isCanonicalUtf8SourceBytes(bytes) {
+  try {
+    const source = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return Buffer.from(source, "utf8").equals(bytes);
+  } catch {
+    return false;
+  }
+}
+
 function discoveryCursor(value) {
   if (value === undefined) return undefined;
   if (typeof value !== "string") throw new SandboxRefusal("DISCOVERY_CURSOR_INVALID", "discovery cursor must be file#symbol");
@@ -414,10 +423,7 @@ export async function runDiscover({ root, project, out, limit = MAX_BATCH_REQUES
     if (await isVendoredPackage(root, file, packageCache)) continue;
     const sourceBytes = await readFile(resolve(root, ...file.split("/")));
     if (sourceBytes.byteLength > 4 * 1024 * 1024) continue;
-    try {
-      const source = new TextDecoder("utf-8", { fatal: true }).decode(sourceBytes);
-      if (!Buffer.from(source, "utf8").equals(sourceBytes)) throw new TypeError("non-canonical UTF-8");
-    } catch {
+    if (!isCanonicalUtf8SourceBytes(sourceBytes)) {
       invalidSources.add(file);
       if (skipped.length < MAX_BATCH_REQUESTS * 10) {
         skipped.push(Object.freeze({

@@ -85,9 +85,12 @@ test("bounded decision grid and recompiled behavioral witnesses",async t=>{
  assert.ok(cells>0 && allows>0);
  t.diagnostic(JSON.stringify({cells,allows,badAllows:0,traps:0,killed,total:mutations.length}));
 });
-import {open} from "../pipe.mjs";
 import {reference} from "../cpu.mjs";
-import {integrity} from "../index.mjs";
+import {qualifyTestHardware} from '../../../../../scripts/tests/support/passive-test-hardware.mjs';
+const qualified=await qualifyTestHardware();
+const {open}=await import('../pipe.mjs');
+const {integrity}=await import('../index.mjs');
+const hardwareTest=(name,fn)=>test(name,{skip:qualified?false:'qualified passive sensor evidence unavailable'},fn);
 import {sensors} from "../../hardware-sensor-plugin/index.mjs";
 async function measure(t,fn){
  const probe=sensors();let end=false,peakC=0,peakW=0,samples=0;
@@ -103,7 +106,7 @@ async function measure(t,fn){
  }finally{await probe.close();}
 }
 const hex=s=>Buffer.from(s,"hex");
-test("published vectors and corrupt signatures",async()=>{
+hardwareTest("published vectors and corrupt signatures",async()=>{
  const pipe=open();
  const seed=hex("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60");
  const pk=hex("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
@@ -127,7 +130,7 @@ test("published vectors and corrupt signatures",async()=>{
   await assert.rejects(pipe.call(Buffer.concat([Buffer.of(6),key,iv,out.subarray(16),out.subarray(0,16)]),16));
  }finally{await pipe.close();}
 });
-test("session isolation, disposal and exact lengths",async()=>{
+hardwareTest("session isolation, disposal and exact lengths",async()=>{
  const api=integrity(),msg=Buffer.from("receipt");
  try{
   const a=await api.seal(msg),b=await api.seal(msg);
@@ -140,7 +143,7 @@ test("session isolation, disposal and exact lengths",async()=>{
  }finally{await api.close();}
  await assert.rejects(api.sign(msg));
 });
-test("integrity throughput",async t=>measure(t,async()=>{
+hardwareTest("integrity throughput",async t=>measure(t,async()=>{
  const api=integrity(),msg=Buffer.alloc(1048576,37);
  try{
   for(const op of [1,2,4,5]){

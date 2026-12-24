@@ -19,7 +19,7 @@
 // Tests-first: written before the checker, red then green.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseGateV3, loadGateV3Registry, checkGateV3Liveness, GATE_V3_LIVENESS_CODES } from "../dist/index.js";
+import { parseGateV3, loadGateV3Registry, checkGateV3Liveness, GATE_V3_LIVENESS_CODES } from "./runtime-testing.mjs";
 
 const DIGEST = (c) => `sha256:${c.repeat(64)}`;
 const circuit = (parts, wires) =>

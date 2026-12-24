@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { parseProgram, executeFlow } from "../dist/index.js";
+import { parseProgram, executeFlow } from "./runtime-testing.mjs";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const SB_DIR  = join(__dir, "../src/self-hosted");

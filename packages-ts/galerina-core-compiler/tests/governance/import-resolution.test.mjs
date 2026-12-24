@@ -21,7 +21,7 @@ import {
   buildImportedTypeContext,
   checkTypes,
   parseProgram,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 import {
   MAX_IMPORT_BYTES,
   gatherFileImports,

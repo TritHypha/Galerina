@@ -5,7 +5,9 @@ import {join} from "node:path";
 import {performance} from "node:perf_hooks";
 import {setTimeout as delay} from "node:timers/promises";
 import {checkedWorker, gate, gateId, workerId, loadModule, observerId} from "./artifacts.mjs";
-import {reference, verifyResult} from "./cpu.mjs";
+import {verifyResult} from "./cpu.mjs";
+import {referencePassive} from './passive-reference.mjs';
+import {runPassiveSlice} from '../compute-pacing/passive-supervisor.mjs';
 import {readBackend, snapshotJob} from "./input.mjs";
 
 const fields = [
@@ -93,7 +95,8 @@ async function gpuCandidate(job, first) {
     const args = [opId,typeId,m,n,k].map(String);
     args.push(typeId === 1 && Object.is(scale,-0) ? "-0" : String(scale));
     const samples = [first];
-    const frame = await new Promise((resolve,reject) => {
+    const frame = await runPassiveSlice('gpu', signal => new Promise((resolve,reject) => {
+      if (signal.aborted) return reject(Error('GPU slice cancelled'));
       const deadline = performance.now() + 10000;
       const worker = spawn(checkedWorker(),args,{...childOptions(),stdio:["pipe","pipe","pipe"]});
       let ready = false, error, data = Buffer.alloc(0);
@@ -103,6 +106,8 @@ async function gpuCandidate(job, first) {
         worker.kill();
       }
       const timer = setTimeout(() => fail(Error("worker deadline")), 10000);
+      const cancel = () => fail(Error('GPU slice deadline'));
+      signal.addEventListener('abort', cancel, {once:true});
       worker.on("error",fail);
       worker.stdin.on("error",fail);
       worker.stdout.on("error",fail);
@@ -123,11 +128,12 @@ async function gpuCandidate(job, first) {
           gap=Math.max(gap,sample.gapMs);
           ready = true;
           data = Buffer.alloc(0);
-          worker.stdin.end("G");
+          worker.stdin.end('G');
         } catch (e) { fail(e); }
       });
       worker.once("close", code => {
         clearTimeout(timer);
+        signal.removeEventListener('abort', cancel);
         if (error) return reject(error);
         if (performance.now() >= deadline) return reject(Error("worker deadline"));
         if (code !== 0 || !ready) return reject(Error("GPU worker refused"));
@@ -135,7 +141,7 @@ async function gpuCandidate(job, first) {
       });
       worker.stdin.write(new Uint8Array(a.buffer));
       if (b.length) worker.stdin.write(new Uint8Array(b.buffer));
-    });
+    }));
     const last = observe();
     if (last.bus !== first.bus) throw Error("device changed after dispatch");
     samples.push(last);
@@ -153,9 +159,12 @@ async function gpuCandidate(job, first) {
 // Only the host can reach the dispatch path. Caller-provided telemetry is never accepted.
 export async function runTensor(input, options = {backend:"cpu"}) {
   const backend = readBackend(options);
-  const job = snapshotJob(input);
+  const job = await runPassiveSlice('cpu', signal => {
+    if (signal.aborted) throw Error('input preparation cancelled');
+    return snapshotJob(input);
+  });
   const start = performance.now();
-  const expected = reference(job);
+  const expected = await referencePassive(job);
   const cpuMs = performance.now() - start;
   const {op,dtype,m,n,k,count} = job;
   const base = {op,dtype,m,n,k,gateId,cpuMs,requested:backend};
@@ -170,7 +179,10 @@ export async function runTensor(input, options = {backend:"cpu"}) {
     throw err;
   }
   const {output,...metrics} = await gpuCandidate(job, first);
-  const parity = verifyResult(job,expected,output);
+  const parity = await runPassiveSlice('cpu', signal => {
+    if (signal.aborted) throw Error('verification slice cancelled');
+    return verifyResult(job,expected,output);
+  });
   if (gate.admitTensorCompletionK3(metrics.dispatchUs,metrics.transferUs,count,parity.checked) !== 1)
     throw Error("GPU completion withheld");
   return {output,receipt:{...base,backend:"opencl-scalar",verify:"full",...metrics,...parity}};

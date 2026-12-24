@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { buildFlowAuditEvent, createAuditWriter } = await import("../dist/index.js");
+const { buildFlowAuditEvent, createAuditWriter } = await import("./runtime-testing.mjs");
 
 test("audit metadata redacts assignment-style secrets checkNoSecrets misses (record preserved, not thrown)", () => {
   const ev = buildFlowAuditEvent("pay", "secure", "Success", "t1", [

@@ -27,7 +27,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { parseProgram, checkTypes } from "../dist/index.js";
+import { parseProgram, checkTypes } from "./runtime-testing.mjs";
 
 function typeErrors(src) {
   const p = parseProgram(src, "governed-tier-type.fungi");

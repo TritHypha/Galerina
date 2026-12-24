@@ -11,7 +11,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const SUM_LIST = `pure flow sumList(items: List<Int>) -> Int
 contract { effects {} }

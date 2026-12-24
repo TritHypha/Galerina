@@ -6,7 +6,7 @@
 // hand-computed oracle so a bug shared by both backends cannot pass).
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 function parse(src, file) {
   const parsed = L.parseProgram(src, file);

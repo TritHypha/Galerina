@@ -9,22 +9,22 @@ export { WAT_HEAP_BASE, WAT_REC_FIELD_SIZE } from "./record-abi.js";
 // createGovernedRuntimeExecutor injects these (never imports them).
 export {
   wasmHash, generateRunnerKeypair, signWasm, verifyWasm,
-  createHostRuntime, compareUtf16CodeUnits, admitAndInstantiate,
+  compareUtf16CodeUnits,
   MAX_WASM_ARRAYS, MAX_WASM_ARRAY_ITEMS, MAX_WASM_STRINGS, MAX_WASM_STRING_CHARS, MAX_WASM_HOST_RECORDS,
   MAX_RECORD_COPY_DEPTH, MAX_RECORD_COPY_NODES,
   WASM_EFFECT_GRANT_ABI, FUNGI_WASM_GRANT_001,
-  finalizeSecretExportResult, invokeAdmittedExport,
+  finalizeSecretExportResult,
 } from "./wasm-runtime.js";
 export type {
   AdmissionPolicy, RunnerProfile, WasmAttestation, AdmissionVerdict,
-  Observer, HostRuntime, AdmissionResult, RecordCopyField, WasmEffectGrantAbiEntry,
+  Observer, RecordCopyField, WasmEffectGrantAbiEntry,
 } from "./wasm-runtime.js";
 
 // The injectable seam adapters — what core-runtime's createGovernedRuntimeExecutor INJECTS (never imports) to
 // reach authoritative twin execution across the Hardened Border (RD-0361 R4 / #143; R&D ruling 2026-07-18).
 export {
   hashArtifact, serializeAttestation, parseAttestation,
-  createWasmAdmissionVerifier, createLowLevelWasmExecutor, createBorderSafeRuntimeDeps,
+  createWasmAdmissionVerifier,
 } from "./seam-adapters.js";
 
 // R6 (rounding audit): the ONE canonical exact Decimal/Money core, shared by the interpreter, stdlib and host.

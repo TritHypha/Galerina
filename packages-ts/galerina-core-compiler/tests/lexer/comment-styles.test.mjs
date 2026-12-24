@@ -16,7 +16,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { lex } from "../../dist/index.js";
+import { lex } from ".././runtime-testing.mjs";
 
 // ---------------------------------------------------------------------------
 // // line comment → "comment" token

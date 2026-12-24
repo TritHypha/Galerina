@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import {
   parseProgram, tryRunBytecode, compileToBytecode, runBytecode,
   clearBytecodeCache, Op,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function run(src, flow, args) {
   clearBytecodeCache();

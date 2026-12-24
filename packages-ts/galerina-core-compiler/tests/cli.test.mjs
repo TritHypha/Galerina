@@ -19,7 +19,7 @@ import * as path from "node:path";
 
 describe("FUNGI_SOURCE_ESCAPE_001 export", () => {
   it("is exported from dist/index.js with correct code", async () => {
-    const { FUNGI_SOURCE_ESCAPE_001 } = await import("../dist/index.js");
+    const { FUNGI_SOURCE_ESCAPE_001 } = await import("./runtime-testing.mjs");
     assert.ok(FUNGI_SOURCE_ESCAPE_001 !== undefined, "FUNGI_SOURCE_ESCAPE_001 must be exported");
     assert.equal(FUNGI_SOURCE_ESCAPE_001.code, "FUNGI-SOURCE-ESCAPE-001");
     assert.equal(FUNGI_SOURCE_ESCAPE_001.severity, "error");
@@ -33,7 +33,7 @@ describe("FUNGI_SOURCE_ESCAPE_001 export", () => {
 
 describe("FUNGI_BACKEND_001 export", () => {
   it("is exported from dist/index.js with correct code", async () => {
-    const { FUNGI_BACKEND_001 } = await import("../dist/index.js");
+    const { FUNGI_BACKEND_001 } = await import("./runtime-testing.mjs");
     assert.ok(FUNGI_BACKEND_001 !== undefined, "FUNGI_BACKEND_001 must be exported");
     assert.equal(FUNGI_BACKEND_001.code, "FUNGI-BACKEND-001");
     assert.equal(FUNGI_BACKEND_001.severity, "error");

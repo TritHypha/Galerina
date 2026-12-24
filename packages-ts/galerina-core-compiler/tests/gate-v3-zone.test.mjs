@@ -24,7 +24,7 @@ import {
   loadGateV3Registry,
   verifyZoneDomination,
   GATE_SEM_014,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const port = (name, type) => ({ name, type });
 

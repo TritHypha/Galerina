@@ -5,7 +5,7 @@
 // from it, `of` validates against it deny-by-default. Fires-on-bad + silent-on-good, both ways.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseProgram, executeFlow } from "../../dist/index.js";
+import { parseProgram, executeFlow } from ".././runtime-testing.mjs";
 import { MONEY_UNIT_TAGS } from "../../dist/stdlib.js";
 
 const exec = async (body) => {

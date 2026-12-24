@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { pathToFileURL } from "node:url";
 
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 const ZERO = "0".repeat(64);
 const digest = (byte) => byte.repeat(64);

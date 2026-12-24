@@ -2,7 +2,7 @@
 // WAT emitter and the WASM TCB both bind to; a change here is a deliberate ABI change, not an accident.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WAT_HEAP_BASE, WAT_REC_FIELD_SIZE } from "../dist/index.js";
+import { WAT_HEAP_BASE, WAT_REC_FIELD_SIZE } from "../dist/test-internals.js";
 
 test("record-ABI constants are the pinned layout", () => {
   assert.equal(WAT_HEAP_BASE, 1024, "records bump-allocate above 1024; low region stays null/scratch");

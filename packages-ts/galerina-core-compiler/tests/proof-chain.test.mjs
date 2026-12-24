@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import {
   buildProofChain,
   verifyProofChain,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const EMPTY_INPUTS = {
   source: "pure flow test() -> Void { return }",
@@ -135,13 +135,13 @@ describe("Proof chain — verifyProofChain", () => {
 
 describe("Proof chain — audit writer JSONL", () => {
   it("toJSONL returns empty string for empty writer", async () => {
-    const { createAuditWriter } = await import("../dist/index.js");
+    const { createAuditWriter } = await import("./runtime-testing.mjs");
     const writer = createAuditWriter();
     assert.equal(writer.toJSONL(), "");
   });
 
   it("toJSONL produces one compact line per event", async () => {
-    const { createAuditWriter, buildFlowAuditEvent } = await import("../dist/index.js");
+    const { createAuditWriter, buildFlowAuditEvent } = await import("./runtime-testing.mjs");
     const writer = createAuditWriter();
     writer.append(buildFlowAuditEvent("test", "pure", "Success", "t1", []));
     writer.append(buildFlowAuditEvent("test", "pure", "Success", "t2", []));
@@ -155,7 +155,7 @@ describe("Proof chain — audit writer JSONL", () => {
   });
 
   it("rejects invalid schemaVersion", async () => {
-    const { createAuditWriter } = await import("../dist/index.js");
+    const { createAuditWriter } = await import("./runtime-testing.mjs");
     const writer = createAuditWriter();
     assert.throws(
       () => writer.append(/** @type {any} */({ schemaVersion: "bad.version", id: "x" })),
@@ -164,7 +164,7 @@ describe("Proof chain — audit writer JSONL", () => {
   });
 
   it("evidence record contains gate firings", async () => {
-    const { createAuditWriter } = await import("../dist/index.js");
+    const { createAuditWriter } = await import("./runtime-testing.mjs");
     const writer = createAuditWriter();
     writer.recordGateFired("validate.email");
     writer.recordRedaction("email");
@@ -174,7 +174,7 @@ describe("Proof chain — audit writer JSONL", () => {
   });
 
   it("denial records are tracked", async () => {
-    const { createAuditWriter } = await import("../dist/index.js");
+    const { createAuditWriter } = await import("./runtime-testing.mjs");
     const writer = createAuditWriter();
     writer.recordDenial("effect denied: remote.execution", "processOrder");
     const denials = writer.getDenials();

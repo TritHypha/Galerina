@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 
 import {
   BLOCKERS,
@@ -25,9 +25,19 @@ import {
 import { discoverGraphProject, resolveSourceIdentity } from "../lib/ts-to-fungi-sandbox/identity.mjs";
 import { appendOutcomeRecord, canonicalJson } from "../lib/ts-to-fungi-sandbox/journal.mjs";
 import { lowerClassifiedSymbol } from "../lib/ts-to-fungi-sandbox/lowerer.mjs";
-import { assertCliInput, assertCliOutput, loadPriorRefusalScopes, runBatch, runDiscover, runInventory, selectedPhysicalProfileRefusal, verifyReceipt } from "../lib/ts-to-fungi-sandbox/controller.mjs";
+import { assertCliInput, assertCliOutput, isCanonicalUtf8SourceBytes, loadPriorRefusalScopes, runBatch, runDiscover, runInventory, selectedPhysicalProfileRefusal, verifyReceipt } from "../lib/ts-to-fungi-sandbox/controller.mjs";
 
 const ROOT = join(import.meta.dirname, "..", "..");
+// Unit tests exercise conversion semantics with synthetic admission only.
+// The CLI always uses the real passive supervisor and its hardware evidence.
+if (process.execArgv.includes("--experimental-test-module-mocks")) {
+  mock.module(new URL("../../packages/fungi/core/compute-pacing/passive-supervisor.mjs", import.meta.url), {
+    exports: {
+      async runPassiveSession(_kind, operation) { return operation(new AbortController().signal); },
+      async runPassiveSlice(_kind, operation) { return operation(new AbortController().signal); },
+    },
+  });
+}
 const SNAPSHOT_FILE = "packages-ts/galerina-tower-citizen/src/snapshot-key-provider.ts";
 const SNAPSHOT_SYMBOL = "SNAPSHOT_KEY_CONTEXT";
 const sha256 = (bytes) => `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
@@ -47,9 +57,13 @@ async function graphProject() {
 
 test("1 contracts accept only canonical repository-relative TypeScript paths", () => {
   assert.equal(canonicalRelativeTsPath("packages-ts/x/src/value.ts"), "packages-ts/x/src/value.ts");
+  assert.equal(canonicalRelativeTsPath("packages-ts/x/src/build/value.ts"), "packages-ts/x/src/build/value.ts");
   for (const value of ["", "../value.ts", "packages-ts\\x\\value.ts", "C:/value.ts", "packages-ts/x/value.mjs", "packages-ts//x/value.ts"]) {
     assert.throws(() => canonicalRelativeTsPath(value));
   }
+  assert.throws(() => canonicalRelativeTsPath("packages-ts/x/build/value.ts"), { code: "SOURCE_PATH_INVALID" });
+  assert.throws(() => canonicalRelativeTsPath("packages-ts/x/src/node_modules/value.ts"), { code: "SOURCE_PATH_GENERATED" });
+  assert.throws(() => canonicalRelativeTsPath("packages-ts/x/src/dist/value.ts"), { code: "SOURCE_PATH_GENERATED" });
   assert.deepEqual([...OUTCOMES], ["CONVERTED", "BLOCKED", "MANUAL_REVIEW"]);
   assert.match(assertCliInput(ROOT, "scripts/fixtures/ts-to-fungi-sandbox-pilot.json", { sandboxOnly: false }), /ts-to-fungi-sandbox-pilot\.json$/u);
   assert.match(assertCliOutput(ROOT, "build/ts-to-fungi-sandbox/test-output"), /ts-to-fungi-sandbox[\\/]test-output$/u);
@@ -57,6 +71,12 @@ test("1 contracts accept only canonical repository-relative TypeScript paths", (
     assert.throws(() => assertCliInput(ROOT, value, { sandboxOnly: false }));
   }
   assert.throws(() => assertCliInput(ROOT, "package.json", { sandboxOnly: true }));
+});
+
+test("canonical source byte check refuses malformed UTF-8 directly", () => {
+  assert.equal(isCanonicalUtf8SourceBytes(Buffer.from("valid source", "utf8")), true);
+  assert.equal(isCanonicalUtf8SourceBytes(Buffer.from([0xc3, 0x28])), false);
+  assert.equal(isCanonicalUtf8SourceBytes(Buffer.from([0xff])), false);
 });
 
 test("2 identity binds a clean tracked source to the independently fresh graph", async () => {
@@ -1034,7 +1054,6 @@ test("12 discovery logs refused sources, excludes the test package, and continue
   });
   assert.ok(result.selected >= 0 && result.selected <= 10);
   if (result.manifest !== null) assert.ok(result.manifest.requests.every((request) => !request.file.startsWith("packages-ts/galerina-test/")));
-  assert.ok(result.skipped.some((item) => item.reasonCode === "SOURCE_UTF8_INVALID"));
   assert.ok(result.skipped.some((item) => item.reasonCode === BLOCKERS.PHYSICAL_STRING_PARAMETER));
 }));
 

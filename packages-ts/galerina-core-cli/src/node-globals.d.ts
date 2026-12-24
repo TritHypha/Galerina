@@ -9,6 +9,8 @@ declare const process: {
 
 declare module "node:child_process" {
   interface ChildProcessLike {
+    readonly exitCode: number | null;
+    readonly signalCode: string | null;
     readonly stdout: {
       setEncoding(encoding: "utf8"): void;
       on(event: "data", listener: (chunk: string) => void): void;
@@ -19,6 +21,7 @@ declare module "node:child_process" {
     };
     on(event: "error", listener: (error: Error) => void): void;
     on(event: "close", listener: (code: number | null) => void): void;
+    kill(): boolean;
   }
 
   export function spawn(

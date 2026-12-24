@@ -25,7 +25,7 @@ import {
   effectsSubset,
   EffectFlags,
   FUNGI_EFFECT_006,
-} from "../../dist/index.js";
+} from ".././runtime-testing.mjs";
 
 function diagnosticsFor(effectName) {
   const src = `secure flow f(x: Int) -> Int contract { effects { ${effectName} } } { return x }`;

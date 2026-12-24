@@ -223,7 +223,11 @@ function admitRuntime(
   };
 }
 
-export async function run(
+// Internal execution primitive. The package-root public API routes through
+// runtime-entry.ts and a terminable worker; this function is called only by
+// that worker or by compiler-internal tests and must not be re-exported from
+// the package barrel.
+export async function runCore(
   source: string,
   file: string,
   flowName: string,
@@ -450,11 +454,12 @@ export async function run(
   };
 }
 
-export async function serve(
+export async function serveCore(
   source: string,
   file: string,
   serverConfig: ServerConfig,
   options: RuntimeOptions = {},
+  execute: typeof runCore = runCore,
 ): Promise<RunningServer> {
   const optionMode = (options as { readonly mode?: unknown }).mode;
   const configMode = (serverConfig as { readonly mode?: unknown }).mode;
@@ -537,7 +542,7 @@ export async function serve(
           `Galerina: standalone serve() refused secret-requiring handler '${flowName}' before execution`,
         );
       }
-      const result = await run(source, file, flowName, args, { ...options, mode });
+      const result = await execute(source, file, flowName, args, { ...options, mode });
       if (result.execution === undefined || result.value === undefined) {
         throw new Error(`Galerina: admitted route '${flowName}' refused during execution`);
       }

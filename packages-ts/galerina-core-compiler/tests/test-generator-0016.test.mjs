@@ -7,7 +7,7 @@ import {
   generateFaultInjectionTests, generateFaultInjectionSuite, renderFaultInjectionTAP,
   generateEffectEgressTests, generateContractTestSuite, generateCapabilityDenialTests,
   generateBoundaryTests, generateSubstrateViolationTests,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function girFlows(source) {
   const parsed = parseProgram(source, "test.fungi");

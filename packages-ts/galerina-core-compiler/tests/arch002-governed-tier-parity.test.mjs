@@ -28,7 +28,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
-import { parseProgram, checkEffects, verifyGovernance } from "../dist/index.js";
+import { parseProgram, checkEffects, verifyGovernance } from "./runtime-testing.mjs";
 
 function verify(src) {
   const p = parseProgram(src, "arch002-tier.fungi");

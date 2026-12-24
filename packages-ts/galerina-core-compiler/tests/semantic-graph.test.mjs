@@ -6,7 +6,7 @@ import {
   buildSemanticGraph,
   buildAiGraph,
   run,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 import {
   graphToJSON,

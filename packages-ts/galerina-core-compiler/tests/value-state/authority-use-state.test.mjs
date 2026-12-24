@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import * as compiler from "../../dist/index.js";
+import * as compiler from ".././runtime-testing.mjs";
 const { checkValueStates, checkTypes, parseProgram } = compiler;
 
 const parseClean = (source) => {

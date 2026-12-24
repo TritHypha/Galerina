@@ -9,7 +9,7 @@ import {
   executeFlow,
   parseProgram,
   sharesGovernanceShape,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = join(HERE, "..");

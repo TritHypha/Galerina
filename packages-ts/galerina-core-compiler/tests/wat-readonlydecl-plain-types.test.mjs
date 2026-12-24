@@ -7,7 +7,7 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import * as L from "../dist/index.js";
+import * as L from "./runtime-testing.mjs";
 
 function compile(src, file = "readonlydecl.fungi") {
   const parsed = L.parseProgram(src, file);

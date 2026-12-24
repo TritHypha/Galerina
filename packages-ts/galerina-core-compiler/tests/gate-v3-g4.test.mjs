@@ -11,7 +11,7 @@ import {
   verifyDenyArmContainment,
   verifyTaintCutSeparator,
   dispatchGateSource,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const EXAMPLES = resolve(import.meta.dirname, "..", "..", "..", "docs", "examples", "gate");
 const REGISTRIES = resolve(import.meta.dirname, "fixtures", "gate-registries");

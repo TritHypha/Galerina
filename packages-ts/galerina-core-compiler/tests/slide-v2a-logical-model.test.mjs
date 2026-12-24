@@ -9,7 +9,7 @@ import {
   checkTypes,
   executeFlow,
   parseProgram,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SELF_HOSTED = join(HERE, "..", "src", "self-hosted");

@@ -11,7 +11,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { parseProgram, serve } from "../dist/index.js";
+import { parseProgram } from "./runtime-testing.mjs";
+import { serveCore as serve } from "../dist/runtime.js";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const SERVICE = join(__dir, "..", "..", "..", "examples", "auth-service", "compilationService.fungi");

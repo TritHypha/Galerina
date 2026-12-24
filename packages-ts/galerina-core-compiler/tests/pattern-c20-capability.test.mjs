@@ -13,7 +13,7 @@ import {
   emitGIR,
   parseProgram,
   renderWAT,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 function ctx() {
   return {

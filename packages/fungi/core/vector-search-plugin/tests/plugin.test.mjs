@@ -84,10 +84,13 @@ test("bounded decision grid and recompiled behavioral witnesses",async t=>{
  assert.ok(cells>0 && allows>0);
  t.diagnostic(JSON.stringify({cells,allows,badAllows:0,traps:0,killed,total:mutations.length}));
 });
-import {search} from "../index.mjs";
+import {qualifyTestHardware} from '../../../../../scripts/tests/support/passive-test-hardware.mjs';
+const qualified=await qualifyTestHardware();
+const {search}=await import('../index.mjs');
+const hardwareTest=(name,fn)=>test(name,{skip:qualified?false:'qualified passive sensor evidence unavailable'},fn);
 const job={count:3,dim:2,topK:2,format:2,metric:1,query:Int8Array.of(1,1),rows:Int8Array.of(1,0,0,1,0,-1)};
 const csr={start:0,depth:3,offsets:Uint32Array.of(0,1,2,3),edges:Uint32Array.of(1,10,2,10,0,10)};
-test("ties, cosine, negative Hamming, cycles and bounds",async()=>{
+hardwareTest("ties, cosine, negative Hamming, cycles and bounds",async()=>{
  const s=search();
  try{
   assert.deepEqual((await s.top({...job,metric:2})).rank.map(x=>x.id),[0,1]);
@@ -100,7 +103,7 @@ test("ties, cosine, negative Hamming, cycles and bounds",async()=>{
   await assert.rejects(s.graph({...csr,edges:Uint32Array.of(4,10,1,10,2,10)}));
  }finally{await s.close();}
 });
-test("10k vector parity and 50k edge ring",async t=>{
+hardwareTest("10k vector parity and 50k edge ring",async t=>{
  const count=10000,dim=384,topK=32,s=search();
  try{
   const offsets=Uint32Array.from({length:count+1},(_,i)=>5*i);

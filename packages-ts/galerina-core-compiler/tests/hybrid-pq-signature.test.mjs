@@ -23,7 +23,7 @@ import {
   signProofGraph, signProofGraphHybrid,
   verifyGovernanceSignature, verifyGovernanceSignatureHybrid,
   generateGovernanceKeyPair, generateHybridGovernanceKeyPair,
-} from "../dist/index.js";
+} from "./runtime-testing.mjs";
 
 const mkPg = (name) =>
   buildProofGraph(

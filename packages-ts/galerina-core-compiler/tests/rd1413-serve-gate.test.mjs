@@ -5,7 +5,8 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import { describe, it } from "node:test";
-import { parseProgram, serve } from "../dist/index.js";
+import { parseProgram } from "./runtime-testing.mjs";
+import { serveCore as serve } from "../dist/runtime.js";
 import { startServer } from "../dist/route-dispatcher.js";
 
 const SECRET_FREE = `secure flow hello(request: Request) -> Response
