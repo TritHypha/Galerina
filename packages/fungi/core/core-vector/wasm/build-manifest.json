@@ -1,0 +1,43 @@
+{
+  "schema": "galerina.core-vector.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "vector_policy": [
+      "isBinaryFlag",
+      "diagnosticVerdictK3",
+      "vectorElementTypeCode",
+      "vectorLanesCode",
+      "vectorTypeVerdictK3",
+      "matrixRowsCode",
+      "matrixColumnsCode",
+      "matrixTypeVerdictK3",
+      "tensorDimensionsPresenceCode",
+      "tensorDimensionCode",
+      "tensorTypeVerdictK3",
+      "vectorOpNameCode",
+      "vectorOpShapeMismatchCode",
+      "vectorOpVerdictK3",
+      "tensorOpNameCode",
+      "tensorOpVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/vector_policy.fungi": {
+      "bytes": 6878,
+      "sha256": "aea2f0929619e1aa429133218a2ed329a0801fba9954fad52cb08780e7fc2be2"
+    },
+    "wasm/vector_policy.wat": {
+      "bytes": 8343,
+      "sha256": "88468c1f6c756937c03506016a7947a7b8beaf6b0fa2a998db331076dd1c4784"
+    },
+    "wasm/vector_policy.wasm": {
+      "bytes": 1048,
+      "sha256": "f17389d13d84493dcba63f6f206d2e54cf2d3dd7b178958677e90d5ea7450c6e"
+    }
+  }
+}

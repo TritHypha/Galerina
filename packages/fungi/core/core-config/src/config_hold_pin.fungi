@@ -1,0 +1,79 @@
+@version 1
+
+/// Pure HOLD-row refusal and request packaging rules for Galerina Core Config.
+/// Codes:
+///   0 = REQUESTED_NOT_ADMITTED (valid request packaged, never admitted)
+///   1 = CONFIG_INTERNAL_DIR_SPLIT_FORBIDDEN
+///   2 = CONFIG_UNADMITTED_SECRET_SOURCE_FORBIDDEN
+///   3 = CONFIG_UNDERSCORE_CATEGORY_FORBIDDEN
+///   4 = CONFIG_HOLD_REQUEST_AUTHORITY_FIELD_PRESENT
+///   5 = CONFIG_HOLD_REQUEST_MALFORMED
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Evaluate prepareCoreConfigHoldRequest in strict precedence order:
+//   0 REQUESTED_NOT_ADMITTED, 4 AUTHORITY_FIELD_PRESENT, 5 MALFORMED, -1 UNKNOWN.
+pure flow holdRequestCode(hasAuthorityField: Int, isPlainObject: Int, topicValid: Int) -> Int
+contract {
+  intent { "Evaluate config HOLD request packaging; return 0 packaged, 4/5 refused, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasAuthorityField) == 0 { return -1 }
+  if isBinaryFlag(isPlainObject) == 0 { return -1 }
+  if isBinaryFlag(topicValid) == 0 { return -1 }
+  if hasAuthorityField == 1 { return 4 }
+  if isPlainObject == 0 { return 5 }
+  if topicValid == 0 { return 5 }
+  return 0
+}
+
+// K3 verdict for config HOLD request packaging: +1 packaged (never admitted), -1 REFUSED, 0 UNKNOWN.
+pure flow holdRequestVerdictK3(hasAuthorityField: Int, isPlainObject: Int, topicValid: Int) -> Int
+contract {
+  intent { "K3 verdict for config HOLD request packaging: +1 packaged, -1 REFUSED, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = holdRequestCode(hasAuthorityField, isPlainObject, topicValid)
+  if code < 0 { return 0 }
+  if code == 0 { return 1 }
+  return -1
+}
+
+// Map a forbidden config HOLD action (1..3) to its refusal code, or -1 UNKNOWN.
+pure flow forbiddenActionCode(actionId: Int) -> Int
+contract {
+  intent { "Map forbidden config HOLD action 1..3 to its refusal code, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  match actionId {
+    1 => return 1
+    2 => return 2
+    3 => return 3
+    _ => return -1
+  }
+}
+
+// K3 verdict for forbidden config HOLD actions: always -1 DENY for 1..3, 0 UNKNOWN otherwise.
+pure flow forbiddenActionVerdictK3(actionId: Int) -> Int
+contract {
+  intent { "K3 verdict for forbidden config HOLD actions: always -1 DENY for 1..3, 0 UNKNOWN otherwise." }
+  effects {}
+}
+{
+  let code = forbiddenActionCode(actionId)
+  if code < 0 { return 0 }
+  return -1
+}

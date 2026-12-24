@@ -1,0 +1,59 @@
+{
+  "schema": "galerina.core-photonic.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "photonic_policy": [
+      "isBinaryFlag",
+      "diagnosticVerdictK3",
+      "wavelengthCode",
+      "phaseCode",
+      "amplitudeCode",
+      "opticalSignalVerdictK3",
+      "mappingNameCode",
+      "mappingStatesPresenceCode",
+      "mappingStateNameCode",
+      "mappingStateDuplicateCode",
+      "planNameCode",
+      "channelNameCode",
+      "diagnosticDecodeVerdictK3"
+    ],
+    "photonic_hold_pin": [
+      "isBinaryFlag",
+      "holdRequestCode",
+      "holdRequestVerdictK3",
+      "forbiddenActionCode",
+      "forbiddenActionVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/photonic_policy.fungi": {
+      "bytes": 5927,
+      "sha256": "8b21dd05508b53e2e818c391f9d0f6379674d3685d7698ae62f15d1dc6b9f134"
+    },
+    "wasm/photonic_policy.wat": {
+      "bytes": 7067,
+      "sha256": "159e59fcf787bbb33ebf233c12385b6c1c3b1b810002a92b96ca4ceda05b0332"
+    },
+    "wasm/photonic_policy.wasm": {
+      "bytes": 891,
+      "sha256": "4ab6ddc902d31f826848e39d1dba12e8911f4f26a675246fa05c5b3d05c00c00"
+    },
+    "src/photonic_hold_pin.fungi": {
+      "bytes": 2650,
+      "sha256": "867416347b0d3e96f7e5d2effc629527f27a5f6457fe71d8114886f4ba8baed7"
+    },
+    "wasm/photonic_hold_pin.wat": {
+      "bytes": 3128,
+      "sha256": "2a08449948c5e3a514efd66c0e21b2425e9afa71316ceac2bd8660ebcd516368"
+    },
+    "wasm/photonic_hold_pin.wasm": {
+      "bytes": 393,
+      "sha256": "014a58b27f7dbb1c7a68422a80e9ed6a430958f7bb58f356dec2ec00b43ccbfa"
+    }
+  }
+}

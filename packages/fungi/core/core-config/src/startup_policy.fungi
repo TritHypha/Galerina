@@ -1,0 +1,103 @@
+@version 1
+
+/// Pure build-flag resolution, build-gate evaluation, and startup check verdict rules for Core Config.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Resolve whether build flags force strict mode (fail-closed when argv invalid or --strict passed).
+pure flow buildFlagsStrict(argvOk: Int, hasStrictFlag: Int) -> Int
+contract {
+  intent { "Return 1 iff strict build mode is engaged (invalid argv or --strict), 0 else, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(argvOk) == 0 { return -1 }
+  if isBinaryFlag(hasStrictFlag) == 0 { return -1 }
+  if argvOk == 0 { return 1 }
+  if hasStrictFlag == 1 { return 1 }
+  return 0
+}
+
+// K3 verdict for resolveBuildFlags: +1 ALLOW (all flags valid), -1 DENY (unknown/invalid flags), 0 UNKNOWN.
+pure flow buildFlagsVerdictK3(argvOk: Int) -> Int
+contract {
+  intent { "K3 verdict for build flag parsing: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(argvOk) == 0 { return 0 }
+  if argvOk == 1 { return 1 }
+  return -1
+}
+
+// Evaluate build gate pass/fail (fail-closed): +1 PASS, -1 FAIL, 0 UNKNOWN.
+pure flow buildGateVerdictK3(
+  warningCountValid: Int,
+  failOnWarning: Int,
+  hasWarnings: Int,
+  withTests: Int,
+  testReportOk: Int,
+  failOnTestFailure: Int,
+  hasFailedTests: Int
+) -> Int
+contract {
+  intent { "K3 verdict for evaluateBuildGate: +1 PASS, -1 FAIL, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(warningCountValid) == 0 { return 0 }
+  if isBinaryFlag(failOnWarning) == 0 { return 0 }
+  if isBinaryFlag(hasWarnings) == 0 { return 0 }
+  if isBinaryFlag(withTests) == 0 { return 0 }
+  if isBinaryFlag(testReportOk) == 0 { return 0 }
+  if isBinaryFlag(failOnTestFailure) == 0 { return 0 }
+  if isBinaryFlag(hasFailedTests) == 0 { return 0 }
+  if warningCountValid == 0 { return -1 }
+  if failOnWarning == 1 {
+    if hasWarnings == 1 { return -1 }
+    if withTests == 1 {
+      if testReportOk == 0 { return -1 }
+      if failOnTestFailure == 1 {
+        if hasFailedTests == 1 { return -1 }
+        return 1
+      }
+      return 1
+    }
+    return 1
+  }
+  if withTests == 1 {
+    if testReportOk == 0 { return -1 }
+    if failOnTestFailure == 1 {
+      if hasFailedTests == 1 { return -1 }
+      return 1
+    }
+    return 1
+  }
+  return 1
+}
+
+// K3 verdict for app report / AI suggestions schema validation: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow appReportVerdictK3(shapeOk: Int, schemaOk: Int, fieldsOk: Int) -> Int
+contract {
+  intent { "K3 verdict for app test report or AI suggestions validation: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(shapeOk) == 0 { return 0 }
+  if isBinaryFlag(schemaOk) == 0 { return 0 }
+  if isBinaryFlag(fieldsOk) == 0 { return 0 }
+  if shapeOk == 0 { return -1 }
+  if schemaOk == 0 { return -1 }
+  if fieldsOk == 0 { return -1 }
+  return 1
+}

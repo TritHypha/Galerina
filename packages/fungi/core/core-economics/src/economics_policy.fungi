@@ -1,0 +1,152 @@
+@version 1
+
+/// Pure governance and routing policy rules for Galerina Core Economics (CostGraph + ValueGraph).
+/// Economics is a constraint layer below governance: it can pull the emergency brake on an
+/// over-budget safe path or escalate proof level on high risk, never approve an unsafe path.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Return per-record breach loss in USD (IBM/Ponemon 2025) for DataClassification 0..5, or -1 UNKNOWN.
+pure flow perRecordLossUsd(classification: Int) -> Int
+contract {
+  intent { "Map DataClassification 0..5 to per-record loss in USD, or -1 for unknown classification." }
+  effects {}
+}
+{
+  match classification {
+    0 => return 0
+    1 => return 138
+    2 => return 142
+    3 => return 155
+    4 => return 160
+    5 => return 178
+    _ => return -1
+  }
+}
+
+// K3 verdict for DataClassification admission: +1 ALLOW (0..5), 0 UNKNOWN otherwise.
+pure flow classificationVerdictK3(classification: Int) -> Int
+contract {
+  intent { "K3 verdict for DataClassification: +1 ALLOW for 0..5, 0 UNKNOWN otherwise." }
+  effects {}
+}
+{
+  let loss = perRecordLossUsd(classification)
+  if loss < 0 { return 0 }
+  return 1
+}
+
+// Compute combined breach risk modifiers in USD from binary flags, or -1 UNKNOWN on invalid flag.
+pure flow riskModifiersUsd(isMultiCloud: Int, isUngovernedNpu: Int) -> Int
+contract {
+  intent { "Return combined multi-cloud and shadow-AI risk penalty in USD, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isMultiCloud) == 0 { return -1 }
+  if isBinaryFlag(isUngovernedNpu) == 0 { return -1 }
+  if isMultiCloud == 1 {
+    if isUngovernedNpu == 1 { return 1710000 }
+    return 1040000
+  }
+  if isUngovernedNpu == 1 { return 670000 }
+  return 0
+}
+
+// Classify selectRoute decision outcome:
+//   0 = NO_CANDIDATES (error), 1 = STANDARD, 2 = EMERGENCY_BRAKE, 3 = PROOF_ESCALATION, -1 = UNKNOWN.
+pure flow routeDecisionKind(
+  hasCandidates: Int,
+  hasMaxCost: Int,
+  cheapestExceedsBudget: Int,
+  riskMeetsThreshold: Int
+) -> Int
+contract {
+  intent { "Select economics route decision kind in strict precedence order, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasCandidates) == 0 { return -1 }
+  if isBinaryFlag(hasMaxCost) == 0 { return -1 }
+  if isBinaryFlag(cheapestExceedsBudget) == 0 { return -1 }
+  if isBinaryFlag(riskMeetsThreshold) == 0 { return -1 }
+  if hasCandidates == 0 { return 0 }
+  if hasMaxCost == 1 {
+    if cheapestExceedsBudget == 1 { return 2 }
+    if riskMeetsThreshold == 1 { return 3 }
+    return 1
+  }
+  if riskMeetsThreshold == 1 { return 3 }
+  return 1
+}
+
+// K3 verdict for selectRoute: +1 ALLOW (STANDARD/PROOF_ESCALATION), -1 DENY (NO_CANDIDATES/EMERGENCY_BRAKE), 0 UNKNOWN.
+pure flow routeVerdictK3(
+  hasCandidates: Int,
+  hasMaxCost: Int,
+  cheapestExceedsBudget: Int,
+  riskMeetsThreshold: Int
+) -> Int
+contract {
+  intent { "K3 verdict for economics route selection: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let kind = routeDecisionKind(hasCandidates, hasMaxCost, cheapestExceedsBudget, riskMeetsThreshold)
+  if kind < 0 { return 0 }
+  if kind == 0 { return -1 }
+  if kind == 2 { return -1 }
+  return 1
+}
+
+// Validate proof level range (0..4): +1 ALLOW, -1 DENY (<0), 0 UNKNOWN (>4).
+pure flow proofLevelVerdictK3(proofLevel: Int) -> Int
+contract {
+  intent { "K3 verdict for proof level 0..4: +1 ALLOW, -1 DENY for negative, 0 UNKNOWN for >4." }
+  effects {}
+}
+{
+  if proofLevel < 0 { return -1 }
+  if proofLevel > 4 { return 0 }
+  return 1
+}
+
+// K3 verdict for vector tier code (0 scalar, 1 avx2, 2 avx512): +1 ALLOW, 0 UNKNOWN otherwise.
+pure flow vectorTierVerdictK3(tierCode: Int) -> Int
+contract {
+  intent { "K3 verdict for hardware vector tier code 0..2: +1 ALLOW, 0 UNKNOWN otherwise." }
+  effects {}
+}
+{
+  match tierCode {
+    0 => return 1
+    1 => return 1
+    2 => return 1
+    _ => return 0
+  }
+}
+
+// K3 verdict for canonical hardware ceiling (scalar/avx2 allowed, avx512 denied, other unknown).
+pure flow hardwareCeilingVerdictK3(tierCode: Int) -> Int
+contract {
+  intent { "K3 verdict for canonical hardware vector tier ceiling: +1 for scalar/avx2, -1 for avx512, 0 UNKNOWN." }
+  effects {}
+}
+{
+  match tierCode {
+    0 => return 1
+    1 => return 1
+    2 => return -1
+    _ => return 0
+  }
+}

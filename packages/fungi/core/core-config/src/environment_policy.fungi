@@ -1,0 +1,129 @@
+@version 1
+
+/// Pure environment mode, default environment policy, secret source/category, and vault K3 rules.
+/// Environment mode codes: 0 = development, 1 = test, 2 = staging, 3 = production.
+/// Secret source kind codes: 0 = env, 1 = vault, 2 = kms, 3 = runtime; 4 = file, 5 = secretStore, 6 = runtimeInjected.
+/// Secret category codes: 0..8 admitted categories.
+/// Vault diagnostic codes: 0 OK, 1..5 FUNGI-VAULT-001..005.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// K3 verdict for environment mode code (0..3): +1 ALLOW, 0 UNKNOWN otherwise.
+pure flow environmentModeVerdictK3(modeCode: Int) -> Int
+contract {
+  intent { "K3 verdict for Galerina environment mode 0..3: +1 ALLOW, 0 UNKNOWN otherwise." }
+  effects {}
+}
+{
+  match modeCode {
+    0 => return 1
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    _ => return 0
+  }
+}
+
+// Return 1 iff defaultEnvironmentPolicy allows .env files (development/test), 0 for staging/prod, -1 UNKNOWN.
+pure flow allowDotEnvFiles(modeCode: Int) -> Int
+contract {
+  intent { "Return 1 iff .env files are allowed for modeCode (0..1), 0 for (2..3), -1 UNKNOWN." }
+  effects {}
+}
+{
+  match modeCode {
+    0 => return 1
+    1 => return 1
+    2 => return 0
+    3 => return 0
+    _ => return -1
+  }
+}
+
+// Return 1 iff defaultEnvironmentPolicy allows unsafe overrides (development only), 0 for test/staging/prod, -1 UNKNOWN.
+pure flow allowUnsafeOverrides(modeCode: Int) -> Int
+contract {
+  intent { "Return 1 iff unsafe overrides are allowed for modeCode (0 only), 0 for (1..3), -1 UNKNOWN." }
+  effects {}
+}
+{
+  match modeCode {
+    0 => return 1
+    1 => return 0
+    2 => return 0
+    3 => return 0
+    _ => return -1
+  }
+}
+
+// K3 verdict for SecretConfigSourceKind: +1 ALLOW (0..3), -1 DENY (4..6 unadmitted), 0 UNKNOWN.
+pure flow secretSourceKindVerdictK3(kindCode: Int) -> Int
+contract {
+  intent { "K3 verdict for secret source kind: +1 for env/vault/kms/runtime, -1 for unadmitted 4..6, 0 UNKNOWN." }
+  effects {}
+}
+{
+  match kindCode {
+    0 => return 1
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    4 => return -1
+    5 => return -1
+    6 => return -1
+    _ => return 0
+  }
+}
+
+// K3 verdict for SecretCategory (0..8 admitted): +1 ALLOW, 0 UNKNOWN otherwise.
+pure flow secretCategoryVerdictK3(categoryCode: Int) -> Int
+contract {
+  intent { "K3 verdict for admitted SecretCategory 0..8: +1 ALLOW, 0 UNKNOWN otherwise." }
+  effects {}
+}
+{
+  if categoryCode < 0 { return 0 }
+  if categoryCode > 8 { return 0 }
+  return 1
+}
+
+// K3 verdict for Config Vault diagnostic code: +1 ALLOW (0), -1 DENY (1..5), 0 UNKNOWN.
+pure flow vaultDiagnosticVerdictK3(code: Int) -> Int
+contract {
+  intent { "K3 verdict for Config Vault diagnostic code: +1 OK, -1 FUNGI-VAULT-001..005, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  if code > 5 { return 0 }
+  return -1
+}
+
+// K3 verdict for Config Vault entry lookup: +1 ALLOW (present & typed), -1 DENY (missing/mismatch/secret), 0 UNKNOWN.
+pure flow vaultLookupVerdictK3(isSecretKey: Int, keyValid: Int, keyPresent: Int, typeMatches: Int) -> Int
+contract {
+  intent { "K3 verdict for Config Vault lookup: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSecretKey) == 0 { return 0 }
+  if isBinaryFlag(keyValid) == 0 { return 0 }
+  if isBinaryFlag(keyPresent) == 0 { return 0 }
+  if isBinaryFlag(typeMatches) == 0 { return 0 }
+  if isSecretKey == 1 { return -1 }
+  if keyValid == 0 { return -1 }
+  if keyPresent == 0 { return -1 }
+  if typeMatches == 0 { return -1 }
+  return 1
+}

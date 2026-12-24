@@ -1,0 +1,148 @@
+@version 1
+
+/// Pure OS/HW-compromised security posture, import-admission profile, and force-HTTPS egress rules.
+/// Posture codes: 0 = off, 1 = auto, 2 = on, other = invalid.
+/// Environment codes: 0 = development, 1 = test, 2 = staging, 3 = production, 4 = unknown.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate posture code: 1 if 0..2, else 0.
+pure flow isPostureCode(code: Int) -> Int
+contract {
+  intent { "Return 1 iff posture code is 0 (off), 1 (auto), or 2 (on), else 0." }
+  effects {}
+}
+{
+  match code {
+    0 => return 1
+    1 => return 1
+    2 => return 1
+    _ => return 0
+  }
+}
+
+// Return 1 iff environment code is relaxable (0 development or 1 test), else 0.
+pure flow isRelaxableEnv(envCode: Int) -> Int
+contract {
+  intent { "Return 1 iff envCode is development (0) or test (1), else 0." }
+  effects {}
+}
+{
+  if envCode == 0 { return 1 }
+  if envCode == 1 { return 1 }
+  return 0
+}
+
+// Resolve effective posture: 1 = on (hostile-host controls), 0 = off (host trusted), -1 = UNKNOWN.
+pure flow resolvePostureEffective(isMissing: Int, reqCode: Int, envCode: Int) -> Int
+contract {
+  intent { "Resolve effective posture fail-secure: 1=on, 0=off, -1=UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isMissing) == 0 { return -1 }
+  if isMissing == 1 {
+    if isRelaxableEnv(envCode) == 1 { return 0 }
+    return 1
+  }
+  if isPostureCode(reqCode) == 0 { return 1 }
+  if reqCode == 2 { return 1 }
+  if reqCode == 0 { return 0 }
+  if isRelaxableEnv(envCode) == 1 { return 0 }
+  return 1
+}
+
+// Return 1 iff fail-secure forced posture to on (invalid input, or auto/missing in non-relaxable env), 0 else, -1 UNKNOWN.
+pure flow postureFailSecure(isMissing: Int, reqCode: Int, envCode: Int) -> Int
+contract {
+  intent { "Return 1 iff posture was forced on fail-secure, 0 otherwise, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isMissing) == 0 { return -1 }
+  if isMissing == 1 {
+    if isRelaxableEnv(envCode) == 1 { return 0 }
+    return 1
+  }
+  if isPostureCode(reqCode) == 0 { return 1 }
+  if reqCode == 1 {
+    if isRelaxableEnv(envCode) == 1 { return 0 }
+    return 1
+  }
+  return 0
+}
+
+// K3 verdict for posture input: +1 ALLOW (missing or valid posture), -1 DENY (invalid posture), 0 UNKNOWN.
+pure flow postureVerdictK3(isMissing: Int, reqCode: Int) -> Int
+contract {
+  intent { "K3 verdict for posture input: +1 ALLOW, -1 DENY on invalid posture, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isMissing) == 0 { return 0 }
+  if isMissing == 1 { return 1 }
+  if isPostureCode(reqCode) == 1 { return 1 }
+  return -1
+}
+
+// Derive import-admission requireSignature from effective posture (1=on -> 1, 0=off -> 0, else -1 UNKNOWN).
+pure flow importRequireSignature(effectiveOn: Int) -> Int
+contract {
+  intent { "Return 1 to require signed imports when posture is on, 0 when off, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(effectiveOn) == 0 { return -1 }
+  return effectiveOn
+}
+
+// Resolve force-HTTPS requireTls flag: 0 if allowPlaintext==1, 1 if allowPlaintext==0, -1 UNKNOWN.
+pure flow egressRequireTls(allowPlaintext: Int) -> Int
+contract {
+  intent { "Return 1 to force HTTPS unless allowPlaintext==1, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(allowPlaintext) == 0 { return -1 }
+  if allowPlaintext == 1 { return 0 }
+  return 1
+}
+
+// Resolve allowLoopback flag: 1 iff not production AND (isDev or explicitLocalhost), 0 else, -1 UNKNOWN.
+pure flow egressAllowLoopback(isProd: Int, isDev: Int, explicitLocalhost: Int) -> Int
+contract {
+  intent { "Return 1 iff loopback is permitted (!isProd && (isDev || explicitLocalhost)), 0 else, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isProd) == 0 { return -1 }
+  if isBinaryFlag(isDev) == 0 { return -1 }
+  if isBinaryFlag(explicitLocalhost) == 0 { return -1 }
+  if isProd == 1 { return 0 }
+  if isDev == 1 { return 1 }
+  if explicitLocalhost == 1 { return 1 }
+  return 0
+}
+
+// K3 verdict for egress TLS posture: +1 strict HTTPS enforced, -1 relaxed plaintext, 0 UNKNOWN.
+pure flow egressTlsVerdictK3(allowPlaintext: Int) -> Int
+contract {
+  intent { "K3 verdict for egress TLS: +1 strict HTTPS, -1 relaxed plaintext, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let req = egressRequireTls(allowPlaintext)
+  if req < 0 { return 0 }
+  if req == 1 { return 1 }
+  return -1
+}

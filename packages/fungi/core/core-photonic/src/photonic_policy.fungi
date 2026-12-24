@@ -1,0 +1,193 @@
+@version 1
+
+/// Pure validation and K3 verdict rules for Galerina Core Photonic signals, mappings, plans, and C10 diagnostics.
+/// Diagnostic codes:
+///   0  = OK
+///   1  = Galerina_PHOTONIC_WAVELENGTH_INVALID
+///   2  = Galerina_PHOTONIC_PHASE_INVALID
+///   3  = Galerina_PHOTONIC_AMPLITUDE_INVALID
+///   4  = Galerina_PHOTONIC_LOGIC_NAME_REQUIRED
+///   5  = Galerina_PHOTONIC_MAPPING_STATES_REQUIRED
+///   6  = Galerina_PHOTONIC_MAPPING_STATE_REQUIRED
+///   7  = Galerina_PHOTONIC_MAPPING_STATE_DUPLICATE
+///   8  = Galerina_PHOTONIC_PLAN_NAME_REQUIRED
+///   9  = Galerina_PHOTONIC_CHANNEL_NAME_REQUIRED
+///   10 = Galerina_PHOTONIC_DIAGNOSTIC_INVALID
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Convert a photonic diagnostic code into a K3 verdict: +1 ALLOW (0), -1 DENY (1..10), 0 UNKNOWN.
+pure flow diagnosticVerdictK3(code: Int) -> Int
+contract {
+  intent { "Map photonic diagnostic code to K3 verdict: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  if code > 10 { return 0 }
+  return -1
+}
+
+// Validate optical wavelength: 0 OK, 1 Galerina_PHOTONIC_WAVELENGTH_INVALID, -1 UNKNOWN.
+pure flow wavelengthCode(isFinitePositive: Int) -> Int
+contract {
+  intent { "Validate wavelength is finite and positive; return 0 OK, 1 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isFinitePositive) == 0 { return -1 }
+  if isFinitePositive == 0 { return 1 }
+  return 0
+}
+
+// Validate optical phase: 0 OK, 2 Galerina_PHOTONIC_PHASE_INVALID, -1 UNKNOWN.
+pure flow phaseCode(isFinite: Int) -> Int
+contract {
+  intent { "Validate phase is finite; return 0 OK, 2 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isFinite) == 0 { return -1 }
+  if isFinite == 0 { return 2 }
+  return 0
+}
+
+// Validate optical amplitude: 0 OK, 3 Galerina_PHOTONIC_AMPLITUDE_INVALID, -1 UNKNOWN.
+pure flow amplitudeCode(isValidAmplitude: Int) -> Int
+contract {
+  intent { "Validate amplitude is finite in [0, 1] excluding -0; return 0 OK, 3 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isValidAmplitude) == 0 { return -1 }
+  if isValidAmplitude == 0 { return 3 }
+  return 0
+}
+
+// K3 verdict for OpticalSignal: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow opticalSignalVerdictK3(wlOk: Int, phaseOk: Int, ampOk: Int) -> Int
+contract {
+  intent { "K3 verdict for OpticalSignal validation: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(wlOk) == 0 { return 0 }
+  if isBinaryFlag(phaseOk) == 0 { return 0 }
+  if isBinaryFlag(ampOk) == 0 { return 0 }
+  if wlOk == 0 { return -1 }
+  if phaseOk == 0 { return -1 }
+  if ampOk == 0 { return -1 }
+  return 1
+}
+
+// Validate mapping logic name: 0 OK, 4 Galerina_PHOTONIC_LOGIC_NAME_REQUIRED, -1 UNKNOWN.
+pure flow mappingNameCode(nonEmpty: Int) -> Int
+contract {
+  intent { "Validate photonic mapping logic name is non-empty; return 0 OK, 4 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(nonEmpty) == 0 { return -1 }
+  if nonEmpty == 0 { return 4 }
+  return 0
+}
+
+// Validate mapping has states: 0 OK, 5 Galerina_PHOTONIC_MAPPING_STATES_REQUIRED, -1 UNKNOWN.
+pure flow mappingStatesPresenceCode(hasStates: Int) -> Int
+contract {
+  intent { "Validate photonic mapping has at least one state; return 0 OK, 5 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasStates) == 0 { return -1 }
+  if hasStates == 0 { return 5 }
+  return 0
+}
+
+// Validate mapping state name: 0 OK, 6 Galerina_PHOTONIC_MAPPING_STATE_REQUIRED, -1 UNKNOWN.
+pure flow mappingStateNameCode(nonEmpty: Int) -> Int
+contract {
+  intent { "Validate photonic mapping state name is non-empty; return 0 OK, 6 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(nonEmpty) == 0 { return -1 }
+  if nonEmpty == 0 { return 6 }
+  return 0
+}
+
+// Validate mapping state uniqueness: 0 OK, 7 Galerina_PHOTONIC_MAPPING_STATE_DUPLICATE, -1 UNKNOWN.
+pure flow mappingStateDuplicateCode(isDuplicate: Int) -> Int
+contract {
+  intent { "Validate photonic mapping state is not duplicated; return 0 OK, 7 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isDuplicate) == 0 { return -1 }
+  if isDuplicate == 1 { return 7 }
+  return 0
+}
+
+// Validate photonic plan name: 0 OK, 8 Galerina_PHOTONIC_PLAN_NAME_REQUIRED, -1 UNKNOWN.
+pure flow planNameCode(nonEmpty: Int) -> Int
+contract {
+  intent { "Validate photonic plan name is non-empty; return 0 OK, 8 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(nonEmpty) == 0 { return -1 }
+  if nonEmpty == 0 { return 8 }
+  return 0
+}
+
+// Validate optical channel name: 0 OK, 9 Galerina_PHOTONIC_CHANNEL_NAME_REQUIRED, -1 UNKNOWN.
+pure flow channelNameCode(nonEmpty: Int) -> Int
+contract {
+  intent { "Validate optical channel name is non-empty; return 0 OK, 9 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(nonEmpty) == 0 { return -1 }
+  if nonEmpty == 0 { return 9 }
+  return 0
+}
+
+// K3 verdict for C10 fungi.photonic.diagnostic.v1 decode: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow diagnosticDecodeVerdictK3(
+  recordShapeOk: Int,
+  schemaOk: Int,
+  codeOk: Int,
+  severityOk: Int,
+  messageOk: Int,
+  optionalFieldsOk: Int
+) -> Int
+contract {
+  intent { "K3 verdict for C10 photonic diagnostic decode: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(recordShapeOk) == 0 { return 0 }
+  if isBinaryFlag(schemaOk) == 0 { return 0 }
+  if isBinaryFlag(codeOk) == 0 { return 0 }
+  if isBinaryFlag(severityOk) == 0 { return 0 }
+  if isBinaryFlag(messageOk) == 0 { return 0 }
+  if isBinaryFlag(optionalFieldsOk) == 0 { return 0 }
+  if recordShapeOk == 0 { return -1 }
+  if schemaOk == 0 { return -1 }
+  if codeOk == 0 { return -1 }
+  if severityOk == 0 { return -1 }
+  if messageOk == 0 { return -1 }
+  if optionalFieldsOk == 0 { return -1 }
+  return 1
+}

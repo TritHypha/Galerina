@@ -1,0 +1,223 @@
+@version 1
+
+/// Pure validation and K3 verdict rules for Galerina Core Vector (Vector, Matrix, Tensor types & ops).
+/// Diagnostic codes:
+///   0 = OK
+///   1 = Galerina_VECTOR_ELEMENT_TYPE_REQUIRED
+///   2 = Galerina_VECTOR_LANES_INVALID
+///   3 = Galerina_MATRIX_ROWS_INVALID
+///   4 = Galerina_MATRIX_COLUMNS_INVALID
+///   5 = Galerina_TENSOR_DIMENSIONS_REQUIRED
+///   6 = Galerina_TENSOR_DIMENSION_INVALID
+///   7 = Galerina_VECTOR_OPERATION_NAME_REQUIRED
+///   8 = Galerina_VECTOR_OPERATION_SHAPE_MISMATCH
+///   9 = Galerina_TENSOR_OPERATION_NAME_REQUIRED
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Convert a vector diagnostic code into a K3 verdict: +1 ALLOW (0), -1 DENY (1..9), 0 UNKNOWN.
+pure flow diagnosticVerdictK3(code: Int) -> Int
+contract {
+  intent { "Map vector diagnostic code to K3 verdict: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  if code > 9 { return 0 }
+  return -1
+}
+
+// Check vector elementType presence: 0 OK, 1 Galerina_VECTOR_ELEMENT_TYPE_REQUIRED, -1 UNKNOWN.
+pure flow vectorElementTypeCode(nonEmpty: Int) -> Int
+contract {
+  intent { "Validate non-empty vector element type; return 0 OK, 1 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(nonEmpty) == 0 { return -1 }
+  if nonEmpty == 0 { return 1 }
+  return 0
+}
+
+// Check vector lane count validity: 0 OK, 2 Galerina_VECTOR_LANES_INVALID, -1 UNKNOWN.
+pure flow vectorLanesCode(isPositiveSafeInt: Int) -> Int
+contract {
+  intent { "Validate vector lanes is a positive safe integer; return 0 OK, 2 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isPositiveSafeInt) == 0 { return -1 }
+  if isPositiveSafeInt == 0 { return 2 }
+  return 0
+}
+
+// K3 verdict for VectorType: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow vectorTypeVerdictK3(nonEmpty: Int, isPositiveSafeInt: Int) -> Int
+contract {
+  intent { "K3 verdict for VectorType validation: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let c1 = vectorElementTypeCode(nonEmpty)
+  if c1 < 0 { return 0 }
+  let c2 = vectorLanesCode(isPositiveSafeInt)
+  if c2 < 0 { return 0 }
+  if c1 > 0 { return -1 }
+  if c2 > 0 { return -1 }
+  return 1
+}
+
+// Check matrix rows validity: 0 OK, 3 Galerina_MATRIX_ROWS_INVALID, -1 UNKNOWN.
+pure flow matrixRowsCode(isPositiveSafeInt: Int) -> Int
+contract {
+  intent { "Validate matrix rows is a positive safe integer; return 0 OK, 3 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isPositiveSafeInt) == 0 { return -1 }
+  if isPositiveSafeInt == 0 { return 3 }
+  return 0
+}
+
+// Check matrix columns validity: 0 OK, 4 Galerina_MATRIX_COLUMNS_INVALID, -1 UNKNOWN.
+pure flow matrixColumnsCode(isPositiveSafeInt: Int) -> Int
+contract {
+  intent { "Validate matrix columns is a positive safe integer; return 0 OK, 4 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isPositiveSafeInt) == 0 { return -1 }
+  if isPositiveSafeInt == 0 { return 4 }
+  return 0
+}
+
+// K3 verdict for MatrixType: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow matrixTypeVerdictK3(rowsValid: Int, colsValid: Int) -> Int
+contract {
+  intent { "K3 verdict for MatrixType validation: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let c1 = matrixRowsCode(rowsValid)
+  if c1 < 0 { return 0 }
+  let c2 = matrixColumnsCode(colsValid)
+  if c2 < 0 { return 0 }
+  if c1 > 0 { return -1 }
+  if c2 > 0 { return -1 }
+  return 1
+}
+
+// Check tensor dimensions presence: 0 OK, 5 Galerina_TENSOR_DIMENSIONS_REQUIRED, -1 UNKNOWN.
+pure flow tensorDimensionsPresenceCode(hasDims: Int) -> Int
+contract {
+  intent { "Validate tensor has at least one dimension; return 0 OK, 5 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasDims) == 0 { return -1 }
+  if hasDims == 0 { return 5 }
+  return 0
+}
+
+// Check a single tensor dimension: 0 OK, 6 Galerina_TENSOR_DIMENSION_INVALID, -1 UNKNOWN.
+pure flow tensorDimensionCode(isPositiveSafeInt: Int) -> Int
+contract {
+  intent { "Validate a tensor dimension is a positive safe integer; return 0 OK, 6 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isPositiveSafeInt) == 0 { return -1 }
+  if isPositiveSafeInt == 0 { return 6 }
+  return 0
+}
+
+// K3 verdict for TensorType: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow tensorTypeVerdictK3(hasDims: Int, allDimsValid: Int) -> Int
+contract {
+  intent { "K3 verdict for TensorType validation: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasDims) == 0 { return 0 }
+  if isBinaryFlag(allDimsValid) == 0 { return 0 }
+  if hasDims == 0 { return -1 }
+  if allDimsValid == 0 { return -1 }
+  return 1
+}
+
+// Check vector operation name: 0 OK, 7 Galerina_VECTOR_OPERATION_NAME_REQUIRED, -1 UNKNOWN.
+pure flow vectorOpNameCode(nonEmpty: Int) -> Int
+contract {
+  intent { "Validate vector operation name is non-empty; return 0 OK, 7 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(nonEmpty) == 0 { return -1 }
+  if nonEmpty == 0 { return 7 }
+  return 0
+}
+
+// Check vector operation input/output shape match: 0 OK, 8 Galerina_VECTOR_OPERATION_SHAPE_MISMATCH, -1 UNKNOWN.
+pure flow vectorOpShapeMismatchCode(allMatchOutput: Int) -> Int
+contract {
+  intent { "Validate vector operation inputs match output elementType and lanes; return 0 OK, 8 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(allMatchOutput) == 0 { return -1 }
+  if allMatchOutput == 0 { return 8 }
+  return 0
+}
+
+// K3 verdict for VectorOperation: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow vectorOpVerdictK3(nameNonEmpty: Int, typesValid: Int, allMatchOutput: Int) -> Int
+contract {
+  intent { "K3 verdict for VectorOperation validation: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(nameNonEmpty) == 0 { return 0 }
+  if isBinaryFlag(typesValid) == 0 { return 0 }
+  if isBinaryFlag(allMatchOutput) == 0 { return 0 }
+  if nameNonEmpty == 0 { return -1 }
+  if typesValid == 0 { return -1 }
+  if allMatchOutput == 0 { return -1 }
+  return 1
+}
+
+// Check tensor operation name: 0 OK, 9 Galerina_TENSOR_OPERATION_NAME_REQUIRED, -1 UNKNOWN.
+pure flow tensorOpNameCode(nonEmpty: Int) -> Int
+contract {
+  intent { "Validate tensor operation name is non-empty; return 0 OK, 9 error, or -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(nonEmpty) == 0 { return -1 }
+  if nonEmpty == 0 { return 9 }
+  return 0
+}
+
+// K3 verdict for TensorOperation: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow tensorOpVerdictK3(nameNonEmpty: Int, typesValid: Int) -> Int
+contract {
+  intent { "K3 verdict for TensorOperation validation: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(nameNonEmpty) == 0 { return 0 }
+  if isBinaryFlag(typesValid) == 0 { return 0 }
+  if nameNonEmpty == 0 { return -1 }
+  if typesValid == 0 { return -1 }
+  return 1
+}

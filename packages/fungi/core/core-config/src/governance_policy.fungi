@@ -1,0 +1,86 @@
+@version 1
+
+/// Pure governance mode ceiling rules for Galerina Core Config (full | auto | lean).
+/// Mode codes:
+///   0 = full (default, fail-closed)
+///   1 = auto
+///   2 = lean
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate governance mode code: 1 if 0..2, else 0.
+pure flow isGovernanceModeCode(modeCode: Int) -> Int
+contract {
+  intent { "Return 1 iff modeCode is 0 (full), 1 (auto), or 2 (lean), else 0." }
+  effects {}
+}
+{
+  match modeCode {
+    0 => return 1
+    1 => return 1
+    2 => return 1
+    _ => return 0
+  }
+}
+
+// Resolve effective governance mode code (fail-closed to 0=full on missing or invalid, -1 UNKNOWN on bad flag).
+pure flow resolveGovernanceModeCode(isMissing: Int, modeCode: Int) -> Int
+contract {
+  intent { "Resolve project governance ceiling fail-closed to 0 (full) on missing or invalid input." }
+  effects {}
+}
+{
+  if isBinaryFlag(isMissing) == 0 { return -1 }
+  if isMissing == 1 { return 0 }
+  if isGovernanceModeCode(modeCode) == 1 { return modeCode }
+  return 0
+}
+
+// Return 1 iff governance defaulted to full (missing or invalid), 0 if valid explicit mode, -1 UNKNOWN.
+pure flow governanceDefaulted(isMissing: Int, modeCode: Int) -> Int
+contract {
+  intent { "Return 1 if missing or invalid forced default full mode, 0 otherwise, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isMissing) == 0 { return -1 }
+  if isMissing == 1 { return 1 }
+  if isGovernanceModeCode(modeCode) == 1 { return 0 }
+  return 1
+}
+
+// Return 1 iff governance was present and invalid, 0 otherwise, -1 UNKNOWN.
+pure flow governanceInvalid(isMissing: Int, modeCode: Int) -> Int
+contract {
+  intent { "Return 1 if governance was present and unrecognised, 0 otherwise, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isMissing) == 0 { return -1 }
+  if isMissing == 1 { return 0 }
+  if isGovernanceModeCode(modeCode) == 1 { return 0 }
+  return 1
+}
+
+// K3 verdict for governance mode resolution: +1 ALLOW (valid or missing-defaulted), -1 DENY (invalid), 0 UNKNOWN.
+pure flow governanceVerdictK3(isMissing: Int, modeCode: Int) -> Int
+contract {
+  intent { "K3 verdict for project governance ceiling: +1 ALLOW, -1 DENY on invalid value, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let inv = governanceInvalid(isMissing, modeCode)
+  if inv < 0 { return 0 }
+  if inv == 1 { return -1 }
+  return 1
+}

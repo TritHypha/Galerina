@@ -1,0 +1,117 @@
+{
+  "schema": "galerina.core-config.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "governance_policy": [
+      "isBinaryFlag",
+      "isGovernanceModeCode",
+      "resolveGovernanceModeCode",
+      "governanceDefaulted",
+      "governanceInvalid",
+      "governanceVerdictK3"
+    ],
+    "posture_policy": [
+      "isBinaryFlag",
+      "isPostureCode",
+      "isRelaxableEnv",
+      "resolvePostureEffective",
+      "postureFailSecure",
+      "postureVerdictK3",
+      "importRequireSignature",
+      "egressRequireTls",
+      "egressAllowLoopback",
+      "egressTlsVerdictK3"
+    ],
+    "config_hold_pin": [
+      "isBinaryFlag",
+      "holdRequestCode",
+      "holdRequestVerdictK3",
+      "forbiddenActionCode",
+      "forbiddenActionVerdictK3"
+    ],
+    "startup_policy": [
+      "isBinaryFlag",
+      "buildFlagsStrict",
+      "buildFlagsVerdictK3",
+      "buildGateVerdictK3",
+      "appReportVerdictK3"
+    ],
+    "environment_policy": [
+      "isBinaryFlag",
+      "environmentModeVerdictK3",
+      "allowDotEnvFiles",
+      "allowUnsafeOverrides",
+      "secretSourceKindVerdictK3",
+      "secretCategoryVerdictK3",
+      "vaultDiagnosticVerdictK3",
+      "vaultLookupVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/governance_policy.fungi": {
+      "bytes": 2501,
+      "sha256": "fef39103af48c9d449a41a12f1c3d18b21ca01cbf76d1bff11576b0e816a668d"
+    },
+    "wasm/governance_policy.wat": {
+      "bytes": 3255,
+      "sha256": "0c67b9ba50b01d7adaccc61a3181bd926f190a80284d443ef43dbd614e3c99c2"
+    },
+    "wasm/governance_policy.wasm": {
+      "bytes": 418,
+      "sha256": "41a4599ed051f11b4dbecac923de826ce049f80c41dcf95f471490de38eb42cb"
+    },
+    "src/posture_policy.fungi": {
+      "bytes": 4443,
+      "sha256": "db8373f3cb45894b5a6b6518cc1659c09958e37e19148216439fa0eb5bdd460a"
+    },
+    "wasm/posture_policy.wat": {
+      "bytes": 6039,
+      "sha256": "8c733219266b7887c5d2f856144b3c3d5be95ab1990b054a70f1cb7da41ae7ca"
+    },
+    "wasm/posture_policy.wasm": {
+      "bytes": 733,
+      "sha256": "c516d0f02eaca575b5f37a8477960a095380668bedde7ac872aa1d5ab7322e5e"
+    },
+    "src/config_hold_pin.fungi": {
+      "bytes": 2504,
+      "sha256": "9db8e485161b6b19d8265913bf05c4706792958270774eb6524cced494077538"
+    },
+    "wasm/config_hold_pin.wat": {
+      "bytes": 2880,
+      "sha256": "969121b72d52569d51d821df68cbe0abaf5534e4bc4bee4e3a3e72be9beacb42"
+    },
+    "wasm/config_hold_pin.wasm": {
+      "bytes": 369,
+      "sha256": "68ec60ef04eb7777e2810d102aa140d8e6486f877d1079217ed5a46c5accb1e0"
+    },
+    "src/startup_policy.fungi": {
+      "bytes": 2983,
+      "sha256": "a9310523ec9dd2f44599e51651c067fec3f7ac2e802852e1bc6341230f5951e3"
+    },
+    "wasm/startup_policy.wat": {
+      "bytes": 4918,
+      "sha256": "c593a996ea174454adbffc0c77740d2de568012040e43694625287a2d8b6286a"
+    },
+    "wasm/startup_policy.wasm": {
+      "bytes": 573,
+      "sha256": "1902c44178e8e949069a8fa1bae444c8f0013d62b8860af1e93bea37d8af9af3"
+    },
+    "src/environment_policy.fungi": {
+      "bytes": 3733,
+      "sha256": "c551e11778dd045a0cb789741fa696043cd9cf84140e9e5437b83a09757289a4"
+    },
+    "wasm/environment_policy.wat": {
+      "bytes": 5949,
+      "sha256": "5c2199d421086047554cd8f5e0606c425bbd74552514e0dfd644ebacaef5c231"
+    },
+    "wasm/environment_policy.wasm": {
+      "bytes": 696,
+      "sha256": "dd761105703e3a26fd64147bf95dcf1a465c5e571fe568583a4093cd4181b883"
+    }
+  }
+}

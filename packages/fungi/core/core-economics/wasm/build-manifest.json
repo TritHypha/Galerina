@@ -1,0 +1,36 @@
+{
+  "schema": "galerina.core-economics.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "economics_policy": [
+      "isBinaryFlag",
+      "perRecordLossUsd",
+      "classificationVerdictK3",
+      "riskModifiersUsd",
+      "routeDecisionKind",
+      "routeVerdictK3",
+      "proofLevelVerdictK3",
+      "vectorTierVerdictK3",
+      "hardwareCeilingVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/economics_policy.fungi": {
+      "bytes": 4416,
+      "sha256": "b34e74ca691901998528a978c140e3c047528e4d63370380a8cf5584210f68ab"
+    },
+    "wasm/economics_policy.wat": {
+      "bytes": 6228,
+      "sha256": "89b5173e719900768fa8afa70f1842af90681b57ab94fb5a2b4f1d405ff928af"
+    },
+    "wasm/economics_policy.wasm": {
+      "bytes": 736,
+      "sha256": "4dc6ee24512073f1be1f2dd75870bb726942ba81875c3b5fb378f627d9de3529"
+    }
+  }
+}
