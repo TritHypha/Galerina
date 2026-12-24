@@ -1,0 +1,149 @@
+@version 1
+
+/// Pure governance rules for Galerina Sentinel Time SynchronizationGate.
+/// Binary flags use 0 = false, 1 = true; any other value fails closed with K3 UNKNOWN (0).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate StabilityEnvelope constructor flags: 0 OK, 5 LST-SYNC-002, -1 UNKNOWN.
+pure flow envelopeTrapCode(present: Int, isSafeInt: Int, isNonNeg: Int) -> Int
+contract {
+  intent { "Validate StabilityEnvelope: 0 OK, 5 LST-SYNC-002, -1 UNKNOWN on non-binary flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(present) == 0 { return -1 }
+  if isBinaryFlag(isSafeInt) == 0 { return -1 }
+  if isBinaryFlag(isNonNeg) == 0 { return -1 }
+  if present == 0 { return 5 }
+  if isSafeInt == 0 { return 5 }
+  if isNonNeg == 0 { return 5 }
+  return 0
+}
+
+// K3 verdict for StabilityEnvelope construction: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow envelopeVerdictK3(present: Int, isSafeInt: Int, isNonNeg: Int) -> Int
+contract {
+  intent { "K3 verdict for StabilityEnvelope: +1 ALLOW, -1 DENY (LST-SYNC-002), 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = envelopeTrapCode(present, isSafeInt, isNonNeg)
+  if code == 0 { return 1 }
+  if code == 5 { return -1 }
+  return 0
+}
+
+// Validate syncToPhysical(physicalMs): 0 OK, 5 LST-SYNC-002, -1 UNKNOWN.
+pure flow syncToPhysicalTrapCode(physicalMsFinite: Int) -> Int
+contract {
+  intent { "Validate syncToPhysical physicalMs finiteness: 0 OK, 5 LST-SYNC-002, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(physicalMsFinite) == 0 { return -1 }
+  if physicalMsFinite == 0 { return 5 }
+  return 0
+}
+
+// K3 verdict for syncToPhysical: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow syncToPhysicalVerdictK3(physicalMsFinite: Int) -> Int
+contract {
+  intent { "K3 verdict for syncToPhysical: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = syncToPhysicalTrapCode(physicalMsFinite)
+  if code == 0 { return 1 }
+  if code == 5 { return -1 }
+  return 0
+}
+
+// Validate expectedTicks(physicalMs, ticksPerMs): 0 OK, 4 LST-SYNC-001, 5 LST-SYNC-002, -1 UNKNOWN.
+pure flow expectedTicksTrapCode(synced: Int, physicalMsFinite: Int, ticksPerMsFinite: Int, ticksPerMsPositive: Int) -> Int
+contract {
+  intent { "Validate expectedTicks preconditions: 0 OK, 4 LST-SYNC-001, 5 LST-SYNC-002, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(synced) == 0 { return -1 }
+  if isBinaryFlag(physicalMsFinite) == 0 { return -1 }
+  if isBinaryFlag(ticksPerMsFinite) == 0 { return -1 }
+  if isBinaryFlag(ticksPerMsPositive) == 0 { return -1 }
+  if synced == 0 { return 4 }
+  if physicalMsFinite == 0 { return 5 }
+  if ticksPerMsFinite == 0 { return 5 }
+  if ticksPerMsPositive == 0 { return 5 }
+  return 0
+}
+
+// K3 verdict for expectedTicks: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow expectedTicksVerdictK3(synced: Int, physicalMsFinite: Int, ticksPerMsFinite: Int, ticksPerMsPositive: Int) -> Int
+contract {
+  intent { "K3 verdict for expectedTicks: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = expectedTicksTrapCode(synced, physicalMsFinite, ticksPerMsFinite, ticksPerMsPositive)
+  if code == 0 { return 1 }
+  if code == 4 { return -1 }
+  if code == 5 { return -1 }
+  return 0
+}
+
+// Validate driftTicks finite checks: 0 OK, 5 LST-SYNC-002, -1 UNKNOWN.
+pure flow driftFiniteTrapCode(nowFinite: Int, driftFinite: Int) -> Int
+contract {
+  intent { "Validate finiteness of now() and computed drift: 0 OK, 5 LST-SYNC-002, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(nowFinite) == 0 { return -1 }
+  if isBinaryFlag(driftFinite) == 0 { return -1 }
+  if nowFinite == 0 { return 5 }
+  if driftFinite == 0 { return 5 }
+  return 0
+}
+
+// Validate enforceDrift: 0 OK, 4 LST-SYNC-001, 6 LST-DRIFT-001, -1 UNKNOWN.
+pure flow enforceDriftTrapCode(synced: Int, driftFinite: Int, driftExceedsEnvelope: Int) -> Int
+contract {
+  intent { "Validate enforceDrift: 0 OK, 4 LST-SYNC-001 if unsynced, 6 LST-DRIFT-001 if drift non-finite or exceeds envelope, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(synced) == 0 { return -1 }
+  if isBinaryFlag(driftFinite) == 0 { return -1 }
+  if isBinaryFlag(driftExceedsEnvelope) == 0 { return -1 }
+  if synced == 0 { return 4 }
+  if driftFinite == 0 { return 6 }
+  if driftExceedsEnvelope == 1 { return 6 }
+  return 0
+}
+
+// K3 verdict for integer drift magnitude against StabilityEnvelope: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow driftGateVerdictK3(synced: Int, driftFinite: Int, driftAbs: Int, maxDriftTicks: Int) -> Int
+contract {
+  intent { "K3 verdict for drift gate: +1 ALLOW iff synced, finite, and 0 <= driftAbs <= maxDriftTicks; -1 DENY; 0 UNKNOWN on invalid domain." }
+  effects {}
+}
+{
+  if isBinaryFlag(synced) == 0 { return 0 }
+  if isBinaryFlag(driftFinite) == 0 { return 0 }
+  if driftAbs < 0 { return 0 }
+  if maxDriftTicks < 0 { return 0 }
+  if synced == 0 { return -1 }
+  if driftFinite == 0 { return -1 }
+  if driftAbs > maxDriftTicks { return -1 }
+  return 1
+}

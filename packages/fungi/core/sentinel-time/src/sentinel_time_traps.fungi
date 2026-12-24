@@ -1,0 +1,36 @@
+@version 1
+
+/// Canonical trap-code taxonomy and K3 verdicts for Galerina Sentinel Time (LST).
+/// Trap codes:
+///   0 = OK (no trap)
+///   1 = LST-INIT-001 (PrecisionFault: invalid startTick)
+///   2 = LST-ADV-001  (PrecisionFault: invalid advance amount)
+///   3 = LST-OVF-001  (PrecisionFault: logical clock exceeded MAX_SAFE_INTEGER)
+///   4 = LST-SYNC-001 (PrecisionFault: syncToPhysical required before drift/expected query)
+///   5 = LST-SYNC-002 (PrecisionFault: invalid envelope or non-finite timing parameter)
+///   6 = LST-DRIFT-001 (PrecisionFault: |drift| exceeds stability envelope)
+
+// Convert an LST trap code into a K3 verdict: +1 ALLOW (0), -1 DENY (1..6), 0 UNKNOWN (unrecognized).
+pure flow trapVerdictK3(code: Int) -> Int
+contract {
+  intent { "Map an LST trap code to K3: 0 -> +1 ALLOW, 1..6 -> -1 DENY, anything else -> 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code == 0 { return 1 }
+  if code < 1 { return 0 }
+  if code > 6 { return 0 }
+  return -1
+}
+
+// Classify an LST trap code into PrecisionFault (1) or none/unknown (0).
+pure flow trapFamily(code: Int) -> Int
+contract {
+  intent { "Classify LST trap code: 1..6 -> 1 (PrecisionFault), 0 or unknown -> 0." }
+  effects {}
+}
+{
+  if code < 1 { return 0 }
+  if code <= 6 { return 1 }
+  return 0
+}

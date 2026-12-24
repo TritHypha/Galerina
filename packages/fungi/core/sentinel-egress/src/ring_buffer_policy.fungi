@@ -1,0 +1,70 @@
+@version 1
+
+/// Pure governance rules for Galerina Sentinel Egress RingBuffer capacity, backpressure, and auto-flush.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Return LSEG trap code for RingBuffer capacity: 0 OK, 1 EGR-RING-001, -1 UNKNOWN.
+pure flow capacityTrapCode(isInt: Int, isPositive: Int) -> Int
+contract {
+  intent { "Validate RingBuffer capacity flags: 0 OK, 1 EGR-RING-001, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isInt) == 0 { return -1 }
+  if isBinaryFlag(isPositive) == 0 { return -1 }
+  if isInt == 0 { return 1 }
+  if isPositive == 0 { return 1 }
+  return 0
+}
+
+// K3 verdict for RingBuffer capacity: +1 ALLOW, -1 DENY (EGR-RING-001), 0 UNKNOWN.
+pure flow capacityVerdictK3(isInt: Int, isPositive: Int) -> Int
+contract {
+  intent { "K3 verdict for RingBuffer capacity: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = capacityTrapCode(isInt, isPositive)
+  if code == 0 { return 1 }
+  if code == 1 { return -1 }
+  return 0
+}
+
+// K3 verdict for RingBuffer.push(): +1 ALLOW (space available), -1 DENY (full/backpressure), 0 UNKNOWN (invalid domain).
+pure flow pushVerdictK3(count: Int, capacity: Int) -> Int
+contract {
+  intent { "K3 verdict for RingBuffer.push(): +1 if 0 <= count < capacity, -1 if count >= capacity, 0 if invalid domain." }
+  effects {}
+}
+{
+  if capacity <= 0 { return 0 }
+  if count < 0 { return 0 }
+  if count >= capacity { return -1 }
+  return 1
+}
+
+// Return 1 iff AuditEgress should auto-flush (ring full or count >= batchSize), 0 otherwise, -1 if invalid domain.
+pure flow shouldAutoFlush(count: Int, capacity: Int, batchSize: Int) -> Int
+contract {
+  intent { "Return 1 iff count >= capacity or count >= batchSize, 0 otherwise, -1 if invalid domain." }
+  effects {}
+}
+{
+  if capacity <= 0 { return -1 }
+  if batchSize <= 0 { return -1 }
+  if count < 0 { return -1 }
+  if count >= capacity { return 1 }
+  if count >= batchSize { return 1 }
+  return 0
+}

@@ -1,0 +1,204 @@
+@version 1
+
+/// Pure governance rules for Galerina Sentinel Egress AuditEgress config, key custody, epoch adoption, and chain verification.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Return 1 iff both binary flags are 1, else 0.
+pure flow bothOne(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == 1 and b == 1, else 0." }
+  effects {}
+}
+{
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}
+
+// Return 1 iff a == 1 and b == 0, else 0.
+pure flow oneAndZero(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == 1 and b == 0, else 0." }
+  effects {}
+}
+{
+  if a == 0 { return 0 }
+  if b == 1 { return 0 }
+  return 1
+}
+
+// Return LSEG trap code for AuditEgress constructor options:
+//   0 = OK, 2 = EGR-CFG-001, 3 = EGR-KEY-002, 4 = EGR-KEY-001, 5 = EGR-EPOCH-001, -1 = UNKNOWN.
+pure flow configTrapCode(
+  batchSizeOk: Int,
+  keyPresent: Int,
+  keyIsUint8: Int,
+  keyLenGe32: Int,
+  keyAllZero: Int,
+  strictKey: Int,
+  devKeyTrue: Int,
+  keyLenEq32: Int,
+  epochPresent: Int,
+  epochValid: Int
+) -> Int
+contract {
+  intent { "Validate AuditEgress constructor flags in strict precedence order; return trap code or -1 on non-binary flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(batchSizeOk) == 0 { return -1 }
+  if isBinaryFlag(keyPresent) == 0 { return -1 }
+  if isBinaryFlag(keyIsUint8) == 0 { return -1 }
+  if isBinaryFlag(keyLenGe32) == 0 { return -1 }
+  if isBinaryFlag(keyAllZero) == 0 { return -1 }
+  if isBinaryFlag(strictKey) == 0 { return -1 }
+  if isBinaryFlag(devKeyTrue) == 0 { return -1 }
+  if isBinaryFlag(keyLenEq32) == 0 { return -1 }
+  if isBinaryFlag(epochPresent) == 0 { return -1 }
+  if isBinaryFlag(epochValid) == 0 { return -1 }
+  if batchSizeOk == 0 { return 2 }
+  if keyPresent == 0 { return 3 }
+  if keyIsUint8 == 0 { return 4 }
+  if keyLenGe32 == 0 { return 4 }
+  if bothOne(strictKey, keyAllZero) == 1 { return 4 }
+  if oneAndZero(keyAllZero, devKeyTrue) == 1 { return 4 }
+  if oneAndZero(keyAllZero, keyLenEq32) == 1 { return 4 }
+  if oneAndZero(epochPresent, epochValid) == 1 { return 5 }
+  return 0
+}
+
+// K3 verdict for AuditEgress constructor options: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow configVerdictK3(
+  batchSizeOk: Int,
+  keyPresent: Int,
+  keyIsUint8: Int,
+  keyLenGe32: Int,
+  keyAllZero: Int,
+  strictKey: Int,
+  devKeyTrue: Int,
+  keyLenEq32: Int,
+  epochPresent: Int,
+  epochValid: Int
+) -> Int
+contract {
+  intent { "K3 verdict for AuditEgress constructor: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = configTrapCode(batchSizeOk, keyPresent, keyIsUint8, keyLenGe32, keyAllZero, strictKey, devKeyTrue, keyLenEq32, epochPresent, epochValid)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// Return LSEG trap code for adoptEpoch: 0 OK, 6 EGR-EPOCH-002, 7 EGR-EPOCH-003, -1 UNKNOWN.
+pure flow adoptEpochTrapCode(epochIsInt: Int, epochGe1: Int, hasCurrentEpoch: Int, epochGtCurrent: Int, keyWeak: Int) -> Int
+contract {
+  intent { "Validate adoptEpoch forward-only monotonicity and strong-key requirement." }
+  effects {}
+}
+{
+  if isBinaryFlag(epochIsInt) == 0 { return -1 }
+  if isBinaryFlag(epochGe1) == 0 { return -1 }
+  if isBinaryFlag(hasCurrentEpoch) == 0 { return -1 }
+  if isBinaryFlag(epochGtCurrent) == 0 { return -1 }
+  if isBinaryFlag(keyWeak) == 0 { return -1 }
+  if epochIsInt == 0 { return 6 }
+  if epochGe1 == 0 { return 6 }
+  if oneAndZero(hasCurrentEpoch, epochGtCurrent) == 1 { return 6 }
+  if keyWeak == 1 { return 7 }
+  return 0
+}
+
+// K3 verdict for adoptEpoch: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow adoptEpochVerdictK3(epochIsInt: Int, epochGe1: Int, hasCurrentEpoch: Int, epochGtCurrent: Int, keyWeak: Int) -> Int
+contract {
+  intent { "K3 verdict for adoptEpoch: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = adoptEpochTrapCode(epochIsInt, epochGe1, hasCurrentEpoch, epochGtCurrent, keyWeak)
+  if code == 0 { return 1 }
+  if code < 0 { return 0 }
+  return -1
+}
+
+// K3 verdict for verifyChain key admission: +1 ALLOW iff Uint8Array and length >= 32, -1 DENY, 0 UNKNOWN.
+pure flow verifyKeyVerdictK3(isUint8: Int, lenGe32: Int) -> Int
+contract {
+  intent { "K3 verdict for verifyChain HMAC key: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isUint8) == 0 { return 0 }
+  if isBinaryFlag(lenGe32) == 0 { return 0 }
+  if isUint8 == 0 { return -1 }
+  if lenGe32 == 0 { return -1 }
+  return 1
+}
+
+// K3 verdict for single-key chain link verification: +1 ALLOW iff all 5 checks pass, -1 DENY, 0 UNKNOWN.
+pure flow chainLinkVerdictK3(shapeOk: Int, prevMatch: Int, seqMatch: Int, countMatch: Int, macMatch: Int) -> Int
+contract {
+  intent { "K3 verdict for one batch link in verifyChain: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(shapeOk) == 0 { return 0 }
+  if isBinaryFlag(prevMatch) == 0 { return 0 }
+  if isBinaryFlag(seqMatch) == 0 { return 0 }
+  if isBinaryFlag(countMatch) == 0 { return 0 }
+  if isBinaryFlag(macMatch) == 0 { return 0 }
+  if shapeOk == 0 { return -1 }
+  if prevMatch == 0 { return -1 }
+  if seqMatch == 0 { return -1 }
+  if countMatch == 0 { return -1 }
+  if macMatch == 0 { return -1 }
+  return 1
+}
+
+// K3 verdict for epoch-aware chain link verification: +1 ALLOW iff all 8 checks pass, -1 DENY, 0 UNKNOWN.
+pure flow epochChainLinkVerdictK3(
+  shapeOk: Int,
+  epochValid: Int,
+  epochMonotonic: Int,
+  prevMatch: Int,
+  seqMatch: Int,
+  countMatch: Int,
+  keyOk: Int,
+  macMatch: Int
+) -> Int
+contract {
+  intent { "K3 verdict for one batch link in verifyChainEpochAware: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(shapeOk) == 0 { return 0 }
+  if isBinaryFlag(epochValid) == 0 { return 0 }
+  if isBinaryFlag(epochMonotonic) == 0 { return 0 }
+  if isBinaryFlag(prevMatch) == 0 { return 0 }
+  if isBinaryFlag(seqMatch) == 0 { return 0 }
+  if isBinaryFlag(countMatch) == 0 { return 0 }
+  if isBinaryFlag(keyOk) == 0 { return 0 }
+  if isBinaryFlag(macMatch) == 0 { return 0 }
+  if shapeOk == 0 { return -1 }
+  if epochValid == 0 { return -1 }
+  if epochMonotonic == 0 { return -1 }
+  if prevMatch == 0 { return -1 }
+  if seqMatch == 0 { return -1 }
+  if countMatch == 0 { return -1 }
+  if keyOk == 0 { return -1 }
+  if macMatch == 0 { return -1 }
+  return 1
+}

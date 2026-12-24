@@ -1,0 +1,69 @@
+{
+  "schema": "galerina.sentinel-power.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "sentinel_power_traps": [
+      "trapVerdictK3",
+      "trapFamily"
+    ],
+    "thermal_envelope": [
+      "isBinaryFlag",
+      "validateEnvelopeFlagsTrapCode",
+      "validateEnvelopeFlagsK3",
+      "validateEnvelopeI32K3"
+    ],
+    "power_governor": [
+      "isBinaryFlag",
+      "readingVerdictK3",
+      "classifyStateFlags",
+      "classifyStateI32",
+      "kernelForState",
+      "adjustmentVerdictK3",
+      "allowedKernelRank",
+      "killSwitchVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/sentinel_power_traps.fungi": {
+      "bytes": 1004,
+      "sha256": "a1a31fd52d2defa6bf9000de4f0d046aa50d1aadf1066941fa8b2322879b342b"
+    },
+    "wasm/sentinel_power_traps.wat": {
+      "bytes": 884,
+      "sha256": "1ef153aee93f71453eff90bf5a6f57fe6f1ffe51ecd69df80e7c1d25d2b74c96"
+    },
+    "wasm/sentinel_power_traps.wasm": {
+      "bytes": 137,
+      "sha256": "c2bc995631853ed15321380fbd1f7c579e3b50629c000b5751f5e008f0b9abe0"
+    },
+    "src/thermal_envelope.fungi": {
+      "bytes": 2037,
+      "sha256": "b8c6cc684f00dbe1f1b1c907aa68d4386baebf4b8ba7be465f35833fc20b3b5a"
+    },
+    "wasm/thermal_envelope.wat": {
+      "bytes": 2747,
+      "sha256": "3eb7d0a2be5524a4521cb33544bf4e2b94bbc9c7ce158bc17ebae32fde29e2dd"
+    },
+    "wasm/thermal_envelope.wasm": {
+      "bytes": 365,
+      "sha256": "add51b481b5f4161599f75b7506b8755c9f9641b114ada2a2238526c10ae88fb"
+    },
+    "src/power_governor.fungi": {
+      "bytes": 3917,
+      "sha256": "255a71762260e6d49f673c1b9037c66aab866ca1a82b00410e4fecb3aa9a3b24"
+    },
+    "wasm/power_governor.wat": {
+      "bytes": 5531,
+      "sha256": "846532482971d4c4b292fa5b6a46b13268fc08c121bab56dc7ca9e2e67a6e10a"
+    },
+    "wasm/power_governor.wasm": {
+      "bytes": 661,
+      "sha256": "ad6457a99839c3d2499d3068f29e50ce2f2d697ae01e8e7f32efd32c875e46d6"
+    }
+  }
+}

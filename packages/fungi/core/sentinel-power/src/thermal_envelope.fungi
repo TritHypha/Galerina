@@ -1,0 +1,60 @@
+@version 1
+
+/// Pure governance rules for Galerina Sentinel Power ThermalEnvelope validation.
+/// Requires 0 < throttleC < safeC < criticalC and all three finite.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Return LSP trap code for ThermalEnvelope flags: 0 OK, 1 LSP-ENV-001, -1 UNKNOWN.
+pure flow validateEnvelopeFlagsTrapCode(allFinite: Int, throttlePos: Int, throttleLtSafe: Int, safeLtCritical: Int) -> Int
+contract {
+  intent { "Validate ThermalEnvelope flags: 0 OK, 1 LSP-ENV-001, -1 UNKNOWN on non-binary flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(allFinite) == 0 { return -1 }
+  if isBinaryFlag(throttlePos) == 0 { return -1 }
+  if isBinaryFlag(throttleLtSafe) == 0 { return -1 }
+  if isBinaryFlag(safeLtCritical) == 0 { return -1 }
+  if allFinite == 0 { return 1 }
+  if throttlePos == 0 { return 1 }
+  if throttleLtSafe == 0 { return 1 }
+  if safeLtCritical == 0 { return 1 }
+  return 0
+}
+
+// K3 verdict for ThermalEnvelope flags: +1 ALLOW, -1 DENY (LSP-ENV-001), 0 UNKNOWN.
+pure flow validateEnvelopeFlagsK3(allFinite: Int, throttlePos: Int, throttleLtSafe: Int, safeLtCritical: Int) -> Int
+contract {
+  intent { "K3 verdict for ThermalEnvelope flags: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = validateEnvelopeFlagsTrapCode(allFinite, throttlePos, throttleLtSafe, safeLtCritical)
+  if code == 0 { return 1 }
+  if code == 1 { return -1 }
+  return 0
+}
+
+// K3 verdict for integer ThermalEnvelope thresholds: +1 iff 0 < throttleC < safeC < criticalC, else -1.
+pure flow validateEnvelopeI32K3(throttleC: Int, safeC: Int, criticalC: Int) -> Int
+contract {
+  intent { "K3 verdict for integer ThermalEnvelope: +1 ALLOW iff 0 < throttleC < safeC < criticalC, else -1 DENY." }
+  effects {}
+}
+{
+  if throttleC <= 0 { return -1 }
+  if throttleC >= safeC { return -1 }
+  if safeC >= criticalC { return -1 }
+  return 1
+}

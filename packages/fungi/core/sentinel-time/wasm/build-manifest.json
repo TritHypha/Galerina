@@ -1,0 +1,77 @@
+{
+  "schema": "galerina.sentinel-time.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "sentinel_time_traps": [
+      "trapVerdictK3",
+      "trapFamily"
+    ],
+    "logical_clock": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "startTickTrapCode",
+      "startTickVerdictK3",
+      "tickTrapCode",
+      "tickVerdictK3",
+      "advanceTrapCode",
+      "advanceVerdictK3",
+      "clockAdvanceI32"
+    ],
+    "synchronization_gate": [
+      "isBinaryFlag",
+      "envelopeTrapCode",
+      "envelopeVerdictK3",
+      "syncToPhysicalTrapCode",
+      "syncToPhysicalVerdictK3",
+      "expectedTicksTrapCode",
+      "expectedTicksVerdictK3",
+      "driftFiniteTrapCode",
+      "enforceDriftTrapCode",
+      "driftGateVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/sentinel_time_traps.fungi": {
+      "bytes": 1266,
+      "sha256": "3f352d5f0f6502b45b8b24a47126a77a00360305a89b1c49552b4ab8c32811aa"
+    },
+    "wasm/sentinel_time_traps.wat": {
+      "bytes": 884,
+      "sha256": "9e89dccece322b3f1bb9d15e49396790d2222fcb8562daba3dc622d33fe8c55d"
+    },
+    "wasm/sentinel_time_traps.wasm": {
+      "bytes": 137,
+      "sha256": "5a0978f16fdab15b188c632aa123c15fb128d618362ff6f146c82b2f281b8c65"
+    },
+    "src/logical_clock.fungi": {
+      "bytes": 3607,
+      "sha256": "385136eb114cc0a164fc798a7290bddef40e08d1fbdc125af393940eeef08162"
+    },
+    "wasm/logical_clock.wat": {
+      "bytes": 7566,
+      "sha256": "9950bc00dc0f81d21e033414499acbc02e93c4cdc010524fcfec70ce6f7674b7"
+    },
+    "wasm/logical_clock.wasm": {
+      "bytes": 807,
+      "sha256": "9316f533d41d84e960ece8ff3c7664789c672bd2ab5edb1388851bfe1abbae3d"
+    },
+    "src/synchronization_gate.fungi": {
+      "bytes": 5042,
+      "sha256": "db1bda3ec3bffc3a3cd0a116b981c392992128dbcb53fe1edc7ba1c4e9d4d2bd"
+    },
+    "wasm/synchronization_gate.wat": {
+      "bytes": 7166,
+      "sha256": "22857493820d21d73a24ea0988ee0769495fa39133c8a79a8d7b922257240782"
+    },
+    "wasm/synchronization_gate.wasm": {
+      "bytes": 870,
+      "sha256": "87d54cb39244ef779fec394067d3d25fdae17a3ac961d9f5b55284382dddd206"
+    }
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "schema": "galerina.sentinel-egress.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "sentinel_egress_traps": [
+      "trapVerdictK3",
+      "trapFamily"
+    ],
+    "ring_buffer_policy": [
+      "isBinaryFlag",
+      "capacityTrapCode",
+      "capacityVerdictK3",
+      "pushVerdictK3",
+      "shouldAutoFlush"
+    ],
+    "audit_egress_policy": [
+      "isBinaryFlag",
+      "bothOne",
+      "oneAndZero",
+      "configTrapCode",
+      "configVerdictK3",
+      "adoptEpochTrapCode",
+      "adoptEpochVerdictK3",
+      "verifyKeyVerdictK3",
+      "chainLinkVerdictK3",
+      "epochChainLinkVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/sentinel_egress_traps.fungi": {
+      "bytes": 1485,
+      "sha256": "4639f1dc9114ac60c9dfc1296933bd59e9391a8bb48920b46adc30fe0c57d4df"
+    },
+    "wasm/sentinel_egress_traps.wat": {
+      "bytes": 988,
+      "sha256": "8a2fafceec172a65f1445e908bdda892d022b9ba28d8c1ac18099fbf7ee48f53"
+    },
+    "wasm/sentinel_egress_traps.wasm": {
+      "bytes": 148,
+      "sha256": "5a2de0dc90b84454a66009f8c8310f63c204d113904d2daf9c6631a4d3ee206d"
+    },
+    "src/ring_buffer_policy.fungi": {
+      "bytes": 2112,
+      "sha256": "505fc92b8b1175425c4da2634031ccb76344343943b6ae56de9ad3e979967032"
+    },
+    "wasm/ring_buffer_policy.wat": {
+      "bytes": 2781,
+      "sha256": "204e47d66fd142d4a581f09a900f9caca208e54774b7bb7eb9ebdc80bd2fd3d4"
+    },
+    "wasm/ring_buffer_policy.wasm": {
+      "bytes": 363,
+      "sha256": "bc77d90dc9d86fbf5b6ae9905f10a608740b7fc8fc03f5d0130f1ec4e9632cd4"
+    },
+    "src/audit_egress_policy.fungi": {
+      "bytes": 6397,
+      "sha256": "45fd3b6cb798eead22abc694cbd0ad2fa34a7f7f583cdb99c09bb9606be18baa"
+    },
+    "wasm/audit_egress_policy.wat": {
+      "bytes": 10527,
+      "sha256": "c56cd1b16c2138eaad57b97b0d2f7e36ad8ee0d2485f227024c65ee23a555e7b"
+    },
+    "wasm/audit_egress_policy.wasm": {
+      "bytes": 1189,
+      "sha256": "a87bb438dfa29dc7a1563cb3e80a31f57beb26c7f540677f080da40c633fae35"
+    }
+  }
+}

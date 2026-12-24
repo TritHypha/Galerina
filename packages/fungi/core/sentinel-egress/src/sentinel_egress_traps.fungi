@@ -1,0 +1,39 @@
+@version 1
+
+/// Canonical trap-code taxonomy and K3 verdicts for Galerina Sentinel Egress (LSEG).
+/// Trap codes:
+///   0 = OK (no trap)
+///   1 = EGR-RING-001  (SecurityTrap: ring capacity must be positive integer)
+///   2 = EGR-CFG-001   (SecurityTrap: batchSize must be positive integer)
+///   3 = EGR-KEY-002   (SecurityTrap: hmacKey omitted)
+///   4 = EGR-KEY-001   (SecurityTrap: hmacKey invalid, short, weak, strictKey, or unflagged dev key)
+///   5 = EGR-EPOCH-001 (SecurityTrap: constructor epochId invalid)
+///   6 = EGR-EPOCH-002 (SecurityTrap: adoptEpoch non-monotonic or invalid)
+///   7 = EGR-EPOCH-003 (SecurityTrap: adoptEpoch weak key)
+///   8 = EGR-BORDER-001 (HardenedBorderViolation: unattested or containment failure)
+
+// Convert an LSEG trap code into a K3 verdict: +1 ALLOW (0), -1 DENY (1..8), 0 UNKNOWN (unrecognized).
+pure flow trapVerdictK3(code: Int) -> Int
+contract {
+  intent { "Map an LSEG trap code to K3: 0 -> +1 ALLOW, 1..8 -> -1 DENY, anything else -> 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code == 0 { return 1 }
+  if code < 1 { return 0 }
+  if code > 8 { return 0 }
+  return -1
+}
+
+// Classify an LSEG trap code: 1..7 -> 1 (SecurityTrap), 8 -> 2 (HardenedBorderViolation), else 0.
+pure flow trapFamily(code: Int) -> Int
+contract {
+  intent { "Classify LSEG trap code: 1..7 -> 1 (SecurityTrap), 8 -> 2 (HardenedBorderViolation), else 0." }
+  effects {}
+}
+{
+  if code < 1 { return 0 }
+  if code <= 7 { return 1 }
+  if code == 8 { return 2 }
+  return 0
+}

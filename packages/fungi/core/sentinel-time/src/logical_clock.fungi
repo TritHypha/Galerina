@@ -1,0 +1,116 @@
+@version 1
+
+/// Pure governance rules for Galerina Sentinel Time LogicalClock.
+/// Binary host-extracted flags use 0 = false, 1 = true; any other value yields K3 UNKNOWN (0).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Return LST trap code for LogicalClock startTick / reset validation: 0 OK, 1 LST-INIT-001, -1 UNKNOWN.
+pure flow startTickTrapCode(isSafeInt: Int, isNonNeg: Int) -> Int
+contract {
+  intent { "Validate LogicalClock startTick flags: 0 OK, 1 LST-INIT-001, -1 UNKNOWN on non-binary flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeInt) == 0 { return -1 }
+  if isBinaryFlag(isNonNeg) == 0 { return -1 }
+  if isSafeInt == 0 { return 1 }
+  if isNonNeg == 0 { return 1 }
+  return 0
+}
+
+// K3 verdict for LogicalClock startTick / reset: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow startTickVerdictK3(isSafeInt: Int, isNonNeg: Int) -> Int
+contract {
+  intent { "K3 verdict for LogicalClock startTick: +1 ALLOW, -1 DENY (LST-INIT-001), 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = startTickTrapCode(isSafeInt, isNonNeg)
+  if code == 0 { return 1 }
+  if code == 1 { return -1 }
+  return 0
+}
+
+// Return LST trap code for LogicalClock.tick(): 0 OK, 3 LST-OVF-001, -1 UNKNOWN.
+pure flow tickTrapCode(atMaxSafe: Int) -> Int
+contract {
+  intent { "Validate LogicalClock tick increment: 0 OK, 3 LST-OVF-001 if at MAX_SAFE_INTEGER, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(atMaxSafe) == 0 { return -1 }
+  if atMaxSafe == 1 { return 3 }
+  return 0
+}
+
+// K3 verdict for LogicalClock.tick(): +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow tickVerdictK3(atMaxSafe: Int) -> Int
+contract {
+  intent { "K3 verdict for LogicalClock.tick(): +1 ALLOW, -1 DENY (LST-OVF-001), 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = tickTrapCode(atMaxSafe)
+  if code == 0 { return 1 }
+  if code == 3 { return -1 }
+  return 0
+}
+
+// Return LST trap code for LogicalClock.advance(n): 0 OK, 2 LST-ADV-001, 3 LST-OVF-001, -1 UNKNOWN.
+pure flow advanceTrapCode(isSafeInt: Int, isNonNeg: Int, willOverflow: Int) -> Int
+contract {
+  intent { "Validate LogicalClock.advance(n): 0 OK, 2 LST-ADV-001, 3 LST-OVF-001, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeInt) == 0 { return -1 }
+  if isBinaryFlag(isNonNeg) == 0 { return -1 }
+  if isBinaryFlag(willOverflow) == 0 { return -1 }
+  if isSafeInt == 0 { return 2 }
+  if isNonNeg == 0 { return 2 }
+  if willOverflow == 1 { return 3 }
+  return 0
+}
+
+// K3 verdict for LogicalClock.advance(n): +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow advanceVerdictK3(isSafeInt: Int, isNonNeg: Int, willOverflow: Int) -> Int
+contract {
+  intent { "K3 verdict for LogicalClock.advance(n): +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = advanceTrapCode(isSafeInt, isNonNeg, willOverflow)
+  if code == 0 { return 1 }
+  if code == 2 { return -1 }
+  if code == 3 { return -1 }
+  return 0
+}
+
+// Pure bounded i32 tick advance for in-range logical ticks; returns -1 on out-of-bounds or overflow.
+pure flow clockAdvanceI32(current: Int, delta: Int, maxTick: Int) -> Int
+contract {
+  intent { "Advance a bounded non-negative i32 tick by delta without overflow, or return -1." }
+  effects {}
+}
+{
+  if maxTick < 0 { return -1 }
+  if maxTick > 1073741823 { return -1 }
+  if current < 0 { return -1 }
+  if current > maxTick { return -1 }
+  if delta < 0 { return -1 }
+  if delta > 1073741823 { return -1 }
+  let remaining = maxTick - current
+  if delta > remaining { return -1 }
+  return current + delta
+}
