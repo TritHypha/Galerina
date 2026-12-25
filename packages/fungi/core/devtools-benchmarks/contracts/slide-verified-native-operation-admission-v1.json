@@ -1,0 +1,32 @@
+{
+  "schema": "galerina.benchmark.slide-verified-native-operation-admission.v1",
+  "benchmark": "verified-native-operation",
+  "maxEvidenceBytes": 16384,
+  "evidenceSha256": "916295418b44c83d27c1f8599c821b889b4caa2f92488fc0539652c6c75c4759",
+  "slideCommit": "6de4d91ba20a7e86c53c8898fcdae2ef4b6cee28",
+  "publicationDigest": "sha256:2fd80630bf860b4b14b0deebf85161d28b11aec3154e9c5116b6d7cd26e155b6",
+  "evidenceDigest": "sha256:f1c1f04496aa4821a863c615150b2ede5db6ceb51a248b13b1250ca7bd7ea820",
+  "iterations": 1000000,
+  "expectedResult": 999999,
+  "laneIds": [
+    "checkedPeer",
+    "directControl",
+    "sourcePreparation",
+    "sourceDemand",
+    "sourceTotal",
+    "slideCompilation",
+    "slidePreparation",
+    "slideDemand",
+    "slidePreparedTotal",
+    "slideEndToEndTotal"
+  ],
+  "host": {
+    "platform": "win32",
+    "release": "10.0.19045",
+    "architecture": "x64",
+    "cpu": "Intel(R) Core(TM) i9-9900K CPU @ 3.60GHz",
+    "node": "v24.18.0"
+  },
+  "referenceOnly": true,
+  "authorityReleased": false
+}

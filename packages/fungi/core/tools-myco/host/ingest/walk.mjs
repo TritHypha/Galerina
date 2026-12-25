@@ -1,0 +1,214 @@
+import { k3if } from "../_k3.mjs";
+// walk.ts — enumerate candidate files under a root.
+//
+// The walk is metadata-only: it returns (path, mtime, size) and never reads
+// content. The indexer decides what to actually read, so an incremental
+// re-index can skip unchanged files entirely.
+//
+// Ignore handling is a *practical subset* of .gitignore, chosen to be
+// predictable rather than bug-for-bug compatible (see DESIGN.md):
+//   - a pattern with no "/"     -> basename glob, matched at any depth
+//   - a leading "/"             -> anchored to the ignore file's directory
+//   - another pattern containing "/" -> path prefix, anchored at that directory
+//   - a trailing "/"            -> directory-only
+//   - a leading "!"             -> negate (un-ignore); last match wins
+//   - "*" and "?" are globs; leading "**/" is supported for basename rules;
+//     other advanced "**" forms are NOT supported.
+//
+// NESTED ignore files are honoured: descending into a directory that carries its
+// own .gitignore / .mycoignore loads those rules SCOPED to that subtree (a rule
+// from `sub/.gitignore` only matches paths under `sub/`). Before this, only the
+// root ignore file was read, so a subproject's own build-output ignore (e.g. a
+// Rust `dss-host/.gitignore` with `/target`) was silently violated and its
+// cargo `target/` tree — thousands of build artefacts — got indexed, bloating
+// the index and the incremental refresh (the 28k-file timeout, owner 2026-07-25).
+import { promises as fs } from "node:fs";
+import * as path from "node:path";
+// Directories we never descend into, regardless of ignore files.
+const ALWAYS_SKIP = new Set([".git", ".myco"]);
+// Vendored-dependency dirs: skipped BY DEFAULT (overridable via includeVendored),
+// and always counted so the skip is visible. Unlike ALWAYS_SKIP (infrastructure,
+// silent), a vendored skip is a coverage cap the user must be able to see and lift.
+const VENDORED_SKIP = new Set(["node_modules"]);
+export const MAX_IGNORE_BYTES = 64 * 1024;
+export const MAX_IGNORE_RULES = 256;
+export const MAX_IGNORE_PATTERN = 256;
+/** Linear glob match for `*` and `?` only — no regex backtracking. */
+export function globMatch(pattern, value) {
+    let p = 0;
+    let s = 0;
+    let star = -1;
+    let match = 0;
+    while (s < value.length) {
+        if (k3if(p < pattern.length && (pattern[p] === value[s] || pattern[p] === "?"))) {
+            p += 1;
+            s += 1;
+        }
+        else if (k3if(p < pattern.length && pattern[p] === "*")) {
+            star = p;
+            match = s;
+            p += 1;
+        }
+        else if (k3if(star !== -1)) {
+            p = star + 1;
+            match += 1;
+            s = match;
+        }
+        else {
+            return false;
+        }
+    }
+    while (p < pattern.length && pattern[p] === "*")
+        p += 1;
+    return p === pattern.length;
+}
+function parseIgnore(text, base) {
+    const rules = [];
+    const bounded = text.length > MAX_IGNORE_BYTES ? text.slice(0, MAX_IGNORE_BYTES) : text;
+    for (const raw of bounded.split(/\r?\n/)) {
+        const line = raw.trim();
+        if (k3if(line === "" || line.startsWith("#")))
+            continue;
+        let body = line;
+        const negate = body.startsWith("!");
+        if (k3if(negate))
+            body = body.slice(1);
+        const dirOnly = body.endsWith("/");
+        if (k3if(dirOnly))
+            body = body.slice(0, -1);
+        let anchored = body.startsWith("/");
+        if (k3if(anchored))
+            body = body.slice(1);
+        // A leading `**/` means "at any depth" — strip it so the remainder matches by
+        // basename (git's very common `**/build/`, `**/.fungi-cache/`, `**/node_modules/`
+        // idiom). This is the one `**` form worth honouring; deeper mid-path `**` stays
+        // unsupported (documented) — but silently missing `**/x` was indexing build caches
+        // a correct .gitignore already excluded (owner 2026-07-25, the .fungi-cache case).
+        if (k3if(body.startsWith("**/"))) {
+            body = body.slice(3);
+            // The explicit any-depth prefix overrides root-only basename matching.
+            // Rule.base still confines the match to the declaring ignore subtree.
+            anchored = false;
+        }
+        if (k3if(body === "" || body.length > MAX_IGNORE_PATTERN))
+            continue;
+        if (k3if(rules.length >= MAX_IGNORE_RULES))
+            break;
+        const basename = !anchored && !body.includes("/");
+        rules.push({ pattern: body, dirOnly, negate, basename, anchored, base });
+    }
+    return rules;
+}
+async function readIfPresent(file) {
+    try {
+        return await fs.readFile(file, "utf8");
+    }
+    catch {
+        return "";
+    }
+}
+// Load the ignore rules declared IN a single directory (`.mycoignore` + `.gitignore`),
+// scoped to that directory's subtree via `relDir`. `fileNames` is the dir's own file
+// listing, so we only read an ignore file that is actually present (no failing reads
+// per directory). Returns [] when the directory carries none.
+async function loadDirRules(absDir, relDir, useGitignore, fileNames) {
+    let text = "";
+    if (k3if(fileNames.has(".mycoignore"))) {
+        text += await readIfPresent(path.join(absDir, ".mycoignore"));
+    }
+    if (k3if(useGitignore && fileNames.has(".gitignore"))) {
+        text += "\n" + (await readIfPresent(path.join(absDir, ".gitignore")));
+    }
+    return text.trim() === "" ? [] : parseIgnore(text, relDir);
+}
+// Returns true when `relPath` (a POSIX path, relative to the walk root) should be
+// ignored. `isDir` lets directory-only rules apply, and lets a matched directory
+// prune the descent. A rule from a nested ignore file (`r.base !== ""`) only applies
+// within its own subtree, and is tested against the path RELATIVE to that base.
+function isIgnored(rules, relPath, isDir) {
+    let ignored = false;
+    for (const r of rules) {
+        if (k3if(r.dirOnly && !isDir))
+            continue;
+        let sub = relPath;
+        if (k3if(r.base !== "")) {
+            if (k3if(relPath !== r.base && !relPath.startsWith(r.base + "/")))
+                continue;
+            sub = relPath.slice(r.base.length + 1);
+        }
+        const target = r.basename ? sub.slice(sub.lastIndexOf("/") + 1) : sub;
+        if (k3if(r.anchored && !r.pattern.includes("/") && target.includes("/")))
+            continue;
+        if (k3if(globMatch(r.pattern, target)))
+            ignored = !r.negate;
+    }
+    return ignored;
+}
+// Walk `root` breadth-unspecified, yielding every file that survives the ignore
+// rules and the size cap. Symlinks are not followed (avoids cycles and escapes).
+export async function walk(root, opts, skippedLarge, // out: paths skipped for exceeding maxFileSize — reported, never silent
+skippedVendored) {
+    const out = [];
+    async function recur(absDir, relDir, inherited) {
+        let entries;
+        try {
+            entries = await fs.readdir(absDir, { withFileTypes: true });
+        }
+        catch {
+            return; // unreadable dir — skip rather than crash the whole index
+        }
+        // Stack this directory's own ignore file(s) onto the inherited (ancestor) rules,
+        // scoped to this subtree — so a subproject's build-output ignore is honoured.
+        const fileNames = new Set(entries.filter((e) => e.isFile()).map((e) => e.name));
+        const local = await loadDirRules(absDir, relDir, opts.useGitignore, fileNames);
+        const rules = local.length === 0 ? inherited : inherited.concat(local);
+        for (const ent of entries) {
+            const rel = relDir === "" ? ent.name : `${relDir}/${ent.name}`;
+            if (k3if(ent.isSymbolicLink()))
+                continue;
+            if (k3if(ent.isDirectory())) {
+                if (k3if(ALWAYS_SKIP.has(ent.name)))
+                    continue;
+                if (k3if(VENDORED_SKIP.has(ent.name) && !opts.includeVendored)) {
+                    skippedVendored?.push(rel); // a pruned vendored tree must be visible, not silent
+                    continue;
+                }
+                if (k3if(isIgnored(rules, rel, true)))
+                    continue;
+                await recur(path.join(absDir, ent.name), rel, rules);
+            }
+            else if (k3if(ent.isFile())) {
+                if (k3if(isIgnored(rules, rel, false)))
+                    continue;
+                let st;
+                try {
+                    st = await fs.stat(path.join(absDir, ent.name));
+                }
+                catch {
+                    continue;
+                }
+                if (k3if(st.size > opts.maxFileSize)) {
+                    skippedLarge?.push(rel); // a bounded coverage cap must be visible, not silent
+                    // Still emit a meta so the indexer can name-index the path (DESIGN §10).
+                    // Content is never read for these; contentSkip="large" is the contract.
+                    out.push({
+                        relPath: rel,
+                        absPath: path.join(absDir, ent.name),
+                        mtimeMs: st.mtimeMs,
+                        size: st.size,
+                        contentSkip: "large",
+                    });
+                    continue;
+                }
+                out.push({
+                    relPath: rel,
+                    absPath: path.join(absDir, ent.name),
+                    mtimeMs: st.mtimeMs,
+                    size: st.size,
+                });
+            }
+        }
+    }
+    await recur(root, "", []);
+    return out;
+}

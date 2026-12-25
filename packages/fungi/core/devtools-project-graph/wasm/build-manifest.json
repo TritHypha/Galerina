@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.devtools-project-graph.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "devtools_project_graph_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "projectGraphAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/devtools_project_graph_policy.fungi": {
+      "bytes": 1448,
+      "sha256": "b8a4d84713e169b0ddcbec6f89a855f7b1dabefdba40123eb7a0cc05ed967ee1"
+    },
+    "wasm/devtools_project_graph_policy.wat": {
+      "bytes": 1737,
+      "sha256": "68888a4eb0f6462399249c755ed3d679e5f0bb29eb5a042d5671608a6ba724e2"
+    },
+    "wasm/devtools_project_graph_policy.wasm": {
+      "bytes": 247,
+      "sha256": "6069ff67c0e6bb5b641f4f0908ae2c654362e39016fd94638615f8e1a77797c8"
+    }
+  }
+}

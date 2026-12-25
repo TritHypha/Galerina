@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.devtools-flowgraph.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "devtools_flowgraph_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "flowGraphAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/devtools_flowgraph_policy.fungi": {
+      "bytes": 1429,
+      "sha256": "a24ff3a9de5676df0cf32595c1ce7bda8a5cd54456ff3b247851b14511298906"
+    },
+    "wasm/devtools_flowgraph_policy.wat": {
+      "bytes": 1725,
+      "sha256": "664c31be18fc1628a6c4a8c46132e3133ca33ff7bfb73cdaaf3964455dba5905"
+    },
+    "wasm/devtools_flowgraph_policy.wasm": {
+      "bytes": 244,
+      "sha256": "4af7b6f9a455a0a6c5053185f2af8c0fe907a8beef55d06744a92f77f8938cbe"
+    }
+  }
+}

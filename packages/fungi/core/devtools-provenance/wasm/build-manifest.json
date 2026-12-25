@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.devtools-provenance.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "devtools_provenance_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "provenanceGateAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/devtools_provenance_policy.fungi": {
+      "bytes": 1481,
+      "sha256": "440c747f62607a9013c2c01140f322637245b52d71f8386a2b1c40512853e6d5"
+    },
+    "wasm/devtools_provenance_policy.wat": {
+      "bytes": 1745,
+      "sha256": "5116a02ff58b078a9533c383be08c5086f0c5a3fcad2436fa28ebfbe723e3e3b"
+    },
+    "wasm/devtools_provenance_policy.wasm": {
+      "bytes": 249,
+      "sha256": "19eb816361a70d9093fac17f1f5b9dfb19dd69b25717d70da17468de9f3097c3"
+    }
+  }
+}

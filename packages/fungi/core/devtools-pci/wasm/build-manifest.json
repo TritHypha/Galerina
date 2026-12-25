@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.devtools-pci.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "devtools_pci_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "pciComplianceAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/devtools_pci_policy.fungi": {
+      "bytes": 1468,
+      "sha256": "886a8a41508d3182d7a81bc8e6f5b386a22b34fa287bee6d0bf3a928edea616f"
+    },
+    "wasm/devtools_pci_policy.wat": {
+      "bytes": 1741,
+      "sha256": "9cdc2b1e5e67dbf389f5223abf98766829700c655af37f31d164e1b62383bf2a"
+    },
+    "wasm/devtools_pci_policy.wasm": {
+      "bytes": 248,
+      "sha256": "a86ee26527bafa0f8d6db960c1258124dfd196b7a2e8bc3c03ea9e29880d74bf"
+    }
+  }
+}

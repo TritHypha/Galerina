@@ -1,0 +1,44 @@
+@version 1
+
+/// Pure K3 policies for Galerina (@galerina/devtools-context, Product Batch 7).
+/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Context receipt admission K3: +1 parsed AST & bounded sinks, -1 rejected, 0 UNKNOWN.
+pure flow contextReceiptAdmissionK3(parseValid: Int, effectsBounded: Int, redactionApplied: Int) -> Int
+contract {
+  intent { "Admit a context receipt only when parse succeeds, effects are bounded, and redaction holds." }
+  effects {}
+}
+{
+  if isBinaryFlag(parseValid) == 0 { return 0 }
+  if isBinaryFlag(effectsBounded) == 0 { return 0 }
+  if isBinaryFlag(redactionApplied) == 0 { return 0 }
+  if parseValid == 0 { return -1 }
+  if effectsBounded == 0 { return -1 }
+  if redactionApplied == 1 { return 1 }
+  return -1
+}

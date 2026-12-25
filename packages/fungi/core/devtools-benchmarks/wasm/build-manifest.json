@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.devtools-benchmarks.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "devtools_benchmarks_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "benchmarkRunAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/devtools_benchmarks_policy.fungi": {
+      "bytes": 1452,
+      "sha256": "4bb95974d1fe3ccd83544dc91b3785dc9476e32fb98ff06b964ff060c08cf2fb"
+    },
+    "wasm/devtools_benchmarks_policy.wat": {
+      "bytes": 1737,
+      "sha256": "9b7014ee648e2777ca2318c8142bc9f8684327a134e149a99fa92360cd92686c"
+    },
+    "wasm/devtools_benchmarks_policy.wasm": {
+      "bytes": 247,
+      "sha256": "2f9f07af5bd487c16141df660cee2a4e93a6b74919db96e82f8d879395341c1e"
+    }
+  }
+}

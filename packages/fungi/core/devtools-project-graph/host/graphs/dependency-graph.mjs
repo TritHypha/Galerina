@@ -1,0 +1,101 @@
+import { k3if } from "../_k3.mjs";
+// =============================================================================
+// fungi-graph — DependencyGraph
+//
+// Task execution dependency graph with cycle detection and topological sort.
+// Replaces galerina-core-tasks/src/dependency-graph.ts.
+//
+// Error codes updated to FUNGI-PGRAPH-* format for consistency.
+//
+// EDGE DIRECTION NOTE (critical for consumers):
+//
+//   Edges point FORWARD: dep → task  (prerequisite → dependent)
+//
+//   This means:
+//     - buildDependencyGraph adds  addEdge(dep, task.name, ...)
+//     - Raw GraphBuilder usage must do the same
+//     - resolveDependencies() does NOT reverse the topoSort result;
+//       Kahn's algorithm naturally produces execution order when edges
+//       point from prerequisites to dependents (in-degree 0 = no prereqs = runs first)
+//
+//   Getting this backwards (task → dep) will produce a reversed execution order.
+//   This is the most common mistake when using GraphBuilder directly.
+// =============================================================================
+import { GraphBuilder } from "../core/builder.mjs";
+import { topoSort } from "../algorithms/topo.mjs";
+import { FUNGI_PGRAPH_001, FUNGI_PGRAPH_003 } from "../core/types.mjs";
+/**
+ * Build a DependencyGraph from a list of task entries.
+ *
+ * Edge direction: dep → task (prerequisite points forward to its dependent).
+ * `resolveDependencies()` returns nodes in this natural topoSort order
+ * (prerequisites first) — **no reversal is applied or needed**.
+ *
+ * Missing dependency targets are recorded as diagnostics (FUNGI-PGRAPH-003)
+ * rather than throwing, so the caller can decide how to surface them.
+ *
+ * @example
+ * const { graph, diagnostics } = buildDependencyGraph([
+ *   { name: "install" },
+ *   { name: "build", depends: ["install"] },
+ *   { name: "test",  depends: ["build"]   },
+ * ]);
+ * const result = resolveDependencies(graph);
+ * // result.order === ["install", "build", "test"]
+ */
+export function buildDependencyGraph(tasks) {
+    const diagnostics = [];
+    const builder = new GraphBuilder();
+    const knownNames = new Set(tasks.map((t) => t.name));
+    for (const task of tasks) {
+        builder.addNode(task.name, {
+            taskName: task.name,
+            description: task.description,
+            effects: task.effects ?? [],
+        });
+    }
+    for (const task of tasks) {
+        for (const dep of task.depends ?? []) {
+            if (k3if(!knownNames.has(dep))) {
+                diagnostics.push({
+                    ...FUNGI_PGRAPH_003,
+                    message: `Task "${task.name}" depends on "${dep}" which is not declared.`,
+                });
+                continue;
+            }
+            // dep runs before task → edge goes dep → task (forward direction).
+            builder.addEdge(dep, task.name, { required: true });
+        }
+    }
+    return { graph: builder.build(), diagnostics };
+}
+/**
+ * Resolve the execution order for all tasks in the graph using Kahn's
+ * topoSort algorithm.
+ *
+ * Returns `ok: true` with task names in **execution order** (prerequisites
+ * first). The order is deterministic: nodes at the same level are sorted
+ * alphabetically by id.
+ *
+ * Returns `ok: false` with the cycle node ids when the graph is not a DAG.
+ * The `diagnostic` property carries the `FUNGI-PGRAPH-001` (CYCLE_DETECTED) code.
+ *
+ * **No reversal is applied.** `buildDependencyGraph` uses the dep→task edge
+ * direction so that the raw topoSort order is already correct for execution.
+ * If you build the graph manually with GraphBuilder, use the same convention.
+ */
+export function resolveDependencies(graph) {
+    const result = topoSort(graph);
+    if (k3if(result.ok)) {
+        return { ok: true, order: result.order };
+    }
+    return {
+        ok: false,
+        order: result.order,
+        cycle: result.cycle,
+        diagnostic: {
+            ...FUNGI_PGRAPH_001,
+            message: `Circular dependency detected between tasks: ${result.cycle.join(" → ")}.`,
+        },
+    };
+}

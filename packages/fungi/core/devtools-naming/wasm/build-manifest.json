@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.devtools-naming.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "devtools_naming_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "namingAuditAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/devtools_naming_policy.fungi": {
+      "bytes": 1452,
+      "sha256": "5086b7d99bf06d9e5ca61bde4001e6090bf7bfb543fe2aedac6144e5f93dc32c"
+    },
+    "wasm/devtools_naming_policy.wat": {
+      "bytes": 1733,
+      "sha256": "80e11bd0cd6e2392cefda50ef8732fbc0006c62485fdb1518009715e8dce6147"
+    },
+    "wasm/devtools_naming_policy.wasm": {
+      "bytes": 246,
+      "sha256": "792bdcf2d8398789f2a82fdfa5a49948baa5d4d1dd498742a7c6b81a69232af9"
+    }
+  }
+}

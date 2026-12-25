@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.devtools-fungi-scan.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "devtools_fungi_scan_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "fungiScanAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/devtools_fungi_scan_policy.fungi": {
+      "bytes": 1441,
+      "sha256": "985fa0e3d71bb197f526f358ac3b1d915249ca23508909563dfeb8b0081ad11d"
+    },
+    "wasm/devtools_fungi_scan_policy.wat": {
+      "bytes": 1725,
+      "sha256": "7423f5396b5f083deb3afa3653ddf9aa0cdbeb61a264524b93d8db7851bb04f3"
+    },
+    "wasm/devtools_fungi_scan_policy.wasm": {
+      "bytes": 244,
+      "sha256": "bd6561822164bff893a9f0a6b20b4b180614c9d9d6b478eef3d73cd2009191b2"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+@version 1
+
+/// Pure K3 policies for Galerina (@galerina/devtools-naming, Product Batch 7).
+/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Naming audit admission K3: +1 parsed module & zero critical violations, -1 rejected, 0 UNKNOWN.
+pure flow namingAuditAdmissionK3(astValid: Int, identifiersValid: Int, zeroErrors: Int) -> Int
+contract {
+  intent { "Admit a naming audit pass only when AST parsed cleanly, identifiers are valid, and zero errors occur." }
+  effects {}
+}
+{
+  if isBinaryFlag(astValid) == 0 { return 0 }
+  if isBinaryFlag(identifiersValid) == 0 { return 0 }
+  if isBinaryFlag(zeroErrors) == 0 { return 0 }
+  if astValid == 0 { return -1 }
+  if identifiersValid == 0 { return -1 }
+  if zeroErrors == 1 { return 1 }
+  return -1
+}

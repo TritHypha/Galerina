@@ -1,0 +1,200 @@
+{
+  "schema": "slide.verified-loop-slide-benchmark-publication.v1",
+  "benchmark": {
+    "schema": "slide.verified-loop-slide-benchmark.v1",
+    "status": "MEASURED_NON_AUTHORIZING",
+    "evidenceK3": 0,
+    "authorityReleased": false,
+    "config": {
+      "warmups": 2,
+      "samples": 9,
+      "iterationsPerSample": 1000000
+    },
+    "lanes": {
+      "checkedPeer": {
+        "direction": "lower-is-better",
+        "unit": "nanoseconds-per-million-iteration-flow",
+        "samplesNs": [
+          1719200,
+          1758100,
+          1708900,
+          1707300,
+          1708700,
+          2422300,
+          1705300,
+          1713100,
+          1713100
+        ],
+        "medianNs": 1713100
+      },
+      "directControl": {
+        "direction": "lower-is-better",
+        "unit": "nanoseconds-per-million-iteration-flow",
+        "samplesNs": [
+          567200,
+          565300,
+          526800,
+          531000,
+          540800,
+          529000,
+          1369000,
+          561400,
+          546000
+        ],
+        "medianNs": 546000
+      },
+      "sourcePreparation": {
+        "direction": "lower-is-better",
+        "unit": "nanoseconds-per-million-iteration-flow",
+        "samplesNs": [
+          9394900,
+          9272700,
+          9489000,
+          9111300,
+          9092900,
+          10276000,
+          10012300,
+          9200900,
+          9072900
+        ],
+        "medianNs": 9272700
+      },
+      "sourceDemand": {
+        "direction": "lower-is-better",
+        "unit": "nanoseconds-per-million-iteration-flow",
+        "samplesNs": [
+          665600,
+          734900,
+          664000,
+          617700,
+          639200,
+          3040900,
+          769100,
+          465000,
+          475900
+        ],
+        "medianNs": 664000
+      },
+      "sourceTotal": {
+        "direction": "lower-is-better",
+        "unit": "nanoseconds-per-million-iteration-flow",
+        "samplesNs": [
+          10060500,
+          10007600,
+          10153000,
+          9729000,
+          9732100,
+          13316900,
+          10781400,
+          9665900,
+          9548800
+        ],
+        "medianNs": 10007600
+      },
+      "slideCompilation": {
+        "direction": "lower-is-better",
+        "unit": "nanoseconds-per-million-iteration-flow",
+        "samplesNs": [
+          312800,
+          373600,
+          283500,
+          759900,
+          178500,
+          221600,
+          246300,
+          252600,
+          191500
+        ],
+        "medianNs": 252600
+      },
+      "slidePreparation": {
+        "direction": "lower-is-better",
+        "unit": "nanoseconds-per-million-iteration-flow",
+        "samplesNs": [
+          9150000,
+          9186600,
+          9276400,
+          9079300,
+          8926200,
+          9069300,
+          9063700,
+          9169300,
+          8962400
+        ],
+        "medianNs": 9079300
+      },
+      "slideDemand": {
+        "direction": "lower-is-better",
+        "unit": "nanoseconds-per-million-iteration-flow",
+        "samplesNs": [
+          653900,
+          645700,
+          693700,
+          653300,
+          654800,
+          644200,
+          1296600,
+          1298100,
+          490300
+        ],
+        "medianNs": 653900
+      },
+      "slidePreparedTotal": {
+        "direction": "lower-is-better",
+        "unit": "nanoseconds-per-million-iteration-flow",
+        "samplesNs": [
+          9803900,
+          9832300,
+          9970100,
+          9732600,
+          9581000,
+          9713500,
+          10360300,
+          10467400,
+          9452700
+        ],
+        "medianNs": 9803900
+      },
+      "slideEndToEndTotal": {
+        "direction": "lower-is-better",
+        "unit": "nanoseconds-per-million-iteration-flow",
+        "samplesNs": [
+          10116700,
+          10205900,
+          10253600,
+          10492500,
+          9759500,
+          9935100,
+          10606600,
+          10720000,
+          9644200
+        ],
+        "medianNs": 10205900
+      }
+    },
+    "comparisons": {
+      "slidePreparationVsSourcePreparation": 0.9791430759110076,
+      "slideDemandVsSourceDemand": 0.984789156626506,
+      "slideDemandVsChecked": 0.3817056797618353,
+      "slidePreparedTotalVsSourceTotal": 0.9796454694432232,
+      "slideEndToEndVsSourceTotal": 1.0198149406451098
+    },
+    "checks": {
+      "expectedValue": 999999,
+      "exactResults": 90,
+      "failures": 0
+    },
+    "evidenceDigest": "sha256:f1c1f04496aa4821a863c615150b2ede5db6ceb51a248b13b1250ca7bd7ea820"
+  },
+  "provenance": {
+    "commit": "6de4d91ba20a7e86c53c8898fcdae2ef4b6cee28",
+    "dirty": false,
+    "generatedAt": "2026-08-12T18:44:00.656Z",
+    "platform": "win32",
+    "release": "10.0.19045",
+    "architecture": "x64",
+    "cpu": "Intel(R) Core(TM) i9-9900K CPU @ 3.60GHz",
+    "node": "v24.18.0"
+  },
+  "publicationDigest": "sha256:2fd80630bf860b4b14b0deebf85161d28b11aec3154e9c5116b6d7cd26e155b6"
+}
