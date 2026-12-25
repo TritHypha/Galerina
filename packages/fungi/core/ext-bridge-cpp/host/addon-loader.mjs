@@ -4,7 +4,7 @@
  * All security decisions (MAX_ADDON_BYTES, lstat/TOCTOU size checks, error prefix
  * classification, RD-0238 fail-closed pin admission, N-API contract check, staged
  * directory cleanup) execute in zero-import .fungi WASM (ext_bridge_cpp_addon_policy)
- * backed by @galerina/std-helpers.
+ * backed by @galerina/core-helpers.
  */
 import { createRequire } from "node:module";
 import { closeSync, lstatSync, mkdtempSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";

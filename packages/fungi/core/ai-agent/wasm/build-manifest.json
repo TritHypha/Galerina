@@ -225,8 +225,8 @@
   },
   "artifacts": {
     "src/agent_contract_policy.fungi": {
-      "bytes": 6282,
-      "sha256": "954a5891947e98489075a3cf0e41f12711a35a9e214083c6886368c0f6ed15e6"
+      "bytes": 6283,
+      "sha256": "b2850fdf810bf538a57374236266d57fd3dea379afa39b159ff7162121355e7e"
     },
     "wasm/agent_contract_policy.wat": {
       "bytes": 7716,
@@ -237,8 +237,8 @@
       "sha256": "de2d3123313391822f60ce262b7d3ba39b0c59703a685d8e1f018e936c196626"
     },
     "src/agent_governance_policy.fungi": {
-      "bytes": 17276,
-      "sha256": "477c4c795245b823aab1fc65831f7317cc4cb3dd42e1b42f97dc8f6170b437f4"
+      "bytes": 17277,
+      "sha256": "da242d32aff45573519ac7d6a80d4cdb1aea185af0c73d49e26220ee9a710257"
     },
     "wasm/agent_governance_policy.wat": {
       "bytes": 24665,
@@ -249,8 +249,8 @@
       "sha256": "feae0e0bf6b80c561d7d31ba7251875c5d8bd0fa8be1a4c26ffb08c5c65e5ad7"
     },
     "src/agent_declaration_policy.fungi": {
-      "bytes": 9203,
-      "sha256": "289c3263a6e33baa2da2b2514f99f2fee328ea0c6b74385eb139655a29dc0f25"
+      "bytes": 9204,
+      "sha256": "45264472dceadb0832bef423c7d5e5569475cd1b84b88f8a73e4f61b6856433d"
     },
     "wasm/agent_declaration_policy.wat": {
       "bytes": 12674,

@@ -1,7 +1,7 @@
 // _k3.mjs - zero-import WASM loader and scratch helpers for @galerina/inference-bridge-contract.
 // Shared loader, K3 boundary guards, scratch-memory scrubbing, lone-surrogate-safe
 // string equality, full ECMAScript trim, and Set-semantics snapshots come from
-// @galerina/std-helpers (../../std-helpers/host/index.mjs). This file loads the
+// @galerina/core-helpers (../../core-helpers/host/index.mjs). This file loads the
 // inference-bridge-contract WASM modules and marshals strings into their linear memory,
 // scrubbing scratch memory after every call. No try/catch/throw is authored here.
 
@@ -18,7 +18,7 @@ import {
   MAX_SLICE,
   k3,
   bounds,
-} from "../../std-helpers/host/index.mjs";
+} from "../../core-helpers/host/index.mjs";
 
 const TEXT_ENCODER = new TextEncoder();
 

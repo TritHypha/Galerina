@@ -9,7 +9,7 @@
 //                             trimmed-blank check, review safe-integer limits 1..4096 / 1..120000
 //   lowbit_policy           - K3 diagnostic conditions combining the verdicts above
 // Full ECMAScript trim and lone-surrogate-safe string equality come from
-// @galerina/std-helpers via ./_k3.mjs. The host marshals values, iterates arrays, and
+// @galerina/core-helpers via ./_k3.mjs. The host marshals values, iterates arrays, and
 // builds result objects. Public API shapes, diagnostics, and edge-case semantics match
 // archive-ts-packages/galerina-ai-lowbit.
 // 0 imports from packages-ts/, 0 JS regexes, 0 JS Sets.

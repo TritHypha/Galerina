@@ -1,7 +1,7 @@
 // _k3.mjs - zero-import WASM loader and scratch helpers for @galerina/substrate-math.
 // Shared loader, K3 boundary guards, scratch-memory scrubbing, lone-surrogate-safe
 // string equality, full ECMAScript trim, and Set-semantics snapshots come from
-// @galerina/std-helpers (../../std-helpers/host/index.mjs). This file loads the
+// @galerina/core-helpers (../../core-helpers/host/index.mjs). This file loads the
 // substrate-math WASM modules. No try/catch/throw is authored here.
 
 import {
@@ -17,7 +17,7 @@ import {
   MAX_SLICE,
   k3,
   bounds,
-} from "../../std-helpers/host/index.mjs";
+} from "../../core-helpers/host/index.mjs";
 
 export { b, isSafeI64, toI64, stringsEqualK3, trimJsWhitespace, hasLoneSurrogate, setSnapshot, snapshotHas, MAX_SLICE, k3, bounds };
 

@@ -8,7 +8,7 @@
 //   substrate_math_record_policy   - noise-record shape, prototype, own-key set, noise-key
 //                                    membership, and descriptor admission
 // The zero-import loader, safe-integer guards, and lone-surrogate-safe string equality come
-// from @galerina/std-helpers via ./_k3.mjs.
+// from @galerina/core-helpers via ./_k3.mjs.
 //
 // IEEE-754 arithmetic (the calibration gains, binomial recurrence, and Math.pow terms) stays
 // in this adapter: v1 standalone WASM does not lower Math.pow, and Math.pow is not equal to
@@ -114,7 +114,7 @@ function recordShapeInvalidK3(value) {
   return rp.recordShapeInvalidK3(1, 0, 0, b(isNodeProxy(value)));
 }
 
-// Legacy: NOISE_KEYS.includes(key), decided by lone-surrogate-safe equality in std-helpers
+// Legacy: NOISE_KEYS.includes(key), decided by lone-surrogate-safe equality in core-helpers
 // and membership in WASM.
 function noiseKeyMemberK3(key) {
   return rp.noiseKeyMemberK3(

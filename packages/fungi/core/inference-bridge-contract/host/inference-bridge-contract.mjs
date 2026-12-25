@@ -7,7 +7,7 @@
 //                                                canonical number class, manifest validation conditions
 //   inference_bridge_contract_contract_policy  - contract admission K3 (kept for compatibility)
 // The zero-import loader, scratch-memory scrubbing, and lone-surrogate-safe string equality come
-// from @galerina/std-helpers via ./_k3.mjs. The host marshals values in the legacy evaluation
+// from @galerina/core-helpers via ./_k3.mjs. The host marshals values in the legacy evaluation
 // order (so native TypeError text and getter order are preserved) and builds result objects.
 // Public API shapes, diagnostics, and edge-case semantics match
 // the legacy TypeScript package galerina-inference-bridge-contract.

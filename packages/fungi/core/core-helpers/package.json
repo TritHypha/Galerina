@@ -1,0 +1,16 @@
+{
+  "name": "@galerina/core-helpers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared zero-trust .fungi + deterministic zero-import WASM helper library for Galerina core packages (core TCB; apps built with .fungi use the separate fungi-helpers package)",
+  "exports": {
+    ".": "./host/index.mjs",
+    "./k3": "./host/_k3.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test tests/core-helpers.test.mjs"
+  }
+}

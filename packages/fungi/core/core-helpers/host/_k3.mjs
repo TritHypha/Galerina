@@ -1,5 +1,5 @@
 // _k3.mjs — reusable zero-import WASM loader, K3 boundary guards, and scratch-scrubbing helpers
-// for @galerina/std-helpers (packages/fungi/core/std-helpers).
+// for @galerina/core-helpers (packages/fungi/core/core-helpers).
 // Shared by Galerina core host adapters and host code of apps built with Galerina.
 
 import { readFileSync } from "node:fs";
@@ -24,7 +24,7 @@ export function loadZeroImportWasm(nameOrUrl) {
   const mod = new WebAssembly.Module(bytes);
   const importCount = WebAssembly.Module.imports(mod).length;
   if (importCount !== 0) {
-    throw new Error(`std-helpers: ${String(nameOrUrl)} must have zero WASM imports (found ${importCount})`);
+    throw new Error(`core-helpers: ${String(nameOrUrl)} must have zero WASM imports (found ${importCount})`);
   }
   return new WebAssembly.Instance(mod).exports;
 }

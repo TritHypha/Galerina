@@ -2,7 +2,7 @@
 
 /// Shared zero-trust numeric bounds, loop-advance, and overflow-proof Int64 report
 /// count accounting helpers for Galerina core packages and apps built with Galerina.
-/// Package: @galerina/std-helpers (packages/fungi/core/std-helpers).
+/// Package: @galerina/core-helpers (packages/fungi/core/core-helpers).
 /// Host observations (Number.isSafeInteger, v > 0, Number.isFinite) arrive as binary flags,
 /// so no Float ever enters WASM (a +Infinity Float argument traps in WASM arithmetic).
 /// Every out-of-domain flag fails closed to UNKNOWN (0). Zero imports.

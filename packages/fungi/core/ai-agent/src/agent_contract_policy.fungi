@@ -2,7 +2,7 @@
 
 /// Pure agent definition, limits, tool-permission, task-group, merge, and report policies for
 /// Galerina AI Agent (@galerina/ai-agent). Blank checks arrive as K3 non-blank verdicts from
-/// @galerina/std-helpers (full ECMAScript trim set); numeric comparisons arrive as binary
+/// @galerina/core-helpers (full ECMAScript trim set); numeric comparisons arrive as binary
 /// observation flags of the exact legacy JS comparison. Violation convention:
 /// +1 violation, -1 ok, 0 UNKNOWN (host fails closed). Zero imports.
 

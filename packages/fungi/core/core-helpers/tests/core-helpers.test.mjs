@@ -1,4 +1,4 @@
-// std-helpers.test.mjs — verification suite for @galerina/std-helpers.
+// core-helpers.test.mjs — verification suite for @galerina/core-helpers.
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";

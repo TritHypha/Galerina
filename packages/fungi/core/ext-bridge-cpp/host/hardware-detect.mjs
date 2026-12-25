@@ -1,6 +1,6 @@
 /**
  * hardware-detect.mjs — honest CPU & GPU capability detection backed by
- * zero-import .fungi WASM (ext_bridge_cpp_hardware_policy) and @galerina/std-helpers.
+ * zero-import .fungi WASM (ext_bridge_cpp_hardware_policy) and @galerina/core-helpers.
  */
 import { spawnSync } from "node:child_process";
 import { arch, cpus } from "node:os";

@@ -72,7 +72,7 @@ export async function compileModule(name) {
 
 export async function buildAll({ write = false } = {}) {
   const manifest = {
-    schema: "galerina.std-helpers.wasm-manifest.v1",
+    schema: "galerina.core-helpers.wasm-manifest.v1",
     compilerFlags: {
       requireVersionHeader: true,
       strictUnknownAsError: true,
@@ -115,5 +115,5 @@ export async function buildAll({ write = false } = {}) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const write = process.argv.includes("--write");
   const manifest = await buildAll({ write });
-  console.log(`${write ? "Wrote" : "Verified"} ${Object.keys(manifest.modules).length} std-helpers WASM modules.`);
+  console.log(`${write ? "Wrote" : "Verified"} ${Object.keys(manifest.modules).length} core-helpers WASM modules.`);
 }

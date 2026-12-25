@@ -5,7 +5,7 @@
 /// tool gateway, MCP pin admission, lease attenuation, authority-kernel separation,
 /// self-modification reports, quarantine transitions, sandbox policy, human approval gate,
 /// loop protection, and audit-chain entry comparison. Host adapters pass binary observation
-/// flags of the exact legacy JS comparisons, K3 non-blank verdicts from @galerina/std-helpers,
+/// flags of the exact legacy JS comparisons, K3 non-blank verdicts from @galerina/core-helpers,
 /// vocabulary codes from agent_token_validators, and K3 equality verdicts. Violation
 /// convention: +1 violation, -1 ok, 0 UNKNOWN (host fails closed). Zero imports.
 

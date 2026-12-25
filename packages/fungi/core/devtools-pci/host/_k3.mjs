@@ -2,7 +2,7 @@
 // Set/Map-free null-prototype collections for @galerina/devtools-pci.
 // Shared loader, K3 boundary guards, scratch-memory scrubbing, lone-surrogate-safe
 // string equality, full ECMAScript trim, and Set-semantics snapshots come from
-// @galerina/std-helpers (../../std-helpers/host/index.mjs).
+// @galerina/core-helpers (../../core-helpers/host/index.mjs).
 
 import {
   loadZeroImportWasm,
@@ -17,7 +17,7 @@ import {
   MAX_SLICE,
   k3,
   bounds,
-} from "../../std-helpers/host/index.mjs";
+} from "../../core-helpers/host/index.mjs";
 
 export {
   b,

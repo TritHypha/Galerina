@@ -7,7 +7,7 @@
 //   governance_telemetry_policy           - snapshot/exposition inclusion, label drop, exporter routes,
 //                                           /readyz status
 //   governance_telemetry_contract_policy  - contract admission K3 (kept for compatibility)
-// The zero-import loader and scratch helpers come from @galerina/std-helpers via ./_k3.mjs.
+// The zero-import loader and scratch helpers come from @galerina/core-helpers via ./_k3.mjs.
 // Legacy regexes (SAFE_LABEL test, effect family search, label escape replace) are decided in WASM
 // through Symbol.search / Symbol.replace hooks that keep the native receiver paths and TypeError text.
 // Public API shapes, diagnostics, and edge-case semantics match

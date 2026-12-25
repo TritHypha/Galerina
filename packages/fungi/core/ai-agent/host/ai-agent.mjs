@@ -10,7 +10,7 @@
 //                              sandbox, approvals, loop protection, audit chain
 //   agent_declaration_policy - declaration parser limits and lowering checks
 // Blank-after-trim checks (full ECMAScript trim set), strict string equality, trim, and
-// Set-semantics snapshots come from @galerina/std-helpers via ./_k3.mjs.
+// Set-semantics snapshots come from @galerina/core-helpers via ./_k3.mjs.
 // The host only marshals values, iterates collections, and builds result objects.
 // sha256Hex stays on the host: v1 .fungi has no wrapping 32-bit arithmetic and no
 // writable linear memory for digest output.
@@ -63,7 +63,7 @@ function sameValueZero(a, c) {
   return a !== a && c !== c;
 }
 
-// Strict equality (+1 equal, -1 unequal); strings compared by std-helpers byte equality
+// Strict equality (+1 equal, -1 unequal); strings compared by core-helpers byte equality
 // (lone-surrogate safe). Non-string pairs use SameValue? No: legacy uses === / !==.
 function strictEqualK3(a, c) {
   if (typeof a === "string" && typeof c === "string") {

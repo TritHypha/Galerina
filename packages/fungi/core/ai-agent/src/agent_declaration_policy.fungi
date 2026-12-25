@@ -4,7 +4,7 @@
 /// Covers declaration/tool/line limits, duplicate and required clauses, list uniqueness,
 /// tool scope admission, limit value admission, lowering shape checks, and the fail-closed
 /// lowering verdict. Host adapters pass binary observation flags of the exact legacy JS
-/// comparisons and K3 verdicts from agent_token_validators / @galerina/std-helpers.
+/// comparisons and K3 verdicts from agent_token_validators / @galerina/core-helpers.
 /// Violation convention: +1 violation, -1 ok, 0 UNKNOWN (host fails closed). Zero imports.
 
 pure flow isBinaryFlag(flag: Int) -> Int

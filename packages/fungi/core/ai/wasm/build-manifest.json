@@ -87,8 +87,8 @@
   },
   "artifacts": {
     "src/ai_inference_policy.fungi": {
-      "bytes": 8113,
-      "sha256": "29a53fba84bafefe4860f1a32db8353795f7c7adce3128b843593ab10487c36d"
+      "bytes": 8114,
+      "sha256": "c0d66ad15151b462f54c58a2daca1b1a8a451e62e3544af6039fe4bad2ef1db3"
     },
     "wasm/ai_inference_policy.wat": {
       "bytes": 8275,
@@ -99,8 +99,8 @@
       "sha256": "5b2e26cd951420e9194229fe36451c848b1550af2465099ff98ed96f0727f06e"
     },
     "src/ai_review_policy.fungi": {
-      "bytes": 10965,
-      "sha256": "cbc1f6c56fdfd3cc7dbb2d50fea357fc01bb84ae1b97fc3aeb2446c52e18027f"
+      "bytes": 10966,
+      "sha256": "9b39ebcb2ca161c18a10a10c2c347262777815f9a3ba5bec64d54d2670af4ef8"
     },
     "wasm/ai_review_policy.wat": {
       "bytes": 12387,

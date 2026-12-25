@@ -4,7 +4,7 @@
 /// for Galerina AI (@galerina/ai).
 /// Host adapters pass binary observation flags (0 or 1) computed from the legacy
 /// JavaScript comparisons (which coerce), K3 literal verdicts from
-/// ai_token_validators, and K3 non-blank verdicts from @galerina/std-helpers.
+/// ai_token_validators, and K3 non-blank verdicts from @galerina/core-helpers.
 /// Any out-of-domain input is UNKNOWN (0) and fails closed. Zero imports.
 /// A returned +1 means the legacy diagnostic condition holds (emit the diagnostic).
 

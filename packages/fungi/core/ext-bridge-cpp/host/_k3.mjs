@@ -1,6 +1,6 @@
 // _k3.mjs - Zero-import WASM policy loader and scratch-memory helpers for @galerina/ext-bridge-cpp.
 // Shared loader, K3 boundary guards, scratch-memory scrubbing, lone-surrogate-safe
-// string equality, and full ECMAScript trim come from @galerina/std-helpers.
+// string equality, and full ECMAScript trim come from @galerina/core-helpers.
 
 import {
   loadZeroImportWasm,
@@ -12,7 +12,7 @@ import {
   MAX_SLICE,
   k3,
   bounds,
-} from "../../std-helpers/host/index.mjs";
+} from "../../core-helpers/host/index.mjs";
 
 export {
   b,

@@ -1,4 +1,4 @@
-// index.mjs — public host API of @galerina/std-helpers.
+// index.mjs — public host API of @galerina/core-helpers.
 // Reusable zero-trust helpers backed by deterministic zero-import WASM compiled from
 // src/k3_helpers.fungi, src/bounds_helpers.fungi, and src/text_and_bytes_helpers.fungi.
 // K3 convention: +1 verified proceed, 0 UNKNOWN withhold, -1 DENY.

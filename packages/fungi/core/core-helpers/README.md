@@ -1,6 +1,8 @@
-# @galerina/std-helpers
+# @galerina/core-helpers
 
-Shared, zero-trust helper library for **Galerina core packages** and **apps built with Galerina**.
+Zero-trust helper library for **Galerina's own core packages** inside the trusted computing base (TCB).
+Apps built with `.fungi` are kept apart from this core TCB package: they use the separate, strictly pure,
+zero-capability `@galerina/fungi-helpers` package (planned), so app helper changes never touch Galerina's core TCB.
 It packages the recurring pure helpers that the `data-*` migrations kept re-implementing, as
 `.fungi` sources compiled to deterministic, zero-import `.wasm`, plus a small host API.
 
@@ -26,10 +28,10 @@ K3 convention: `+1` verified proceed, `0` UNKNOWN withhold, `-1` DENY.
 - Checksum algorithms are matched by bytes (`sha256`, `sha384`, `sha512`, `blake3`), so `constructor`, `__proto__` and `toString` are unknown.
 - String equality falls back to native strict equality when either string carries a lone surrogate, because UTF-8 maps every lone surrogate to U+FFFD.
 
-## Use from a Galerina core host adapter or an app host
+## Use from a Galerina core host adapter
 
 ```js
-import { k3, bounds, isNonBlankTrimmedK3, isSafeRelativePathK3, validateChecksumDigestK3 } from "../std-helpers/host/index.mjs";
+import { k3, bounds, isNonBlankTrimmedK3, isSafeRelativePathK3, validateChecksumDigestK3 } from "../core-helpers/host/index.mjs";
 
 const both = k3.vAndK3(1, -1);                       // -1
 const applies = k3.impliesK3(-1, 0);                 // +1 (does not apply)
@@ -39,16 +41,16 @@ const safe = isSafeRelativePathK3("reports/a.json"); // +1
 const digest = validateChecksumDigestK3("sha256", "a".repeat(64)); // +1
 ```
 
-Adjust the relative path to the importing package; the package root is `packages/fungi/core/std-helpers`.
+Adjust the relative path to the importing package; the package root is `packages/fungi/core/core-helpers`.
 
-## Use from a `.fungi` app
+## Use from a core `.fungi` module
 
 v1 `.fungi` supports relative source imports (see `packages/fungi/core/k3-derived-ops/src/gated-derived.fungi`).
-An app can import a helper module by relative path:
+A core module can import a helper module by relative path:
 
 ```text
 @version 1
-import "../../packages/fungi/core/std-helpers/src/k3_helpers.fungi"
+import "../../packages/fungi/core/core-helpers/src/k3_helpers.fungi"
 ```
 
 Imported flows share names with local copies, so an importing module must not redeclare `isBinaryFlag`.
@@ -60,5 +62,5 @@ library is the v1 baseline those v2 `std/*` imports can evolve from.
 ```text
 node wasm/build-wasm.mjs --write
 node wasm/build-wasm.mjs
-node --test tests/std-helpers.test.mjs
+node --test tests/core-helpers.test.mjs
 ```

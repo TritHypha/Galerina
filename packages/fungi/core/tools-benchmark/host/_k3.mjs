@@ -2,7 +2,7 @@
 // Set/Map-free null-prototype collections for @galerina/tools-benchmark.
 // Shared loader, K3 boundary guards, scratch-memory scrubbing, lone-surrogate-safe
 // string equality, full 25-codepoint ECMAScript trim, and Set-semantics snapshots
-// come from @galerina/std-helpers (../../std-helpers/host/index.mjs).
+// come from @galerina/core-helpers (../../core-helpers/host/index.mjs).
 
 import {
   loadZeroImportWasm,
@@ -17,7 +17,7 @@ import {
   MAX_SLICE,
   k3,
   bounds,
-} from "../../std-helpers/host/index.mjs";
+} from "../../core-helpers/host/index.mjs";
 
 export {
   b,
@@ -45,13 +45,13 @@ export function k3if(condition) {
   return policy.conditionVerdictK3(b(Boolean(condition))) === 1;
 }
 
-// Lone-surrogate-safe string equality routed through @galerina/std-helpers WASM.
+// Lone-surrogate-safe string equality routed through @galerina/core-helpers WASM.
 export function eqStr(a, c) {
   if (typeof a !== "string" || typeof c !== "string") return false;
   return stringsEqualK3(a, c) === 1;
 }
 
-// Full 25-codepoint ECMAScript trim routed through @galerina/std-helpers WASM.
+// Full 25-codepoint ECMAScript trim routed through @galerina/core-helpers WASM.
 export function trimStr(value) {
   const trimmed = trimJsWhitespace(value);
   if (trimmed === null) return value.trim();

@@ -10,7 +10,7 @@
 //   neural_policy           - K3 diagnostic conditions, confidence and basis branch
 //                             selection, shape equality folding, admission and verification
 // Full ECMAScript trim, lone-surrogate-safe string equality, and Set-semantics snapshots
-// come from @galerina/std-helpers via ./_k3.mjs. The host marshals values, iterates
+// come from @galerina/core-helpers via ./_k3.mjs. The host marshals values, iterates
 // arrays with the native iteration methods, and builds result objects. Public API shapes,
 // diagnostics, and edge-case semantics match archive-ts-packages/galerina-ai-neural.
 // 0 imports from packages-ts/, 0 JS regexes, 0 JS Sets.
@@ -65,7 +65,7 @@ function createNeuralDiagnostic(code, severity, message, path) {
 }
 
 // Legacy receiver.trim(). Primitive strings use the full 25-codepoint trim from
-// @galerina/std-helpers; any other receiver keeps the native call and its TypeError text.
+// @galerina/core-helpers; any other receiver keeps the native call and its TypeError text.
 function legacyTrim(value) {
   if (typeof value === "string") {
     const trimmed = trimJsWhitespace(value);

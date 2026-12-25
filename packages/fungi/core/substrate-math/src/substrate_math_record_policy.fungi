@@ -86,7 +86,7 @@ contract {
 
 // Legacy noise-key membership: NOISE_KEYS.includes(key) for a string key.
 // equalPhaseFlag, equalCrosstalkFlag, equalFailureFlag, equalReadoutFlag are 1 iff the key
-// equals that noise key (lone-surrogate-safe equality decided by std-helpers).
+// equals that noise key (lone-surrogate-safe equality decided by core-helpers).
 // +1 member, -1 not a member, 0 UNKNOWN.
 pure flow noiseKeyMemberK3(equalPhaseFlag: Int, equalCrosstalkFlag: Int, equalFailureFlag: Int, equalReadoutFlag: Int) -> Int
 contract {

@@ -1,7 +1,7 @@
 @version 1
 
 /// Shared zero-trust K3 verdict helpers for Galerina core packages and apps built with Galerina.
-/// Package: @galerina/std-helpers (packages/fungi/core/std-helpers).
+/// Package: @galerina/core-helpers (packages/fungi/core/core-helpers).
 /// K3 verdicts: +1 verified proceed, 0 UNKNOWN withhold, -1 DENY exit immediately.
 /// Every out-of-domain input fails closed to UNKNOWN (0). Zero imports.
 

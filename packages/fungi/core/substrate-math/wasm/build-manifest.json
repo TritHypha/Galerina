@@ -69,8 +69,8 @@
       "sha256": "c7c7450e4af06f5c2d5460a027f216851452a48cc6b9064beb11b28ad96eaf1c"
     },
     "src/substrate_math_record_policy.fungi": {
-      "bytes": 5495,
-      "sha256": "3ef0b319cba18e420b0f138316c3e73781a679824423093c0564e39c6ae1271b"
+      "bytes": 5496,
+      "sha256": "1d3a00569b96d6fbad80aa80cd080d438eea0d03df93a7538590a146ae08ffd7"
     },
     "wasm/substrate_math_record_policy.wat": {
       "bytes": 6061,

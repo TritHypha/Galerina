@@ -8,7 +8,7 @@
 //   neuromorphic_policy           - spike time/order/amplitude conditions, timeout, fallback
 //                                   vocabulary, empty-target outcome, warning lift, optional path
 // Full ECMAScript trim and lone-surrogate-safe string equality come from
-// @galerina/std-helpers via ./_k3.mjs. The host marshals values, iterates arrays with the
+// @galerina/core-helpers via ./_k3.mjs. The host marshals values, iterates arrays with the
 // native iteration methods, and builds result objects. Public API shapes, diagnostics, and
 // edge-case semantics match archive-ts-packages/galerina-ai-neuromorphic.
 // 0 imports from packages-ts/, 0 JS regexes, 0 JS Sets.
@@ -52,7 +52,7 @@ function createNeuromorphicDiagnostic(code, severity, message, path) {
 }
 
 // Legacy receiver.trim(). Primitive strings use the full 25-codepoint trim from
-// @galerina/std-helpers; any other receiver keeps the native call and its TypeError text.
+// @galerina/core-helpers; any other receiver keeps the native call and its TypeError text.
 // Legacy: receiver.trim().length === 0. The caller passes the trimmed text of the
 // original receiver expression so V8 TypeError text keeps the legacy receiver path.
 function trimmedBlankK3(trimmed) {

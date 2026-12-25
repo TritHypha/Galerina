@@ -1,5 +1,5 @@
 {
-  "schema": "galerina.std-helpers.wasm-manifest.v1",
+  "schema": "galerina.core-helpers.wasm-manifest.v1",
   "compilerFlags": {
     "requireVersionHeader": true,
     "strictUnknownAsError": true,
@@ -77,8 +77,8 @@
   },
   "artifacts": {
     "src/k3_helpers.fungi": {
-      "bytes": 4860,
-      "sha256": "03f2750df1a90bb9ad856e4e7d013b55df589445f215f7a23899d6122cc05e27"
+      "bytes": 4862,
+      "sha256": "749c1f78fba77e9e38c33e9fb9484ce63491cb9f9e5ca907a170c5b6286b1fa5"
     },
     "wasm/k3_helpers.wat": {
       "bytes": 5910,
@@ -89,8 +89,8 @@
       "sha256": "9cc982667d38a402726fdaede2d45d585bddb3bd16612b0da0d35c569f97fc2c"
     },
     "src/bounds_helpers.fungi": {
-      "bytes": 7489,
-      "sha256": "ccac6142d7929b5d923628ec919687b44ff615e0fed8671dad39536e450e59db"
+      "bytes": 7491,
+      "sha256": "ae197bd1af584cd7b9d8bde323b5d0bc9678ba5942fce0649d96aef94a70f709"
     },
     "wasm/bounds_helpers.wat": {
       "bytes": 11612,
@@ -101,8 +101,8 @@
       "sha256": "1b208be260ef5ad99fd95170df18d3b97ef28f55a058d1f065742ec8c68d568f"
     },
     "src/text_and_bytes_helpers.fungi": {
-      "bytes": 17659,
-      "sha256": "4e06c13d2446fb1c6f402023ca774a040ebb27ddd2ee36c8e33585d3e416b523"
+      "bytes": 17661,
+      "sha256": "c5a9dc49277c4ba78cff469f04d12924f0e5a9f00e108a23bbfd482b659a54bd"
     },
     "wasm/text_and_bytes_helpers.wat": {
       "bytes": 46187,

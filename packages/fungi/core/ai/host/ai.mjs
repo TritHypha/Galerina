@@ -6,7 +6,7 @@
 //   ai_inference_policy  - inference request diagnostics and target-selection decisions
 //   ai_review_policy     - local report-explanation request and admission decisions
 // Blank-after-trim checks (full ECMAScript trim set), strict string equality, and
-// Set-semantics snapshots come from @galerina/std-helpers.
+// Set-semantics snapshots come from @galerina/core-helpers.
 // Every Boolean branch condition observed by this adapter is decided by a WASM K3
 // policy (+1 holds, -1 does not hold, 0 UNKNOWN -> branch not taken, fail closed).
 // Public API shapes, diagnostics, and edge-case semantics match
@@ -50,7 +50,7 @@ function literalK3(fnName, value) {
 }
 
 // Strict equality (+1 equal, -1 unequal) for arbitrary values, with string
-// comparison decided by the std-helpers constant-time byte equality.
+// comparison decided by the core-helpers constant-time byte equality.
 function strictEqualK3(a, c) {
   if (typeof a === "string" && typeof c === "string") {
     const v = stringsEqualK3(a, c);

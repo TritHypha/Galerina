@@ -2,7 +2,7 @@
 
 /// Shared zero-trust linear-memory byte, text, checksum, and path helpers for Galerina core
 /// packages and apps built with Galerina.
-/// Package: @galerina/std-helpers (packages/fungi/core/std-helpers).
+/// Package: @galerina/core-helpers (packages/fungi/core/core-helpers).
 /// Byte reads go through Slice.inBoundsK3 + Slice.readU8; equality uses constant-time Slice.eqBytesK3.
 /// Trim helpers use the full ECMAScript TrimString whitespace set (25 code points):
 /// U+0009..U+000D, U+0020, U+00A0, U+1680, U+2000..U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF.

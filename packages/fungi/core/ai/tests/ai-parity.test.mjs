@@ -124,9 +124,9 @@ test("differential parity: legacy ai test suite passes unchanged against the fun
   assert.equal(Number(pass[1]) > 0, true, out.slice(-3000));
 });
 
-test("ai host reuses @galerina/std-helpers and keeps host hygiene", () => {
+test("ai host reuses @galerina/core-helpers and keeps host hygiene", () => {
   const k3 = fs.readFileSync(path.join(HOST_DIR, "_k3.mjs"), "utf8");
-  assert.equal(k3.includes("../../std-helpers/host/index.mjs"), true, "_k3.mjs imports std-helpers");
+  assert.equal(k3.includes("../../core-helpers/host/index.mjs"), true, "_k3.mjs imports core-helpers");
   for (const f of fs.readdirSync(HOST_DIR)) {
     const text = fs.readFileSync(path.join(HOST_DIR, f), "utf8");
     assert.equal(/\bnew\s+RegExp\b/.test(text), false, f + " must not construct RegExp");
