@@ -1,6 +1,6 @@
 {
   "module": "packages/fungi/core/k3-acl/src/k3_acl.fungi",
-  "builtAt": "2026-12-21T09:19:27.880Z",
+  "builtAt": "2026-12-25T04:06:09.627Z",
   "compilerFlags": {
     "requireVersionHeader": true,
     "strictUnknownAsError": true,

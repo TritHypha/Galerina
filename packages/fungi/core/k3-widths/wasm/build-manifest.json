@@ -1,6 +1,6 @@
 {
   "module": "packages/fungi/core/k3-widths/src/k3_widths.fungi",
-  "builtAt": "2026-12-21T12:59:00.726Z",
+  "builtAt": "2026-12-25T04:06:10.669Z",
   "compilerFlags": {
     "requireVersionHeader": true,
     "strictUnknownAsError": true,

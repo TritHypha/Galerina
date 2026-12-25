@@ -1,6 +1,6 @@
 {
   "module": "packages/fungi/core/post-mr30-b5/src/post_mr30_b5.fungi",
-  "builtAt": "2026-12-21T14:22:32.052Z",
+  "builtAt": "2026-12-25T04:06:12.435Z",
   "compilerFlags": {
     "requireVersionHeader": true,
     "strictUnknownAsError": true,

@@ -1,6 +1,6 @@
 {
   "module": "packages/fungi/core/k3-derived-ops/src/k3_derived_ops.fungi",
-  "builtAt": "2026-12-21T07:53:20.084Z",
+  "builtAt": "2026-12-25T04:06:09.977Z",
   "compilerFlags": {
     "requireVersionHeader": true,
     "strictUnknownAsError": true,

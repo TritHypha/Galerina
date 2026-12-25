@@ -1,6 +1,6 @@
 {
   "module": "packages/fungi/core/memory-lifecycle/src/memory_lifecycle.fungi",
-  "builtAt": "2026-12-21T18:01:55.430Z",
+  "builtAt": "2026-12-25T04:06:11.393Z",
   "compilerFlags": {
     "requireVersionHeader": true,
     "strictUnknownAsError": true,

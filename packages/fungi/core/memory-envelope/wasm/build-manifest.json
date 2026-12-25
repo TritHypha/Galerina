@@ -1,6 +1,6 @@
 {
   "module": "packages/fungi/core/memory-envelope/src/memory_envelope.fungi",
-  "builtAt": "2026-12-21T09:48:28.787Z",
+  "builtAt": "2026-12-25T04:06:11.023Z",
   "compilerFlags": {
     "requireVersionHeader": true,
     "strictUnknownAsError": true,

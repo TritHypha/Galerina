@@ -1,0 +1,3620 @@
+[
+  {
+    "benchmark": "compute-mix",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "compute-mix-throughput-v2",
+        "executionMode": "direct-nodejs",
+        "comparisonType": "direct-runtime",
+        "version": 2,
+        "algorithm": "lcg2x-xorshift2x-sqrt-4branch",
+        "targetMs": 5000,
+        "warmupMs": 1000,
+        "batchSize": 50000,
+        "seed": 123456789,
+        "elapsedMs": 5000.343,
+        "operations": 686550000,
+        "operationsPerSecond": 137300581.18,
+        "operationsPerCpuMs": 137723.17,
+        "checksum": 4222507433,
+        "cpu": {
+          "userMs": 4985,
+          "systemMs": 0,
+          "totalMs": 4985
+        },
+        "memory": {
+          "rssBytes": 58462208,
+          "heapTotalBytes": 6602752,
+          "heapUsedBytes": 5117112,
+          "externalBytes": 1665971,
+          "arrayBuffersBytes": 137503,
+          "maxRssBytes": 58777600,
+          "heapUsedBefore": 4157976,
+          "heapUsedDelta": 959136
+        },
+        "process": {
+          "pid": 31588,
+          "node": "v24.22.2",
+          "python": null,
+          "platform": "win32",
+          "arch": "x64"
+        },
+        "notes": [
+          "v2: 2x LCG, 2x xorshift mix, float sqrt, 4-way branch per operation",
+          "Harder than v1 — exercises float, int, and branch prediction together"
+        ],
+        "normThroughput": 137300581.18,
+        "throughputUnit": "mix-ops/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "compute-mix-throughput-v2",
+        "executionMode": "direct-python",
+        "comparisonType": "direct-runtime",
+        "version": 2,
+        "algorithm": "lcg2x-xorshift2x-sqrt-4branch",
+        "targetMs": 5000,
+        "warmupMs": 1000,
+        "batchSize": 50000,
+        "seed": 123456789,
+        "elapsedMs": 5002.834,
+        "operations": 5100000,
+        "operationsPerSecond": 1019422.11,
+        "operationsPerCpuMs": 1020,
+        "checksum": 1853751708,
+        "cpu": {
+          "userMs": null,
+          "systemMs": null,
+          "totalMs": 5000
+        },
+        "memory": {
+          "rssBytes": null,
+          "heapUsedBytes": 3436,
+          "heapTotalBytes": null,
+          "tracemallocCurrentBytes": null,
+          "tracemallocPeakBytes": null,
+          "maxRssBytes": null,
+          "heapUsedDelta": 3436,
+          "bytesPerOperation": 0.07,
+          "tracemallocPeak": 3708
+        },
+        "process": {
+          "pid": 24784,
+          "node": null,
+          "python": "3.14.6",
+          "platform": "Windows-10-10.0.19045-SP0",
+          "arch": "AMD64"
+        },
+        "notes": [
+          "v2: 2x LCG, 2x xorshift mix, float sqrt, 4-way branch per operation",
+          "Harder than v1 — exercises float, int, and branch prediction together"
+        ],
+        "normThroughput": 1019422.11,
+        "throughputUnit": "mix-ops/s"
+      },
+      "cpp": null,
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "compute-mix-throughput-v2",
+        "version": 2,
+        "algorithm": "lcg2x-xorshift2x-sqrt-4branch",
+        "targetMs": 5000,
+        "elapsedMs": 5000.208,
+        "operations": 672750000,
+        "operationsPerSecond": 134544400.26,
+        "checksum": 3073453681,
+        "normThroughput": 134544400.26,
+        "throughputUnit": "mix-ops/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "compute-mix-throughput-v2",
+        "version": 2,
+        "algorithm": "lcg2x-xorshift2x-sqrt-4branch",
+        "targetMs": 5000,
+        "elapsedMs": 5000.317,
+        "operations": 662750000,
+        "operationsPerSecond": 132541604.81,
+        "checksum": 3578895881,
+        "normThroughput": 132541604.81,
+        "throughputUnit": "mix-ops/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 508,
+        "compileMs": 37.984,
+        "elapsedMs": 1252.152,
+        "calls": 2000,
+        "callsPerSecond": 1597.25,
+        "iterationsPerSecond": 79862515.08,
+        "result": {
+          "__tag": "int",
+          "value": -11971
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1250
+        },
+        "memory": {
+          "rssBytes": 90419200,
+          "heapUsedBytes": 20754704,
+          "heapUsedDelta": 22248
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (508 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 38.0ms. Execution: pure WASM, no JS tree-walker."
+        ],
+        "normThroughput": 79862500,
+        "throughputUnit": "mix-ops/s"
+      },
+      "checkedReference": {
+        "error": true,
+        "reason": "Error: SLIDE_SCALAR_REFERENCE_REFUSED:SLIDE_COMMIT_MISMATCH",
+        "referenceOnly": true,
+        "normThroughput": null,
+        "throughputUnit": "mix-ops/s"
+      },
+      "slideReference": {
+        "error": true,
+        "reason": "Error: SLIDE_SCALAR_REFERENCE_REFUSED:SLIDE_COMMIT_MISMATCH",
+        "referenceOnly": true,
+        "normThroughput": null,
+        "throughputUnit": "mix-ops/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.57,
+        "normThroughput": null,
+        "throughputUnit": "mix-ops/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.54,
+        "normThroughput": null,
+        "throughputUnit": "mix-ops/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "mix-ops/s"
+      }
+    },
+    "units": {
+      "benchId": "compute-mix",
+      "comparable": true,
+      "unit": "mix-ops/s",
+      "status": "PASS",
+      "normalized": 5,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "arithmetic-threshold",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "arithmetic-threshold-v2",
+        "version": 2,
+        "threshold": 200000000000000,
+        "total": 200000030000001,
+        "nextI": 20000002,
+        "additions": 20000002,
+        "checksum": 1048227940,
+        "loopCycles": 10000001,
+        "elapsedMs": 20.607,
+        "additionsPerSecond": 970534667.49,
+        "cpu": {
+          "userMs": 15,
+          "systemMs": 0,
+          "totalMs": 15
+        },
+        "memory": {
+          "rssBytes": 58179584,
+          "heapTotalBytes": 7651328,
+          "heapUsedBytes": 4480032,
+          "externalBytes": 1749776,
+          "arrayBuffersBytes": 137503,
+          "maxRssBytes": 58466304,
+          "heapUsedBefore": 4244552,
+          "heapUsedDelta": 235480
+        },
+        "process": {
+          "pid": 31408,
+          "node": "v24.22.2",
+          "platform": "win32",
+          "arch": "x64"
+        },
+        "notes": [
+          "v2: doubled threshold, +imul+XOR checksum per cycle"
+        ]
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "arithmetic-threshold-v2",
+        "version": 2,
+        "threshold": 200000000000000,
+        "total": 200000030000001,
+        "nextI": 20000002,
+        "additions": 20000002,
+        "checksum": 1048227940,
+        "loopCycles": 10000001,
+        "elapsedMs": 3602.069,
+        "additionsPerSecond": 5552365.51,
+        "cpu": {
+          "processMs": 3609.375
+        },
+        "memory": {
+          "tracemallocEnabled": false,
+          "tracemallocCurrentBytes": null,
+          "tracemallocPeakBytes": null,
+          "heapUsedBytes": 3504,
+          "heapUsedDelta": 3504,
+          "bytesPerOperation": 0.07,
+          "tracemallocPeak": 3576
+        },
+        "process": {
+          "pid": 26568,
+          "python": "3.14.6",
+          "platform": "Windows-10-10.0.19045-SP0",
+          "arch": "AMD64"
+        },
+        "notes": [
+          "v2: doubled threshold, +multiply+XOR checksum per cycle"
+        ]
+      },
+      "cpp": null,
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "arithmetic-threshold-v2",
+        "threshold": 200000000000000,
+        "additions": 20000002,
+        "checksum": 1048227940,
+        "elapsedMs": 12.522,
+        "additionsPerSecond": 1597138088.55
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "arithmetic-threshold-v2",
+        "threshold": 200000000000000,
+        "additions": 20000002,
+        "checksum": 1048227940,
+        "elapsedMs": 12.702,
+        "additionsPerSecond": 1574604931.66
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 360,
+        "compileMs": 14.806,
+        "elapsedMs": 1003.937,
+        "calls": 8000,
+        "callsPerSecond": 7968.63,
+        "iterationsPerSecond": 503999910.24,
+        "result": {
+          "__tag": "int",
+          "value": 63248
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1015
+        },
+        "memory": {
+          "rssBytes": 91295744,
+          "heapUsedBytes": 21309152,
+          "heapUsedDelta": 5536
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (360 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 14.8ms. Execution: pure WASM, no JS tree-walker."
+        ]
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.43
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.52
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive"
+      }
+    }
+  },
+  {
+    "benchmark": "six-digit-guess",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "six-digit-guess-v2",
+        "version": 2,
+        "codeLength": 6,
+        "mode": "sequential",
+        "target": "042069",
+        "found": true,
+        "attempts": 42070,
+        "finalScore": {
+          "bulls": 6,
+          "cows": 0
+        },
+        "totalBulls": 60897,
+        "totalCows": 68205,
+        "elapsedMs": 14.161,
+        "attemptsPerSecond": 2970898.33,
+        "cpu": {
+          "userMs": 31,
+          "systemMs": 0,
+          "totalMs": 31
+        },
+        "memory": {
+          "rssBytes": 62865408,
+          "heapTotalBytes": 10797056,
+          "heapUsedBytes": 6941544,
+          "externalBytes": 2232183,
+          "arrayBuffersBytes": 143647,
+          "maxRssBytes": 62869504,
+          "heapUsedBefore": 4919120,
+          "heapUsedDelta": 2022424
+        },
+        "process": {
+          "pid": 30236,
+          "node": "v24.22.2",
+          "platform": "win32",
+          "arch": "x64"
+        },
+        "notes": [
+          "v2: 6-digit codes (1M combinations), bulls+cows scoring per attempt",
+          "Each attempt is ~6x more expensive than raw string equality"
+        ]
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "four-digit-guess-v2",
+        "version": 2,
+        "codeLength": 6,
+        "mode": "sequential",
+        "target": "042069",
+        "found": true,
+        "attempts": 42070,
+        "finalScore": {
+          "bulls": 6,
+          "cows": 0
+        },
+        "totalBulls": 60897,
+        "totalCows": 68205,
+        "elapsedMs": 350.813,
+        "attemptsPerSecond": 119921.41,
+        "cpu": {
+          "processMs": 343.75
+        },
+        "memory": {
+          "tracemallocCurrentBytes": 47,
+          "tracemallocPeakBytes": 703,
+          "heapUsedBytes": 583,
+          "heapUsedDelta": 583,
+          "bytesPerOperation": 0.01,
+          "tracemallocPeak": 1239
+        },
+        "process": {
+          "pid": 28272,
+          "python": "3.14.6",
+          "platform": "Windows-10-10.0.19045-SP0",
+          "arch": "AMD64"
+        },
+        "notes": [
+          "v2: 6-digit codes (1M combinations), bulls+cows scoring per attempt",
+          "Each attempt is ~6x more expensive than raw string equality"
+        ]
+      },
+      "cpp": null,
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "six-digit-guess-v2",
+        "found": true,
+        "attempts": 42070,
+        "totalBulls": 60897,
+        "totalCows": 68205,
+        "elapsedMs": 0.53,
+        "attemptsPerSecond": 79317496.23
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "six-digit-guess-v2",
+        "found": true,
+        "attempts": 42070,
+        "totalBulls": 60897,
+        "totalCows": 68205,
+        "elapsedMs": 0.587,
+        "attemptsPerSecond": 71669505.96
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 512,
+        "compileMs": 17.481,
+        "elapsedMs": 1109.579,
+        "calls": 1000,
+        "callsPerSecond": 901.24,
+        "iterationsPerSecond": 37914265.56,
+        "result": {
+          "__tag": "int",
+          "value": 42069
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1109
+        },
+        "memory": {
+          "rssBytes": 92372992,
+          "heapUsedBytes": 21668352,
+          "heapUsedDelta": 1240
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (512 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 17.5ms. Execution: pure WASM, no JS tree-walker."
+        ]
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.5
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.42
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive"
+      }
+    }
+  },
+  {
+    "benchmark": "record-allocation",
+    "metricClass": "memory",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "record-allocation-v1",
+        "iterations": 200000,
+        "sum": 40000000000,
+        "elapsedMs": 3.373,
+        "iterationsPerSecond": 59290881.06,
+        "cpu": {
+          "totalMs": 0
+        },
+        "memory": {
+          "rssBytes": 59084800,
+          "heapUsedBytes": 4528416,
+          "maxRssBytes": null,
+          "heapUsedBefore": 4236032,
+          "heapUsedDelta": 292384
+        },
+        "process": {
+          "pid": 21576,
+          "node": "v24.22.2",
+          "platform": "win32",
+          "arch": "x64"
+        },
+        "normThroughput": 59290881.06,
+        "throughputUnit": "records/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "record-allocation-v1",
+        "iterations": 200000,
+        "sum": 40000000000,
+        "elapsedMs": 35.555,
+        "iterationsPerSecond": 5625087.89,
+        "cpu": {
+          "processMs": 46.875
+        },
+        "memory": {
+          "heapUsedBytes": 492,
+          "heapUsedDelta": 492,
+          "bytesPerOperation": 0.01,
+          "tracemallocPeak": 528
+        },
+        "process": {
+          "pid": 25620,
+          "python": "3.14.6",
+          "platform": "Windows-10-10.0.19045-SP0",
+          "arch": "AMD64"
+        },
+        "normThroughput": 5625087.89,
+        "throughputUnit": "records/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "record-allocation-v1",
+        "iterations": 10000000,
+        "sum": 100000000000000,
+        "elapsedMs": 8.545,
+        "iterationsPerSecond": 1170261319.35,
+        "normThroughput": 1170261319.35,
+        "throughputUnit": "records/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "record-allocation-v1",
+        "iterations": 10000000,
+        "sum": 100000000000000,
+        "elapsedMs": 8.528,
+        "iterationsPerSecond": 1172552882.13,
+        "normThroughput": 1172552882.13,
+        "throughputUnit": "records/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 310,
+        "compileMs": 13.334,
+        "elapsedMs": 1000.426,
+        "calls": 56000,
+        "callsPerSecond": 55976.17,
+        "iterationsPerSecond": 559761709.44,
+        "result": {
+          "__tag": "int",
+          "value": 100000000
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1016
+        },
+        "memory": {
+          "rssBytes": 92344320,
+          "heapUsedBytes": 22021768,
+          "heapUsedDelta": 53152
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (310 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 13.3ms. Execution: pure WASM, no JS tree-walker."
+        ],
+        "normThroughput": 559761700,
+        "throughputUnit": "records/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.29,
+        "normThroughput": null,
+        "throughputUnit": "records/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.27,
+        "normThroughput": null,
+        "throughputUnit": "records/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "records/s"
+      }
+    },
+    "units": {
+      "benchId": "record-allocation",
+      "comparable": true,
+      "unit": "records/s",
+      "status": "PASS",
+      "normalized": 5,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "fibonacci-recursive",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "fibonacci-recursive-v1",
+        "n": 30,
+        "result": 832040,
+        "iterations": 100,
+        "elapsedMs": 756.098,
+        "iterationsPerSecond": 132.26,
+        "cpu": {
+          "totalMs": 750
+        },
+        "memory": {
+          "rssBytes": 57110528,
+          "heapUsedBytes": 4252000,
+          "maxRssBytes": null,
+          "heapUsedBefore": 4246712,
+          "heapUsedDelta": 5288
+        },
+        "process": {
+          "pid": 17908,
+          "node": "v24.22.2",
+          "platform": "win32",
+          "arch": "x64"
+        }
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "fibonacci-recursive-v1",
+        "n": 30,
+        "result": 832040,
+        "iterations": 20,
+        "elapsedMs": 2409.331,
+        "callsPerSecond": 8.3,
+        "cpu": {
+          "processMs": 2406.25
+        },
+        "memory": {
+          "heapUsedBytes": 464,
+          "heapUsedDelta": 464,
+          "bytesPerOperation": 23.2,
+          "tracemallocPeak": 464
+        },
+        "process": {
+          "pid": 31856,
+          "python": "3.14.6",
+          "platform": "Windows-10-10.0.19045-SP0",
+          "arch": "AMD64"
+        }
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "fibonacci-recursive-v1",
+        "n": 30,
+        "result": 832040,
+        "iterations": 200,
+        "elapsedMs": 395.734,
+        "iterationsPerSecond": 505.39
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "fibonacci-recursive-v1",
+        "n": 30,
+        "result": 832040,
+        "iterations": 200,
+        "elapsedMs": 386.73,
+        "iterationsPerSecond": 517.16
+      },
+      "go": {
+        "benchmark": "fibonacci-recursive-v1",
+        "cpu": {
+          "totalMs": 322.189
+        },
+        "elapsedMs": 322.189,
+        "iterations": 100,
+        "iterationsPerSecond": 310.38,
+        "memory": {
+          "heapUsedBytes": 308568,
+          "maxRssBytes": null,
+          "rssBytes": null
+        },
+        "n": 30,
+        "process": {
+          "arch": "amd64",
+          "go": "go1.26.5",
+          "pid": 22704,
+          "platform": "windows"
+        },
+        "result": 832040,
+        "runtime": "go"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 267,
+        "compileMs": 13.319,
+        "elapsedMs": 1033.674,
+        "calls": 17000,
+        "callsPerSecond": 16446.2,
+        "iterationsPerSecond": 16446.2,
+        "result": {
+          "__tag": "int",
+          "value": 6765
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1031
+        },
+        "memory": {
+          "rssBytes": 92708864,
+          "heapUsedBytes": 22109000,
+          "heapUsedDelta": 2840
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (267 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 13.3ms. Execution: pure WASM, no JS tree-walker."
+        ]
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.15
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.2
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive"
+      }
+    }
+  },
+  {
+    "benchmark": "tower-of-hanoi",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "tower-of-hanoi-v1",
+        "n": 16,
+        "result": 42452,
+        "iterations": 200,
+        "movesPerCall": 65535,
+        "elapsedMs": 100.767,
+        "movesPerSecond": 130072603.28,
+        "iterationsPerSecond": 1984.78,
+        "cpu": {
+          "totalMs": 94
+        },
+        "memory": {
+          "rssBytes": 57094144,
+          "heapUsedBytes": 4260248,
+          "maxRssBytes": null,
+          "heapUsedBefore": 4252280,
+          "heapUsedDelta": 7968
+        },
+        "process": {
+          "pid": 33364,
+          "node": "v24.22.2",
+          "platform": "win32",
+          "arch": "x64"
+        },
+        "normThroughput": 130072603.28,
+        "throughputUnit": "moves/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "tower-of-hanoi-v1",
+        "n": 16,
+        "result": 42452,
+        "iterations": 20,
+        "movesPerCall": 65535,
+        "elapsedMs": 255.428,
+        "movesPerSecond": 5131393.35,
+        "iterationsPerSecond": 78.3,
+        "cpu": {
+          "processMs": 250
+        },
+        "memory": {
+          "heapUsedBytes": 1488,
+          "heapUsedDelta": 1488,
+          "tracemallocPeak": 1488
+        },
+        "process": {
+          "pid": 33392,
+          "python": "3.14.6",
+          "platform": "Windows-10-10.0.19045-SP0",
+          "arch": "AMD64"
+        },
+        "normThroughput": 5131393.35,
+        "throughputUnit": "moves/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "tower-of-hanoi-v1",
+        "n": 16,
+        "result": 42452,
+        "iterations": 2000,
+        "movesPerCall": 65535,
+        "elapsedMs": 499.82,
+        "movesPerSecond": 262234666.71,
+        "iterationsPerSecond": 4001.44,
+        "normThroughput": 262234666.71,
+        "throughputUnit": "moves/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "tower-of-hanoi-v1",
+        "n": 16,
+        "result": 42452,
+        "iterations": 2000,
+        "movesPerCall": 65535,
+        "elapsedMs": 530.74,
+        "movesPerSecond": 246957032.26,
+        "iterationsPerSecond": 3768.32,
+        "normThroughput": 246957032.26,
+        "throughputUnit": "moves/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 381,
+        "compileMs": 13.713,
+        "elapsedMs": 1144.941,
+        "calls": 2000,
+        "callsPerSecond": 1746.81,
+        "iterationsPerSecond": 114477514.56,
+        "result": {
+          "__tag": "int",
+          "value": 42452
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1140
+        },
+        "memory": {
+          "rssBytes": 93106176,
+          "heapUsedBytes": 21187208,
+          "heapUsedDelta": 1280
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (381 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 13.7ms. Execution: pure WASM, no JS tree-walker."
+        ],
+        "normThroughput": 114477193,
+        "throughputUnit": "moves/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.4,
+        "normThroughput": null,
+        "throughputUnit": "moves/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.44,
+        "normThroughput": null,
+        "throughputUnit": "moves/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "moves/s"
+      }
+    },
+    "units": {
+      "benchId": "tower-of-hanoi",
+      "comparable": true,
+      "unit": "moves/s",
+      "status": "PASS",
+      "normalized": 5,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "collection-pipeline",
+    "metricClass": "memory",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "collection-pipeline-v1",
+        "size": 10000,
+        "iterations": 5000,
+        "result": 49990000,
+        "elapsedMs": 681.669,
+        "iterationsPerSecond": 7334.94,
+        "cpu": {
+          "totalMs": 688
+        },
+        "memory": {
+          "rssBytes": 73871360,
+          "heapUsedBytes": 12472000,
+          "maxRssBytes": null,
+          "heapUsedBefore": 4330040,
+          "heapUsedDelta": 8141960
+        },
+        "process": {
+          "pid": 14764,
+          "node": "v24.22.2",
+          "platform": "win32",
+          "arch": "x64"
+        },
+        "normThroughput": 73349400,
+        "throughputUnit": "elements/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "collection-pipeline-v1",
+        "size": 10000,
+        "iterations": 5000,
+        "result": 49990000,
+        "elapsedMs": 2297.876,
+        "iterationsPerSecond": 2175.92,
+        "cpu": {
+          "processMs": 2296.875
+        },
+        "memory": {
+          "heapUsedBytes": 224,
+          "heapUsedDelta": 224,
+          "bytesPerOperation": 0.04,
+          "tracemallocPeak": 600
+        },
+        "process": {
+          "pid": 25544,
+          "python": "3.14.6",
+          "platform": "Windows-10-10.0.19045-SP0",
+          "arch": "AMD64"
+        },
+        "normThroughput": 21759200,
+        "throughputUnit": "elements/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "collection-pipeline-v1",
+        "size": 10000,
+        "iterations": 100000,
+        "result": 49990000,
+        "elapsedMs": 225.526,
+        "iterationsPerSecond": 443408.05,
+        "normThroughput": 4434080500,
+        "throughputUnit": "elements/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "collection-pipeline-v1",
+        "size": 10000,
+        "iterations": 100000,
+        "result": 49990000,
+        "elapsedMs": 72.057,
+        "iterationsPerSecond": 1387794.07,
+        "normThroughput": 13877940700,
+        "throughputUnit": "elements/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 346,
+        "compileMs": 12.709,
+        "elapsedMs": 1018.321,
+        "calls": 44000,
+        "callsPerSecond": 43208.36,
+        "iterationsPerSecond": 432083580.68,
+        "result": {
+          "__tag": "int",
+          "value": 49990000
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1031
+        },
+        "memory": {
+          "rssBytes": 92844032,
+          "heapUsedBytes": 21150632,
+          "heapUsedDelta": 24984
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (346 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 12.7ms. Execution: pure WASM, no JS tree-walker."
+        ],
+        "normThroughput": 432083600,
+        "throughputUnit": "elements/s"
+      },
+      "checkedReference": {
+        "error": true,
+        "reason": "Error: SLIDE_SCALAR_REFERENCE_REFUSED:SLIDE_COMMIT_MISMATCH",
+        "referenceOnly": true,
+        "normThroughput": null,
+        "throughputUnit": "elements/s"
+      },
+      "slideReference": {
+        "error": true,
+        "reason": "Error: SLIDE_SCALAR_REFERENCE_REFUSED:SLIDE_COMMIT_MISMATCH",
+        "referenceOnly": true,
+        "normThroughput": null,
+        "throughputUnit": "elements/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.24,
+        "normThroughput": null,
+        "throughputUnit": "elements/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.32,
+        "normThroughput": null,
+        "throughputUnit": "elements/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "elements/s"
+      }
+    },
+    "units": {
+      "benchId": "collection-pipeline",
+      "comparable": true,
+      "unit": "elements/s",
+      "status": "PASS",
+      "normalized": 5,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "governance-cost",
+    "metricClass": "governance",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "governance-cost-v1",
+        "n": 1000,
+        "result": 500500,
+        "iterations": 100000,
+        "elapsedMs": 47.319,
+        "iterationsPerSecond": 2113324.94,
+        "cpu": {
+          "totalMs": 63
+        },
+        "memory": {
+          "rssBytes": 57008128,
+          "heapUsedBytes": 4268440,
+          "maxRssBytes": null,
+          "heapUsedBefore": 4834576,
+          "heapUsedDelta": -566136
+        },
+        "process": {
+          "pid": 33780,
+          "node": "v24.22.2",
+          "platform": "win32",
+          "arch": "x64"
+        },
+        "notes": [
+          "Pure JS loop: sum 1..n for each iteration"
+        ],
+        "normThroughput": null,
+        "throughputUnit": "gov-factor",
+        "rawThroughput": 2113324.94
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "governance-cost-v1",
+        "n": 1000,
+        "result": 500500,
+        "iterations": 100000,
+        "elapsedMs": 2390.833,
+        "iterationsPerSecond": 41826.42,
+        "cpu": {
+          "processMs": 2390.625
+        },
+        "memory": {
+          "heapUsedBytes": 272,
+          "heapUsedDelta": 272,
+          "bytesPerOperation": 0.01,
+          "tracemallocPeak": 272
+        },
+        "process": {
+          "pid": 31696,
+          "python": "3.14.6",
+          "platform": "Windows-10-10.0.19045-SP0",
+          "arch": "AMD64"
+        },
+        "notes": [
+          "Pure Python loop: sum 1..n for each iteration"
+        ],
+        "normThroughput": null,
+        "throughputUnit": "gov-factor",
+        "rawThroughput": 41826.42
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "governance-cost-v1",
+        "n": 1000,
+        "result": 500500,
+        "iterations": 10000000,
+        "elapsedMs": 11.104,
+        "iterationsPerSecond": 900568258.57,
+        "normThroughput": null,
+        "throughputUnit": "gov-factor",
+        "rawThroughput": 900568258.57
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "governance-cost-v1",
+        "n": 1000,
+        "result": 500500,
+        "iterations": 10000000,
+        "elapsedMs": 11.173,
+        "iterationsPerSecond": 895022778.33,
+        "normThroughput": null,
+        "throughputUnit": "gov-factor",
+        "rawThroughput": 895022778.33
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 301,
+        "compileMs": 13.877,
+        "elapsedMs": 1000.151,
+        "calls": 3099000,
+        "callsPerSecond": 3098532.12,
+        "iterationsPerSecond": 3098532.12,
+        "result": {
+          "__tag": "int",
+          "value": 5050
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1016
+        },
+        "memory": {
+          "rssBytes": 92823552,
+          "heapUsedBytes": 21364688,
+          "heapUsedDelta": 50512
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (301 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 13.9ms. Execution: pure WASM, no JS tree-walker."
+        ],
+        "normThroughput": null,
+        "throughputUnit": "gov-factor",
+        "rawThroughput": 3098532.12
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.3,
+        "normThroughput": null,
+        "throughputUnit": "gov-factor"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.27,
+        "normThroughput": null,
+        "throughputUnit": "gov-factor"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "gov-factor"
+      }
+    },
+    "units": {
+      "benchId": "governance-cost",
+      "comparable": false,
+      "unit": "gov-factor",
+      "status": "FLAGGED",
+      "reason": "internal governed/manifest ratio — native baseline does no governance; not cross-runtime by design",
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "hardware-targets",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "hardware-targets-v1",
+        "simdLevel": "auto (V8 JIT)",
+        "vecSize": 1024,
+        "iterations": 1000000,
+        "result": 179.4816000339271,
+        "elapsedMs": 1096.029,
+        "iterationsPerSecond": 912384.45,
+        "fmaPerSecond": 934281678,
+        "cpu": {
+          "totalMs": 1094
+        },
+        "memory": {
+          "rssBytes": 58740736,
+          "heapUsedBytes": 4602792,
+          "maxRssBytes": null,
+          "heapUsedBefore": 4249120,
+          "heapUsedDelta": 353672
+        },
+        "process": {
+          "pid": 26232,
+          "node": "v24.22.2",
+          "platform": "win32",
+          "arch": "x64"
+        },
+        "notes": [
+          "Float32Array dot product — 1024 elements × N iterations",
+          "V8 auto-SIMD: typically SSE4 or AVX2 depending on host CPU",
+          "Measures: FMA throughput per second. i5=AVX2, i9=AVX-512."
+        ]
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "hardware-targets-v1",
+        "simdLevel": "scalar",
+        "vecSize": 1024,
+        "iterations": 1000000,
+        "result": 179.481567,
+        "elapsedMs": 849.63,
+        "iterationsPerSecond": 1176983.06,
+        "fmaPerSecond": 1205230654
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "hardware-targets-v1",
+        "simdLevel": "avx2",
+        "vecSize": 1024,
+        "iterations": 1000000,
+        "result": 179.481567,
+        "elapsedMs": 848.32,
+        "iterationsPerSecond": 1178800.45,
+        "fmaPerSecond": 1207091664
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 361,
+        "compileMs": 13.53,
+        "elapsedMs": 1000.01,
+        "calls": 46832000,
+        "callsPerSecond": 46831522.32,
+        "iterationsPerSecond": 46831522.32,
+        "result": {
+          "__tag": "int",
+          "value": 120
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1000
+        },
+        "memory": {
+          "rssBytes": 92905472,
+          "heapUsedBytes": 21531656,
+          "heapUsedDelta": 83384
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (361 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 13.5ms. Execution: pure WASM, no JS tree-walker."
+        ]
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.34
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.3
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive"
+      }
+    }
+  },
+  {
+    "benchmark": "low-memory",
+    "metricClass": "memory",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "low-memory-v1",
+        "streamSize": 10000,
+        "iterations": 5000,
+        "result": 28900,
+        "elapsedMs": 68.999,
+        "iterationsPerSecond": 72464.29,
+        "totalOps": 50000000,
+        "memory": {
+          "rssBytes": 57241600,
+          "heapUsedBytes": 4260216,
+          "heapUsedDelta": 7968,
+          "bytesPerOperation": 0
+        },
+        "cpu": {
+          "totalMs": 63
+        },
+        "process": {
+          "pid": 30792,
+          "node": "v24.22.2",
+          "platform": "win32"
+        },
+        "notes": [
+          "V8 uses tagged integers — no heap allocation for small integer operations",
+          "Bytes/op: 0.00 (target: ~0 for integer-only flows)"
+        ],
+        "normThroughput": 724642900,
+        "throughputUnit": "items/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "low-memory-v1",
+        "streamSize": 10000,
+        "iterations": 1000,
+        "result": 28900,
+        "elapsedMs": 1691.3,
+        "iterationsPerSecond": 591.26,
+        "totalOps": 10000000,
+        "memory": {
+          "tracemallocCurrentBytes": 0,
+          "tracemallocPeakBytes": 0,
+          "bytesPerStreamElement": 0,
+          "heapUsedBytes": 272,
+          "heapUsedDelta": 272,
+          "bytesPerOperation": 0.27,
+          "tracemallocPeak": 272
+        },
+        "cpu": {
+          "processMs": 1687.5
+        },
+        "process": {
+          "pid": 13876,
+          "python": "3.14.6",
+          "platform": "Windows-10-10.0.19045-SP0"
+        },
+        "notes": [
+          "tracemalloc measures Python heap allocations",
+          "Bytes/op: 0.00 (Python objects are ~56+ bytes each)"
+        ],
+        "normThroughput": 5912600,
+        "throughputUnit": "items/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "low-memory-v1",
+        "streamSize": 10000,
+        "iterations": 100000,
+        "result": 28900,
+        "elapsedMs": 730.26,
+        "iterationsPerSecond": 136937.57,
+        "totalOps": 1000000000,
+        "memory": {
+          "bytesPerOperation": 0
+        },
+        "notes": [
+          "Rust stack-only — zero heap allocation"
+        ],
+        "normThroughput": 1369375700,
+        "throughputUnit": "items/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "low-memory-v1",
+        "streamSize": 10000,
+        "iterations": 100000,
+        "result": 28900,
+        "elapsedMs": 162.827,
+        "iterationsPerSecond": 614148,
+        "totalOps": 1000000000,
+        "memory": {
+          "bytesPerOperation": 0
+        },
+        "notes": [
+          "Rust stack-only — zero heap allocation"
+        ],
+        "normThroughput": 6141480000,
+        "throughputUnit": "items/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 409,
+        "compileMs": 14.375,
+        "elapsedMs": 1014.054,
+        "calls": 46000,
+        "callsPerSecond": 45362.48,
+        "iterationsPerSecond": 453624802.39,
+        "result": {
+          "__tag": "int",
+          "value": 28900
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1031
+        },
+        "memory": {
+          "rssBytes": 93499392,
+          "heapUsedBytes": 21529056,
+          "heapUsedDelta": 42496,
+          "bytesPerOperation": 0
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (409 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 14.4ms. Execution: pure WASM, no JS tree-walker.",
+          "Bytes/op: 0.00 (target: ~0 — WASM Int32Array, no JS object boxing)"
+        ],
+        "normThroughput": 453624800,
+        "throughputUnit": "items/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.37,
+        "normThroughput": null,
+        "throughputUnit": "items/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.49,
+        "normThroughput": null,
+        "throughputUnit": "items/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "items/s"
+      }
+    },
+    "units": {
+      "benchId": "low-memory",
+      "comparable": true,
+      "unit": "items/s",
+      "status": "PASS",
+      "normalized": 5,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "gpu-compute",
+    "metricClass": "gpu",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "gpu-compute-v1",
+        "device": "cpu (serial)",
+        "elements": 100000,
+        "iterations": 5000,
+        "result": 1000000000,
+        "elapsedMs": 498.052,
+        "iterationsPerSecond": 10039.12,
+        "operationsPerSecond": 1003911641,
+        "cpu": {
+          "totalMs": 500
+        },
+        "memory": {
+          "rssBytes": 57270272,
+          "heapUsedBytes": 4264992,
+          "maxRssBytes": null,
+          "heapUsedBefore": 4248344,
+          "heapUsedDelta": 16648
+        },
+        "notes": [
+          "CPU serial execution — V8 JIT.",
+          "GPU-shaped workload: per-element kernel + reduction. On GPU this parallelises across thousands of threads."
+        ],
+        "normThroughput": 1003911641,
+        "throughputUnit": "kernel-evals/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "gpu-compute-v1",
+        "device": "cpu (serial)",
+        "elements": 100000,
+        "iterations": 500,
+        "result": 1000000000,
+        "elapsedMs": 3906.146,
+        "iterationsPerSecond": 128,
+        "operationsPerSecond": 12800341,
+        "cpu": {
+          "processMs": 3906.25
+        },
+        "memory": {
+          "heapUsedBytes": 304,
+          "heapUsedDelta": 304,
+          "bytesPerOperation": 0.61,
+          "tracemallocPeak": 304
+        },
+        "process": {
+          "pid": 24020,
+          "python": "3.14.6",
+          "platform": "Windows-10-10.0.19045-SP0"
+        },
+        "notes": [
+          "CPU serial execution — CPython.",
+          "GPU-shaped map-reduce workload."
+        ],
+        "normThroughput": 12800341,
+        "throughputUnit": "kernel-evals/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "gpu-compute-v1",
+        "device": "cpu (serial)",
+        "elements": 100000,
+        "iterations": 50000,
+        "result": 1000000000,
+        "elapsedMs": 4117.715,
+        "iterationsPerSecond": 12142.66,
+        "operationsPerSecond": 1214265826,
+        "notes": [
+          "Rust CPU serial baseline. GPU variant requires wgpu (toolchain-gated)."
+        ],
+        "normThroughput": 1214265826,
+        "throughputUnit": "kernel-evals/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "gpu-compute-v1",
+        "device": "cpu (serial)",
+        "elements": 100000,
+        "iterations": 50000,
+        "result": 1000000000,
+        "elapsedMs": 4164.802,
+        "iterationsPerSecond": 12005.37,
+        "operationsPerSecond": 1200537236,
+        "notes": [
+          "Rust CPU serial baseline. GPU variant requires wgpu (toolchain-gated)."
+        ],
+        "normThroughput": 1200537236,
+        "throughputUnit": "kernel-evals/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 405,
+        "compileMs": 13.876,
+        "elapsedMs": 1040.151,
+        "calls": 5000,
+        "callsPerSecond": 4806.99,
+        "iterationsPerSecond": 480699298.27,
+        "result": {
+          "__tag": "int",
+          "value": 1000000000
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1047
+        },
+        "memory": {
+          "rssBytes": 93638656,
+          "heapUsedBytes": 21550272,
+          "heapUsedDelta": 1592
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (405 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 13.9ms. Execution: pure WASM, no JS tree-walker.",
+          "Galerina real result: map-reduce compiled to WASM, executed on CPU.",
+          "Galerina GPU execution pending Phase 38 — no GPU number is shown (gpu-plan.ts is a stub)."
+        ],
+        "device": "cpu (wasm)",
+        "normThroughput": 480699000,
+        "throughputUnit": "kernel-evals/s"
+      },
+      "denoWebGpu": {
+        "runtime": "deno-webgpu",
+        "benchmark": "gpu-compute-v1",
+        "device": "gpu (WebGPU — NVIDIA GeForce RTX 2060)",
+        "elements": 100000,
+        "iterations": 1,
+        "result": 1000000000,
+        "elapsedMs": 24.989,
+        "gpuDispatchMs": 12.901,
+        "operationsPerSecond": 4001697,
+        "notes": [
+          "Real GPU parallel execution via WebGPU (Deno built-in navigator.gpu).",
+          "Map: 2048 workgroups × 64 threads; 100000 real elements, 31072 zero-padded to power-of-2.",
+          "Reduce: 17 binary-tree passes with u64 carry; rawSum = 10000000000.",
+          "result = ((rawSum-1) % 1e9) + 1 — equivalent to the sequential CPU wrap algorithm.",
+          "elapsedMs = wall time incl. GPU readback; gpuDispatchMs = GPU submit+wait only.",
+          "Adapter: NVIDIA GeForce RTX 2060"
+        ],
+        "normThroughput": 4001697,
+        "throughputUnit": "kernel-evals/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.37,
+        "normThroughput": null,
+        "throughputUnit": "kernel-evals/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.2,
+        "normThroughput": null,
+        "throughputUnit": "kernel-evals/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "kernel-evals/s"
+      }
+    },
+    "units": {
+      "benchId": "gpu-compute",
+      "comparable": true,
+      "unit": "kernel-evals/s",
+      "status": "PASS",
+      "normalized": 6,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "matrix-multiply",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "matrix-multiply-v1",
+        "matrixSize": 64,
+        "iterations": 500,
+        "checksum": 420.80000042915344,
+        "elapsedMs": 208.471,
+        "iterationsPerSecond": 2398.41,
+        "gflops": 1.257,
+        "cpu": {
+          "totalMs": 219
+        },
+        "memory": {
+          "rssBytes": 58880000,
+          "heapUsedBytes": 4932152,
+          "heapUsedBefore": 4254632,
+          "heapUsedDelta": 677520
+        },
+        "notes": [
+          "Float32Array matrix multiply — V8 JIT may auto-vectorise to AVX2"
+        ],
+        "normThroughput": 628728791,
+        "throughputUnit": "mul-adds/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "matrix-multiply-v1",
+        "matrixSize": 64,
+        "iterations": 50,
+        "implementation": "numpy",
+        "elapsedMs": 0.66,
+        "iterationsPerSecond": 75734.62,
+        "gflops": 39.707,
+        "memory": {
+          "heapUsedBytes": 16624,
+          "heapUsedDelta": 16624,
+          "bytesPerOperation": 332.48,
+          "tracemallocPeak": 33568
+        },
+        "notes": [
+          "NumPy float32 matmul"
+        ],
+        "normThroughput": 19853376225,
+        "throughputUnit": "mul-adds/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "matrix-multiply-v1",
+        "matrixSize": 64,
+        "iterations": 500,
+        "checksum": 420.8,
+        "elapsedMs": 85.894,
+        "iterationsPerSecond": 5821.12,
+        "gflops": 3.052,
+        "notes": [
+          "Rust serial float32 matmul — compiler may auto-vectorise"
+        ],
+        "normThroughput": 1525971681,
+        "throughputUnit": "mul-adds/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "matrix-multiply-v1",
+        "matrixSize": 64,
+        "iterations": 500,
+        "checksum": 420.8,
+        "elapsedMs": 91.773,
+        "iterationsPerSecond": 5448.23,
+        "gflops": 2.856,
+        "notes": [
+          "Rust serial float32 matmul — compiler may auto-vectorise"
+        ],
+        "normThroughput": 1428220805,
+        "throughputUnit": "mul-adds/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 546,
+        "compileMs": 14.074,
+        "elapsedMs": 1022.783,
+        "calls": 14000,
+        "callsPerSecond": 13688.14,
+        "iterationsPerSecond": 14016657.1,
+        "result": {
+          "__tag": "int",
+          "value": 522379264
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1031
+        },
+        "memory": {
+          "rssBytes": 93769728,
+          "heapUsedBytes": 21608376,
+          "heapUsedDelta": 4112
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (546 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 14.1ms. Execution: pure WASM, no JS tree-walker.",
+          "Galerina integer matmul (scaled ×1000) compiled to WASM"
+        ],
+        "normThroughput": 448532972,
+        "throughputUnit": "mul-adds/s"
+      },
+      "denoWebGpu": {
+        "runtime": "deno-webgpu",
+        "benchmark": "matrix-multiply-v1",
+        "device": "gpu (WebGPU)",
+        "matrixSize": 128,
+        "iterations": 10,
+        "checksum": 2.0927999019622803,
+        "elapsedMs": 12.988,
+        "iterationsPerSecond": 769.96,
+        "gflops": 3.229,
+        "notes": [
+          "Deno WebGPU WGSL compute shader — 8×8 workgroups"
+        ],
+        "normThroughput": 1614723154,
+        "throughputUnit": "mul-adds/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.42,
+        "normThroughput": null,
+        "throughputUnit": "mul-adds/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.37,
+        "normThroughput": null,
+        "throughputUnit": "mul-adds/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "mul-adds/s"
+      }
+    },
+    "units": {
+      "benchId": "matrix-multiply",
+      "comparable": true,
+      "unit": "mul-adds/s",
+      "status": "PASS",
+      "normalized": 6,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "crypto-ops",
+    "metricClass": "io",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "crypto-ops-v1",
+        "dataBytes": 1024,
+        "results": {
+          "sha256": {
+            "name": "SHA-256",
+            "iterations": 10000,
+            "elapsedMs": 36.261,
+            "operationsPerSecond": 275775,
+            "nsPerOp": 3626.1,
+            "cpu": {
+              "totalMs": 32
+            }
+          },
+          "hmacSha256": {
+            "name": "HMAC-SHA256",
+            "iterations": 10000,
+            "elapsedMs": 57.196,
+            "operationsPerSecond": 174838,
+            "nsPerOp": 5719.6,
+            "cpu": {
+              "totalMs": 62
+            }
+          },
+          "ed25519Sign": {
+            "name": "Ed25519 sign",
+            "iterations": 2000,
+            "elapsedMs": 158.373,
+            "operationsPerSecond": 12628,
+            "nsPerOp": 79186.3,
+            "cpu": {
+              "totalMs": 156
+            }
+          },
+          "ed25519Verify": {
+            "name": "Ed25519 verify",
+            "iterations": 2000,
+            "elapsedMs": 206.653,
+            "operationsPerSecond": 9678,
+            "nsPerOp": 103326.6,
+            "cpu": {
+              "totalMs": 219
+            }
+          },
+          "mlDsa65Sign": {
+            "name": "ML-DSA-65 sign",
+            "iterations": 100,
+            "elapsedMs": 670.073,
+            "operationsPerSecond": 149,
+            "nsPerOp": 6700730,
+            "cpu": {
+              "totalMs": 687
+            }
+          },
+          "mlDsa65Verify": {
+            "name": "ML-DSA-65 verify",
+            "iterations": 200,
+            "elapsedMs": 326.9,
+            "operationsPerSecond": 612,
+            "nsPerOp": 1634502.5,
+            "cpu": {
+              "totalMs": 376
+            }
+          },
+          "hybridSign": {
+            "name": "Hybrid Ed25519+ML-DSA-65 sign",
+            "iterations": 100,
+            "elapsedMs": 587.304,
+            "operationsPerSecond": 170,
+            "nsPerOp": 5873042,
+            "cpu": {
+              "totalMs": 641
+            }
+          },
+          "hybridVerify": {
+            "name": "Hybrid Ed25519+ML-DSA-65 verify",
+            "iterations": 200,
+            "elapsedMs": 346.702,
+            "operationsPerSecond": 577,
+            "nsPerOp": 1733510.5,
+            "cpu": {
+              "totalMs": 390
+            }
+          }
+        },
+        "sizes": {
+          "ed25519": {
+            "sigBytes": 64,
+            "pubDerBytes": 44
+          },
+          "mlDsa65": {
+            "sigBytes": 3309,
+            "pubBytes": 1952
+          }
+        },
+        "notes": [
+          "bcrypt intentionally excluded from this runner (use bcrypt.mjs for that)",
+          "SHA-256 throughput: 282 MB/s (1024 byte chunks)"
+        ],
+        "memory": {
+          "rssBytes": 72753152,
+          "heapUsedBytes": 9625256,
+          "heapUsedBefore": 5766624,
+          "heapUsedDelta": 3858632
+        }
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "crypto-ops-v1",
+        "dataBytes": 1024,
+        "results": {
+          "sha256": {
+            "name": "SHA-256",
+            "iterations": 5000,
+            "elapsedMs": 11.819,
+            "operationsPerSecond": 423055,
+            "nsPerOp": 2363.8
+          },
+          "hmacSha256": {
+            "name": "HMAC-SHA256",
+            "iterations": 5000,
+            "elapsedMs": 22.557,
+            "operationsPerSecond": 221660,
+            "nsPerOp": 4511.4
+          }
+        },
+        "memory": {
+          "heapUsedBytes": 208,
+          "heapUsedDelta": 208,
+          "bytesPerOperation": 0.04,
+          "tracemallocPeak": 305
+        },
+        "notes": [
+          "hashlib (C-backed) SHA-256 throughput: 433 MB/s"
+        ]
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "crypto-ops-v1",
+        "dataBytes": 1024,
+        "results": {
+          "pseudoHash": {
+            "name": "Pseudo-Hash (XOR chain)",
+            "iterations": 10000,
+            "elapsedMs": 8.735,
+            "operationsPerSecond": 1144780,
+            "nsPerOp": 873.5
+          }
+        },
+        "notes": [
+          "Rust pseudo-hash — install sha2 crate for real SHA-256 numbers"
+        ]
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "crypto-ops-v1",
+        "dataBytes": 1024,
+        "results": {
+          "pseudoHash": {
+            "name": "Pseudo-Hash (XOR chain)",
+            "iterations": 10000,
+            "elapsedMs": 8.527,
+            "operationsPerSecond": 1172773,
+            "nsPerOp": 852.7
+          }
+        },
+        "notes": [
+          "Rust pseudo-hash — install sha2 crate for real SHA-256 numbers"
+        ]
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.65
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.37
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive"
+      }
+    }
+  },
+  {
+    "benchmark": "text-html",
+    "metricClass": "io",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "text-html-v1",
+        "results": {
+          "htmlEscape": {
+            "name": "HTML escape (replace chain)",
+            "iterations": 50000,
+            "elapsedMs": 58.79,
+            "operationsPerSecond": 850483,
+            "nsPerOp": 1175.8
+          },
+          "htmlEscapeRegex": {
+            "name": "HTML escape (regex map)",
+            "iterations": 50000,
+            "elapsedMs": 58.723,
+            "operationsPerSecond": 851452,
+            "nsPerOp": 1174.5
+          },
+          "jsonParse": {
+            "name": "JSON.parse",
+            "iterations": 50000,
+            "elapsedMs": 184.401,
+            "operationsPerSecond": 271148,
+            "nsPerOp": 3688
+          },
+          "jsonStringify": {
+            "name": "JSON.stringify",
+            "iterations": 50000,
+            "elapsedMs": 107.376,
+            "operationsPerSecond": 465655,
+            "nsPerOp": 2147.5
+          },
+          "stringSplit": {
+            "name": "String split+join",
+            "iterations": 50000,
+            "elapsedMs": 22.565,
+            "operationsPerSecond": 2215860,
+            "nsPerOp": 451.3
+          },
+          "wordCount": {
+            "name": "Word count",
+            "iterations": 50000,
+            "elapsedMs": 2.426,
+            "operationsPerSecond": 20610058,
+            "nsPerOp": 48.5
+          },
+          "templateStr": {
+            "name": "Template string",
+            "iterations": 50000,
+            "elapsedMs": 4.887,
+            "operationsPerSecond": 10231854,
+            "nsPerOp": 97.7
+          },
+          "regexMatch": {
+            "name": "Regex match (4+ char words)",
+            "iterations": 50000,
+            "elapsedMs": 21.037,
+            "operationsPerSecond": 2376776,
+            "nsPerOp": 420.7
+          }
+        },
+        "memory": {
+          "heapUsedBefore": 4248448,
+          "heapUsedDelta": 476288
+        },
+        "notes": [
+          "HTML escaping is security-critical — must be fast to avoid temptation to skip it",
+          "JSON parse/stringify is the most common web service operation"
+        ]
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "text-html-v1",
+        "results": {
+          "htmlEscape": {
+            "name": "html.escape",
+            "iterations": 20000,
+            "elapsedMs": 17.907,
+            "operationsPerSecond": 1116857,
+            "nsPerOp": 895.4
+          },
+          "jsonParse": {
+            "name": "json.loads",
+            "iterations": 20000,
+            "elapsedMs": 190.745,
+            "operationsPerSecond": 104852,
+            "nsPerOp": 9537.2
+          },
+          "jsonDumps": {
+            "name": "json.dumps",
+            "iterations": 20000,
+            "elapsedMs": 225.617,
+            "operationsPerSecond": 88646,
+            "nsPerOp": 11280.9
+          },
+          "stringSplit": {
+            "name": "split+join",
+            "iterations": 20000,
+            "elapsedMs": 12.176,
+            "operationsPerSecond": 1642562,
+            "nsPerOp": 608.8
+          },
+          "regexMatch": {
+            "name": "re.findall",
+            "iterations": 20000,
+            "elapsedMs": 60.254,
+            "operationsPerSecond": 331929,
+            "nsPerOp": 3012.7
+          }
+        },
+        "memory": {
+          "heapUsedBytes": 208,
+          "heapUsedDelta": 208,
+          "bytesPerOperation": 0.01,
+          "tracemallocPeak": 588
+        },
+        "notes": [
+          "Python html.escape + json built-ins (C extension)"
+        ]
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "text-html-v1",
+        "results": {
+          "htmlEscape": {
+            "name": "HTML escape",
+            "iterations": 50000,
+            "elapsedMs": 11.561,
+            "operationsPerSecond": 4325035,
+            "nsPerOp": 231.2
+          },
+          "stringSplit": {
+            "name": "split+join",
+            "iterations": 50000,
+            "elapsedMs": 22.138,
+            "operationsPerSecond": 2258540,
+            "nsPerOp": 442.8
+          }
+        },
+        "notes": [
+          "Rust char-by-char HTML escape + split/join"
+        ]
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "text-html-v1",
+        "results": {
+          "htmlEscape": {
+            "name": "HTML escape",
+            "iterations": 50000,
+            "elapsedMs": 12.003,
+            "operationsPerSecond": 4165695,
+            "nsPerOp": 240.1
+          },
+          "stringSplit": {
+            "name": "split+join",
+            "iterations": 50000,
+            "elapsedMs": 22.519,
+            "operationsPerSecond": 2220318,
+            "nsPerOp": 450.4
+          }
+        },
+        "notes": [
+          "Rust char-by-char HTML escape + split/join"
+        ]
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.37
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.44
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive"
+      }
+    }
+  },
+  {
+    "benchmark": "tri-logic",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "tri-logic-v1",
+        "truthTableErrors": 0,
+        "truthTableCorrect": true,
+        "calls": 1000,
+        "elementsPerCall": 100000,
+        "tritOpsPerCall": 300000,
+        "checksum": -1,
+        "elapsedMs": 300.283,
+        "operationsPerSecond": 999058221,
+        "callsPerSecond": 3330,
+        "memory": {
+          "heapUsedBefore": 4256216,
+          "heapUsedDelta": 358544
+        },
+        "notes": [
+          "✓ 27/27 Kleene truth-table combinations correct",
+          "Common bulk-N path: runBulkTri(100000) = 300000 trit-ops/call, identical on every runtime",
+          "Kleene AND/OR/NOT collapse to min/max/neg — single i32 instructions in WASM"
+        ],
+        "normThroughput": 999058221,
+        "throughputUnit": "trit-ops/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "tri-logic-v1",
+        "truthTableErrors": 0,
+        "truthTableCorrect": true,
+        "calls": 40,
+        "elementsPerCall": 100000,
+        "tritOpsPerCall": 300000,
+        "checksum": -1,
+        "elapsedMs": 817.789,
+        "operationsPerSecond": 14673705,
+        "callsPerSecond": 49,
+        "notes": [
+          "Common bulk-N path: runBulkTri(100000) = 300000 trit-ops/call, identical on every runtime"
+        ],
+        "normThroughput": 14673705,
+        "throughputUnit": "trit-ops/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "tri-logic-v1",
+        "calls": 2000,
+        "elementsPerCall": 100000,
+        "tritOpsPerCall": 300000,
+        "checksum": -1,
+        "elapsedMs": 425.661,
+        "operationsPerSecond": 1409574062,
+        "callsPerSecond": 4699,
+        "notes": [
+          "Common bulk-N path: runBulkTri(100000)=300000 trit-ops/call, identical on every runtime"
+        ],
+        "normThroughput": 1409574062,
+        "throughputUnit": "trit-ops/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "tri-logic-v1",
+        "calls": 2000,
+        "elementsPerCall": 100000,
+        "tritOpsPerCall": 300000,
+        "checksum": -1,
+        "elapsedMs": 427.055,
+        "operationsPerSecond": 1404971915,
+        "callsPerSecond": 4683,
+        "notes": [
+          "Common bulk-N path: runBulkTri(100000)=300000 trit-ops/call, identical on every runtime"
+        ],
+        "normThroughput": 1404971915,
+        "throughputUnit": "trit-ops/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 532,
+        "compileMs": 14.373,
+        "elapsedMs": 1254.187,
+        "calls": 2000,
+        "callsPerSecond": 1594.66,
+        "iterationsPerSecond": 159465827.75,
+        "result": {
+          "__tag": "int",
+          "value": -1
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1250
+        },
+        "memory": {
+          "rssBytes": 93847552,
+          "heapUsedBytes": 21711776,
+          "heapUsedDelta": 1280
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (532 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 14.4ms. Execution: pure WASM, no JS tree-walker.",
+          "Kleene AND = i32.min_s, OR = i32.max_s, NOT = i32.sub(0,a) in WAT",
+          "Zero branching overhead — should match or beat branchless Node.js"
+        ],
+        "kleeneNote": "WASM compiles Tri.and=min, Tri.or=max, Tri.not=neg to single i32 instructions",
+        "normThroughput": 478398000,
+        "throughputUnit": "trit-ops/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.53,
+        "normThroughput": null,
+        "throughputUnit": "trit-ops/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.59,
+        "normThroughput": null,
+        "throughputUnit": "trit-ops/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "trit-ops/s"
+      }
+    },
+    "units": {
+      "benchId": "tri-logic",
+      "comparable": true,
+      "unit": "trit-ops/s",
+      "status": "PASS",
+      "normalized": 5,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "verified-native-operation",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "iterations": 1000000,
+        "result": 999999,
+        "samplesNs": [
+          509300,
+          503700,
+          500700,
+          503400,
+          502700,
+          503700,
+          499900,
+          503400,
+          500500
+        ],
+        "medianNs": 503400,
+        "operationsPerSecond": 1986491855,
+        "unit": "element-reads/s",
+        "antiElision": "returned-last-value-and-iteration-count",
+        "normThroughput": 1986491855,
+        "throughputUnit": "element-reads/s"
+      },
+      "python": {
+        "runtime": "python",
+        "iterations": 1000000,
+        "result": 999999,
+        "samplesNs": [
+          50197800,
+          49616600,
+          48982000,
+          49284400,
+          49432600,
+          49841800,
+          49991600,
+          50511600,
+          50195700
+        ],
+        "medianNs": 49841800,
+        "operationsPerSecond": 20063480,
+        "unit": "element-reads/s",
+        "antiElision": "interpreter-observes-returned-last-value-and-iteration-count",
+        "normThroughput": 20063480,
+        "throughputUnit": "element-reads/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "iterations": 1000000,
+        "result": 999999,
+        "samplesNs": [
+          426100,
+          416300,
+          415500,
+          417200,
+          415500,
+          417100,
+          415500,
+          415500,
+          417900
+        ],
+        "medianNs": 416300,
+        "operationsPerSecond": 2402113860,
+        "unit": "element-reads/s",
+        "antiElision": "std::hint::black_box-per-index",
+        "normThroughput": 2402113860,
+        "throughputUnit": "element-reads/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "iterations": 1000000,
+        "result": 999999,
+        "samplesNs": [
+          289500,
+          276500,
+          276500,
+          276400,
+          278300,
+          276900,
+          277200,
+          280300,
+          276900
+        ],
+        "medianNs": 276900,
+        "operationsPerSecond": 3611412062,
+        "unit": "element-reads/s",
+        "antiElision": "std::hint::black_box-per-index",
+        "normThroughput": 3611412062,
+        "throughputUnit": "element-reads/s"
+      },
+      "go": {
+        "runtime": "go",
+        "iterations": 1000000,
+        "result": 999999,
+        "samplesNs": [
+          1025000,
+          1025600,
+          1082000,
+          1086800,
+          1084100,
+          1052700,
+          1626300,
+          1105200,
+          1086000
+        ],
+        "medianNs": 1084100,
+        "operationsPerSecond": 922424130,
+        "unit": "element-reads/s",
+        "antiElision": "noinline-observed-read-per-index-and-observed-last-value",
+        "normThroughput": 922424130,
+        "throughputUnit": "element-reads/s"
+      },
+      "checkedReference": {
+        "error": true,
+        "reason": "GALERINA-VERIFIED-NATIVE-OPERATION-EVIDENCE-REFUSED",
+        "referenceOnly": true,
+        "normThroughput": null,
+        "throughputUnit": "element-reads/s"
+      },
+      "slideReference": {
+        "error": true,
+        "reason": "GALERINA-VERIFIED-NATIVE-OPERATION-EVIDENCE-REFUSED",
+        "referenceOnly": true,
+        "normThroughput": null,
+        "throughputUnit": "element-reads/s"
+      }
+    },
+    "units": {
+      "benchId": "verified-native-operation",
+      "comparable": true,
+      "unit": "element-reads/s",
+      "status": "PASS",
+      "normalized": 5,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "data-query",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "data-query-v1",
+        "datasetSize": 10000,
+        "calls": 5000,
+        "recordScansPerCall": 10000,
+        "checksum": 16950,
+        "elapsedMs": 129.146,
+        "operationsPerSecond": 387158120,
+        "callsPerSecond": 38716,
+        "memory": {
+          "heapUsedBefore": 4251840,
+          "heapUsedDelta": 13800
+        },
+        "notes": [
+          "Common bulk-N path: scanRecords(10000) = 10000 record-scans/call (filter + group-by), identical on every runtime",
+          "Integer core = the WASM/interp-comparable throughput; Galerina's taint checker governs the real Tainted<String> query path at compile time"
+        ],
+        "normThroughput": 387158120,
+        "throughputUnit": "record-scans/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "data-query-v1",
+        "datasetSize": 10000,
+        "calls": 300,
+        "recordScansPerCall": 10000,
+        "checksum": 16950,
+        "elapsedMs": 419.39,
+        "operationsPerSecond": 7153253,
+        "callsPerSecond": 715,
+        "notes": [
+          "Common bulk-N path: scanRecords(10000) = 10000 record-scans/call (filter + group-by), identical on every runtime"
+        ],
+        "normThroughput": 7153253,
+        "throughputUnit": "record-scans/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.49,
+        "normThroughput": null,
+        "throughputUnit": "record-scans/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.6,
+        "normThroughput": null,
+        "throughputUnit": "record-scans/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "record-scans/s"
+      }
+    },
+    "units": {
+      "benchId": "data-query",
+      "comparable": true,
+      "unit": "record-scans/s",
+      "status": "PASS",
+      "normalized": 2,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "call-chain",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "call-chain-v1",
+        "result": 57984,
+        "iterations": 50000,
+        "callsPerIteration": 7,
+        "elapsedMs": 1.152,
+        "iterationsPerSecond": 43395243.88,
+        "callsPerSecond": 303766707.17,
+        "cpu": {
+          "totalMs": 47
+        },
+        "memory": {
+          "rssBytes": 57110528,
+          "heapUsedBytes": 4273928,
+          "maxRssBytes": null,
+          "heapUsedBefore": 4259832,
+          "heapUsedDelta": 14096
+        },
+        "process": {
+          "pid": 18944,
+          "node": "v24.22.2",
+          "platform": "win32",
+          "arch": "x64"
+        },
+        "normThroughput": 43395243.88,
+        "throughputUnit": "chains/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "call-chain-v1",
+        "result": 57984,
+        "iterations": 50000,
+        "callsPerIteration": 7,
+        "elapsedMs": 20.39,
+        "iterationsPerSecond": 2452158.39,
+        "callsPerSecond": 17165108.74,
+        "cpu": {
+          "processMs": 15.625
+        },
+        "memory": {
+          "heapUsedBytes": 368,
+          "heapUsedDelta": 368,
+          "bytesPerOperation": 0.01,
+          "tracemallocPeak": 368
+        },
+        "process": {
+          "pid": 23296,
+          "python": "3.14.6",
+          "platform": "Windows-10-10.0.19045-SP0",
+          "arch": "AMD64"
+        },
+        "normThroughput": 2452158.39,
+        "throughputUnit": "chains/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "call-chain-v1",
+        "result": 57984,
+        "iterations": 50000,
+        "callsPerIteration": 7,
+        "elapsedMs": 0.3242,
+        "iterationsPerSecond": 154225786.551511,
+        "callsPerSecond": 1079580505.86058,
+        "normThroughput": 154225786.551511,
+        "throughputUnit": "chains/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "call-chain-v1",
+        "result": 57984,
+        "iterations": 50000,
+        "callsPerIteration": 7,
+        "elapsedMs": 0.3237,
+        "iterationsPerSecond": 154464009.885697,
+        "callsPerSecond": 1081248069.199876,
+        "normThroughput": 154464009.885697,
+        "throughputUnit": "chains/s"
+      },
+      "go": {
+        "benchmark": "call-chain-v1",
+        "callsPerIteration": 7,
+        "callsPerSecond": 1017879785.4891057,
+        "elapsedMs": 0.343852,
+        "iterations": 50000,
+        "iterationsPerSecond": 145411397.9270151,
+        "measurementRepeats": 25,
+        "process": {
+          "arch": "amd64",
+          "go": "go1.26.5",
+          "platform": "windows"
+        },
+        "result": 57984,
+        "runtime": "go",
+        "normThroughput": 145411397.9270151,
+        "throughputUnit": "chains/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 412,
+        "compileMs": 14.013,
+        "elapsedMs": 1888.484,
+        "calls": 2000,
+        "callsPerSecond": 1059.05,
+        "iterationsPerSecond": 52952524.2,
+        "result": {
+          "__tag": "int",
+          "value": 57984
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1891
+        },
+        "memory": {
+          "rssBytes": 94167040,
+          "heapUsedBytes": 22753440,
+          "heapUsedDelta": 1280
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (412 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 14.0ms. Execution: pure WASM, no JS tree-walker."
+        ],
+        "normThroughput": 52952500,
+        "throughputUnit": "chains/s"
+      },
+      "checkedReference": {
+        "error": true,
+        "reason": "Error: SLIDE_SCALAR_REFERENCE_REFUSED:SLIDE_COMMIT_MISMATCH",
+        "referenceOnly": true,
+        "normThroughput": null,
+        "throughputUnit": "chains/s"
+      },
+      "slideReference": {
+        "error": true,
+        "reason": "Error: SLIDE_SCALAR_REFERENCE_REFUSED:SLIDE_COMMIT_MISMATCH",
+        "referenceOnly": true,
+        "normThroughput": null,
+        "throughputUnit": "chains/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.63,
+        "normThroughput": null,
+        "throughputUnit": "chains/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.56,
+        "normThroughput": null,
+        "throughputUnit": "chains/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "chains/s"
+      }
+    },
+    "units": {
+      "benchId": "call-chain",
+      "comparable": true,
+      "unit": "chains/s",
+      "status": "PASS",
+      "normalized": 6,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "nbody",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "nbody-v1",
+        "bodies": 64,
+        "steps": 8,
+        "iterations": 200,
+        "checksum": 536024,
+        "elapsedMs": 53.073,
+        "iterationsPerSecond": 3768.37,
+        "forceEvalsPerSecond": 123482052,
+        "cpu": {
+          "totalMs": 78
+        },
+        "memory": {
+          "rssBytes": 59158528,
+          "heapUsedBytes": 4305064,
+          "heapUsedBefore": 4274696,
+          "heapUsedDelta": 30368
+        },
+        "notes": [
+          "Scaled-integer N-body — checksum matches Python and Galerina bit-for-bit"
+        ],
+        "normThroughput": 123482052,
+        "throughputUnit": "force-evals/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "nbody-v1",
+        "bodies": 64,
+        "steps": 8,
+        "iterations": 50,
+        "checksum": 536024,
+        "elapsedMs": 911.319,
+        "iterationsPerSecond": 54.87,
+        "forceEvalsPerSecond": 1797834,
+        "memory": {
+          "heapUsedBytes": 624,
+          "heapUsedDelta": 624,
+          "bytesPerOperation": 12.48,
+          "tracemallocPeak": 624
+        },
+        "notes": [
+          "Scaled-integer N-body — checksum matches Node and Galerina bit-for-bit"
+        ],
+        "normThroughput": 1797834,
+        "throughputUnit": "force-evals/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 833,
+        "compileMs": 18.225,
+        "elapsedMs": 1181.634,
+        "calls": 1000,
+        "callsPerSecond": 846.29,
+        "iterationsPerSecond": 27731081.63,
+        "result": {
+          "__tag": "int",
+          "value": 536024
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1188
+        },
+        "memory": {
+          "rssBytes": 94396416,
+          "heapUsedBytes": 22827656,
+          "heapUsedDelta": 1176
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (833 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 18.2ms. Execution: pure WASM, no JS tree-walker."
+        ],
+        "normThroughput": 27731231,
+        "throughputUnit": "force-evals/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.83,
+        "normThroughput": null,
+        "throughputUnit": "force-evals/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.72,
+        "normThroughput": null,
+        "throughputUnit": "force-evals/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "force-evals/s"
+      }
+    },
+    "units": {
+      "benchId": "nbody",
+      "comparable": true,
+      "unit": "force-evals/s",
+      "status": "PASS",
+      "normalized": 3,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "json-parse",
+    "metricClass": "io",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "json-parse-v1",
+        "records": 500,
+        "iterations": 200000,
+        "checksum": 12500,
+        "results": {
+          "splitScan": {
+            "name": "Split-scan parse (fields + value lengths)",
+            "iterations": 400,
+            "elapsedMs": 60.499,
+            "operationsPerSecond": 6612,
+            "nsPerOp": 151248
+          },
+          "jsonParse": {
+            "name": "JSON.parse + field read",
+            "iterations": 200000,
+            "elapsedMs": 72.168,
+            "operationsPerSecond": 2771331,
+            "nsPerOp": 360.8
+          }
+        },
+        "memory": {
+          "heapUsedBefore": 4241224,
+          "heapUsedDelta": 258296
+        },
+        "notes": [
+          "Records: 500 key:value records of 5 fields each",
+          "checksum = N × (5 fields + 20 value-chars) via split/length — matches Galerina and Python",
+          "splitScan mirrors the .fungi kernel; jsonParse is the native JSON.parse path for reference"
+        ],
+        "normThroughput": 3306000,
+        "throughputUnit": "records/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "json-parse-v1",
+        "records": 500,
+        "iterations": 200000,
+        "checksum": 12500,
+        "results": {
+          "splitScan": {
+            "name": "Split-scan parse",
+            "iterations": 400,
+            "elapsedMs": 258.54,
+            "operationsPerSecond": 1547,
+            "nsPerOp": 646349.5
+          },
+          "jsonParse": {
+            "name": "json.loads + field read",
+            "iterations": 200000,
+            "elapsedMs": 350.128,
+            "operationsPerSecond": 571220,
+            "nsPerOp": 1750.6
+          }
+        },
+        "memory": {
+          "heapUsedBytes": 520,
+          "heapUsedDelta": 520,
+          "bytesPerOperation": 1.3,
+          "tracemallocPeak": 1242
+        },
+        "notes": [
+          "Records: 500 key:value records",
+          "checksum = N x (5 fields + 20 value-chars) via split/len — matches Galerina and Node"
+        ],
+        "normThroughput": 773500,
+        "throughputUnit": "records/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.58,
+        "normThroughput": null,
+        "throughputUnit": "records/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.64,
+        "normThroughput": null,
+        "throughputUnit": "records/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "records/s"
+      }
+    },
+    "units": {
+      "benchId": "json-parse",
+      "comparable": true,
+      "unit": "records/s",
+      "status": "PASS",
+      "normalized": 2,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "mandelbrot",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "mandelbrot-v1",
+        "iterations": 200,
+        "pixels": 16384,
+        "checksum": 230132,
+        "elapsedMs": 525.786,
+        "operationsPerSecond": 6232193,
+        "cpu": {
+          "totalMs": 547
+        },
+        "memory": {
+          "rssBytes": 59011072,
+          "heapUsedBytes": 4469584,
+          "heapUsedBefore": 4250592,
+          "heapUsedDelta": 218992
+        },
+        "notes": [
+          "Scaled-integer Mandelbrot escape-time — checksum matches Python, Rust and Galerina bit-for-bit"
+        ],
+        "normThroughput": 6232193,
+        "throughputUnit": "pixels/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "mandelbrot-v1",
+        "iterations": 200,
+        "pixels": 16384,
+        "checksum": 230132,
+        "elapsedMs": 13325.582,
+        "operationsPerSecond": 245903,
+        "memory": {
+          "heapUsedBytes": 3408,
+          "heapUsedDelta": 3408,
+          "bytesPerOperation": 0.04,
+          "tracemallocPeak": 3632
+        },
+        "notes": [
+          "Scaled-integer Mandelbrot escape-time — checksum matches Node, Rust and Galerina bit-for-bit"
+        ],
+        "normThroughput": 245903,
+        "throughputUnit": "pixels/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "mandelbrot-v1",
+        "iterations": 200,
+        "pixels": 16384,
+        "checksum": 230132,
+        "elapsedMs": 137.977,
+        "operationsPerSecond": 23748937,
+        "normThroughput": 23748937,
+        "throughputUnit": "pixels/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "mandelbrot-v1",
+        "iterations": 200,
+        "pixels": 16384,
+        "checksum": 230132,
+        "elapsedMs": 137.93,
+        "operationsPerSecond": 23756944,
+        "normThroughput": 23756944,
+        "throughputUnit": "pixels/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 693,
+        "compileMs": 17.174,
+        "elapsedMs": 2066.004,
+        "calls": 1000,
+        "callsPerSecond": 484.03,
+        "iterationsPerSecond": 7930285.51,
+        "result": {
+          "__tag": "int",
+          "value": 230132
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 2062
+        },
+        "memory": {
+          "rssBytes": 95125504,
+          "heapUsedBytes": 22945376,
+          "heapUsedDelta": 1176
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (693 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 17.2ms. Execution: pure WASM, no JS tree-walker."
+        ],
+        "normThroughput": 7930348,
+        "throughputUnit": "pixels/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.48,
+        "normThroughput": null,
+        "throughputUnit": "pixels/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.71,
+        "normThroughput": null,
+        "throughputUnit": "pixels/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "pixels/s"
+      }
+    },
+    "units": {
+      "benchId": "mandelbrot",
+      "comparable": true,
+      "unit": "pixels/s",
+      "status": "PASS",
+      "normalized": 5,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "spectral-norm",
+    "metricClass": "cpu-throughput",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "spectral-norm-v1",
+        "iterations": 50,
+        "aEvals": 200000,
+        "checksum": 6647,
+        "elapsedMs": 41.601,
+        "operationsPerSecond": 240377681,
+        "cpu": {
+          "totalMs": 47
+        },
+        "memory": {
+          "rssBytes": 59113472,
+          "heapUsedBytes": 4553472,
+          "heapUsedBefore": 4258680,
+          "heapUsedDelta": 294792
+        },
+        "notes": [
+          "Scaled-int power iteration (n=100, 10 iters); checksum is byte-identical to Python and Rust"
+        ],
+        "normThroughput": 240377681,
+        "throughputUnit": "A-evals/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "spectral-norm-v1",
+        "iterations": 50,
+        "aEvals": 200000,
+        "checksum": 6647,
+        "elapsedMs": 3205.879,
+        "operationsPerSecond": 3119269,
+        "memory": {
+          "heapUsedBytes": 3664,
+          "heapUsedDelta": 3664,
+          "bytesPerOperation": 0,
+          "tracemallocPeak": 14872
+        },
+        "notes": [
+          "Scaled-int power iteration (n=100, 10 iters); checksum is byte-identical to Node and Rust"
+        ],
+        "normThroughput": 3119269,
+        "throughputUnit": "A-evals/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "spectral-norm-v1",
+        "iterations": 50,
+        "aEvals": 200000,
+        "checksum": 6647,
+        "elapsedMs": 26.396,
+        "operationsPerSecond": 378845280,
+        "notes": [
+          "Scaled-int power iteration (n=100, 10 iters); checksum is byte-identical to Node and Python"
+        ],
+        "normThroughput": 378845280,
+        "throughputUnit": "A-evals/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "spectral-norm-v1",
+        "iterations": 50,
+        "aEvals": 200000,
+        "checksum": 6647,
+        "elapsedMs": 26.478,
+        "operationsPerSecond": 377666324,
+        "notes": [
+          "Scaled-int power iteration (n=100, 10 iters); checksum is byte-identical to Node and Python"
+        ],
+        "normThroughput": 377666324,
+        "throughputUnit": "A-evals/s"
+      }
+    },
+    "units": {
+      "benchId": "spectral-norm",
+      "comparable": true,
+      "unit": "A-evals/s",
+      "status": "PASS",
+      "normalized": 4,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "binary-trees",
+    "metricClass": "memory",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "binary-trees-v1",
+        "iterations": 1,
+        "nodesAllocated": 135854,
+        "checksum": 135854,
+        "elapsedMs": 1.816,
+        "operationsPerSecond": 74805352,
+        "cpu": {
+          "totalMs": 0
+        },
+        "memory": {
+          "rssBytes": 58920960,
+          "heapUsedBytes": 4678792,
+          "heapUsedBefore": 4254704,
+          "heapUsedDelta": 424088,
+          "bytesPerOperation": 3.12
+        },
+        "notes": [
+          "One op = one allocated tree node (135854/run). Headline metric = bytesPerOperation."
+        ],
+        "normThroughput": 74805352,
+        "throughputUnit": "nodes/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "binary-trees-v1",
+        "iterations": 1,
+        "nodesAllocated": 135854,
+        "checksum": 135854,
+        "elapsedMs": 26.588,
+        "operationsPerSecond": 5109502,
+        "cpu": {
+          "processMs": 31.25
+        },
+        "memory": {
+          "heapUsedBytes": 368,
+          "heapUsedDelta": 368,
+          "bytesPerOperation": 0,
+          "peakBytesPerOperation": 1.45,
+          "tracemallocPeak": 196880
+        },
+        "notes": [
+          "One op = one allocated tree node (135854/run). Headline metric = bytesPerOperation.",
+          "binary-trees churns: most trees are freed immediately, so heapUsedDelta (surviving) is tiny; tracemallocPeak is the live high-water mark of the largest simultaneous tree."
+        ],
+        "normThroughput": 5109502,
+        "throughputUnit": "nodes/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "binary-trees-v1",
+        "iterations": 1,
+        "nodesAllocated": 135854,
+        "checksum": 135854,
+        "elapsedMs": 6.513,
+        "operationsPerSecond": 20859538,
+        "normThroughput": 20859538,
+        "throughputUnit": "nodes/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "binary-trees-v1",
+        "iterations": 1,
+        "nodesAllocated": 135854,
+        "checksum": 135854,
+        "elapsedMs": 6.994,
+        "operationsPerSecond": 19423808,
+        "normThroughput": 19423808,
+        "throughputUnit": "nodes/s"
+      },
+      "wasm": {
+        "runtime": "wasm",
+        "benchmark": "wasm-phase27",
+        "flowName": "main",
+        "qualifier": "pure",
+        "binaryBytes": 575,
+        "compileMs": 15.543,
+        "elapsedMs": 1251.256,
+        "calls": 5000,
+        "callsPerSecond": 3995.99,
+        "iterationsPerSecond": 542870567.08,
+        "result": {
+          "__tag": "int",
+          "value": 135854
+        },
+        "error": false,
+        "cpu": {
+          "totalMs": 1250
+        },
+        "memory": {
+          "rssBytes": 95100928,
+          "heapUsedBytes": 22925624,
+          "heapUsedDelta": 1592
+        },
+        "notes": [
+          "Phase 27: Galerina → WAT → binary WASM (575 bytes) → WebAssembly.instantiate",
+          "Compile (one-time): 15.5ms. Execution: pure WASM, no JS tree-walker."
+        ],
+        "normThroughput": 542871225,
+        "throughputUnit": "nodes/s"
+      },
+      "galerinaGoverned": {
+        "runtime": "galerina-governed",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.4,
+        "normThroughput": null,
+        "throughputUnit": "nodes/s"
+      },
+      "galerinaManifest": {
+        "runtime": "galerina-manifest",
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "parseMs": 0.57,
+        "normThroughput": null,
+        "throughputUnit": "nodes/s"
+      },
+      "galerinaPassive": {
+        "error": true,
+        "reason": "TypeError: m.executeFlow is not a function",
+        "runtime": "galerina-passive",
+        "normThroughput": null,
+        "throughputUnit": "nodes/s"
+      }
+    },
+    "units": {
+      "benchId": "binary-trees",
+      "comparable": true,
+      "unit": "nodes/s",
+      "status": "PASS",
+      "normalized": 5,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "spore-container",
+    "metricClass": "io",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "spore-container-v1",
+        "note": "Node.js column = @galerina/ext-spore engine (the shipped Galerina artifact)",
+        "iterations": 300000,
+        "containerBytes": 203,
+        "integrityRoot": "43386e644c7b53aa0900cda21c15acd15f30b3fdf997950e39e7dd3dbc685212",
+        "checksum": 60900000,
+        "elapsedMs": 6073.697,
+        "operationsPerSecond": 49393,
+        "cpu": {
+          "totalMs": 7329
+        },
+        "memory": {
+          "rssBytes": 75079680,
+          "heapUsedBytes": 9163064,
+          "heapUsedBefore": 7464936,
+          "heapUsedDelta": 1698128,
+          "bytesPerOperation": 5.66
+        },
+        "notes": [
+          "One op = build the canonical golden .spore (203 bytes, root asserted): SHAKE256 leaf/node/root + LE packing"
+        ],
+        "normThroughput": 49393,
+        "throughputUnit": "containers/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "spore-container-v1",
+        "iterations": 100000,
+        "containerBytes": 203,
+        "integrityRoot": "43386e644c7b53aa0900cda21c15acd15f30b3fdf997950e39e7dd3dbc685212",
+        "checksum": 20300000,
+        "elapsedMs": 1187.582,
+        "operationsPerSecond": 84205,
+        "memory": {
+          "heapUsedBytes": 4736,
+          "heapUsedDelta": 4736,
+          "bytesPerOperation": 0.09,
+          "tracemallocPeak": 5823
+        },
+        "notes": [
+          "Python reference impl (hashlib.shake_256) — byte-identical to the Galerina engine"
+        ],
+        "normThroughput": 84205,
+        "throughputUnit": "containers/s"
+      },
+      "rust": {
+        "runtime": "rust",
+        "benchmark": "spore-container-v1",
+        "iterations": 300000,
+        "containerBytes": 203,
+        "integrityRoot": "43386e644c7b53aa0900cda21c15acd15f30b3fdf997950e39e7dd3dbc685212",
+        "checksum": 60900000,
+        "elapsedMs": 1524.82,
+        "operationsPerSecond": 196745,
+        "normThroughput": 196745,
+        "throughputUnit": "containers/s"
+      },
+      "rustAvx2": {
+        "runtime": "rust",
+        "benchmark": "spore-container-v1",
+        "iterations": 300000,
+        "containerBytes": 203,
+        "integrityRoot": "43386e644c7b53aa0900cda21c15acd15f30b3fdf997950e39e7dd3dbc685212",
+        "checksum": 60900000,
+        "elapsedMs": 1760.036,
+        "operationsPerSecond": 170451,
+        "normThroughput": 170451,
+        "throughputUnit": "containers/s"
+      }
+    },
+    "units": {
+      "benchId": "spore-container",
+      "comparable": true,
+      "unit": "containers/s",
+      "status": "PASS",
+      "normalized": 4,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "framework-pipeline",
+    "metricClass": "io",
+    "results": {
+      "nodejs": {
+        "runtime": "nodejs",
+        "benchmark": "framework-pipeline-v1",
+        "note": "Node.js column = Galerina App Kernel (fixed 12-gate pipeline, no middleware)",
+        "iterations": 200000,
+        "handledOk": 200000,
+        "elapsedMs": 2493.471,
+        "operationsPerSecond": 80209,
+        "heapUsedDeltaKernel": 7073248,
+        "architecture": {
+          "galerinaAppKernel_async_opsPerSec": 80209,
+          "handRolledMiddlewareChain_sync_opsPerSec": 682959,
+          "rawNoGovernance_sync_opsPerSec": 836467,
+          "auditEventsEmitted": 202001
+        },
+        "cpu": {
+          "totalMs": 3329
+        },
+        "memory": {
+          "rssBytes": 98349056,
+          "heapUsedBytes": 8456760,
+          "heapUsedDelta": 7073248,
+          "bytesPerOperation": 35.37
+        },
+        "notes": [
+          "One op = one full successful request through the fixed governed pipeline to a handler",
+          "Kernel is async (Tri-Pipe audit off critical path); the sync architecture[] figures isolate gate cost"
+        ],
+        "normThroughput": 80209,
+        "throughputUnit": "requests/s"
+      },
+      "python": {
+        "runtime": "python",
+        "benchmark": "framework-pipeline-v1",
+        "iterations": 200000,
+        "handledOk": 200000,
+        "elapsedMs": 1159.329,
+        "operationsPerSecond": 172514,
+        "memory": {
+          "heapUsedBytes": 1872,
+          "heapUsedDelta": 1872,
+          "bytesPerOperation": 0.04,
+          "tracemallocPeak": 3343
+        },
+        "notes": [
+          "Hand-rolled stdlib middleware chain (same gates); a real framework would be slower"
+        ],
+        "normThroughput": 172514,
+        "throughputUnit": "requests/s"
+      }
+    },
+    "units": {
+      "benchId": "framework-pipeline",
+      "comparable": true,
+      "unit": "requests/s",
+      "status": "PASS",
+      "normalized": 2,
+      "problems": []
+    }
+  },
+  {
+    "benchmark": "http-throughput",
+    "metricClass": "io",
+    "results": {
+      "nodejs": {
+        "benchmark": "http-throughput",
+        "runtime": "node",
+        "description": "Sequential HTTP requests/sec to localhost (no concurrency, measures server throughput)",
+        "nodeRaw_reqPerSec": 3376,
+        "nodeRaw_p50Ms": 0.255,
+        "nodeRaw_p99Ms": 0.575,
+        "requests": 300,
+        "elapsedMs": 89,
+        "notes": [
+          "Raw Node.js HTTP: 3,376 req/sec",
+          "p50 latency: 0.255ms",
+          "p99 latency: 0.575ms",
+          "Sequential (not concurrent) — isolates server throughput from client parallelism"
+        ]
+      }
+    }
+  },
+  {
+    "benchmark": "naming-check",
+    "metricClass": "io",
+    "results": {
+      "nodejs": {
+        "benchmark": "naming-check",
+        "runtime": "node",
+        "description": "FUNGI-NAMING checker over auth-service corpus (27 files)",
+        "iterations": 100,
+        "filesPerIteration": 31,
+        "elapsedMs": 574,
+        "filesPerSecond": 5402,
+        "msPerFile": 0.185,
+        "findingsPerSweep": 33,
+        "notes": [
+          "Corpus: 31 files",
+          "Findings: 33/sweep",
+          "5402 files/sec"
+        ]
+      }
+    }
+  },
+  {
+    "benchmark": "context-receipt",
+    "metricClass": "io",
+    "results": {
+      "nodejs": {
+        "benchmark": "context-receipt",
+        "runtime": "node",
+        "description": "Context Receipt generation over auth-service corpus (27 files)",
+        "iterations": 50,
+        "filesPerIteration": 31,
+        "receiptsPerIteration": 116,
+        "elapsedMs": 375,
+        "receiptsPerSecond": 15470,
+        "msPerFile": 0.242,
+        "avgTokenReductionPct": 88.7,
+        "notes": [
+          "Corpus: 31 files, 116 flows",
+          "Avg token reduction: 88.7%",
+          "Receipt throughput: 15470 receipts/sec"
+        ]
+      }
+    }
+  },
+  {
+    "benchmark": "intelligence-search",
+    "metricClass": "io",
+    "results": {
+      "nodejs": {
+        "benchmark": "intelligence-search",
+        "runtime": "node",
+        "description": "BM25 code search over auth-service flows (in-memory)",
+        "indexBuildMs": 24,
+        "indexedFlows": 116,
+        "searchIterations": 5000,
+        "queriesPerSecond": 111484,
+        "msPerQuery": 0.009,
+        "topResultFor_verifyPassword": "verifyPassword",
+        "elapsedMs": 45,
+        "notes": [
+          "116 flows indexed",
+          "111484 queries/sec",
+          "Top \"verify password\": verifyPassword"
+        ]
+      }
+    }
+  },
+  {
+    "benchmark": "provenance-trace",
+    "metricClass": "io",
+    "results": {
+      "nodejs": {
+        "benchmark": "provenance-trace",
+        "runtime": "node",
+        "description": "Data lineage analysis over auth-service corpus (27 files)",
+        "iterations": 50,
+        "filesPerIteration": 31,
+        "elapsedMs": 4748,
+        "filesPerSecond": 326,
+        "msPerFile": 3.063,
+        "avgNodesPerSweep": 207,
+        "avgEdgesPerSweep": 21,
+        "totalFlowsPerIter": 0,
+        "riskFlowsDetectedPerIter": 0,
+        "notes": [
+          "Corpus: 31 files, 0 flows",
+          "Graph: 207 nodes, 21 edges per sweep",
+          "Risk flows detected: 0",
+          "Throughput: 326 files/sec"
+        ]
+      }
+    }
+  }
+]
