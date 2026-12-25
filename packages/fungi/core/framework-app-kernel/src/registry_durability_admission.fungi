@@ -1,0 +1,308 @@
+@version 1
+
+/// Pure zero-trust registry-durability-admission validators and host/adapter matching
+/// for @galerina/framework-app-kernel.
+/// Platform codes: 1=windows, 2=linux, 3=macos.
+/// Architecture codes: 1=x86_64, 2=aarch64.
+/// VolumeKind codes: 1=fixed-local, 2=network, 3=removable, 4=unknown.
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 only when both accumulated verdict and current byte verdict are +1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isLowerHexByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9a-f], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 102 { return 1 }
+  return -1
+}
+
+pure flow isDigitByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  return -1
+}
+
+pure flow isLowerAlphaNumByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [a-z0-9], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 122 { return 1 }
+  return -1
+}
+
+pure flow isFilesystemContinueByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [a-z0-9.-], else -1." }
+  effects {}
+}
+{
+  if b == 45 { return 1 }
+  if b == 46 { return 1 }
+  return isLowerAlphaNumByte(b)
+}
+
+pure flow isSha256DigestK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate sha256 digest ^sha256:[0-9a-f]{64}$ (length 71) in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len != 71 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return -1 }
+  if Slice.readU8(base, len, 1) != 104 { return -1 }
+  if Slice.readU8(base, len, 2) != 97 { return -1 }
+  if Slice.readU8(base, len, 3) != 50 { return -1 }
+  if Slice.readU8(base, len, 4) != 53 { return -1 }
+  if Slice.readU8(base, len, 5) != 54 { return -1 }
+  if Slice.readU8(base, len, 6) != 58 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 7
+  while i < 71 {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isLowerHexByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isFilesystemTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate filesystem token ^[a-z0-9][a-z0-9.-]{1,31}$ in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 2 { return -1 }
+  if len > 32 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let first: Int = Slice.readU8(base, len, 0)
+  mut ok: Int = isLowerAlphaNumByte(first)
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isFilesystemContinueByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow hasAdapterPrefix(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes [0..28] equal 'galerina.registry.durability.', else 0." }
+  effects {}
+}
+{
+  if len < 37 { return 0 }
+  if Slice.readU8(base, len, 0) != 103 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 108 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 110 { return 0 }
+  if Slice.readU8(base, len, 7) != 97 { return 0 }
+  if Slice.readU8(base, len, 8) != 46 { return 0 }
+  if Slice.readU8(base, len, 9) != 114 { return 0 }
+  if Slice.readU8(base, len, 10) != 101 { return 0 }
+  if Slice.readU8(base, len, 11) != 103 { return 0 }
+  if Slice.readU8(base, len, 12) != 105 { return 0 }
+  if Slice.readU8(base, len, 13) != 115 { return 0 }
+  if Slice.readU8(base, len, 14) != 116 { return 0 }
+  if Slice.readU8(base, len, 15) != 114 { return 0 }
+  if Slice.readU8(base, len, 16) != 121 { return 0 }
+  if Slice.readU8(base, len, 17) != 46 { return 0 }
+  if Slice.readU8(base, len, 18) != 100 { return 0 }
+  if Slice.readU8(base, len, 19) != 117 { return 0 }
+  if Slice.readU8(base, len, 20) != 114 { return 0 }
+  if Slice.readU8(base, len, 21) != 97 { return 0 }
+  if Slice.readU8(base, len, 22) != 98 { return 0 }
+  if Slice.readU8(base, len, 23) != 105 { return 0 }
+  if Slice.readU8(base, len, 24) != 108 { return 0 }
+  if Slice.readU8(base, len, 25) != 105 { return 0 }
+  if Slice.readU8(base, len, 26) != 116 { return 0 }
+  if Slice.readU8(base, len, 27) != 121 { return 0 }
+  if Slice.readU8(base, len, 28) != 46 { return 0 }
+  return 1
+}
+
+pure flow matchAdapterPlatform(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 for 'windows.', 2 for 'linux.', 3 for 'macos.' at offset 29, else 0." }
+  effects {}
+}
+{
+  let b29: Int = Slice.readU8(base, len, 29)
+  if b29 == 119 {
+    if len < 39 { return 0 }
+    if Slice.readU8(base, len, 30) != 105 { return 0 }
+    if Slice.readU8(base, len, 31) != 110 { return 0 }
+    if Slice.readU8(base, len, 32) != 100 { return 0 }
+    if Slice.readU8(base, len, 33) != 111 { return 0 }
+    if Slice.readU8(base, len, 34) != 119 { return 0 }
+    if Slice.readU8(base, len, 35) != 115 { return 0 }
+    if Slice.readU8(base, len, 36) != 46 { return 0 }
+    return 1
+  }
+  if b29 == 108 {
+    if len < 37 { return 0 }
+    if Slice.readU8(base, len, 30) != 105 { return 0 }
+    if Slice.readU8(base, len, 31) != 110 { return 0 }
+    if Slice.readU8(base, len, 32) != 117 { return 0 }
+    if Slice.readU8(base, len, 33) != 120 { return 0 }
+    if Slice.readU8(base, len, 34) != 46 { return 0 }
+    return 2
+  }
+  if b29 == 109 {
+    if len < 37 { return 0 }
+    if Slice.readU8(base, len, 30) != 97 { return 0 }
+    if Slice.readU8(base, len, 31) != 99 { return 0 }
+    if Slice.readU8(base, len, 32) != 111 { return 0 }
+    if Slice.readU8(base, len, 33) != 115 { return 0 }
+    if Slice.readU8(base, len, 34) != 46 { return 0 }
+    return 3
+  }
+  return 0
+}
+
+pure flow versionOffsetForPlatform(platCode: Int) -> Int
+contract {
+  intent { "Return index of 'v' suffix for platform code 1 (37) or 2/3 (35)." }
+  effects {}
+}
+{
+  if platCode == 1 { return 37 }
+  return 35
+}
+
+pure flow adapterPlatformCodeK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^galerina.registry.durability.(windows|linux|macos).v[1-9][0-9]*$ and return platform code 1..3, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 37 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if hasAdapterPrefix(base, len) != 1 { return -1 }
+  let platCode: Int = matchAdapterPlatform(base, len)
+  if platCode == 0 { return -1 }
+  let vIdx: Int = versionOffsetForPlatform(platCode)
+  if vIdx < 35 { return -1 }
+  if vIdx > 37 { return -1 }
+  if Slice.readU8(base, len, vIdx) != 118 { return -1 }
+  let firstDigit: Int = Slice.readU8(base, len, vIdx + 1)
+  if firstDigit < 49 { return -1 }
+  if firstDigit > 57 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = vIdx + 2
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isDigitByte(b))
+    i = i + 1
+  }
+  if ok != 1 { return -1 }
+  return platCode
+}
+
+pure flow isAdapterIdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate adapter id ^galerina.registry.durability.(windows|linux|macos).v[1-9][0-9]*$ in linear memory." }
+  effects {}
+}
+{
+  let code: Int = adapterPlatformCodeK3(base, len)
+  if code == 0 { return 0 }
+  if code >= 1 { return 1 }
+  return -1
+}
+
+pure flow hostStorageVerdictK3(
+  volumeKindCode: Int,
+  network: Int,
+  removable: Int,
+  overlay: Int,
+  isVirtual: Int
+) -> Int
+contract {
+  intent { "Admit host storage iff volumeKind=1 (fixed-local) and all 4 boolean flags are 0; invalid codes return 0 UNKNOWN." }
+  effects {}
+}
+{
+  if volumeKindCode < 1 { return 0 }
+  if volumeKindCode > 4 { return 0 }
+  if isBinaryFlag(network) != 1 { return 0 }
+  if isBinaryFlag(removable) != 1 { return 0 }
+  if isBinaryFlag(overlay) != 1 { return 0 }
+  if isBinaryFlag(isVirtual) != 1 { return 0 }
+  if volumeKindCode != 1 { return -1 }
+  if network != 0 { return -1 }
+  if removable != 0 { return -1 }
+  if overlay != 0 { return -1 }
+  if isVirtual != 0 { return -1 }
+  return 1
+}
+
+pure flow hostAdapterMatchVerdictK3(
+  descPlatform: Int,
+  descArch: Int,
+  hostPlatform: Int,
+  hostArch: Int,
+  fsIncluded: Int
+) -> Int
+contract {
+  intent { "Admit host/adapter match iff platform and arch match and host filesystem is included in descriptor filesystems." }
+  effects {}
+}
+{
+  if descPlatform < 1 { return 0 }
+  if descPlatform > 3 { return 0 }
+  if hostPlatform < 1 { return 0 }
+  if hostPlatform > 3 { return 0 }
+  if descArch < 1 { return 0 }
+  if descArch > 2 { return 0 }
+  if hostArch < 1 { return 0 }
+  if hostArch > 2 { return 0 }
+  if isBinaryFlag(fsIncluded) != 1 { return 0 }
+  if descPlatform != hostPlatform { return -1 }
+  if descArch != hostArch { return -1 }
+  if fsIncluded != 1 { return -1 }
+  return 1
+}

@@ -13,6 +13,15 @@ const MODULES = [
   "idempotency_replay_policy",
   "rate_limit_workload_policy",
   "auth_provider_boundary",
+  "request_validation_policy",
+  "scope_role_policy",
+  "structured_await_policy",
+  "queue_job_contract",
+  "registry_durability_admission",
+  "route_policy",
+  "typed_api_boundary",
+  "runtime_audit_report_format",
+  "registry_token_validators",
 ];
 
 function sha256(buf) {

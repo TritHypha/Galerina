@@ -1,11 +1,11 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, evalSliceK3 } from "./_k3.mjs";
 import { createRegistryPublicVerifiers, } from "../../tower-citizen/host/custody.mjs";
 import { canonicalJson } from "./fuse-loader.mjs";
 import { signRegistryIndexHybrid, verifyRegistryIndex, } from "./registry-index.mjs";
 import { signRegistryPackageManifest, verifyRegistryPackageManifest, } from "./registry-package-manifest.mjs";
 export const REGISTRY_GENERATION_V1_CONTEXT = "galerina.registry.generation.v1";
-const KEY_ID = /^[0-9a-f]{16}$/;
-const SOURCE_HASH = /^sha256:[0-9a-f]{64}$/;
+const KEY_ID = { test: (v) => evalSliceK3(registryTokenValidators, "isHex16K3", v, 16) === 1 };
+const SOURCE_HASH = { test: (v) => evalSliceK3(registryTokenValidators, "isSha256DigestK3", v, 71) === 1 };
 const MAX_MANIFESTS = 10_000;
 const LEVELS = new Set([
     "uncertified",
@@ -16,8 +16,8 @@ const LEVELS = new Set([
     "regulated",
 ]);
 const RISKS = new Set(["low", "medium", "high", "critical"]);
-const GENERATION_ID = /^[0-9a-f]{64}$/;
-const CANONICAL_INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
+const GENERATION_ID = { test: (v) => evalSliceK3(registryTokenValidators, "isHex64K3", v, 64) === 1 };
+const CANONICAL_INSTANT = { test: (v) => evalSliceK3(registryTokenValidators, "isCanonicalInstantK3", v, 24) === 1 };
 const MAX_ARTIFACT_FILES = 10_000;
 function deepFreeze(value) {
     if (k3if(typeof value !== "object"

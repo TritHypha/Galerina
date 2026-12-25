@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, isSafeI32, requestValidationPolicy, evalSliceK3 } from "./_k3.mjs";
 export const FUNGI_APPK_RVP_001 = "FUNGI-APPK-RVP-001";
 export const FUNGI_APPK_RVP_002 = "FUNGI-APPK-RVP-002";
 export const FUNGI_APPK_RVP_003 = "FUNGI-APPK-RVP-003";
@@ -18,9 +18,9 @@ export const REQUEST_VALIDATION_POLICY_FIELDS = Object.freeze([
     "admittedFields",
     "diagnostics",
 ]);
-const TYPE_NAME = /^[A-Z][A-Za-z0-9_]{0,63}$/;
-const FIELD_TOKEN = /^[a-zA-Z_][A-Za-z0-9_]{0,63}$/;
-const CONTENT_TYPE = /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/;
+const isTypeName = (v) => evalSliceK3(requestValidationPolicy, "isTypeNameK3", v, 64) === 1;
+const isFieldToken = (v) => evalSliceK3(requestValidationPolicy, "isFieldTokenK3", v, 64) === 1;
+const isContentType = (v) => evalSliceK3(requestValidationPolicy, "isContentTypeK3", v, 128) === 1;
 const MAX_FIELDS = 256;
 const MAX_LIST = 4096;
 const MAX_TOKEN = 128;
@@ -121,7 +121,7 @@ function readAdmittedFields(value, out) {
     }
     const fields = [];
     for (const item of items) {
-        if (k3if(typeof item !== "string" || !FIELD_TOKEN.test(item))) {
+        if (k3if(!isFieldToken(item))) {
             out.push(diag(FUNGI_APPK_RVP_002, "Field token is outside the closed domain.", "admittedFields"));
             return undefined;
         }
@@ -220,7 +220,7 @@ export function createRequestValidationPolicy(input) {
             return refusedPolicy(out);
         }
         const requestType = snap.values.get("requestType");
-        if (k3if(typeof requestType !== "string" || !TYPE_NAME.test(requestType))) {
+        if (k3if(!isTypeName(requestType))) {
             out.push(diag(FUNGI_APPK_RVP_002, "Request type is outside the closed domain.", "requestType"));
             return refusedPolicy(out);
         }
@@ -228,11 +228,14 @@ export function createRequestValidationPolicy(input) {
         if (k3if(bodyRequired === undefined))
             return refusedPolicy(out);
         const contentType = snap.values.get("contentType");
-        if (k3if(typeof contentType !== "string" || contentType.length > MAX_TOKEN || !CONTENT_TYPE.test(contentType))) {
+        if (k3if(!isContentType(contentType))) {
             out.push(diag(FUNGI_APPK_RVP_002, "Content type is outside the closed domain.", "contentType"));
             return refusedPolicy(out);
         }
-        const maxSizeBytes = readBoundedInt(snap.values.get("maxSizeBytes"), "maxSizeBytes", MAX_BODY_BYTES, out);
+        const rawMaxSize = snap.values.get("maxSizeBytes");
+        const maxSizeBytes = isSafeI32(rawMaxSize) && requestValidationPolicy.maxSizeBytesVerdictK3(rawMaxSize) === 1
+            ? rawMaxSize
+            : (out.push(diag(FUNGI_APPK_RVP_002, "Numeric field is outside the closed domain.", "maxSizeBytes")), undefined);
         if (k3if(maxSizeBytes === undefined))
             return refusedPolicy(out);
         const unknownFields = snap.values.get("unknownFields");
@@ -248,12 +251,18 @@ export function createRequestValidationPolicy(input) {
         const admittedFields = readAdmittedFields(snap.values.get("admittedFields"), out);
         if (k3if(admittedFields === undefined))
             return refusedPolicy(out);
-        if (k3if(unknownFields === "deny" && admittedFields.length === 0)) {
+        const unknownCode = unknownFields === "deny" ? 1 : 2;
+        const crossVerdict = requestValidationPolicy.crossFieldVerdictK3(unknownCode, admittedFields.length, bodyRequired ? 1 : 0, maxSizeBytes);
+        if (k3if(crossVerdict === -1)) {
             out.push(diag(FUNGI_APPK_RVP_003, "Deny unknown-fields mode requires a non-empty admitted field set.", "admittedFields"));
             return refusedPolicy(out);
         }
-        if (k3if(bodyRequired === true && maxSizeBytes === 0)) {
+        if (k3if(crossVerdict === -2)) {
             out.push(diag(FUNGI_APPK_RVP_003, "Body-required policy must admit a positive max size.", "maxSizeBytes"));
+            return refusedPolicy(out);
+        }
+        if (k3if(crossVerdict !== 1)) {
+            out.push(diag(FUNGI_APPK_RVP_003, "Request validation policy cross-field check failed closed.", "record"));
             return refusedPolicy(out);
         }
         let diagnostics = Object.freeze([]);

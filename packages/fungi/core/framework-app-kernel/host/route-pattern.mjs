@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, routePolicy, evalSliceK3 } from "./_k3.mjs";
 import { types } from "node:util";
 export const ROUTE_PATTERN_MAX_PATH_CHARS = 2048;
 export const ROUTE_PATTERN_MAX_SEGMENTS = 32;
@@ -11,11 +11,9 @@ export const FUNGI_APPK_RPT_002 = "FUNGI-APPK-RPT-002";
 export const FUNGI_APPK_RPT_003 = "FUNGI-APPK-RPT-003";
 export const FUNGI_APPK_RPT_004 = "FUNGI-APPK-RPT-004";
 export const FUNGI_APPK_RPT_005 = "FUNGI-APPK-RPT-005";
-const LITERAL_RE = /^[A-Za-z0-9._~-]+$/;
-const PARAM_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
-const VALUE_RE = /^[A-Za-z0-9._~!$&'()*+,;=:@%-]+$/;
-const ENCODED_SEPARATOR_RE = /%(?:2f|5c)/i;
-const PERCENT_TRIPLET_RE = /%(?![0-9A-Fa-f]{2})/;
+const isLiteralSegment = (v) => evalSliceK3(routePolicy, "isLiteralSegmentK3", v, ROUTE_PATTERN_MAX_PATH_CHARS) === 1;
+const isParamName = (v) => evalSliceK3(routePolicy, "isParamNameK3", v, ROUTE_PATTERN_MAX_PARAM_NAME_CHARS) === 1;
+const isParamValue = (v) => evalSliceK3(routePolicy, "isParamValueK3", v, ROUTE_PATTERN_MAX_VALUE_CHARS) === 1;
 const ISSUED_ROUTE_PATTERNS = new WeakSet();
 function issuePattern(pattern) {
     ISSUED_ROUTE_PATTERNS.add(pattern);
@@ -45,12 +43,12 @@ function parseSegment(raw, index) {
     else if (k3if(raw.startsWith("{") && raw.endsWith("}") && raw.length >= 2))
         name = raw.slice(1, -1);
     if (k3if(name !== undefined)) {
-        if (k3if(name.length === 0 || name.length > ROUTE_PATTERN_MAX_PARAM_NAME_CHARS || !PARAM_NAME_RE.test(name))) {
+        if (k3if(!isParamName(name))) {
             return diag(FUNGI_APPK_RPT_002, "parameter name is outside the identifier grammar", index);
         }
         return Object.freeze({ kind: "param", name });
     }
-    if (k3if(!LITERAL_RE.test(raw) || isDotSegment(raw))) {
+    if (k3if(!isLiteralSegment(raw))) {
         return diag(FUNGI_APPK_RPT_002, "literal segment is outside the unreserved grammar", index);
     }
     return Object.freeze({ kind: "literal", value: raw });
@@ -127,12 +125,7 @@ export function matchRoutePattern(pattern, requestPath) {
                 return undefined;
             continue;
         }
-        if (k3if(part.length === 0 ||
-            part.length > ROUTE_PATTERN_MAX_VALUE_CHARS ||
-            isDotSegment(part) ||
-            !VALUE_RE.test(part) ||
-            ENCODED_SEPARATOR_RE.test(part) ||
-            PERCENT_TRIPLET_RE.test(part))) {
+        if (k3if(!isParamValue(part))) {
             return undefined;
         }
         values[segment.name] = part;

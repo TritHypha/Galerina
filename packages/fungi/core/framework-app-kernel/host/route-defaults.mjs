@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, routePolicy, evalSliceK3 } from "./_k3.mjs";
 import { MUTATING_METHODS } from "./types.mjs";
 const KB = 1024;
 const MB = 1024 * 1024;
@@ -9,13 +9,13 @@ const DUPLICATE_KEYS_MODES = new Set(["deny", "lastWins"]);
 const ON_DUPLICATE_MODES = new Set(["reject"]);
 const RESOLVED_POSTURES = new Set(["off", "on"]);
 const MAX_TIMER_MS = 2_147_483_647;
-const HEADER_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
+const isHeaderToken = (v) => evalSliceK3(routePolicy, "isHeaderTokenK3", v, 256) === 1;
 export const RATE_PER_MINUTE_FORM = /^(\d+)\/minute$/;
 function ratePerMinute(rate) {
     return Number(rate.slice(0, rate.indexOf("/")));
 }
 function isRatePerMinute(rate) {
-    return RATE_PER_MINUTE_FORM.test(rate);
+    return evalSliceK3(routePolicy, "isRatePerMinuteK3", rate, 32) === 1;
 }
 function refuseRoute(route, detail) {
     const where = typeof route.method === "string" && typeof route.path === "string"
@@ -108,7 +108,7 @@ export function assertRouteDeclaration(route) {
         if (k3if(isPresent(route.idempotency))) {
             const o = route.idempotency;
             checkBoolean(route, "idempotency.enabled", o.enabled);
-            if (k3if(isPresent(o.header) && (typeof o.header !== "string" || !HEADER_TOKEN.test(o.header)))) {
+            if (k3if(isPresent(o.header) && !isHeaderToken(o.header))) {
                 refuseRoute(route, "'idempotency.header' must be a valid HTTP header name.");
             }
             checkPositiveFinite(route, "idempotency.ttlSeconds", o.ttlSeconds);

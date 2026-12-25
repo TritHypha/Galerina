@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, evalSliceK3 } from "./_k3.mjs";
 import { decideAtBoundary, Verdict, } from "../../tower-citizen/host/governance.mjs";
 import { createRegistryPublicVerifiers, registryRotationKeyCommit, registryRotationPublicKeyFingerprints, stageCandidate, } from "../../tower-citizen/host/custody.mjs";
 import { verifyRegistryAuthorityDelegation, } from "./registry-authority.mjs";
@@ -90,7 +90,7 @@ export function stageAdmittedRegistryRotationCandidate(options) {
         || !Number.isSafeInteger(options.createdTick)
         || options.createdTick < 0
         || typeof options.custodyRef !== "string"
-        || !/^custody:\/\/[A-Za-z0-9._/-]+$/.test(options.custodyRef))) {
+        || evalSliceK3(registryTokenValidators, "isCustodyRefK3", options.custodyRef, 256) !== 1)) {
         return denied(options.process, "candidate identity, tick, or opaque custody reference is malformed", options.onDiagnostic);
     }
     const at = Date.parse(options.at);

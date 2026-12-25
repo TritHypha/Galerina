@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, registryDurabilityAdmissionPolicy, evalSliceK3 } from "./_k3.mjs";
 export const REGISTRY_DURABILITY_EVIDENCE_SCHEMA = "galerina.registry.durability.evidence.v1";
 export class RegistryDurabilityEvidenceError extends TypeError {
     code;
@@ -8,10 +8,10 @@ export class RegistryDurabilityEvidenceError extends TypeError {
         this.code = code;
     }
 }
-const DIGEST = /^sha256:[0-9a-f]{64}$/;
-const COMMIT = /^[0-9a-f]{40}$/;
-const FILESYSTEM = /^[a-z0-9][a-z0-9.-]{1,31}$/;
-const BOUNDARY_ID = /^[A-Z][A-Z0-9_]{2,63}$/;
+const DIGEST = { test: (v) => evalSliceK3(registryTokenValidators, "isSha256DigestK3", v, 71) === 1 };
+const COMMIT = { test: (v) => evalSliceK3(registryTokenValidators, "isHex40K3", v, 40) === 1 };
+const FILESYSTEM = { test: (v) => evalSliceK3(registryDurabilityAdmissionPolicy, "isFilesystemTokenK3", v, 32) === 1 };
+const BOUNDARY_ID = { test: (v) => evalSliceK3(registryTokenValidators, "isBoundaryIdK3", v, 64) === 1 };
 const MAX_BOUNDARIES = 64;
 const EVIDENCE_KEYS = Object.freeze([
     "architecture",

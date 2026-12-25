@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, requestValidationPolicy, evalSliceK3 } from "./_k3.mjs";
 import { types as nodeUtilTypes } from "node:util";
 import { QUEUE_JOB_CONTRACT_SCHEMA } from "./queue-job-contract.mjs";
 import { RUNTIME_AUDIT_REPORT_FORMAT_SCHEMA } from "./runtime-audit-report-format.mjs";
@@ -40,7 +40,7 @@ export const CORE_RUNTIME_OMITTED_SEAM_FIELDS = Object.freeze([
     "entryFile",
     "timeoutMs",
 ]);
-const TYPE_NAME = /^[A-Z][A-Za-z0-9_]{0,63}$/;
+const TYPE_NAME = { test: (v) => evalSliceK3(requestValidationPolicy, "isTypeNameK3", v, 64) === 1 };
 const MAX_TOKEN = 128;
 const EXECUTOR_SET = new Set(CORE_RUNTIME_EXECUTOR_BINDINGS);
 const diag = (code, message, field) => Object.freeze({ code, severity: "error", message, field });

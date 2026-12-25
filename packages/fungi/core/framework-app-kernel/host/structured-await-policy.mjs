@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, isSafeI32, structuredAwaitPolicy, evalSliceK3 } from "./_k3.mjs";
 export const FUNGI_APPK_SAW_001 = "FUNGI-APPK-SAW-001";
 export const FUNGI_APPK_SAW_002 = "FUNGI-APPK-SAW-002";
 export const FUNGI_APPK_SAW_003 = "FUNGI-APPK-SAW-003";
@@ -29,7 +29,7 @@ export const STRUCTURED_AWAIT_LIMIT_FIELDS = Object.freeze([
     "maxChildConcurrency",
     "maxStreamItems",
 ]);
-const TYPE_NAME = /^[A-Z][A-Za-z0-9_]{0,63}$/;
+const isTypeName = (v) => evalSliceK3(structuredAwaitPolicy, "isTypeNameK3", v, 64) === 1;
 const MAX_MODES = STRUCTURED_AWAIT_MODES.length;
 const MAX_LIST = 4096;
 const MAX_TOKEN = 128;
@@ -137,8 +137,13 @@ function readModeList(value, out) {
         out.push(diag(FUNGI_APPK_SAW_004, "Await-mode list must be a dense array within bounds.", "admittedAwaitModes"));
         return undefined;
     }
-    if (k3if(items.length === 0)) {
+    const modeCountVerdict = structuredAwaitPolicy.modeCountVerdictK3(items.length);
+    if (k3if(modeCountVerdict === -2)) {
         out.push(diag(FUNGI_APPK_SAW_003, "Await-mode list must be non-empty.", "admittedAwaitModes"));
+        return undefined;
+    }
+    if (k3if(modeCountVerdict !== 1)) {
+        out.push(diag(FUNGI_APPK_SAW_004, "Await-mode list must be a dense array within bounds.", "admittedAwaitModes"));
         return undefined;
     }
     const modes = [];
@@ -207,22 +212,38 @@ function readLimits(value, out) {
     if (k3if(!requireKeysSubset(snap, STRUCTURED_AWAIT_LIMIT_FIELDS, STRUCTURED_AWAIT_LIMIT_FIELDS, "limits", out))) {
         return undefined;
     }
-    const maxRequestTimeoutMs = readPositiveSafeInt(snap.values.get("maxRequestTimeoutMs"), "maxRequestTimeoutMs", MIN_TIMEOUT_MS, MAX_TIMEOUT_MS, out);
-    if (k3if(maxRequestTimeoutMs === undefined))
+    const rawReqMs = snap.values.get("maxRequestTimeoutMs");
+    if (k3if(!isSafeI32(rawReqMs) || structuredAwaitPolicy.timeoutMsVerdictK3(rawReqMs) !== 1)) {
+        out.push(diag(FUNGI_APPK_SAW_002, "Numeric limit is outside the closed domain.", "maxRequestTimeoutMs"));
         return undefined;
-    const maxExternalAwaitTimeoutMs = readPositiveSafeInt(snap.values.get("maxExternalAwaitTimeoutMs"), "maxExternalAwaitTimeoutMs", MIN_TIMEOUT_MS, MAX_TIMEOUT_MS, out);
-    if (k3if(maxExternalAwaitTimeoutMs === undefined))
+    }
+    const maxRequestTimeoutMs = rawReqMs;
+    const rawExtMs = snap.values.get("maxExternalAwaitTimeoutMs");
+    if (k3if(!isSafeI32(rawExtMs) || structuredAwaitPolicy.timeoutMsVerdictK3(rawExtMs) !== 1)) {
+        out.push(diag(FUNGI_APPK_SAW_002, "Numeric limit is outside the closed domain.", "maxExternalAwaitTimeoutMs"));
         return undefined;
-    if (k3if(maxExternalAwaitTimeoutMs > maxRequestTimeoutMs)) {
+    }
+    const maxExternalAwaitTimeoutMs = rawExtMs;
+    const rawChild = snap.values.get("maxChildConcurrency");
+    const rawStream = snap.values.get("maxStreamItems");
+    if (k3if(structuredAwaitPolicy.limitsCrossFieldVerdictK3(maxRequestTimeoutMs, maxExternalAwaitTimeoutMs, 1, 1) === -3)) {
         out.push(diag(FUNGI_APPK_SAW_003, "External-await timeout must not exceed the request timeout.", "maxExternalAwaitTimeoutMs"));
         return undefined;
     }
-    const maxChildConcurrency = readPositiveSafeInt(snap.values.get("maxChildConcurrency"), "maxChildConcurrency", MIN_CHILD_CONCURRENCY, MAX_CHILD_CONCURRENCY, out);
-    if (k3if(maxChildConcurrency === undefined))
+    if (k3if(!isSafeI32(rawChild) || structuredAwaitPolicy.childConcurrencyVerdictK3(rawChild) !== 1)) {
+        out.push(diag(FUNGI_APPK_SAW_002, "Numeric limit is outside the closed domain.", "maxChildConcurrency"));
         return undefined;
-    const maxStreamItems = readPositiveSafeInt(snap.values.get("maxStreamItems"), "maxStreamItems", MIN_STREAM_ITEMS, MAX_STREAM_ITEMS, out);
-    if (k3if(maxStreamItems === undefined))
+    }
+    const maxChildConcurrency = rawChild;
+    if (k3if(!isSafeI32(rawStream) || structuredAwaitPolicy.streamItemsVerdictK3(rawStream) !== 1)) {
+        out.push(diag(FUNGI_APPK_SAW_002, "Numeric limit is outside the closed domain.", "maxStreamItems"));
         return undefined;
+    }
+    const maxStreamItems = rawStream;
+    if (k3if(structuredAwaitPolicy.limitsCrossFieldVerdictK3(maxRequestTimeoutMs, maxExternalAwaitTimeoutMs, maxChildConcurrency, maxStreamItems) !== 1)) {
+        out.push(diag(FUNGI_APPK_SAW_003, "Structured Await limits failed closed.", "limits"));
+        return undefined;
+    }
     return Object.freeze({ maxRequestTimeoutMs, maxExternalAwaitTimeoutMs, maxChildConcurrency, maxStreamItems });
 }
 function refusedPolicy(diagnostics) {
@@ -260,7 +281,7 @@ export function createStructuredAwaitPolicy(input) {
             return refusedPolicy(out);
         }
         const name = snap.values.get("name");
-        if (k3if(typeof name !== "string" || !TYPE_NAME.test(name))) {
+        if (k3if(!isTypeName(name))) {
             out.push(diag(FUNGI_APPK_SAW_002, "Policy name is outside the closed domain.", "name"));
             return refusedPolicy(out);
         }

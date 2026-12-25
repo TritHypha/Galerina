@@ -1,0 +1,136 @@
+@version 1
+
+/// Pure zero-trust structured-await-policy validators and limit invariants
+/// for @galerina/framework-app-kernel.
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 only when both accumulated verdict and current byte verdict are +1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+pure flow isUpperByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Z], else -1." }
+  effects {}
+}
+{
+  if b < 65 { return -1 }
+  if b <= 90 { return 1 }
+  return -1
+}
+
+pure flow isAlphaNumByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  if b < 65 { return -1 }
+  if b <= 90 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 122 { return 1 }
+  return -1
+}
+
+pure flow isIdentContinueByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9_], else -1." }
+  effects {}
+}
+{
+  if b == 95 { return 1 }
+  return isAlphaNumByte(b)
+}
+
+pure flow isTypeNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate structured-await-policy name ^[A-Z][A-Za-z0-9_]{0,63}$ in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let first: Int = Slice.readU8(base, len, 0)
+  mut ok: Int = isUpperByte(first)
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isIdentContinueByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow timeoutMsVerdictK3(value: Int) -> Int
+contract {
+  intent { "Admit timeout in [1, 3600000] ms; out of range is -1 DENY." }
+  effects {}
+}
+{
+  if value < 1 { return -1 }
+  if value > 3600000 { return -1 }
+  return 1
+}
+
+pure flow childConcurrencyVerdictK3(value: Int) -> Int
+contract {
+  intent { "Admit child concurrency in [1, 1024]; out of range is -1 DENY." }
+  effects {}
+}
+{
+  if value < 1 { return -1 }
+  if value > 1024 { return -1 }
+  return 1
+}
+
+pure flow streamItemsVerdictK3(value: Int) -> Int
+contract {
+  intent { "Admit stream items in [1, 1000000]; out of range is -1 DENY." }
+  effects {}
+}
+{
+  if value < 1 { return -1 }
+  if value > 1000000 { return -1 }
+  return 1
+}
+
+pure flow modeCountVerdictK3(count: Int) -> Int
+contract {
+  intent { "Admit await-mode list count in [1, 4]; negative is 0 UNKNOWN, 0 is -2 DENY, >4 is -1 DENY." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if count > 4 { return -1 }
+  if count == 0 { return -2 }
+  return 1
+}
+
+pure flow limitsCrossFieldVerdictK3(
+  maxRequestTimeoutMs: Int,
+  maxExternalAwaitTimeoutMs: Int,
+  maxChildConcurrency: Int,
+  maxStreamItems: Int
+) -> Int
+contract {
+  intent { "Enforce structured-await limits bounds and maxExternalAwaitTimeoutMs <= maxRequestTimeoutMs." }
+  effects {}
+}
+{
+  if timeoutMsVerdictK3(maxRequestTimeoutMs) != 1 { return -1 }
+  if timeoutMsVerdictK3(maxExternalAwaitTimeoutMs) != 1 { return -2 }
+  if maxExternalAwaitTimeoutMs > maxRequestTimeoutMs { return -3 }
+  if childConcurrencyVerdictK3(maxChildConcurrency) != 1 { return -4 }
+  if streamItemsVerdictK3(maxStreamItems) != 1 { return -5 }
+  return 1
+}

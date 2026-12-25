@@ -20,16 +20,39 @@ export const policy = loadWasm("framework_app_kernel_policy");
 export const idempotencyPolicy = loadWasm("idempotency_replay_policy");
 export const rateLimitPolicy = loadWasm("rate_limit_workload_policy");
 export const authBoundaryPolicy = loadWasm("auth_provider_boundary");
+export const requestValidationPolicy = loadWasm("request_validation_policy");
+export const scopeRolePolicy = loadWasm("scope_role_policy");
+export const structuredAwaitPolicy = loadWasm("structured_await_policy");
+export const queueJobContractPolicy = loadWasm("queue_job_contract");
+export const registryDurabilityAdmissionPolicy = loadWasm("registry_durability_admission");
+export const routePolicy = loadWasm("route_policy");
+export const typedApiBoundaryPolicy = loadWasm("typed_api_boundary");
+export const runtimeAuditReportPolicy = loadWasm("runtime_audit_report_format");
+export const registryTokenValidators = loadWasm("registry_token_validators");
 export const wasmModules = Object.freeze({
   policy,
   idempotencyPolicy,
   rateLimitPolicy,
   authBoundaryPolicy,
+  requestValidationPolicy,
+  scopeRolePolicy,
+  structuredAwaitPolicy,
+  queueJobContractPolicy,
+  registryDurabilityAdmissionPolicy,
+  routePolicy,
+  typedApiBoundaryPolicy,
+  runtimeAuditReportPolicy,
+  registryTokenValidators,
 });
 
 // Route a host-observed condition through the WASM K3 policy. Only +1 takes the branch.
 export function k3if(condition) {
   return policy.conditionVerdictK3(condition ? 1 : 0) === 1;
+}
+
+// Fail-closed i32 range guard before passing untrusted JS numbers to WASM i32 parameters.
+export function isSafeI32(value) {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= -2147483648 && value <= 2147483647;
 }
 
 // Validate a UTF-8 string through a zero-import Slice.readU8 WASM K3 flow and scrub scratch memory.

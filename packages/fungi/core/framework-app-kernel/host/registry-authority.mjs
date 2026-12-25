@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, evalSliceK3 } from "./_k3.mjs";
 import { canonicalJson } from "./fuse-loader.mjs";
 import { verifyRegistryIndex, } from "./registry-index.mjs";
 import { verifyRegistryPackageManifest, } from "./registry-package-manifest.mjs";
@@ -23,7 +23,7 @@ const ALLOWED_ROLES = [
     "package-manifest.sign",
     "registry-index.sign",
 ];
-const SHA256_HEX = /^[0-9a-f]{64}$/;
+const SHA256_HEX = { test: (v) => evalSliceK3(registryTokenValidators, "isHex64K3", v, 64) === 1 };
 function malformed(message) {
     throw new RegistryAuthorityError(ERR_REGISTRY_DELEGATION_MALFORMED, message);
 }

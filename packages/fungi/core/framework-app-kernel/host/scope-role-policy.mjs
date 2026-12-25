@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, scopeRolePolicy, evalSliceK3 } from "./_k3.mjs";
 export const FUNGI_APPK_SRP_001 = "FUNGI-APPK-SRP-001";
 export const FUNGI_APPK_SRP_002 = "FUNGI-APPK-SRP-002";
 export const FUNGI_APPK_SRP_003 = "FUNGI-APPK-SRP-003";
@@ -15,9 +15,9 @@ export const SCOPE_ROLE_POLICY_FIELDS = Object.freeze([
     "diagnostics",
 ]);
 export const ROLE_DESCRIPTOR_FIELDS = Object.freeze(["id", "scopes"]);
-const TYPE_NAME = /^[A-Z][A-Za-z0-9_]{0,63}$/;
-const ROLE_ID = /^[a-z][a-z0-9_]{0,63}$/;
-const SCOPE_TOKEN = /^[a-z][a-z0-9_.-]{0,63}$/;
+const isTypeName = (v) => evalSliceK3(scopeRolePolicy, "isTypeNameK3", v, 64) === 1;
+const isRoleId = (v) => evalSliceK3(scopeRolePolicy, "isRoleIdK3", v, 64) === 1;
+const isScopeToken = (v) => evalSliceK3(scopeRolePolicy, "isScopeTokenK3", v, 64) === 1;
 const MAX_ROLES = 64;
 const MAX_SCOPES = 256;
 const MAX_LIST = 4096;
@@ -100,13 +100,18 @@ function readScopeList(value, field, max, out, requireNonEmpty) {
         out.push(diag(FUNGI_APPK_SRP_004, "Scope list must be a dense array within bounds.", field));
         return undefined;
     }
-    if (k3if(requireNonEmpty && items.length === 0)) {
+    const countVerdict = scopeRolePolicy.scopeCountVerdictK3(items.length, requireNonEmpty ? 1 : 0);
+    if (k3if(countVerdict === -2)) {
         out.push(diag(FUNGI_APPK_SRP_003, "Scope list must be non-empty.", field));
+        return undefined;
+    }
+    if (k3if(countVerdict !== 1)) {
+        out.push(diag(FUNGI_APPK_SRP_004, "Scope list must be a dense array within bounds.", field));
         return undefined;
     }
     const scopes = [];
     for (const item of items) {
-        if (k3if(typeof item !== "string" || !SCOPE_TOKEN.test(item) || isWildcardScope(item))) {
+        if (k3if(!isScopeToken(item))) {
             out.push(diag(FUNGI_APPK_SRP_002, "Scope token is outside the closed domain.", field));
             return undefined;
         }
@@ -176,7 +181,7 @@ function readRole(value, admitted, out) {
         return undefined;
     }
     const id = snap.values.get("id");
-    if (k3if(typeof id !== "string" || !ROLE_ID.test(id))) {
+    if (k3if(!isRoleId(id))) {
         out.push(diag(FUNGI_APPK_SRP_002, "Role id is outside the closed domain.", "id"));
         return undefined;
     }
@@ -218,7 +223,7 @@ export function createScopeRolePolicy(input) {
             return refusedPolicy(out);
         }
         const name = snap.values.get("name");
-        if (k3if(typeof name !== "string" || !TYPE_NAME.test(name))) {
+        if (k3if(!isTypeName(name))) {
             out.push(diag(FUNGI_APPK_SRP_002, "Policy name is outside the closed domain.", "name"));
             return refusedPolicy(out);
         }

@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, evalSliceK3 } from "./_k3.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 export const QUERY_CUSTODY_SHA256 = "d9982e86efb1e7d6226d9e00cfe321061d362665f5ff68e4029584c629f348cf";
@@ -176,7 +176,7 @@ export function loadFungiQueryCustody(input) {
     const refused = Object.freeze({ ok: false, custody: unavailable() });
     if (k3if(!(source instanceof Uint8Array) || source.byteLength === 0))
         return refused;
-    if (k3if(typeof pin !== "string" || !/^[0-9a-f]{64}$/.test(pin)))
+    if (k3if(typeof pin !== "string" || evalSliceK3(registryTokenValidators, "isHex64K3", pin, 64) !== 1))
         return refused;
     const bytes = new Uint8Array(source);
     if (k3if(createHash("sha256").update(bytes).digest("hex") !== pin))

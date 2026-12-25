@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, evalSliceK3 } from "./_k3.mjs";
 export const REGISTRY_ACTIVATION_FAULT_MODEL_VERSION = "galerina.registry.activation.fault-model.v1";
 export const REGISTRY_ACTIVATION_BOUNDARIES = Object.freeze([
     "write",
@@ -17,9 +17,9 @@ export const REGISTRY_ACTIVATION_BOUNDARIES = Object.freeze([
     "drain",
     "custody-retire",
 ]);
-const GENERATION_ID = /^[0-9a-f]{64}$/;
-const SHA256_DIGEST = /^sha256:[0-9a-f]{64}$/;
-const SEED = /^[A-Za-z0-9._:-]{1,128}$/;
+const GENERATION_ID = { test: (v) => evalSliceK3(registryTokenValidators, "isHex64K3", v, 64) === 1 };
+const SHA256_DIGEST = { test: (v) => evalSliceK3(registryTokenValidators, "isSha256DigestK3", v, 71) === 1 };
+const SEED = { test: (v) => evalSliceK3(registryTokenValidators, "isSeedTokenK3", v, 128) === 1 };
 const MAX_EXPLORATION_BUDGET = 100_000;
 const INVARIANT = "OLD_COMPLETE_OR_NEW_COMPLETE_NEVER_MIXED";
 const OPTION_KEYS = Object.freeze([

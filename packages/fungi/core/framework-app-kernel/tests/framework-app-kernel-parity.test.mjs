@@ -147,3 +147,140 @@ test("framework-app-kernel zero-import policy WASM modules K3 verdicts and scrat
   assert.equal(authBoundaryPolicy.providerCrossFieldVerdictK3(99, 1, 13, 1, 6, 10, 5, 1, 0, 1, 0), 0);
   assert.equal(new Uint8Array(authBoundaryPolicy.memory.buffer, 0, 32).every((b) => b === 0), true);
 });
+
+test("framework-app-kernel remaining 9 zero-import policy WASM modules K3 verdicts and scratch scrubbing", async () => {
+  const {
+    requestValidationPolicy,
+    scopeRolePolicy,
+    structuredAwaitPolicy,
+    queueJobContractPolicy,
+    registryDurabilityAdmissionPolicy,
+    routePolicy,
+    typedApiBoundaryPolicy,
+    runtimeAuditReportPolicy,
+    registryTokenValidators,
+    evalSliceK3,
+  } = await import("../host/_k3.mjs");
+
+  const assertZeroed = (mod) => {
+    assert.equal(new Uint8Array(mod.memory.buffer, 0, 64).every((b) => b === 0), true);
+  };
+
+  // 1. Request validation policy
+  assert.equal(evalSliceK3(requestValidationPolicy, "isTypeNameK3", "CreateOrderReq", 64), 1);
+  assert.equal(evalSliceK3(requestValidationPolicy, "isTypeNameK3", "badLower", 64), -1);
+  assert.equal(evalSliceK3(requestValidationPolicy, "isFieldTokenK3", "_order_id", 64), 1);
+  assert.equal(evalSliceK3(requestValidationPolicy, "isFieldTokenK3", "9bad", 64), -1);
+  assert.equal(evalSliceK3(requestValidationPolicy, "isContentTypeK3", "application/json", 128), 1);
+  assert.equal(evalSliceK3(requestValidationPolicy, "isContentTypeK3", "application/json/extra", 128), -1);
+  assert.equal(evalSliceK3(requestValidationPolicy, "isContentTypeK3", "/json", 128), -1);
+  assert.equal(requestValidationPolicy.maxSizeBytesVerdictK3(67108864), 1);
+  assert.equal(requestValidationPolicy.maxSizeBytesVerdictK3(67108865), -1);
+  assert.equal(requestValidationPolicy.crossFieldVerdictK3(1, 2, 1, 1024), 1);
+  assert.equal(requestValidationPolicy.crossFieldVerdictK3(1, 0, 1, 1024), -1);
+  assert.equal(requestValidationPolicy.crossFieldVerdictK3(2, 0, 1, 0), -2);
+  assert.equal(requestValidationPolicy.crossFieldVerdictK3(9, 1, 1, 1024), 0);
+  assertZeroed(requestValidationPolicy);
+
+  // 2. Scope role policy
+  assert.equal(evalSliceK3(scopeRolePolicy, "isTypeNameK3", "OrdersScopePolicy", 64), 1);
+  assert.equal(evalSliceK3(scopeRolePolicy, "isRoleIdK3", "order_writer", 64), 1);
+  assert.equal(evalSliceK3(scopeRolePolicy, "isRoleIdK3", "BadRole", 64), -1);
+  assert.equal(evalSliceK3(scopeRolePolicy, "isScopeTokenK3", "orders.read", 64), 1);
+  assert.equal(evalSliceK3(scopeRolePolicy, "isScopeTokenK3", "any", 64), -1);
+  assert.equal(evalSliceK3(scopeRolePolicy, "isScopeTokenK3", "all", 64), -1);
+  assert.equal(evalSliceK3(scopeRolePolicy, "isScopeTokenK3", "orders.*", 64), -1);
+  assert.equal(scopeRolePolicy.roleCountVerdictK3(64), 1);
+  assert.equal(scopeRolePolicy.roleCountVerdictK3(65), -1);
+  assert.equal(scopeRolePolicy.scopeCountVerdictK3(0, 1), -2);
+  assert.equal(scopeRolePolicy.scopeCountVerdictK3(0, 0), 1);
+  assert.equal(scopeRolePolicy.scopeCountVerdictK3(1, 9), 0);
+  assertZeroed(scopeRolePolicy);
+
+  // 3. Structured await policy
+  assert.equal(evalSliceK3(structuredAwaitPolicy, "isTypeNameK3", "OrderAwaitPolicy", 64), 1);
+  assert.equal(structuredAwaitPolicy.modeCountVerdictK3(2), 1);
+  assert.equal(structuredAwaitPolicy.modeCountVerdictK3(0), -2);
+  assert.equal(structuredAwaitPolicy.modeCountVerdictK3(5), -1);
+  assert.equal(structuredAwaitPolicy.limitsCrossFieldVerdictK3(5000, 3000, 16, 1000), 1);
+  assert.equal(structuredAwaitPolicy.limitsCrossFieldVerdictK3(3000, 5000, 16, 1000), -3);
+  assert.equal(structuredAwaitPolicy.limitsCrossFieldVerdictK3(5000, 3000, 1025, 1000), -4);
+  assert.equal(structuredAwaitPolicy.limitsCrossFieldVerdictK3(5000, 3000, 16, 1000001), -5);
+  assertZeroed(structuredAwaitPolicy);
+
+  // 4. Queue job contract
+  assert.equal(evalSliceK3(queueJobContractPolicy, "isTypeNameK3", "OrderJobContract", 64), 1);
+  assert.equal(evalSliceK3(queueJobContractPolicy, "isLowerTokenK3", "email-send_v1", 64), 1);
+  assert.equal(evalSliceK3(queueJobContractPolicy, "isLowerTokenK3", "BadQueue", 64), -1);
+  assert.equal(queueJobContractPolicy.retryCrossFieldVerdictK3(3, 1, 100, 5000), 1);
+  assert.equal(queueJobContractPolicy.retryCrossFieldVerdictK3(3, 1, 5000, 100), -4);
+  assert.equal(queueJobContractPolicy.retryCrossFieldVerdictK3(3, 2, 100, 500), -5);
+  assert.equal(queueJobContractPolicy.retryCrossFieldVerdictK3(3, 2, 500, 500), 1);
+  assert.equal(queueJobContractPolicy.retryCrossFieldVerdictK3(3, 9, 100, 500), 0);
+  assertZeroed(queueJobContractPolicy);
+
+  // 5. Registry durability admission
+  const goodDigest = "sha256:" + "a".repeat(64);
+  assert.equal(evalSliceK3(registryDurabilityAdmissionPolicy, "isSha256DigestK3", goodDigest, 71), 1);
+  assert.equal(evalSliceK3(registryDurabilityAdmissionPolicy, "isSha256DigestK3", "sha256:short", 71), -1);
+  assert.equal(evalSliceK3(registryDurabilityAdmissionPolicy, "adapterPlatformCodeK3", "galerina.registry.durability.windows.v1", 64), 1);
+  assert.equal(evalSliceK3(registryDurabilityAdmissionPolicy, "adapterPlatformCodeK3", "galerina.registry.durability.linux.v2", 64), 2);
+  assert.equal(evalSliceK3(registryDurabilityAdmissionPolicy, "adapterPlatformCodeK3", "galerina.registry.durability.macos.v10", 64), 3);
+  assert.equal(evalSliceK3(registryDurabilityAdmissionPolicy, "adapterPlatformCodeK3", "galerina.registry.durability.linux.v0", 64), -1);
+  assert.equal(evalSliceK3(registryDurabilityAdmissionPolicy, "isFilesystemTokenK3", "ext4", 32), 1);
+  assert.equal(registryDurabilityAdmissionPolicy.hostStorageVerdictK3(1, 0, 0, 0, 0), 1);
+  assert.equal(registryDurabilityAdmissionPolicy.hostStorageVerdictK3(1, 1, 0, 0, 0), -1);
+  assert.equal(registryDurabilityAdmissionPolicy.hostStorageVerdictK3(9, 0, 0, 0, 0), 0);
+  assert.equal(registryDurabilityAdmissionPolicy.hostAdapterMatchVerdictK3(1, 1, 1, 1, 1), 1);
+  assert.equal(registryDurabilityAdmissionPolicy.hostAdapterMatchVerdictK3(1, 1, 2, 1, 1), -1);
+  assert.equal(registryDurabilityAdmissionPolicy.hostAdapterMatchVerdictK3(1, 1, 1, 1, 9), 0);
+  assertZeroed(registryDurabilityAdmissionPolicy);
+
+  // 6. Route policy
+  assert.equal(evalSliceK3(routePolicy, "isLiteralSegmentK3", "orders", 2048), 1);
+  assert.equal(evalSliceK3(routePolicy, "isLiteralSegmentK3", "..", 2048), -1);
+  assert.equal(evalSliceK3(routePolicy, "isParamNameK3", "order_id", 64), 1);
+  assert.equal(evalSliceK3(routePolicy, "isParamValueK3", "abc%20def", 256), 1);
+  assert.equal(evalSliceK3(routePolicy, "isParamValueK3", "abc%2fdef", 256), -1);
+  assert.equal(evalSliceK3(routePolicy, "isParamValueK3", "abc%5Cdef", 256), -1);
+  assert.equal(evalSliceK3(routePolicy, "isParamValueK3", "abc%2", 256), -1);
+  assert.equal(evalSliceK3(routePolicy, "isHeaderTokenK3", "Idempotency-Key", 256), 1);
+  assert.equal(evalSliceK3(routePolicy, "isRatePerMinuteK3", "60/minute", 32), 1);
+  assert.equal(evalSliceK3(routePolicy, "isRatePerMinuteK3", "60/second", 32), -1);
+  assertZeroed(routePolicy);
+
+  // 7. Typed API boundary
+  assert.equal(evalSliceK3(typedApiBoundaryPolicy, "isTypeNameK3", "OrdersApi", 64), 1);
+  assert.equal(evalSliceK3(typedApiBoundaryPolicy, "isHandlerNameK3", "createOrder", 64), 1);
+  assert.equal(evalSliceK3(typedApiBoundaryPolicy, "isPathTokenK3", "/v1/orders", 256), 1);
+  assert.equal(evalSliceK3(typedApiBoundaryPolicy, "isPathTokenK3", "/v1//orders", 256), -1);
+  assert.equal(evalSliceK3(typedApiBoundaryPolicy, "isPathTokenK3", "/v1/../orders", 256), -1);
+  assert.equal(typedApiBoundaryPolicy.boundedIntVerdictK3(1024, 65536), 1);
+  assert.equal(typedApiBoundaryPolicy.boundedIntVerdictK3(65537, 65536), -1);
+  assert.equal(typedApiBoundaryPolicy.boundedIntVerdictK3(1, -1), 0);
+  assertZeroed(typedApiBoundaryPolicy);
+
+  // 8. Runtime audit report format
+  assert.equal(evalSliceK3(runtimeAuditReportPolicy, "isTypeNameK3", "RuntimeAuditV1", 64), 1);
+  assert.equal(runtimeAuditReportPolicy.maxEventsPerReportVerdictK3(100000), 1);
+  assert.equal(runtimeAuditReportPolicy.maxEventsPerReportVerdictK3(100001), -1);
+  assert.equal(runtimeAuditReportPolicy.reportKindCountVerdictK3(15), 1);
+  assert.equal(runtimeAuditReportPolicy.reportKindCountVerdictK3(0), -2);
+  assertZeroed(runtimeAuditReportPolicy);
+
+  // 9. Registry token validators
+  assert.equal(evalSliceK3(registryTokenValidators, "isSha256DigestK3", goodDigest, 71), 1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isHex64K3", "b".repeat(64), 64), 1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isHex40K3", "c".repeat(40), 40), 1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isHex16K3", "d".repeat(16), 16), 1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isReleaseOrKeyIdK3", "rel-2026.1", 128), 1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isSigningKeyIdK3", "k1", 128), 1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isBoundaryIdK3", "WIN_NTFS_V1", 64), 1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isSeedTokenK3", "req:123_abc", 128), 1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isCanonicalInstantK3", "2026-12-25T16:00:00.000Z", 24), 1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isCanonicalInstantK3", "2026-12-25T16:00:00Z", 24), -1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isCustodyRefK3", "custody://vault/key-1", 256), 1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isNoControlBytesK3", "clean-header-value", 256), 1);
+  assert.equal(evalSliceK3(registryTokenValidators, "isNoControlBytesK3", "bad\nvalue", 256), -1);
+  assertZeroed(registryTokenValidators);
+});

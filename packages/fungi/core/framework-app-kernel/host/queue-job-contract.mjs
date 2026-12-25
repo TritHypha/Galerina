@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, isSafeI32, queueJobContractPolicy, evalSliceK3 } from "./_k3.mjs";
 export const FUNGI_APPK_QJC_001 = "FUNGI-APPK-QJC-001";
 export const FUNGI_APPK_QJC_002 = "FUNGI-APPK-QJC-002";
 export const FUNGI_APPK_QJC_003 = "FUNGI-APPK-QJC-003";
@@ -43,8 +43,8 @@ export const QUEUE_JOB_RETRY_FIELDS = Object.freeze([
     "maxDelayMs",
 ]);
 export const QUEUE_JOB_RESERVED_FIELDS = Object.freeze(["idempotency"]);
-const TYPE_NAME = /^[A-Z][A-Za-z0-9_]{0,63}$/;
-const LOWER_TOKEN = /^[a-z][a-z0-9_-]{0,63}$/;
+const isTypeName = (v) => evalSliceK3(queueJobContractPolicy, "isTypeNameK3", v, 64) === 1;
+const isLowerToken = (v) => evalSliceK3(queueJobContractPolicy, "isLowerTokenK3", v, 64) === 1;
 const MAX_QUEUES = 64;
 const MAX_JOBS = 256;
 const MAX_LIST = 4096;
@@ -154,14 +154,19 @@ function readQueueList(value, out) {
         out.push(diag(FUNGI_APPK_QJC_004, "Queue list must be a dense array within bounds.", "admittedQueues"));
         return undefined;
     }
-    if (k3if(items.length === 0)) {
+    const qVerdict = queueJobContractPolicy.queueCountVerdictK3(items.length);
+    if (k3if(qVerdict === -2)) {
         out.push(diag(FUNGI_APPK_QJC_003, "Queue list must be non-empty.", "admittedQueues"));
+        return undefined;
+    }
+    if (k3if(qVerdict !== 1)) {
+        out.push(diag(FUNGI_APPK_QJC_004, "Queue list must be a dense array within bounds.", "admittedQueues"));
         return undefined;
     }
     const queues = [];
     const seen = new Set();
     for (const item of items) {
-        if (k3if(typeof item !== "string" || !LOWER_TOKEN.test(item))) {
+        if (k3if(!isLowerToken(item))) {
             out.push(diag(FUNGI_APPK_QJC_002, "Queue name is outside the closed domain.", "admittedQueues"));
             return undefined;
         }
@@ -186,24 +191,39 @@ function readRetry(value, out) {
     }
     if (k3if(!requireKeysSubset(snap, QUEUE_JOB_RETRY_FIELDS, QUEUE_JOB_RETRY_FIELDS, "retry", out)))
         return undefined;
-    const maxAttempts = readPositiveSafeInt(snap.values.get("maxAttempts"), "maxAttempts", MIN_ATTEMPTS, MAX_ATTEMPTS, out);
-    if (k3if(maxAttempts === undefined))
+    const rawAttempts = snap.values.get("maxAttempts");
+    if (k3if(!isSafeI32(rawAttempts) || queueJobContractPolicy.attemptsVerdictK3(rawAttempts) !== 1)) {
+        out.push(diag(FUNGI_APPK_QJC_002, "Numeric limit is outside the closed domain.", "maxAttempts"));
         return undefined;
+    }
+    const maxAttempts = rawAttempts;
     const backoff = readClosedToken(snap.values.get("backoff"), BACKOFF_SET, "backoff", "Retry backoff is outside the closed vocabulary.", out);
     if (k3if(backoff === undefined))
         return undefined;
-    const initialDelayMs = readPositiveSafeInt(snap.values.get("initialDelayMs"), "initialDelayMs", MIN_DELAY_MS, MAX_DELAY_MS, out);
-    if (k3if(initialDelayMs === undefined))
+    const rawInit = snap.values.get("initialDelayMs");
+    if (k3if(!isSafeI32(rawInit) || queueJobContractPolicy.delayMsVerdictK3(rawInit) !== 1)) {
+        out.push(diag(FUNGI_APPK_QJC_002, "Numeric limit is outside the closed domain.", "initialDelayMs"));
         return undefined;
-    const maxDelayMs = readPositiveSafeInt(snap.values.get("maxDelayMs"), "maxDelayMs", MIN_DELAY_MS, MAX_DELAY_MS, out);
-    if (k3if(maxDelayMs === undefined))
+    }
+    const initialDelayMs = rawInit;
+    const rawMax = snap.values.get("maxDelayMs");
+    if (k3if(!isSafeI32(rawMax) || queueJobContractPolicy.delayMsVerdictK3(rawMax) !== 1)) {
+        out.push(diag(FUNGI_APPK_QJC_002, "Numeric limit is outside the closed domain.", "maxDelayMs"));
         return undefined;
-    if (k3if(initialDelayMs > maxDelayMs)) {
+    }
+    const maxDelayMs = rawMax;
+    const backoffCode = backoff === "exponential" ? 1 : 2;
+    const retryVerdict = queueJobContractPolicy.retryCrossFieldVerdictK3(maxAttempts, backoffCode, initialDelayMs, maxDelayMs);
+    if (k3if(retryVerdict === -4)) {
         out.push(diag(FUNGI_APPK_QJC_003, "Initial retry delay must not exceed the maximum retry delay.", "initialDelayMs"));
         return undefined;
     }
-    if (k3if(backoff === "fixed" && initialDelayMs !== maxDelayMs)) {
+    if (k3if(retryVerdict === -5)) {
         out.push(diag(FUNGI_APPK_QJC_003, "Fixed backoff requires equal initial and maximum delays.", "maxDelayMs"));
+        return undefined;
+    }
+    if (k3if(retryVerdict !== 1)) {
+        out.push(diag(FUNGI_APPK_QJC_003, "Retry policy failed closed.", "retry"));
         return undefined;
     }
     return Object.freeze({ maxAttempts, backoff: backoff, initialDelayMs, maxDelayMs });
@@ -223,12 +243,12 @@ function readJob(value, admittedQueues, out) {
     if (k3if(!requireKeysSubset(snap, QUEUE_JOB_DESCRIPTOR_FIELDS, QUEUE_JOB_DESCRIPTOR_FIELDS, "jobs", out)))
         return undefined;
     const id = snap.values.get("id");
-    if (k3if(typeof id !== "string" || !LOWER_TOKEN.test(id))) {
+    if (k3if(!isLowerToken(id))) {
         out.push(diag(FUNGI_APPK_QJC_002, "Job id is outside the closed domain.", "id"));
         return undefined;
     }
     const queue = snap.values.get("queue");
-    if (k3if(typeof queue !== "string" || !LOWER_TOKEN.test(queue))) {
+    if (k3if(!isLowerToken(queue))) {
         out.push(diag(FUNGI_APPK_QJC_002, "Job queue name is outside the closed domain.", "queue"));
         return undefined;
     }
@@ -237,16 +257,22 @@ function readJob(value, admittedQueues, out) {
         return undefined;
     }
     const payloadType = snap.values.get("payloadType");
-    if (k3if(typeof payloadType !== "string" || !TYPE_NAME.test(payloadType) || UNTYPED_SET.has(payloadType))) {
+    if (k3if(!isTypeName(payloadType) || UNTYPED_SET.has(payloadType))) {
         out.push(diag(FUNGI_APPK_QJC_002, "Job payload type must be a named, typed record.", "payloadType"));
         return undefined;
     }
-    const maxPayloadBytes = readPositiveSafeInt(snap.values.get("maxPayloadBytes"), "maxPayloadBytes", MIN_PAYLOAD_BYTES, MAX_PAYLOAD_BYTES, out);
-    if (k3if(maxPayloadBytes === undefined))
+    const rawPayload = snap.values.get("maxPayloadBytes");
+    if (k3if(!isSafeI32(rawPayload) || queueJobContractPolicy.payloadBytesVerdictK3(rawPayload) !== 1)) {
+        out.push(diag(FUNGI_APPK_QJC_002, "Numeric limit is outside the closed domain.", "maxPayloadBytes"));
         return undefined;
-    const timeoutMs = readPositiveSafeInt(snap.values.get("timeoutMs"), "timeoutMs", MIN_TIMEOUT_MS, MAX_TIMEOUT_MS, out);
-    if (k3if(timeoutMs === undefined))
+    }
+    const maxPayloadBytes = rawPayload;
+    const rawTimeout = snap.values.get("timeoutMs");
+    if (k3if(!isSafeI32(rawTimeout) || queueJobContractPolicy.timeoutMsVerdictK3(rawTimeout) !== 1)) {
+        out.push(diag(FUNGI_APPK_QJC_002, "Numeric limit is outside the closed domain.", "timeoutMs"));
         return undefined;
+    }
+    const timeoutMs = rawTimeout;
     const retry = readRetry(snap.values.get("retry"), out);
     if (k3if(retry === undefined))
         return undefined;
@@ -269,8 +295,13 @@ function readJobList(value, admittedQueues, out) {
         out.push(diag(FUNGI_APPK_QJC_004, "Job list must be a dense array within bounds.", "jobs"));
         return undefined;
     }
-    if (k3if(items.length === 0)) {
+    const jVerdict = queueJobContractPolicy.jobCountVerdictK3(items.length);
+    if (k3if(jVerdict === -2)) {
         out.push(diag(FUNGI_APPK_QJC_003, "Job list must be non-empty.", "jobs"));
+        return undefined;
+    }
+    if (k3if(jVerdict !== 1)) {
+        out.push(diag(FUNGI_APPK_QJC_004, "Job list must be a dense array within bounds.", "jobs"));
         return undefined;
     }
     const queueSet = new Set(admittedQueues);
@@ -356,7 +387,7 @@ export function createQueueJobContract(input) {
             return refusedContract(out);
         }
         const name = snap.values.get("name");
-        if (k3if(typeof name !== "string" || !TYPE_NAME.test(name))) {
+        if (k3if(!isTypeName(name))) {
             out.push(diag(FUNGI_APPK_QJC_002, "Contract name is outside the closed domain.", "name"));
             return refusedContract(out);
         }

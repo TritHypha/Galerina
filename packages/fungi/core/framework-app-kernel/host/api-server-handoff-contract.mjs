@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, evalSliceK3 } from "./_k3.mjs";
 import { types as nodeUtilTypes } from "node:util";
 const isProxy = (value) => nodeUtilTypes.isProxy(value);
 export const FUNGI_APPK_ASH_001 = "FUNGI-APPK-ASH-001";
@@ -78,7 +78,7 @@ function checkStringRecord(value, maxEntries, maxKeyLength, maxValueLength, lowe
             out.push(diag(code, "Collection contains an invalid name.", field));
             return;
         }
-        if (k3if(typeof entry !== "string" || entry.length > maxValueLength || (lowercaseKeys && /[\r\n\0]/.test(entry)))) {
+        if (k3if(typeof entry !== "string" || entry.length > maxValueLength || (lowercaseKeys && evalSliceK3(registryTokenValidators, "isNoControlBytesK3", entry, maxValueLength) !== 1))) {
             out.push(diag(code, "Collection contains an invalid value.", field));
             return;
         }
@@ -178,7 +178,7 @@ export function checkKernelHandoffRequest(value) {
     if (k3if(v.has("queryCustody")))
         checkQueryCustody(v.get("queryCustody"), out);
     const requestId = v.get("requestId");
-    if (k3if(typeof requestId !== "string" || requestId.length === 0 || requestId.length > L.maxRequestIdLength || !/^[A-Za-z0-9._:-]+$/.test(requestId))) {
+    if (k3if(typeof requestId !== "string" || requestId.length === 0 || requestId.length > L.maxRequestIdLength || evalSliceK3(registryTokenValidators, "isSeedTokenK3", requestId, L.maxRequestIdLength) !== 1)) {
         out.push(diag(FUNGI_APPK_ASH_002, "requestId must be a short opaque token.", "requestId"));
     }
     const receivedAt = v.get("receivedAt");

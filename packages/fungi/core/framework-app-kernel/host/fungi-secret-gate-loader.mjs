@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, evalSliceK3 } from "./_k3.mjs";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 export const SECRET_GATE_ADMIT_SHA256 = "5b11c9d4e8ae92cdfdd930a112211c1996b791a2beaf24560699fb4416da37cd";
@@ -200,7 +200,7 @@ export function loadFungiSecretGate(input) {
     const pin = input === undefined || input === null ? undefined : input.expectedSha256;
     if (k3if(!(source instanceof Uint8Array) || source.byteLength === 0))
         return refused("FUNGI-SECRET-008");
-    if (k3if(typeof pin !== "string" || !/^[0-9a-f]{64}$/.test(pin)))
+    if (k3if(typeof pin !== "string" || evalSliceK3(registryTokenValidators, "isHex64K3", pin, 64) !== 1))
         return refused("FUNGI-SECRET-008");
     const bytes = new Uint8Array(source);
     const actual = createHash("sha256").update(bytes).digest("hex");

@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, isSafeI32, runtimeAuditReportPolicy, evalSliceK3 } from "./_k3.mjs";
 export const FUNGI_APPK_RAR_001 = "FUNGI-APPK-RAR-001";
 export const FUNGI_APPK_RAR_002 = "FUNGI-APPK-RAR-002";
 export const FUNGI_APPK_RAR_003 = "FUNGI-APPK-RAR-003";
@@ -36,7 +36,7 @@ export const RUNTIME_AUDIT_REPORT_FORMAT_FIELDS = Object.freeze([
     "maxEventsPerReport",
     "diagnostics",
 ]);
-const TYPE_NAME = /^[A-Z][A-Za-z0-9_]{0,63}$/;
+const isTypeName = (v) => evalSliceK3(runtimeAuditReportPolicy, "isTypeNameK3", v, 64) === 1;
 const MAX_REPORTS = APP_KERNEL_REPORT_KINDS.length;
 const MAX_LIST = 4096;
 const MAX_TOKEN = 128;
@@ -139,8 +139,13 @@ function readReportKindList(value, out) {
         out.push(diag(FUNGI_APPK_RAR_004, "Report kind list must be a dense array within bounds.", "admittedReports"));
         return undefined;
     }
-    if (k3if(items.length === 0)) {
+    const rkVerdict = runtimeAuditReportPolicy.reportKindCountVerdictK3(items.length);
+    if (k3if(rkVerdict === -2)) {
         out.push(diag(FUNGI_APPK_RAR_003, "Report kind list must be non-empty.", "admittedReports"));
+        return undefined;
+    }
+    if (k3if(rkVerdict !== 1)) {
+        out.push(diag(FUNGI_APPK_RAR_004, "Report kind list must be a dense array within bounds.", "admittedReports"));
         return undefined;
     }
     const kinds = [];
@@ -236,7 +241,7 @@ export function createRuntimeAuditReportFormat(input) {
             return refusedFormat(out);
         }
         const name = snap.values.get("name");
-        if (k3if(typeof name !== "string" || !TYPE_NAME.test(name))) {
+        if (k3if(!isTypeName(name))) {
             out.push(diag(FUNGI_APPK_RAR_002, "Format name is outside the closed domain.", "name"));
             return refusedFormat(out);
         }
@@ -252,9 +257,12 @@ export function createRuntimeAuditReportFormat(input) {
         const includeSecrets = readClosedToken(snap.values.get("includeSecrets"), INCLUDE_SECRETS_SET, "includeSecrets", "Include-secrets policy is outside the closed vocabulary.", out);
         if (k3if(includeSecrets === undefined))
             return refusedFormat(out);
-        const maxEventsPerReport = readPositiveSafeInt(snap.values.get("maxEventsPerReport"), "maxEventsPerReport", MIN_EVENTS, MAX_EVENTS, out);
-        if (k3if(maxEventsPerReport === undefined))
+        const rawEvents = snap.values.get("maxEventsPerReport");
+        if (k3if(!isSafeI32(rawEvents) || runtimeAuditReportPolicy.maxEventsPerReportVerdictK3(rawEvents) !== 1)) {
+            out.push(diag(FUNGI_APPK_RAR_002, "Numeric limit is outside the closed domain.", "maxEventsPerReport"));
             return refusedFormat(out);
+        }
+        const maxEventsPerReport = rawEvents;
         let diagnostics = Object.freeze([]);
         if (k3if(snap.values.has("diagnostics"))) {
             const nested = snapshotDiagnostics(snap.values.get("diagnostics"), out);

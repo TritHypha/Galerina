@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, evalSliceK3 } from "./_k3.mjs";
 import { canonicalJson } from "./fuse-loader.mjs";
 import { verifyRegistryIndex, } from "./registry-index.mjs";
 import { verifyRegistryPackageManifest, } from "./registry-package-manifest.mjs";
@@ -32,8 +32,8 @@ export const REGISTRY_ROTATION_HARD_MAX_POLICY_LIFETIME_SECONDS = 730 * 24 * 60 
 export const REGISTRY_ROTATION_MAX_CHAIN_LENGTH = 1024;
 export const REGISTRY_ROTATION_ALGORITHM_SUITE = "hybrid-ed25519-mldsa65";
 const DELEGATION_ALGORITHM = "Ed25519+ML-DSA-65";
-const KEY_ID = /^[0-9a-f]{16}$/;
-const SHA256_HEX = /^[0-9a-f]{64}$/;
+const KEY_ID = { test: (v) => evalSliceK3(registryTokenValidators, "isHex16K3", v, 16) === 1 };
+const SHA256_HEX = { test: (v) => evalSliceK3(registryTokenValidators, "isHex64K3", v, 64) === 1 };
 const ALLOWED_ROLES = [
     "package-manifest.sign",
     "registry-index.sign",

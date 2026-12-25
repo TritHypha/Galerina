@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, evalSliceK3 } from "./_k3.mjs";
 import { instantiateWasmHostFloor, loadFuseHostFloor, } from "./host-floor.mjs";
 async function loadNode() {
     const host = await loadFuseHostFloor();
@@ -57,7 +57,7 @@ function manifestSigningInput(manifestWithoutSig, sig) {
         ? canonicalJson(manifestWithoutSig)
         : JSON.stringify(manifestWithoutSig, null, 2);
 }
-const SHA256_RE = /^sha256:[0-9a-f]{64}$/;
+const SHA256_RE = { test: (v) => evalSliceK3(registryTokenValidators, "isSha256DigestK3", v, 71) === 1 };
 const BUILTIN_CAPABILITY_REGISTRY = Object.freeze({
     "network.inbound": {
         namespace: "network_inbound",
@@ -278,7 +278,7 @@ async function verifyManifestSignature(node, manifestObj, governanceDir, package
     }
     return "verified";
 }
-const SIGNING_KEY_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
+const SIGNING_KEY_ID = { test: (v) => evalSliceK3(registryTokenValidators, "isSigningKeyIdK3", v, 128) === 1 };
 function admittedGovernanceKeyPath(path, governanceDir, keyId, suffix) {
     if (k3if(!SIGNING_KEY_ID.test(keyId)))
         return undefined;
@@ -417,7 +417,7 @@ export function buildCapabilityImports(capabilities, registry) {
 }
 export function admitFusePackageName(name) {
     return typeof name === "string"
-        && /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(name)
+        && SIGNING_KEY_ID.test(name)
         && !name.includes("..")
         && !name.includes("/")
         && !name.includes("\\")

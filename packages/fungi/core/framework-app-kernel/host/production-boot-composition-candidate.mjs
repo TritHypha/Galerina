@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, evalSliceK3 } from "./_k3.mjs";
 import { types as nodeUtilTypes } from "node:util";
 import { isAuthenticatedSlideRestoreProfile, } from "./production-slide-restore-admission.mjs";
 import { isProductionRegistryDurabilityProfile, } from "./registry-durability-production-admission.mjs";
@@ -10,9 +10,9 @@ export class ProductionBootCompositionError extends TypeError {
         this.name = "ProductionBootCompositionError";
     }
 }
-const DIGEST = /^sha256:[0-9a-f]{64}$/u;
-const COMMIT = /^[0-9a-f]{40}$/u;
-const GENERATION = /^[0-9a-f]{64}$/u;
+const DIGEST = { test: (v) => evalSliceK3(registryTokenValidators, "isSha256DigestK3", v, 71) === 1 };
+const COMMIT = { test: (v) => evalSliceK3(registryTokenValidators, "isHex40K3", v, 40) === 1 };
+const GENERATION = { test: (v) => evalSliceK3(registryTokenValidators, "isHex64K3", v, 64) === 1 };
 const POLICY_KEYS = Object.freeze([
     "acceptedCheckpointDigest",
     "architecture",

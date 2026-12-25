@@ -68,6 +68,184 @@
       "checkTokenClaims",
       "checkPopAndPrefix",
       "providerCrossFieldVerdictK3"
+    ],
+    "request_validation_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isBinaryFlag",
+      "isUpperByte",
+      "isAlphaNumByte",
+      "isIdentStartByte",
+      "isIdentContinueByte",
+      "isContentTypeAtomByte",
+      "isContentTypeCharOrSlash",
+      "stepSlashCount",
+      "isTypeNameK3",
+      "isFieldTokenK3",
+      "isContentTypeK3",
+      "maxSizeBytesVerdictK3",
+      "admittedFieldsCountVerdictK3",
+      "denyModeEmptyFields",
+      "bodyRequiredZeroSize",
+      "crossFieldVerdictK3"
+    ],
+    "scope_role_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isBinaryFlag",
+      "isUpperByte",
+      "isLowerByte",
+      "isAlphaNumByte",
+      "isIdentContinueByte",
+      "isRoleIdContinueByte",
+      "isScopeContinueByte",
+      "isTypeNameK3",
+      "isRoleIdK3",
+      "isWordAny",
+      "isWordAll",
+      "isReservedWildcardAt",
+      "isScopeTokenK3",
+      "roleCountVerdictK3",
+      "scopeCountVerdictK3"
+    ],
+    "structured_await_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isUpperByte",
+      "isAlphaNumByte",
+      "isIdentContinueByte",
+      "isTypeNameK3",
+      "timeoutMsVerdictK3",
+      "childConcurrencyVerdictK3",
+      "streamItemsVerdictK3",
+      "modeCountVerdictK3",
+      "limitsCrossFieldVerdictK3"
+    ],
+    "queue_job_contract": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isUpperByte",
+      "isLowerByte",
+      "isAlphaNumByte",
+      "isIdentContinueByte",
+      "isLowerTokenContinueByte",
+      "isTypeNameK3",
+      "isLowerTokenK3",
+      "queueCountVerdictK3",
+      "jobCountVerdictK3",
+      "payloadBytesVerdictK3",
+      "timeoutMsVerdictK3",
+      "attemptsVerdictK3",
+      "delayMsVerdictK3",
+      "retryCrossFieldVerdictK3"
+    ],
+    "registry_durability_admission": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isBinaryFlag",
+      "isLowerHexByte",
+      "isDigitByte",
+      "isLowerAlphaNumByte",
+      "isFilesystemContinueByte",
+      "isSha256DigestK3",
+      "isFilesystemTokenK3",
+      "hasAdapterPrefix",
+      "matchAdapterPlatform",
+      "versionOffsetForPlatform",
+      "adapterPlatformCodeK3",
+      "isAdapterIdK3",
+      "hostStorageVerdictK3",
+      "hostAdapterMatchVerdictK3"
+    ],
+    "route_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isAlphaNumByte",
+      "isHexByte",
+      "isDigitByte",
+      "isLiteralByte",
+      "isParamNameStartByte",
+      "isParamNameContinueByte",
+      "isParamValueByte",
+      "isHttpHeaderByte",
+      "stepPercentState",
+      "isDotSegmentAt",
+      "isLiteralSegmentK3",
+      "isParamNameK3",
+      "isParamValueK3",
+      "isHeaderTokenK3",
+      "isRatePerMinuteK3",
+      "routeBoundsVerdictK3",
+      "timerMsVerdictK3"
+    ],
+    "typed_api_boundary": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isUpperByte",
+      "isLowerByte",
+      "isDigitByte",
+      "isAlphaNumByte",
+      "isIdentContinueByte",
+      "isScopeContinueByte",
+      "isPathByte",
+      "stepPathState",
+      "isContentTypeAtomByte",
+      "isContentTypeCharOrSlash",
+      "stepSlashCount",
+      "isHttpHeaderByte",
+      "isTypeNameK3",
+      "isHandlerNameK3",
+      "isScopeTokenK3",
+      "isPathTokenK3",
+      "isContentTypeK3",
+      "isHeaderTokenK3",
+      "isRatePerMinuteK3",
+      "boundedIntVerdictK3",
+      "routeCountVerdictK3"
+    ],
+    "runtime_audit_report_format": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isUpperByte",
+      "isAlphaNumByte",
+      "isIdentContinueByte",
+      "isTypeNameK3",
+      "maxEventsPerReportVerdictK3",
+      "reportKindCountVerdictK3"
+    ],
+    "registry_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isDigitByte",
+      "isLowerHexByte",
+      "isUpperByte",
+      "isUpperAlphaNumUnderscoreByte",
+      "isAlphaNumByte",
+      "isIdContinueByte",
+      "isSeedByte",
+      "isCustodyPathByte",
+      "isNonControlByte",
+      "isSha256DigestK3",
+      "isHexFixedK3",
+      "isHex64K3",
+      "isHex40K3",
+      "isHex16K3",
+      "isReleaseOrKeyIdK3",
+      "isSigningKeyIdK3",
+      "isBoundaryIdK3",
+      "isSeedTokenK3",
+      "isCanonicalInstantK3",
+      "isCustodyRefK3",
+      "isNoControlBytesK3"
     ]
   },
   "artifacts": {
@@ -118,6 +296,114 @@
     "wasm/auth_provider_boundary.wasm": {
       "bytes": 2552,
       "sha256": "d56de23c2b91c1ae3cee834f88d9aeead158819647d68151a0288fde281aaeb6"
+    },
+    "src/request_validation_policy.fungi": {
+      "bytes": 6259,
+      "sha256": "33f94ceaf1f576aa59cffaf987c0992c614b8195775afd14474bf916b53eabf3"
+    },
+    "wasm/request_validation_policy.wat": {
+      "bytes": 19279,
+      "sha256": "0790367bda2599aeebee58a5b90bd60eb56fd73dd073bb10fe34945567912515"
+    },
+    "wasm/request_validation_policy.wasm": {
+      "bytes": 1959,
+      "sha256": "54167cab5f55a90bd851192eaf5d5dd1de9c4a0db1dc0b95238761869e5b9b89"
+    },
+    "src/scope_role_policy.fungi": {
+      "bytes": 5336,
+      "sha256": "d0e3f79f326e0006dc91481449a7afb9e292501621e640de2427d294f34ae99c"
+    },
+    "wasm/scope_role_policy.wat": {
+      "bytes": 17056,
+      "sha256": "2275b9be1fba33ad2e55cc61aa0c49823fd4f491ea288322757f199c223fc9a1"
+    },
+    "wasm/scope_role_policy.wasm": {
+      "bytes": 1726,
+      "sha256": "c85c287469fad730f55bbe774d2ef24b3cdb93387b79c2cfe4287999b3a61b16"
+    },
+    "src/structured_await_policy.fungi": {
+      "bytes": 3250,
+      "sha256": "6133a32ea2cabc25ae0bfb5bafbe6b1fa0bb9447b78e4d55162a58fe810cee48"
+    },
+    "wasm/structured_await_policy.wat": {
+      "bytes": 10513,
+      "sha256": "9ca62c37a4fa2132f1f2f14119fa39349f50d8ea55f0014646fc1ac4d9c75d2e"
+    },
+    "wasm/structured_await_policy.wasm": {
+      "bytes": 1103,
+      "sha256": "3c210bfaec8875d5e014719f5cd56e4396c4c8bd480c496e37eb94be42bbed15"
+    },
+    "src/queue_job_contract.fungi": {
+      "bytes": 4889,
+      "sha256": "5842681788b9cf1a2335fd0b288ff3f0b74e5c752dd797716d745b3c79b99163"
+    },
+    "wasm/queue_job_contract.wat": {
+      "bytes": 15104,
+      "sha256": "73bb35a2a334208eaeaaad8b285834c83711f73f330082a77f9a354a3834d284"
+    },
+    "wasm/queue_job_contract.wasm": {
+      "bytes": 1565,
+      "sha256": "17a3ac3a9659be3745ca5d9d8e62974fde5e3311225c421648492606c0f19fdb"
+    },
+    "src/registry_durability_admission.fungi": {
+      "bytes": 9185,
+      "sha256": "7e6f6fe41e802444ad683f5d83a2074a910224bcec639bf29f762938cdf866b5"
+    },
+    "wasm/registry_durability_admission.wat": {
+      "bytes": 27947,
+      "sha256": "c876a867797517558d227d7d4a0b73c3a2910b5a34bb9cc0cd849b0e067a7268"
+    },
+    "wasm/registry_durability_admission.wasm": {
+      "bytes": 2869,
+      "sha256": "e5967e273839d55284362c66428fc5f22a7c9596242ec1e378e17f72b97d394a"
+    },
+    "src/route_policy.fungi": {
+      "bytes": 8336,
+      "sha256": "0eca5e0f20669825b53c131ffc3147aa2313d2461e8bfcfdff524c4eef69f665"
+    },
+    "wasm/route_policy.wat": {
+      "bytes": 27834,
+      "sha256": "344ef3feae479fdc5552dd37f02cb006156c2c008ce6e229a0f0b4f7a4a9bf76"
+    },
+    "wasm/route_policy.wasm": {
+      "bytes": 2803,
+      "sha256": "bafd8f82a1e2f91ee37c72ddfec1d5f373de355324741c8b5cbfede630901bee"
+    },
+    "src/typed_api_boundary.fungi": {
+      "bytes": 9683,
+      "sha256": "ffe2dffa9a60190a9382cd55389c0e23bf5d267ac218807faf41975977b16787"
+    },
+    "wasm/typed_api_boundary.wat": {
+      "bytes": 31976,
+      "sha256": "82657cb31f7e0700ee69712c3547a27138580fcf4511379d7625557c2e63b338"
+    },
+    "wasm/typed_api_boundary.wasm": {
+      "bytes": 3198,
+      "sha256": "ee4d436cdb7c8e02be1d2bb4ef0b07cb847c84775331bcfc58706eff6e786027"
+    },
+    "src/runtime_audit_report_format.fungi": {
+      "bytes": 2170,
+      "sha256": "73298edb605166258170f28795dc585f6b737facaddc8ae33069538e11153a0b"
+    },
+    "wasm/runtime_audit_report_format.wat": {
+      "bytes": 8466,
+      "sha256": "e6e8f8fa6a383748fd1341f54e8d262040b72fb4ad70d7210a5f28c8b7c5302d"
+    },
+    "wasm/runtime_audit_report_format.wasm": {
+      "bytes": 898,
+      "sha256": "f5185719f0f65f67a8d91faf8e77de354e3b95b314fa561bc457c9203bed1195"
+    },
+    "src/registry_token_validators.fungi": {
+      "bytes": 9898,
+      "sha256": "554b2a46b2595a0f56cc78ab21b1a89cc6fff595333dcf9388de90589168f2f6"
+    },
+    "wasm/registry_token_validators.wat": {
+      "bytes": 31281,
+      "sha256": "a8490cdf513637b1ab11e2a685970e554a0b28f1d1a54b930b0e94d6bf275abc"
+    },
+    "wasm/registry_token_validators.wasm": {
+      "bytes": 3147,
+      "sha256": "d601221c76e8d2ca70457dbc9286538554202569e05b2a7d45b9c8156397b94b"
     }
   }
 }

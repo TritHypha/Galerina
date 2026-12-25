@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, isSafeI32, typedApiBoundaryPolicy, evalSliceK3 } from "./_k3.mjs";
 export const FUNGI_APPK_001 = "FUNGI-APPK-001";
 export const FUNGI_APPK_002 = "FUNGI-APPK-002";
 export const FUNGI_APPK_003 = "FUNGI-APPK-003";
@@ -54,14 +54,13 @@ export const TYPED_API_LIMITS_FIELDS = Object.freeze([
     "memoryBytes",
     "timeoutMs",
 ]);
-const API_NAME = /^[A-Z][A-Za-z0-9_]{0,63}$/;
-const TYPE_NAME = /^[A-Z][A-Za-z0-9_]{0,63}$/;
-const HANDLER_NAME = /^[a-z][A-Za-z0-9_]{0,63}$/;
-const SCOPE_TOKEN = /^[a-z][a-z0-9_.-]{0,63}$/;
-const PATH_TOKEN = /^\/[A-Za-z0-9._~!$&'()*+,;=:@\/-]{0,255}$/;
-const CONTENT_TYPE = /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/;
-const HEADER_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/;
-const RATE_PER_MINUTE = /^(\d+)\/minute$/;
+const isTypeName = (v) => evalSliceK3(typedApiBoundaryPolicy, "isTypeNameK3", v, 64) === 1;
+const isHandlerName = (v) => evalSliceK3(typedApiBoundaryPolicy, "isHandlerNameK3", v, 64) === 1;
+const isScopeToken = (v) => evalSliceK3(typedApiBoundaryPolicy, "isScopeTokenK3", v, 64) === 1;
+const isPathToken = (v) => evalSliceK3(typedApiBoundaryPolicy, "isPathTokenK3", v, 256) === 1;
+const isContentType = (v) => evalSliceK3(typedApiBoundaryPolicy, "isContentTypeK3", v, 128) === 1;
+const isHeaderToken = (v) => evalSliceK3(typedApiBoundaryPolicy, "isHeaderTokenK3", v, 64) === 1;
+const isRatePerMinute = (v) => evalSliceK3(typedApiBoundaryPolicy, "isRatePerMinuteK3", v, 32) === 1;
 const MAX_ROUTES = 256;
 const MAX_SCOPES = 64;
 const MAX_LIST = 4096;
@@ -127,11 +126,7 @@ function strictlyAscending(xs) {
     return xs.every((x, i) => i === 0 || xs[i - 1] < x);
 }
 function readBoundedInt(value, field, max, out) {
-    if (k3if(typeof value !== "number" ||
-        !Number.isFinite(value) ||
-        !Number.isSafeInteger(value) ||
-        value < 0 ||
-        value > max)) {
+    if (k3if(!isSafeI32(value) || !isSafeI32(max) || typedApiBoundaryPolicy.boundedIntVerdictK3(value, max) !== 1)) {
         out.push(diag(FUNGI_APPK_002, "Numeric field is outside the closed domain.", field));
         return undefined;
     }
@@ -184,7 +179,7 @@ function readScopeList(value, field, out) {
     }
     const scopes = [];
     for (const item of items) {
-        if (k3if(typeof item !== "string" || !SCOPE_TOKEN.test(item))) {
+        if (k3if(!isScopeToken(item))) {
             out.push(diag(FUNGI_APPK_002, "Scope token is outside the closed domain.", field));
             return undefined;
         }
@@ -223,7 +218,7 @@ function readBody(value, out) {
     if (k3if(!requireExactKeys(snap, TYPED_API_BODY_FIELDS, "body", out)))
         return undefined;
     const contentType = snap.values.get("contentType");
-    if (k3if(typeof contentType !== "string" || contentType.length > MAX_TOKEN || !CONTENT_TYPE.test(contentType))) {
+    if (k3if(!isContentType(contentType))) {
         out.push(diag(FUNGI_APPK_002, "Content type is outside the closed domain.", "contentType"));
         return undefined;
     }
@@ -259,7 +254,7 @@ function readIdempotency(value, out) {
     if (k3if(enabled === undefined))
         return undefined;
     const header = snap.values.get("header");
-    if (k3if(typeof header !== "string" || !HEADER_TOKEN.test(header))) {
+    if (k3if(!isHeaderToken(header))) {
         out.push(diag(FUNGI_APPK_002, "Idempotency header is outside the closed domain.", "header"));
         return undefined;
     }
@@ -287,7 +282,7 @@ function readLimits(value, out) {
     if (k3if(!requireExactKeys(snap, TYPED_API_LIMITS_FIELDS, "limits", out)))
         return undefined;
     const rate = snap.values.get("rate");
-    if (k3if(typeof rate !== "string" || !RATE_PER_MINUTE.test(rate))) {
+    if (k3if(!isRatePerMinute(rate))) {
         out.push(diag(FUNGI_APPK_002, "Rate token is outside the closed domain.", "rate"));
         return undefined;
     }
@@ -305,7 +300,7 @@ function readLimits(value, out) {
 function readOptionalTypeName(value, field, out) {
     if (k3if(value === null))
         return null;
-    if (k3if(typeof value !== "string" || !TYPE_NAME.test(value))) {
+    if (k3if(!isTypeName(value))) {
         out.push(diag(FUNGI_APPK_002, "Type name is outside the closed domain.", field));
         return undefined;
     }
@@ -325,12 +320,12 @@ function readRoute(value, out) {
         return undefined;
     }
     const path = snap.values.get("path");
-    if (k3if(typeof path !== "string" || !PATH_TOKEN.test(path) || path.includes("//") || path.includes("/../"))) {
+    if (k3if(!isPathToken(path))) {
         out.push(diag(FUNGI_APPK_002, "Path is outside the closed domain.", "path"));
         return undefined;
     }
     const handler = snap.values.get("handler");
-    if (k3if(typeof handler !== "string" || !HANDLER_NAME.test(handler))) {
+    if (k3if(!isHandlerName(handler))) {
         out.push(diag(FUNGI_APPK_002, "Handler name is outside the closed domain.", "handler"));
         return undefined;
     }
@@ -457,7 +452,7 @@ export function createTypedApiBoundary(input) {
             return refusedBoundary(out);
         }
         const name = snap.values.get("name");
-        if (k3if(typeof name !== "string" || !API_NAME.test(name))) {
+        if (k3if(!isTypeName(name))) {
             out.push(diag(FUNGI_APPK_002, "API name is outside the closed domain.", "name"));
             return refusedBoundary(out);
         }

@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryTokenValidators, registryDurabilityAdmissionPolicy, evalSliceK3 } from "./_k3.mjs";
 import { canonicalJson } from "./fuse-loader.mjs";
 import { isVerifiedRegistryDurabilityEvidence, } from "./registry-durability-evidence.mjs";
 export const REGISTRY_DURABILITY_PRODUCTION_SIGNATURE_CONTEXT = "galerina.registry.durability.production.sig.v1";
@@ -11,12 +11,12 @@ export class RegistryDurabilityProductionError extends TypeError {
         this.code = code;
     }
 }
-const DIGEST = /^sha256:[0-9a-f]{64}$/;
-const COMMIT = /^[0-9a-f]{40}$/;
-const GENERATION = /^[0-9a-f]{64}$/;
-const RELEASE_ID = /^[0-9A-Za-z][0-9A-Za-z._-]{2,127}$/;
-const ADAPTER_ID = /^galerina\.registry\.durability\.(windows|linux|macos)\.v[1-9][0-9]*$/;
-const KEY_ID = /^[0-9A-Za-z][0-9A-Za-z._-]{2,127}$/;
+const DIGEST = { test: (v) => evalSliceK3(registryTokenValidators, "isSha256DigestK3", v, 71) === 1 };
+const COMMIT = { test: (v) => evalSliceK3(registryTokenValidators, "isHex40K3", v, 40) === 1 };
+const GENERATION = { test: (v) => evalSliceK3(registryTokenValidators, "isHex64K3", v, 64) === 1 };
+const RELEASE_ID = { test: (v) => evalSliceK3(registryTokenValidators, "isReleaseOrKeyIdK3", v, 128) === 1 };
+const ADAPTER_ID = { test: (v) => evalSliceK3(registryDurabilityAdmissionPolicy, "isAdapterIdK3", v, 64) === 1 };
+const KEY_ID = { test: (v) => evalSliceK3(registryTokenValidators, "isReleaseOrKeyIdK3", v, 128) === 1 };
 const MANIFEST_KEYS = Object.freeze([
     "acceptedCheckpointDigest",
     "adapterId",

@@ -1,8 +1,11 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, registryDurabilityAdmissionPolicy, evalSliceK3 } from "./_k3.mjs";
 export const PRODUCTION_ADMITTED_REGISTRY_DURABILITY_DIGESTS = Object.freeze([]);
-const DIGEST = /^sha256:[0-9a-f]{64}$/;
-const ADAPTER_ID = /^galerina\.registry\.durability\.(windows|linux|macos)\.v[1-9][0-9]*$/;
-const FILESYSTEM = /^[a-z0-9][a-z0-9.-]{1,31}$/;
+const isDigest = (v) => evalSliceK3(registryDurabilityAdmissionPolicy, "isSha256DigestK3", v, 71) === 1;
+const adapterPlatformCode = (v) => evalSliceK3(registryDurabilityAdmissionPolicy, "adapterPlatformCodeK3", v, 64);
+const isFilesystem = (v) => evalSliceK3(registryDurabilityAdmissionPolicy, "isFilesystemTokenK3", v, 32) === 1;
+const PLATFORM_CODE = Object.freeze({ windows: 1, linux: 2, macos: 3 });
+const ARCH_CODE = Object.freeze({ x86_64: 1, aarch64: 2 });
+const VOLUME_KIND_CODE = Object.freeze({ "fixed-local": 1, network: 2, removable: 3, unknown: 4 });
 const DESCRIPTOR_KEYS = Object.freeze([
     "abiVersion",
     "adapterId",
@@ -98,8 +101,7 @@ function stringArrayIsCanonical(value, allowed) {
         return false;
     let prior = "";
     for (const item of value) {
-        if (k3if(typeof item !== "string"
-            || !FILESYSTEM.test(item)
+        if (k3if(!isFilesystem(item)
             || !allowed.includes(item)
             || item <= prior)) {
             return false;
@@ -115,16 +117,17 @@ export function isRegistryDurabilityAdapterDescriptor(value) {
         return false;
     }
     const descriptor = value;
+    const idPlatCode = adapterPlatformCode(descriptor.adapterId);
     if (k3if(descriptor.schema !== "galerina-registry-durability-adapter/v1"
-        || !ADAPTER_ID.test(descriptor.adapterId)
+        || idPlatCode < 1
         || descriptor.abiVersion !== "galerina.registry.durability.abi.v1"
         || !isPlatform(descriptor.platform)
         || !isArchitecture(descriptor.architecture)
-        || !DIGEST.test(descriptor.sourceDigest)
-        || !DIGEST.test(descriptor.contractDigest)
-        || !DIGEST.test(descriptor.binaryDigest)
-        || !DIGEST.test(descriptor.toolchainDigest)
-        || !DIGEST.test(descriptor.buildRecipeDigest))) {
+        || !isDigest(descriptor.sourceDigest)
+        || !isDigest(descriptor.contractDigest)
+        || !isDigest(descriptor.binaryDigest)
+        || !isDigest(descriptor.toolchainDigest)
+        || !isDigest(descriptor.buildRecipeDigest))) {
         return false;
     }
     const spec = PLATFORM_SPECS[descriptor.platform];
@@ -135,7 +138,7 @@ export function isRegistryDurabilityAdapterDescriptor(value) {
         || descriptor.loaderRelativePath
             !== `native/${loaderDirectory}/registry-durability.node`
         || !stringArrayIsCanonical(descriptor.filesystems, spec.filesystems)
-        || !descriptor.adapterId.includes(`.${descriptor.platform}.`))) {
+        || idPlatCode !== PLATFORM_CODE[descriptor.platform])) {
         return false;
     }
     if (k3if(typeof descriptor.evidence !== "object"
@@ -143,7 +146,7 @@ export function isRegistryDurabilityAdapterDescriptor(value) {
         || !hasPlainDataShape(descriptor.evidence, EVIDENCE_KEYS))) {
         return false;
     }
-    return Object.values(descriptor.evidence).every((digest) => typeof digest === "string" && DIGEST.test(digest));
+    return Object.values(descriptor.evidence).every((digest) => isDigest(digest));
 }
 function hostIsValid(value) {
     if (k3if(typeof value !== "object"
@@ -155,8 +158,7 @@ function hostIsValid(value) {
     return host.schema === "galerina-registry-durability-host/v1"
         && isPlatform(host.platform)
         && isArchitecture(host.architecture)
-        && typeof host.filesystem === "string"
-        && FILESYSTEM.test(host.filesystem)
+        && isFilesystem(host.filesystem)
         && (host.volumeKind === "fixed-local"
             || host.volumeKind === "network"
             || host.volumeKind === "removable"
@@ -183,16 +185,24 @@ export function assessRegistryDurabilityAdapterCandidate(descriptorValue, hostVa
     }
     const descriptor = descriptorValue;
     const host = hostValue;
-    if (k3if(host.volumeKind !== "fixed-local"
-        || host.network
-        || host.removable
-        || host.overlay
-        || host.virtual)) {
+    const storageVerdict = registryDurabilityAdmissionPolicy.hostStorageVerdictK3(
+        VOLUME_KIND_CODE[host.volumeKind] ?? 0,
+        host.network ? 1 : 0,
+        host.removable ? 1 : 0,
+        host.overlay ? 1 : 0,
+        host.virtual ? 1 : 0
+    );
+    if (k3if(storageVerdict !== 1)) {
         return deny("HOST_STORAGE_NOT_ADMITTED");
     }
-    if (k3if(descriptor.platform !== host.platform
-        || descriptor.architecture !== host.architecture
-        || !descriptor.filesystems.includes(host.filesystem))) {
+    const matchVerdict = registryDurabilityAdmissionPolicy.hostAdapterMatchVerdictK3(
+        PLATFORM_CODE[descriptor.platform] ?? 0,
+        ARCH_CODE[descriptor.architecture] ?? 0,
+        PLATFORM_CODE[host.platform] ?? 0,
+        ARCH_CODE[host.architecture] ?? 0,
+        descriptor.filesystems.includes(host.filesystem) ? 1 : 0
+    );
+    if (k3if(matchVerdict !== 1)) {
         return deny("HOST_ADAPTER_IDENTITY_MISMATCH");
     }
     return Object.freeze({
