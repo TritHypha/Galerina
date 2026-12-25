@@ -1,0 +1,299 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte, token, checksum-algorithm, and hex-digest validators
+/// for @galerina/data-database.
+/// Replaces host JS regexes (HEX_PATTERN), JS lookup tables (DIGEST_HEX_LENGTH — closing
+/// Object.prototype lookup leaks), and blank-string trimming using zero-import
+/// Slice.inBoundsK3, Slice.readU8, and Slice.eqBytesK3.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Constant-time byte-slice equality via Slice.eqBytesK3: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices in linear memory in constant time: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow isAsciiTrimWsByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII JS trim whitespace (HT, LF, VT, FF, CR, SP), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b >= 9 && b <= 13 { return 1 }
+  return 0
+}
+
+pure flow wsStepAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-8 whitespace sequence width (1, 2, or 3) at index i, or 0 if non-whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  let b0: Int = Slice.readU8(base, len, i)
+  if isAsciiTrimWsByte(b0) == 1 { return 1 }
+  if b0 == 194 && i + 1 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    if b1 == 160 { return 2 }
+    return 0
+  }
+  if b0 == 239 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 187 && b2 == 191 { return 3 }
+    return 0
+  }
+  return 0
+}
+
+pure flow markFoundIfZero(found: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 if already found or step == 0, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow nextWsIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by step when step > 0, or jump to len to terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return len
+}
+
+// Validate non-blank string after trimming ASCII ws, U+00A0 (C2 A0), and U+FEFF (EF BB BF).
+// Returns +1 non-blank, -1 blank/empty, 0 UNKNOWN.
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether UTF-8 bytes in linear memory contain any non-whitespace character: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    found = markFoundIfZero(found, step)
+    i = nextWsIndex(i, step, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+pure flow isAsciiHexByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII hex [0-9A-Fa-f], else 0." }
+  effects {}
+}
+{
+  if b >= 48 && b <= 57 { return 1 }
+  if b >= 65 && b <= 70 { return 1 }
+  if b >= 97 && b <= 102 { return 1 }
+  return 0
+}
+
+pure flow isValidExpectedHexLen(expectedLen: Int) -> Int
+contract {
+  intent { "Return 1 iff expectedLen is a known fixed digest hex length (64, 96, or 128), else 0." }
+  effects {}
+}
+{
+  if expectedLen == 64 { return 1 }
+  if expectedLen == 96 { return 1 }
+  if expectedLen == 128 { return 1 }
+  return 0
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve 1 iff both acc and item are 1, else 0." }
+  effects {}
+}
+{
+  if acc != 1 { return 0 }
+  if item != 1 { return 0 }
+  return 1
+}
+
+pure flow incBounded(i: Int, len: Int) -> Int
+contract {
+  intent { "Increment loop index i within bounded 0..65536 range." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  return i + 1
+}
+
+// --- Closed vocabulary: checksum algorithms (sha256, sha384, sha512, blake3) ---
+
+pure flow isSha256At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'sha256', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 104 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 50 { return 0 }
+  if Slice.readU8(base, len, 4) != 53 { return 0 }
+  if Slice.readU8(base, len, 5) != 54 { return 0 }
+  return 1
+}
+
+pure flow isSha384At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'sha384', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 104 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 51 { return 0 }
+  if Slice.readU8(base, len, 4) != 56 { return 0 }
+  if Slice.readU8(base, len, 5) != 52 { return 0 }
+  return 1
+}
+
+pure flow isSha512At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'sha512', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 104 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 53 { return 0 }
+  if Slice.readU8(base, len, 4) != 49 { return 0 }
+  if Slice.readU8(base, len, 5) != 50 { return 0 }
+  return 1
+}
+
+pure flow isBlake3At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'blake3', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 108 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 107 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 51 { return 0 }
+  return 1
+}
+
+// Return expected hex digest length (64, 96, 128), -1 for unknown algorithm, 0 for UNKNOWN/out-of-bounds.
+pure flow checksumAlgorithmExpectedHexLen(base: Int, len: Int) -> Int
+contract {
+  intent { "Return expected hex digest length (64, 96, 128) for a known checksum algorithm, -1 if unknown, 0 on UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isSha256At(base, len) == 1 { return 64 }
+  if isSha384At(base, len) == 1 { return 96 }
+  if isSha512At(base, len) == 1 { return 128 }
+  if isBlake3At(base, len) == 1 { return 64 }
+  return -1
+}
+
+pure flow isKnownChecksumAlgorithmK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify checksum algorithm is in {sha256, sha384, sha512, blake3}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let expected: Int = checksumAlgorithmExpectedHexLen(base, len)
+  if expected == 0 { return 0 }
+  if expected > 0 { return 1 }
+  return -1
+}
+
+// Validate checksum digest hex string against expectedLen (64, 96, 128).
+// Accepts ASCII [0-9A-Fa-f] (matching legacy .toLowerCase() + /^[0-9a-f]+$/).
+// Returns +1 valid, -1 invalid, 0 UNKNOWN.
+pure flow validateChecksumDigestK3(base: Int, len: Int, expectedLen: Int) -> Int
+contract {
+  intent { "Verify digest bytes are ASCII hex of exact expectedLen (64, 96, or 128): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isValidExpectedHexLen(expectedLen) == 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != expectedLen { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isAsciiHexByte(b))
+    i = incBounded(i, len)
+  }
+  if ok == 1 { return 1 }
+  return -1
+}

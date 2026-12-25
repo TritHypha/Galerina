@@ -7,24 +7,70 @@
     "target": "wasm-standalone"
   },
   "modules": {
-    "data_database_contract_policy": [
+    "data_database_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
       "isBinaryFlag",
       "conditionVerdictK3",
-      "datadatabaseContractAdmissionK3"
+      "bytesEqualK3",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "isNonBlankTrimmedK3",
+      "isAsciiHexByte",
+      "isValidExpectedHexLen",
+      "combineAllOk",
+      "incBounded",
+      "isSha256At",
+      "isSha384At",
+      "isSha512At",
+      "isBlake3At",
+      "checksumAlgorithmExpectedHexLen",
+      "isKnownChecksumAlgorithmK3",
+      "validateChecksumDigestK3"
+    ],
+    "data_database_contract_policy": [
+      "isBinaryFlag",
+      "isK3Verdict",
+      "conditionVerdictK3",
+      "datadatabaseContractAdmissionK3",
+      "vAndK3",
+      "isNonNegativeSafeI64K3",
+      "isPositiveSafeI64K3",
+      "redactionHookOutcome",
+      "classificationHookOutcome",
+      "optionalRefValidK3",
+      "schemaVersionMatchK3",
+      "rowCountMatchK3",
+      "deriveExportReportOutcome",
+      "deriveRestoreReportOutcome"
     ]
   },
   "artifacts": {
+    "src/data_database_token_validators.fungi": {
+      "bytes": 8574,
+      "sha256": "6320df7b137ade3f353156a00ea09f5da18ca77611786d2592df15bdf0351ba8"
+    },
+    "wasm/data_database_token_validators.wat": {
+      "bytes": 25227,
+      "sha256": "58ae44e8b3a990c7e99f6b21d999b4f0f1b3e778d67df6c19e029c2398b6726c"
+    },
+    "wasm/data_database_token_validators.wasm": {
+      "bytes": 2597,
+      "sha256": "02929972f2847263aee8918f5bfca90f1d23d48d1e2d5aac605c0734dd1f4859"
+    },
     "src/data_database_contract_policy.fungi": {
-      "bytes": 1250,
-      "sha256": "afcaa09f9ae30b4473c8a91c44f4bb1a83af32b8e6d3da1e445ae40d09977082"
+      "bytes": 9231,
+      "sha256": "8e103acd37dff3d1aae012dc9a5489c062594e1f6da40c06b22a2bc95a7e1bc4"
     },
     "wasm/data_database_contract_policy.wat": {
-      "bytes": 1260,
-      "sha256": "d2ad5adccc4bc1dec92d353ab3edc9a266ff6018224bb4b014f2b6ce8b3248df"
+      "bytes": 12927,
+      "sha256": "f2b4f5250d58cb5e7b959b1d56f818f82aad37f7e5b33ae95631a94b62bff2c8"
     },
     "wasm/data_database_contract_policy.wasm": {
-      "bytes": 197,
-      "sha256": "dfcc86477770e854698c360bd4cbeda11a59c3d2bb8a5d9054487c09c6ddeaf3"
+      "bytes": 1489,
+      "sha256": "cd0aafd19a801ff96ed481ef462207f740c61a10bf8b72efe808e943afd996b1"
     }
   }
 }

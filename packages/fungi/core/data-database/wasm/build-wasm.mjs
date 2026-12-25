@@ -8,9 +8,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
 const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
-const MODULES = [
-  "data_database_contract_policy",
-];
+const MODULES = ["data_database_token_validators", "data_database_contract_policy"];
 
 function sha256(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");
