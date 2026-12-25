@@ -1,10 +1,12 @@
 @version 1
 
-/// Pure agent declaration parser and lowering condition policies for Galerina AI Agent (@galerina/ai-agent, Product Batch 1).
-/// Host adapters pass binary observation flags (0 or 1) or K3 codes
-/// (-1 DENY, 0 NEUTRAL, +1 ALLOW, 2 UNKNOWN); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Pure agent declaration parser and lowering policies for Galerina AI Agent (@galerina/ai-agent).
+/// Covers declaration/tool/line limits, duplicate and required clauses, list uniqueness,
+/// tool scope admission, limit value admission, lowering shape checks, and the fail-closed
+/// lowering verdict. Host adapters pass binary observation flags of the exact legacy JS
+/// comparisons and K3 verdicts from agent_token_validators / @galerina/std-helpers.
+/// Violation convention: +1 violation, -1 ok, 0 UNKNOWN (host fails closed). Zero imports.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -16,7 +18,6 @@ contract {
   return 0
 }
 
-// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
 pure flow conditionVerdictK3(conditionHolds: Int) -> Int
 contract {
   intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
@@ -28,14 +29,279 @@ contract {
   return -1
 }
 
-// Declaration lowering K3: +1 lowered definition admitted, -1 refused (any error diagnostic), 0 UNKNOWN.
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+// Violation convention: +1 violation (emit diagnostic), -1 ok, 0 UNKNOWN (fail closed: emit diagnostic).
+pure flow blankViolationK3(nonBlankK3: Int) -> Int
+contract {
+  intent { "Legacy value.trim().length === 0: +1 blank, -1 non-blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(nonBlankK3) == 0 { return 0 }
+  if nonBlankK3 == 1 { return -1 }
+  if nonBlankK3 == -1 { return 1 }
+  return 0
+}
+
+pure flow notGreaterThanZeroViolationK3(greaterThanZeroFlag: Int) -> Int
+contract {
+  intent { "Legacy !(value > 0): +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(greaterThanZeroFlag) == 0 { return 0 }
+  if greaterThanZeroFlag == 1 { return -1 }
+  return 1
+}
+
+pure flow flagViolationK3(flag: Int) -> Int
+contract {
+  intent { "Convert a host-observed violation flag to K3: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(flag) == 0 { return 0 }
+  if flag == 1 { return 1 }
+  return -1
+}
+
 pure flow agentDeclarationLoweringK3(errorCount: Int) -> Int
 contract {
-  intent { "Admit a lowered agent declaration only when it carries zero error diagnostics." }
+  intent { "Admit a lowered agent declaration only when it carries zero error diagnostics: +1 admitted, -1 refused, 0 UNKNOWN." }
   effects {}
 }
 {
   if errorCount < 0 { return 0 }
   if errorCount > 0 { return -1 }
   return 1
+}
+
+pure flow countAboveViolationK3(count: Int, limit: Int) -> Int
+contract {
+  intent { "Legacy count > limit: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if limit < 0 { return 0 }
+  if count > limit { return 1 }
+  return -1
+}
+
+pure flow countAtLeastViolationK3(count: Int, limit: Int) -> Int
+contract {
+  intent { "Legacy count >= limit: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if limit < 0 { return 0 }
+  if count >= limit { return 1 }
+  return -1
+}
+
+pure flow flagViolationLocalK3(flag: Int) -> Int
+contract {
+  intent { "Convert a host-observed violation flag to K3: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return flagViolationK3(flag)
+}
+
+pure flow notFlagViolationLocalK3(flag: Int) -> Int
+contract {
+  intent { "Legacy !flag: +1 flag false, -1 flag true, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(flag) == 0 { return 0 }
+  if flag == 1 { return -1 }
+  return 1
+}
+
+pure flow bothFlagsViolationLocalK3(aFlag: Int, bFlag: Int) -> Int
+contract {
+  intent { "Legacy a && b: +1 both hold, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(aFlag) == 0 { return 0 }
+  if isBinaryFlag(bFlag) == 0 { return 0 }
+  if aFlag == 0 { return -1 }
+  if bFlag == 0 { return -1 }
+  return 1
+}
+
+pure flow eitherFlagViolationLocalK3(aFlag: Int, bFlag: Int) -> Int
+contract {
+  intent { "Legacy a || b: +1 either holds, -1 neither, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(aFlag) == 0 { return 0 }
+  if isBinaryFlag(bFlag) == 0 { return 0 }
+  if aFlag == 1 { return 1 }
+  if bFlag == 1 { return 1 }
+  return -1
+}
+
+pure flow codeInvalidViolationK3(validK3: Int) -> Int
+contract {
+  intent { "Legacy !pattern.test(value) from a K3 validity verdict: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(validK3) == 0 { return 0 }
+  if validK3 == 1 { return -1 }
+  if validK3 == -1 { return 1 }
+  return 0
+}
+
+pure flow vocabularyInvalidViolationK3(code: Int) -> Int
+contract {
+  intent { "Closed vocabulary membership from a vocabulary code: +1 not a member (-1), -1 member, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code == 0 { return 0 }
+  if code == -1 { return 1 }
+  if code < -1 { return 0 }
+  return -1
+}
+
+// Tool line scope: scope !== undefined && (decision === 'deny' || !isSafeScope(scope))
+pure flow toolScopeViolationK3(scopePresentFlag: Int, decisionDenyFlag: Int, scopeSafeK3: Int) -> Int
+contract {
+  intent { "Legacy tool scope present on a deny or unsafe scope: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(scopePresentFlag) == 0 { return 0 }
+  if scopePresentFlag == 0 { return -1 }
+  if isBinaryFlag(decisionDenyFlag) == 0 { return 0 }
+  if decisionDenyFlag == 1 { return 1 }
+  return codeInvalidViolationK3(scopeSafeK3)
+}
+
+// Lowering tool scope: scope !== undefined && (decision !== 'allow' || !isSafeScope(scope))
+pure flow loweringToolScopeViolationK3(scopePresentFlag: Int, decisionAllowFlag: Int, scopeSafeK3: Int) -> Int
+contract {
+  intent { "Legacy lowered tool scope present while decision is not allow or scope unsafe: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(scopePresentFlag) == 0 { return 0 }
+  if scopePresentFlag == 0 { return -1 }
+  if isBinaryFlag(decisionAllowFlag) == 0 { return 0 }
+  if decisionAllowFlag == 0 { return 1 }
+  return codeInvalidViolationK3(scopeSafeK3)
+}
+
+// Lowering tool entry: !TOOL_NAME.test(tool.tool) || (decision !== 'allow' && decision !== 'deny')
+pure flow loweringToolInvalidViolationK3(toolNameValidK3: Int, decisionCode: Int) -> Int
+contract {
+  intent { "Legacy lowered tool entry with invalid tool name or decision outside allow/deny: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(toolNameValidK3) == 0 { return 0 }
+  if toolNameValidK3 == 0 { return 0 }
+  if toolNameValidK3 == -1 { return 1 }
+  return vocabularyInvalidViolationK3(decisionCode)
+}
+
+// Limit value: value === undefined || value <= 0
+pure flow limitValueInvalidViolationK3(valueUndefinedFlag: Int, positiveFlag: Int) -> Int
+contract {
+  intent { "Legacy parsed limit undefined or not positive: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(valueUndefinedFlag) == 0 { return 0 }
+  if valueUndefinedFlag == 1 { return 1 }
+  return notFlagViolationLocalK3(positiveFlag)
+}
+
+// Lowering limits: value !== undefined && !(typeof value === 'number' && Number.isSafeInteger(value))
+pure flow loweringLimitInvalidViolationK3(presentFlag: Int, safeIntegerNumberFlag: Int) -> Int
+contract {
+  intent { "Legacy lowered limit present but not a safe-integer number: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(presentFlag) == 0 { return 0 }
+  if presentFlag == 0 { return -1 }
+  return notFlagViolationLocalK3(safeIntegerNumberFlag)
+}
+
+// Required limit keys only checked when draft.limits !== undefined && limits[key] === undefined
+pure flow requiredLimitMissingViolationK3(limitsDeclaredFlag: Int, keyMissingFlag: Int) -> Int
+contract {
+  intent { "Legacy limits declared but required key missing: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return bothFlagsViolationLocalK3(limitsDeclaredFlag, keyMissingFlag)
+}
+
+// List uniqueness: new Set(items).size === items.length
+pure flow listDuplicateViolationK3(uniqueCount: Int, itemCount: Int) -> Int
+contract {
+  intent { "Legacy list contains duplicates: +1 violation, -1 unique, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if uniqueCount < 0 { return 0 }
+  if itemCount < 0 { return 0 }
+  if uniqueCount != itemCount { return 1 }
+  return -1
+}
+
+// Scope safety: length 0 or > 256 rejected; control/wildcard rejected; absolute/drive/scheme rejected; '..' segment rejected.
+pure flow scopeLengthViolationK3(length: Int) -> Int
+contract {
+  intent { "Legacy scope.length === 0 || scope.length > 256: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if length < 0 { return 0 }
+  if length == 0 { return 1 }
+  if length > 256 { return 1 }
+  return -1
+}
+
+pure flow schemaInvalidViolationK3(kindEqualFlag: Int, schemaEqualFlag: Int) -> Int
+contract {
+  intent { "Legacy node.kind !== 'AgentDeclaration' || node.schema !== schema: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(kindEqualFlag) == 0 { return 0 }
+  if isBinaryFlag(schemaEqualFlag) == 0 { return 0 }
+  if kindEqualFlag == 0 { return 1 }
+  if schemaEqualFlag == 0 { return 1 }
+  return -1
+}
+
+pure flow toolEntryShapeViolationK3(objectFlag: Int, unknownKeyFlag: Int) -> Int
+contract {
+  intent { "Legacy tool entry not an object or carrying unknown keys: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(objectFlag) == 0 { return 0 }
+  if objectFlag == 0 { return 1 }
+  return flagViolationK3(unknownKeyFlag)
 }

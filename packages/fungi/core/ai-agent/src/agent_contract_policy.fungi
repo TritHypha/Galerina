@@ -1,10 +1,11 @@
 @version 1
 
-/// Pure agent definition, limits, tool-permission, task-group, merge, and report condition policies for Galerina AI Agent (@galerina/ai-agent, Product Batch 1).
-/// Host adapters pass binary observation flags (0 or 1) or K3 codes
-/// (-1 DENY, 0 NEUTRAL, +1 ALLOW, 2 UNKNOWN); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Pure agent definition, limits, tool-permission, task-group, merge, and report policies for
+/// Galerina AI Agent (@galerina/ai-agent). Blank checks arrive as K3 non-blank verdicts from
+/// @galerina/std-helpers (full ECMAScript trim set); numeric comparisons arrive as binary
+/// observation flags of the exact legacy JS comparison. Violation convention:
+/// +1 violation, -1 ok, 0 UNKNOWN (host fails closed). Zero imports.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -16,7 +17,6 @@ contract {
   return 0
 }
 
-// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
 pure flow conditionVerdictK3(conditionHolds: Int) -> Int
 contract {
   intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
@@ -26,4 +26,172 @@ contract {
   if isBinaryFlag(conditionHolds) == 0 { return 0 }
   if conditionHolds == 1 { return 1 }
   return -1
+}
+
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+// Violation convention: +1 violation (emit diagnostic), -1 ok, 0 UNKNOWN (fail closed: emit diagnostic).
+pure flow blankViolationK3(nonBlankK3: Int) -> Int
+contract {
+  intent { "Legacy value.trim().length === 0: +1 blank, -1 non-blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(nonBlankK3) == 0 { return 0 }
+  if nonBlankK3 == 1 { return -1 }
+  if nonBlankK3 == -1 { return 1 }
+  return 0
+}
+
+pure flow notGreaterThanZeroViolationK3(greaterThanZeroFlag: Int) -> Int
+contract {
+  intent { "Legacy !(value > 0): +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(greaterThanZeroFlag) == 0 { return 0 }
+  if greaterThanZeroFlag == 1 { return -1 }
+  return 1
+}
+
+pure flow flagViolationK3(flag: Int) -> Int
+contract {
+  intent { "Convert a host-observed violation flag to K3: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(flag) == 0 { return 0 }
+  if flag == 1 { return 1 }
+  return -1
+}
+
+pure flow optionalPositiveViolationK3(presentFlag: Int, greaterThanZeroFlag: Int) -> Int
+contract {
+  intent { "Legacy optional limit present && !(value > 0): +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(presentFlag) == 0 { return 0 }
+  if presentFlag == 0 { return -1 }
+  return notGreaterThanZeroViolationK3(greaterThanZeroFlag)
+}
+
+pure flow toolConflictViolationK3(previousPresentFlag: Int, decisionDiffersFlag: Int) -> Int
+contract {
+  intent { "Legacy previous !== undefined && previous !== decision: +1 conflict, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(previousPresentFlag) == 0 { return 0 }
+  if previousPresentFlag == 0 { return -1 }
+  return flagViolationK3(decisionDiffersFlag)
+}
+
+pure flow zeroLengthViolationK3(zeroLengthFlag: Int) -> Int
+contract {
+  intent { "Legacy length === 0: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return flagViolationK3(zeroLengthFlag)
+}
+
+// Merge policy per finding.
+// evidenceRequiredFlag: policy.requireEvidenceFor.includes(finding.severity)
+// evidenceBlankFlag: finding.evidence.trim().length === 0
+// lowConfidenceFlag: finding.confidence < policy.minimumConfidence
+// lowActionCode: lowConfidenceActionCode (1 drop, 2 review, 3 include_with_warning, -1 other)
+// Result: 0 include, 1 drop (evidence missing), 2 drop (low confidence), 3 include for review, 4 include with warning.
+pure flow mergeFindingAction(evidenceRequiredFlag: Int, evidenceBlankFlag: Int, lowConfidenceFlag: Int, lowActionCode: Int) -> Int
+contract {
+  intent { "Decide the merge outcome for one finding: 0 include, 1 drop missing evidence, 2 drop low confidence, 3 retain for review, 4 include with warning, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(evidenceRequiredFlag) == 0 { return -1 }
+  if isBinaryFlag(evidenceBlankFlag) == 0 { return -1 }
+  if isBinaryFlag(lowConfidenceFlag) == 0 { return -1 }
+  if evidenceRequiredFlag == 1 { return mergeEvidenceBranch(evidenceBlankFlag, lowConfidenceFlag, lowActionCode) }
+  return mergeConfidenceBranch(lowConfidenceFlag, lowActionCode)
+}
+
+pure flow mergeEvidenceBranch(evidenceBlankFlag: Int, lowConfidenceFlag: Int, lowActionCode: Int) -> Int
+contract {
+  intent { "Merge branch when evidence is required: drop when blank, else continue with the confidence check." }
+  effects {}
+}
+{
+  if evidenceBlankFlag == 1 { return 1 }
+  return mergeConfidenceBranch(lowConfidenceFlag, lowActionCode)
+}
+
+pure flow mergeConfidenceBranch(lowConfidenceFlag: Int, lowActionCode: Int) -> Int
+contract {
+  intent { "Merge branch for the low-confidence check." }
+  effects {}
+}
+{
+  if lowConfidenceFlag == 0 { return 0 }
+  if lowActionCode == 1 { return 2 }
+  if lowActionCode == 2 { return 3 }
+  return 4
+}
+
+pure flow evidenceMissingK3(evidenceRequiredFlag: Int, evidenceBlankK3: Int) -> Int
+contract {
+  intent { "Legacy evidenceRequired && evidence.trim().length === 0: +1 missing, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(evidenceRequiredFlag) == 0 { return 0 }
+  if evidenceRequiredFlag == 0 { return -1 }
+  return blankViolationK3(evidenceBlankK3)
+}
+
+pure flow highImpactSeverityK3(severityCode: Int) -> Int
+contract {
+  intent { "Legacy severity === 'High' || severity === 'Critical' from severityCode: +1 high impact, -1 not, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if severityCode == 0 { return 0 }
+  if severityCode == 3 { return 1 }
+  if severityCode == 4 { return 1 }
+  return -1
+}
+
+pure flow humanReviewRequiredK3(notPassedFlag: Int, unsafeToolsFlag: Int, highImpactFlag: Int) -> Int
+contract {
+  intent { "Legacy notPassed > 0 || unsafeTools > 0 || highImpact finding: +1 review required, -1 not, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(notPassedFlag) == 0 { return 0 }
+  if isBinaryFlag(unsafeToolsFlag) == 0 { return 0 }
+  if isBinaryFlag(highImpactFlag) == 0 { return 0 }
+  if notPassedFlag == 1 { return 1 }
+  if unsafeToolsFlag == 1 { return 1 }
+  if highImpactFlag == 1 { return 1 }
+  return -1
+}
+
+pure flow runNotPassedK3(passedEqualFlag: Int) -> Int
+contract {
+  intent { "Legacy run.status !== 'passed': +1 not passed, -1 passed, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(passedEqualFlag) == 0 { return 0 }
+  if passedEqualFlag == 1 { return -1 }
+  return 1
 }

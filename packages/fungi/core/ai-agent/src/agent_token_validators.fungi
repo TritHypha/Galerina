@@ -1,0 +1,2116 @@
+@version 1
+
+/// Pure zero-trust token, pattern, and closed-vocabulary validators for Galerina AI Agent
+/// (@galerina/ai-agent). Replaces the legacy JS regexes for UpperCamel type names, lower-case
+/// dotted tool/list names, sha256 digests, wildcard markers, scope control bytes, and the
+/// closed vocabularies (failure behaviours, capability classes, data classifications,
+/// quarantine states, sandbox modes, limit keys, declaration field names, decisions).
+/// Also classifies UTF-16 code units for the declaration line grammars (JS regex whitespace
+/// and regex "." line terminators) and decides quantity unit factors and safe products.
+/// Byte matching is immune to Object.prototype keys. Loops carry state through pure step
+/// flows so every branch exits explicitly. K3: +1 valid / member, -1 invalid / not member,
+/// 0 UNKNOWN. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve 1 iff both acc and item are 1, else 0." }
+  effects {}
+}
+{
+  if acc != 1 { return 0 }
+  if item != 1 { return 0 }
+  return 1
+}
+
+pure flow incBounded(i: Int, len: Int) -> Int
+contract {
+  intent { "Increment loop index i within bounded 0..65536 range." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  return i + 1
+}
+
+pure flow sliceReadableK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check slice bounds: +1 readable, -1 empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  return 1
+}
+
+pure flow isUpperByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII [A-Z], else 0." }
+  effects {}
+}
+{
+  if b < 65 { return 0 }
+  if b > 90 { return 0 }
+  return 1
+}
+
+pure flow isLowerByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII [a-z], else 0." }
+  effects {}
+}
+{
+  if b < 97 { return 0 }
+  if b > 122 { return 0 }
+  return 1
+}
+
+pure flow isDigitByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII [0-9], else 0." }
+  effects {}
+}
+{
+  if b < 48 { return 0 }
+  if b > 57 { return 0 }
+  return 1
+}
+
+pure flow isLowerOrDigitOrUnderscoreByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII [a-z0-9_], else 0." }
+  effects {}
+}
+{
+  if isLowerByte(b) == 1 { return 1 }
+  if isDigitByte(b) == 1 { return 1 }
+  if b == 95 { return 1 }
+  return 0
+}
+
+pure flow isTypeNameRestByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII [A-Za-z0-9_], else 0." }
+  effects {}
+}
+{
+  if isUpperByte(b) == 1 { return 1 }
+  if isLowerOrDigitOrUnderscoreByte(b) == 1 { return 1 }
+  return 0
+}
+
+pure flow isLowerHexByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is lowercase ASCII hex [0-9a-f], else 0." }
+  effects {}
+}
+{
+  if isDigitByte(b) == 1 { return 1 }
+  if b < 97 { return 0 }
+  if b > 102 { return 0 }
+  return 1
+}
+
+pure flow byteAtIs(base: Int, len: Int, i: Int, expected: Int) -> Int
+contract {
+  intent { "Return 1 iff byte i exists and equals expected, else 0." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  if Slice.readU8(base, len, i) == expected { return 1 }
+  return 0
+}
+
+// --- Type name: ^[A-Z][A-Za-z0-9_]{0,63}$ ---
+pure flow typeNameStep(ok: Int, i: Int, b: Int) -> Int
+contract {
+  intent { "Advance the type-name scan: first byte must be [A-Z], later bytes [A-Za-z0-9_]; 0 once rejected." }
+  effects {}
+}
+{
+  if ok != 1 { return 0 }
+  if i == 0 { return isUpperByte(b) }
+  return isTypeNameRestByte(b)
+}
+
+pure flow isAgentTypeNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate an UpperCamel agent/type identifier of 1..64 ASCII chars: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if len > 64 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    ok = typeNameStep(ok, i, Slice.readU8(base, len, i))
+    i = incBounded(i, len)
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+// --- Tool / list item: ^[a-z][a-z0-9_]{0,31}(?:\.[a-z][a-z0-9_]{0,31}){0,3}$ ---
+// Packed state: dots * 64 + segment length; -1 rejected.
+pure flow toolStateSegLen(state: Int) -> Int
+contract {
+  intent { "Extract the current segment length from a packed tool-name state; 0 when rejected." }
+  effects {}
+}
+{
+  if state < 0 { return 0 }
+  if state > 255 { return 0 }
+  let dots: Int = state / 64
+  return state - dots * 64
+}
+
+pure flow toolStateDots(state: Int) -> Int
+contract {
+  intent { "Extract the separator count from a packed tool-name state; 4 when rejected." }
+  effects {}
+}
+{
+  if state < 0 { return 4 }
+  if state > 255 { return 4 }
+  return state / 64
+}
+
+pure flow toolDotStep(state: Int) -> Int
+contract {
+  intent { "Advance a packed tool-name state across a '.' separator; -1 when rejected." }
+  effects {}
+}
+{
+  if state < 0 { return -1 }
+  if state > 255 { return -1 }
+  if toolStateSegLen(state) == 0 { return -1 }
+  if toolStateDots(state) >= 3 { return -1 }
+  let dots: Int = toolStateDots(state)
+  if dots <= 0 { return 64 }
+  if dots == 1 { return 128 }
+  if dots == 2 { return 192 }
+  return -1
+}
+
+pure flow toolCharStep(state: Int, b: Int) -> Int
+contract {
+  intent { "Advance a packed tool-name state across a non-separator byte; -1 when rejected." }
+  effects {}
+}
+{
+  if state < 0 { return -1 }
+  if state > 255 { return -1 }
+  if toolStateSegLen(state) == 0 { return toolCharStart(state, b) }
+  if isLowerOrDigitOrUnderscoreByte(b) == 0 { return -1 }
+  if toolStateSegLen(state) >= 32 { return -1 }
+  return state + 1
+}
+
+pure flow toolCharStart(state: Int, b: Int) -> Int
+contract {
+  intent { "Start a new tool-name segment, which must begin with [a-z]; -1 when rejected." }
+  effects {}
+}
+{
+  if state < 0 { return -1 }
+  if state > 255 { return -1 }
+  if isLowerByte(b) == 0 { return -1 }
+  return state + 1
+}
+
+pure flow toolNameStep(state: Int, b: Int) -> Int
+contract {
+  intent { "Advance a packed tool-name state by one byte; -1 when rejected." }
+  effects {}
+}
+{
+  if b == 46 { return toolDotStep(state) }
+  return toolCharStep(state, b)
+}
+
+pure flow isAgentToolNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate a lower-case dotted tool or list name with 1..4 segments of 1..32 chars: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if len > 131 { return -1 }
+  mut state: Int = 0
+  mut i: Int = 0
+  while i < len {
+    state = toolNameStep(state, Slice.readU8(base, len, i))
+    i = incBounded(i, len)
+  }
+  if state < 0 { return -1 }
+  if toolStateSegLen(state) == 0 { return -1 }
+  return 1
+}
+
+// --- Digest ^sha256:[0-9a-f]{64}$ ---
+pure flow digestHexStep(ok: Int, b: Int) -> Int
+contract {
+  intent { "Accumulate lowercase-hex validity across digest bytes." }
+  effects {}
+}
+{
+  return combineAllOk(ok, isLowerHexByte(b))
+}
+
+pure flow isSha256DigestK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate a sha256:<64 lowercase hex> digest: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != 71 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut prefix: Int = 1
+  prefix = combineAllOk(prefix, byteAtIs(base, len, 0, 115))
+  prefix = combineAllOk(prefix, byteAtIs(base, len, 1, 104))
+  prefix = combineAllOk(prefix, byteAtIs(base, len, 2, 97))
+  prefix = combineAllOk(prefix, byteAtIs(base, len, 3, 50))
+  prefix = combineAllOk(prefix, byteAtIs(base, len, 4, 53))
+  prefix = combineAllOk(prefix, byteAtIs(base, len, 5, 54))
+  prefix = combineAllOk(prefix, byteAtIs(base, len, 6, 58))
+  if prefix == 0 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 7
+  while i < len {
+    ok = digestHexStep(ok, Slice.readU8(base, len, i))
+    i = incBounded(i, len)
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+// --- Wildcards and scope control bytes (chunk scans) ---
+pure flow wildcardByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is '*' or '?', else 0." }
+  effects {}
+}
+{
+  if b == 42 { return 1 }
+  if b == 63 { return 1 }
+  return 0
+}
+
+pure flow markHit(found: Int, hit: Int) -> Int
+contract {
+  intent { "Keep 1 once any hit is seen, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if hit == 1 { return 1 }
+  return 0
+}
+
+pure flow chunkHasWildcardK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the chunk contains '*' or '?', -1 iff none, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    found = markHit(found, wildcardByte(Slice.readU8(base, len, i)))
+    i = incBounded(i, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+pure flow scopeControlByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is a C0 control, DEL, '*', or '?', else 0." }
+  effects {}
+}
+{
+  if b <= 31 { return 1 }
+  if b == 127 { return 1 }
+  return wildcardByte(b)
+}
+
+pure flow chunkHasScopeControlK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the chunk contains a C0 control, DEL, '*', or '?', -1 iff none, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    found = markHit(found, scopeControlByte(Slice.readU8(base, len, i)))
+    i = incBounded(i, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+// --- "://" substring carried across chunks. state = matched prefix 0..2, 3 = found ---
+pure flow schemeStepFrom0(b: Int) -> Int
+contract {
+  intent { "Scheme scan transition from prefix length 0." }
+  effects {}
+}
+{
+  if b == 58 { return 1 }
+  return 0
+}
+
+pure flow schemeStepFrom1(b: Int) -> Int
+contract {
+  intent { "Scheme scan transition from prefix ':'." }
+  effects {}
+}
+{
+  if b == 47 { return 2 }
+  if b == 58 { return 1 }
+  return 0
+}
+
+pure flow schemeStepFrom2(b: Int) -> Int
+contract {
+  intent { "Scheme scan transition from prefix ':/'; 3 when '://' completes." }
+  effects {}
+}
+{
+  if b == 47 { return 3 }
+  if b == 58 { return 1 }
+  return 0
+}
+
+pure flow schemeStep(state: Int, b: Int) -> Int
+contract {
+  intent { "Advance the '://' scan state by one byte." }
+  effects {}
+}
+{
+  if state == 3 { return 3 }
+  if state == 0 { return schemeStepFrom0(b) }
+  if state == 1 { return schemeStepFrom1(b) }
+  if state == 2 { return schemeStepFrom2(b) }
+  return 0
+}
+
+pure flow scanSchemeChunk(base: Int, len: Int, state: Int) -> Int
+contract {
+  intent { "Scan a chunk for '://' from prefix state; 3 when found, else new prefix state, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 65536 { return -1 }
+  if state < 0 { return -1 }
+  if state > 3 { return -1 }
+  if state == 3 { return 3 }
+  if len == 0 { return state }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -1 }
+  mut s: Int = state
+  mut i: Int = 0
+  while i < len {
+    s = schemeStep(s, Slice.readU8(base, len, i))
+    i = incBounded(i, len)
+  }
+  return s
+}
+
+pure flow scopeStartsAbsoluteK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the normalised scope starts with '/' or an ASCII drive prefix [A-Za-z]:, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if Slice.readU8(base, len, 0) == 47 { return 1 }
+  if len < 2 { return -1 }
+  if Slice.readU8(base, len, 1) != 58 { return -1 }
+  if isUpperByte(Slice.readU8(base, len, 0)) == 1 { return 1 }
+  if isLowerByte(Slice.readU8(base, len, 0)) == 1 { return 1 }
+  return -1
+}
+
+pure flow isDotDotSegmentK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the bytes are exactly '..', -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != 2 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 46 { return -1 }
+  if Slice.readU8(base, len, 1) != 46 { return -1 }
+  return 1
+}
+
+// --- UTF-16 code unit classes for declaration line grammars ---
+pure flow isJsRegexWhitespaceUnit(c: Int) -> Int
+contract {
+  intent { "Return 1 iff UTF-16 code unit c is JS regex whitespace (same set as String.prototype.trim), else 0." }
+  effects {}
+}
+{
+  if c == 9 { return 1 }
+  if c == 10 { return 1 }
+  if c == 11 { return 1 }
+  if c == 12 { return 1 }
+  if c == 13 { return 1 }
+  if c == 32 { return 1 }
+  if c == 160 { return 1 }
+  if c == 5760 { return 1 }
+  if c < 8192 { return 0 }
+  if c <= 8202 { return 1 }
+  if c == 8232 { return 1 }
+  if c == 8233 { return 1 }
+  if c == 8239 { return 1 }
+  if c == 8287 { return 1 }
+  if c == 12288 { return 1 }
+  if c == 65279 { return 1 }
+  return 0
+}
+
+pure flow isRegexDotExcludedUnit(c: Int) -> Int
+contract {
+  intent { "Return 1 iff UTF-16 code unit c is a line terminator that regex '.' does not match, else 0." }
+  effects {}
+}
+{
+  if c == 10 { return 1 }
+  if c == 13 { return 1 }
+  if c == 8232 { return 1 }
+  if c == 8233 { return 1 }
+  return 0
+}
+
+pure flow isQuoteUnit(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is a double quote, else 0." }
+  effects {}
+}
+{
+  if c == 34 { return 1 }
+  return 0
+}
+
+pure flow isSlashUnit(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is '/', else 0." }
+  effects {}
+}
+{
+  if c == 47 { return 1 }
+  return 0
+}
+
+// --- Quantity units ---
+// kind 1 = timeout (ms, s, m; unit required), 2 = memory (kb, mb, gb; unit required), 3 = count (no unit).
+pure flow timeUnitFactor(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the millisecond factor for ms/s/m, else 0." }
+  effects {}
+}
+{
+  if len == 2 {
+    if byteAtIs(base, len, 0, 109) == 0 { return 0 }
+    if byteAtIs(base, len, 1, 115) == 0 { return 0 }
+    return 1
+  }
+  if len != 1 { return 0 }
+  if byteAtIs(base, len, 0, 115) == 1 { return 1000 }
+  if byteAtIs(base, len, 0, 109) == 1 { return 60000 }
+  return 0
+}
+
+pure flow sizeUnitFactor(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the byte factor for kb/mb/gb, else 0." }
+  effects {}
+}
+{
+  if len != 2 { return 0 }
+  if byteAtIs(base, len, 1, 98) == 0 { return 0 }
+  if byteAtIs(base, len, 0, 107) == 1 { return 1024 }
+  if byteAtIs(base, len, 0, 109) == 1 { return 1048576 }
+  if byteAtIs(base, len, 0, 103) == 1 { return 1073741824 }
+  return 0
+}
+
+pure flow quantityUnitFactor(kind: Int, base: Int, len: Int) -> Int
+contract {
+  intent { "Return the unit factor for a quantity kind, 1 for an empty unit when allowed, 0 when the unit is not admitted, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if kind < 1 { return -1 }
+  if kind > 3 { return -1 }
+  if len < 0 { return -1 }
+  if len > 65536 { return -1 }
+  if len == 0 { return emptyUnitFactor(kind) }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -1 }
+  if kind == 1 { return timeUnitFactor(base, len) }
+  if kind == 2 { return sizeUnitFactor(base, len) }
+  return 0
+}
+
+pure flow emptyUnitFactor(kind: Int) -> Int
+contract {
+  intent { "An omitted unit is admitted (factor 1) only for count quantities." }
+  effects {}
+}
+{
+  if kind == 3 { return 1 }
+  return 0
+}
+
+// Classify a failure behaviour literal: 1..4 declared, -1 other, 0 UNKNOWN.
+
+pure flow isFailGroupAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'fail_group', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if byteAtIs(base, len, 0, 102) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 103) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 112) == 0 { return 0 }
+  return 1
+}
+
+pure flow isReturnTypedErrorAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'return_typed_error', else 0." }
+  effects {}
+}
+{
+  if len != 18 { return 0 }
+  if byteAtIs(base, len, 0, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 121) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 12, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 13, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 14, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 15, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 16, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 17, 114) == 0 { return 0 }
+  return 1
+}
+
+pure flow isCancelDependentsAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'cancel_dependents', else 0." }
+  effects {}
+}
+{
+  if len != 17 { return 0 }
+  if byteAtIs(base, len, 0, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 12, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 13, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 14, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 15, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 16, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isContinueWithWarningAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'continue_with_warning', else 0." }
+  effects {}
+}
+{
+  if len != 21 { return 0 }
+  if byteAtIs(base, len, 0, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 119) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 12, 104) == 0 { return 0 }
+  if byteAtIs(base, len, 13, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 14, 119) == 0 { return 0 }
+  if byteAtIs(base, len, 15, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 16, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 17, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 18, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 19, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 20, 103) == 0 { return 0 }
+  return 1
+}
+
+pure flow failureBehaviourCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a failure behaviour literal: 1..4 declared, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isFailGroupAt(base, len) == 1 { return 1 }
+  if isReturnTypedErrorAt(base, len) == 1 { return 2 }
+  if isCancelDependentsAt(base, len) == 1 { return 3 }
+  if isContinueWithWarningAt(base, len) == 1 { return 4 }
+  return -1
+}
+
+// Classify a capability class: 1 read, 2 write, 3 tool, 4 package, 5 deploy, -1 other, 0 UNKNOWN.
+
+pure flow isReadClassAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'read', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if byteAtIs(base, len, 0, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 100) == 0 { return 0 }
+  return 1
+}
+
+pure flow isWriteClassAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'write', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if byteAtIs(base, len, 0, 119) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 101) == 0 { return 0 }
+  return 1
+}
+
+pure flow isToolClassAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'tool', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if byteAtIs(base, len, 0, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 108) == 0 { return 0 }
+  return 1
+}
+
+pure flow isPackageClassAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'package', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if byteAtIs(base, len, 0, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 107) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 103) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 101) == 0 { return 0 }
+  return 1
+}
+
+pure flow isDeployClassAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'deploy', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if byteAtIs(base, len, 0, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 121) == 0 { return 0 }
+  return 1
+}
+
+pure flow capabilityClassCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a capability class: 1 read, 2 write, 3 tool, 4 package, 5 deploy, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isReadClassAt(base, len) == 1 { return 1 }
+  if isWriteClassAt(base, len) == 1 { return 2 }
+  if isToolClassAt(base, len) == 1 { return 3 }
+  if isPackageClassAt(base, len) == 1 { return 4 }
+  if isDeployClassAt(base, len) == 1 { return 5 }
+  return -1
+}
+
+// Rank a data classification plus one: 1 public, 2 internal, 3 confidential, 4 secret, -1 undeclared, 0 UNKNOWN.
+
+pure flow isInternalClassAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'internal', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if byteAtIs(base, len, 0, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 108) == 0 { return 0 }
+  return 1
+}
+
+pure flow isConfidentialClassAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'confidential', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if byteAtIs(base, len, 0, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 102) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 108) == 0 { return 0 }
+  return 1
+}
+
+pure flow isSecretClassAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'secret', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if byteAtIs(base, len, 0, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 116) == 0 { return 0 }
+  return 1
+}
+
+pure flow dataClassificationRank(base: Int, len: Int) -> Int
+contract {
+  intent { "Rank a data classification plus one: 1 public, 2 internal, 3 confidential, 4 secret, -1 undeclared, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isPublicClassAt(base, len) == 1 { return 1 }
+  if isInternalClassAt(base, len) == 1 { return 2 }
+  if isConfidentialClassAt(base, len) == 1 { return 3 }
+  if isSecretClassAt(base, len) == 1 { return 4 }
+  return -1
+}
+
+pure flow isPublicClassAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'public', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if byteAtIs(base, len, 0, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 98) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 99) == 0 { return 0 }
+  return 1
+}
+
+// Classify a quarantine state: 1 quarantined, 2 reviewed, 3 released, 4 rejected, -1 other, 0 UNKNOWN.
+
+pure flow isQuarantinedAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'quarantined', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if byteAtIs(base, len, 0, 113) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 100) == 0 { return 0 }
+  return 1
+}
+
+pure flow isReviewedAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'reviewed', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if byteAtIs(base, len, 0, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 118) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 119) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 100) == 0 { return 0 }
+  return 1
+}
+
+pure flow isReleasedAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'released', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if byteAtIs(base, len, 0, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 100) == 0 { return 0 }
+  return 1
+}
+
+pure flow isRejectedAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'rejected', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if byteAtIs(base, len, 0, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 106) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 100) == 0 { return 0 }
+  return 1
+}
+
+pure flow quarantineStateCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a quarantine state: 1 quarantined, 2 reviewed, 3 released, 4 rejected, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isQuarantinedAt(base, len) == 1 { return 1 }
+  if isReviewedAt(base, len) == 1 { return 2 }
+  if isReleasedAt(base, len) == 1 { return 3 }
+  if isRejectedAt(base, len) == 1 { return 4 }
+  return -1
+}
+
+// Classify a tool decision: 1 allow, 2 deny, -1 other, 0 UNKNOWN.
+
+pure flow isAllowAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'allow', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if byteAtIs(base, len, 0, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 119) == 0 { return 0 }
+  return 1
+}
+
+pure flow isDenyAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'deny', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if byteAtIs(base, len, 0, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 121) == 0 { return 0 }
+  return 1
+}
+
+pure flow decisionCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a tool decision: 1 allow, 2 deny, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isAllowAt(base, len) == 1 { return 1 }
+  if isDenyAt(base, len) == 1 { return 2 }
+  return -1
+}
+
+// Classify a merge low-confidence action: 1 drop, 2 review, 3 include_with_warning, -1 other, 0 UNKNOWN.
+
+pure flow isDropAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'drop', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if byteAtIs(base, len, 0, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 112) == 0 { return 0 }
+  return 1
+}
+
+pure flow isReviewAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'review', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if byteAtIs(base, len, 0, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 118) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 119) == 0 { return 0 }
+  return 1
+}
+
+pure flow isIncludeWithWarningAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'include_with_warning', else 0." }
+  effects {}
+}
+{
+  if len != 20 { return 0 }
+  if byteAtIs(base, len, 0, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 119) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 104) == 0 { return 0 }
+  if byteAtIs(base, len, 12, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 13, 119) == 0 { return 0 }
+  if byteAtIs(base, len, 14, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 15, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 16, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 17, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 18, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 19, 103) == 0 { return 0 }
+  return 1
+}
+
+pure flow lowConfidenceActionCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a merge low-confidence action: 1 drop, 2 review, 3 include_with_warning, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isDropAt(base, len) == 1 { return 1 }
+  if isReviewAt(base, len) == 1 { return 2 }
+  if isIncludeWithWarningAt(base, len) == 1 { return 3 }
+  return -1
+}
+
+// Classify a finding severity: 1 Low, 2 Medium, 3 High, 4 Critical, -1 other, 0 UNKNOWN.
+
+pure flow isLowSevAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'Low', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if byteAtIs(base, len, 0, 76) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 119) == 0 { return 0 }
+  return 1
+}
+
+pure flow isMediumSevAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'Medium', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if byteAtIs(base, len, 0, 77) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 109) == 0 { return 0 }
+  return 1
+}
+
+pure flow isHighSevAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'High', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if byteAtIs(base, len, 0, 72) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 103) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 104) == 0 { return 0 }
+  return 1
+}
+
+pure flow isCriticalSevAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'Critical', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if byteAtIs(base, len, 0, 67) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 108) == 0 { return 0 }
+  return 1
+}
+
+pure flow severityCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a finding severity: 1 Low, 2 Medium, 3 High, 4 Critical, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isLowSevAt(base, len) == 1 { return 1 }
+  if isMediumSevAt(base, len) == 1 { return 2 }
+  if isHighSevAt(base, len) == 1 { return 3 }
+  if isCriticalSevAt(base, len) == 1 { return 4 }
+  return -1
+}
+
+// Classify an agent run status: 1 passed, 2 failed, 3 canceled, 4 timeout, -1 other, 0 UNKNOWN.
+
+pure flow isPassedAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'passed', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if byteAtIs(base, len, 0, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 100) == 0 { return 0 }
+  return 1
+}
+
+pure flow isFailedAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'failed', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if byteAtIs(base, len, 0, 102) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 100) == 0 { return 0 }
+  return 1
+}
+
+pure flow isCanceledAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'canceled', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if byteAtIs(base, len, 0, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 100) == 0 { return 0 }
+  return 1
+}
+
+pure flow isTimeoutAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'timeout', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if byteAtIs(base, len, 0, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 116) == 0 { return 0 }
+  return 1
+}
+
+pure flow runStatusCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify an agent run status: 1 passed, 2 failed, 3 canceled, 4 timeout, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isPassedAt(base, len) == 1 { return 1 }
+  if isFailedAt(base, len) == 1 { return 2 }
+  if isCanceledAt(base, len) == 1 { return 3 }
+  if isTimeoutAt(base, len) == 1 { return 4 }
+  return -1
+}
+
+// Classify a sandbox network mode: 1 deny, 2 allowlist, -1 other, 0 UNKNOWN.
+
+pure flow isNetDenyAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'deny', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if byteAtIs(base, len, 0, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 121) == 0 { return 0 }
+  return 1
+}
+
+pure flow isAllowlistAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'allowlist', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if byteAtIs(base, len, 0, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 119) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 116) == 0 { return 0 }
+  return 1
+}
+
+pure flow networkModeCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a sandbox network mode: 1 deny, 2 allowlist, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isNetDenyAt(base, len) == 1 { return 1 }
+  if isAllowlistAt(base, len) == 1 { return 2 }
+  return -1
+}
+
+// Classify a sandbox filesystem mode: 1 deny, 2 read-only, 3 scratch-only, -1 other, 0 UNKNOWN.
+
+pure flow isFsDenyAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'deny', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if byteAtIs(base, len, 0, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 121) == 0 { return 0 }
+  return 1
+}
+
+pure flow isReadOnlyAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'read-only', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if byteAtIs(base, len, 0, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 45) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 121) == 0 { return 0 }
+  return 1
+}
+
+pure flow isScratchOnlyAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'scratch-only', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if byteAtIs(base, len, 0, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 104) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 45) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 121) == 0 { return 0 }
+  return 1
+}
+
+pure flow filesystemModeCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a sandbox filesystem mode: 1 deny, 2 read-only, 3 scratch-only, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isFsDenyAt(base, len) == 1 { return 1 }
+  if isReadOnlyAt(base, len) == 1 { return 2 }
+  if isScratchOnlyAt(base, len) == 1 { return 3 }
+  return -1
+}
+
+// Classify decidedByKind: 1 authority-kernel, 2 agent, 3 human, -1 other, 0 UNKNOWN.
+
+pure flow isKernelAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'authority-kernel', else 0." }
+  effects {}
+}
+{
+  if len != 16 { return 0 }
+  if byteAtIs(base, len, 0, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 104) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 121) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 45) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 107) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 12, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 13, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 14, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 15, 108) == 0 { return 0 }
+  return 1
+}
+
+pure flow isAgentKindAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'agent', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if byteAtIs(base, len, 0, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 103) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 116) == 0 { return 0 }
+  return 1
+}
+
+pure flow isHumanAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'human', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if byteAtIs(base, len, 0, 104) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 110) == 0 { return 0 }
+  return 1
+}
+
+pure flow decidedByKindCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify decidedByKind: 1 authority-kernel, 2 agent, 3 human, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isKernelAt(base, len) == 1 { return 1 }
+  if isAgentKindAt(base, len) == 1 { return 2 }
+  if isHumanAt(base, len) == 1 { return 3 }
+  return -1
+}
+
+// Classify a declaration limit key: 1 timeout, 2 memory, 3 max_tool_calls, 4 max_tokens, 5 rate_limit_per_minute, -1 other, 0 UNKNOWN.
+
+pure flow isTimeoutKeyAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'timeout', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if byteAtIs(base, len, 0, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 116) == 0 { return 0 }
+  return 1
+}
+
+pure flow isMemoryKeyAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'memory', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if byteAtIs(base, len, 0, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 121) == 0 { return 0 }
+  return 1
+}
+
+pure flow isMaxToolCallsKeyAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'max_tool_calls', else 0." }
+  effects {}
+}
+{
+  if len != 14 { return 0 }
+  if byteAtIs(base, len, 0, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 120) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 12, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 13, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isMaxTokensKeyAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'max_tokens', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if byteAtIs(base, len, 0, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 120) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 107) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isRateLimitKeyAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'rate_limit_per_minute', else 0." }
+  effects {}
+}
+{
+  if len != 21 { return 0 }
+  if byteAtIs(base, len, 0, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 12, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 13, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 14, 95) == 0 { return 0 }
+  if byteAtIs(base, len, 15, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 16, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 17, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 18, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 19, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 20, 101) == 0 { return 0 }
+  return 1
+}
+
+pure flow limitKeyCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a declaration limit key: 1 timeout, 2 memory, 3 max_tool_calls, 4 max_tokens, 5 rate_limit_per_minute, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isTimeoutKeyAt(base, len) == 1 { return 1 }
+  if isMemoryKeyAt(base, len) == 1 { return 2 }
+  if isMaxToolCallsKeyAt(base, len) == 1 { return 3 }
+  if isMaxTokensKeyAt(base, len) == 1 { return 4 }
+  if isRateLimitKeyAt(base, len) == 1 { return 5 }
+  return -1
+}
+
+// Classify an agent declaration node field name: 1..11 known, -1 unknown, 0 UNKNOWN.
+
+pure flow isKindFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'kind', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if byteAtIs(base, len, 0, 107) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 100) == 0 { return 0 }
+  return 1
+}
+
+pure flow isSchemaFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'schema', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if byteAtIs(base, len, 0, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 104) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 97) == 0 { return 0 }
+  return 1
+}
+
+pure flow isNameFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'name', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if byteAtIs(base, len, 0, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  return 1
+}
+
+pure flow isSpanFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'span', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if byteAtIs(base, len, 0, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 110) == 0 { return 0 }
+  return 1
+}
+
+pure flow isInputTypeFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'inputType', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if byteAtIs(base, len, 0, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 84) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 121) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 101) == 0 { return 0 }
+  return 1
+}
+
+pure flow isOutputTypeFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'outputType', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if byteAtIs(base, len, 0, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 84) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 121) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 101) == 0 { return 0 }
+  return 1
+}
+
+pure flow isToolsFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'tools', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if byteAtIs(base, len, 0, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isEffectsFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'effects', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if byteAtIs(base, len, 0, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 102) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 102) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isPermissionsFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'permissions', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if byteAtIs(base, len, 0, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isLimitsFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'limits', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if byteAtIs(base, len, 0, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isFailureBehaviourFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'failureBehaviour', else 0." }
+  effects {}
+}
+{
+  if len != 16 { return 0 }
+  if byteAtIs(base, len, 0, 102) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 66) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 104) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 118) == 0 { return 0 }
+  if byteAtIs(base, len, 12, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 13, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 14, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 15, 114) == 0 { return 0 }
+  return 1
+}
+
+pure flow nodeFieldCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify an agent declaration node field name: 1..11 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isKindFieldAt(base, len) == 1 { return 1 }
+  if isSchemaFieldAt(base, len) == 1 { return 2 }
+  if isNameFieldAt(base, len) == 1 { return 3 }
+  if isSpanFieldAt(base, len) == 1 { return 4 }
+  if isInputTypeFieldAt(base, len) == 1 { return 5 }
+  if isOutputTypeFieldAt(base, len) == 1 { return 6 }
+  if isToolsFieldAt(base, len) == 1 { return 7 }
+  if isEffectsFieldAt(base, len) == 1 { return 8 }
+  if isPermissionsFieldAt(base, len) == 1 { return 9 }
+  if isLimitsFieldAt(base, len) == 1 { return 10 }
+  if isFailureBehaviourFieldAt(base, len) == 1 { return 11 }
+  return -1
+}
+
+// Classify a tool entry field name: 1 tool, 2 decision, 3 scope, -1 unknown, 0 UNKNOWN.
+
+pure flow isToolFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'tool', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if byteAtIs(base, len, 0, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 108) == 0 { return 0 }
+  return 1
+}
+
+pure flow isDecisionFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'decision', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if byteAtIs(base, len, 0, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 110) == 0 { return 0 }
+  return 1
+}
+
+pure flow isScopeFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'scope', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if byteAtIs(base, len, 0, 115) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 112) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 101) == 0 { return 0 }
+  return 1
+}
+
+pure flow toolFieldCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a tool entry field name: 1 tool, 2 decision, 3 scope, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isToolFieldAt(base, len) == 1 { return 1 }
+  if isDecisionFieldAt(base, len) == 1 { return 2 }
+  if isScopeFieldAt(base, len) == 1 { return 3 }
+  return -1
+}
+
+// Classify an agent limits field name: 1..5 known, -1 unknown, 0 UNKNOWN.
+
+pure flow isTimeoutMsFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'timeoutMs', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if byteAtIs(base, len, 0, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 77) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isMemoryBytesFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'memoryBytes', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if byteAtIs(base, len, 0, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 121) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 66) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 121) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isMaxToolCallsFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'maxToolCalls', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if byteAtIs(base, len, 0, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 120) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 84) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 67) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isMaxTokensFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'maxTokens', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if byteAtIs(base, len, 0, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 120) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 84) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 107) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isRateLimitPerMinuteFieldAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'rateLimitPerMinute', else 0." }
+  effects {}
+}
+{
+  if len != 18 { return 0 }
+  if byteAtIs(base, len, 0, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 76) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 109) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 80) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 12, 77) == 0 { return 0 }
+  if byteAtIs(base, len, 13, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 14, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 15, 117) == 0 { return 0 }
+  if byteAtIs(base, len, 16, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 17, 101) == 0 { return 0 }
+  return 1
+}
+
+pure flow limitFieldCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify an agent limits field name: 1..5 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isTimeoutMsFieldAt(base, len) == 1 { return 1 }
+  if isMemoryBytesFieldAt(base, len) == 1 { return 2 }
+  if isMaxToolCallsFieldAt(base, len) == 1 { return 3 }
+  if isMaxTokensFieldAt(base, len) == 1 { return 4 }
+  if isRateLimitPerMinuteFieldAt(base, len) == 1 { return 5 }
+  return -1
+}
+
+// Classify declaration kind/schema literals: 1 AgentDeclaration, 2 galerina.ai-agent.declaration.v1, -1 other, 0 UNKNOWN.
+
+pure flow isAgentDeclarationKindAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'AgentDeclaration', else 0." }
+  effects {}
+}
+{
+  if len != 16 { return 0 }
+  if byteAtIs(base, len, 0, 65) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 103) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 68) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 12, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 13, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 14, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 15, 110) == 0 { return 0 }
+  return 1
+}
+
+pure flow isDeclarationSchemaAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'galerina.ai-agent.declaration.v1', else 0." }
+  effects {}
+}
+{
+  if len != 32 { return 0 }
+  if byteAtIs(base, len, 0, 103) == 0 { return 0 }
+  if byteAtIs(base, len, 1, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 2, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 3, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 4, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 5, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 6, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 7, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 8, 46) == 0 { return 0 }
+  if byteAtIs(base, len, 9, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 10, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 11, 45) == 0 { return 0 }
+  if byteAtIs(base, len, 12, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 13, 103) == 0 { return 0 }
+  if byteAtIs(base, len, 14, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 15, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 16, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 17, 46) == 0 { return 0 }
+  if byteAtIs(base, len, 18, 100) == 0 { return 0 }
+  if byteAtIs(base, len, 19, 101) == 0 { return 0 }
+  if byteAtIs(base, len, 20, 99) == 0 { return 0 }
+  if byteAtIs(base, len, 21, 108) == 0 { return 0 }
+  if byteAtIs(base, len, 22, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 23, 114) == 0 { return 0 }
+  if byteAtIs(base, len, 24, 97) == 0 { return 0 }
+  if byteAtIs(base, len, 25, 116) == 0 { return 0 }
+  if byteAtIs(base, len, 26, 105) == 0 { return 0 }
+  if byteAtIs(base, len, 27, 111) == 0 { return 0 }
+  if byteAtIs(base, len, 28, 110) == 0 { return 0 }
+  if byteAtIs(base, len, 29, 46) == 0 { return 0 }
+  if byteAtIs(base, len, 30, 118) == 0 { return 0 }
+  if byteAtIs(base, len, 31, 49) == 0 { return 0 }
+  return 1
+}
+
+pure flow declarationKindCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify declaration kind/schema literals: 1 AgentDeclaration, 2 galerina.ai-agent.declaration.v1, -1 other, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let readable: Int = sliceReadableK3(base, len)
+  if readable == 0 { return 0 }
+  if readable == -1 { return -1 }
+  if isAgentDeclarationKindAt(base, len) == 1 { return 1 }
+  if isDeclarationSchemaAt(base, len) == 1 { return 2 }
+  return -1
+}

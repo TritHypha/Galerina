@@ -24,7 +24,7 @@ const LEGACY_TEST_FILES = [
 test("ai-agent WASM manifest matches compiled .fungi sources byte-for-byte", async () => {
   const manifest = await buildAll({ write: false });
   assert.equal(manifest.schema, "galerina.ai-agent.wasm-manifest.v1");
-  assert.deepEqual(Object.keys(manifest.modules).sort(), ["agent_contract_policy", "agent_declaration_policy", "agent_governance_policy"]);
+  assert.deepEqual(Object.keys(manifest.modules).sort(), ["agent_contract_policy", "agent_declaration_policy", "agent_governance_policy", "agent_token_validators"]);
   for (const name of Object.keys(manifest.modules)) {
     const mod = new WebAssembly.Module(fs.readFileSync(path.join(WASM_DIR, name + ".wasm")));
     assert.equal(WebAssembly.Module.imports(mod).length, 0, name + " must have 0 imports");

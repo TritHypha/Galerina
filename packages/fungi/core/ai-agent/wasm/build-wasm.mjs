@@ -12,6 +12,7 @@ const MODULES = [
   "agent_contract_policy",
   "agent_governance_policy",
   "agent_declaration_policy",
+  "agent_token_validators",
 ];
 
 function sha256(buf) {

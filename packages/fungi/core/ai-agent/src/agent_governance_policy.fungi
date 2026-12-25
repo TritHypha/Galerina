@@ -1,10 +1,14 @@
 @version 1
 
-/// Pure zero-trust agent governance condition policies for Galerina AI Agent (@galerina/ai-agent, Product Batch 1).
-/// Host adapters pass binary observation flags (0 or 1) or K3 codes
-/// (-1 DENY, 0 NEUTRAL, +1 ALLOW, 2 UNKNOWN); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Pure zero-trust agent governance policies for Galerina AI Agent (@galerina/ai-agent):
+/// supervised task groups, manifest grants, message-bus routing and classification ranks,
+/// tool gateway, MCP pin admission, lease attenuation, authority-kernel separation,
+/// self-modification reports, quarantine transitions, sandbox policy, human approval gate,
+/// loop protection, and audit-chain entry comparison. Host adapters pass binary observation
+/// flags of the exact legacy JS comparisons, K3 non-blank verdicts from @galerina/std-helpers,
+/// vocabulary codes from agent_token_validators, and K3 equality verdicts. Violation
+/// convention: +1 violation, -1 ok, 0 UNKNOWN (host fails closed). Zero imports.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -16,7 +20,6 @@ contract {
   return 0
 }
 
-// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
 pure flow conditionVerdictK3(conditionHolds: Int) -> Int
 contract {
   intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
@@ -28,14 +31,505 @@ contract {
   return -1
 }
 
-// Governance verdict K3: +1 allowed (zero diagnostics), -1 refused, 0 UNKNOWN.
-pure flow agentGovernanceAllowedK3(diagnosticCount: Int) -> Int
+pure flow isK3Verdict(v: Int) -> Int
 contract {
-  intent { "Allow a governance verdict only when its diagnostic list is empty." }
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+// Violation convention: +1 violation (emit diagnostic), -1 ok, 0 UNKNOWN (fail closed: emit diagnostic).
+pure flow blankViolationK3(nonBlankK3: Int) -> Int
+contract {
+  intent { "Legacy value.trim().length === 0: +1 blank, -1 non-blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(nonBlankK3) == 0 { return 0 }
+  if nonBlankK3 == 1 { return -1 }
+  if nonBlankK3 == -1 { return 1 }
+  return 0
+}
+
+pure flow notGreaterThanZeroViolationK3(greaterThanZeroFlag: Int) -> Int
+contract {
+  intent { "Legacy !(value > 0): +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(greaterThanZeroFlag) == 0 { return 0 }
+  if greaterThanZeroFlag == 1 { return -1 }
+  return 1
+}
+
+pure flow flagViolationK3(flag: Int) -> Int
+contract {
+  intent { "Convert a host-observed violation flag to K3: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(flag) == 0 { return 0 }
+  if flag == 1 { return 1 }
+  return -1
+}
+
+pure flow governanceAllowedK3(diagnosticCount: Int) -> Int
+contract {
+  intent { "Allow a governance verdict only when its diagnostic list is empty: +1 allowed, -1 refused, 0 UNKNOWN." }
   effects {}
 }
 {
   if diagnosticCount < 0 { return 0 }
   if diagnosticCount > 0 { return -1 }
+  return 1
+}
+
+pure flow bothFlagsViolationK3(aFlag: Int, bFlag: Int) -> Int
+contract {
+  intent { "Legacy a && b: +1 both hold, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(aFlag) == 0 { return 0 }
+  if isBinaryFlag(bFlag) == 0 { return 0 }
+  if aFlag == 0 { return -1 }
+  if bFlag == 0 { return -1 }
+  return 1
+}
+
+pure flow eitherFlagViolationK3(aFlag: Int, bFlag: Int) -> Int
+contract {
+  intent { "Legacy a || b: +1 either holds, -1 neither, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(aFlag) == 0 { return 0 }
+  if isBinaryFlag(bFlag) == 0 { return 0 }
+  if aFlag == 1 { return 1 }
+  if bFlag == 1 { return 1 }
+  return -1
+}
+
+pure flow notFlagViolationK3(flag: Int) -> Int
+contract {
+  intent { "Legacy !flag: +1 flag false, -1 flag true, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(flag) == 0 { return 0 }
+  if flag == 1 { return -1 }
+  return 1
+}
+
+pure flow codeNotDeclaredViolationK3(code: Int) -> Int
+contract {
+  intent { "Vocabulary membership: +1 when the code is -1 (not declared), -1 when declared, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code == 0 { return 0 }
+  if code == -1 { return 1 }
+  if code < -1 { return 0 }
+  return -1
+}
+
+// Legacy !isNonEmpty(value) || WILDCARD.test(value)
+pure flow blankOrWildcardViolationK3(nonBlankK3: Int, wildcardK3: Int) -> Int
+contract {
+  intent { "Legacy blank-after-trim or wildcard marker present: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(nonBlankK3) == 0 { return 0 }
+  if nonBlankK3 == -1 { return 1 }
+  if nonBlankK3 == 0 { return 0 }
+  if isK3Verdict(wildcardK3) == 0 { return 0 }
+  if wildcardK3 == 1 { return 1 }
+  if wildcardK3 == 0 { return 0 }
+  return -1
+}
+
+pure flow signatureMissingViolationK3(signatureTrueFlag: Int) -> Int
+contract {
+  intent { "Legacy signatureRequired !== true: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return notFlagViolationK3(signatureTrueFlag)
+}
+
+// class mixed: classByCapability.has(cap) && classByCapability.get(cap) !== class
+pure flow classMixedViolationK3(previousPresentFlag: Int, classDiffersFlag: Int) -> Int
+contract {
+  intent { "Legacy capability granted earlier under a different class: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return bothFlagsViolationK3(previousPresentFlag, classDiffersFlag)
+}
+
+pure flow effectUngrantedViolationK3(grantedFlag: Int) -> Int
+contract {
+  intent { "Legacy effect has no matching grant: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return notFlagViolationK3(grantedFlag)
+}
+
+// Bus classification: typeof messageRank !== 'number' || typeof clearanceRank !== 'number' || messageRank > clearanceRank
+// ranks are rank-plus-one codes (1..4) or -1 undeclared.
+pure flow busClassificationViolationK3(messageRankCode: Int, clearanceRankCode: Int) -> Int
+contract {
+  intent { "Legacy message classification undeclared, clearance undeclared, or message rank above clearance: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if messageRankCode == 0 { return 0 }
+  if clearanceRankCode == 0 { return 0 }
+  if messageRankCode < 0 { return 1 }
+  if clearanceRankCode < 0 { return 1 }
+  if messageRankCode > clearanceRankCode { return 1 }
+  return -1
+}
+
+pure flow gatewayToolDeniedViolationK3(permissionCount: Int, allAllowFlag: Int) -> Int
+contract {
+  intent { "Legacy !(permissions.length > 0 && every decision allow): +1 denied, -1 allowed, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if permissionCount < 0 { return 0 }
+  if isBinaryFlag(allAllowFlag) == 0 { return 0 }
+  if permissionCount == 0 { return 1 }
+  if allAllowFlag == 1 { return -1 }
+  return 1
+}
+
+pure flow secretMarkerHitK3(nonBlankK3: Int, containsFlag: Int) -> Int
+contract {
+  intent { "Legacy marker non-blank && argumentText.includes(marker): +1 hit, -1 no hit, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(nonBlankK3) == 0 { return 0 }
+  if nonBlankK3 == 0 { return 0 }
+  if nonBlankK3 == -1 { return -1 }
+  return flagViolationK3(containsFlag)
+}
+
+// Legacy !(isPositiveFinite(requested) && requested <= budget)
+pure flow gatewayMemoryViolationK3(positiveFiniteFlag: Int, withinBudgetFlag: Int) -> Int
+contract {
+  intent { "Legacy requested memory not positive finite or above budget: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(positiveFiniteFlag) == 0 { return 0 }
+  if isBinaryFlag(withinBudgetFlag) == 0 { return 0 }
+  if positiveFiniteFlag == 0 { return 1 }
+  if withinBudgetFlag == 0 { return 1 }
+  return -1
+}
+
+// Gateway classification: 0 ok, 1 undeclared, 2 cache violation.
+pure flow gatewayClassificationOutcome(classificationRankCode: Int, cacheableTrueFlag: Int) -> Int
+contract {
+  intent { "Legacy gateway classification check: 0 ok, 1 classification undeclared, 2 confidential/secret cached, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if classificationRankCode == 0 { return -1 }
+  if classificationRankCode < 0 { return 1 }
+  if isBinaryFlag(cacheableTrueFlag) == 0 { return -1 }
+  if cacheableTrueFlag == 0 { return 0 }
+  if classificationRankCode >= 3 { return 2 }
+  return 0
+}
+
+// MCP: 0 admitted, 1 unpinned, 2 digest mismatch/invalid, 3 tool not allowed.
+pure flow mcpAdmissionOutcome(pinFoundFlag: Int, pinDigestValidK3: Int, digestEqualK3: Int, toolAllowedFlag: Int) -> Int
+contract {
+  intent { "Legacy MCP admission: 0 admitted, 1 server unpinned, 2 digest invalid or unequal, 3 tool not allowed, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(pinFoundFlag) == 0 { return -1 }
+  if pinFoundFlag == 0 { return 1 }
+  if isK3Verdict(pinDigestValidK3) == 0 { return -1 }
+  if pinDigestValidK3 == 0 { return -1 }
+  if pinDigestValidK3 == -1 { return 2 }
+  if isK3Verdict(digestEqualK3) == 0 { return -1 }
+  if digestEqualK3 == 0 { return -1 }
+  if digestEqualK3 == -1 { return 2 }
+  if isBinaryFlag(toolAllowedFlag) == 0 { return -1 }
+  if toolAllowedFlag == 0 { return 3 }
+  return 0
+}
+
+pure flow leaseParentExpiredViolationK3(parentAfterNowFlag: Int) -> Int
+contract {
+  intent { "Legacy !(parent.expiresAtMs > nowMs): +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return notFlagViolationK3(parentAfterNowFlag)
+}
+
+pure flow leaseExpiryWidenedViolationK3(childNotAfterParentFlag: Int, childAfterNowFlag: Int) -> Int
+contract {
+  intent { "Legacy !(child.expiresAtMs <= parent.expiresAtMs && child.expiresAtMs > nowMs): +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(childNotAfterParentFlag) == 0 { return 0 }
+  if isBinaryFlag(childAfterNowFlag) == 0 { return 0 }
+  if childNotAfterParentFlag == 0 { return 1 }
+  if childAfterNowFlag == 0 { return 1 }
+  return -1
+}
+
+pure flow leaseUsesWidenedViolationK3(safeIntegerFlag: Int, positiveFlag: Int, notAboveParentFlag: Int) -> Int
+contract {
+  intent { "Legacy !(safe integer && > 0 && <= parent.maxUses): +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(safeIntegerFlag) == 0 { return 0 }
+  if isBinaryFlag(positiveFlag) == 0 { return 0 }
+  if isBinaryFlag(notAboveParentFlag) == 0 { return 0 }
+  if safeIntegerFlag == 0 { return 1 }
+  if positiveFlag == 0 { return 1 }
+  if notAboveParentFlag == 0 { return 1 }
+  return -1
+}
+
+pure flow scopeWithinK3(equalFlag: Int, prefixFlag: Int) -> Int
+contract {
+  intent { "Legacy child === parent || child.startsWith(parent + '/'): +1 within, -1 widened, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(equalFlag) == 0 { return 0 }
+  if isBinaryFlag(prefixFlag) == 0 { return 0 }
+  if equalFlag == 1 { return 1 }
+  if prefixFlag == 1 { return 1 }
+  return -1
+}
+
+// Authority: class !== read && class !== tool && !isNonEmpty(humanApprovalId)
+// capabilityClassCode: 1 read, 2 write, 3 tool, 4 package, 5 deploy, -1 other
+pure flow authorityHumanApprovalViolationK3(capabilityClassCode: Int, approvalNonBlankK3: Int) -> Int
+contract {
+  intent { "Legacy write/package/deploy/undeclared class without recorded human approval: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if capabilityClassCode == 0 { return 0 }
+  if capabilityClassCode == 1 { return -1 }
+  if capabilityClassCode == 3 { return -1 }
+  return blankViolationK3(approvalNonBlankK3)
+}
+
+pure flow notKernelViolationK3(kernelEqualFlag: Int) -> Int
+contract {
+  intent { "Legacy decidedByKind !== 'authority-kernel': +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return notFlagViolationK3(kernelEqualFlag)
+}
+
+// Self modification classification: 0 allowed, 1 trust root / traversal, 2 self modification.
+pure flow selfModificationOutcome(traversalFlag: Int, underTrustRootFlag: Int, sameAgentFlag: Int, underSelfDefinitionFlag: Int) -> Int
+contract {
+  intent { "Legacy write intent classification: 0 allowed, 1 refused trust-root write, 2 refused self-modification, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(traversalFlag) == 0 { return -1 }
+  if isBinaryFlag(underTrustRootFlag) == 0 { return -1 }
+  if isBinaryFlag(sameAgentFlag) == 0 { return -1 }
+  if isBinaryFlag(underSelfDefinitionFlag) == 0 { return -1 }
+  if traversalFlag == 1 { return 1 }
+  if underTrustRootFlag == 1 { return 1 }
+  if sameAgentFlag == 0 { return 0 }
+  if underSelfDefinitionFlag == 1 { return 2 }
+  return 0
+}
+
+pure flow positiveCountK3(count: Int) -> Int
+contract {
+  intent { "Return +1 iff count > 0, -1 otherwise, 0 UNKNOWN for negative counts." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if count > 0 { return 1 }
+  return -1
+}
+
+// Quarantine edges: 1 quarantined -> reviewed|rejected; 2 reviewed -> released|rejected; 3 released, 4 rejected terminal.
+pure flow quarantineEdgeAllowedK3(fromCode: Int, toCode: Int) -> Int
+contract {
+  intent { "Legacy QUARANTINE_EDGES[state].includes(next): +1 allowed, -1 refused, 0 UNKNOWN or undeclared source state." }
+  effects {}
+}
+{
+  if fromCode == 1 { return quarantineFromQuarantined(toCode) }
+  if fromCode == 2 { return quarantineFromReviewed(toCode) }
+  if fromCode == 3 { return -1 }
+  if fromCode == 4 { return -1 }
+  return 0
+}
+
+pure flow quarantineFromQuarantined(toCode: Int) -> Int
+contract {
+  intent { "Edges from quarantined: reviewed (2) or rejected (4)." }
+  effects {}
+}
+{
+  if toCode == 2 { return 1 }
+  if toCode == 4 { return 1 }
+  return -1
+}
+
+pure flow quarantineFromReviewed(toCode: Int) -> Int
+contract {
+  intent { "Edges from reviewed: released (3) or rejected (4)." }
+  effects {}
+}
+{
+  if toCode == 3 { return 1 }
+  if toCode == 4 { return 1 }
+  return -1
+}
+
+pure flow quarantineReviewRequiredK3(nextStateCode: Int) -> Int
+contract {
+  intent { "Legacy next.state === 'reviewed' || next.state === 'released': +1 review checks apply, -1 not, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if nextStateCode == 0 { return 0 }
+  if nextStateCode == 2 { return 1 }
+  if nextStateCode == 3 { return 1 }
+  return -1
+}
+
+pure flow quarantineDigestViolationK3(digestEqualK3: Int, digestValidK3: Int) -> Int
+contract {
+  intent { "Legacy digest changed or not sha256 digest: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(digestEqualK3) == 0 { return 0 }
+  if isK3Verdict(digestValidK3) == 0 { return 0 }
+  if digestEqualK3 == 0 { return 0 }
+  if digestValidK3 == 0 { return 0 }
+  if digestEqualK3 == -1 { return 1 }
+  if digestValidK3 == -1 { return 1 }
+  return -1
+}
+
+pure flow quarantineSelfReviewViolationK3(reviewerNonBlankK3: Int, reviewerIsAuthorFlag: Int) -> Int
+contract {
+  intent { "Legacy reviewer blank or reviewer === author: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(reviewerNonBlankK3) == 0 { return 0 }
+  if reviewerNonBlankK3 == 0 { return 0 }
+  if reviewerNonBlankK3 == -1 { return 1 }
+  return flagViolationK3(reviewerIsAuthorFlag)
+}
+
+// Sandbox
+pure flow sandboxSpawnViolationK3(spawnDenyFlag: Int) -> Int
+contract {
+  intent { "Legacy processSpawn !== 'deny': +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return notFlagViolationK3(spawnDenyFlag)
+}
+
+pure flow sandboxNetworkContradictionK3(networkDenyFlag: Int, allowlistNonEmptyFlag: Int) -> Int
+contract {
+  intent { "Legacy network === 'deny' && allowlist non-empty: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return bothFlagsViolationK3(networkDenyFlag, allowlistNonEmptyFlag)
+}
+
+pure flow sandboxAllowlistViolationK3(networkAllowlistFlag: Int, allowlistEmptyFlag: Int, badHostFlag: Int) -> Int
+contract {
+  intent { "Legacy network === 'allowlist' && (empty allowlist || any blank/wildcard host): +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(networkAllowlistFlag) == 0 { return 0 }
+  if networkAllowlistFlag == 0 { return -1 }
+  return eitherFlagViolationK3(allowlistEmptyFlag, badHostFlag)
+}
+
+// Human approval: one approval valid?
+pure flow approvalValidK3(actionEqualFlag: Int, idNonBlankK3: Int, approverNonBlankK3: Int, approverDiffersFlag: Int, expiryFiniteFlag: Int, expiryAfterNowFlag: Int) -> Int
+contract {
+  intent { "Legacy single approval validity: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(actionEqualFlag) == 0 { return 0 }
+  if actionEqualFlag == 0 { return -1 }
+  if isK3Verdict(idNonBlankK3) == 0 { return 0 }
+  if idNonBlankK3 == 0 { return 0 }
+  if idNonBlankK3 == -1 { return -1 }
+  if isK3Verdict(approverNonBlankK3) == 0 { return 0 }
+  if approverNonBlankK3 == 0 { return 0 }
+  if approverNonBlankK3 == -1 { return -1 }
+  if isBinaryFlag(approverDiffersFlag) == 0 { return 0 }
+  if approverDiffersFlag == 0 { return -1 }
+  if isBinaryFlag(expiryFiniteFlag) == 0 { return 0 }
+  if expiryFiniteFlag == 0 { return -1 }
+  if isBinaryFlag(expiryAfterNowFlag) == 0 { return 0 }
+  if expiryAfterNowFlag == 0 { return -1 }
+  return 1
+}
+
+// Loop protection: 0 healthy, 1 iterations, 2 crashes, 3 stalled.
+pure flow loopProtectionOutcome(iterationsWithinFlag: Int, crashesWithinFlag: Int, identicalWithinFlag: Int) -> Int
+contract {
+  intent { "Legacy loop protection order: 1 iterations exceeded, 2 crashes exceeded, 3 stalled, 0 healthy, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(iterationsWithinFlag) == 0 { return -1 }
+  if isBinaryFlag(crashesWithinFlag) == 0 { return -1 }
+  if isBinaryFlag(identicalWithinFlag) == 0 { return -1 }
+  if iterationsWithinFlag == 0 { return 1 }
+  if crashesWithinFlag == 0 { return 2 }
+  if identicalWithinFlag == 0 { return 3 }
+  return 0
+}
+
+pure flow auditEntryIntactK3(sequenceEqualFlag: Int, previousEqualK3: Int, digestEqualK3: Int) -> Int
+contract {
+  intent { "Legacy audit entry sequence, previous digest, and digest all match: +1 intact, -1 broken, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(sequenceEqualFlag) == 0 { return 0 }
+  if sequenceEqualFlag == 0 { return -1 }
+  if isK3Verdict(previousEqualK3) == 0 { return 0 }
+  if previousEqualK3 != 1 { return previousEqualK3 }
+  if isK3Verdict(digestEqualK3) == 0 { return 0 }
+  if digestEqualK3 != 1 { return digestEqualK3 }
   return 1
 }
