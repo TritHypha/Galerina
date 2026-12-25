@@ -1,9 +1,11 @@
 @version 1
 
 /// Pure data-model contract validation decision policies for Galerina (@galerina/data-model, Product Batch 2).
-/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Covers secret non-plaintext storage admission, optional archive/retention reference
+/// validity, empty-collection checks, and primary-key cardinality. Host adapters pass
+/// binary observation flags (0 or 1) and K3 verdicts; any out-of-domain input is UNKNOWN (0)
+/// and fails closed.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -12,6 +14,18 @@ contract {
 {
   if flag == 0 { return 1 }
   if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
   return 0
 }
 
@@ -37,4 +51,84 @@ contract {
   if errorCount < 0 { return 0 }
   if errorCount > 0 { return -1 }
   return 1
+}
+
+// Secret storage admission. Legacy: classification === "secret" && (secretStorage === undefined
+// || !KNOWN_SECRET_MODES.has(secretStorage)) is the plaintext error.
+// +1 plaintext violation (secret without a known non-plaintext mode), -1 no violation, 0 UNKNOWN.
+pure flow secretPlaintextK3(isSecretK3: Int, storagePresent: Int, storageKnownK3: Int) -> Int
+contract {
+  intent { "Decide whether a secret field lacks a declared known non-plaintext storage mode: +1 violation, -1 none, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(isSecretK3) == 0 { return 0 }
+  if isBinaryFlag(storagePresent) == 0 { return 0 }
+  if isK3Verdict(storageKnownK3) == 0 { return 0 }
+  if isSecretK3 == 0 { return 0 }
+  if isSecretK3 == -1 { return -1 }
+  if storagePresent == 0 { return 1 }
+  if storageKnownK3 == 0 { return 0 }
+  if storageKnownK3 == 1 { return -1 }
+  return 1
+}
+
+// Optional reference: absent is valid; present must be non-blank after trim.
+// +1 invalid (present and blank), -1 valid, 0 UNKNOWN.
+pure flow optionalRefInvalidK3(refPresent: Int, refNonBlankK3: Int) -> Int
+contract {
+  intent { "Decide whether an optional reference is present but blank after trim: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(refPresent) == 0 { return 0 }
+  if isK3Verdict(refNonBlankK3) == 0 { return 0 }
+  if refPresent == 0 { return -1 }
+  if refNonBlankK3 == 0 { return 0 }
+  if refNonBlankK3 == 1 { return -1 }
+  return 1
+}
+
+// Empty collection check for host-observed lengths (fields, key fields).
+// isSafeIntFlag is 1 iff the observed length is a safe integer.
+// +1 empty, -1 non-empty, 0 UNKNOWN.
+pure flow isZeroLengthK3(isSafeIntFlag: Int, length: Int64) -> Int
+contract {
+  intent { "Decide whether a collection length is exactly zero: +1 empty, -1 non-empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if length == 0 { return 1 }
+  return -1
+}
+
+// Primary-key cardinality. Legacy: count == 0 -> PRIMARY_KEY_REQUIRED; count > 1 -> PRIMARY_KEY_DUPLICATE.
+// +1 missing, -1 at least one primary key, 0 UNKNOWN.
+pure flow primaryKeyMissingK3(isSafeIntFlag: Int, primaryCount: Int64) -> Int
+contract {
+  intent { "Decide whether a data model declares no primary key: +1 missing, -1 present, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return 0 }
+  if primaryCount < 0 { return 0 }
+  if primaryCount == 0 { return 1 }
+  return -1
+}
+
+// +1 more than one primary key, -1 at most one, 0 UNKNOWN.
+pure flow primaryKeyDuplicateK3(isSafeIntFlag: Int, primaryCount: Int64) -> Int
+contract {
+  intent { "Decide whether a data model declares more than one primary key: +1 duplicate, -1 at most one, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return 0 }
+  if primaryCount < 0 { return 0 }
+  if primaryCount > 1 { return 1 }
+  return -1
 }

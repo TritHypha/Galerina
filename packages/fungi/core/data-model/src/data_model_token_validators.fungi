@@ -1,0 +1,763 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte, token, vocabulary, and trim validators
+/// for @galerina/data-model (typed storage model contracts).
+/// Replaces the host JS vocabulary Sets (classifications, field types, secret
+/// storage modes, key kinds, storage kinds, permission actions), the
+/// response-safe classification equality, and blank-string trimming using
+/// zero-import Slice.inBoundsK3, Slice.readU8, and Slice.eqBytesK3.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Constant-time byte-slice equality via Slice.eqBytesK3: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices in linear memory in constant time: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow isAsciiTrimWsByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII JS trim whitespace (HT, LF, VT, FF, CR, SP), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b >= 9 && b <= 13 { return 1 }
+  return 0
+}
+
+// Full ECMAScript TrimString whitespace set (WhiteSpace + LineTerminator):
+// U+0009..U+000D, U+0020, U+00A0, U+1680, U+2000..U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF.
+pure flow wsStepAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-8 JS-trim whitespace sequence width (1, 2, or 3) at index i, or 0 if non-whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  let b0: Int = Slice.readU8(base, len, i)
+  if isAsciiTrimWsByte(b0) == 1 { return 1 }
+  if b0 == 194 && i + 1 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    if b1 == 160 { return 2 }
+    return 0
+  }
+  if b0 == 225 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 154 && b2 == 128 { return 3 }
+    return 0
+  }
+  if b0 == 226 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 128 && b2 >= 128 && b2 <= 138 { return 3 }
+    if b1 == 128 && b2 == 168 { return 3 }
+    if b1 == 128 && b2 == 169 { return 3 }
+    if b1 == 128 && b2 == 175 { return 3 }
+    if b1 == 129 && b2 == 159 { return 3 }
+    return 0
+  }
+  if b0 == 227 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 128 && b2 == 128 { return 3 }
+    return 0
+  }
+  if b0 == 239 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 187 && b2 == 191 { return 3 }
+    return 0
+  }
+  return 0
+}
+
+pure flow markFoundIfZero(found: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 if already found or step == 0, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow nextWsIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by step when step > 0, or jump to len to terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return len
+}
+
+// Validate non-blank string after JS trim. Returns +1 non-blank, -1 blank/empty, 0 UNKNOWN.
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether UTF-8 bytes in linear memory contain any non-whitespace character: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    found = markFoundIfZero(found, step)
+    i = nextWsIndex(i, step, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+// --- Closed vocabulary: model field classification ---
+// Codes: 1 public, 2 internal, 3 pii, 4 secret, -1 unknown, 0 UNKNOWN.
+
+pure flow isModelFieldClassificationPublicAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'public', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 98 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 99 { return 0 }
+  return 1
+}
+
+pure flow isModelFieldClassificationInternalAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'internal', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  if Slice.readU8(base, len, 6) != 97 { return 0 }
+  if Slice.readU8(base, len, 7) != 108 { return 0 }
+  return 1
+}
+
+pure flow isModelFieldClassificationPiiAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'pii', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 105 { return 0 }
+  return 1
+}
+
+pure flow isModelFieldClassificationSecretAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'secret', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 114 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow classifyModelFieldClassification(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a model field classification: 1 public, 2 internal, 3 pii, 4 secret, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isModelFieldClassificationPublicAt(base, len) == 1 { return 1 }
+  if isModelFieldClassificationInternalAt(base, len) == 1 { return 2 }
+  if isModelFieldClassificationPiiAt(base, len) == 1 { return 3 }
+  if isModelFieldClassificationSecretAt(base, len) == 1 { return 4 }
+  return -1
+}
+
+pure flow isKnownModelFieldClassificationK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a model field classification is in {public, internal, pii, secret}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyModelFieldClassification(base, len)
+  if code == 0 { return 0 }
+  if code > 0 { return 1 }
+  return -1
+}
+
+// --- Closed vocabulary: model field type ---
+// Codes: 1 string, 2 integer, 3 float, 4 boolean, 5 timestamp, 6 uuid, 7 json, 8 binary, -1 unknown, 0 UNKNOWN.
+
+pure flow isModelFieldTypeStringAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'string', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 116 { return 0 }
+  if Slice.readU8(base, len, 2) != 114 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 110 { return 0 }
+  if Slice.readU8(base, len, 5) != 103 { return 0 }
+  return 1
+}
+
+pure flow isModelFieldTypeIntegerAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'integer', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 103 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  if Slice.readU8(base, len, 6) != 114 { return 0 }
+  return 1
+}
+
+pure flow isModelFieldTypeFloatAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'float', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.readU8(base, len, 0) != 102 { return 0 }
+  if Slice.readU8(base, len, 1) != 108 { return 0 }
+  if Slice.readU8(base, len, 2) != 111 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  return 1
+}
+
+pure flow isModelFieldTypeBooleanAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'boolean', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 111 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 97 { return 0 }
+  if Slice.readU8(base, len, 6) != 110 { return 0 }
+  return 1
+}
+
+pure flow isModelFieldTypeTimestampAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'timestamp', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if Slice.readU8(base, len, 0) != 116 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 109 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 115 { return 0 }
+  if Slice.readU8(base, len, 5) != 116 { return 0 }
+  if Slice.readU8(base, len, 6) != 97 { return 0 }
+  if Slice.readU8(base, len, 7) != 109 { return 0 }
+  if Slice.readU8(base, len, 8) != 112 { return 0 }
+  return 1
+}
+
+pure flow isModelFieldTypeUuidAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'uuid', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.readU8(base, len, 0) != 117 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 105 { return 0 }
+  if Slice.readU8(base, len, 3) != 100 { return 0 }
+  return 1
+}
+
+pure flow isModelFieldTypeJsonAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'json', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.readU8(base, len, 0) != 106 { return 0 }
+  if Slice.readU8(base, len, 1) != 115 { return 0 }
+  if Slice.readU8(base, len, 2) != 111 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  return 1
+}
+
+pure flow isModelFieldTypeBinaryAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'binary', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 110 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 121 { return 0 }
+  return 1
+}
+
+pure flow classifyModelFieldType(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a model field type: 1 string, 2 integer, 3 float, 4 boolean, 5 timestamp, 6 uuid, 7 json, 8 binary, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isModelFieldTypeStringAt(base, len) == 1 { return 1 }
+  if isModelFieldTypeIntegerAt(base, len) == 1 { return 2 }
+  if isModelFieldTypeFloatAt(base, len) == 1 { return 3 }
+  if isModelFieldTypeBooleanAt(base, len) == 1 { return 4 }
+  if isModelFieldTypeTimestampAt(base, len) == 1 { return 5 }
+  if isModelFieldTypeUuidAt(base, len) == 1 { return 6 }
+  if isModelFieldTypeJsonAt(base, len) == 1 { return 7 }
+  if isModelFieldTypeBinaryAt(base, len) == 1 { return 8 }
+  return -1
+}
+
+pure flow isKnownModelFieldTypeK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a model field type is in {string, integer, float, boolean, timestamp, uuid, json, binary}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyModelFieldType(base, len)
+  if code == 0 { return 0 }
+  if code > 0 { return 1 }
+  return -1
+}
+
+// --- Closed vocabulary: secret storage mode ---
+// Codes: 1 hashed, 2 encrypted, 3 external_ref, -1 unknown, 0 UNKNOWN.
+
+pure flow isSecretStorageModeHashedAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'hashed', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 104 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 115 { return 0 }
+  if Slice.readU8(base, len, 3) != 104 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 100 { return 0 }
+  return 1
+}
+
+pure flow isSecretStorageModeEncryptedAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'encrypted', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if Slice.readU8(base, len, 0) != 101 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 114 { return 0 }
+  if Slice.readU8(base, len, 4) != 121 { return 0 }
+  if Slice.readU8(base, len, 5) != 112 { return 0 }
+  if Slice.readU8(base, len, 6) != 116 { return 0 }
+  if Slice.readU8(base, len, 7) != 101 { return 0 }
+  if Slice.readU8(base, len, 8) != 100 { return 0 }
+  return 1
+}
+
+pure flow isSecretStorageModeExternalRefAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'external_ref', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if Slice.readU8(base, len, 0) != 101 { return 0 }
+  if Slice.readU8(base, len, 1) != 120 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  if Slice.readU8(base, len, 6) != 97 { return 0 }
+  if Slice.readU8(base, len, 7) != 108 { return 0 }
+  if Slice.readU8(base, len, 8) != 95 { return 0 }
+  if Slice.readU8(base, len, 9) != 114 { return 0 }
+  if Slice.readU8(base, len, 10) != 101 { return 0 }
+  if Slice.readU8(base, len, 11) != 102 { return 0 }
+  return 1
+}
+
+pure flow classifySecretStorageMode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a secret storage mode: 1 hashed, 2 encrypted, 3 external_ref, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isSecretStorageModeHashedAt(base, len) == 1 { return 1 }
+  if isSecretStorageModeEncryptedAt(base, len) == 1 { return 2 }
+  if isSecretStorageModeExternalRefAt(base, len) == 1 { return 3 }
+  return -1
+}
+
+pure flow isKnownSecretStorageModeK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a secret storage mode is in {hashed, encrypted, external_ref}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifySecretStorageMode(base, len)
+  if code == 0 { return 0 }
+  if code > 0 { return 1 }
+  return -1
+}
+
+// --- Closed vocabulary: model key kind ---
+// Codes: 1 primary, 2 unique, -1 unknown, 0 UNKNOWN.
+
+pure flow isModelKeyKindPrimaryAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'primary', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 114 { return 0 }
+  if Slice.readU8(base, len, 2) != 105 { return 0 }
+  if Slice.readU8(base, len, 3) != 109 { return 0 }
+  if Slice.readU8(base, len, 4) != 97 { return 0 }
+  if Slice.readU8(base, len, 5) != 114 { return 0 }
+  if Slice.readU8(base, len, 6) != 121 { return 0 }
+  return 1
+}
+
+pure flow isModelKeyKindUniqueAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'unique', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 117 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 105 { return 0 }
+  if Slice.readU8(base, len, 3) != 113 { return 0 }
+  if Slice.readU8(base, len, 4) != 117 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow classifyModelKeyKind(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a model key kind: 1 primary, 2 unique, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isModelKeyKindPrimaryAt(base, len) == 1 { return 1 }
+  if isModelKeyKindUniqueAt(base, len) == 1 { return 2 }
+  return -1
+}
+
+pure flow isKnownModelKeyKindK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a model key kind is in {primary, unique}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyModelKeyKind(base, len)
+  if code == 0 { return 0 }
+  if code > 0 { return 1 }
+  return -1
+}
+
+// --- Closed vocabulary: storage kind ---
+// Codes: 1 table, 2 collection, -1 unknown, 0 UNKNOWN.
+
+pure flow isStorageKindTableAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'table', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.readU8(base, len, 0) != 116 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 98 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  return 1
+}
+
+pure flow isStorageKindCollectionAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'collection', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if Slice.readU8(base, len, 0) != 99 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 108 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 99 { return 0 }
+  if Slice.readU8(base, len, 6) != 116 { return 0 }
+  if Slice.readU8(base, len, 7) != 105 { return 0 }
+  if Slice.readU8(base, len, 8) != 111 { return 0 }
+  if Slice.readU8(base, len, 9) != 110 { return 0 }
+  return 1
+}
+
+pure flow classifyStorageKind(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a storage kind: 1 table, 2 collection, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isStorageKindTableAt(base, len) == 1 { return 1 }
+  if isStorageKindCollectionAt(base, len) == 1 { return 2 }
+  return -1
+}
+
+pure flow isKnownStorageKindK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a storage kind is in {table, collection}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyStorageKind(base, len)
+  if code == 0 { return 0 }
+  if code > 0 { return 1 }
+  return -1
+}
+
+// --- Closed vocabulary: model permission action ---
+// Codes: 1 read, 2 create, 3 update, 4 delete, -1 unknown, 0 UNKNOWN.
+
+pure flow isModelPermissionActionReadAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'read', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 100 { return 0 }
+  return 1
+}
+
+pure flow isModelPermissionActionCreateAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'create', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 99 { return 0 }
+  if Slice.readU8(base, len, 1) != 114 { return 0 }
+  if Slice.readU8(base, len, 2) != 101 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow isModelPermissionActionUpdateAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'update', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 117 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 100 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow isModelPermissionActionDeleteAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'delete', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 108 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow classifyModelPermissionAction(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a model permission action: 1 read, 2 create, 3 update, 4 delete, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isModelPermissionActionReadAt(base, len) == 1 { return 1 }
+  if isModelPermissionActionCreateAt(base, len) == 1 { return 2 }
+  if isModelPermissionActionUpdateAt(base, len) == 1 { return 3 }
+  if isModelPermissionActionDeleteAt(base, len) == 1 { return 4 }
+  return -1
+}
+
+pure flow isKnownModelPermissionActionK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a model permission action is in {read, create, update, delete}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyModelPermissionAction(base, len)
+  if code == 0 { return 0 }
+  if code > 0 { return 1 }
+  return -1
+}
+
+// Response safety: only the exact classification "public" (code 1) is response-safe by default.
+// +1 response-safe, -1 not response-safe, 0 UNKNOWN.
+pure flow isResponseSafeClassificationK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a model field classification is response-safe by default (exactly 'public'): +1 safe, -1 not safe, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyModelFieldClassification(base, len)
+  if code == 0 { return 0 }
+  if code == 1 { return 1 }
+  return -1
+}
+
+// Secret classification: exact "secret" (code 4). +1 secret, -1 not secret, 0 UNKNOWN.
+pure flow isSecretClassificationK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a model field classification is exactly 'secret': +1 secret, -1 not secret, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyModelFieldClassification(base, len)
+  if code == 0 { return 0 }
+  if code == 4 { return 1 }
+  return -1
+}
+
+// Primary key kind: exact "primary" (code 1). +1 primary, -1 not primary, 0 UNKNOWN.
+pure flow isPrimaryKeyKindK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a model key kind is exactly 'primary': +1 primary, -1 not primary, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyModelKeyKind(base, len)
+  if code == 0 { return 0 }
+  if code == 1 { return 1 }
+  return -1
+}

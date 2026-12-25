@@ -9,22 +9,90 @@
   "modules": {
     "data_model_contract_policy": [
       "isBinaryFlag",
+      "isK3Verdict",
       "conditionVerdictK3",
-      "datamodelContractAdmissionK3"
+      "datamodelContractAdmissionK3",
+      "secretPlaintextK3",
+      "optionalRefInvalidK3",
+      "isZeroLengthK3",
+      "primaryKeyMissingK3",
+      "primaryKeyDuplicateK3"
+    ],
+    "data_model_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "bytesEqualK3",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "isNonBlankTrimmedK3",
+      "isModelFieldClassificationPublicAt",
+      "isModelFieldClassificationInternalAt",
+      "isModelFieldClassificationPiiAt",
+      "isModelFieldClassificationSecretAt",
+      "classifyModelFieldClassification",
+      "isKnownModelFieldClassificationK3",
+      "isModelFieldTypeStringAt",
+      "isModelFieldTypeIntegerAt",
+      "isModelFieldTypeFloatAt",
+      "isModelFieldTypeBooleanAt",
+      "isModelFieldTypeTimestampAt",
+      "isModelFieldTypeUuidAt",
+      "isModelFieldTypeJsonAt",
+      "isModelFieldTypeBinaryAt",
+      "classifyModelFieldType",
+      "isKnownModelFieldTypeK3",
+      "isSecretStorageModeHashedAt",
+      "isSecretStorageModeEncryptedAt",
+      "isSecretStorageModeExternalRefAt",
+      "classifySecretStorageMode",
+      "isKnownSecretStorageModeK3",
+      "isModelKeyKindPrimaryAt",
+      "isModelKeyKindUniqueAt",
+      "classifyModelKeyKind",
+      "isKnownModelKeyKindK3",
+      "isStorageKindTableAt",
+      "isStorageKindCollectionAt",
+      "classifyStorageKind",
+      "isKnownStorageKindK3",
+      "isModelPermissionActionReadAt",
+      "isModelPermissionActionCreateAt",
+      "isModelPermissionActionUpdateAt",
+      "isModelPermissionActionDeleteAt",
+      "classifyModelPermissionAction",
+      "isKnownModelPermissionActionK3",
+      "isResponseSafeClassificationK3",
+      "isSecretClassificationK3",
+      "isPrimaryKeyKindK3"
     ]
   },
   "artifacts": {
     "src/data_model_contract_policy.fungi": {
-      "bytes": 1238,
-      "sha256": "e62e43bbc83555d99fb24986e7d087c2123c835b55af222c0510fb163e8b7e1c"
+      "bytes": 4524,
+      "sha256": "e5a9cbbc735b1f9ca80dc3376408b877e3d140c8a385d79d0d90a2c1dbd9d539"
     },
     "wasm/data_model_contract_policy.wat": {
-      "bytes": 1248,
-      "sha256": "f8494a340291ccb47b77a4470cfe8e5d9f3d570435bc17920e2724dcede2f7dd"
+      "bytes": 5353,
+      "sha256": "87fa690ba16d594ca95e5c74e33b50397cf75eddd3c2d8139a38d2e13c1b84f6"
     },
     "wasm/data_model_contract_policy.wasm": {
-      "bytes": 194,
-      "sha256": "943f31ceb245c648d85786db395e700495a1d5be10102a514aac29fc0ec92c91"
+      "bytes": 684,
+      "sha256": "5241c68a0e39a72c2a08d3807b1a3f345644914580fcfbcba068abb90bbe0704"
+    },
+    "src/data_model_token_validators.fungi": {
+      "bytes": 24431,
+      "sha256": "0836686e5bb7a097af91b18ba490f7e25dfee706901d0c9ff08db44901e528e5"
+    },
+    "wasm/data_model_token_validators.wat": {
+      "bytes": 65719,
+      "sha256": "38531de53000e6481811b06cb0d146dce1b7f7e45f4ae35cee9a88220413cd96"
+    },
+    "wasm/data_model_token_validators.wasm": {
+      "bytes": 7052,
+      "sha256": "f20a565d7912267e86a79cc4c55251698aa6fb96aed9d2011bdd8a3ed3214ebb"
     }
   }
 }

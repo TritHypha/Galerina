@@ -10,6 +10,7 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
   "data_model_contract_policy",
+  "data_model_token_validators",
 ];
 
 function sha256(buf) {
