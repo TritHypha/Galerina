@@ -7,24 +7,77 @@
     "target": "wasm-standalone"
   },
   "modules": {
-    "data_archive_contract_policy": [
+    "data_archive_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
       "isBinaryFlag",
       "conditionVerdictK3",
-      "dataarchiveContractAdmissionK3"
+      "bytesEqualK3",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "isNonBlankTrimmedK3",
+      "isAsciiHexByte",
+      "isAsciiLetterByte",
+      "isPathSepByte",
+      "isValidExpectedHexLen",
+      "combineAllOk",
+      "incBounded",
+      "isSha256At",
+      "isSha384At",
+      "isSha512At",
+      "isBlake3At",
+      "checksumAlgorithmExpectedHexLen",
+      "isKnownChecksumAlgorithmK3",
+      "validateChecksumDigestK3",
+      "isEd25519At",
+      "isEcdsaP256At",
+      "isRsaPss2048At",
+      "isKnownSignatureAlgorithmK3",
+      "hasDriveLetterPrefix",
+      "nextPathSegState",
+      "markTraversalIfDotDotSep",
+      "isSafeArchivePathK3"
+    ],
+    "data_archive_contract_policy": [
+      "isBinaryFlag",
+      "isK3Verdict",
+      "conditionVerdictK3",
+      "dataarchiveContractAdmissionK3",
+      "vAndK3",
+      "isNonNegativeSafeI64K3",
+      "isPositiveSafeI64K3",
+      "signatureMetadataValidK3",
+      "retentionPolicyValidK3",
+      "deriveIntegrityReportOutcome",
+      "deriveRestoreReportOutcome"
     ]
   },
   "artifacts": {
+    "src/data_archive_token_validators.fungi": {
+      "bytes": 13940,
+      "sha256": "b8513aaf9013da4e03f971eec129338206718a8b923deb8982e88cd31a724f6a"
+    },
+    "wasm/data_archive_token_validators.wat": {
+      "bytes": 38521,
+      "sha256": "a64a50ecb71c35a523a8acc4a865712cf70f7bf6561d85b06045baf53d929a88"
+    },
+    "wasm/data_archive_token_validators.wasm": {
+      "bytes": 3966,
+      "sha256": "2a16c13270c1f851066a4cbe980676175b499b25c015082e228f65fce85e5b8e"
+    },
     "src/data_archive_contract_policy.fungi": {
-      "bytes": 1246,
-      "sha256": "d824c14115801998a517ec363f95bc4c8e4d0a0a3bf55828d8ebb4173f9fabf8"
+      "bytes": 6391,
+      "sha256": "75b283b4bd756721aec970c544ffca9c0588887d31a0489181937955152f1519"
     },
     "wasm/data_archive_contract_policy.wat": {
-      "bytes": 1256,
-      "sha256": "bae06b27acddf388b2942350c4fd163194502bc0be72c504b839d143de8fd9b1"
+      "bytes": 9218,
+      "sha256": "8b7f3f92fb5118237676deace984f080d0360eaea6bec24b1354c55106800bc7"
     },
     "wasm/data_archive_contract_policy.wasm": {
-      "bytes": 196,
-      "sha256": "a64ca0d0c5dc77c99820c5ad70368e43ff9ecd6b8353e7f573f0bd68272155c7"
+      "bytes": 1089,
+      "sha256": "1975a261c29e6a1fb509ea734bad461801136aed5fcd1f2e3aaa207641829ddb"
     }
   }
 }
