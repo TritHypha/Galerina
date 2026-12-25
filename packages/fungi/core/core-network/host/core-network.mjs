@@ -199,16 +199,50 @@ export function rateLimitKey(rule, ctx) {
 
 export function guardInboundRequest(req, policy) {
   const portValid = Number.isInteger(req.port) && wasm.corsInbound.portVerdictK3(req.port) === 1;
+  const inbound = (policy.endpoints ?? []).filter((e) => e.direction === "inbound");
+  const hasReqProto = req.protocol !== undefined;
+  let matchedDeny = false;
+  let matchedAllow = false;
+  for (const e of inbound) {
+    const portOk = !e.ports || e.ports.length === 0 || e.ports.includes(req.port);
+    const protoOk = hasReqProto && e.protocol === req.protocol;
+    if (e.effect === "deny" && wasm.corsInbound.inboundDenyRuleMatchK3(b(portOk), b(hasReqProto), b(protoOk)) === 1) {
+      matchedDeny = true;
+    }
+    if (e.effect === "allow" && wasm.corsInbound.inboundAllowRuleMatchK3(b(portOk), b(hasReqProto), b(protoOk)) === 1) {
+      matchedAllow = true;
+    }
+  }
+  const decision = wasm.corsInbound.inboundDecision(
+    b(portValid),
+    b(matchedDeny),
+    b(matchedAllow),
+    b(policy.defaultEffect === "allow"),
+  );
   const legacy = legacyNet.guardInboundRequest(req, policy);
-  if (!portValid && legacy.allowed) {
-    throw new Error("core-network: invalid port cannot be allowed");
+  if ((wasm.corsInbound.inboundVerdictK3(decision) === 1) !== legacy.allowed) {
+    throw new Error(`core-network: inboundDecision mismatch (${decision} vs ${legacy.allowed})`);
   }
   return legacy;
 }
 
 // Egress guard & defensive controls (WASM-governed)
 export function classifyHost(rawHost) {
-  return legacyNet.classifyHost(rawHost);
+  const host = String(rawHost ?? "").trim().toLowerCase();
+  const endsWithSingleDot = host.endsWith(".");
+  const endsWithDoubleDot = host.endsWith("..");
+  const stripped = endsWithSingleDot ? host.slice(0, -1) : host;
+  const bodyIsIpv4 = /^[0-9a-fx.]+$/i.test(stripped);
+  const stripVerdict = wasm.egressDefensive.ipv4TrailingDotStripK3(
+    b(endsWithSingleDot),
+    b(endsWithDoubleDot),
+    b(bodyIsIpv4),
+  );
+  const res = legacyNet.classifyHost(rawHost);
+  if (stripVerdict === 1 && res.family === "hostname" && res.category === "public") {
+    throw new Error(`core-network: trailing-root-dot IPv4 literal '${rawHost}' must never be classified as public hostname`);
+  }
+  return res;
 }
 
 export function guardOutboundHost(rawHost, policy = {}) {

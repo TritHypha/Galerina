@@ -29,7 +29,10 @@
       "inboundDecision",
       "inboundVerdictK3",
       "portVerdictK3",
-      "rateLimitVerdictK3"
+      "rateLimitVerdictK3",
+      "inboundProtocolAdmittedK3",
+      "inboundAllowRuleMatchK3",
+      "inboundDenyRuleMatchK3"
     ],
     "egress_defensive_policy": [
       "isBinaryFlag",
@@ -41,7 +44,8 @@
       "uniformResourceStatus",
       "uniformAuthStatus",
       "boundPageLimit",
-      "opaqueIdVerdictK3"
+      "opaqueIdVerdictK3",
+      "ipv4TrailingDotStripK3"
     ],
     "webhook_policy": [
       "isBinaryFlag",
@@ -77,28 +81,28 @@
       "sha256": "71a4070ad66ce5b82668362acd8d133099e11de64c45ab15c74bff1f3c92fac7"
     },
     "src/cors_inbound_policy.fungi": {
-      "bytes": 3591,
-      "sha256": "cdc99a51ff20b52f2452e3e3064d46c26b3f126585757906066b97407e3a1434"
+      "bytes": 5483,
+      "sha256": "0f8666b2032632965a32c30e4a59008a9b95d15833c60678e21d4b15e711e58d"
     },
     "wasm/cors_inbound_policy.wat": {
-      "bytes": 5602,
-      "sha256": "779b0003889c6bf4c42d6376883ee3c2fb01c46ce78af6f1cf47f22c65307297"
+      "bytes": 7948,
+      "sha256": "e897d3ba7c808ec11ba04792fddedd7120430900d4c7d5653ef2c1718d32b83d"
     },
     "wasm/cors_inbound_policy.wasm": {
-      "bytes": 687,
-      "sha256": "22f395be7f4fb8ff899669b00ee12c584296e5eaf010ba72fcf63b1cd95fbf57"
+      "bytes": 968,
+      "sha256": "1bffc3ab1bfd5904966bb7ac7177ea881be0972f40583c6243c9539c5f38142b"
     },
     "src/egress_defensive_policy.fungi": {
-      "bytes": 6298,
-      "sha256": "f179f0e22513d86d0543efe90d02568ff2fd79c202aad48c91e407e46361b2ed"
+      "bytes": 7058,
+      "sha256": "60fe28942dc20ca8f28cd747f24ec5b3dc5d7e99663887ae2a15217cf607793a"
     },
     "wasm/egress_defensive_policy.wat": {
-      "bytes": 10741,
-      "sha256": "6aeb44bc9883f082b2b086e61f6aeb5ad90a7622f037e668409a79c1905dfc1c"
+      "bytes": 11653,
+      "sha256": "ea5e5e28e8d5b44ce507a3099016da6e8ec87e2d8979e691e4148f261e669189"
     },
     "wasm/egress_defensive_policy.wasm": {
-      "bytes": 1239,
-      "sha256": "7f1aca7234f877c8cc2802e827b9a6ae2e9c91f4e285749c69dd86fa103b87c3"
+      "bytes": 1342,
+      "sha256": "3cead6b863489ca53bf5f988d859afa277deeefe0dc2dfe53f8b286d069a8695"
     },
     "src/webhook_policy.fungi": {
       "bytes": 3759,

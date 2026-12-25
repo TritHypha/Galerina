@@ -196,3 +196,48 @@ test("zero legacy packages-ts/ imports or references inside host/*.mjs", () => {
     assert.equal(text.includes(forbidden), false, "host/" + name + " must not reference " + forbidden);
   }
 });
+
+test("freshness-audit parity: Audit #07 narrowing, linear must-close, custody binding, standalone serve, and route size limits", () => {
+  const d = coreCompiler.wasmModules.diagnostics;
+  const p = coreCompiler.wasmModules.pipeline;
+
+  // typeMismatchSiteK3
+  for (const s of [1, 2, 3]) {
+    assert.equal(d.typeMismatchSiteK3(s, 0), 1);
+    assert.equal(d.typeMismatchSiteK3(s, 1), -1);
+  }
+  assert.equal(d.typeMismatchSiteK3(0, 0), 0);
+  assert.equal(d.typeMismatchSiteK3(4, 1), 0);
+  assert.equal(d.typeMismatchSiteK3(1, 2), 0);
+
+  // linearTypeCloseGateK3
+  assert.equal(d.linearTypeCloseGateK3(0, 0, 0, 0), 1);
+  assert.equal(d.linearTypeCloseGateK3(1, 1, 1, 0), 1);
+  assert.equal(d.linearTypeCloseGateK3(1, 0, 1, 0), -1);
+  assert.equal(d.linearTypeCloseGateK3(1, 1, 0, 0), -1);
+  assert.equal(d.linearTypeCloseGateK3(1, 1, 1, 1), -1);
+  assert.equal(d.linearTypeCloseGateK3(2, 1, 1, 0), 0);
+
+  // proofObligationCustodyGateK3
+  assert.equal(d.proofObligationCustodyGateK3(1, 1, 0), 1);
+  assert.equal(d.proofObligationCustodyGateK3(0, 1, 0), -1);
+  assert.equal(d.proofObligationCustodyGateK3(1, 0, 0), -1);
+  assert.equal(d.proofObligationCustodyGateK3(1, 1, 1), -1);
+  assert.equal(d.proofObligationCustodyGateK3(1, 2, 0), 0);
+
+  // standaloneServeHandlerGateK3
+  assert.equal(p.standaloneServeHandlerGateK3(0, 0, 1), 1);
+  assert.equal(p.standaloneServeHandlerGateK3(1, 0, 1), -1);
+  assert.equal(p.standaloneServeHandlerGateK3(0, 1, 1), -1);
+  assert.equal(p.standaloneServeHandlerGateK3(0, 0, 0), -1);
+  assert.equal(p.standaloneServeHandlerGateK3(0, 2, 1), 0);
+
+  // routeRequestSizeLimitK3
+  assert.equal(p.routeRequestSizeLimitK3(1, 1024, 65536), 1);
+  assert.equal(p.routeRequestSizeLimitK3(1, 65536, 65536), 1);
+  assert.equal(p.routeRequestSizeLimitK3(1, 65537, 65536), -1);
+  assert.equal(p.routeRequestSizeLimitK3(1, 0, 65536), -1);
+  assert.equal(p.routeRequestSizeLimitK3(0, 1024, 65536), -1);
+  assert.equal(p.routeRequestSizeLimitK3(1, -1, 65536), 0);
+  assert.equal(p.routeRequestSizeLimitK3(1, 1024, 0), 0);
+});

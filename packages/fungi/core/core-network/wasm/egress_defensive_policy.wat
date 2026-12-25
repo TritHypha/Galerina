@@ -421,4 +421,40 @@
   )
   (export "opaqueIdVerdictK3" (func $opaqueIdVerdictK3))
 
+  ;; pure flow: ipv4TrailingDotStripK3
+  (func $ipv4TrailingDotStripK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    (if (i32.eq (call $isBinaryFlag (local.get $p0)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p1)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p2)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p1) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p2) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (i32.const -1)
+  )
+  (export "ipv4TrailingDotStripK3" (func $ipv4TrailingDotStripK3))
+
 )

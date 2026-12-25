@@ -196,3 +196,42 @@ test("core-network webhook, policy governance, and audit status WASM parity", ()
   assert.equal(governance.auditEventStatus(0, 2), 1);
   assert.equal(governance.auditEventStatus(1, 2), 2);
 });
+
+test("core-network freshness-audit parity: trailing-root-dot IPv4, protocol-less inbound rules, and quic gate", () => {
+  const { corsInbound, egressDefensive } = fungiNet.wasm;
+
+  // quic (code 7) is declared-but-not-admitted (-1); 0..6 admitted (+1); out-of-range -> 0 UNKNOWN
+  for (let c = 0; c <= 6; c++) assert.equal(corsInbound.inboundProtocolAdmittedK3(c), 1);
+  assert.equal(corsInbound.inboundProtocolAdmittedK3(7), -1);
+  assert.equal(corsInbound.inboundProtocolAdmittedK3(-1), 0);
+  assert.equal(corsInbound.inboundProtocolAdmittedK3(8), 0);
+
+  // Protocol-less request must NOT match ALLOW rule, MUST still match DENY rule
+  const inboundPolicy = {
+    defaultEffect: "deny",
+    endpoints: [
+      { direction: "inbound", effect: "allow", protocol: "https", ports: [443] },
+      { direction: "inbound", effect: "deny", protocol: "http", ports: [80] },
+    ],
+  };
+  for (const req of [
+    { port: 443 },
+    { port: 80 },
+    { port: 443, protocol: "quic" },
+  ]) {
+    assert.deepEqual(fungiNet.guardInboundRequest(req, inboundPolicy), legacyNet.guardInboundRequest(req, inboundPolicy));
+  }
+  assert.equal(fungiNet.guardInboundRequest({ port: 443 }, inboundPolicy).allowed, false);
+
+  // Trailing-root-dot IPv4 literal SSRF guard
+  assert.equal(egressDefensive.ipv4TrailingDotStripK3(1, 0, 1), 1);
+  assert.equal(egressDefensive.ipv4TrailingDotStripK3(1, 1, 1), -1);
+  assert.equal(egressDefensive.ipv4TrailingDotStripK3(0, 0, 1), -1);
+  assert.equal(egressDefensive.ipv4TrailingDotStripK3(2, 0, 1), 0);
+  for (const h of ["127.0.0.1.", "169.254.169.254.", "10.0.0.1.", "127.0.0.1.."]) {
+    assert.deepEqual(fungiNet.classifyHost(h), legacyNet.classifyHost(h), h);
+    assert.deepEqual(fungiNet.guardOutboundHost(h, {}), legacyNet.guardOutboundHost(h, {}), h);
+  }
+  assert.equal(fungiNet.guardOutboundHost("127.0.0.1.", {}).allowed, false);
+  assert.equal(fungiNet.guardOutboundHost("169.254.169.254.", {}).allowed, false);
+});

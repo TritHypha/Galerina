@@ -15,7 +15,9 @@
       "pipelineAdmissionK3",
       "backendTargetGateK3",
       "zeroImportWasmGateK3",
-      "strictCompilerFlagsK3"
+      "strictCompilerFlagsK3",
+      "standaloneServeHandlerGateK3",
+      "routeRequestSizeLimitK3"
     ],
     "compiler_diagnostics_policy": [
       "isBinaryFlag",
@@ -23,7 +25,10 @@
       "compilationDiagnosticVerdictK3",
       "overflowGateK3",
       "pureFlowEffectGateK3",
-      "governanceGateK3"
+      "governanceGateK3",
+      "typeMismatchSiteK3",
+      "linearTypeCloseGateK3",
+      "proofObligationCustodyGateK3"
     ],
     "compiler_fixpoint_policy": [
       "isBinaryFlag",
@@ -36,28 +41,28 @@
   },
   "artifacts": {
     "src/compiler_pipeline_policy.fungi": {
-      "bytes": 4568,
-      "sha256": "89bd6201d71b88ab40081bdb932ac2103944db7c91902c9153ef3008a526c974"
+      "bytes": 5951,
+      "sha256": "3fbd4c5f39f40a6d1ec241e9acebbb78e245e58d075d5098534d9b3c4fb1c03a"
     },
     "wasm/compiler_pipeline_policy.wat": {
-      "bytes": 6670,
-      "sha256": "8159c21e0afd72448e447529e5965ea8e1185cd0b13f6b718cbdce4c13c60890"
+      "bytes": 8488,
+      "sha256": "708f8a6f92605665fa5cf3cec65cc6dba3b9713197552c829c284c262312f910"
     },
     "wasm/compiler_pipeline_policy.wasm": {
-      "bytes": 812,
-      "sha256": "f0c722838719edd25c71d1fb139cdc313b735280ec80b42bea66927a397097e5"
+      "bytes": 1021,
+      "sha256": "db8e3cf8e80804ec4112fa31e2d828ffe8cb5665d6c435cef427b9cc6b6384dd"
     },
     "src/compiler_diagnostics_policy.fungi": {
-      "bytes": 3256,
-      "sha256": "003b5e1d48edb0461cbddf64f6c0ae5b4cd8402eef7ffb1af671f68402939503"
+      "bytes": 5205,
+      "sha256": "5857873a5fb64468c8834b19745c6b2f138103d28a04188e72a12d2ab0fb1eb3"
     },
     "wasm/compiler_diagnostics_policy.wat": {
-      "bytes": 4467,
-      "sha256": "d76140455cb0a422eb9f0033bb73558e3e38e31311d0a8b12d972bbcdbcd9540"
+      "bytes": 7188,
+      "sha256": "9e51524cf8ab27af6aad11907ca383c73c9caec715eb09b26bf58e5ddc10876a"
     },
     "wasm/compiler_diagnostics_policy.wasm": {
-      "bytes": 548,
-      "sha256": "60c00cfafc2abaa9a85d15bb5ce2cfcc34584ca30c10a9ccc8f456e370ab4a5c"
+      "bytes": 870,
+      "sha256": "fa0fac0b72dcd0f64349627538fe8563146d21847bddf55247ebe071bdc467fe"
     },
     "src/compiler_fixpoint_policy.fungi": {
       "bytes": 4650,

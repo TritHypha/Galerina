@@ -1,0 +1,86 @@
+{
+  "packages-ts/galerina-core-compiler/src/effect-checker.ts": {
+    "status": "ported-to-fungi",
+    "notes": "Ported standalone serve() fail-closed secret-handler and nested-fn fence gate (commits 358f91ff1, b84448007) as standaloneServeHandlerGateK3 in packages/fungi/core/core-compiler/src/compiler_pipeline_policy.fungi with zero-import WASM and parity tests."
+  },
+  "packages-ts/galerina-core-compiler/src/gir-emitter.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "Governed artifact target admission covered by backendTargetGateK3 and zeroImportWasmGateK3 in packages/fungi/core/core-compiler/src/compiler_pipeline_policy.fungi; file stays in bootstrap core per Stage 8 disposition."
+  },
+  "packages-ts/galerina-core-compiler/src/governance-verifier.ts": {
+    "status": "ported-to-fungi",
+    "notes": "Ported flow-bound runtime-manifest proofObligations and proven host key custody gate (commits be580668b, 0aaed9ee8, 1fc3567d0) as proofObligationCustodyGateK3 in packages/fungi/core/core-compiler/src/compiler_diagnostics_policy.fungi with zero-import WASM and parity tests."
+  },
+  "packages-ts/galerina-core-compiler/src/lexer.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "Bounded source admission covered by sourceAdmissionK3 in packages/fungi/core/core-compiler/src/compiler_pipeline_policy.fungi; file stays in bootstrap core per Stage 8 disposition."
+  },
+  "packages-ts/galerina-core-compiler/src/parser.ts": {
+    "status": "ported-to-fungi",
+    "notes": "Ported linear type must-close gate (FUNGI-LINEAR-001..004, commit 1b00d3963) as linearTypeCloseGateK3 in compiler_diagnostics_policy.fungi and route request size limit gate (commit 1e6bc5f2d) as routeRequestSizeLimitK3 in compiler_pipeline_policy.fungi with zero-import WASM and parity tests."
+  },
+  "packages-ts/galerina-core-compiler/src/runtime.ts": {
+    "status": "ported-to-fungi",
+    "notes": "Ported worker-entry runtime-entry.ts routing and standalone serveCore() secret-handler refusal (commit 77e2be487) as standaloneServeHandlerGateK3 in packages/fungi/core/core-compiler/src/compiler_pipeline_policy.fungi with zero-import WASM and parity tests."
+  },
+  "packages-ts/galerina-core-compiler/src/type-checker.ts": {
+    "status": "ported-to-fungi",
+    "notes": "Audit #01 i32 overflow gate already present as overflowGateK3; ported Audit #07 integer-width narrowing site classification (commit 551377a7e) as typeMismatchSiteK3 in packages/fungi/core/core-compiler/src/compiler_diagnostics_policy.fungi with zero-import WASM and parity tests."
+  },
+  "packages-ts/galerina-core-compiler/src/verified-loop-envelope.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "Loop-envelope governance covered by governanceGateK3/pipelineAdmissionK3 in packages/fungi/core/core-compiler/; file stays in bootstrap core per Stage 8 disposition."
+  },
+  "packages-ts/galerina-core-logic/src/tri/tri-ops.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "Filesystem mtime-only delta (same git commit 1cdeb8a0a as self-hosted twin, 0 diff); full parity in packages/fungi/core/core-logic/."
+  },
+  "packages-ts/galerina-core-network/src/egress-guard.ts": {
+    "status": "ported-to-fungi",
+    "notes": "Ported single trailing-root-dot IPv4 literal SSRF guard (commit 8eedeba60) as ipv4TrailingDotStripK3 in packages/fungi/core/core-network/src/egress_defensive_policy.fungi, wired in host/core-network.mjs, rebuilt zero-import WASM, and added parity tests."
+  },
+  "packages-ts/galerina-core-network/src/inbound-guard.ts": {
+    "status": "ported-to-fungi",
+    "notes": "Ported quic declared-but-not-admitted gate (commit ac68894a0) as inboundProtocolAdmittedK3 and explicit-protocol ALLOW vs protocol-less DENY matching (commit 072983991) as inboundAllowRuleMatchK3/inboundDenyRuleMatchK3 in packages/fungi/core/core-network/src/cors_inbound_policy.fungi, wired in host/core-network.mjs, rebuilt zero-import WASM, and added parity tests."
+  },
+  "packages-ts/galerina-core-sentinel-egress/src/audit-egress.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "All Oct 4 hardening fixes (256-bit HMAC key, all-zero dev key refusal unless developmentKey: true, batch shape-check, re-stage on append failure) verified present in packages/fungi/core/sentinel-egress/src/audit_egress_policy.fungi and host/sentinel-egress.mjs."
+  },
+  "packages-ts/galerina-core-sentinel-power/src/power-governor.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "LSP-READ-001 non-finite temperature refusal verified present in packages/fungi/core/sentinel-power/src/power_governor.fungi (readingVerdictK3) and host/sentinel-power.mjs."
+  },
+  "packages-ts/galerina-core-sentinel-state/src/cold-boot.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "LSS-RESTORE-AUTHORITY-001, LSS-ROLLBACK-001, and LSS-NOSNAP-001 checks verified present in packages/fungi/core/sentinel-state/src/cold_boot_policy.fungi and host/sentinel-state.mjs."
+  },
+  "packages-ts/galerina-core-sentinel-time/src/synchronization-gate.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "LST-SYNC-002 safe-integer envelope and finite physicalMs/ticksPerMs/drift checks verified present in packages/fungi/core/sentinel-time/src/synchronization_gate.fungi and host/sentinel-time.mjs."
+  },
+  "packages-ts/galerina-framework-app-kernel/src/kernel.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "S5/S6 hardening (DELIVERY_UNKNOWN 106, Idempotency-Key ordering, epochMint binding, query-custody) verified present in packages/fungi/core/framework-app-kernel/ and packages/fungi/memory/src/kernel.fungi."
+  },
+  "packages-ts/galerina-framework-app-kernel/src/registry-durability-production-admission.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "Production durability admission checks verified present in packages/fungi/core/framework-app-kernel/host/registry-durability-production-admission.mjs."
+  },
+  "packages-ts/galerina-framework-app-kernel/src/registry-index.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "Zero-trust isRecognisedRiskRating denial for unrecognised entry.riskRating and policy.maxRiskRating (commit 7f871de18) verified present in packages/fungi/core/framework-app-kernel/host/registry-index.mjs."
+  },
+  "packages-ts/galerina-framework-app-kernel/src/route-defaults.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "idempotency.onDuplicate 'replay' refusal and raised limits.rate/timeoutMs relaxation recording (commits 090beab78, 05435161f) verified present in packages/fungi/core/framework-app-kernel/host/route-defaults.mjs."
+  },
+  "packages-ts/galerina-framework-app-kernel/src/secret-gate.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "S5 admittedEpoch mint-epoch pin (commit 2d9c21d72) verified present in packages/fungi/core/framework-app-kernel/host/secret-gate.mjs and packages/fungi/memory/src/secret-gate.fungi."
+  },
+  "packages-ts/galerina-tower-citizen/src/transport-fsm.ts": {
+    "status": "verified-parity-no-missing-code",
+    "notes": "Commit 3212a32e4 is a comment-only K3U2 clarification in transport-fsm.ts; NEUTRAL (0) vs K3_UNKNOWN split verified present in packages/fungi/core/tower-citizen/host/three-valued-governance.mjs and host/transport-fsm.mjs."
+  }
+}

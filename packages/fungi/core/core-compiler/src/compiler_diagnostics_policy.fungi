@@ -94,3 +94,51 @@ contract {
   }
   return 1
 }
+
+// Classify Audit #07 integer-width narrowing mismatch sites (1=assignment, 2=argument, 3=return).
+pure flow typeMismatchSiteK3(siteCode: Int, isNarrowing: Int) -> Int
+contract {
+  intent { "Deny (-1) narrowing mismatches at valid sites 1..3, allow (+1) non-narrowing at valid sites, and return 0 on invalid site or flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(isNarrowing) == 0 { return 0 }
+  if siteCode < 1 { return 0 }
+  if siteCode > 3 { return 0 }
+  if isNarrowing == 1 { return -1 }
+  return 1
+}
+
+// Enforce FUNGI-LINEAR-001..004 must-close linear type discipline with CloseCap.
+pure flow linearTypeCloseGateK3(isLinearType: Int, hasCloseCap: Int, closedOnAllPaths: Int, doubleClosed: Int) -> Int
+contract {
+  intent { "Admit (+1) non-linear types or linear types with CloseCap closed exactly once on all paths; deny (-1) otherwise; 0 on non-binary flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(isLinearType) == 0 { return 0 }
+  if isBinaryFlag(hasCloseCap) == 0 { return 0 }
+  if isBinaryFlag(closedOnAllPaths) == 0 { return 0 }
+  if isBinaryFlag(doubleClosed) == 0 { return 0 }
+  if isLinearType == 0 { return 1 }
+  if hasCloseCap == 0 { return -1 }
+  if closedOnAllPaths == 0 { return -1 }
+  if doubleClosed == 1 { return -1 }
+  return 1
+}
+
+// Enforce exact flow-bound runtime-manifest proofObligations and proven host key custody (RD-0365).
+pure flow proofObligationCustodyGateK3(boundToExactFlow: Int, hostCustodyResolved: Int, unprovenFallbackUsed: Int) -> Int
+contract {
+  intent { "Admit (+1) iff proofObligations bind to the exact flow, host key custody is resolved, and no unproven fallback was used." }
+  effects {}
+}
+{
+  if isBinaryFlag(boundToExactFlow) == 0 { return 0 }
+  if isBinaryFlag(hostCustodyResolved) == 0 { return 0 }
+  if isBinaryFlag(unprovenFallbackUsed) == 0 { return 0 }
+  if boundToExactFlow == 0 { return -1 }
+  if hostCustodyResolved == 0 { return -1 }
+  if unprovenFallbackUsed == 1 { return -1 }
+  return 1
+}

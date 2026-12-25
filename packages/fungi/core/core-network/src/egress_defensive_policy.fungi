@@ -177,3 +177,19 @@ contract {
   if validCharset == 0 { return -1 }
   return 1
 }
+
+// K3 verdict for stripping a single trailing root dot on an IPv4 literal ("127.0.0.1." -> IPv4, never public hostname SSRF bypass).
+pure flow ipv4TrailingDotStripK3(endsWithSingleDot: Int, endsWithDoubleDot: Int, bodyIsIpv4Candidate: Int) -> Int
+contract {
+  intent { "Return +1 to strip a single trailing root dot for IPv4 classification when not double-dotted and body is an IPv4 candidate; -1 otherwise; 0 on non-binary flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(endsWithSingleDot) == 0 { return 0 }
+  if isBinaryFlag(endsWithDoubleDot) == 0 { return 0 }
+  if isBinaryFlag(bodyIsIpv4Candidate) == 0 { return 0 }
+  if endsWithSingleDot == 0 { return -1 }
+  if endsWithDoubleDot == 1 { return -1 }
+  if bodyIsIpv4Candidate == 1 { return 1 }
+  return -1
+}

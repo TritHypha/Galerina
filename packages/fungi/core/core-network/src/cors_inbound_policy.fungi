@@ -106,3 +106,48 @@ contract {
   if currentCount < maxCount { return 1 }
   return -1
 }
+
+// K3 verdict for inbound protocol admission: 0..6 (https, http, tls, tcp, udp, websocket, rawSocket) -> +1 ALLOW, 7 (quic) -> -1 DENY (declared-but-not-admitted), else 0 UNKNOWN.
+pure flow inboundProtocolAdmittedK3(protocolCode: Int) -> Int
+contract {
+  intent { "Admit standard inbound protocols 0..6 (+1), refuse declared-but-not-admitted quic 7 (-1), and fail closed to 0 on unknown codes." }
+  effects {}
+}
+{
+  if protocolCode < 0 { return 0 }
+  if protocolCode <= 6 { return 1 }
+  if protocolCode == 7 { return -1 }
+  return 0
+}
+
+// K3 verdict for inbound ALLOW rule matching: an ALLOW rule admits only requests that explicitly state its protocol.
+pure flow inboundAllowRuleMatchK3(portMatches: Int, hasReqProtocol: Int, protocolMatches: Int) -> Int
+contract {
+  intent { "Match an inbound ALLOW rule (+1) iff portMatches, hasReqProtocol, and protocolMatches are all 1; else -1; 0 on non-binary flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(portMatches) == 0 { return 0 }
+  if isBinaryFlag(hasReqProtocol) == 0 { return 0 }
+  if isBinaryFlag(protocolMatches) == 0 { return 0 }
+  if portMatches == 0 { return -1 }
+  if hasReqProtocol == 0 { return -1 }
+  if protocolMatches == 1 { return 1 }
+  return -1
+}
+
+// K3 verdict for inbound DENY rule matching: a protocol-less request still matches DENY rules of every protocol.
+pure flow inboundDenyRuleMatchK3(portMatches: Int, hasReqProtocol: Int, protocolMatches: Int) -> Int
+contract {
+  intent { "Match an inbound DENY rule (+1) iff portMatches is 1 and either protocol is omitted or protocolMatches is 1; else -1; 0 on non-binary flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(portMatches) == 0 { return 0 }
+  if isBinaryFlag(hasReqProtocol) == 0 { return 0 }
+  if isBinaryFlag(protocolMatches) == 0 { return 0 }
+  if portMatches == 0 { return -1 }
+  if hasReqProtocol == 0 { return 1 }
+  if protocolMatches == 1 { return 1 }
+  return -1
+}

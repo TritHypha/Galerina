@@ -124,3 +124,35 @@ contract {
   if strictGovernance == 1 { return 1 }
   return -1
 }
+
+// Gate standalone serveCore() route execution: refuse secret-requiring handlers (direct or via nested-fn fence) and require worker-entry routing.
+pure flow standaloneServeHandlerGateK3(requiresSecret: Int, nestedFnUsesSecret: Int, routedViaWorkerEntry: Int) -> Int
+contract {
+  intent { "Admit (+1) a standalone serve handler iff neither it nor a nested function requires secrets and execution routes via runtime-entry worker." }
+  effects {}
+}
+{
+  if isBinaryFlag(requiresSecret) == 0 { return 0 }
+  if isBinaryFlag(nestedFnUsesSecret) == 0 { return 0 }
+  if isBinaryFlag(routedViaWorkerEntry) == 0 { return 0 }
+  if requiresSecret == 1 { return -1 }
+  if nestedFnUsesSecret == 1 { return -1 }
+  if routedViaWorkerEntry == 1 { return 1 }
+  return -1
+}
+
+// Enforce Fungi route request size limits at parse/admission time.
+pure flow routeRequestSizeLimitK3(hasDeclaredLimit: Int, declaredBytes: Int, maxAllowedBytes: Int) -> Int
+contract {
+  intent { "Admit (+1) a route request size limit iff explicitly declared and within [1, maxAllowedBytes]; deny (-1) otherwise; 0 on invalid inputs." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasDeclaredLimit) == 0 { return 0 }
+  if maxAllowedBytes <= 0 { return 0 }
+  if declaredBytes < 0 { return 0 }
+  if hasDeclaredLimit == 0 { return -1 }
+  if declaredBytes == 0 { return -1 }
+  if declaredBytes <= maxAllowedBytes { return 1 }
+  return -1
+}
