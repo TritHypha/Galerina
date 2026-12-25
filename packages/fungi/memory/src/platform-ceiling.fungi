@@ -1,0 +1,31 @@
+@version 1
+
+/// Platform-profile ceiling admission before the numeric bounds comparison.
+/// This gate cannot establish isolation or grant a reservation.
+
+pure flow platformCeilingAdmitK3(
+  profileReady: Int, ceilingSafe: Int, ceiling: Int, isolationUnproven: Int,
+) -> Int
+contract {
+  intent { "Admit a ceiling comparison only for a loaded profile, a safe positive i32 ceiling, and an isolation-unproven observation." }
+  effects {}
+}
+{
+  if profileReady != 1 { return 0 }
+  if ceilingSafe != 1 { return 0 }
+  if ceiling < 1 { return 0 }
+  if ceiling > 2147483647 { return 0 }
+  if isolationUnproven != 1 { return 0 }
+  return 1
+}
+
+pure flow platformLimitKind(unlimited: Int) -> Int
+contract {
+  intent { "Map an unlimited locked-memory observation to limit kind 2, and a bounded observation to limit kind 1." }
+  effects {}
+}
+{
+  if unlimited == 1 { return 2 }
+  if unlimited == 0 { return 1 }
+  return 0
+}

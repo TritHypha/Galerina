@@ -1,0 +1,50 @@
+@version 1
+
+/// ENV-ANCHOR-BETA file-mode classification.
+/// Mode classes are 0 owner-only, 1 excessive access, and 2 UNKNOWN.
+/// A foreign caller class is preserved exactly and is never rewritten.
+
+pure flow envOwnModeClass(
+  isLinux: Int, hasEuid: Int, isFile: Int, nlinkOne: Int,
+  uidSafe: Int, modeSafe: Int, uidMatches: Int, groupOtherClear: Int,
+) -> Int
+contract {
+  intent { "Classify an observed file mode. Non-Linux or incomplete metadata stays UNKNOWN." }
+  effects {}
+}
+{
+  if isLinux != 1 { return 2 }
+  if hasEuid != 1 { return 2 }
+  if isFile != 1 { return 2 }
+  if nlinkOne != 1 { return 2 }
+  if uidSafe != 1 { return 2 }
+  if modeSafe != 1 { return 2 }
+  if uidMatches != 1 { return 1 }
+  if groupOtherClear != 1 { return 1 }
+  return 0
+}
+
+pure flow envWorseModeClass(caller: Int, own: Int) -> Int
+contract {
+  intent { "Combine caller and observed mode classes. Excessive access dominates UNKNOWN, and UNKNOWN dominates owner-only." }
+  effects {}
+}
+{
+  if caller == 0 { return envWorseKnownModeClass(caller, own) }
+  if caller == 1 { return envWorseKnownModeClass(caller, own) }
+  if caller == 2 { return envWorseKnownModeClass(caller, own) }
+  return caller
+}
+
+pure flow envWorseKnownModeClass(caller: Int, own: Int) -> Int
+contract {
+  intent { "Combine two known mode classes without inventing a stricter class than either observation." }
+  effects {}
+}
+{
+  if caller == 1 { return 1 }
+  if own == 1 { return 1 }
+  if caller == 2 { return 2 }
+  if own == 2 { return 2 }
+  return 0
+}

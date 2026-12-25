@@ -70,7 +70,9 @@ const recovery=loadControl(new URL("../wasm/owner_recovery.wasm",import.meta.url
  "b9ffa905ff91343a0cbc0215b47ff305188ebbbafe9dac78498a4de8956e3b7f");
 const journalPolicy=loadControl(new URL("../wasm/owner_journal.wasm",import.meta.url),556,
  "773c022c658c3bd92b417bf7144663361f029cb2dcf02c96183fb1f9f96b84e7");
-const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy,recovery,journalPolicy];
+const ledgerFilePolicy=loadControl(new URL("../wasm/owner_ledger_file.wasm",import.meta.url),166,
+ "a8c7b86a20546e5444b4046a68d3d7528e6b711b38524fed72f2549508c94700");
+const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy,recovery,journalPolicy,ledgerFilePolicy];
 const policyEvidence=controls.some(m=>m.evidence===-1)?-1:
  controls.every(m=>m.ready===true&&m.evidence===1)?1:0;
 const origin="0".repeat(64);
@@ -698,9 +700,18 @@ const chargedTotals="(SELECT coalesce(sum(cost),0) AS used,count(*) AS active FR
 // storage checks before trusting either live identity.
 function ledgerFile(name,creating){
  const st=lstatSync(name,{bigint:true,throwIfNoEntry:false});
- if(!st?.isFile()||st.nlink!==1n||st.ino===0n||st.size>16777216n)return {evidence:0};
- if((st.size===0n)!==creating)return {evidence:0};
- if(process.platform==="linux"&&(st.uid!==BigInt(process.getuid())||(st.mode&0o7777n)!==0o600n))return {evidence:0};
+ if(!ledgerFilePolicy.ready)return {evidence:0};
+ const present=st!==undefined&&st!==null;
+ const isFile=present&&st.isFile()?1:0;
+ const nlinkOne=present&&st.nlink===1n?1:0;
+ const inoNonzero=present&&st.ino!==0n?1:0;
+ const sizeWithinCap=present&&st.size<=16777216n?1:0;
+ const sizeEmpty=present&&st.size===0n?1:0;
+ const creatingFlag=creating===true?1:0;
+ const isLinux=process.platform==="linux"?1:0;
+ const uidMatches=present&&isLinux===1&&typeof process.getuid==="function"&&st.uid===BigInt(process.getuid())?1:0;
+ const mode0600=present&&(st.mode&0o7777n)===0o600n?1:0;
+ if(ledgerFilePolicy.gate.ledgerFileEvidenceK3(isFile,nlinkOne,inoNonzero,sizeWithinCap,sizeEmpty,creatingFlag,isLinux,uidMatches,mode0600)!==1)return {evidence:0};
  return {evidence:1,identity:fileIdentity(st)};
 }
 

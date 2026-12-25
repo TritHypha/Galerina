@@ -1,0 +1,42 @@
+@version 1
+
+/// Memory-folder audit outcome. Host walking supplies existence, directory,
+/// and reason-count facts. The outcome codes are 1 admitted, 0 ungoverned,
+/// and -1 refused.
+
+pure flow folderRootOutcome(exists: Int, isDirectory: Int) -> Int
+contract {
+  intent { "A missing folder is ungoverned. A present non-directory is refused. Only a directory may be walked." }
+  effects {}
+}
+{
+  if exists != 1 { return 0 }
+  if isDirectory != 1 { return -1 }
+  return 1
+}
+
+pure flow folderWalkOutcome(rootVerdict: Int, reasonCount: Int) -> Int
+contract {
+  intent { "Admit only a walked directory with no refusal reasons." }
+  effects {}
+}
+{
+  if rootVerdict == 0 { return 0 }
+  if rootVerdict != 1 { return -1 }
+  if reasonCount < 0 { return -1 }
+  if reasonCount > 0 { return -1 }
+  return 1
+}
+
+pure flow folderEntryClass(refusedBasename: Int, isSymlink: Int, isDir: Int, isFile: Int) -> Int
+contract {
+  intent { "Classify one directory entry. A symlink is refused before basename, directory, or file classification." }
+  effects {}
+}
+{
+  if isSymlink == 1 { return 2 }
+  if refusedBasename == 1 { return 1 }
+  if isDir == 1 { return 3 }
+  if isFile == 1 { return 4 }
+  return 0
+}

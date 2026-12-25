@@ -7,6 +7,8 @@
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_REL = "packages/fungi/memory";
@@ -125,6 +127,22 @@ const REFUSED_BASENAMES = Object.freeze([
   "node_modules",
 ]);
 
+const FOLDER_AUDIT_SHA256 = "7cb38b51fbae79838fb0440b5ffaf12fda76481f07a639b5f734477cc61cf2c6";
+function loadFolderAudit() {
+  try {
+    const bytes = readFileSync(new URL("../packages/fungi/memory/wasm/memory_folder_audit.wasm", import.meta.url));
+    if (bytes.length !== 237) return false;
+    if (createHash("sha256").update(bytes).digest("hex") !== FOLDER_AUDIT_SHA256) return false;
+    if (!WebAssembly.validate(bytes)) return false;
+    const module = new WebAssembly.Module(bytes);
+    if (WebAssembly.Module.imports(module).length !== 0) return false;
+    return new WebAssembly.Instance(module).exports;
+  } catch {
+    return false;
+  }
+}
+const folderAuditGate = loadFolderAudit();
+
 function slash(p) {
   return p.split(sep).join("/");
 }
@@ -160,27 +178,36 @@ function isAllowedRel(rel) {
 }
 
 function classifyEntry(name, isDir) {
-  if (REFUSED_BASENAMES.includes(name)) {
+  if (!folderAuditGate) {
+    return "UNLISTED";
+  }
+  const refused = REFUSED_BASENAMES.includes(name) ? 1 : 0;
+  const dirFlag = isDir === true ? 1 : 0;
+  const fileFlag = isDir === false ? 1 : 0;
+  const code = folderAuditGate.folderEntryClass(refused, 0, dirFlag, fileFlag);
+  if (code === 1) {
     return "REFUSED_BASENAME";
   }
-  if (isDir === true) {
+  if (code === 3) {
     return "DIR";
   }
-  if (isDir === false) {
+  if (code === 4) {
     return "FILE";
   }
   return "UNLISTED";
 }
 
 export function auditFungiMemoryFolder(folderAbs) {
-  if (existsSync(folderAbs) !== true) {
+  const rootExists = existsSync(folderAbs) === true ? 1 : 0;
+  const rootIsDirectory = rootExists === 1 && lstatSync(folderAbs).isDirectory() === true ? 1 : 0;
+  const rootVerdict = folderAuditGate ? folderAuditGate.folderRootOutcome(rootExists, rootIsDirectory) : 0;
+  if (rootVerdict === 0) {
     return {
       outcome: "FOLDER_UNGOVERNED",
-      reasons: ["FOLDER_MISSING"],
+      reasons: [rootExists === 1 ? "FOLDER_AUDIT_UNAVAILABLE" : "FOLDER_MISSING"],
     };
   }
-  const rootStat = lstatSync(folderAbs);
-  if (rootStat.isDirectory() !== true) {
+  if (rootVerdict !== 1) {
     return {
       outcome: "FOLDER_REFUSED",
       reasons: ["FOLDER_NOT_DIRECTORY"],
@@ -231,7 +258,8 @@ export function auditFungiMemoryFolder(folderAbs) {
     }
   };
   walk(folderAbs, "");
-  if (reasons.length === 0) {
+  const walkVerdict = folderAuditGate ? folderAuditGate.folderWalkOutcome(1, reasons.length) : -1;
+  if (walkVerdict === 1) {
     return { outcome: "FOLDER_ADMITTED", reasons: [] };
   }
   return { outcome: "FOLDER_REFUSED", reasons };

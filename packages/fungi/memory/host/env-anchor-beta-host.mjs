@@ -23,6 +23,22 @@ import { fileURLToPath } from "node:url";
 export const ENV_ANCHOR_BETA_WASM_SHA256 = "f87b2ad4924db3bddee0c7b6f2ccd7ccbafd68e4d81e0cf226638f7197d5b1c4";
 const ASSET = join(dirname(fileURLToPath(import.meta.url)), "env-anchor-beta.wasm");
 const FLOWS = Object.freeze(["envFileAdmit", "envKeyAdmit", "envAadAdmit", "envSecretAccess"]);
+const ENV_MODE_SHA256 = "71b92b6e6f9b509c840d64b8d68ee5b91a97ce5ed2ea354b14847fbffc2c6b7a";
+const ENV_MODE_ASSET = join(dirname(fileURLToPath(import.meta.url)), "..", "wasm", "env_mode.wasm");
+function loadEnvMode() {
+  try {
+    const bytes = new Uint8Array(readFileSync(ENV_MODE_ASSET));
+    if (bytes.length !== 313) return false;
+    if (createHash("sha256").update(bytes).digest("hex") !== ENV_MODE_SHA256) return false;
+    if (!WebAssembly.validate(bytes)) return false;
+    const module = new WebAssembly.Module(bytes);
+    if (WebAssembly.Module.imports(module).length !== 0) return false;
+    return new WebAssembly.Instance(module).exports;
+  } catch {
+    return false;
+  }
+}
+const envModeGate = loadEnvMode();
 const RULES = Object.freeze({
   100: "admit", 110: "foreign_raw", 111: "unlisted", 112: "undeclared", 119: "provider_absent",
   175: "missing", 176: "empty", 177: "malformed", 178: "duplicate", 179: "unknown_key",
@@ -104,10 +120,16 @@ function checkOptions(opts) {
 // 0 owner-only, 1 excessive access, 2 UNKNOWN. Never infer a Windows
 // security descriptor from the emulated POSIX permission bits.
 function ownMode(st) {
-  if (process.platform !== "linux" || typeof process.geteuid !== "function") return 2;
-  if (!st.isFile() || st.nlink !== 1 || !Number.isSafeInteger(st.uid) || !Number.isSafeInteger(st.mode)) return 2;
-  if (st.uid !== process.geteuid() || (st.mode & 0o077) !== 0) return 1;
-  return 0;
+  if (!envModeGate) return 2;
+  const isLinux = process.platform === "linux" ? 1 : 0;
+  const hasEuid = typeof process.geteuid === "function" ? 1 : 0;
+  const isFile = st.isFile() ? 1 : 0;
+  const nlinkOne = st.nlink === 1 ? 1 : 0;
+  const uidSafe = Number.isSafeInteger(st.uid) ? 1 : 0;
+  const modeSafe = Number.isSafeInteger(st.mode) ? 1 : 0;
+  const uidMatches = hasEuid === 1 && st.uid === process.geteuid() ? 1 : 0;
+  const groupOtherClear = modeSafe === 1 && (st.mode & 0o077) === 0 ? 1 : 0;
+  return envModeGate.envOwnModeClass(isLinux, hasEuid, isFile, nlinkOne, uidSafe, modeSafe, uidMatches, groupOtherClear);
 }
 
 // Bind the metadata and one bounded read to the same non-following descriptor.
@@ -164,10 +186,10 @@ function readOwnFile(path, caller) {
 }
 
 function worseMode(caller, own) {
-  if (caller !== 0 && caller !== 1 && caller !== 2) return caller;
-  if (caller === 1 || own === 1) return 1;
-  if (caller === 2 || own === 2) return 2;
-  return 0;
+  if (!envModeGate) return 2;
+  if (!Number.isSafeInteger(caller) || caller < -2147483648 || caller > 2147483647) return caller;
+  if (!Number.isSafeInteger(own) || own < -2147483648 || own > 2147483647) return 2;
+  return envModeGate.envWorseModeClass(caller, own);
 }
 
 export async function loadEnvAnchorBeta(opts) {

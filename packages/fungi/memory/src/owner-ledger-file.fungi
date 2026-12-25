@@ -1,0 +1,24 @@
+@version 1
+
+/// Owner ledger-file evidence. Host observations are reduced to integer facts.
+/// Missing or unsafe storage stays UNKNOWN evidence 0 and never grants.
+
+pure flow ledgerFileEvidenceK3(
+  isFile: Int, nlinkOne: Int, inoNonzero: Int, sizeWithinCap: Int,
+  sizeEmpty: Int, creating: Int, isLinux: Int, uidMatches: Int, mode0600: Int,
+) -> Int
+contract {
+  intent { "Admit a ledger file only when identity, link count, size class, and Linux owner-only mode all match." }
+  effects {}
+}
+{
+  if isFile != 1 { return 0 }
+  if nlinkOne != 1 { return 0 }
+  if inoNonzero != 1 { return 0 }
+  if sizeWithinCap != 1 { return 0 }
+  if sizeEmpty != creating { return 0 }
+  if isLinux != 1 { return 1 }
+  if uidMatches != 1 { return 0 }
+  if mode0600 != 1 { return 0 }
+  return 1
+}
