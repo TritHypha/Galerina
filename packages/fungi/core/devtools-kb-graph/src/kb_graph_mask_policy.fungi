@@ -1,0 +1,407 @@
+@version 1
+
+/// Pure zero-trust code-region masking policies for @galerina/devtools-kb-graph.
+/// Replaces FENCE_MARKER_RE, FENCE_CLOSE_LINE_RE, and inline backtick span masking.
+/// Strings are staged as UTF-16 code units at byte offset 0. Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i, or -1 when i is outside 0..len-1." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow leadingSpacesUpTo3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the count of leading ASCII spaces capped at 3 (or 4 if there are 4+)." }
+  effects {}
+}
+{
+  if unitAt(base, len, 0) != 32 { return 0 }
+  if unitAt(base, len, 1) != 32 { return 1 }
+  if unitAt(base, len, 2) != 32 { return 2 }
+  if unitAt(base, len, 3) != 32 { return 3 }
+  return 4
+}
+
+pure flow stepWhileEqual(i: Int, limit: Int, matches: Int) -> Int
+contract {
+  intent { "Advance i by 1 if matches is 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 67108864 }
+  if limit > 67108864 { return 67108864 }
+  if matches == 0 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return i + 1
+}
+
+pure flow addBitBounded(acc: Int, bit: Int) -> Int
+contract {
+  intent { "Increment acc by 1 when bit is 1, clamped to 0..67108864." }
+  effects {}
+}
+{
+  if acc < 0 { return 0 }
+  if acc >= 67108864 { return 67108864 }
+  if bit == 1 { return acc + 1 }
+  return acc
+}
+
+pure flow ltBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a < c." }
+  effects {}
+}
+{
+  if a < c { return 1 }
+  return 0
+}
+
+pure flow eqBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a == c." }
+  effects {}
+}
+{
+  if a == c { return 1 }
+  return 0
+}
+
+pure flow countRunFrom(base: Int, len: Int, from: Int, code: Int) -> Int
+contract {
+  intent { "Count consecutive occurrences of code starting at from." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  if from < 0 { return 0 }
+  if from >= len { return 0 }
+  mut i: Int = from
+  mut count: Int = 0
+  while i < len {
+    let m: Int = eqBit(unitAt(base, len, i), code)
+    count = addBitBounded(count, m)
+    i = stepWhileEqual(i, len, m)
+  }
+  return count
+}
+
+pure flow fenceMarkerChar(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 96 for backtick fence opener, 126 for tilde fence opener, or 0 for no fence marker." }
+  effects {}
+}
+{
+  if base != 0 { return 0 }
+  if len < 3 { return 0 }
+  if len > 67108864 { return 0 }
+  let sp: Int = leadingSpacesUpTo3(base, len)
+  if sp > 3 { return 0 }
+  let ch: Int = unitAt(base, len, sp)
+  if ch != 96 {
+    if ch != 126 { return 0 }
+    let n: Int = countRunFrom(base, len, sp, 126)
+    if n >= 3 { return 126 }
+    return 0
+  }
+  let n: Int = countRunFrom(base, len, sp, 96)
+  if n >= 3 { return 96 }
+  return 0
+}
+
+pure flow fenceMarkerLen(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the length (>=3) of the leading fence marker on this line, or 0 if none." }
+  effects {}
+}
+{
+  if base != 0 { return 0 }
+  if len < 3 { return 0 }
+  if len > 67108864 { return 0 }
+  let sp: Int = leadingSpacesUpTo3(base, len)
+  if sp > 3 { return 0 }
+  let ch: Int = unitAt(base, len, sp)
+  if ch != 96 {
+    if ch != 126 { return 0 }
+    let n: Int = countRunFrom(base, len, sp, 126)
+    if n >= 3 { return n }
+    return 0
+  }
+  let n: Int = countRunFrom(base, len, sp, 96)
+  if n >= 3 { return n }
+  return 0
+}
+
+pure flow andBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff both a and c are 1." }
+  effects {}
+}
+{
+  if a == 1 {
+    if c == 1 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow isSpaceOrTab(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII space (32) or horizontal tab (9)." }
+  effects {}
+}
+{
+  if c == 32 { return 1 }
+  if c == 9 { return 1 }
+  return 0
+}
+
+pure flow allSpaceOrTabFrom(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return 1 iff every unit in [from, len) is space or tab." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  if from < 0 { return 0 }
+  if from > len { return 0 }
+  mut i: Int = from
+  mut ok: Int = 1
+  while i < len {
+    let m: Int = isSpaceOrTab(unitAt(base, len, i))
+    ok = andBit(ok, m)
+    i = stepWhileEqual(i, len, m)
+  }
+  return ok
+}
+
+pure flow isFenceCloseLineK3(base: Int, len: Int, openChar: Int, openLen: Int) -> Int
+contract {
+  intent { "Return +1 iff this line closes a fenced block opened with openChar and openLen, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if base != 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  if openChar != 96 {
+    if openChar != 126 { return 0 }
+    if openLen < 3 { return 0 }
+    let sp: Int = leadingSpacesUpTo3(base, len)
+    if sp > 3 { return -1 }
+    if unitAt(base, len, sp) != 126 { return -1 }
+    let n: Int = countRunFrom(base, len, sp, 126)
+    if n < openLen { return -1 }
+    if n > 67108864 { return -1 }
+    if allSpaceOrTabFrom(base, len, sp + n) == 1 { return 1 }
+    return -1
+  }
+  if openLen < 3 { return 0 }
+  let sp: Int = leadingSpacesUpTo3(base, len)
+  if sp > 3 { return -1 }
+  if unitAt(base, len, sp) != 96 { return -1 }
+  let n: Int = countRunFrom(base, len, sp, 96)
+  if n < openLen { return -1 }
+  if n > 67108864 { return -1 }
+  if allSpaceOrTabFrom(base, len, sp + n) == 1 { return 1 }
+  return -1
+}
+
+pure flow isInlineSpanBodyCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is valid inside [^backtick\n]+ (not backtick, not LF, not -1)." }
+  effects {}
+}
+{
+  if c < 0 { return 0 }
+  if c == 96 { return 0 }
+  if c == 10 { return 0 }
+  return 1
+}
+
+pure flow scanInlineBodyWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Scan inline code span body within [from, limit) (limit - from <= 65536)." }
+  effects {}
+}
+{
+  if from < 0 { return limit }
+  if from > 67108864 { return limit }
+  if limit < from { return from }
+  if limit > len { return len }
+  mut i: Int = from
+  mut count: Int = 0
+  while i < limit {
+    let m: Int = isInlineSpanBodyCu(unitAt(base, len, i))
+    count = addBitBounded(count, m)
+    i = stepWhileEqual(i, limit, m)
+  }
+  if count < 0 { return limit }
+  if count > 67108864 { return limit }
+  return from + count
+}
+
+pure flow scanInlineBodyEnd(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return the first index >= from that is backtick, LF, or len." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  if from < 0 { return 0 }
+  if from >= len { return len }
+  mut pos: Int = from
+  mut hit: Int = len
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let end: Int = scanInlineBodyWin(base, len, pos, limit)
+    let stopped: Int = ltBit(end, limit)
+    hit = hitIndex(hit, end, stopped)
+    pos = nextWindowPos(pos, len, stopped)
+  }
+  return hit
+}
+
+pure flow inlineCodeSpanEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of inline backtick span starting at start, or -1 if none matches." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  if unitAt(base, len, start) != 96 { return -1 }
+  let openLen: Int = countRunFrom(base, len, start, 96)
+  if openLen <= 0 { return -1 }
+  if openLen > 67108864 { return -1 }
+  let bodyStart: Int = start + openLen
+  if bodyStart >= len { return -1 }
+  let bodyEnd: Int = scanInlineBodyEnd(base, len, bodyStart)
+  if bodyEnd <= bodyStart { return -1 }
+  if bodyEnd >= len { return -1 }
+  if unitAt(base, len, bodyEnd) != 96 { return -1 }
+  let closeLen: Int = countRunFrom(base, len, bodyEnd, 96)
+  if closeLen < openLen { return -1 }
+  if bodyEnd > 67108864 { return -1 }
+  return bodyEnd + openLen
+}
+
+pure flow nonNegBit(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v >= 0." }
+  effects {}
+}
+{
+  if v >= 0 { return 1 }
+  return 0
+}
+
+pure flow hitIndex(hit: Int, val: Int, m: Int) -> Int
+contract {
+  intent { "Record val when m is 1, else keep hit." }
+  effects {}
+}
+{
+  if m == 1 { return val }
+  return hit
+}
+
+
+pure flow minInt(a: Int, c: Int) -> Int
+contract {
+  intent { "Return the smaller of a and c." }
+  effects {}
+}
+{
+  if a < c { return a }
+  return c
+}
+
+pure flow nextWindowPos(pos: Int, len: Int, hit: Int) -> Int
+contract {
+  intent { "Advance a 65536-unit window cursor by 65536, or jump to len when hit is 1." }
+  effects {}
+}
+{
+  if len < 0 { return 67108865 }
+  if len > 67108864 { return 67108865 }
+  if hit == 1 { return len }
+  if pos < 0 { return len }
+  if pos > 67108864 { return len }
+  return minInt(pos + 65536, len)
+}
+
+pure flow nextSearchIdx(i: Int, limit: Int, hit: Int) -> Int
+contract {
+  intent { "Advance i by 1, or jump past limit when hit is 1." }
+  effects {}
+}
+{
+  if limit < 0 { return 67108865 }
+  if limit > 67108864 { return 67108865 }
+  if hit == 1 { return limit + 1 }
+  if i < 0 { return limit + 1 }
+  if i > 67108864 { return limit + 1 }
+  return i + 1
+}
+
+pure flow nextInlineCodeSpanWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Search for the next inline backtick span starting in [from, limit), or -1." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let end: Int = inlineCodeSpanEnd(base, len, i)
+    let m: Int = nonNegBit(end)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow nextInlineCodeSpanStart(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return the start index of the next inline backtick span at or after from, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = nextInlineCodeSpanWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}

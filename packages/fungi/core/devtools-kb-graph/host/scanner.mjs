@@ -1,174 +1,253 @@
-import { k3if } from "./_k3.mjs";
 // =============================================================================
-// scanner.ts — scans .md files in ../ZTF-Knowledge-Bases/, extracts metadata
-// and cross-references between documents.
+// scanner.mjs — scans .md files in ../ZTF-Knowledge-Bases/, extracts metadata
+// and cross-references between documents (zero-trust WASM).
 // =============================================================================
+
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, basename, extname } from "node:path";
-const FUNGI_CODE_RE = /FUNGI-[A-Z]+-\d+/g;
-const MD_LINK_RE = /\[([^\]]*)\]\(([^)]+\.md)[^)]*\)/g;
-const BACKTICK_MD_RE = /`([a-zA-Z0-9_-]+\.md)`/g;
-const SEE_MD_RE = /[Ss]ee:?\s+([a-zA-Z0-9_-]+\.md)/g;
-// [[doc-id]] — the KB's wiki-style cross-reference (handovers/master docs; 237 files carry them).
-// Bare id, no .md. MUST be a MENTION, never a "link": a resolving [[id]] gives its target an inbound
-// edge (kills the false-orphan class found 2026-07-16 — a doc referenced ONLY by wikilinks reported
-// as orphaned), while a dangling [[id]] deliberately marks a doc worth writing later — house
-// convention, not a broken hyperlink — so it must never enter the stale-link count.
-const WIKILINK_RE = /\[\[([A-Za-z0-9._-]+)\]\]/g;
-const LAYER_RE = /\bLayer\s+(0|1|2A|2B|3)\b/;
-const VERSION_RE = /\*\*Version:\*\*\s*([^\s\n,]+)/;
-const STATUS_RE = /\*\*Status:\*\*\s*([^\n]+)/;
-const HEADING_RE = /^#\s+(.+)$/m;
+import {
+  maskPolicy,
+  scanPolicy,
+  redactPolicy,
+  k3if,
+  trimStr,
+  createStringSet,
+  withUtf16,
+  shouldSkipDirEntry,
+  endsWithMd,
+  isExternalUrl,
+  replaceAllMatchesWasm,
+} from "./_k3.mjs";
+
+const LAYER_LABELS = Object.freeze(["Layer 0", "Layer 1", "Layer 2A", "Layer 2B", "Layer 3"]);
+
 function extractId(filePath) {
-    return basename(filePath, extname(filePath));
+  return basename(filePath, extname(filePath));
 }
-// ── Code-region masking ───────────────────────────────────────────────────────
-// Dated provenance artifacts (e.g. the rebrand report) quote source lines and JSON payloads
-// verbatim; link-shaped text inside those regions is DATA, not a live cross-reference, yet
-// the raw-content regexes read it as real edges — 4 phantom stale links, e.g.
-// rebrand-report → LLN-AMD-024-tmf-confidentiality, whose "linkText" was a multi-line JSON
-// splice. The provenance doc must never be edited, so the fix lives here: the HYPERLINK
-// extractors (MD_LINK_RE, WIKILINK_RE) scan a copy with fenced code blocks and inline
-// `code` spans blanked out. The MENTION extractors keep the raw text on purpose:
-// `file.md` in backticks IS the mention convention (BACKTICK_MD_RE could never match a
-// masked copy), and a dangling mention never enters the stale-link count anyway.
-// Blank every char except newlines, so masking preserves the line structure.
-function blankRegion(region) {
-    return region.replace(/[^\n]/g, " ");
+
+function scrubTitlePaths(rawTitle) {
+  const afterWin = replaceAllMatchesWasm(
+    redactPolicy,
+    rawTitle,
+    (base, len, from) => redactPolicy.nextTitleWinPathStart(base, len, from),
+    (base, len, start) => redactPolicy.titleWinPathEnd(base, len, start),
+    "<path>",
+  );
+  return replaceAllMatchesWasm(
+    redactPolicy,
+    afterWin,
+    (base, len, from) => redactPolicy.nextTitleWwwPathStart(base, len, from),
+    (base, len, start) => redactPolicy.titleWwwPathEnd(base, len, start),
+    "<path>",
+  );
 }
-const FENCE_MARKER_RE = /^ {0,3}(`{3,}|~{3,})/;
-const FENCE_CLOSE_LINE_RE = /^ {0,3}(?:`{3,}|~{3,})[ \t]*$/;
-// Mask fenced code blocks (``` / ~~~; closer = same char, at least opener length, nothing
-// else on the line; an unclosed fence runs to EOF) and inline `code` spans. Fences go
-// first so a fence's own backticks can never pair up as inline spans. Inline spans are
-// kept single-line so one stray backtick can never mask half the document.
+
+// Mask fenced code blocks and inline backtick code spans using zero-import WASM.
 function maskCodeRegions(content) {
-    const lines = content.split("\n");
-    let fence = null;
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i] ?? "";
-        const marker = FENCE_MARKER_RE.exec(line)?.[1];
-        if (k3if(fence === null)) {
-            if (k3if(marker !== undefined)) {
-                fence = { char: marker.charAt(0), len: marker.length };
-                lines[i] = ""; // the opener's info string can carry link-shaped text too
-            }
-            continue;
-        }
-        const closes = marker !== undefined
-            && marker.charAt(0) === fence.char
-            && marker.length >= fence.len
-            && FENCE_CLOSE_LINE_RE.test(line);
+  const lines = content.split("\n");
+  let openChar = 0;
+  let openLen = 0;
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i] ?? "";
+    if (k3if(openChar === 0)) {
+      const marker = withUtf16(maskPolicy, line, (base, len) => {
+        const ch = maskPolicy.fenceMarkerChar(base, len);
+        if (ch === 0) return null;
+        return { ch, n: maskPolicy.fenceMarkerLen(base, len) };
+      });
+      if (marker !== null) {
+        openChar = marker.ch;
+        openLen = marker.n;
         lines[i] = "";
-        if (k3if(closes))
-            fence = null;
+      }
+      continue;
     }
-    return lines.join("\n").replace(/(`+)[^`\n]+?\1/g, blankRegion);
+    const closes = withUtf16(
+      maskPolicy,
+      line,
+      (base, len) => maskPolicy.isFenceCloseLineK3(base, len, openChar, openLen) === 1,
+    );
+    lines[i] = "";
+    if (closes) {
+      openChar = 0;
+      openLen = 0;
+    }
+  }
+  const joined = lines.join("\n");
+  return replaceAllMatchesWasm(
+    maskPolicy,
+    joined,
+    (base, len, from) => maskPolicy.nextInlineCodeSpanStart(base, len, from),
+    (base, len, start) => maskPolicy.inlineCodeSpanEnd(base, len, start),
+    (_s, start, end) => " ".repeat(end - start),
+  );
 }
-function extractEdges(fromId, content) {
-    const edges = [];
-    const seen = new Set();
-    // Hyperlink extraction reads the masked copy; mention extraction reads the raw text.
-    // The split is load-bearing — see the maskCodeRegions rationale above.
-    const linkable = maskCodeRegions(content);
-    function addEdge(toFile, linkText, kind) {
-        // Normalise to id (strip .md, strip paths)
-        const toId = basename(toFile, ".md");
-        if (k3if(toId === fromId))
-            return; // skip self-links
-        const key = `${fromId}→${toId}`;
-        if (k3if(seen.has(key)))
-            return;
-        seen.add(key);
-        edges.push({ from: fromId, to: toId, linkText: linkText.trim(), kind });
+
+function scanDocument(fromId, content) {
+  // Stage raw content once for metadata, wordCount, FUNGI codes, and raw mentions.
+  const rawResult = withUtf16(scanPolicy, content, (base, len) => {
+    // Title
+    const hStart = scanPolicy.headingCaptureStart(base, len);
+    const rawHeading = hStart >= 0
+      ? content.slice(hStart, scanPolicy.headingCaptureEnd(base, len, hStart))
+      : "";
+    const title = scrubTitlePaths(trimStr(rawHeading) || fromId);
+
+    // Version
+    const vStart = scanPolicy.versionCaptureStart(base, len);
+    const version = vStart >= 0
+      ? trimStr(content.slice(vStart, scanPolicy.versionCaptureEnd(base, len, vStart)))
+      : undefined;
+
+    // Status
+    const sStart = scanPolicy.statusCaptureStart(base, len);
+    const status = sStart >= 0
+      ? trimStr(content.slice(sStart, scanPolicy.statusCaptureEnd(base, len, sStart)))
+      : undefined;
+
+    // Layer
+    const lCode = scanPolicy.layerMatchCode(base, len);
+    const layer = lCode >= 0 && lCode < LAYER_LABELS.length ? LAYER_LABELS[lCode] : undefined;
+
+    // Word count
+    const wordCount = scanPolicy.countWords(base, len);
+
+    // FUNGI codes
+    const lnlCodesSet = createStringSet();
+    let fPos = scanPolicy.nextFungiCodeStart(base, len, 0);
+    while (fPos >= 0) {
+      const fEnd = scanPolicy.fungiCodeEnd(base, len, fPos);
+      lnlCodesSet.add(content.slice(fPos, fEnd));
+      fPos = scanPolicy.nextFungiCodeStart(base, len, fEnd);
     }
-    // [link text](filename.md) — but SKIP external urls (http/https): a link to
-    // github.com/TritHypha/Galerina/…/SECURITY.md is a CROSS-REPO reference, not an
-    // internal KB doc edge, so it must never be counted as a stale internal link.
-    for (const m of linkable.matchAll(MD_LINK_RE)) {
-        const linkText = m[1] ?? "";
-        const target = m[2] ?? "";
-        if (k3if(target.startsWith("http://") || target.startsWith("https://")))
-            continue;
-        if (k3if(target.endsWith(".md")))
-            addEdge(target, linkText || target, "link");
+    const lnlCodes = lnlCodesSet.toArray().sort(); // perf-allow: loop-sort — sorts this document's own FUNGI-code set, distinct per iteration (not loop-invariant)
+
+    // Backtick mentions (raw text)
+    const backtickMentions = [];
+    let bPos = scanPolicy.nextBacktickMdStart(base, len, 0);
+    while (bPos >= 0) {
+      const bEnd = scanPolicy.backtickMdEnd(base, len, bPos);
+      backtickMentions.push(content.slice(bPos + 1, bEnd - 1));
+      bPos = scanPolicy.nextBacktickMdStart(base, len, bEnd);
     }
-    // `filename.md` — a prose/code MENTION, not a hyperlink (must not count as broken)
-    for (const m of content.matchAll(BACKTICK_MD_RE)) {
-        addEdge(m[1] ?? "", m[1] ?? "", "mention");
+
+    // See: mentions (raw text)
+    const seeMentions = [];
+    let seePos = scanPolicy.nextSeeMdStart(base, len, 0);
+    while (seePos >= 0) {
+      const capStart = scanPolicy.seeMdCaptureStart(base, len, seePos);
+      const seeEnd = scanPolicy.seeMdEnd(base, len, seePos);
+      seeMentions.push(content.slice(capStart, seeEnd));
+      seePos = scanPolicy.nextSeeMdStart(base, len, seeEnd);
     }
-    // See: filename.md — a soft MENTION, not a hyperlink
-    for (const m of content.matchAll(SEE_MD_RE)) {
-        addEdge(m[1] ?? "", `See: ${m[1]}`, "mention");
+
+    return { title, version, status, layer, wordCount, lnlCodes, backtickMentions, seeMentions };
+  });
+
+  // Hyperlink and wikilink extraction reads the masked copy.
+  const linkable = maskCodeRegions(content);
+  const { mdLinks, wikilinks } = withUtf16(scanPolicy, linkable, (base, len) => {
+    const foundLinks = [];
+    let mPos = scanPolicy.nextMdLinkStart(base, len, 0);
+    while (mPos >= 0) {
+      const tEnd = scanPolicy.mdLinkTextEnd(base, len, mPos);
+      const targetStart = scanPolicy.mdLinkTargetStart(base, len, mPos);
+      const targetEnd = scanPolicy.mdLinkTargetEnd(base, len, mPos);
+      const mEnd = scanPolicy.mdLinkEnd(base, len, mPos);
+      foundLinks.push([linkable.slice(mPos + 1, tEnd), linkable.slice(targetStart, targetEnd)]);
+      mPos = scanPolicy.nextMdLinkStart(base, len, mEnd);
     }
-    // [[doc-id]] — wiki-style cross-reference (see WIKILINK_RE above for the mention-not-link reasoning)
-    for (const m of linkable.matchAll(WIKILINK_RE)) {
-        addEdge(`${m[1]}.md`, `[[${m[1]}]]`, "mention");
+
+    const foundWiki = [];
+    let wPos = scanPolicy.nextWikilinkStart(base, len, 0);
+    while (wPos >= 0) {
+      const wEnd = scanPolicy.wikilinkEnd(base, len, wPos);
+      foundWiki.push(linkable.slice(wPos + 2, wEnd - 2));
+      wPos = scanPolicy.nextWikilinkStart(base, len, wEnd);
     }
-    return edges;
+
+    return { mdLinks: foundLinks, wikilinks: foundWiki };
+  });
+
+  // Assemble edges in exact legacy order: mdLinks -> backtick -> See -> wikilinks.
+  const edges = [];
+  const seen = createStringSet();
+  function addEdge(toFile, linkText, kind) {
+    const toId = basename(toFile, ".md");
+    if (k3if(toId === fromId)) return;
+    const key = `${fromId}→${toId}`;
+    if (k3if(seen.has(key))) return;
+    seen.add(key);
+    edges.push({ from: fromId, to: toId, linkText: trimStr(linkText), kind });
+  }
+
+  for (const [linkText, target] of mdLinks) {
+    if (isExternalUrl(target)) continue;
+    if (endsWithMd(target)) addEdge(target, linkText || target, "link");
+  }
+  for (const fileName of rawResult.backtickMentions) {
+    addEdge(fileName, fileName, "mention");
+  }
+  for (const fileName of rawResult.seeMentions) {
+    addEdge(fileName, `See: ${fileName}`, "mention");
+  }
+  for (const wikiId of wikilinks) {
+    addEdge(`${wikiId}.md`, `[[${wikiId}]]`, "mention");
+  }
+
+  return {
+    title: rawResult.title,
+    version: rawResult.version,
+    status: rawResult.status,
+    layer: rawResult.layer,
+    wordCount: rawResult.wordCount,
+    lnlCodes: rawResult.lnlCodes,
+    edges,
+  };
 }
-const SKIP_DIRS = new Set(["node_modules", ".git", "build"]);
-// RECURSIVE walk. A FLAT readdir silently dropped 55 docs in rd-absorbed/ +
-// defensive-publications/, so every link INTO those subdirs was falsely reported
-// "broken" (the target basename was never in the known-doc set). Recurse so the
-// full KB corpus is indexed and cross-subdir links resolve. build/ is generated.
+
 function collectMarkdownFiles(dir) {
-    const out = [];
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-        if (k3if(SKIP_DIRS.has(entry.name) || (entry.isDirectory() && entry.name.startsWith("."))))
-            continue;
-        const full = join(dir, entry.name);
-        if (k3if(entry.isDirectory()))
-            out.push(...collectMarkdownFiles(full));
-        else if (k3if(entry.name.endsWith(".md")))
-            out.push(full);
-    }
-    return out;
+  const out = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const isDir = entry.isDirectory();
+    if (shouldSkipDirEntry(entry.name, isDir)) continue;
+    const full = join(dir, entry.name);
+    if (k3if(isDir)) out.push(...collectMarkdownFiles(full));
+    else if (endsWithMd(entry.name)) out.push(full);
+  }
+  return out;
 }
+
 export function scanKBDirectory(kbDir) {
-    const files = collectMarkdownFiles(kbDir).sort();
-    const docs = [];
-    const edges = [];
-    for (const filePath of files) {
-        const id = extractId(filePath);
-        let content;
-        let stat;
-        try {
-            content = readFileSync(filePath, "utf8"); // perf-allow: loop-sync-io — one-shot KB .md dir scan, reads a different file each iteration (N = doc count)
-            stat = statSync(filePath); // perf-allow: loop-sync-io — one-shot KB .md dir scan, stats a different file each iteration (N = doc count)
-        }
-        catch {
-            continue;
-        }
-        // Title: first # heading (scrub absolute local paths — a KB doc titled with `C:\Users\<name>\...`
-        // would otherwise leak the machine into the committed kb-graph report; audit-path-leak.mjs enforces this).
-        const headingMatch = HEADING_RE.exec(content);
-        const title = ((headingMatch?.[1] ?? "").trim() || id)
-            .replace(/[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}[^\s"'`)\]]+/g, "<path>")
-            .replace(/(?:[A-Za-z]:[\\/]{1,2})?wwwprojects[\\/][^\s"'`)\]]*/g, "<path>");
-        // Version
-        const versionMatch = VERSION_RE.exec(content);
-        const version = versionMatch?.[1]?.trim() ?? undefined;
-        // Status
-        const statusMatch = STATUS_RE.exec(content);
-        const status = statusMatch?.[1]?.trim() ?? undefined;
-        // Layer
-        const layerMatch = LAYER_RE.exec(content);
-        const layer = layerMatch?.[1] ? `Layer ${layerMatch[1]}` : undefined;
-        // Word count (approximate)
-        const wordCount = content.split(/\s+/).filter(w => w.length > 0).length;
-        // FUNGI codes
-        const lnlCodesSet = new Set();
-        for (const m of content.matchAll(FUNGI_CODE_RE)) {
-            lnlCodesSet.add(m[0]);
-        }
-        const lnlCodes = [...lnlCodesSet].sort(); // perf-allow: loop-sort — sorts this document's own FUNGI-code set, distinct per iteration (not loop-invariant)
-        // Last modified
-        const lastModified = stat.mtime;
-        docs.push({ id, path: filePath, title, version, layer, status, wordCount, lnlCodes, lastModified });
-        // Extract cross-references
-        const docEdges = extractEdges(id, content);
-        edges.push(...docEdges);
+  const files = collectMarkdownFiles(kbDir).sort();
+  const docs = [];
+  const edges = [];
+
+  for (const filePath of files) {
+    const id = extractId(filePath);
+    let content;
+    let stat;
+    try {
+      content = readFileSync(filePath, "utf8"); // perf-allow: loop-sync-io — one-shot KB .md dir scan, reads a different file each iteration (N = doc count)
+      stat = statSync(filePath); // perf-allow: loop-sync-io — one-shot KB .md dir scan, stats a different file each iteration (N = doc count)
+    } catch {
+      continue;
     }
-    return { docs, edges };
+
+    const scanned = scanDocument(id, content);
+    docs.push({
+      id,
+      path: filePath,
+      title: scanned.title,
+      version: scanned.version,
+      layer: scanned.layer,
+      status: scanned.status,
+      wordCount: scanned.wordCount,
+      lnlCodes: scanned.lnlCodes,
+      lastModified: stat.mtime,
+    });
+    edges.push(...scanned.edges);
+  }
+
+  return { docs, edges };
 }

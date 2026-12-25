@@ -1,0 +1,768 @@
+@version 1
+
+/// Pure zero-trust path-leak redaction and DOT escaping policies for @galerina/devtools-kb-graph.
+/// Replaces the 2 scanner title-scrub regexes, the 3 ZT-17 reporter redaction regexes,
+/// and DOT string escaping. UTF-16 code units staged at byte offset 0. Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i, or -1 when i is outside 0..len-1." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow lowerAscii(c: Int) -> Int
+contract {
+  intent { "Lowercase an ASCII uppercase letter, otherwise return c." }
+  effects {}
+}
+{
+  if c < 65 { return c }
+  if c > 90 { return c }
+  return c + 32
+}
+
+pure flow eqAt(base: Int, len: Int, at: Int, off: Int, code: Int) -> Int
+contract {
+  intent { "Return 1 iff unit at+off equals code." }
+  effects {}
+}
+{
+  if at < 0 { return 0 }
+  if at > 67108864 { return 0 }
+  if off < 0 { return 0 }
+  if off > 64 { return 0 }
+  if unitAt(base, len, at + off) == code { return 1 }
+  return 0
+}
+
+pure flow eqLowerAt(base: Int, len: Int, at: Int, off: Int, lowerCode: Int) -> Int
+contract {
+  intent { "Return 1 iff ASCII-lowercased unit at+off equals lowerCode." }
+  effects {}
+}
+{
+  if at < 0 { return 0 }
+  if at > 67108864 { return 0 }
+  if off < 0 { return 0 }
+  if off > 64 { return 0 }
+  if lowerAscii(unitAt(base, len, at + off)) == lowerCode { return 1 }
+  return 0
+}
+
+pure flow addBitBounded(acc: Int, bit: Int) -> Int
+contract {
+  intent { "Increment acc by 1 when bit is 1, clamped to 0..67108864." }
+  effects {}
+}
+{
+  if acc < 0 { return 0 }
+  if acc >= 67108864 { return 67108864 }
+  if bit == 1 { return acc + 1 }
+  return acc
+}
+
+pure flow plusBounded(i: Int, delta: Int) -> Int
+contract {
+  intent { "Return i + delta with proven i32 bounds, or -1." }
+  effects {}
+}
+{
+  if i < 0 { return -1 }
+  if i > 67108864 { return -1 }
+  if delta < 0 { return -1 }
+  if delta > 67108864 { return -1 }
+  return i + delta
+}
+
+
+pure flow minInt(a: Int, c: Int) -> Int
+contract {
+  intent { "Return the smaller of a and c." }
+  effects {}
+}
+{
+  if a < c { return a }
+  return c
+}
+
+pure flow nextWindowPos(pos: Int, len: Int, hit: Int) -> Int
+contract {
+  intent { "Advance a 65536-unit window cursor by 65536, or jump to len when hit is 1." }
+  effects {}
+}
+{
+  if len < 0 { return 67108865 }
+  if len > 67108864 { return 67108865 }
+  if hit == 1 { return len }
+  if pos < 0 { return len }
+  if pos > 67108864 { return len }
+  return minInt(pos + 65536, len)
+}
+
+pure flow ltBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a < c." }
+  effects {}
+}
+{
+  if a < c { return 1 }
+  return 0
+}
+
+pure flow nonNegBit(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v >= 0." }
+  effects {}
+}
+{
+  if v >= 0 { return 1 }
+  return 0
+}
+
+pure flow hitIndex(hit: Int, val: Int, m: Int) -> Int
+contract {
+  intent { "Record val when m is 1, else keep hit." }
+  effects {}
+}
+{
+  if m == 1 { return val }
+  return hit
+}
+
+pure flow nextSearchIdx(i: Int, limit: Int, hit: Int) -> Int
+contract {
+  intent { "Advance i by 1, or jump past limit when hit is 1." }
+  effects {}
+}
+{
+  if limit < 0 { return 67108865 }
+  if limit > 67108864 { return 67108865 }
+  if hit == 1 { return limit + 1 }
+  if i < 0 { return limit + 1 }
+  if i > 67108864 { return limit + 1 }
+  return i + 1
+}
+
+pure flow stepWhile(i: Int, limit: Int, cont: Int) -> Int
+contract {
+  intent { "Advance i by 1 while cont is 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 67108864 }
+  if limit > 67108864 { return 67108864 }
+  if cont == 0 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return i + 1
+}
+
+pure flow isAsciiLetterCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is [A-Za-z]." }
+  effects {}
+}
+{
+  if c >= 65 && c <= 90 { return 1 }
+  if c >= 97 && c <= 122 { return 1 }
+  return 0
+}
+
+pure flow isSlashCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is '/' or '\\'." }
+  effects {}
+}
+{
+  if c == 47 { return 1 }
+  if c == 92 { return 1 }
+  return 0
+}
+
+pure flow isSpaceCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ECMAScript whitespace or line terminator." }
+  effects {}
+}
+{
+  if c >= 9 && c <= 13 { return 1 }
+  if c == 32 { return 1 }
+  if c == 160 { return 1 }
+  if c == 5760 { return 1 }
+  if c >= 8192 && c <= 8202 { return 1 }
+  if c == 8232 { return 1 }
+  if c == 8233 { return 1 }
+  if c == 8239 { return 1 }
+  if c == 8287 { return 1 }
+  if c == 12288 { return 1 }
+  if c == 65279 { return 1 }
+  return 0
+}
+
+// Scanner title path tail: [^\s"'backtick)\]]
+pure flow isTitleTailCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is allowed in scanner title path tail." }
+  effects {}
+}
+{
+  if c < 0 { return 0 }
+  if c == 34 { return 0 }
+  if c == 39 { return 0 }
+  if c == 96 { return 0 }
+  if c == 41 { return 0 }
+  if c == 93 { return 0 }
+  if isSpaceCu(c) == 1 { return 0 }
+  return 1
+}
+
+// Reporter ZT-17 path tail: [^\s"'backtick|)\]]
+pure flow isReportTailCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is allowed in reporter ZT-17 path tail." }
+  effects {}
+}
+{
+  if c == 124 { return 0 }
+  return isTitleTailCu(c)
+}
+
+pure flow scanTailWin(base: Int, len: Int, from: Int, limit: Int, includePipeStop: Int) -> Int
+contract {
+  intent { "Windowed scanTailEnd over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut count: Int = 0
+  while i < limit {
+    let cu: Int = unitAt(base, len, i)
+    let m: Int = tailClass(cu, includePipeStop)
+    count = addBitBounded(count, m)
+    i = stepWhile(i, limit, m)
+  }
+  return plusBounded(from, count)
+}
+
+pure flow scanTailEnd(base: Int, len: Int, from: Int, includePipeStop: Int) -> Int
+contract {
+  intent { "Scan forward over allowed path-tail code units starting at from." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  if from < 0 { return 0 }
+  if from >= len { return len }
+  mut pos: Int = from
+  mut hit: Int = len
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let end: Int = scanTailWin(base, len, pos, limit, includePipeStop)
+    let stopped: Int = ltBit(end, limit)
+    hit = hitIndex(hit, end, stopped)
+    pos = nextWindowPos(pos, len, stopped)
+  }
+  return hit
+}
+
+pure flow tailClass(cu: Int, includePipeStop: Int) -> Int
+contract {
+  intent { "Select title or report path-tail class." }
+  effects {}
+}
+{
+  if includePipeStop == 1 { return isReportTailCu(cu) }
+  return isTitleTailCu(cu)
+}
+
+pure flow sep12BackslashEnd(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Consume 1 or 2 backslashes at pos and return next index, or -1." }
+  effects {}
+}
+{
+  if unitAt(base, len, pos) != 92 { return -1 }
+  if eqAt(base, len, pos, 1, 92) == 1 { return plusBounded(pos, 2) }
+  return plusBounded(pos, 1)
+}
+
+pure flow sep12AnySlashEnd(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Consume 1 or 2 slashes or backslashes at pos and return next index, or -1." }
+  effects {}
+}
+{
+  if isSlashCu(unitAt(base, len, pos)) == 0 { return -1 }
+  if isSlashCu(unitAt(base, len, plusBounded(pos, 1))) == 1 { return plusBounded(pos, 2) }
+  return plusBounded(pos, 1)
+}
+
+pure flow sep12End(base: Int, len: Int, pos: Int, backslashOnly: Int) -> Int
+contract {
+  intent { "Consume 1 or 2 path separators at pos and return next index, or -1 if none." }
+  effects {}
+}
+{
+  if pos < 0 { return -1 }
+  if pos >= len { return -1 }
+  if backslashOnly == 1 { return sep12BackslashEnd(base, len, pos) }
+  return sep12AnySlashEnd(base, len, pos)
+}
+
+pure flow isUsersExactAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff 'Users' (case-sensitive) starts at pos." }
+  effects {}
+}
+{
+  if eqAt(base, len, pos, 0, 85) == 0 { return 0 }
+  if eqAt(base, len, pos, 1, 115) == 0 { return 0 }
+  if eqAt(base, len, pos, 2, 101) == 0 { return 0 }
+  if eqAt(base, len, pos, 3, 114) == 0 { return 0 }
+  if eqAt(base, len, pos, 4, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isUsersFoldAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff 'users' (ASCII case-insensitive) starts at pos." }
+  effects {}
+}
+{
+  if eqLowerAt(base, len, pos, 0, 117) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 1, 115) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 2, 101) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 3, 114) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 4, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isHomeFoldAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff 'home' (ASCII case-insensitive) starts at pos." }
+  effects {}
+}
+{
+  if eqLowerAt(base, len, pos, 0, 104) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 1, 111) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 2, 109) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 3, 101) == 0 { return 0 }
+  return 1
+}
+
+pure flow isWwwProjectsExactAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff 'wwwprojects' (case-sensitive) starts at pos." }
+  effects {}
+}
+{
+  if eqAt(base, len, pos, 0, 119) == 0 { return 0 }
+  if eqAt(base, len, pos, 1, 119) == 0 { return 0 }
+  if eqAt(base, len, pos, 2, 119) == 0 { return 0 }
+  if eqAt(base, len, pos, 3, 112) == 0 { return 0 }
+  if eqAt(base, len, pos, 4, 114) == 0 { return 0 }
+  if eqAt(base, len, pos, 5, 111) == 0 { return 0 }
+  if eqAt(base, len, pos, 6, 106) == 0 { return 0 }
+  if eqAt(base, len, pos, 7, 101) == 0 { return 0 }
+  if eqAt(base, len, pos, 8, 99) == 0 { return 0 }
+  if eqAt(base, len, pos, 9, 116) == 0 { return 0 }
+  if eqAt(base, len, pos, 10, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isWwwProjectsFoldAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff 'wwwprojects' (ASCII case-insensitive) starts at pos." }
+  effects {}
+}
+{
+  if eqLowerAt(base, len, pos, 0, 119) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 1, 119) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 2, 119) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 3, 112) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 4, 114) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 5, 111) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 6, 106) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 7, 101) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 8, 99) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 9, 116) == 0 { return 0 }
+  if eqLowerAt(base, len, pos, 10, 115) == 0 { return 0 }
+  return 1
+}
+
+// ---- Scanner title scrubbing ----
+// 1) /[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}[^\s"'backtick)\]]+/g
+pure flow titleWinPathEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of scanner title Windows path match at start, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  if isAsciiLetterCu(unitAt(base, len, start)) == 0 { return -1 }
+  if eqAt(base, len, start, 1, 58) == 0 { return -1 }
+  let uPos: Int = sep12End(base, len, plusBounded(start, 2), 0)
+  if uPos < 0 { return -1 }
+  if isUsersExactAt(base, len, uPos) == 0 { return -1 }
+  let tailStart: Int = sep12End(base, len, plusBounded(uPos, 5), 0)
+  if tailStart < 0 { return -1 }
+  let tailEnd: Int = scanTailEnd(base, len, tailStart, 0)
+  if tailEnd <= tailStart { return -1 }
+  return tailEnd
+}
+
+pure flow nextTitleWinPathStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for nextTitleWinPathStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let end: Int = titleWinPathEnd(base, len, i)
+    let m: Int = nonNegBit(end)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow nextTitleWinPathStart(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return start of next scanner title Windows path match at or after from, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = nextTitleWinPathStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+// 2) /(?:[A-Za-z]:[\\/]{1,2})?wwwprojects[\\/][^\s"'backtick)\]]*/g
+pure flow titleWwwPathEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of scanner title wwwprojects path match at start, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  if isWwwProjectsExactAt(base, len, start) == 1 {
+    let sepPos: Int = plusBounded(start, 11)
+    if isSlashCu(unitAt(base, len, sepPos)) == 0 { return -1 }
+    return scanTailEnd(base, len, plusBounded(sepPos, 1), 0)
+  }
+  if isAsciiLetterCu(unitAt(base, len, start)) == 0 { return -1 }
+  if eqAt(base, len, start, 1, 58) == 0 { return -1 }
+  let wPos: Int = sep12End(base, len, plusBounded(start, 2), 0)
+  if wPos < 0 { return -1 }
+  if isWwwProjectsExactAt(base, len, wPos) == 0 { return -1 }
+  let sepPos: Int = plusBounded(wPos, 11)
+  if isSlashCu(unitAt(base, len, sepPos)) == 0 { return -1 }
+  return scanTailEnd(base, len, plusBounded(sepPos, 1), 0)
+}
+
+pure flow nextTitleWwwPathStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for nextTitleWwwPathStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let end: Int = titleWwwPathEnd(base, len, i)
+    let m: Int = nonNegBit(end)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow nextTitleWwwPathStart(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return start of next scanner title wwwprojects match at or after from, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = nextTitleWwwPathStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+// ---- Reporter ZT-17 redaction ----
+// 1) /[A-Za-z]:\\{1,2}Users\\{1,2}[^\s"'backtick|)\]]+/gi
+pure flow redactWinPathEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of ZT-17 Windows user-home path match at start, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  if isAsciiLetterCu(unitAt(base, len, start)) == 0 { return -1 }
+  if eqAt(base, len, start, 1, 58) == 0 { return -1 }
+  let uPos: Int = sep12End(base, len, plusBounded(start, 2), 1)
+  if uPos < 0 { return -1 }
+  if isUsersFoldAt(base, len, uPos) == 0 { return -1 }
+  let tailStart: Int = sep12End(base, len, plusBounded(uPos, 5), 1)
+  if tailStart < 0 { return -1 }
+  let tailEnd: Int = scanTailEnd(base, len, tailStart, 1)
+  if tailEnd <= tailStart { return -1 }
+  return tailEnd
+}
+
+pure flow nextRedactWinPathStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for nextRedactWinPathStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let end: Int = redactWinPathEnd(base, len, i)
+    let m: Int = nonNegBit(end)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow nextRedactWinPathStart(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return start of next ZT-17 Windows path match at or after from, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = nextRedactWinPathStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+// 2) /\/(?:[a-z]\/Users|home|Users)\/[^\s"'backtick|)\]]+/gi
+pure flow posixDriveUsersTailStart(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Check /[a-z]/Users/ at start and return tail start index, or -1." }
+  effects {}
+}
+{
+  if isAsciiLetterCu(unitAt(base, len, plusBounded(start, 1))) == 0 { return -1 }
+  if eqAt(base, len, start, 2, 47) == 0 { return -1 }
+  if isUsersFoldAt(base, len, plusBounded(start, 3)) == 0 { return -1 }
+  if eqAt(base, len, start, 8, 47) == 0 { return -1 }
+  return plusBounded(start, 9)
+}
+
+pure flow posixHomeDirTailStart(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Check /home/ at start and return tail start index, or -1." }
+  effects {}
+}
+{
+  if isHomeFoldAt(base, len, plusBounded(start, 1)) == 0 { return -1 }
+  if eqAt(base, len, start, 5, 47) == 0 { return -1 }
+  return plusBounded(start, 6)
+}
+
+pure flow posixUsersDirTailStart(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Check /Users/ at start and return tail start index, or -1." }
+  effects {}
+}
+{
+  if isUsersFoldAt(base, len, plusBounded(start, 1)) == 0 { return -1 }
+  if eqAt(base, len, start, 6, 47) == 0 { return -1 }
+  return plusBounded(start, 7)
+}
+
+pure flow posixHomeTailStart(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "If POSIX home prefix matches at start, return tail start index, else -1." }
+  effects {}
+}
+{
+  if unitAt(base, len, start) != 47 { return -1 }
+  let a: Int = posixDriveUsersTailStart(base, len, start)
+  if a >= 0 { return a }
+  let h: Int = posixHomeDirTailStart(base, len, start)
+  if h >= 0 { return h }
+  return posixUsersDirTailStart(base, len, start)
+}
+
+pure flow redactPosixPathEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of ZT-17 POSIX user-home path match at start, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  let tailStart: Int = posixHomeTailStart(base, len, start)
+  if tailStart < 0 { return -1 }
+  let tailEnd: Int = scanTailEnd(base, len, tailStart, 1)
+  if tailEnd <= tailStart { return -1 }
+  return tailEnd
+}
+
+pure flow nextRedactPosixPathStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for nextRedactPosixPathStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let end: Int = redactPosixPathEnd(base, len, i)
+    let m: Int = nonNegBit(end)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow nextRedactPosixPathStart(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return start of next ZT-17 POSIX path match at or after from, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = nextRedactPosixPathStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+// 3) /wwwprojects[^\s"'backtick|)\]]*/gi
+pure flow redactWwwPathEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of ZT-17 wwwprojects match at start, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  if isWwwProjectsFoldAt(base, len, start) == 0 { return -1 }
+  return scanTailEnd(base, len, plusBounded(start, 11), 1)
+}
+
+pure flow nextRedactWwwPathStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for nextRedactWwwPathStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let end: Int = redactWwwPathEnd(base, len, i)
+    let m: Int = nonNegBit(end)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow nextRedactWwwPathStart(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return start of next ZT-17 wwwprojects match at or after from, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = nextRedactWwwPathStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+// DOT label escaping: 0 = pass through, 1 = backslash, 2 = double-quote
+pure flow dotEscapeKind(c: Int) -> Int
+contract {
+  intent { "Classify a code unit for DOT string escaping: 1 for backslash, 2 for double-quote, 0 otherwise." }
+  effects {}
+}
+{
+  if c == 92 { return 1 }
+  if c == 34 { return 2 }
+  return 0
+}

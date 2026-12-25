@@ -10,6 +10,9 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
   "devtools_kb_graph_policy",
+  "kb_graph_mask_policy",
+  "kb_graph_scan_policy",
+  "kb_graph_redact_policy",
 ];
 
 function sha256(buf) {

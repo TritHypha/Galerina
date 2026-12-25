@@ -1,9 +1,9 @@
 @version 1
 
-/// Pure K3 policies for Galerina (@galerina/devtools-kb-graph, Product Batch 7).
-/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Pure K3 and graph/CLI/reporter policies for @galerina/devtools-kb-graph.
+/// Host adapters stage UTF-16 code units at byte offset 0 in exported linear memory.
+/// Max staged length: 67108864 code units. K3: +1 verified proceed, 0 UNKNOWN, -1 DENY. Zero imports.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -15,7 +15,6 @@ contract {
   return 0
 }
 
-// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
 pure flow conditionVerdictK3(conditionHolds: Int) -> Int
 contract {
   intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
@@ -27,7 +26,6 @@ contract {
   return -1
 }
 
-// KB graph scan admission K3: +1 valid root & bounded scan, -1 rejected, 0 UNKNOWN.
 pure flow kbGraphAdmissionK3(rootExists: Int, pathsContained: Int, refsValid: Int) -> Int
 contract {
   intent { "Admit a KB graph scan only when root directory exists, paths stay in bounds, and refs are valid." }
@@ -40,5 +38,393 @@ contract {
   if rootExists == 0 { return -1 }
   if pathsContained == 0 { return -1 }
   if refsValid == 1 { return 1 }
+  return -1
+}
+
+// 1 = valid edge, 2 = curated stale link, 3 = archival raw stale link, 0 = ignored mention, -1 = UNKNOWN
+pure flow classifyEdgeOutcome(targetKnown: Int, isLinkKind: Int, sourceIsRaw: Int) -> Int
+contract {
+  intent { "Classify a scanned KB edge into valid, curated stale, raw stale, or ignored mention." }
+  effects {}
+}
+{
+  if isBinaryFlag(targetKnown) == 0 { return -1 }
+  if isBinaryFlag(isLinkKind) == 0 { return -1 }
+  if isBinaryFlag(sourceIsRaw) == 0 { return -1 }
+  if targetKnown == 1 { return 1 }
+  if isLinkKind == 0 { return 0 }
+  if sourceIsRaw == 1 { return 3 }
+  return 2
+}
+
+// 0 = has inbound (not orphan), 1 = curated orphan, 2 = archival raw orphan, -1 = UNKNOWN
+pure flow classifyOrphanOutcome(hasInbound: Int, isRawDoc: Int) -> Int
+contract {
+  intent { "Classify a KB document into non-orphan, curated orphan, or archival raw orphan." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasInbound) == 0 { return -1 }
+  if isBinaryFlag(isRawDoc) == 0 { return -1 }
+  if hasInbound == 1 { return 0 }
+  if isRawDoc == 1 { return 2 }
+  return 1
+}
+
+pure flow cliHasOutputsK3(doJson: Int, doDot: Int, doReport: Int) -> Int
+contract {
+  intent { "Return +1 when at least one CLI output format is enabled, -1 when none, 0 on invalid flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(doJson) == 0 { return 0 }
+  if isBinaryFlag(doDot) == 0 { return 0 }
+  if isBinaryFlag(doReport) == 0 { return 0 }
+  if doJson == 1 { return 1 }
+  if doDot == 1 { return 1 }
+  if doReport == 1 { return 1 }
+  return -1
+}
+
+pure flow pluralSuffixFlag(countValid: Int, count: Int64) -> Int
+contract {
+  intent { "Return 1 iff count != 1 (plural 's' suffix needed), 0 when count == 1, -1 on invalid flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(countValid) == 0 { return -1 }
+  if countValid == 0 { return -1 }
+  if count == 1 { return 0 }
+  return 1
+}
+
+pure flow isDocStaleK3(ageValid: Int, ageMs: Int64, thresholdMs: Int64) -> Int
+contract {
+  intent { "Return +1 iff ageMs > thresholdMs, -1 otherwise, 0 when age observation is invalid." }
+  effects {}
+}
+{
+  if isBinaryFlag(ageValid) == 0 { return 0 }
+  if ageValid == 0 { return 0 }
+  if ageMs > thresholdMs { return 1 }
+  return -1
+}
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i, or -1 when i is outside 0..len-1." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow isSlashCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is '/' or '\\'." }
+  effects {}
+}
+{
+  if c == 47 { return 1 }
+  if c == 92 { return 1 }
+  return 0
+}
+
+pure flow eqAt(base: Int, len: Int, at: Int, off: Int, code: Int) -> Int
+contract {
+  intent { "Return 1 iff unit at+off equals code." }
+  effects {}
+}
+{
+  if at < 0 { return 0 }
+  if at > 67108864 { return 0 }
+  if off < 0 { return 0 }
+  if off > 64 { return 0 }
+  if unitAt(base, len, at + off) == code { return 1 }
+  return 0
+}
+
+pure flow isRdAbsorbedAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff '/rd-absorbed/' (with '/' or '\\') occurs at index i." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i > 67108864 { return 0 }
+  if isSlashCu(unitAt(base, len, i)) == 0 { return 0 }
+  if eqAt(base, len, i, 1, 114) == 0 { return 0 }
+  if eqAt(base, len, i, 2, 100) == 0 { return 0 }
+  if eqAt(base, len, i, 3, 45) == 0 { return 0 }
+  if eqAt(base, len, i, 4, 97) == 0 { return 0 }
+  if eqAt(base, len, i, 5, 98) == 0 { return 0 }
+  if eqAt(base, len, i, 6, 115) == 0 { return 0 }
+  if eqAt(base, len, i, 7, 111) == 0 { return 0 }
+  if eqAt(base, len, i, 8, 114) == 0 { return 0 }
+  if eqAt(base, len, i, 9, 98) == 0 { return 0 }
+  if eqAt(base, len, i, 10, 101) == 0 { return 0 }
+  if eqAt(base, len, i, 11, 100) == 0 { return 0 }
+  if isSlashCu(unitAt(base, len, i + 12)) == 0 { return 0 }
+  return 1
+}
+
+pure flow isDefPubPart1(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Check '/defensive-' prefix at index i." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i > 67108864 { return 0 }
+  if isSlashCu(unitAt(base, len, i)) == 0 { return 0 }
+  if eqAt(base, len, i, 1, 100) == 0 { return 0 }
+  if eqAt(base, len, i, 2, 101) == 0 { return 0 }
+  if eqAt(base, len, i, 3, 102) == 0 { return 0 }
+  if eqAt(base, len, i, 4, 101) == 0 { return 0 }
+  if eqAt(base, len, i, 5, 110) == 0 { return 0 }
+  if eqAt(base, len, i, 6, 115) == 0 { return 0 }
+  if eqAt(base, len, i, 7, 105) == 0 { return 0 }
+  if eqAt(base, len, i, 8, 118) == 0 { return 0 }
+  if eqAt(base, len, i, 9, 101) == 0 { return 0 }
+  if eqAt(base, len, i, 10, 45) == 0 { return 0 }
+  return 1
+}
+
+pure flow isDefPubAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff '/defensive-publications/' (with '/' or '\\') occurs at index i." }
+  effects {}
+}
+{
+  if isDefPubPart1(base, len, i) == 0 { return 0 }
+  if i < 0 { return 0 }
+  if i > 67108864 { return 0 }
+  if eqAt(base, len, i, 11, 112) == 0 { return 0 }
+  if eqAt(base, len, i, 12, 117) == 0 { return 0 }
+  if eqAt(base, len, i, 13, 98) == 0 { return 0 }
+  if eqAt(base, len, i, 14, 108) == 0 { return 0 }
+  if eqAt(base, len, i, 15, 105) == 0 { return 0 }
+  if eqAt(base, len, i, 16, 99) == 0 { return 0 }
+  if eqAt(base, len, i, 17, 97) == 0 { return 0 }
+  if eqAt(base, len, i, 18, 116) == 0 { return 0 }
+  if eqAt(base, len, i, 19, 105) == 0 { return 0 }
+  if eqAt(base, len, i, 20, 111) == 0 { return 0 }
+  if eqAt(base, len, i, 21, 110) == 0 { return 0 }
+  if eqAt(base, len, i, 22, 115) == 0 { return 0 }
+  if isSlashCu(unitAt(base, len, i + 23)) == 0 { return 0 }
+  return 1
+}
+
+pure flow isRawAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff either archival subdir marker starts at index i." }
+  effects {}
+}
+{
+  if isRdAbsorbedAt(base, len, i) == 1 { return 1 }
+  if isDefPubAt(base, len, i) == 1 { return 1 }
+  return 0
+}
+
+pure flow latchBit(cur: Int, trig: Int) -> Int
+contract {
+  intent { "Latch cur to 1 when trig is 1." }
+  effects {}
+}
+{
+  if trig == 1 { return 1 }
+  return cur
+}
+
+pure flow nextSearchIdx(i: Int, limit: Int, hit: Int) -> Int
+contract {
+  intent { "Advance i by 1, or jump past limit when hit is 1." }
+  effects {}
+}
+{
+  if limit < 0 { return 67108865 }
+  if limit > 67108864 { return 67108865 }
+  if hit == 1 { return limit + 1 }
+  if i < 0 { return limit + 1 }
+  if i > 67108864 { return limit + 1 }
+  return i + 1
+}
+
+pure flow isRawDocPathK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff doc path contains /rd-absorbed/ or /defensive-publications/, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if base != 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  mut i: Int = 0
+  mut found: Int = 0
+  while i < len {
+    let m: Int = isRawAt(base, len, i)
+    found = latchBit(found, m)
+    i = nextSearchIdx(i, len, m)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+pure flow layerCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Map 'Layer 0'..'Layer 3' to 0..4, or 99 for any other string." }
+  effects {}
+}
+{
+  if base != 0 { return 99 }
+  if len < 7 { return 99 }
+  if len > 8 { return 99 }
+  if unitAt(base, len, 0) != 76 { return 99 }
+  if unitAt(base, len, 1) != 97 { return 99 }
+  if unitAt(base, len, 2) != 121 { return 99 }
+  if unitAt(base, len, 3) != 101 { return 99 }
+  if unitAt(base, len, 4) != 114 { return 99 }
+  if unitAt(base, len, 5) != 32 { return 99 }
+  let c6: Int = unitAt(base, len, 6)
+  if len == 7 {
+    if c6 == 48 { return 0 }
+    if c6 == 49 { return 1 }
+    if c6 == 51 { return 4 }
+    return 99
+  }
+  if c6 != 50 { return 99 }
+  let c7: Int = unitAt(base, len, 7)
+  if c7 == 65 { return 2 }
+  if c7 == 66 { return 3 }
+  return 99
+}
+
+pure flow isNodeModules(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged string equals 'node_modules'." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if eqAt(base, len, 0, 0, 110) == 0 { return 0 }
+  if eqAt(base, len, 0, 1, 111) == 0 { return 0 }
+  if eqAt(base, len, 0, 2, 100) == 0 { return 0 }
+  if eqAt(base, len, 0, 3, 101) == 0 { return 0 }
+  if eqAt(base, len, 0, 4, 95) == 0 { return 0 }
+  if eqAt(base, len, 0, 5, 109) == 0 { return 0 }
+  if eqAt(base, len, 0, 6, 111) == 0 { return 0 }
+  if eqAt(base, len, 0, 7, 100) == 0 { return 0 }
+  if eqAt(base, len, 0, 8, 117) == 0 { return 0 }
+  if eqAt(base, len, 0, 9, 108) == 0 { return 0 }
+  if eqAt(base, len, 0, 10, 101) == 0 { return 0 }
+  if eqAt(base, len, 0, 11, 115) == 0 { return 0 }
+  return 1
+}
+
+pure flow isDotGit(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged string equals '.git'." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if eqAt(base, len, 0, 0, 46) == 0 { return 0 }
+  if eqAt(base, len, 0, 1, 103) == 0 { return 0 }
+  if eqAt(base, len, 0, 2, 105) == 0 { return 0 }
+  if eqAt(base, len, 0, 3, 116) == 0 { return 0 }
+  return 1
+}
+
+pure flow isBuildDir(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged string equals 'build'." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if eqAt(base, len, 0, 0, 98) == 0 { return 0 }
+  if eqAt(base, len, 0, 1, 117) == 0 { return 0 }
+  if eqAt(base, len, 0, 2, 105) == 0 { return 0 }
+  if eqAt(base, len, 0, 3, 108) == 0 { return 0 }
+  if eqAt(base, len, 0, 4, 100) == 0 { return 0 }
+  return 1
+}
+
+pure flow skipEntryK3(base: Int, len: Int, isDir: Int) -> Int
+contract {
+  intent { "Return +1 iff directory entry should be skipped during recursive KB walk, -1 keep, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isDir) == 0 { return 0 }
+  if base != 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  if isNodeModules(base, len) == 1 { return 1 }
+  if isDotGit(base, len) == 1 { return 1 }
+  if isBuildDir(base, len) == 1 { return 1 }
+  if isDir == 1 {
+    if len > 0 {
+      if unitAt(base, len, 0) == 46 { return 1 }
+      return -1
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow endsWithMdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff staged string ends with '.md', -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if base != 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  if len < 3 { return -1 }
+  if unitAt(base, len, len - 3) != 46 { return -1 }
+  if unitAt(base, len, len - 2) != 109 { return -1 }
+  if unitAt(base, len, len - 1) != 100 { return -1 }
+  return 1
+}
+
+pure flow isExternalUrlK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff staged string starts with 'http://' or 'https://', -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if base != 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  if len < 7 { return -1 }
+  if eqAt(base, len, 0, 0, 104) == 0 { return -1 }
+  if eqAt(base, len, 0, 1, 116) == 0 { return -1 }
+  if eqAt(base, len, 0, 2, 116) == 0 { return -1 }
+  if eqAt(base, len, 0, 3, 112) == 0 { return -1 }
+  let c4: Int = unitAt(base, len, 4)
+  if c4 == 58 {
+    if eqAt(base, len, 0, 5, 47) == 0 { return -1 }
+    if eqAt(base, len, 0, 6, 47) == 0 { return -1 }
+    return 1
+  }
+  if c4 == 115 {
+    if len < 8 { return -1 }
+    if eqAt(base, len, 0, 5, 58) == 0 { return -1 }
+    if eqAt(base, len, 0, 6, 47) == 0 { return -1 }
+    if eqAt(base, len, 0, 7, 47) == 0 { return -1 }
+    return 1
+  }
   return -1
 }

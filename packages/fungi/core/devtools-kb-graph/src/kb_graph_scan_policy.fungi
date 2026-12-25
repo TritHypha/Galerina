@@ -1,0 +1,1290 @@
+@version 1
+
+/// Pure zero-trust markdown scanner policies for @galerina/devtools-kb-graph.
+/// Replaces HEADING_RE, VERSION_RE, STATUS_RE, LAYER_RE, word-count split regex,
+/// FUNGI_CODE_RE, MD_LINK_RE, BACKTICK_MD_RE, SEE_MD_RE, and WIKILINK_RE.
+/// Host stages UTF-16 code units at byte offset 0. Max length: 67108864. Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i, or -1 when i is outside 0..len-1." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow eqAt(base: Int, len: Int, at: Int, off: Int, code: Int) -> Int
+contract {
+  intent { "Return 1 iff unit at+off equals code." }
+  effects {}
+}
+{
+  if at < 0 { return 0 }
+  if at > 67108864 { return 0 }
+  if off < 0 { return 0 }
+  if off > 64 { return 0 }
+  if unitAt(base, len, at + off) == code { return 1 }
+  return 0
+}
+
+pure flow addBitBounded(acc: Int, bit: Int) -> Int
+contract {
+  intent { "Increment acc by 1 when bit is 1, clamped to 0..67108864." }
+  effects {}
+}
+{
+  if acc < 0 { return 0 }
+  if acc >= 67108864 { return 67108864 }
+  if bit == 1 { return acc + 1 }
+  return acc
+}
+
+pure flow minusOneBounded(i: Int) -> Int
+contract {
+  intent { "Return i - 1 when i >= 1, else 0." }
+  effects {}
+}
+{
+  if i <= 0 { return 0 }
+  return i - 1
+}
+
+pure flow plusBounded(i: Int, delta: Int) -> Int
+contract {
+  intent { "Return i + delta with proven i32 bounds, or -1 on out-of-range input." }
+  effects {}
+}
+{
+  if i < 0 { return -1 }
+  if i > 67108864 { return -1 }
+  if delta < 0 { return -1 }
+  if delta > 67108864 { return -1 }
+  return i + delta
+}
+
+pure flow nonNegBit(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v >= 0." }
+  effects {}
+}
+{
+  if v >= 0 { return 1 }
+  return 0
+}
+
+
+pure flow minInt(a: Int, c: Int) -> Int
+contract {
+  intent { "Return the smaller of a and c." }
+  effects {}
+}
+{
+  if a < c { return a }
+  return c
+}
+
+pure flow nextWindowPos(pos: Int, len: Int, hit: Int) -> Int
+contract {
+  intent { "Advance a 65536-unit window cursor by 65536, or jump to len when hit is 1." }
+  effects {}
+}
+{
+  if len < 0 { return 67108865 }
+  if len > 67108864 { return 67108865 }
+  if hit == 1 { return len }
+  if pos < 0 { return len }
+  if pos > 67108864 { return len }
+  return minInt(pos + 65536, len)
+}
+
+pure flow ltBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a < c." }
+  effects {}
+}
+{
+  if a < c { return 1 }
+  return 0
+}
+
+pure flow eqBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a == c." }
+  effects {}
+}
+{
+  if a == c { return 1 }
+  return 0
+}
+
+pure flow hitIndex(hit: Int, val: Int, m: Int) -> Int
+contract {
+  intent { "Record val when m is 1, else keep hit." }
+  effects {}
+}
+{
+  if m == 1 { return val }
+  return hit
+}
+
+pure flow nextSearchIdx(i: Int, limit: Int, hit: Int) -> Int
+contract {
+  intent { "Advance i by 1, or jump past limit when hit is 1." }
+  effects {}
+}
+{
+  if limit < 0 { return 67108865 }
+  if limit > 67108864 { return 67108865 }
+  if hit == 1 { return limit + 1 }
+  if i < 0 { return limit + 1 }
+  if i > 67108864 { return limit + 1 }
+  return i + 1
+}
+
+pure flow stepWhile(i: Int, limit: Int, cont: Int) -> Int
+contract {
+  intent { "Advance i by 1 while cont is 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 67108864 }
+  if limit > 67108864 { return 67108864 }
+  if cont == 0 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return i + 1
+}
+
+pure flow prevSearchIdx(j: Int, stopAt: Int, hit: Int) -> Int
+contract {
+  intent { "Step backward from j by 1, or jump below stopAt when hit is 1." }
+  effects {}
+}
+{
+  if stopAt < 0 { return -1 }
+  if hit == 1 { return stopAt - 1 }
+  if j <= 0 { return -1 }
+  return j - 1
+}
+
+// ---- Character classes ----
+
+pure flow isSpaceCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ECMAScript whitespace or line terminator." }
+  effects {}
+}
+{
+  if c >= 9 && c <= 13 { return 1 }
+  if c == 32 { return 1 }
+  if c == 160 { return 1 }
+  if c == 5760 { return 1 }
+  if c >= 8192 && c <= 8202 { return 1 }
+  if c == 8232 { return 1 }
+  if c == 8233 { return 1 }
+  if c == 8239 { return 1 }
+  if c == 8287 { return 1 }
+  if c == 12288 { return 1 }
+  if c == 65279 { return 1 }
+  return 0
+}
+
+pure flow isLineTermCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is LF, CR, LS, or PS." }
+  effects {}
+}
+{
+  if c == 10 { return 1 }
+  if c == 13 { return 1 }
+  if c == 8232 { return 1 }
+  if c == 8233 { return 1 }
+  return 0
+}
+
+pure flow isWordCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is [A-Za-z0-9_]." }
+  effects {}
+}
+{
+  if c >= 48 && c <= 57 { return 1 }
+  if c >= 65 && c <= 90 { return 1 }
+  if c >= 97 && c <= 122 { return 1 }
+  if c == 95 { return 1 }
+  return 0
+}
+
+pure flow isDigitCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is [0-9]." }
+  effects {}
+}
+{
+  if c >= 48 && c <= 57 { return 1 }
+  return 0
+}
+
+pure flow isUpperCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is [A-Z]." }
+  effects {}
+}
+{
+  if c >= 65 && c <= 90 { return 1 }
+  return 0
+}
+
+pure flow isFileCharCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is [a-zA-Z0-9_-]." }
+  effects {}
+}
+{
+  if c >= 48 && c <= 57 { return 1 }
+  if c >= 65 && c <= 90 { return 1 }
+  if c >= 97 && c <= 122 { return 1 }
+  if c == 95 { return 1 }
+  if c == 45 { return 1 }
+  return 0
+}
+
+pure flow isWikiCharCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is [A-Za-z0-9._-]." }
+  effects {}
+}
+{
+  if isFileCharCu(c) == 1 { return 1 }
+  if c == 46 { return 1 }
+  return 0
+}
+
+pure flow isVersionCharCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is valid inside [^\s\n,]." }
+  effects {}
+}
+{
+  if c < 0 { return 0 }
+  if c == 44 { return 0 }
+  if isSpaceCu(c) == 1 { return 0 }
+  return 1
+}
+
+pure flow isNonLfCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c >= 0 and c != 10." }
+  effects {}
+}
+{
+  if c < 0 { return 0 }
+  if c == 10 { return 0 }
+  return 1
+}
+
+pure flow isNonLineTermCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c >= 0 and not a JS line terminator." }
+  effects {}
+}
+{
+  if c < 0 { return 0 }
+  if isLineTermCu(c) == 1 { return 0 }
+  return 1
+}
+
+// classId: 1=space, 2=upper, 3=digit, 4=fileChar, 5=wikiChar, 6=versionChar, 7=nonLf, 8=nonLineTerm
+pure flow inClass(classId: Int, c: Int) -> Int
+contract {
+  intent { "Dispatch character class test by classId." }
+  effects {}
+}
+{
+  if classId == 1 { return isSpaceCu(c) }
+  if classId == 2 { return isUpperCu(c) }
+  if classId == 3 { return isDigitCu(c) }
+  if classId == 4 { return isFileCharCu(c) }
+  if classId == 5 { return isWikiCharCu(c) }
+  if classId == 6 { return isVersionCharCu(c) }
+  if classId == 7 { return isNonLfCu(c) }
+  if classId == 8 { return isNonLineTermCu(c) }
+  return 0
+}
+
+pure flow scanClassWin(base: Int, len: Int, from: Int, limit: Int, classId: Int) -> Int
+contract {
+  intent { "Windowed scanClassEnd over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut count: Int = 0
+  while i < limit {
+    let m: Int = inClass(classId, unitAt(base, len, i))
+    count = addBitBounded(count, m)
+    i = stepWhile(i, limit, m)
+  }
+  return plusBounded(from, count)
+}
+
+pure flow scanClassEnd(base: Int, len: Int, from: Int, classId: Int) -> Int
+contract {
+  intent { "Return the first index >= from whose code unit is not in classId (or len)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  if from < 0 { return 0 }
+  if from >= len { return len }
+  mut pos: Int = from
+  mut hit: Int = len
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let end: Int = scanClassWin(base, len, pos, limit, classId)
+    let stopped: Int = ltBit(end, limit)
+    hit = hitIndex(hit, end, stopped)
+    pos = nextWindowPos(pos, len, stopped)
+  }
+  return hit
+}
+
+pure flow firstCuWin(base: Int, len: Int, from: Int, limit: Int, code: Int) -> Int
+contract {
+  intent { "Windowed firstCuFrom over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let m: Int = eqBit(unitAt(base, len, i), code)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow firstCuFrom(base: Int, len: Int, from: Int, code: Int) -> Int
+contract {
+  intent { "Return the first index >= from whose code unit equals code, or -1." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = firstCuWin(base, len, pos, limit, code)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+// ---- Word count: content.split(/\s+/).filter(w => w.length > 0).length ----
+
+pure flow wordTransitionBit(prevSpace: Int, curSpace: Int) -> Int
+contract {
+  intent { "Return 1 iff transitioning from whitespace (prevSpace=1) to non-whitespace (curSpace=0)." }
+  effects {}
+}
+{
+  if prevSpace == 1 {
+    if curSpace == 0 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow countWordsWin(base: Int, len: Int, from: Int, limit: Int, startPrevSpace: Int) -> Int
+contract {
+  intent { "Count word starts in [from, limit) given startPrevSpace." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut prevSpace: Int = startPrevSpace
+  mut words: Int = 0
+  while i < limit {
+    let curSpace: Int = isSpaceCu(unitAt(base, len, i))
+    words = addBitBounded(words, wordTransitionBit(prevSpace, curSpace))
+    prevSpace = curSpace
+    i = addBitBounded(i, 1)
+  }
+  return words
+}
+
+pure flow countWords(base: Int, len: Int) -> Int
+contract {
+  intent { "Count maximal runs of non-whitespace code units (exact parity with split(/\s+/).filter(Boolean).length)." }
+  effects {}
+}
+{
+  if base != 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len > 67108864 { return 0 }
+  mut pos: Int = 0
+  mut prevSpace: Int = 1
+  mut words: Int = 0
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = countWordsWin(base, len, pos, limit, prevSpace)
+    words = plusBounded(words, w)
+    prevSpace = isSpaceCu(unitAt(base, len, minusOneBounded(limit)))
+    pos = limit
+  }
+  return words
+}
+
+// ---- HEADING_RE = /^#\s+(.+)$/m ----
+
+pure flow isLineStart(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff i is at start of string or immediately after a JS line terminator." }
+  effects {}
+}
+{
+  if i == 0 { return 1 }
+  if i < 0 { return 0 }
+  if i > len { return 0 }
+  return isLineTermCu(unitAt(base, len, i - 1))
+}
+
+pure flow isHeadingBacktrackHit(base: Int, len: Int, p: Int) -> Int
+contract {
+  intent { "Return 1 iff p is a non-line-terminator space immediately before EOF or a line terminator." }
+  effects {}
+}
+{
+  if p < 0 { return 0 }
+  if p >= len { return 0 }
+  if isLineTermCu(unitAt(base, len, p)) == 1 { return 0 }
+  let nextIdx: Int = plusBounded(p, 1)
+  if nextIdx == len { return 1 }
+  return isLineTermCu(unitAt(base, len, nextIdx))
+}
+
+pure flow headingBacktrackStart(base: Int, len: Int, minP: Int, maxP: Int) -> Int
+contract {
+  intent { "Find the rightmost valid (.+) backtrack position in [minP, maxP], or -1." }
+  effects {}
+}
+{
+  if minP < 0 { return -1 }
+  if maxP < minP { return -1 }
+  if maxP >= len { return -1 }
+  mut p: Int = maxP
+  mut hit: Int = -1
+  while p >= minP {
+    let m: Int = isHeadingBacktrackHit(base, len, p)
+    hit = hitIndex(hit, p, m)
+    p = prevSearchIdx(p, minP, m)
+  }
+  return hit
+}
+
+pure flow headingCapStartAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "If /^#\s+(.+)$/m matches starting at i, return capture group 1 start index, else -1." }
+  effects {}
+}
+{
+  if isLineStart(base, len, i) == 0 { return -1 }
+  if unitAt(base, len, i) != 35 { return -1 }
+  let sStart: Int = plusBounded(i, 1)
+  if sStart < 0 { return -1 }
+  let sEnd: Int = scanClassEnd(base, len, sStart, 1)
+  if sEnd <= sStart { return -1 }
+  if sEnd < len {
+    if isLineTermCu(unitAt(base, len, sEnd)) == 0 { return sEnd }
+    return headingBacktrackStart(base, len, plusBounded(sStart, 1), sEnd - 1)
+  }
+  return headingBacktrackStart(base, len, plusBounded(sStart, 1), sEnd - 1)
+}
+
+pure flow headingCaptureStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for headingCaptureStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let cap: Int = headingCapStartAt(base, len, i)
+    let m: Int = nonNegBit(cap)
+    hit = hitIndex(hit, cap, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow headingCaptureStart(base: Int, len: Int) -> Int
+contract {
+  intent { "Return capture group 1 start index of the first /^#\s+(.+)$/m match, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  mut pos: Int = 0
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = headingCaptureStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+pure flow headingCaptureEnd(base: Int, len: Int, capStart: Int) -> Int
+contract {
+  intent { "Return exclusive end of the heading capture starting at capStart." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if capStart < 0 { return -1 }
+  if capStart >= len { return -1 }
+  return scanClassEnd(base, len, capStart, 8)
+}
+
+// ---- VERSION_RE = /\*\*Version:\*\*\s*([^\s\n,]+)/ ----
+
+pure flow isVersionLabelAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff '**Version:**' occurs at index i." }
+  effects {}
+}
+{
+  if eqAt(base, len, i, 0, 42) == 0 { return 0 }
+  if eqAt(base, len, i, 1, 42) == 0 { return 0 }
+  if eqAt(base, len, i, 2, 86) == 0 { return 0 }
+  if eqAt(base, len, i, 3, 101) == 0 { return 0 }
+  if eqAt(base, len, i, 4, 114) == 0 { return 0 }
+  if eqAt(base, len, i, 5, 115) == 0 { return 0 }
+  if eqAt(base, len, i, 6, 105) == 0 { return 0 }
+  if eqAt(base, len, i, 7, 111) == 0 { return 0 }
+  if eqAt(base, len, i, 8, 110) == 0 { return 0 }
+  if eqAt(base, len, i, 9, 58) == 0 { return 0 }
+  if eqAt(base, len, i, 10, 42) == 0 { return 0 }
+  if eqAt(base, len, i, 11, 42) == 0 { return 0 }
+  return 1
+}
+
+pure flow versionCapStartAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "If VERSION_RE matches at i, return capture start, else -1." }
+  effects {}
+}
+{
+  if isVersionLabelAt(base, len, i) == 0 { return -1 }
+  let after: Int = plusBounded(i, 12)
+  if after < 0 { return -1 }
+  let capStart: Int = scanClassEnd(base, len, after, 1)
+  if capStart >= len { return -1 }
+  if isVersionCharCu(unitAt(base, len, capStart)) == 0 { return -1 }
+  return capStart
+}
+
+pure flow versionCaptureStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for versionCaptureStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let cap: Int = versionCapStartAt(base, len, i)
+    let m: Int = nonNegBit(cap)
+    hit = hitIndex(hit, cap, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow versionCaptureStart(base: Int, len: Int) -> Int
+contract {
+  intent { "Return capture group 1 start index of the first VERSION_RE match, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  mut pos: Int = 0
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = versionCaptureStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+pure flow versionCaptureEnd(base: Int, len: Int, capStart: Int) -> Int
+contract {
+  intent { "Return exclusive end of VERSION_RE capture starting at capStart." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if capStart < 0 { return -1 }
+  if capStart >= len { return -1 }
+  return scanClassEnd(base, len, capStart, 6)
+}
+
+// ---- STATUS_RE = /\*\*Status:\*\*\s*([^\n]+)/ ----
+
+pure flow isStatusLabelAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff '**Status:**' occurs at index i." }
+  effects {}
+}
+{
+  if eqAt(base, len, i, 0, 42) == 0 { return 0 }
+  if eqAt(base, len, i, 1, 42) == 0 { return 0 }
+  if eqAt(base, len, i, 2, 83) == 0 { return 0 }
+  if eqAt(base, len, i, 3, 116) == 0 { return 0 }
+  if eqAt(base, len, i, 4, 97) == 0 { return 0 }
+  if eqAt(base, len, i, 5, 116) == 0 { return 0 }
+  if eqAt(base, len, i, 6, 117) == 0 { return 0 }
+  if eqAt(base, len, i, 7, 115) == 0 { return 0 }
+  if eqAt(base, len, i, 8, 58) == 0 { return 0 }
+  if eqAt(base, len, i, 9, 42) == 0 { return 0 }
+  if eqAt(base, len, i, 10, 42) == 0 { return 0 }
+  return 1
+}
+
+pure flow statusBacktrackStart(base: Int, len: Int, minP: Int, maxP: Int) -> Int
+contract {
+  intent { "Find rightmost non-LF character in [minP, maxP] when \s* must backtrack for [^\n]+." }
+  effects {}
+}
+{
+  if minP < 0 { return -1 }
+  if maxP < minP { return -1 }
+  if maxP >= len { return -1 }
+  mut p: Int = maxP
+  mut hit: Int = -1
+  while p >= minP {
+    let m: Int = isNonLfCu(unitAt(base, len, p))
+    hit = hitIndex(hit, p, m)
+    p = prevSearchIdx(p, minP, m)
+  }
+  return hit
+}
+
+pure flow statusCapStartAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "If STATUS_RE matches at i, return capture start, else -1." }
+  effects {}
+}
+{
+  if isStatusLabelAt(base, len, i) == 0 { return -1 }
+  let after: Int = plusBounded(i, 11)
+  if after < 0 { return -1 }
+  let sEnd: Int = scanClassEnd(base, len, after, 1)
+  if sEnd <= 0 { return -1 }
+  if sEnd > 67108864 { return -1 }
+  if sEnd < len {
+    if unitAt(base, len, sEnd) != 10 { return sEnd }
+    return statusBacktrackStart(base, len, after, sEnd - 1)
+  }
+  return statusBacktrackStart(base, len, after, sEnd - 1)
+}
+
+pure flow statusCaptureStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for statusCaptureStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let cap: Int = statusCapStartAt(base, len, i)
+    let m: Int = nonNegBit(cap)
+    hit = hitIndex(hit, cap, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow statusCaptureStart(base: Int, len: Int) -> Int
+contract {
+  intent { "Return capture group 1 start index of the first STATUS_RE match, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  mut pos: Int = 0
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = statusCaptureStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+pure flow statusCaptureEnd(base: Int, len: Int, capStart: Int) -> Int
+contract {
+  intent { "Return exclusive end of STATUS_RE capture starting at capStart." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if capStart < 0 { return -1 }
+  if capStart >= len { return -1 }
+  return scanClassEnd(base, len, capStart, 7)
+}
+
+// ---- LAYER_RE = /\bLayer\s+(0|1|2A|2B|3)\b/ ----
+
+pure flow isWordBoundaryAt(base: Int, len: Int, pos: Int, expectWordLeft: Int) -> Int
+contract {
+  intent { "Check ASCII word boundary at pos (expectWordLeft=0 for start of word, 1 for end of word)." }
+  effects {}
+}
+{
+  if expectWordLeft == 0 {
+    if pos == 0 { return 1 }
+    if pos < 0 { return 0 }
+    if isWordCu(unitAt(base, len, pos - 1)) == 0 { return 1 }
+    return 0
+  }
+  if pos >= len { return 1 }
+  if isWordCu(unitAt(base, len, pos)) == 0 { return 1 }
+  return 0
+}
+
+pure flow layerCodeAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "If LAYER_RE matches at i, return 0..4, else -1." }
+  effects {}
+}
+{
+  if eqAt(base, len, i, 0, 76) == 0 { return -1 }
+  if isWordBoundaryAt(base, len, i, 0) == 0 { return -1 }
+  if eqAt(base, len, i, 1, 97) == 0 { return -1 }
+  if eqAt(base, len, i, 2, 121) == 0 { return -1 }
+  if eqAt(base, len, i, 3, 101) == 0 { return -1 }
+  if eqAt(base, len, i, 4, 114) == 0 { return -1 }
+  let after: Int = plusBounded(i, 5)
+  if after < 0 { return -1 }
+  let tok: Int = scanClassEnd(base, len, after, 1)
+  if tok <= after { return -1 }
+  let c0: Int = unitAt(base, len, tok)
+  if c0 == 48 {
+    if isWordBoundaryAt(base, len, plusBounded(tok, 1), 1) == 1 { return 0 }
+    return -1
+  }
+  if c0 == 49 {
+    if isWordBoundaryAt(base, len, plusBounded(tok, 1), 1) == 1 { return 1 }
+    return -1
+  }
+  if c0 == 51 {
+    if isWordBoundaryAt(base, len, plusBounded(tok, 1), 1) == 1 { return 4 }
+    return -1
+  }
+  if c0 == 50 {
+    let c1: Int = unitAt(base, len, plusBounded(tok, 1))
+    if c1 == 65 {
+      if isWordBoundaryAt(base, len, plusBounded(tok, 2), 1) == 1 { return 2 }
+      return -1
+    }
+    if c1 == 66 {
+      if isWordBoundaryAt(base, len, plusBounded(tok, 2), 1) == 1 { return 3 }
+      return -1
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow layerMatchCodeWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for layerMatchCode over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let code: Int = layerCodeAt(base, len, i)
+    let m: Int = nonNegBit(code)
+    hit = hitIndex(hit, code, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow layerMatchCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 0..4 for the first LAYER_RE match (0,1,2A,2B,3), or -1 if none." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  mut pos: Int = 0
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = layerMatchCodeWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+// ---- FUNGI_CODE_RE = /FUNGI-[A-Z]+-\d+/g ----
+
+pure flow fungiCodeEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "If FUNGI-[A-Z]+-\d+ matches at start, return exclusive end, else -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  if eqAt(base, len, start, 0, 70) == 0 { return -1 }
+  if eqAt(base, len, start, 1, 85) == 0 { return -1 }
+  if eqAt(base, len, start, 2, 78) == 0 { return -1 }
+  if eqAt(base, len, start, 3, 71) == 0 { return -1 }
+  if eqAt(base, len, start, 4, 73) == 0 { return -1 }
+  if eqAt(base, len, start, 5, 45) == 0 { return -1 }
+  let uStart: Int = plusBounded(start, 6)
+  if uStart < 0 { return -1 }
+  let uEnd: Int = scanClassEnd(base, len, uStart, 2)
+  if uEnd <= uStart { return -1 }
+  if unitAt(base, len, uEnd) != 45 { return -1 }
+  let dStart: Int = plusBounded(uEnd, 1)
+  if dStart < 0 { return -1 }
+  let dEnd: Int = scanClassEnd(base, len, dStart, 3)
+  if dEnd <= dStart { return -1 }
+  return dEnd
+}
+
+pure flow nextFungiCodeStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for nextFungiCodeStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let end: Int = fungiCodeEnd(base, len, i)
+    let m: Int = nonNegBit(end)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow nextFungiCodeStart(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return start index of the next FUNGI-[A-Z]+-\d+ match at or after from, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = nextFungiCodeStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+// ---- MD_LINK_RE = /\[([^\]]*)\]\(([^)]+\.md)[^)]*\)/g ----
+
+pure flow isDotMdAt(base: Int, len: Int, j: Int) -> Int
+contract {
+  intent { "Return 1 iff units j..j+2 are '.md'." }
+  effects {}
+}
+{
+  if eqAt(base, len, j, 0, 46) == 0 { return 0 }
+  if eqAt(base, len, j, 1, 109) == 0 { return 0 }
+  if eqAt(base, len, j, 2, 100) == 0 { return 0 }
+  return 1
+}
+
+pure flow lastDotMd(base: Int, len: Int, from: Int, toExclusive: Int) -> Int
+contract {
+  intent { "Return the last index j in [from, toExclusive) where '.md' ends within toExclusive, or -1." }
+  effects {}
+}
+{
+  if from < 0 { return -1 }
+  if toExclusive > len { return -1 }
+  if from >= toExclusive { return -1 }
+  if toExclusive < 3 { return -1 }
+  mut j: Int = toExclusive - 3
+  mut hit: Int = -1
+  while j >= from {
+    let m: Int = isDotMdAt(base, len, j)
+    hit = hitIndex(hit, j, m)
+    j = prevSearchIdx(j, from, m)
+  }
+  return hit
+}
+
+pure flow mdLinkEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of MD_LINK_RE match at start, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  if unitAt(base, len, start) != 91 { return -1 }
+  let closeBr: Int = firstCuFrom(base, len, plusBounded(start, 1), 93)
+  if closeBr < 0 { return -1 }
+  let openPa: Int = plusBounded(closeBr, 1)
+  if openPa < 0 { return -1 }
+  if unitAt(base, len, openPa) != 40 { return -1 }
+  let targetStart: Int = plusBounded(closeBr, 2)
+  if targetStart < 0 { return -1 }
+  let closePa: Int = firstCuFrom(base, len, targetStart, 41)
+  if closePa < 0 { return -1 }
+  let dot: Int = lastDotMd(base, len, plusBounded(targetStart, 1), closePa)
+  if dot < 0 { return -1 }
+  return plusBounded(closePa, 1)
+}
+
+pure flow nextMdLinkStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for nextMdLinkStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let end: Int = mdLinkEnd(base, len, i)
+    let m: Int = nonNegBit(end)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow nextMdLinkStart(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return start index of the next MD_LINK_RE match at or after from, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = nextMdLinkStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+pure flow mdLinkTextEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of link text for an MD_LINK_RE match at start." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  return firstCuFrom(base, len, plusBounded(start, 1), 93)
+}
+
+pure flow mdLinkTargetStart(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return start index of captured target for an MD_LINK_RE match at start." }
+  effects {}
+}
+{
+  let closeBr: Int = mdLinkTextEnd(base, len, start)
+  if closeBr < 0 { return -1 }
+  return plusBounded(closeBr, 2)
+}
+
+pure flow mdLinkTargetEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of captured target (through last '.md' before ')') for an MD_LINK_RE match at start." }
+  effects {}
+}
+{
+  let targetStart: Int = mdLinkTargetStart(base, len, start)
+  if targetStart < 0 { return -1 }
+  let closePa: Int = firstCuFrom(base, len, targetStart, 41)
+  if closePa < 0 { return -1 }
+  let dot: Int = lastDotMd(base, len, plusBounded(targetStart, 1), closePa)
+  if dot < 0 { return -1 }
+  return plusBounded(dot, 3)
+}
+
+// ---- BACKTICK_MD_RE = /backtick([a-zA-Z0-9_-]+\.md)backtick/g ----
+
+pure flow backtickMdEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of BACKTICK_MD_RE match at start, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  if unitAt(base, len, start) != 96 { return -1 }
+  let nameStart: Int = plusBounded(start, 1)
+  if nameStart < 0 { return -1 }
+  let nameEnd: Int = scanClassEnd(base, len, nameStart, 4)
+  if nameEnd <= nameStart { return -1 }
+  if isDotMdAt(base, len, nameEnd) == 0 { return -1 }
+  let closeTick: Int = plusBounded(nameEnd, 3)
+  if closeTick < 0 { return -1 }
+  if unitAt(base, len, closeTick) != 96 { return -1 }
+  return plusBounded(closeTick, 1)
+}
+
+pure flow nextBacktickMdStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for nextBacktickMdStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let end: Int = backtickMdEnd(base, len, i)
+    let m: Int = nonNegBit(end)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow nextBacktickMdStart(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return start index of the next BACKTICK_MD_RE match at or after from, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = nextBacktickMdStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+// ---- SEE_MD_RE = /[Ss]ee:?\s+([a-zA-Z0-9_-]+\.md)/g ----
+
+pure flow seeMdCaptureStart(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return capture start of SEE_MD_RE match at start, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  let c0: Int = unitAt(base, len, start)
+  if c0 != 83 {
+    if c0 != 115 { return -1 }
+    if eqAt(base, len, start, 1, 101) == 0 { return -1 }
+    if eqAt(base, len, start, 2, 101) == 0 { return -1 }
+    let afterSee: Int = plusBounded(start, 3)
+    let spStart: Int = plusBounded(afterSee, eqBit(unitAt(base, len, afterSee), 58))
+    let capStart: Int = scanClassEnd(base, len, spStart, 1)
+    if capStart <= spStart { return -1 }
+    let nameEnd: Int = scanClassEnd(base, len, capStart, 4)
+    if nameEnd <= capStart { return -1 }
+    if isDotMdAt(base, len, nameEnd) == 0 { return -1 }
+    return capStart
+  }
+  if eqAt(base, len, start, 1, 101) == 0 { return -1 }
+  if eqAt(base, len, start, 2, 101) == 0 { return -1 }
+  let afterSee: Int = plusBounded(start, 3)
+  let spStart: Int = plusBounded(afterSee, eqBit(unitAt(base, len, afterSee), 58))
+  let capStart: Int = scanClassEnd(base, len, spStart, 1)
+  if capStart <= spStart { return -1 }
+  let nameEnd: Int = scanClassEnd(base, len, capStart, 4)
+  if nameEnd <= capStart { return -1 }
+  if isDotMdAt(base, len, nameEnd) == 0 { return -1 }
+  return capStart
+}
+
+pure flow seeMdEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of SEE_MD_RE match at start, or -1." }
+  effects {}
+}
+{
+  let capStart: Int = seeMdCaptureStart(base, len, start)
+  if capStart < 0 { return -1 }
+  let nameEnd: Int = scanClassEnd(base, len, capStart, 4)
+  if nameEnd <= capStart { return -1 }
+  return plusBounded(nameEnd, 3)
+}
+
+pure flow nextSeeMdStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for nextSeeMdStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let cap: Int = seeMdCaptureStart(base, len, i)
+    let m: Int = nonNegBit(cap)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow nextSeeMdStart(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return start index of the next SEE_MD_RE match at or after from, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = nextSeeMdStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
+
+// ---- WIKILINK_RE = /\[\[([A-Za-z0-9._-]+)\]\]/g ----
+
+pure flow wikilinkEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return exclusive end of WIKILINK_RE match at start, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if start < 0 { return -1 }
+  if start >= len { return -1 }
+  if eqAt(base, len, start, 0, 91) == 0 { return -1 }
+  if eqAt(base, len, start, 1, 91) == 0 { return -1 }
+  let bodyStart: Int = plusBounded(start, 2)
+  if bodyStart < 0 { return -1 }
+  let bodyEnd: Int = scanClassEnd(base, len, bodyStart, 5)
+  if bodyEnd <= bodyStart { return -1 }
+  if eqAt(base, len, bodyEnd, 0, 93) == 0 { return -1 }
+  if eqAt(base, len, bodyEnd, 1, 93) == 0 { return -1 }
+  return plusBounded(bodyEnd, 2)
+}
+
+pure flow nextWikilinkStartWin(base: Int, len: Int, from: Int, limit: Int) -> Int
+contract {
+  intent { "Windowed helper for nextWikilinkStart over [from, limit)." }
+  effects {}
+}
+{
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < limit {
+    let end: Int = wikilinkEnd(base, len, i)
+    let m: Int = nonNegBit(end)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIdx(i, limit, m)
+  }
+  return hit
+}
+
+pure flow nextWikilinkStart(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return start index of the next WIKILINK_RE match at or after from, or -1." }
+  effects {}
+}
+{
+  if base != 0 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    let w: Int = nextWikilinkStartWin(base, len, pos, limit)
+    let m: Int = nonNegBit(w)
+    hit = hitIndex(hit, w, m)
+    pos = nextWindowPos(pos, len, m)
+  }
+  return hit
+}
