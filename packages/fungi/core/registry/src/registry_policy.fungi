@@ -1,0 +1,61 @@
+@version 1
+
+/// Pure K3 policies for Galerina (@galerina/registry, Product Batch 8).
+/// Fail-closed hybrid-signed registry admission and monotonic delegation serial gates.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Host-observed Boolean condition K3: +1 holds, -1 does not hold, 0 UNKNOWN.
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Registry admission gate K3: +1 only when hybrid signature, generation match, delegation serial, and promotion hold.
+pure flow registryAdmissionK3(hasHybridSignature: Int, generationMatches: Int, delegationSerialValid: Int, candidatePromoted: Int) -> Int
+contract {
+  intent { "Admit a registry package entry (+1) only when hybrid signature, generation digest, delegation serial, and promotion all hold." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasHybridSignature) == 0 { return 0 }
+  if isBinaryFlag(generationMatches) == 0 { return 0 }
+  if isBinaryFlag(delegationSerialValid) == 0 { return 0 }
+  if isBinaryFlag(candidatePromoted) == 0 { return 0 }
+  if hasHybridSignature == 0 { return -1 }
+  if generationMatches == 0 { return -1 }
+  if delegationSerialValid == 0 { return -1 }
+  if candidatePromoted == 1 { return 1 }
+  return -1
+}
+
+// Monotonic delegation serial gate K3: +1 when unrevoked and >= minSerial, -1 when revoked or invalid, 0 UNKNOWN.
+pure flow registryDelegationSerialK3(serial: Int, minSerial: Int, revoked: Int) -> Int
+contract {
+  intent { "Validate a monotonic delegation serial (+1) unless revoked, non-positive, or below minimum (-1), else UNKNOWN (0)." }
+  effects {}
+}
+{
+  if isBinaryFlag(revoked) == 0 { return 0 }
+  if revoked == 1 { return -1 }
+  if serial <= 0 { return -1 }
+  if minSerial <= 0 { return 0 }
+  if serial >= minSerial { return 1 }
+  return -1
+}

@@ -1,0 +1,19 @@
+{
+  "vendoredFrom": "subprojects/hypha/src/extract.js",
+  "sha256": "10d1bbc3d88fee590978244b1482a89f50b34d67cf0578a1e0c15d06d0d60a6a",
+  "exports": [
+    "distDir",
+    "distFiles",
+    "extractGateList",
+    "extractStdlibCases",
+    "extractInlineTables",
+    "extractKindSets",
+    "extractPassCalls",
+    "extractExportedCheckers",
+    "extractDiagnostics",
+    "findCallSites",
+    "findAllCallSites",
+    "extractParserKinds"
+  ],
+  "note": "Regenerate with npm run vendor; never edit src/extract.mjs by hand."
+}

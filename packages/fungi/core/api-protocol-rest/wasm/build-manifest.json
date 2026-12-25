@@ -1,0 +1,35 @@
+{
+  "schema": "galerina.api-protocol-rest.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "api_protocol_rest_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "routeHealth",
+      "routeOrders",
+      "routeOrderItem",
+      "dispatch",
+      "main",
+      "restAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/api_protocol_rest_policy.fungi": {
+      "bytes": 3222,
+      "sha256": "5111762fa5299e22bfb37be586d27bf8c87ca8e74adcfd4d7b5982b040706fc4"
+    },
+    "wasm/api_protocol_rest_policy.wat": {
+      "bytes": 3467,
+      "sha256": "a67b9b57c78b9374abe8d2e60cb33de6ed6b4d93861bd7d882948cb3bdc97a97"
+    },
+    "wasm/api_protocol_rest_policy.wasm": {
+      "bytes": 463,
+      "sha256": "b8f839f2d6c6ff6c435bb205d55002d33436f003ff9e3061eb11e8f3cd9e57f7"
+    }
+  }
+}

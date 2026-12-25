@@ -1,0 +1,31 @@
+{
+  "schema": "galerina.devtools-hypha.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "devtools_hypha_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "hyphaScanAdmissionK3",
+      "hyphaDriftVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/devtools_hypha_policy.fungi": {
+      "bytes": 1925,
+      "sha256": "966740e7a6110b5cd688f563f373efe092a0dbb368a1af9dc741456e518918d9"
+    },
+    "wasm/devtools_hypha_policy.wat": {
+      "bytes": 2345,
+      "sha256": "a67a3506a2ab42b227779fe25e7ff1fa9bbd8c51ea31685ea1ea71dfee38bc3a"
+    },
+    "wasm/devtools_hypha_policy.wasm": {
+      "bytes": 322,
+      "sha256": "5b9b4dfd7ed5a39d4362be97c9caecbddc77d0d727c07a0d3f364e5a7008d3e6"
+    }
+  }
+}

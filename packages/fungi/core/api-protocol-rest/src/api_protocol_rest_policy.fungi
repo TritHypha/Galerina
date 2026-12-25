@@ -1,0 +1,104 @@
+@version 1
+
+/// Pure REST routing and K3 admission policies for Galerina (@galerina/api-protocol-rest, Product Batch 8).
+/// Method codes: 1=GET, 2=POST, 3=PUT, 4=DELETE.
+/// Path codes:   1=/health, 2=/orders, 3=/orders/{id}.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Host-observed Boolean condition K3: +1 holds, -1 does not hold, 0 UNKNOWN.
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Resolve /health liveness probe status code: GET only (200), other verbs refused (405).
+pure flow routeHealth(method: Int) -> Int
+contract {
+  intent { "Resolve the status code for the /health route by HTTP method (GET only; other verbs are refused)." }
+  effects {}
+}
+{
+  if method == 1 { return 200 }
+  return 405
+}
+
+// Resolve /orders collection status code: GET lists (200), POST creates (201), others refused (405).
+pure flow routeOrders(method: Int) -> Int
+contract {
+  intent { "Resolve the status code for the /orders collection route by HTTP method (GET lists, POST creates)." }
+  effects {}
+}
+{
+  if method == 1 { return 200 }
+  if method == 2 { return 201 }
+  return 405
+}
+
+// Resolve /orders/{id} item status code: GET (200), PUT (200), DELETE (204), others refused (405).
+pure flow routeOrderItem(method: Int) -> Int
+contract {
+  intent { "Resolve the status code for the /orders/{id} item route by HTTP method." }
+  effects {}
+}
+{
+  if method == 1 { return 200 }
+  if method == 3 { return 200 }
+  if method == 4 { return 204 }
+  return 405
+}
+
+// Pure REST dispatcher: maps (method, path) wire codes to HTTP status codes; deny-by-default.
+pure flow dispatch(method: Int, path: Int) -> Int
+contract {
+  intent { "Map an (HTTP method, path) REST request to a route/status code; unmatched routes are refused (deny-by-default)." }
+  effects {}
+}
+{
+  if method <= 0 { return 400 }
+  if path == 1 { return routeHealth(method) }
+  if path == 2 { return routeOrders(method) }
+  if path == 3 { return routeOrderItem(method) }
+  return 404
+}
+
+// Fusable zero-arg entry point: routes representative POST /orders -> 201.
+pure flow main() -> Int
+contract {
+  intent { "Fusable entry point for the reference REST adapter: routes a representative POST /orders request and returns its status code." }
+  effects {}
+}
+{
+  return dispatch(2, 2)
+}
+
+// K3 admission gate for REST request dispatch: +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow restAdmissionK3(methodCode: Int, pathCode: Int, registryAllowed: Int) -> Int
+contract {
+  intent { "Admit a REST dispatch only when registry admission is explicitly allowed and the route is valid." }
+  effects {}
+}
+{
+  if isBinaryFlag(registryAllowed) == 0 { return 0 }
+  if registryAllowed == 0 { return -1 }
+  if methodCode <= 0 { return -1 }
+  if pathCode <= 0 { return -1 }
+  if dispatch(methodCode, pathCode) < 400 { return 1 }
+  return -1
+}

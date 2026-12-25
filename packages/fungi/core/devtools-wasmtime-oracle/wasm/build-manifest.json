@@ -1,0 +1,31 @@
+{
+  "schema": "galerina.devtools-wasmtime-oracle.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "devtools_wasmtime_oracle_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "oracleAdmissionK3",
+      "oracleAuthorityBoundaryK3"
+    ]
+  },
+  "artifacts": {
+    "src/devtools_wasmtime_oracle_policy.fungi": {
+      "bytes": 2255,
+      "sha256": "d34fb6b1160220f8924e6ae1dd0d905cffa376e7d6cc3d82b68a7da00f8f93a1"
+    },
+    "wasm/devtools_wasmtime_oracle_policy.wat": {
+      "bytes": 3129,
+      "sha256": "92098ac66c3adf8a1a2e053b991c7a63e6189314339462ba70b44f1ccf210ece"
+    },
+    "wasm/devtools_wasmtime_oracle_policy.wasm": {
+      "bytes": 404,
+      "sha256": "0ed49b063ad80090d1e15e14dcfb4bb9148e7301da5946c5d8c9615e726d7d7f"
+    }
+  }
+}

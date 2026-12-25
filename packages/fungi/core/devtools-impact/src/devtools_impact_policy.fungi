@@ -1,0 +1,58 @@
+@version 1
+
+/// Pure K3 policies for Galerina (@galerina/devtools-impact, Product Batch 8).
+/// Fail-closed affected-scope planner verdicts.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Host-observed Boolean condition K3: +1 holds, -1 does not hold, 0 UNKNOWN.
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Affected-scope admission K3: +1 only when zero malformed/unclassified paths and no compiler/root change occurred.
+pure flow impactScopeAdmissionK3(malformedCount: Int, unclassifiedCount: Int, compilerOrRootChanged: Int) -> Int
+contract {
+  intent { "Admit bounded affected-scope execution (+1) only when zero malformed/unclassified paths and no compiler/root change occurred." }
+  effects {}
+}
+{
+  if malformedCount < 0 { return 0 }
+  if unclassifiedCount < 0 { return 0 }
+  if isBinaryFlag(compilerOrRootChanged) == 0 { return 0 }
+  if malformedCount > 0 { return -1 }
+  if unclassifiedCount > 0 { return -1 }
+  if compilerOrRootChanged == 1 { return -1 }
+  return 1
+}
+
+// Documentation path verdict K3: +1 when canonical documentation path, -1 otherwise, 0 UNKNOWN.
+pure flow impactDocumentationVerdictK3(isCanonical: Int, isDocPath: Int) -> Int
+contract {
+  intent { "Classify whether a canonical path is documentation-only (+1), non-doc (-1), or UNKNOWN (0)." }
+  effects {}
+}
+{
+  if isBinaryFlag(isCanonical) == 0 { return 0 }
+  if isBinaryFlag(isDocPath) == 0 { return 0 }
+  if isCanonical == 0 { return -1 }
+  if isDocPath == 1 { return 1 }
+  return -1
+}

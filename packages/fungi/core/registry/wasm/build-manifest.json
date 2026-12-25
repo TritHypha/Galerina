@@ -1,0 +1,31 @@
+{
+  "schema": "galerina.registry.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "registry_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "registryAdmissionK3",
+      "registryDelegationSerialK3"
+    ]
+  },
+  "artifacts": {
+    "src/registry_policy.fungi": {
+      "bytes": 2180,
+      "sha256": "868a734a04c9530c089033bf46fa1c45c91c612012776df5c3b25e7b8b6a9793"
+    },
+    "wasm/registry_policy.wat": {
+      "bytes": 2757,
+      "sha256": "cf3980c59fe924b177ac97b3d4b071f4d050da399f5f3a74d655bb29c699975f"
+    },
+    "wasm/registry_policy.wasm": {
+      "bytes": 367,
+      "sha256": "1d90549ed035022c3baa31da7befe304df5b742d0898bb18841d226f0c4e8b2f"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schema": "galerina.devtools-impact.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "devtools_impact_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "impactScopeAdmissionK3",
+      "impactDocumentationVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/devtools_impact_policy.fungi": {
+      "bytes": 1922,
+      "sha256": "a9ad2fefb725dc265cc9bc181da7153e58c2e131976d58c26095b7de4deb07fb"
+    },
+    "wasm/devtools_impact_policy.wat": {
+      "bytes": 2389,
+      "sha256": "fb28f791e4ca49833ab22bec1670b93391fc87c55e1b022723ea694d72046520"
+    },
+    "wasm/devtools_impact_policy.wasm": {
+      "bytes": 333,
+      "sha256": "ba2d406e8ee63d2504de19f5f309a6f3b3de94a5879d73f6d65a4cf0d6e8c7f1"
+    }
+  }
+}

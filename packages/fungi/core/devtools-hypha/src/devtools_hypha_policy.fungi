@@ -1,0 +1,58 @@
+@version 1
+
+/// Pure K3 policies for Galerina (@galerina/devtools-hypha, Product Batch 8).
+/// Passive capability-map scanner admission and drift verdict gates.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Host-observed Boolean condition K3: +1 holds, -1 does not hold, 0 UNKNOWN.
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Passive scan admission K3: +1 when compiler dist exists, read-only holds, and no network import is present.
+pure flow hyphaScanAdmissionK3(hasCompilerDist: Int, passiveReadOnly: Int, hasNetworkImport: Int) -> Int
+contract {
+  intent { "Admit a passive hypha scan only when compiler dist exists, mode is read-only, and no network import is present." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasCompilerDist) == 0 { return 0 }
+  if isBinaryFlag(passiveReadOnly) == 0 { return 0 }
+  if isBinaryFlag(hasNetworkImport) == 0 { return 0 }
+  if hasCompilerDist == 0 { return -1 }
+  if passiveReadOnly == 0 { return -1 }
+  if hasNetworkImport == 1 { return -1 }
+  return 1
+}
+
+// Drift verdict K3: +1 when zero unwired/orphan findings exist, -1 when findings exist, 0 on negative counts.
+pure flow hyphaDriftVerdictK3(unwiredCount: Int, orphanCount: Int) -> Int
+contract {
+  intent { "Return +1 when zero unwired/orphan findings exist, -1 when findings exist, and 0 on negative counts." }
+  effects {}
+}
+{
+  if unwiredCount < 0 { return 0 }
+  if orphanCount < 0 { return 0 }
+  if unwiredCount > 0 { return -1 }
+  if orphanCount > 0 { return -1 }
+  return 1
+}

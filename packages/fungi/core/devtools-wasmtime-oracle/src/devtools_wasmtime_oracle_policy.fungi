@@ -1,0 +1,64 @@
+@version 1
+
+/// Pure K3 policies for Galerina (@galerina/devtools-wasmtime-oracle, Product Batch 8).
+/// Mirrors src/admission.rs fail-closed admission gate and non-authority boundary invariants.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Host-observed Boolean condition K3: +1 holds, -1 does not hold, 0 UNKNOWN.
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Fail-closed WASM oracle admission gate: +1 only when all five attestation checks hold.
+pure flow oracleAdmissionK3(hasAttestation: Int, hashMatch: Int, profileOk: Int, pinnedOk: Int, sigOk: Int) -> Int
+contract {
+  intent { "Fail-closed WASM oracle admission gate: +1 only when attestation, hash, profile, pin, and signature checks all hold." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasAttestation) == 0 { return 0 }
+  if isBinaryFlag(hashMatch) == 0 { return 0 }
+  if isBinaryFlag(profileOk) == 0 { return 0 }
+  if isBinaryFlag(pinnedOk) == 0 { return 0 }
+  if isBinaryFlag(sigOk) == 0 { return 0 }
+  if hasAttestation == 0 { return -1 }
+  if hashMatch == 0 { return -1 }
+  if profileOk == 0 { return -1 }
+  if pinnedOk == 0 { return -1 }
+  if sigOk == 1 { return 1 }
+  return -1
+}
+
+// Authority boundary gate K3: +1 only when production, runtime, and memory authority are all 0.
+pure flow oracleAuthorityBoundaryK3(productionAuthority: Int, runtimeAuthority: Int, memoryAuthority: Int) -> Int
+contract {
+  intent { "Enforce that the development-only Wasmtime oracle holds zero production, runtime, or memory authority." }
+  effects {}
+}
+{
+  if isBinaryFlag(productionAuthority) == 0 { return 0 }
+  if isBinaryFlag(runtimeAuthority) == 0 { return 0 }
+  if isBinaryFlag(memoryAuthority) == 0 { return 0 }
+  if productionAuthority == 1 { return -1 }
+  if runtimeAuthority == 1 { return -1 }
+  if memoryAuthority == 1 { return -1 }
+  return 1
+}
