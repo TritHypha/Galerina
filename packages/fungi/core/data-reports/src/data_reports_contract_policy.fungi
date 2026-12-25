@@ -1,9 +1,14 @@
 @version 1
 
 /// Pure data-reports contract validation decision policies for Galerina (@galerina/data-reports, Product Batch 2).
-/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Covers binary observation flags, contract admission, blank-after-trim required fields
+/// (producer, carried diagnostic code), closed-vocabulary membership (report kind, status,
+/// carried severity), unparseable generatedAt timestamps, non-negative safe-integer report
+/// counts, the status/evidence invariants (success contradicted by error diagnostics,
+/// failure unexplained by error diagnostics), and status derivation from carried diagnostics.
+/// Host adapters pass binary observation flags (0 or 1), K3 verdicts and safe Int64 values;
+/// any out-of-domain input is UNKNOWN (0) and fails closed.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -12,6 +17,18 @@ contract {
 {
   if flag == 0 { return 1 }
   if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
   return 0
 }
 
@@ -36,5 +53,134 @@ contract {
 {
   if errorCount < 0 { return 0 }
   if errorCount > 0 { return -1 }
+  return 1
+}
+
+// Blank required text. Legacy: value.trim().length === 0.
+// nonBlankK3 is the K3 result of isNonBlankTrimmedK3 (+1 non-blank, -1 blank, 0 UNKNOWN),
+// or -1 when the host evaluated a non-string receiver natively and found it blank, +1 when non-blank.
+// +1 blank (violation), -1 non-blank, 0 UNKNOWN.
+pure flow requiredTextBlankK3(nonBlankK3: Int) -> Int
+contract {
+  intent { "Decide whether a required report text is blank after trim: +1 blank, -1 non-blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(nonBlankK3) == 0 { return 0 }
+  if nonBlankK3 == 0 { return 0 }
+  if nonBlankK3 == -1 { return 1 }
+  return -1
+}
+
+// Closed-vocabulary membership violation. Legacy: !KNOWN_*.has(value).
+// knownK3 is the K3 membership verdict (+1 known, -1 unknown, 0 UNKNOWN), or -1 when the
+// host observed a non-string value (Set.prototype.has never matches non-strings).
+// +1 unknown (violation), -1 known, 0 UNKNOWN.
+pure flow vocabularyUnknownK3(knownK3: Int) -> Int
+contract {
+  intent { "Decide whether a report vocabulary value is outside its closed vocabulary: +1 unknown, -1 known, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(knownK3) == 0 { return 0 }
+  if knownK3 == 0 { return 0 }
+  if knownK3 == -1 { return 1 }
+  return -1
+}
+
+// Timestamp validity. Legacy: Number.isNaN(Date.parse(envelope.generatedAt)).
+// parseIsNaNFlag is 1 iff the host observed that Date.parse returned NaN.
+// +1 invalid timestamp, -1 parseable, 0 UNKNOWN flag.
+pure flow timestampInvalidK3(parseIsNaNFlag: Int) -> Int
+contract {
+  intent { "Decide whether a report generatedAt timestamp is unparseable: +1 invalid, -1 parseable, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(parseIsNaNFlag) == 0 { return 0 }
+  if parseIsNaNFlag == 1 { return 1 }
+  return -1
+}
+
+// Non-negative safe integer report count. Legacy invalid: !Number.isSafeInteger(value) || value < 0.
+// isSafeIntFlag is 1 iff the host observed Number.isSafeInteger(value); value is passed as Int64
+// only when safe (0 otherwise), so the legacy short-circuit never evaluates value < 0 on a BigInt.
+// +1 valid, -1 invalid, 0 UNKNOWN flag.
+pure flow isNonNegativeSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a report count is a non-negative safe integer: +1 valid, -1 invalid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value >= 0 { return 1 }
+  return -1
+}
+
+// Count violation. +1 invalid count, -1 valid count, 0 UNKNOWN.
+pure flow countInvalidK3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Decide whether a report count is not a non-negative safe integer: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let valid: Int = isNonNegativeSafeI64K3(isSafeIntFlag, value)
+  if valid == 0 { return 0 }
+  if valid == 1 { return -1 }
+  return 1
+}
+
+// Status contradiction. Legacy: envelope.status === "success" && carriesError.
+// statusSuccessK3 is +1 when status is exactly "success", -1 otherwise (including non-strings), 0 UNKNOWN.
+// carriesErrorFlag is 1 iff an earlier carried diagnostic had severity "error".
+// Short-circuit: a non-success status decides even if the carries-error flag is out of domain.
+// +1 contradiction, -1 no contradiction, 0 UNKNOWN.
+pure flow statusContradictionK3(statusSuccessK3: Int, carriesErrorFlag: Int) -> Int
+contract {
+  intent { "Decide whether a report claims success while carrying error diagnostics: +1 contradiction, -1 consistent, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(statusSuccessK3) == 0 { return 0 }
+  if statusSuccessK3 == 0 { return 0 }
+  if statusSuccessK3 == -1 { return -1 }
+  if isBinaryFlag(carriesErrorFlag) == 0 { return 0 }
+  if carriesErrorFlag == 1 { return 1 }
+  return -1
+}
+
+// Failure unexplained. Legacy: envelope.status === "failed" && !carriesError.
+// statusFailedK3 is +1 when status is exactly "failed", -1 otherwise (including non-strings), 0 UNKNOWN.
+// +1 unexplained failure, -1 otherwise, 0 UNKNOWN.
+pure flow failureUnexplainedK3(statusFailedK3: Int, carriesErrorFlag: Int) -> Int
+contract {
+  intent { "Decide whether a report claims failure but carries no error diagnostics: +1 unexplained, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(statusFailedK3) == 0 { return 0 }
+  if statusFailedK3 == 0 { return 0 }
+  if statusFailedK3 == -1 { return -1 }
+  if isBinaryFlag(carriesErrorFlag) == 0 { return 0 }
+  if carriesErrorFlag == 0 { return 1 }
+  return -1
+}
+
+// Status derivation. Legacy: any error -> "failed"; else any warning -> "partial"; else "success".
+// hasErrorFlag / hasWarningFlag are 1 iff diagnostics.some(...) found that severity.
+// The host evaluates the warning scan only when no error was found (legacy short-circuit),
+// passing 0 for hasWarningFlag when it was skipped.
+// Codes: 3 failed, 2 partial, 1 success, 0 UNKNOWN.
+pure flow deriveStatusCode(hasErrorFlag: Int, hasWarningFlag: Int) -> Int
+contract {
+  intent { "Derive the report status code from carried diagnostics: 3 failed, 2 partial, 1 success, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasErrorFlag) == 0 { return 0 }
+  if hasErrorFlag == 1 { return 3 }
+  if isBinaryFlag(hasWarningFlag) == 0 { return 0 }
+  if hasWarningFlag == 1 { return 2 }
   return 1
 }
