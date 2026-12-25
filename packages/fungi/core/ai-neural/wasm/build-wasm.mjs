@@ -9,6 +9,8 @@ const ROOT = path.resolve(HERE, "..");
 const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
+  "neural_token_validators",
+  "neural_bounds_policy",
   "neural_policy",
 ];
 

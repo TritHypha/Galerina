@@ -1,10 +1,15 @@
 @version 1
 
-/// Pure neural tensor, model, confidence, training-data, and artifact condition policies for Galerina AI Neural (@galerina/ai-neural, Product Batch 1).
-/// Host adapters pass binary observation flags (0 or 1) or K3 codes
-/// (-1 DENY, 0 NEUTRAL, +1 ALLOW, 2 UNKNOWN); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Pure zero-trust diagnostic-condition policies for @galerina/ai-neural.
+/// Combines K3 literal, vocabulary, grammar, digest, bounds, and host-observed
+/// binary flags into the diagnostic conditions and verdicts of
+/// validateNeuralTensor, validateNeuralModel, isSameTensorShape, createNeuralReport,
+/// validateNeuralConfidencePolicy, evaluateNeuralInferenceResult,
+/// validateNeuralTrainingDataPolicy, validateNeuralTrainingPlanDataPolicy, and
+/// verifyNeuralModelArtifact.
+/// K3: +1 condition holds (emit diagnostic / proceed), -1 does not hold, 0 UNKNOWN.
+/// Zero imports.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -16,7 +21,6 @@ contract {
   return 0
 }
 
-// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
 pure flow conditionVerdictK3(conditionHolds: Int) -> Int
 contract {
   intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
@@ -25,6 +29,60 @@ contract {
 {
   if isBinaryFlag(conditionHolds) == 0 { return 0 }
   if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow notK3(v: Int) -> Int
+contract {
+  intent { "Negate a K3 verdict; UNKNOWN stays UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(v) == 0 { return 0 }
+  if v == 0 { return 0 }
+  if v == 1 { return -1 }
+  return 1
+}
+
+pure flow andK3(a: Int, c: Int) -> Int
+contract {
+  intent { "K3 conjunction: -1 if either is -1, +1 if both +1, else UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(a) == 0 { return 0 }
+  if isK3Verdict(c) == 0 { return 0 }
+  if a == -1 { return -1 }
+  if c == -1 { return -1 }
+  if a == 0 { return 0 }
+  if c == 0 { return 0 }
+  return 1
+}
+
+pure flow orK3(a: Int, c: Int) -> Int
+contract {
+  intent { "K3 disjunction: +1 if either is +1, -1 if both -1, else UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(a) == 0 { return 0 }
+  if isK3Verdict(c) == 0 { return 0 }
+  if a == 1 { return 1 }
+  if c == 1 { return 1 }
+  if a == 0 { return 0 }
+  if c == 0 { return 0 }
   return -1
 }
 
@@ -50,4 +108,269 @@ contract {
   if diagnosticCount < 0 { return 0 }
   if diagnosticCount > 0 { return -1 }
   return 1
+}
+
+// Required text. Legacy: typeof v !== "string" || v.trim().length === 0.
+// stringFlag 1 iff typeof v === "string"; trimmedBlankK3 is the trimmed-blank verdict.
+pure flow requiredTextMissingK3(stringFlag: Int, trimmedBlankK3: Int) -> Int
+contract {
+  intent { "Decide whether a required text field is missing, non-string, or blank after trim: +1 missing, -1 present, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(stringFlag) == 0 { return 0 }
+  if stringFlag == 0 { return 1 }
+  if isK3Verdict(trimmedBlankK3) == 0 { return 0 }
+  return trimmedBlankK3
+}
+
+// Pattern-checked text. Legacy: typeof v !== "string" || !PATTERN.test(v).
+// patternValidK3 is the grammar/digest verdict (+1 valid).
+pure flow patternInvalidK3(stringFlag: Int, patternValidK3: Int) -> Int
+contract {
+  intent { "Decide whether a text field is non-string or fails its closed pattern: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(stringFlag) == 0 { return 0 }
+  if stringFlag == 0 { return 1 }
+  return notK3(patternValidK3)
+}
+
+// Closed vocabulary. Legacy: !SET.has(v). knownK3 +1 member.
+pure flow vocabularyUnknownK3(knownK3: Int) -> Int
+contract {
+  intent { "Decide whether a value is outside a closed vocabulary: +1 unknown, -1 known, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return notK3(knownK3)
+}
+
+// Explicit boolean. Legacy: typeof v !== "boolean". booleanFlag 1 iff boolean.
+pure flow notBooleanViolationK3(booleanFlag: Int) -> Int
+contract {
+  intent { "Decide whether a flag is not an explicit boolean: +1 violation, -1 boolean, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(booleanFlag) == 0 { return 0 }
+  if booleanFlag == 1 { return -1 }
+  return 1
+}
+
+// Strict non-equality to false. Legacy: v !== false. strictFalseFlag 1 iff v === false.
+pure flow notStrictFalseK3(strictFalseFlag: Int) -> Int
+contract {
+  intent { "Decide whether a value is not strictly false: +1 not false, -1 false, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(strictFalseFlag) == 0 { return 0 }
+  if strictFalseFlag == 1 { return -1 }
+  return 1
+}
+
+// Literal mismatch. Legacy: v !== "refuse". equalsK3 +1 equal.
+pure flow literalMismatchK3(equalsK3: Int) -> Int
+contract {
+  intent { "Decide whether a value differs from a required literal: +1 mismatch, -1 match, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return notK3(equalsK3)
+}
+
+// Unit interval. Legacy: typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 1.
+// All inputs are host observation flags. +1 inside, -1 outside, 0 UNKNOWN.
+pure flow unitIntervalK3(numberFlag: Int, finiteFlag: Int, atLeastZeroFlag: Int, atMostOneFlag: Int) -> Int
+contract {
+  intent { "Decide whether a value is a finite number in [0, 1]: +1 inside, -1 outside, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(numberFlag) == 0 { return 0 }
+  if isBinaryFlag(finiteFlag) == 0 { return 0 }
+  if isBinaryFlag(atLeastZeroFlag) == 0 { return 0 }
+  if isBinaryFlag(atMostOneFlag) == 0 { return 0 }
+  if numberFlag == 0 { return -1 }
+  if finiteFlag == 0 { return -1 }
+  if atLeastZeroFlag == 0 { return -1 }
+  if atMostOneFlag == 0 { return -1 }
+  return 1
+}
+
+pure flow unitIntervalInvalidK3(unitK3: Int) -> Int
+contract {
+  intent { "Decide whether a confidence value or floor is outside [0, 1]: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return notK3(unitK3)
+}
+
+// Shape equality accumulator. Start at +1; fold each component equality verdict.
+// +1 all equal so far, -1 some unequal, 0 UNKNOWN.
+pure flow shapeEqualStepK3(accK3: Int, componentEqualK3: Int) -> Int
+contract {
+  intent { "Fold one component equality verdict into a tensor shape equality verdict." }
+  effects {}
+}
+{
+  return andK3(accK3, componentEqualK3)
+}
+
+// Shape mismatch diagnostic. Legacy: lengths differ || !outputs.every(same shape).
+// lengthUnequalK3 +1 lengths differ; allSameK3 +1 every output matches.
+pure flow shapeMismatchK3(lengthUnequalK3: Int, allSameK3: Int) -> Int
+contract {
+  intent { "Decide the inference output shape mismatch diagnostic: +1 mismatch, -1 match, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return orK3(lengthUnequalK3, notK3(allSameK3))
+}
+
+// Confidence branch of evaluateNeuralInferenceResult.
+// Returns: 1 unscored diagnostic, 2 invalid confidence diagnostic, 3 below-floor diagnostic,
+// -1 no diagnostic, 0 UNKNOWN.
+// kindUnscoredK3 +1 kind === "unscored"; kindScoredK3 +1 kind === "scored";
+// valueUnitK3 +1 value in [0, 1]; floorUnitK3 +1 policy floor in [0, 1];
+// belowFloorFlag 1 iff value < minimumConfidence (IEEE comparison observed by host).
+pure flow confidenceDiagnosticCode(kindUnscoredK3: Int, kindScoredK3: Int, valueUnitK3: Int, floorUnitK3: Int, belowFloorFlag: Int) -> Int
+contract {
+  intent { "Select the inference confidence diagnostic: 1 unscored, 2 invalid, 3 below floor, -1 none, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(kindUnscoredK3) == 0 { return 0 }
+  if isK3Verdict(kindScoredK3) == 0 { return 0 }
+  if isK3Verdict(valueUnitK3) == 0 { return 0 }
+  if isK3Verdict(floorUnitK3) == 0 { return 0 }
+  if isBinaryFlag(belowFloorFlag) == 0 { return 0 }
+  if kindUnscoredK3 == 0 { return 0 }
+  if kindUnscoredK3 == 1 { return 1 }
+  if kindScoredK3 == 0 { return 0 }
+  if kindScoredK3 == -1 { return 2 }
+  if valueUnitK3 == 0 { return 0 }
+  if valueUnitK3 == -1 { return 2 }
+  if floorUnitK3 == 0 { return 0 }
+  if floorUnitK3 == -1 { return -1 }
+  if belowFloorFlag == 1 { return 3 }
+  return -1
+}
+
+// Personal-data basis branch. Only reached when the basis is known.
+// Returns: 1 BASIS_REQUIRED, 2 BASIS_CONTRADICTION, -1 none, 0 UNKNOWN.
+// containsTrueFlag 1 iff containsPersonalData === true;
+// containsFalseFlag 1 iff containsPersonalData === false;
+// basisNoPersonalK3 +1 basis === "no-personal-data".
+pure flow personalDataBasisDiagnosticCode(containsTrueFlag: Int, containsFalseFlag: Int, basisNoPersonalK3: Int) -> Int
+contract {
+  intent { "Select the personal-data basis diagnostic: 1 required, 2 contradiction, -1 none, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(containsTrueFlag) == 0 { return 0 }
+  if isBinaryFlag(containsFalseFlag) == 0 { return 0 }
+  if isK3Verdict(basisNoPersonalK3) == 0 { return 0 }
+  if basisNoPersonalK3 == 0 { return 0 }
+  if containsTrueFlag == 1 {
+    if basisNoPersonalK3 == 1 { return 1 }
+    return -1
+  }
+  if containsFalseFlag == 1 {
+    if basisNoPersonalK3 == -1 { return 2 }
+    return -1
+  }
+  return -1
+}
+
+// Duplicate policy id. Legacy: ids.has(policy.id) (SameValueZero). seenFlag 1 iff seen.
+pure flow duplicateIdK3(seenFlag: Int) -> Int
+contract {
+  intent { "Decide whether a data policy id was already registered: +1 duplicate, -1 first, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return conditionVerdictK3(seenFlag)
+}
+
+// Plan registration. Legacy: matches.length !== 1. matchCount is the number of policies whose id === plan.dataPolicy.
+pure flow planUnregisteredK3(matchCount: Int) -> Int
+contract {
+  intent { "Decide whether a training plan names a data policy not registered exactly once: +1 unregistered, -1 registered once, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if matchCount < 0 { return 0 }
+  if matchCount != 1 { return 1 }
+  return -1
+}
+
+// Plan dataset mismatch. Legacy: matches[0].dataset !== plan.dataset. unequalK3 +1 unequal.
+pure flow planDatasetMismatchK3(unequalK3: Int) -> Int
+contract {
+  intent { "Decide whether a training plan dataset differs from its data policy dataset: +1 mismatch, -1 same, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(unequalK3) == 0 { return 0 }
+  return unequalK3
+}
+
+// Artifact format branch. Returns: 1 FORMAT_UNKNOWN, 2 FORMAT_DENIED, -1 none, 0 UNKNOWN.
+// formatKnownK3 +1 format in closed set; allowedK3 +1 allowedFormats.includes(format).
+pure flow artifactFormatDiagnosticCode(formatKnownK3: Int, allowedK3: Int) -> Int
+contract {
+  intent { "Select the artifact format diagnostic: 1 unknown, 2 denied, -1 none, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(formatKnownK3) == 0 { return 0 }
+  if isK3Verdict(allowedK3) == 0 { return 0 }
+  if formatKnownK3 == 0 { return 0 }
+  if formatKnownK3 == -1 { return 1 }
+  if allowedK3 == 0 { return 0 }
+  if allowedK3 == -1 { return 2 }
+  return -1
+}
+
+// Observed digest mismatch. Legacy: typeof observed.sha256 !== "string" || !DIGEST.test(observed.sha256) || observed.sha256 !== reference.sha256.
+// stringFlag 1 iff observed digest is a string; digestValidK3 +1 pattern valid; equalK3 +1 equal to pinned digest.
+pure flow observedDigestMismatchK3(stringFlag: Int, digestValidK3: Int, equalK3: Int) -> Int
+contract {
+  intent { "Decide whether the observed artifact digest fails to equal the pinned digest: +1 mismatch, -1 equal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(stringFlag) == 0 { return 0 }
+  if stringFlag == 0 { return 1 }
+  if isK3Verdict(digestValidK3) == 0 { return 0 }
+  if digestValidK3 == 0 { return 0 }
+  if digestValidK3 == -1 { return 1 }
+  return notK3(equalK3)
+}
+
+// Optional field present. Legacy spread: path === undefined omits the field. undefinedFlag 1 iff undefined.
+pure flow optionalFieldPresentK3(undefinedFlag: Int) -> Int
+contract {
+  intent { "Decide whether an optional diagnostic path is present (not undefined): +1 present, -1 absent, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(undefinedFlag) == 0 { return 0 }
+  if undefinedFlag == 1 { return -1 }
+  return 1
+}
+
+// Severity equality pass-through for error / warning counting.
+pure flow severityEqualsK3(severityEqualsLiteralK3: Int) -> Int
+contract {
+  intent { "Decide whether a diagnostic severity equals a severity literal: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(severityEqualsLiteralK3) == 0 { return 0 }
+  return severityEqualsLiteralK3
 }

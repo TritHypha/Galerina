@@ -7,25 +7,131 @@
     "target": "wasm-standalone"
   },
   "modules": {
+    "neural_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "combineAllOk",
+      "incBounded",
+      "isAsciiLowerByte",
+      "isAsciiLowerOrDigitByte",
+      "isTokenSeparatorByte",
+      "isLowerHexByte",
+      "tokenPhase",
+      "tokenGroups",
+      "packTokenState",
+      "stepPolicyId",
+      "scanNeuralPolicyIdChunk",
+      "finishNeuralPolicyIdK3",
+      "isNeuralPolicyIdK3",
+      "isSha256PrefixAt",
+      "isNeuralSha256DigestK3",
+      "literalEqK3",
+      "literalBoundsK3",
+      "literalLength",
+      "litRefuse",
+      "litUnscored",
+      "litScored",
+      "litOwnerSupplied",
+      "litLicensed",
+      "litPublicDomain",
+      "litSynthetic",
+      "litNoPersonalData",
+      "litConsentRecorded",
+      "litContractRecorded",
+      "litOnnx",
+      "litSafetensors",
+      "litGguf",
+      "litError",
+      "litWarning",
+      "literalByteAt",
+      "literalByteStep",
+      "scanLiteralMatch",
+      "literalEqualsK3",
+      "vocab3K3",
+      "vocab4K3",
+      "provenanceKnownK3",
+      "personalDataBasisKnownK3",
+      "modelFormatKnownK3",
+      "bytesEqualVerdictK3"
+    ],
+    "neural_bounds_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "zeroLengthViolationK3",
+      "trimmedBlankK3",
+      "positiveSafeIntegerViolationK3",
+      "artifactTooLargeK3",
+      "strictUnequalK3",
+      "strictEqualK3"
+    ],
     "neural_policy": [
       "isBinaryFlag",
       "conditionVerdictK3",
+      "isK3Verdict",
+      "notK3",
+      "andK3",
+      "orK3",
       "neuralInferenceAdmissionK3",
-      "neuralArtifactVerificationK3"
+      "neuralArtifactVerificationK3",
+      "requiredTextMissingK3",
+      "patternInvalidK3",
+      "vocabularyUnknownK3",
+      "notBooleanViolationK3",
+      "notStrictFalseK3",
+      "literalMismatchK3",
+      "unitIntervalK3",
+      "unitIntervalInvalidK3",
+      "shapeEqualStepK3",
+      "shapeMismatchK3",
+      "confidenceDiagnosticCode",
+      "personalDataBasisDiagnosticCode",
+      "duplicateIdK3",
+      "planUnregisteredK3",
+      "planDatasetMismatchK3",
+      "artifactFormatDiagnosticCode",
+      "observedDigestMismatchK3",
+      "optionalFieldPresentK3",
+      "severityEqualsK3"
     ]
   },
   "artifacts": {
+    "src/neural_token_validators.fungi": {
+      "bytes": 18931,
+      "sha256": "a503825c74b547a46df893172d86486acd50c5cabe377f65f0b0ba5db502fb97"
+    },
+    "wasm/neural_token_validators.wat": {
+      "bytes": 52850,
+      "sha256": "fb075564203e87afac1f56bf8d3b334f2c16158df5a0717594b414a6e0a87dab"
+    },
+    "wasm/neural_token_validators.wasm": {
+      "bytes": 5464,
+      "sha256": "02bff5a0bda4834afb349dae0264ee4a966b7da64fea9be1a1630d8e5a800384"
+    },
+    "src/neural_bounds_policy.fungi": {
+      "bytes": 4726,
+      "sha256": "02e33cdbf6b6db541c58968970691dcf9dbb9436e7f76358d74c0aece48e137b"
+    },
+    "wasm/neural_bounds_policy.wat": {
+      "bytes": 4337,
+      "sha256": "6f3876b34266c3f6e7d18e3d2b472f9b2d0ce867197d3026ee1543c94aa91656"
+    },
+    "wasm/neural_bounds_policy.wasm": {
+      "bytes": 557,
+      "sha256": "c13616bd98a71b4f5e9c938786909dd0768a3fa6fa30263797f0097cdaa48d4c"
+    },
     "src/neural_policy.fungi": {
-      "bytes": 1689,
-      "sha256": "e2daab799f4a1c7e8d90172cf9ea79a0a08fc3f7ce5893437344bd08fbc51b92"
+      "bytes": 12510,
+      "sha256": "3a132edb56a03764aad1737d6a70b86baaf98601e33f432b54a8269297fad380"
     },
     "wasm/neural_policy.wat": {
-      "bytes": 1667,
-      "sha256": "a1b5f645b1796ef438dafb97c3916911e543906aa8d96b6319cad307b7040799"
+      "bytes": 14444,
+      "sha256": "96cc5324a2f1bcf7ec499551891cd29a6b9603f72bfae1b72e97016f36f70ca9"
     },
     "wasm/neural_policy.wasm": {
-      "bytes": 251,
-      "sha256": "4a62c1eb6cb20a2ebff31a6766497e25c5f5db4e9e05a55dc6afcefca7caa355"
+      "bytes": 1783,
+      "sha256": "d5569c9102465b717ccdf5134e8c10fd509963efdb1906d66ba1d4e854a30d97"
     }
   }
 }

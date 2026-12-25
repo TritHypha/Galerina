@@ -23,7 +23,7 @@ const LEGACY_TEST_FILES = [
 test("ai-neural WASM manifest matches compiled .fungi sources byte-for-byte", async () => {
   const manifest = await buildAll({ write: false });
   assert.equal(manifest.schema, "galerina.ai-neural.wasm-manifest.v1");
-  assert.deepEqual(Object.keys(manifest.modules).sort(), ["neural_policy"]);
+  assert.deepEqual(Object.keys(manifest.modules).sort(), ["neural_bounds_policy", "neural_policy", "neural_token_validators"]);
   for (const name of Object.keys(manifest.modules)) {
     const mod = new WebAssembly.Module(fs.readFileSync(path.join(WASM_DIR, name + ".wasm")));
     assert.equal(WebAssembly.Module.imports(mod).length, 0, name + " must have 0 imports");
@@ -31,7 +31,10 @@ test("ai-neural WASM manifest matches compiled .fungi sources byte-for-byte", as
 });
 
 test("ai-neural WASM K3 fail-closed verdicts", () => {
+  const seen = [];
   for (const mod of Object.values(fungi.wasmModules)) {
+    if (seen.includes(mod)) continue;
+    seen.push(mod);
     assert.equal(mod.isBinaryFlag(0), 1);
     assert.equal(mod.isBinaryFlag(1), 1);
     for (const bad of [-1, 2, 7, 2147483647, -2147483648]) {

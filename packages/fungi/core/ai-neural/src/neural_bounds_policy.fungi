@@ -1,0 +1,132 @@
+@version 1
+
+/// Pure zero-trust bounds and numeric-comparison policies for @galerina/ai-neural
+/// (neural tensor shapes, training-data record limits, and model artifact sizes).
+/// Legacy checks:
+///   tensor.shape.dimensions.length === 0
+///   !Number.isSafeInteger(dimension) || dimension <= 0
+///   trimmed text length === 0
+///   !Number.isSafeInteger(maxRecords) || maxRecords <= 0
+///   !Number.isSafeInteger(byteLength) || byteLength <= 0
+///   !Number.isSafeInteger(maxBytes) || maxBytes <= 0 || byteLength > maxBytes
+///   observed.byteLength !== reference.byteLength
+///   left length !== right length (strict equality)
+/// Safe-integer operands are decided here as Int64. Non-safe-integer, IEEE-754, or
+/// mixed coercing operands are observed by the host as binary flags (0 or 1).
+/// Verdicts for diagnostics: +1 violation (emit diagnostic), -1 ok, 0 UNKNOWN.
+/// Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Legacy: length === 0 (strict). lengthSafeFlag 1 iff length is a safe integer.
+// observedZeroFlag is 1 iff the host observed length === 0 (used only when lengthSafeFlag is 0).
+pure flow zeroLengthViolationK3(lengthSafeFlag: Int, length: Int64, observedZeroFlag: Int) -> Int
+contract {
+  intent { "Decide whether a tensor shape dimension list is empty: +1 empty, -1 not empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(lengthSafeFlag) == 0 { return 0 }
+  if lengthSafeFlag == 1 {
+    if length == 0 { return 1 }
+    return -1
+  }
+  return conditionVerdictK3(observedZeroFlag)
+}
+
+// Trimmed text blank. Legacy: text.trim().length === 0.
+pure flow trimmedBlankK3(lengthSafeFlag: Int, length: Int64) -> Int
+contract {
+  intent { "Decide whether a trimmed text length is exactly zero: +1 blank, -1 not blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(lengthSafeFlag) == 0 { return 0 }
+  if lengthSafeFlag == 0 { return -1 }
+  if length == 0 { return 1 }
+  return -1
+}
+
+// Required positive safe integer. Legacy: !Number.isSafeInteger(v) || v <= 0.
+pure flow positiveSafeIntegerViolationK3(safeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Decide whether a value is not a positive safe integer: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(safeIntFlag) == 0 { return 0 }
+  if safeIntFlag == 0 { return 1 }
+  if value <= 0 { return 1 }
+  return -1
+}
+
+// Artifact size ceiling. Legacy: !Number.isSafeInteger(maxBytes) || maxBytes <= 0 || byteLength > maxBytes.
+// Only reached when byteLength is a positive safe integer.
+// maxSafeFlag 1 iff maxBytes is a safe integer (passed as Int64 in maxBytes).
+pure flow artifactTooLargeK3(maxSafeFlag: Int, maxBytes: Int64, byteLength: Int64) -> Int
+contract {
+  intent { "Decide whether an artifact exceeds the load policy size ceiling: +1 too large, -1 within ceiling, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(maxSafeFlag) == 0 { return 0 }
+  if maxSafeFlag == 0 { return 1 }
+  if maxBytes <= 0 { return 1 }
+  if byteLength > maxBytes { return 1 }
+  return -1
+}
+
+// Strict inequality. Legacy: left !== right.
+// bothSafeFlag 1 iff both operands are safe integers passed as Int64.
+// observedUnequalFlag is 1 iff the host observed left !== right (used only otherwise).
+pure flow strictUnequalK3(bothSafeFlag: Int, left: Int64, right: Int64, observedUnequalFlag: Int) -> Int
+contract {
+  intent { "Decide whether two values are strictly unequal: +1 unequal, -1 equal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(bothSafeFlag) == 0 { return 0 }
+  if bothSafeFlag == 1 {
+    if left != right { return 1 }
+    return -1
+  }
+  return conditionVerdictK3(observedUnequalFlag)
+}
+
+// Strict equality of two dimension values. Legacy: dimension === right.dimensions[index].
+// bothSafeFlag 1 iff both operands are safe integers passed as Int64.
+// observedEqualFlag is 1 iff the host observed === (used only otherwise).
+// +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow strictEqualK3(bothSafeFlag: Int, left: Int64, right: Int64, observedEqualFlag: Int) -> Int
+contract {
+  intent { "Decide whether two dimension values are strictly equal: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(bothSafeFlag) == 0 { return 0 }
+  if bothSafeFlag == 1 {
+    if left == right { return 1 }
+    return -1
+  }
+  return conditionVerdictK3(observedEqualFlag)
+}

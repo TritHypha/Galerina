@@ -1,0 +1,739 @@
+@version 1
+
+/// Pure zero-trust token, digest, closed-vocabulary, and string-equality validators
+/// for @galerina/ai-neural (neural model, confidence, training-data, and artifact contracts).
+/// Replaces the host JS regexes /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+){0,7}$/u (data policy id)
+/// and /^sha256:[0-9a-f]{64}$/u (dataset and artifact digests), the NEURAL_PROVENANCE,
+/// NEURAL_PERSONAL_DATA_BASIS, and NEURAL_MODEL_FORMATS Sets, and the strict-equality
+/// comparisons against "refuse", "unscored", "scored", "no-personal-data", "error",
+/// and "warning". Byte matching is immune to JS Object.prototype keys. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve 1 iff both acc and item are 1, else 0." }
+  effects {}
+}
+{
+  if acc != 1 { return 0 }
+  if item != 1 { return 0 }
+  return 1
+}
+
+pure flow incBounded(i: Int, len: Int) -> Int
+contract {
+  intent { "Increment loop index i within bounded 0..65536 range." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  return i + 1
+}
+
+pure flow isAsciiLowerByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII [a-z], else 0." }
+  effects {}
+}
+{
+  if b >= 97 && b <= 122 { return 1 }
+  return 0
+}
+
+pure flow isAsciiLowerOrDigitByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII [a-z0-9], else 0." }
+  effects {}
+}
+{
+  if b >= 97 && b <= 122 { return 1 }
+  if b >= 48 && b <= 57 { return 1 }
+  return 0
+}
+
+pure flow isTokenSeparatorByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is '.' (46) or '-' (45), else 0." }
+  effects {}
+}
+{
+  if b == 46 { return 1 }
+  if b == 45 { return 1 }
+  return 0
+}
+
+pure flow isLowerHexByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is lowercase ASCII hex [0-9a-f], else 0." }
+  effects {}
+}
+{
+  if b >= 48 && b <= 57 { return 1 }
+  if b >= 97 && b <= 102 { return 1 }
+  return 0
+}
+
+// --- Data policy id grammar: ^[a-z][a-z0-9]*(?:[.-][a-z0-9]+){0,7}$ ---
+// Packed scan state: phase + 16 * groups.
+//   phase 0 = at start, 1 = inside a segment, 2 = just after a separator, 3 = rejected.
+// groups counts separators consumed so far (at most 7).
+
+pure flow tokenPhase(state: Int) -> Int
+contract {
+  intent { "Extract the phase (0..3) from a packed policy-id scan state; rejected (3) for out-of-range states." }
+  effects {}
+}
+{
+  if state < 0 { return 3 }
+  if state > 127 { return 3 }
+  let groups: Int = state / 16
+  return state - groups * 16
+}
+
+pure flow tokenGroups(state: Int) -> Int
+contract {
+  intent { "Extract the separator count from a packed policy-id scan state; 8 (over limit) for out-of-range states." }
+  effects {}
+}
+{
+  if state < 0 { return 8 }
+  if state > 127 { return 8 }
+  return state / 16
+}
+
+pure flow packTokenState(phase: Int, groups: Int) -> Int
+contract {
+  intent { "Pack a policy-id phase and separator count into one scan state." }
+  effects {}
+}
+{
+  if phase < 0 { return 3 }
+  if phase > 3 { return 3 }
+  if groups < 0 { return 3 }
+  if groups > 7 { return 3 }
+  return phase + groups * 16
+}
+
+pure flow stepPolicyId(state: Int, b: Int, first: Int) -> Int
+contract {
+  intent { "Advance the policy-id scan state by one byte; first is 1 iff this is the first byte of the id." }
+  effects {}
+}
+{
+  let phase: Int = tokenPhase(state)
+  let groups: Int = tokenGroups(state)
+  if phase == 3 { return 3 }
+  if first == 1 {
+    if isAsciiLowerByte(b) == 1 { return 1 }
+    return 3
+  }
+  if phase == 0 { return 3 }
+  if isAsciiLowerOrDigitByte(b) == 1 { return packTokenState(1, groups) }
+  if isTokenSeparatorByte(b) == 0 { return 3 }
+  if phase == 2 { return 3 }
+  if groups >= 7 { return 3 }
+  return packTokenState(2, groups + 1)
+}
+
+// Scan one chunk of a policy id starting from packed state.
+// Returns the packed state after the chunk, or 0 when bounds are UNKNOWN.
+pure flow scanNeuralPolicyIdChunk(base: Int, len: Int, state: Int, atStart: Int) -> Int
+contract {
+  intent { "Scan a chunk of a data policy id from a packed state and return the resulting packed state, or 0 on UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if isBinaryFlag(atStart) == 0 { return 0 }
+  if state < 0 { return 0 }
+  if state > 127 { return 0 }
+  if len == 0 { return state }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut s: Int = state
+  mut i: Int = 0
+  mut first: Int = atStart
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    s = stepPolicyId(s, b, first)
+    first = 0
+    i = incBounded(i, len)
+  }
+  return s
+}
+
+pure flow finishNeuralPolicyIdK3(state: Int) -> Int
+contract {
+  intent { "Decide whether a completed policy-id scan ended inside a segment: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if state < 0 { return 0 }
+  if state > 127 { return 0 }
+  if tokenPhase(state) == 1 { return 1 }
+  return -1
+}
+
+pure flow isNeuralPolicyIdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate a lowercase dotted data policy id ^[a-z][a-z0-9]*(?:[.-][a-z0-9]+){0,7}$: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let s: Int = scanNeuralPolicyIdChunk(base, len, 0, 1)
+  return finishNeuralPolicyIdK3(s)
+}
+
+// --- Digest: ^sha256:[0-9a-f]{64}$ (length 71) ---
+
+pure flow isSha256PrefixAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the first seven bytes are 'sha256:', else 0." }
+  effects {}
+}
+{
+  if len < 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 104 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 50 { return 0 }
+  if Slice.readU8(base, len, 4) != 53 { return 0 }
+  if Slice.readU8(base, len, 5) != 54 { return 0 }
+  if Slice.readU8(base, len, 6) != 58 { return 0 }
+  return 1
+}
+
+pure flow isNeuralSha256DigestK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate a pinned digest 'sha256:' followed by exactly 64 lowercase hex digits: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != 71 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isSha256PrefixAt(base, len) == 0 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 7
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isLowerHexByte(b))
+    i = incBounded(i, len)
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+// --- Closed literals ---
+
+pure flow literalEqK3(matched: Int) -> Int
+contract {
+  intent { "Convert a literal byte match flag to K3: +1 equal, -1 unequal." }
+  effects {}
+}
+{
+  if matched == 1 { return 1 }
+  return -1
+}
+
+pure flow literalBoundsK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check literal slice bounds: +1 readable, -1 empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  return 1
+}
+
+// Literal ids:
+//  1 refuse           2 unscored          3 scored
+//  4 owner-supplied   5 licensed          6 public-domain     7 synthetic
+//  8 no-personal-data 9 consent-recorded 10 contract-recorded
+// 11 onnx            12 safetensors      13 gguf
+// 14 error           15 warning
+pure flow literalLength(id: Int) -> Int
+contract {
+  intent { "Return the byte length of neural literal id, or -1 for an unknown id." }
+  effects {}
+}
+{
+  if id == 1 { return 6 }
+  if id == 2 { return 8 }
+  if id == 3 { return 6 }
+  if id == 4 { return 14 }
+  if id == 5 { return 8 }
+  if id == 6 { return 13 }
+  if id == 7 { return 9 }
+  if id == 8 { return 16 }
+  if id == 9 { return 16 }
+  if id == 10 { return 17 }
+  if id == 11 { return 4 }
+  if id == 12 { return 11 }
+  if id == 13 { return 4 }
+  if id == 14 { return 5 }
+  if id == 15 { return 7 }
+  return -1
+}
+
+// Literal bytes are returned from per-literal tables. Each table is a flat guard chain.
+pure flow litRefuse(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'refuse'." }
+  effects {}
+}
+{
+  if i == 0 { return 114 }
+  if i == 1 { return 101 }
+  if i == 2 { return 102 }
+  if i == 3 { return 117 }
+  if i == 4 { return 115 }
+  if i == 5 { return 101 }
+  return -1
+}
+
+pure flow litUnscored(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'unscored'." }
+  effects {}
+}
+{
+  if i == 0 { return 117 }
+  if i == 1 { return 110 }
+  if i == 2 { return 115 }
+  if i == 3 { return 99 }
+  if i == 4 { return 111 }
+  if i == 5 { return 114 }
+  if i == 6 { return 101 }
+  if i == 7 { return 100 }
+  return -1
+}
+
+pure flow litScored(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'scored'." }
+  effects {}
+}
+{
+  if i == 0 { return 115 }
+  if i == 1 { return 99 }
+  if i == 2 { return 111 }
+  if i == 3 { return 114 }
+  if i == 4 { return 101 }
+  if i == 5 { return 100 }
+  return -1
+}
+
+pure flow litOwnerSupplied(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'owner-supplied'." }
+  effects {}
+}
+{
+  if i == 0 { return 111 }
+  if i == 1 { return 119 }
+  if i == 2 { return 110 }
+  if i == 3 { return 101 }
+  if i == 4 { return 114 }
+  if i == 5 { return 45 }
+  if i == 6 { return 115 }
+  if i == 7 { return 117 }
+  if i == 8 { return 112 }
+  if i == 9 { return 112 }
+  if i == 10 { return 108 }
+  if i == 11 { return 105 }
+  if i == 12 { return 101 }
+  if i == 13 { return 100 }
+  return -1
+}
+
+pure flow litLicensed(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'licensed'." }
+  effects {}
+}
+{
+  if i == 0 { return 108 }
+  if i == 1 { return 105 }
+  if i == 2 { return 99 }
+  if i == 3 { return 101 }
+  if i == 4 { return 110 }
+  if i == 5 { return 115 }
+  if i == 6 { return 101 }
+  if i == 7 { return 100 }
+  return -1
+}
+
+pure flow litPublicDomain(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'public-domain'." }
+  effects {}
+}
+{
+  if i == 0 { return 112 }
+  if i == 1 { return 117 }
+  if i == 2 { return 98 }
+  if i == 3 { return 108 }
+  if i == 4 { return 105 }
+  if i == 5 { return 99 }
+  if i == 6 { return 45 }
+  if i == 7 { return 100 }
+  if i == 8 { return 111 }
+  if i == 9 { return 109 }
+  if i == 10 { return 97 }
+  if i == 11 { return 105 }
+  if i == 12 { return 110 }
+  return -1
+}
+
+pure flow litSynthetic(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'synthetic'." }
+  effects {}
+}
+{
+  if i == 0 { return 115 }
+  if i == 1 { return 121 }
+  if i == 2 { return 110 }
+  if i == 3 { return 116 }
+  if i == 4 { return 104 }
+  if i == 5 { return 101 }
+  if i == 6 { return 116 }
+  if i == 7 { return 105 }
+  if i == 8 { return 99 }
+  return -1
+}
+
+pure flow litNoPersonalData(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'no-personal-data'." }
+  effects {}
+}
+{
+  if i == 0 { return 110 }
+  if i == 1 { return 111 }
+  if i == 2 { return 45 }
+  if i == 3 { return 112 }
+  if i == 4 { return 101 }
+  if i == 5 { return 114 }
+  if i == 6 { return 115 }
+  if i == 7 { return 111 }
+  if i == 8 { return 110 }
+  if i == 9 { return 97 }
+  if i == 10 { return 108 }
+  if i == 11 { return 45 }
+  if i == 12 { return 100 }
+  if i == 13 { return 97 }
+  if i == 14 { return 116 }
+  if i == 15 { return 97 }
+  return -1
+}
+
+pure flow litConsentRecorded(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'consent-recorded'." }
+  effects {}
+}
+{
+  if i == 0 { return 99 }
+  if i == 1 { return 111 }
+  if i == 2 { return 110 }
+  if i == 3 { return 115 }
+  if i == 4 { return 101 }
+  if i == 5 { return 110 }
+  if i == 6 { return 116 }
+  if i == 7 { return 45 }
+  if i == 8 { return 114 }
+  if i == 9 { return 101 }
+  if i == 10 { return 99 }
+  if i == 11 { return 111 }
+  if i == 12 { return 114 }
+  if i == 13 { return 100 }
+  if i == 14 { return 101 }
+  if i == 15 { return 100 }
+  return -1
+}
+
+pure flow litContractRecorded(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'contract-recorded'." }
+  effects {}
+}
+{
+  if i == 0 { return 99 }
+  if i == 1 { return 111 }
+  if i == 2 { return 110 }
+  if i == 3 { return 116 }
+  if i == 4 { return 114 }
+  if i == 5 { return 97 }
+  if i == 6 { return 99 }
+  if i == 7 { return 116 }
+  if i == 8 { return 45 }
+  if i == 9 { return 114 }
+  if i == 10 { return 101 }
+  if i == 11 { return 99 }
+  if i == 12 { return 111 }
+  if i == 13 { return 114 }
+  if i == 14 { return 100 }
+  if i == 15 { return 101 }
+  if i == 16 { return 100 }
+  return -1
+}
+
+pure flow litOnnx(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'onnx'." }
+  effects {}
+}
+{
+  if i == 0 { return 111 }
+  if i == 1 { return 110 }
+  if i == 2 { return 110 }
+  if i == 3 { return 120 }
+  return -1
+}
+
+pure flow litSafetensors(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'safetensors'." }
+  effects {}
+}
+{
+  if i == 0 { return 115 }
+  if i == 1 { return 97 }
+  if i == 2 { return 102 }
+  if i == 3 { return 101 }
+  if i == 4 { return 116 }
+  if i == 5 { return 101 }
+  if i == 6 { return 110 }
+  if i == 7 { return 115 }
+  if i == 8 { return 111 }
+  if i == 9 { return 114 }
+  if i == 10 { return 115 }
+  return -1
+}
+
+pure flow litGguf(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'gguf'." }
+  effects {}
+}
+{
+  if i == 0 { return 103 }
+  if i == 1 { return 103 }
+  if i == 2 { return 117 }
+  if i == 3 { return 102 }
+  return -1
+}
+
+pure flow litError(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'error'." }
+  effects {}
+}
+{
+  if i == 0 { return 101 }
+  if i == 1 { return 114 }
+  if i == 2 { return 114 }
+  if i == 3 { return 111 }
+  if i == 4 { return 114 }
+  return -1
+}
+
+pure flow litWarning(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'warning'." }
+  effects {}
+}
+{
+  if i == 0 { return 119 }
+  if i == 1 { return 97 }
+  if i == 2 { return 114 }
+  if i == 3 { return 110 }
+  if i == 4 { return 105 }
+  if i == 5 { return 110 }
+  if i == 6 { return 103 }
+  return -1
+}
+
+pure flow literalByteAt(id: Int, i: Int) -> Int
+contract {
+  intent { "Return byte i of neural literal id, or -1 when out of range." }
+  effects {}
+}
+{
+  if i < 0 { return -1 }
+  if id == 1 { return litRefuse(i) }
+  if id == 2 { return litUnscored(i) }
+  if id == 3 { return litScored(i) }
+  if id == 4 { return litOwnerSupplied(i) }
+  if id == 5 { return litLicensed(i) }
+  if id == 6 { return litPublicDomain(i) }
+  if id == 7 { return litSynthetic(i) }
+  if id == 8 { return litNoPersonalData(i) }
+  if id == 9 { return litConsentRecorded(i) }
+  if id == 10 { return litContractRecorded(i) }
+  if id == 11 { return litOnnx(i) }
+  if id == 12 { return litSafetensors(i) }
+  if id == 13 { return litGguf(i) }
+  if id == 14 { return litError(i) }
+  if id == 15 { return litWarning(i) }
+  return -1
+}
+
+pure flow literalByteStep(ok: Int, actual: Int, expected: Int) -> Int
+contract {
+  intent { "Keep 1 while bytes match, else -1." }
+  effects {}
+}
+{
+  if ok != 1 { return -1 }
+  if actual != expected { return -1 }
+  return 1
+}
+
+pure flow scanLiteralMatch(base: Int, len: Int, id: Int) -> Int
+contract {
+  intent { "Return 1 iff the slice bytes equal neural literal id, else -1." }
+  effects {}
+}
+{
+  if len != literalLength(id) { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    ok = literalByteStep(ok, Slice.readU8(base, len, i), literalByteAt(id, i))
+    i = incBounded(i, len)
+  }
+  return ok
+}
+
+pure flow literalEqualsK3(base: Int, len: Int, id: Int) -> Int
+contract {
+  intent { "Decide whether bytes equal a closed neural literal: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if literalLength(id) < 0 { return 0 }
+  let bounds: Int = literalBoundsK3(base, len)
+  if bounds == 0 { return 0 }
+  if bounds == -1 { return -1 }
+  return literalEqK3(scanLiteralMatch(base, len, id))
+}
+
+// Closed vocabulary membership from three literal verdicts (+1 member if any equals).
+pure flow vocab3K3(a: Int, c: Int, d: Int) -> Int
+contract {
+  intent { "Decide closed-vocabulary membership from up to three literal verdicts: +1 member, -1 not member, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if a == 1 { return 1 }
+  if c == 1 { return 1 }
+  if d == 1 { return 1 }
+  if a == 0 { return 0 }
+  if c == 0 { return 0 }
+  if d == 0 { return 0 }
+  if a != -1 { return 0 }
+  if c != -1 { return 0 }
+  if d != -1 { return 0 }
+  return -1
+}
+
+pure flow vocab4K3(a: Int, c: Int, d: Int, e: Int) -> Int
+contract {
+  intent { "Decide closed-vocabulary membership from up to four literal verdicts: +1 member, -1 not member, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if e == 1 { return 1 }
+  if e == 0 { return 0 }
+  if e != -1 { return 0 }
+  return vocab3K3(a, c, d)
+}
+
+// Provenance in {owner-supplied, licensed, public-domain, synthetic}.
+pure flow provenanceKnownK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a dataset provenance is in the closed set: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return vocab4K3(literalEqualsK3(base, len, 4), literalEqualsK3(base, len, 5), literalEqualsK3(base, len, 6), literalEqualsK3(base, len, 7))
+}
+
+// Personal-data basis in {no-personal-data, consent-recorded, contract-recorded}.
+pure flow personalDataBasisKnownK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a personal-data basis is in the closed set: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return vocab3K3(literalEqualsK3(base, len, 8), literalEqualsK3(base, len, 9), literalEqualsK3(base, len, 10))
+}
+
+// Model format in {onnx, safetensors, gguf}.
+pure flow modelFormatKnownK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a model artifact format is in the closed set: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return vocab3K3(literalEqualsK3(base, len, 11), literalEqualsK3(base, len, 12), literalEqualsK3(base, len, 13))
+}
+
+// String equality over two byte strings: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualVerdictK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Decide whether two byte strings are equal: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  if lenA != lenB { return -1 }
+  if lenA == 0 { return 1 }
+  if Slice.inBoundsK3(baseA, lenA, 0, 1) != 1 { return 0 }
+  if Slice.inBoundsK3(baseB, lenB, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < lenA {
+    ok = literalByteStep(ok, Slice.readU8(baseA, lenA, i), Slice.readU8(baseB, lenB, i))
+    i = incBounded(i, lenA)
+  }
+  return ok
+}
