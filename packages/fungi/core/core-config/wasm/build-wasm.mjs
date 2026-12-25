@@ -13,8 +13,10 @@ const MODULES = [
   "posture_policy",
   "config_hold_pin",
   "startup_policy",
-  "environment_policy"
-];
+  "environment_policy",
+  "config_token_validators",
+  "config_runtime_policy",
+  "startup_validation_policy",];
 
 function sha256(buf) {
   return crypto.createHash("sha256").update(buf).digest("hex");

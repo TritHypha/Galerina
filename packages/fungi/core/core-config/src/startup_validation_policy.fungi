@@ -1,0 +1,160 @@
+@version 1
+
+/// Pure zero-trust K3 bounds and validation verdicts for startup manifests,
+/// build flags, app test reports, and AI suggestions in @galerina/core-config.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isValidPortK3(port: Int) -> Int
+contract {
+  intent { "K3 verdict for TCP/UDP port in 1..65535: +1 valid, -1 invalid." }
+  effects {}
+}
+{
+  if port < 1 { return -1 }
+  if port > 65535 { return -1 }
+  return 1
+}
+
+pure flow isValidReplayWindowK3(seconds: Int) -> Int
+contract {
+  intent { "K3 verdict for webhook replayWindowSeconds in 1..86400: +1 valid, -1 invalid." }
+  effects {}
+}
+{
+  if seconds < 1 { return -1 }
+  if seconds > 86400 { return -1 }
+  return 1
+}
+
+pure flow isValidCountI64K3(value: Int64) -> Int
+contract {
+  intent { "K3 verdict for non-negative integer count (Int64): +1 valid (>= 0), -1 invalid (< 0)." }
+  effects {}
+}
+{
+  if value < 0 { return -1 }
+  return 1
+}
+
+pure flow testReportTotalsMatchK3(
+  sumPassed: Int64,
+  repPassed: Int64,
+  sumFailed: Int64,
+  repFailed: Int64,
+  sumSkipped: Int64,
+  repSkipped: Int64
+) -> Int
+contract {
+  intent { "K3 verdict checking suite count sums match reported totals (Int64): +1 match, -1 mismatch, 0 UNKNOWN on negative inputs." }
+  effects {}
+}
+{
+  if sumPassed < 0 { return 0 }
+  if repPassed < 0 { return 0 }
+  if sumFailed < 0 { return 0 }
+  if repFailed < 0 { return 0 }
+  if sumSkipped < 0 { return 0 }
+  if repSkipped < 0 { return 0 }
+  if sumPassed != repPassed { return -1 }
+  if sumFailed != repFailed { return -1 }
+  if sumSkipped != repSkipped { return -1 }
+  return 1
+}
+
+pure flow isHttpMethodCodeK3(code: Int) -> Int
+contract {
+  intent { "K3 verdict for allowed HTTP method code (0=GET..6=OPTIONS): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code < -1 { return 0 }
+  if code >= 0 {
+    if code <= 6 { return 1 }
+    return -1
+  }
+  return -1
+}
+
+pure flow isSuggestionSeverityCodeK3(code: Int) -> Int
+contract {
+  intent { "K3 verdict for AI suggestion severity code (0=info, 1=warning, 2=error): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code < -1 { return 0 }
+  if code == 0 { return 1 }
+  if code == 1 { return 1 }
+  if code == 2 { return 1 }
+  return -1
+}
+
+pure flow startupCheckPassedK3(strictMissing: Int, diagCount: Int, errorCount: Int) -> Int
+contract {
+  intent { "K3 verdict for StartupCheck.passed: +1 PASS, -1 FAIL, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(strictMissing) == 0 { return 0 }
+  if diagCount < 0 { return 0 }
+  if errorCount < 0 { return 0 }
+  if strictMissing == 1 {
+    if diagCount == 0 { return 1 }
+    return -1
+  }
+  if errorCount == 0 { return 1 }
+  return -1
+}
+
+pure flow webhookGuardVerdictK3(hmac: Int, replayValid: Int, hasIdempotencyKey: Int, hasPostRoute: Int) -> Int
+contract {
+  intent { "K3 verdict for webhook guard completeness: +1 PASS, -1 FAIL, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hmac) == 0 { return 0 }
+  if isBinaryFlag(replayValid) == 0 { return 0 }
+  if isBinaryFlag(hasIdempotencyKey) == 0 { return 0 }
+  if isBinaryFlag(hasPostRoute) == 0 { return 0 }
+  if hmac == 0 { return -1 }
+  if replayValid == 0 { return -1 }
+  if hasIdempotencyKey == 0 { return -1 }
+  if hasPostRoute == 0 { return -1 }
+  return 1
+}
+
+pure flow buildFlagEffective(ok: Int, hasStrict: Int, hasFlag: Int) -> Int
+contract {
+  intent { "Effective boolean (1 or 0) for build flag when strict or refusal forces it on; -1 on non-binary input." }
+  effects {}
+}
+{
+  if isBinaryFlag(ok) == 0 { return -1 }
+  if isBinaryFlag(hasStrict) == 0 { return -1 }
+  if isBinaryFlag(hasFlag) == 0 { return -1 }
+  if ok == 0 { return 1 }
+  if hasStrict == 1 { return 1 }
+  if hasFlag == 1 { return 1 }
+  return 0
+}
+
+pure flow boundedArrayLenK3(len: Int, maxLen: Int) -> Int
+contract {
+  intent { "K3 verdict for bounded array length 0 <= len <= maxLen: +1 valid, -1 exceeds max, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if maxLen < 0 { return 0 }
+  if len <= maxLen { return 1 }
+  return -1
+}

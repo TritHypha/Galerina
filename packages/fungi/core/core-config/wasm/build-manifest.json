@@ -50,6 +50,65 @@
       "secretCategoryVerdictK3",
       "vaultDiagnosticVerdictK3",
       "vaultLookupVerdictK3"
+    ],
+    "config_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isDigitByte",
+      "isNonZeroDigitByte",
+      "isUpperByte",
+      "isLowerByte",
+      "isAlphaNumByte",
+      "isEnvVarStartByte",
+      "isEnvVarTailByte",
+      "isEnvVarNameK3",
+      "isCanonicalIndexKeyK3",
+      "isNonControlByte",
+      "isControlFreeStringK3",
+      "isDetailAllowedByte",
+      "isDetailStringK3",
+      "isSuggestionIdStartByte",
+      "isSuggestionIdTailByte",
+      "isSuggestionIdK3",
+      "relPathStep",
+      "isRelativePathK3",
+      "isSemverExtraByte",
+      "semverStep",
+      "isPinnedSemverK3",
+      "toLowerAsciiByte",
+      "eqLowerByte",
+      "matchesGalerinaPrefixAt",
+      "isLoPackageGraphAliasK3",
+      "buildFlagScanStep",
+      "scanBuildFlagPrefix"
+    ],
+    "config_runtime_policy": [
+      "isBinaryFlag",
+      "isEnvVarScopeCodeK3",
+      "resolveEnvModeOutcome",
+      "missingEnvVarSeverityCode",
+      "productionStrictProjectVerdictK3",
+      "productionSecretPresetVerdictK3",
+      "productionPackageOverrideCode",
+      "handoffRequiresEnvValidationVerdictK3",
+      "handoffRequiresStartupVerdictK3",
+      "handoffCanRunVerdictK3",
+      "manifestBoundaryObjectVerdictK3",
+      "envV2SchemaVerdictK3"
+    ],
+    "startup_validation_policy": [
+      "isBinaryFlag",
+      "isValidPortK3",
+      "isValidReplayWindowK3",
+      "isValidCountI64K3",
+      "testReportTotalsMatchK3",
+      "isHttpMethodCodeK3",
+      "isSuggestionSeverityCodeK3",
+      "startupCheckPassedK3",
+      "webhookGuardVerdictK3",
+      "buildFlagEffective",
+      "boundedArrayLenK3"
     ]
   },
   "artifacts": {
@@ -112,6 +171,42 @@
     "wasm/environment_policy.wasm": {
       "bytes": 696,
       "sha256": "dd761105703e3a26fd64147bf95dcf1a465c5e571fe568583a4093cd4181b883"
+    },
+    "src/config_token_validators.fungi": {
+      "bytes": 15059,
+      "sha256": "cb100e712e26df9402a4d06550d7caaeb08b0f4197105288ea2b3a464193f69a"
+    },
+    "wasm/config_token_validators.wat": {
+      "bytes": 42544,
+      "sha256": "c93b99dc258ff149d2d2fc5f992c8dd3107aa5d5893164bab32d090ea27ae180"
+    },
+    "wasm/config_token_validators.wasm": {
+      "bytes": 4258,
+      "sha256": "bab940693df5627ac758f1ec02a8da862f27dd0f51e4d76da714ae8035481331"
+    },
+    "src/config_runtime_policy.fungi": {
+      "bytes": 5608,
+      "sha256": "96bf33ac5118ad33cc331418562bd199855181ab825b578d523c578cd9be3c28"
+    },
+    "wasm/config_runtime_policy.wat": {
+      "bytes": 9876,
+      "sha256": "fe22f16ed39485af03c5a9f0541f9f2aeb02e96a2d78168b4b4fdbe199deb7c2"
+    },
+    "wasm/config_runtime_policy.wasm": {
+      "bytes": 1223,
+      "sha256": "58506b1645c99dac19c2123651f430b123d60fd4adec21afa360ed45141520b1"
+    },
+    "src/startup_validation_policy.fungi": {
+      "bytes": 4123,
+      "sha256": "9f3630d08796583344f97f2da0e1e0caaeacd0518d3b7eef36fc5b35dc4cee7f"
+    },
+    "wasm/startup_validation_policy.wat": {
+      "bytes": 7284,
+      "sha256": "b41b30c8052f7cec49d0a59b5e961e04ebd41a4d02772dbf57e2ef81b1865c4e"
+    },
+    "wasm/startup_validation_policy.wasm": {
+      "bytes": 910,
+      "sha256": "a224ee65473f63f4ef8c01255841baad7124790765413a754f180024dababa25"
     }
   }
 }

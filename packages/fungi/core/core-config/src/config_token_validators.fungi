@@ -1,0 +1,551 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte/token validators for @galerina/core-config.
+/// Replaces host JS regex and string validators using zero-import Slice.readU8.
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 iff both acc and item are +1, else -1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+pure flow isDigitByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  return -1
+}
+
+pure flow isNonZeroDigitByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [1-9], else -1." }
+  effects {}
+}
+{
+  if b < 49 { return -1 }
+  if b <= 57 { return 1 }
+  return -1
+}
+
+pure flow isUpperByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Z], else -1." }
+  effects {}
+}
+{
+  if b < 65 { return -1 }
+  if b <= 90 { return 1 }
+  return -1
+}
+
+pure flow isLowerByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [a-z], else -1." }
+  effects {}
+}
+{
+  if b < 97 { return -1 }
+  if b <= 122 { return 1 }
+  return -1
+}
+
+pure flow isAlphaNumByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9], else -1." }
+  effects {}
+}
+{
+  if isDigitByte(b) == 1 { return 1 }
+  if isUpperByte(b) == 1 { return 1 }
+  return isLowerByte(b)
+}
+
+pure flow isEnvVarStartByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Z_], else -1." }
+  effects {}
+}
+{
+  if b == 95 { return 1 }
+  return isUpperByte(b)
+}
+
+pure flow isEnvVarTailByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Z0-9_], else -1." }
+  effects {}
+}
+{
+  if b == 95 { return 1 }
+  if isDigitByte(b) == 1 { return 1 }
+  return isUpperByte(b)
+}
+
+pure flow isEnvVarNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[A-Z_][A-Z0-9_]*$ (length 1..256) in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 256 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isEnvVarStartByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isEnvVarTailByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isCanonicalIndexKeyK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^(0|[1-9][0-9]*)$ (length 1..10) in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 10 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let first: Int = Slice.readU8(base, len, 0)
+  if len == 1 {
+    return isDigitByte(first)
+  }
+  if isNonZeroDigitByte(first) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isDigitByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isNonControlByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is not ASCII control (0x00..0x1f or 0x7f), else -1." }
+  effects {}
+}
+{
+  if b < 32 { return -1 }
+  if b == 127 { return -1 }
+  return 1
+}
+
+pure flow isControlFreeStringK3(base: Int, len: Int, maxLen: Int) -> Int
+contract {
+  intent { "Validate UTF-8/ASCII string byte length <= maxLen (<= 8192) with no ASCII control bytes 0x00..0x1f or 0x7f: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if maxLen < 0 { return 0 }
+  if maxLen > 8192 { return 0 }
+  if len > maxLen { return -1 }
+  if len == 0 { return 1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isNonControlByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isDetailAllowedByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is allowed in AI suggestion detail (disallows 0x00..0x08, 0x0b..0x1f, 0x7f; allows TAB 0x09 and LF 0x0a)." }
+  effects {}
+}
+{
+  if b == 9 { return 1 }
+  if b == 10 { return 1 }
+  return isNonControlByte(b)
+}
+
+pure flow isDetailStringK3(base: Int, len: Int, maxLen: Int) -> Int
+contract {
+  intent { "Validate detail string byte length <= maxLen (<= 8192) with no forbidden control bytes: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if maxLen < 0 { return 0 }
+  if maxLen > 8192 { return 0 }
+  if len > maxLen { return -1 }
+  if len == 0 { return 1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isDetailAllowedByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isSuggestionIdStartByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [a-z0-9], else -1." }
+  effects {}
+}
+{
+  if isDigitByte(b) == 1 { return 1 }
+  return isLowerByte(b)
+}
+
+pure flow isSuggestionIdTailByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [a-z0-9-], else -1." }
+  effects {}
+}
+{
+  if b == 45 { return 1 }
+  return isSuggestionIdStartByte(b)
+}
+
+pure flow isSuggestionIdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[a-z0-9][a-z0-9-]*$ (length 1..64) in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isSuggestionIdStartByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isSuggestionIdTailByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+/// Relative path state machine for isRelativePathK3:
+/// state 0 = start of segment (empty so far)
+/// state 1 = saw "." at start of segment
+/// state 2 = saw ".." at start of segment
+/// state 3 = normal non-empty segment
+/// state -1 = invalid
+pure flow relPathStep(state: Int, b: Int) -> Int
+contract {
+  intent { "Advance relative-path validation FSM by one byte." }
+  effects {}
+}
+{
+  if state < 0 { return -1 }
+  if isNonControlByte(b) != 1 { return -1 }
+  if b == 92 { return -1 }
+  if b == 58 { return -1 }
+  if b == 47 {
+    if state == 0 { return -1 }
+    if state == 2 { return -1 }
+    return 0
+  }
+  if b == 46 {
+    if state == 0 { return 1 }
+    if state == 1 { return 2 }
+    return 3
+  }
+  return 3
+}
+
+pure flow isRelativePathK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate relative path (1..1024 bytes, control-free, no leading/trailing slash, no empty segment, no '..', no backslash or colon): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 1024 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut state: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    state = relPathStep(state, b)
+    i = i + 1
+  }
+  if state == 1 { return 1 }
+  if state == 3 { return 1 }
+  return -1
+}
+
+/// Pinned semver state machine for ^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$:
+/// 0: expect major first digit
+/// 1: in major digits
+/// 2: expect minor first digit
+/// 3: in minor digits
+/// 4: expect patch first digit
+/// 5: in patch digits (accepting)
+/// 6: saw '-', expect first prerelease char
+/// 7: in prerelease chars (accepting)
+/// 8: saw '+', expect first build char
+/// 9: in build chars (accepting)
+/// -1: invalid
+pure flow isSemverExtraByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9A-Za-z.-], else -1." }
+  effects {}
+}
+{
+  if b == 45 { return 1 }
+  if b == 46 { return 1 }
+  return isAlphaNumByte(b)
+}
+
+pure flow semverStep(state: Int, b: Int) -> Int
+contract {
+  intent { "Advance pinned-semver FSM by one byte." }
+  effects {}
+}
+{
+  if state < 0 { return -1 }
+  if state == 0 {
+    if isDigitByte(b) == 1 { return 1 }
+    return -1
+  }
+  if state == 1 {
+    if isDigitByte(b) == 1 { return 1 }
+    if b == 46 { return 2 }
+    return -1
+  }
+  if state == 2 {
+    if isDigitByte(b) == 1 { return 3 }
+    return -1
+  }
+  if state == 3 {
+    if isDigitByte(b) == 1 { return 3 }
+    if b == 46 { return 4 }
+    return -1
+  }
+  if state == 4 {
+    if isDigitByte(b) == 1 { return 5 }
+    return -1
+  }
+  if state == 5 {
+    if isDigitByte(b) == 1 { return 5 }
+    if b == 45 { return 6 }
+    if b == 43 { return 8 }
+    return -1
+  }
+  if state == 6 {
+    if isSemverExtraByte(b) == 1 { return 7 }
+    return -1
+  }
+  if state == 7 {
+    if isSemverExtraByte(b) == 1 { return 7 }
+    if b == 43 { return 8 }
+    return -1
+  }
+  if state == 8 {
+    if isSemverExtraByte(b) == 1 { return 9 }
+    return -1
+  }
+  if state == 9 {
+    if isSemverExtraByte(b) == 1 { return 9 }
+    return -1
+  }
+  return -1
+}
+
+pure flow isPinnedSemverK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate pinned semver (length 5..64) in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 5 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut state: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    state = semverStep(state, b)
+    i = i + 1
+  }
+  if state == 5 { return 1 }
+  if state == 7 { return 1 }
+  if state == 9 { return 1 }
+  return -1
+}
+
+pure flow toLowerAsciiByte(b: Int) -> Int
+contract {
+  intent { "Lowercase ASCII A-Z (65..90) to a-z (97..122), leaving other bytes unchanged." }
+  effects {}
+}
+{
+  if b < 65 { return b }
+  if b <= 90 { return b + 32 }
+  return b
+}
+
+pure flow eqLowerByte(base: Int, len: Int, idx: Int, expected: Int) -> Int
+contract {
+  intent { "Return +1 when lowercased byte at base[idx] equals expected, else -1." }
+  effects {}
+}
+{
+  if toLowerAsciiByte(Slice.readU8(base, len, idx)) == expected { return 1 }
+  return -1
+}
+
+pure flow matchesGalerinaPrefixAt(base: Int, len: Int, off: Int) -> Int
+contract {
+  intent { "Return +1 when base[off..off+8] matches 'galerina' case-insensitively, else -1." }
+  effects {}
+}
+{
+  if off < 0 { return -1 }
+  if off > 64 { return -1 }
+  if eqLowerByte(base, len, off, 103) != 1 { return -1 }
+  if eqLowerByte(base, len, off + 1, 97) != 1 { return -1 }
+  if eqLowerByte(base, len, off + 2, 108) != 1 { return -1 }
+  if eqLowerByte(base, len, off + 3, 101) != 1 { return -1 }
+  if eqLowerByte(base, len, off + 4, 114) != 1 { return -1 }
+  if eqLowerByte(base, len, off + 5, 105) != 1 { return -1 }
+  if eqLowerByte(base, len, off + 6, 110) != 1 { return -1 }
+  if eqLowerByte(base, len, off + 7, 97) != 1 { return -1 }
+  return 1
+}
+
+pure flow isLoPackageGraphAliasK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Case-insensitive match for package-galerina | galerina.lock | galerina-profile | galerina-package-graph: +1 match, -1 no match, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len == 0 { return -1 }
+  if len > 256 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  // "galerina.lock" (len 13)
+  if len == 13 {
+    if matchesGalerinaPrefixAt(base, len, 0) != 1 { return -1 }
+    if eqLowerByte(base, len, 8, 46) != 1 { return -1 }
+    if eqLowerByte(base, len, 9, 108) != 1 { return -1 }
+    if eqLowerByte(base, len, 10, 111) != 1 { return -1 }
+    if eqLowerByte(base, len, 11, 99) != 1 { return -1 }
+    return eqLowerByte(base, len, 12, 107)
+  }
+  // "package-galerina" or "galerina-profile" (len 16)
+  if len == 16 {
+    if eqLowerByte(base, len, 0, 112) == 1 {
+      if eqLowerByte(base, len, 1, 97) != 1 { return -1 }
+      if eqLowerByte(base, len, 2, 99) != 1 { return -1 }
+      if eqLowerByte(base, len, 3, 107) != 1 { return -1 }
+      if eqLowerByte(base, len, 4, 97) != 1 { return -1 }
+      if eqLowerByte(base, len, 5, 103) != 1 { return -1 }
+      if eqLowerByte(base, len, 6, 101) != 1 { return -1 }
+      if eqLowerByte(base, len, 7, 45) != 1 { return -1 }
+      return matchesGalerinaPrefixAt(base, len, 8)
+    }
+    if matchesGalerinaPrefixAt(base, len, 0) != 1 { return -1 }
+    if eqLowerByte(base, len, 8, 45) != 1 { return -1 }
+    if eqLowerByte(base, len, 9, 112) != 1 { return -1 }
+    if eqLowerByte(base, len, 10, 114) != 1 { return -1 }
+    if eqLowerByte(base, len, 11, 111) != 1 { return -1 }
+    if eqLowerByte(base, len, 12, 102) != 1 { return -1 }
+    if eqLowerByte(base, len, 13, 105) != 1 { return -1 }
+    if eqLowerByte(base, len, 14, 108) != 1 { return -1 }
+    return eqLowerByte(base, len, 15, 101)
+  }
+  // "galerina-package-graph" (len 22)
+  if len == 22 {
+    if matchesGalerinaPrefixAt(base, len, 0) != 1 { return -1 }
+    if eqLowerByte(base, len, 8, 45) != 1 { return -1 }
+    if eqLowerByte(base, len, 9, 112) != 1 { return -1 }
+    if eqLowerByte(base, len, 10, 97) != 1 { return -1 }
+    if eqLowerByte(base, len, 11, 99) != 1 { return -1 }
+    if eqLowerByte(base, len, 12, 107) != 1 { return -1 }
+    if eqLowerByte(base, len, 13, 97) != 1 { return -1 }
+    if eqLowerByte(base, len, 14, 103) != 1 { return -1 }
+    if eqLowerByte(base, len, 15, 101) != 1 { return -1 }
+    if eqLowerByte(base, len, 16, 45) != 1 { return -1 }
+    if eqLowerByte(base, len, 17, 103) != 1 { return -1 }
+    if eqLowerByte(base, len, 18, 114) != 1 { return -1 }
+    if eqLowerByte(base, len, 19, 97) != 1 { return -1 }
+    if eqLowerByte(base, len, 20, 112) != 1 { return -1 }
+    return eqLowerByte(base, len, 21, 104)
+  }
+  return -1
+}
+
+/// Build flag prefix scanner for ^(--[a-z][a-z0-9-]{0,30})(=|$).
+/// Encodes result as:
+///   0        => not flag-shaped
+///   3..33    => exact flag name length (no '=' suffix)
+///   103..133 => 100 + flag name length (followed by '=')
+pure flow buildFlagScanStep(state: Int, b: Int, idx: Int) -> Int
+contract {
+  intent { "Advance build-flag prefix scanner by one byte. Positive <= 33 means collecting flag name of that length; >= 103 means terminated at '='; -1 means invalid." }
+  effects {}
+}
+{
+  if state < 0 { return -1 }
+  if state >= 100 { return state }
+  if idx == 0 {
+    if b == 45 { return 1 }
+    return -1
+  }
+  if idx == 1 {
+    if b == 45 { return 2 }
+    return -1
+  }
+  if idx == 2 {
+    if isLowerByte(b) == 1 { return 3 }
+    return -1
+  }
+  if b == 61 {
+    return 100 + state
+  }
+  if state >= 33 { return -1 }
+  if isSuggestionIdTailByte(b) == 1 { return state + 1 }
+  return -1
+}
+
+pure flow scanBuildFlagPrefix(base: Int, len: Int) -> Int
+contract {
+  intent { "Scan ^(--[a-z][a-z0-9-]{0,30})(=|$) in linear memory. Returns 0 if no match, 3..33 for flag without '=', or 103..133 for 100 + flagLen with '='." }
+  effects {}
+}
+{
+  if len < 3 { return 0 }
+  if len > 256 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut state: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    state = buildFlagScanStep(state, b, i)
+    i = i + 1
+  }
+  if state < 3 { return 0 }
+  return state
+}

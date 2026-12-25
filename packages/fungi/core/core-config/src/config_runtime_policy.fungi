@@ -1,0 +1,175 @@
+@version 1
+
+/// Pure zero-trust K3 policy verdicts for @galerina/core-config runtime handoff,
+/// environment resolution, production strictness, manifest boundary, and v2 schema.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isEnvVarScopeCodeK3(code: Int) -> Int
+contract {
+  intent { "K3 verdict for EnvironmentVariableScope code (0=build, 1=deployment, 2=runtime, 3=test): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if code < -1 { return 0 }
+  if code == 0 { return 1 }
+  if code == 1 { return 1 }
+  if code == 2 { return 1 }
+  if code == 3 { return 1 }
+  return -1
+}
+
+pure flow resolveEnvModeOutcome(isString: Int, modeCode: Int) -> Int
+contract {
+  intent { "Outcome code for resolveEnvironmentMode: +1 valid mode, -1 invalid string (FUNGI-CONFIG-001), 0 missing/non-string (FUNGI-CONFIG-002)." }
+  effects {}
+}
+{
+  if isBinaryFlag(isString) == 0 { return 0 }
+  if isString == 0 { return 0 }
+  if modeCode == 0 { return 1 }
+  if modeCode == 1 { return 1 }
+  if modeCode == 2 { return 1 }
+  if modeCode == 3 { return 1 }
+  return -1
+}
+
+pure flow missingEnvVarSeverityCode(isProd: Int, allowMissing: Int) -> Int
+contract {
+  intent { "Severity code for missing required env var: 2=error (prod && !allowMissing), 1=warning, 0=UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isProd) == 0 { return 0 }
+  if isBinaryFlag(allowMissing) == 0 { return 0 }
+  if isProd == 0 { return 1 }
+  if allowMissing == 0 { return 2 }
+  if allowMissing == 1 { return 1 }
+  return 0
+}
+
+pure flow productionStrictProjectVerdictK3(isProd: Int, requireStrict: Int, projectStrict: Int) -> Int
+contract {
+  intent { "K3 verdict for FUNGI-CONFIG-010 (production requires strict project): +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isProd) == 0 { return 0 }
+  if isBinaryFlag(requireStrict) == 0 { return 0 }
+  if isBinaryFlag(projectStrict) == 0 { return 0 }
+  if isProd == 0 { return 1 }
+  if requireStrict == 0 { return 1 }
+  if projectStrict == 1 { return 1 }
+  return -1
+}
+
+pure flow productionSecretPresetVerdictK3(isProd: Int, permitPresetSecret: Int, hasPresetValue: Int) -> Int
+contract {
+  intent { "K3 verdict for FUNGI-CONFIG-011 (preset value on secret env var in production): +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isProd) == 0 { return 0 }
+  if isBinaryFlag(permitPresetSecret) == 0 { return 0 }
+  if isBinaryFlag(hasPresetValue) == 0 { return 0 }
+  if isProd == 0 { return 1 }
+  if permitPresetSecret == 1 { return 1 }
+  if hasPresetValue == 0 { return 1 }
+  return -1
+}
+
+pure flow productionPackageOverrideCode(isProd: Int, matchesDisabled: Int, hasOverride: Int, allowOverrides: Int) -> Int
+contract {
+  intent { "Diagnostic code for production disabled package check: 0=OK, 1=FUNGI-CONFIG-012 (disabled), 2=FUNGI-CONFIG-013 (override not allowed), -1=invalid input." }
+  effects {}
+}
+{
+  if isBinaryFlag(isProd) == 0 { return -1 }
+  if isBinaryFlag(matchesDisabled) == 0 { return -1 }
+  if isBinaryFlag(hasOverride) == 0 { return -1 }
+  if isBinaryFlag(allowOverrides) == 0 { return -1 }
+  if isProd == 0 { return 0 }
+  if matchesDisabled == 0 { return 0 }
+  if hasOverride == 0 { return 1 }
+  if allowOverrides == 0 { return 2 }
+  return 0
+}
+
+pure flow handoffRequiresEnvValidationVerdictK3(isProd: Int, requireValidation: Int, hasAvailableEnv: Int) -> Int
+contract {
+  intent { "K3 verdict for FUNGI-CONFIG-005 (production requires env validation): +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isProd) == 0 { return 0 }
+  if isBinaryFlag(requireValidation) == 0 { return 0 }
+  if isBinaryFlag(hasAvailableEnv) == 0 { return 0 }
+  if isProd == 0 { return 1 }
+  if requireValidation == 0 { return 1 }
+  if hasAvailableEnv == 1 { return 1 }
+  return -1
+}
+
+pure flow handoffRequiresStartupVerdictK3(isProd: Int, requireStartup: Int, hasStartupManifest: Int) -> Int
+contract {
+  intent { "K3 verdict for FUNGI-CONFIG-043 (production requires startup manifest): +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isProd) == 0 { return 0 }
+  if isBinaryFlag(requireStartup) == 0 { return 0 }
+  if isBinaryFlag(hasStartupManifest) == 0 { return 0 }
+  if isProd == 0 { return 1 }
+  if requireStartup == 0 { return 1 }
+  if hasStartupManifest == 1 { return 1 }
+  return -1
+}
+
+pure flow handoffCanRunVerdictK3(isProd: Int, hasError: Int, warningCount: Int, maxWarnings: Int) -> Int
+contract {
+  intent { "K3 verdict for RuntimeConfigHandoff.canRun: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isProd) == 0 { return 0 }
+  if isBinaryFlag(hasError) == 0 { return 0 }
+  if warningCount < 0 { return 0 }
+  if maxWarnings < 0 { return 0 }
+  if hasError == 1 { return -1 }
+  if isProd == 0 { return 1 }
+  if warningCount <= maxWarnings { return 1 }
+  return -1
+}
+
+pure flow manifestBoundaryObjectVerdictK3(isObject: Int) -> Int
+contract {
+  intent { "K3 verdict for host package manifest / dependencies object shape: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isObject) == 0 { return 0 }
+  if isObject == 1 { return 1 }
+  return -1
+}
+
+pure flow envV2SchemaVerdictK3(isPresent: Int, matchesV2: Int) -> Int
+contract {
+  intent { "K3 verdict for FUNGI-CONFIG-030 (EnvironmentConfigV2 schema check): +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isPresent) == 0 { return 0 }
+  if isBinaryFlag(matchesV2) == 0 { return 0 }
+  if isPresent == 0 { return 1 }
+  if matchesV2 == 1 { return 1 }
+  return -1
+}
