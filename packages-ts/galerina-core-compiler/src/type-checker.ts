@@ -1847,6 +1847,10 @@ class TypeChecker {
           this.hasLexicalBinding(receiverNode.value ?? "");
         if (method === "isPositive" && receiverNode?.kind === "identifier" &&
             BINARY_FLOAT_TYPES.has(receiverNode.value ?? "") && !receiverIsLexicallyBound) return "Bool";
+        if (receiverNode?.kind === "identifier" && receiverNode.value === "Slice" && !receiverIsLexicallyBound) {
+          if (method === "readI32" || method === "inBoundsK3") return "Int";
+          if (method === "readI64") return "Int64";
+        }
         const receiverType = receiverNode !== undefined ? this.inferType(receiverNode) : undefined;
 
         // Map.empty() is a bare collection constructor; its key/value payloads
@@ -2706,6 +2710,46 @@ class TypeChecker {
                   argNode.location,
                   `Pass a Float, Float64, or Double value as argument 1.`,
                 ));
+              }
+            }
+          }
+          if (flowName === "readI32" || flowName === "readI64" || flowName === "inBoundsK3") {
+            const receiverNode = node.children?.[0];
+            const receiverName = receiverNode?.kind === "identifier" ? (receiverNode.value ?? "") : "";
+            if (receiverName === "Slice") {
+              const receiverType = receiverNode !== undefined ? this.inferType(receiverNode) : undefined;
+              const argNodes = node.children?.slice(1) ?? [];
+              const expectedArity = flowName === "inBoundsK3" ? 4 : 3;
+              if (this.hasLexicalBinding("Slice")) {
+                this.diagnostics.push(makeTCDiag(
+                  "FUNGI-TYPE-005",
+                  "INVALID_CALL_ARG_TYPE",
+                  `Slice namespace 'Slice' is shadowed by a lexical binding of type '${receiverType ?? "unknown"}'.`,
+                  receiverNode?.location ?? node.location,
+                  `Rename the binding or call the unshadowed Slice.${flowName} primitive.`,
+                ));
+              } else if (argNodes.length !== expectedArity) {
+                this.diagnostics.push(makeTCDiag(
+                  "FUNGI-TYPE-007",
+                  "INVALID_ARGUMENT_COUNT",
+                  `Slice.${flowName} expects ${expectedArity} arguments but received ${argNodes.length}.`,
+                  node.location,
+                  `Provide exactly ${expectedArity} Int arguments to Slice.${flowName}.`,
+                ));
+              } else {
+                for (let ai = 0; ai < argNodes.length; ai++) {
+                  const argNode = argNodes[ai]!;
+                  const inferredArgType = this.inferType(argNode);
+                  if (inferredArgType !== "Int" && inferredArgType !== "Int32") {
+                    this.diagnostics.push(makeTCDiag(
+                      "FUNGI-TYPE-005",
+                      "INVALID_CALL_ARG_TYPE",
+                      `Argument ${ai + 1} to 'Slice.${flowName}' expects Int but received '${inferredArgType ?? "unknown"}'.`,
+                      argNode.location,
+                      `Pass an Int value as argument ${ai + 1}.`,
+                    ));
+                  }
+                }
               }
             }
           }

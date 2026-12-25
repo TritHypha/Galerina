@@ -54,6 +54,7 @@
 // =============================================================================
 
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { performance } from "node:perf_hooks";
 import process from "node:process";
@@ -208,22 +209,59 @@ async function calibrateBand(opts) {
     // The band is the largest magnitude the CLEAN workload produced, widened by a
     // factor so a merely-unlucky run does not read as a leak. Widening is stated
     // openly rather than hidden in a constant with no name.
-    band[c] = { observed: s, ceiling: Math.max(...mag) * BAND_WIDEN + BAND_FLOOR_BYTES };
+    const maxCleanAbs = BigInt(Math.ceil(Math.max(0, ...mag)));
+    const ceilingI64 = leakAuditWasm.bandCeilingI64(maxCleanAbs);
+    if (ceilingI64 < 0n) return { error: "bandCeilingI64 refused out-of-range clean slope on " + c };
+    band[c] = { observed: s, ceiling: Number(ceilingI64), ceilingI64 };
   }
   return { band, runs };
 }
 
-const BAND_WIDEN = 3;            // clean-slope magnitude is multiplied by this
-const BAND_FLOOR_BYTES = 4096;   // one page: below this, per-iteration slope is noise
+// Zero-trust .fungi WASM verdict policy (zero imports, deterministic integer Theil-Sen).
+function loadLeakAuditWasm() {
+  const bytes = readFileSync(new URL("../packages/fungi/memory/wasm/leak_audit_verdict.wasm", import.meta.url));
+  const mod = new WebAssembly.Module(bytes);
+  if (WebAssembly.Module.imports(mod).length !== 0) {
+    throw new Error("audit-memory-leak: leak_audit_verdict.wasm must have zero imports");
+  }
+  return new WebAssembly.Instance(mod).exports;
+}
+
+const leakAuditWasm = loadLeakAuditWasm();
+const LEAK_SLICE_BASE = 1024; // 8-byte aligned
+
+function channelTheilSenK3(samples, ceilingI64) {
+  if (!Array.isArray(samples) || samples.length < 2 || samples.length > 256) return 0;
+  const bytesNeeded = LEAK_SLICE_BASE + samples.length * 8;
+  const mem = leakAuditWasm.memory;
+  if (bytesNeeded > mem.buffer.byteLength) {
+    const extraPages = Math.ceil((bytesNeeded - mem.buffer.byteLength) / 65536);
+    try { mem.grow(extraPages); } catch { return 0; }
+  }
+  const view = new BigInt64Array(mem.buffer, LEAK_SLICE_BASE, samples.length);
+  for (let i = 0; i < samples.length; i++) {
+    const v = samples[i];
+    if (!Number.isFinite(v)) return 0;
+    view[i] = BigInt(Math.round(v));
+  }
+  return leakAuditWasm.theilSenChannelK3(LEAK_SLICE_BASE, samples.length, ceilingI64);
+}
 
 function judge(subject, band) {
   const flagged = [];
+  const k3 = {};
   for (const c of VERDICT_CHANNELS) {
-    if (subject.slope[c] > band[c].ceiling) {
-      flagged.push({ channel: c, slope: subject.slope[c], ceiling: band[c].ceiling, growth: subject.growth[c] });
+    const v = channelTheilSenK3(subject.kept[c], band[c].ceilingI64);
+    k3[c] = v;
+    if (v === -1) {
+      flagged.push({ channel: c, slope: subject.slope[c], ceiling: band[c].ceiling, growth: subject.growth[c], verdictK3: v });
+    } else if (v !== 1) {
+      flagged.push({ channel: c + " (UNKNOWN)", slope: subject.slope[c], ceiling: band[c].ceiling, growth: subject.growth[c], verdictK3: v });
     }
   }
-  return { leak: flagged.length > 0, flagged };
+  const overallK3 = leakAuditWasm.leakAuditVerdictK3(k3.heapUsed ?? 0, k3.external ?? 0, k3.arrayBuffers ?? 0);
+  // Fail-closed: only K3 +1 ALLOW is clean; -1 DENY and 0 UNKNOWN never pass.
+  return { leak: overallK3 !== 1, overallK3, channelK3: k3, flagged };
 }
 
 // ---------------------------------------------------------------------------

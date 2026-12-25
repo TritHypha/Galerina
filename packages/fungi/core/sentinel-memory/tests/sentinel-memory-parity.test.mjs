@@ -15,6 +15,7 @@ function capture(fn) {
 test("WASM build manifest byte-identity and zero-import invariant", async () => {
   const manifest = await buildAll({ write: false });
   assert.deepEqual(Object.keys(manifest.modules).sort(), [
+    "freelist_scan",
     "memory_validator",
     "photonic_bridge_guard",
     "pool_policy",

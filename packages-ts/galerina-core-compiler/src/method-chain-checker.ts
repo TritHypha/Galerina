@@ -63,6 +63,7 @@ const METHODS_BY_RECEIVER: Readonly<Record<string, ReadonlySet<string>>> = {
   Json: new Set(["decode", "parse", "encode", "string"]),
   json: new Set(["decode", "parse", "encode", "string"]),
   Int: new Set(["toString", "toStr", "abs", "clamp", "min", "max", "toInt", "parse", "bitAnd", "bitOr", "bitXor"]),
+  Slice: new Set(["readI32", "readI64", "inBoundsK3"]),
   Float: new Set(["toString", "toStr", "abs", "floor", "ceil", "round", "isFinite", "isPositive"]),
   Char: new Set(["isDigit", "isLetter", "codePoint", "toInt", "toString", "fromCode"]),
   Duration: new Set(["ofMs", "ofSeconds", "ofHours", "ofMinutes", "add", "subtract", "toString"]),

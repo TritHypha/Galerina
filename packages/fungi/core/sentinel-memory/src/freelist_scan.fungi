@@ -1,0 +1,72 @@
+@version 1
+
+/// Zero-trust sentinel free-list contiguous-run scanner.
+/// Scans a proven-length sorted Int32 slice of free block indices in WASM linear
+/// memory and returns the starting block index of the first contiguous run of at
+/// least `need` blocks, or -1 (fail-closed) when no run exists or inputs are invalid.
+
+pure flow nextRunStart(runStart: Int, prev: Int, curr: Int, runLen: Int, need: Int) -> Int
+contract {
+  intent { "Advance or preserve the candidate contiguous run start index without silent wrap." }
+  effects {}
+}
+{
+  if need < 1 { return -1 }
+  if need > 100000 { return -1 }
+  if runLen < 0 { return -1 }
+  if runLen >= need { return runStart }
+  if prev < 0 { return -1 }
+  if prev >= 1000000 { return -1 }
+  if curr < 0 { return -1 }
+  if curr >= 1000000 { return -1 }
+  if curr == prev + 1 { return runStart }
+  return curr
+}
+
+pure flow nextRunLen(prev: Int, curr: Int, runLen: Int, need: Int) -> Int
+contract {
+  intent { "Advance or reset the contiguous run length while preserving an already-found run." }
+  effects {}
+}
+{
+  if need < 1 { return -1 }
+  if need > 100000 { return -1 }
+  if runLen < 0 { return -1 }
+  if runLen >= need { return runLen }
+  if prev < 0 { return -1 }
+  if prev >= 1000000 { return -1 }
+  if curr < 0 { return -1 }
+  if curr >= 1000000 { return -1 }
+  if curr == prev + 1 { return runLen + 1 }
+  return 1
+}
+
+pure flow findContiguousRun(base: Int, len: Int, need: Int) -> Int
+contract {
+  intent { "Find the first contiguous run of need free blocks in a bounded linear-memory Int32 slice." }
+  effects {}
+}
+{
+  if need < 1 { return -1 }
+  if need > 100000 { return -1 }
+  if len < need { return -1 }
+  if len > 100000 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 4) != 1 { return -1 }
+  mut runStart: Int = Slice.readI32(base, len, 0)
+  if runStart < 0 { return -1 }
+  if runStart >= 1000000 { return -1 }
+  if need == 1 { return runStart }
+  mut runLen: Int = 1
+  mut prev: Int = runStart
+  mut i: Int = 1
+  while i < len {
+    let curr: Int = Slice.readI32(base, len, i)
+    runStart = nextRunStart(runStart, prev, curr, runLen, need)
+    runLen = nextRunLen(prev, curr, runLen, need)
+    prev = curr
+    i = i + 1
+  }
+  if runLen < need { return -1 }
+  if runStart < 0 { return -1 }
+  return runStart
+}

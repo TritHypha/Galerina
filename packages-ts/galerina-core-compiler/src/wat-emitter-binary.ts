@@ -68,6 +68,7 @@ export function watStackType(expr: string): WATValType {
   // after the head, so `(call $…` falls through to the i32 default — correct for the i32 helpers, WRONG
   // for the i64 ones (an Int64 local declared from it would get an i32 valtype → a truncating/invalid store).
   if (/^\(call \$fungi_checked_(add|sub|mul)_(i64|u64)\b/.test(t)) return "i64";
+  if (/^\(call \$fungi_slice_read_i64\b/.test(t)) return "i64";
   // #55: the float finiteness guard returns its f64 argument — a `let x = a / b` local declared from it
   // must be f64, not the i32 default (which would mistype the store).
   if (/^\(call \$fungi_assert_finite_f64\b/.test(t)) return "f64";
@@ -356,7 +357,56 @@ const K3_HELPERS: Readonly<Record<string, string>> = {
 
 // All strict-trapping checked helpers (i32 + i64 overflow, f64 non-finite), injected on-demand when a flow
 // body references one.
-export const ALL_CHECKED_HELPERS: Readonly<Record<string, string>> = { ...I32_CHECKED_HELPERS, ...INT64_CHECKED_HELPERS, ...UINT64_CHECKED_HELPERS, ...FLOAT_CHECKED_HELPERS, ...FLOAT_CLASSIFIER_HELPERS, ...NARROW_FLOAT_HELPERS, ...K3_HELPERS };
+// Zero-trust bounded linear-memory integer slice helpers (self-contained, zero imports).
+// Every read enforces alignment, non-negative base/len/index, index < len, and exact 64-bit
+// end-of-slice <= memory.size * 65536 before touching linear memory.
+const SLICE_HELPERS: Readonly<Record<string, string>> = {
+  $fungi_slice_in_bounds_k3: [
+    "(func $fungi_slice_in_bounds_k3 (param $base i32) (param $len i32) (param $index i32) (param $elem_bytes i32) (result i32)",
+    "  ;; K3 bounded slice check: +1 ALLOW (proven aligned & in linear memory), 0 UNKNOWN (unsupported elem width), -1 DENY",
+    "  (if (i32.and (i32.ne (local.get $elem_bytes) (i32.const 4)) (i32.ne (local.get $elem_bytes) (i32.const 8))) (then (return (i32.const 0))))",
+    "  (if (i32.lt_s (local.get $base) (i32.const 0)) (then (return (i32.const -1))))",
+    "  (if (i32.lt_s (local.get $len) (i32.const 0)) (then (return (i32.const -1))))",
+    "  (if (i32.lt_s (local.get $index) (i32.const 0)) (then (return (i32.const -1))))",
+    "  (if (i32.ge_s (local.get $index) (local.get $len)) (then (return (i32.const -1))))",
+    "  (if (i32.ne (i32.and (local.get $base) (i32.sub (local.get $elem_bytes) (i32.const 1))) (i32.const 0)) (then (return (i32.const -1))))",
+    "  (if (i64.gt_u",
+    "    (i64.add (i64.extend_i32_u (local.get $base)) (i64.mul (i64.extend_i32_u (local.get $len)) (i64.extend_i32_u (local.get $elem_bytes))))",
+    "    (i64.shl (i64.extend_i32_u (memory.size)) (i64.const 16)))",
+    "    (then (return (i32.const -1))))",
+    "  (i32.const 1))",
+  ].join("\n"),
+  $fungi_slice_read_i32: [
+    "(func $fungi_slice_read_i32 (param $base i32) (param $len i32) (param $index i32) (result i32)",
+    "  ;; Fail-closed bounded i32 read from exported linear memory (4-byte aligned, exact i64 range check)",
+    "  (if (i32.lt_s (local.get $base) (i32.const 0)) (then unreachable))",
+    "  (if (i32.ne (i32.and (local.get $base) (i32.const 3)) (i32.const 0)) (then unreachable))",
+    "  (if (i32.lt_s (local.get $len) (i32.const 0)) (then unreachable))",
+    "  (if (i32.lt_s (local.get $index) (i32.const 0)) (then unreachable))",
+    "  (if (i32.ge_s (local.get $index) (local.get $len)) (then unreachable))",
+    "  (if (i64.gt_u",
+    "    (i64.add (i64.extend_i32_u (local.get $base)) (i64.mul (i64.extend_i32_u (local.get $len)) (i64.const 4)))",
+    "    (i64.shl (i64.extend_i32_u (memory.size)) (i64.const 16)))",
+    "    (then unreachable))",
+    "  (i32.load (i32.add (local.get $base) (i32.shl (local.get $index) (i32.const 2)))))",
+  ].join("\n"),
+  $fungi_slice_read_i64: [
+    "(func $fungi_slice_read_i64 (param $base i32) (param $len i32) (param $index i32) (result i64)",
+    "  ;; Fail-closed bounded i64 read from exported linear memory (8-byte aligned, exact i64 range check)",
+    "  (if (i32.lt_s (local.get $base) (i32.const 0)) (then unreachable))",
+    "  (if (i32.ne (i32.and (local.get $base) (i32.const 7)) (i32.const 0)) (then unreachable))",
+    "  (if (i32.lt_s (local.get $len) (i32.const 0)) (then unreachable))",
+    "  (if (i32.lt_s (local.get $index) (i32.const 0)) (then unreachable))",
+    "  (if (i32.ge_s (local.get $index) (local.get $len)) (then unreachable))",
+    "  (if (i64.gt_u",
+    "    (i64.add (i64.extend_i32_u (local.get $base)) (i64.mul (i64.extend_i32_u (local.get $len)) (i64.const 8)))",
+    "    (i64.shl (i64.extend_i32_u (memory.size)) (i64.const 16)))",
+    "    (then unreachable))",
+    "  (i64.load (i32.add (local.get $base) (i32.shl (local.get $index) (i32.const 3)))))",
+  ].join("\n"),
+};
+
+export const ALL_CHECKED_HELPERS: Readonly<Record<string, string>> = { ...I32_CHECKED_HELPERS, ...INT64_CHECKED_HELPERS, ...UINT64_CHECKED_HELPERS, ...FLOAT_CHECKED_HELPERS, ...FLOAT_CLASSIFIER_HELPERS, ...NARROW_FLOAT_HELPERS, ...K3_HELPERS, ...SLICE_HELPERS };
 
 // ---------------------------------------------------------------------------
 // P9.3 — Stdlib method → host import bridge

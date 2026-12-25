@@ -1,0 +1,118 @@
+@version 1
+
+/// Deterministic integer Theil-Sen leak-audit verdict policy.
+/// Replaces floating-point noise-band and median-slope verdict decisions with
+/// exact checked Int64 cross-multiplication over bounded linear-memory slices.
+/// K3 verdicts: +1 ALLOW (clean, within noise band), 0 UNKNOWN (unmeasurable,
+/// withheld/fail-closed), -1 DENY (leak detected: median slope exceeds ceiling).
+
+pure flow bandCeilingI64(maxCleanAbsSlope: Int64) -> Int64
+contract {
+  intent { "Compute deterministic integer noise-band ceiling (3x clean magnitude + 4096 bytes)." }
+  effects {}
+}
+{
+  if maxCleanAbsSlope < 0 { return -1 }
+  let giga: Int64 = 1000000000
+  let maxLimit: Int64 = giga * 1000
+  if maxCleanAbsSlope > maxLimit { return -1 }
+  return maxCleanAbsSlope * 3 + 4096
+}
+
+pure flow pairOverCeiling(dy: Int64, dx: Int64, ceiling: Int64) -> Int
+contract {
+  intent { "Return 1 iff pairwise slope dy/dx strictly exceeds integer ceiling via exact Int64 cross-multiplication." }
+  effects {}
+}
+{
+  if dx <= 0 { return 0 }
+  if ceiling < 0 { return 0 }
+  let giga: Int64 = 1000000000
+  let maxLimit: Int64 = giga * 1000
+  if ceiling > maxLimit { return 0 }
+  if dx > 256 { return 0 }
+  if dy > ceiling * dx { return 1 }
+  return 0
+}
+
+pure flow boundedInc(count: Int, add: Int) -> Int
+contract {
+  intent { "Increment pair counter within the proven 256-sample upper bound (max 32640 pairs)." }
+  effects {}
+}
+{
+  if count < 0 { return -1 }
+  if count > 40000 { return -1 }
+  if add < 0 { return -1 }
+  if add > 1 { return -1 }
+  return count + add
+}
+
+pure flow countPairsOverCeiling(base: Int, len: Int, ceiling: Int64) -> Int
+contract {
+  intent { "Count pairwise slopes (ys[j]-ys[i])/(j-i) strictly exceeding ceiling across a bounded Int64 slice." }
+  effects {}
+}
+{
+  if len < 2 { return -1 }
+  if len > 256 { return -1 }
+  if ceiling < 0 { return -1 }
+  let giga: Int64 = 1000000000
+  let maxLimit: Int64 = giga * 1000
+  if ceiling > maxLimit { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 8) != 1 { return -1 }
+  let zero64: Int64 = 0
+  mut over: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let yi: Int64 = Slice.readI64(base, len, i)
+    mut j: Int = i + 1
+    while j < len {
+      let yj: Int64 = Slice.readI64(base, len, j)
+      let j64: Int64 = zero64 + j
+      let i64: Int64 = zero64 + i
+      let dx: Int64 = j64 - i64
+      let step: Int = pairOverCeiling(yj - yi, dx, ceiling)
+      over = boundedInc(over, step)
+      j = j + 1
+    }
+    i = i + 1
+  }
+  return over
+}
+
+pure flow theilSenChannelK3(base: Int, len: Int, ceiling: Int64) -> Int
+contract {
+  intent { "Classify one memory channel via exact integer Theil-Sen median slope against ceiling." }
+  effects {}
+}
+{
+  if len < 2 { return 0 }
+  if len > 256 { return 0 }
+  if ceiling < 0 { return 0 }
+  let giga: Int64 = 1000000000
+  let maxLimit: Int64 = giga * 1000
+  if ceiling > maxLimit { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 8) != 1 { return 0 }
+  let totalPairs: Int = (len * (len - 1)) / 2
+  let over: Int = countPairsOverCeiling(base, len, ceiling)
+  if over < 0 { return 0 }
+  if over > totalPairs { return 0 }
+  if over * 2 > totalPairs { return -1 }
+  return 1
+}
+
+pure flow leakAuditVerdictK3(heapK3: Int, externalK3: Int, arrayBuffersK3: Int) -> Int
+contract {
+  intent { "Combine the three verdict-channel K3 classifications (DENY dominates UNKNOWN dominates ALLOW)." }
+  effects {}
+}
+{
+  if heapK3 == -1 { return -1 }
+  if externalK3 == -1 { return -1 }
+  if arrayBuffersK3 == -1 { return -1 }
+  if heapK3 != 1 { return 0 }
+  if externalK3 != 1 { return 0 }
+  if arrayBuffersK3 != 1 { return 0 }
+  return 1
+}

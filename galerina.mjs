@@ -4186,7 +4186,7 @@ function exitSelectorsAgree(expected, actual, stringOperand, layouts) {
   // The same i64 storage carries two different arithmetic contracts. Resolve
   // the contract from source types before checking the emitted instruction.
   const wide = t => t === "Int64" || t === "UInt64";
-  const sourceType = n => n.kind === "identifier" ? expected.types.get(n.value) : "";
+  const sourceType = n => n.kind === "identifier" ? expected.types.get(n.value) : (n.kind === "callExpr" && n.value === "readI64" && exitChildren(n)[0]?.kind === "identifier" && exitChildren(n)[0]?.value === "Slice" ? "Int64" : "");
   function wideOperand(n,e,type) {
     if (n.kind === "identifier") {
       const t = sourceType(n);
@@ -4197,6 +4197,7 @@ function exitSelectorsAgree(expected, actual, stringOperand, layouts) {
     if (n.kind === "numberLiteral" || n.kind === "unaryExpr") {
       return e?.[0] === "i64.const" && operand(n,e);
     }
+    if (n.kind === "callExpr" && sourceType(n) === type) return operand(n,e,false,type);
     return n.kind === "binaryExpr" && operand(n,e,false,type);
   }
   function wideBinary(n,e,type,negate) {
@@ -4298,6 +4299,14 @@ function exitSelectorsAgree(expected, actual, stringOperand, layouts) {
         }
         if (n.value === "empty" && c.length === 1 && c[0].kind === "identifier" && c[0].value === "Array")
           return same(e,["call","$host___array_create"]);
+        if (c[0]?.kind === "identifier" && c[0].value === "Slice") {
+          if (n.value === "readI32" && c.length === 4)
+            return e.length === 5 && e[0] === "call" && e[1] === "$fungi_slice_read_i32" && operand(c[1],e[2]) && operand(c[2],e[3]) && operand(c[3],e[4]);
+          if (n.value === "readI64" && c.length === 4)
+            return e.length === 5 && e[0] === "call" && e[1] === "$fungi_slice_read_i64" && operand(c[1],e[2]) && operand(c[2],e[3]) && operand(c[3],e[4]);
+          if (n.value === "inBoundsK3" && c.length === 5)
+            return e.length === 6 && e[0] === "call" && e[1] === "$fungi_slice_in_bounds_k3" && operand(c[1],e[2]) && operand(c[2],e[3]) && operand(c[3],e[4]) && operand(c[4],e[5]);
+        }
         const target = calls.get(n.value) ?? "$" + n.value;
         return e[0] === "call" && e[1] === target && e.length === c.length + 2 && c.every((arg,i) => operand(arg,e[i+2]));
       }

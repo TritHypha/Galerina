@@ -15,6 +15,7 @@ const MODULES = [
   "segmentation_guard",
   "tpl_state_guard",
   "photonic_bridge_guard",
+  "freelist_scan",
 ];
 
 function sha256(buf) {

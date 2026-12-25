@@ -2052,6 +2052,10 @@ function inferExprType(node: AstNode | undefined): string | undefined {
           if (name === "of") return "Money";
         }
         if (recv0?.kind === "identifier" && recv0.value === "Decimal" && name === "fromInt") return "Decimal";
+        if (recv0?.kind === "identifier" && recv0.value === "Slice") {
+          if (name === "readI32" || name === "inBoundsK3") return "Int";
+          if (name === "readI64") return "Int64";
+        }
         if (isMoneyWatType(inferExprType(recv0))) return name === "amount" ? "Decimal" : "Money";
         if (name === "toString" || name === "toStr" || name === "concat" ||
             name === "trim" || name === "padStart" || name === "padEnd" || name === "repeat" ||
@@ -2689,6 +2693,20 @@ export function emitWATExpr(
             (recvName0 === "Float" || recvName0 === "Float64" || recvName0 === "Double") &&
             argNodes.length === 1) {
           return `(call $fungi_is_positive_f64 ${emitWATExpr(argNodes[0]!, vars, staticConsts, "Float64")})`;
+        }
+        if (recvName0 === "Slice" && (name === "readI32" || name === "readI64" || name === "inBoundsK3")) {
+          if (vars.has("Slice") || staticConsts.has("Slice")) {
+            return `(unreachable) (; Slice namespace shadowed by lexical binding — fail closed ;)`;
+          }
+          if (name === "readI32" && argNodes.length === 3) {
+            return `(call $fungi_slice_read_i32 ${emitWATExpr(argNodes[0]!, vars, staticConsts)} ${emitWATExpr(argNodes[1]!, vars, staticConsts)} ${emitWATExpr(argNodes[2]!, vars, staticConsts)})`;
+          }
+          if (name === "readI64" && argNodes.length === 3) {
+            return `(call $fungi_slice_read_i64 ${emitWATExpr(argNodes[0]!, vars, staticConsts)} ${emitWATExpr(argNodes[1]!, vars, staticConsts)} ${emitWATExpr(argNodes[2]!, vars, staticConsts)})`;
+          }
+          if (name === "inBoundsK3" && argNodes.length === 4) {
+            return `(call $fungi_slice_in_bounds_k3 ${emitWATExpr(argNodes[0]!, vars, staticConsts)} ${emitWATExpr(argNodes[1]!, vars, staticConsts)} ${emitWATExpr(argNodes[2]!, vars, staticConsts)} ${emitWATExpr(argNodes[3]!, vars, staticConsts)})`;
+          }
         }
 
         // U1/DSS: Int.bitAnd / Int.bitOr → native i32.and / i32.or. The interpreter's BigInt fold

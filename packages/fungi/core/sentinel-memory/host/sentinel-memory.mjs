@@ -27,6 +27,7 @@ export const wasm = Object.freeze({
   segmentation: loadWasm("segmentation_guard"),
   tpl: loadWasm("tpl_state_guard"),
   pbi: loadWasm("photonic_bridge_guard"),
+  freelistScan: loadWasm("freelist_scan"),
 });
 
 /** Deterministic memory-safety / governance fault. */
@@ -219,20 +220,23 @@ export class StaticMemoryPool {
   }
 
   #findContiguous(region, need) {
-    if (region.free.length < need) return -1;
     const sorted = region.free;
-    let runStart = sorted[0];
-    let runLen = 1;
-    for (let i = 1; i < sorted.length; i++) {
-      if (sorted[i] === sorted[i - 1] + 1) {
-        runLen++;
-      } else {
-        runStart = sorted[i];
-        runLen = 1;
+    const len = sorted.length;
+    if (!isSafePositiveI32(need) || len < need || len > 100000) return -1;
+    const base = 1024;
+    const bytesNeeded = base + len * 4;
+    const mem = wasm.freelistScan.memory;
+    if (bytesNeeded > mem.buffer.byteLength) {
+      const extraPages = Math.ceil((bytesNeeded - mem.buffer.byteLength) / 65536);
+      try {
+        mem.grow(extraPages);
+      } catch {
+        return -1;
       }
-      if (runLen >= need) return runStart;
     }
-    return need <= runLen ? runStart : -1;
+    const view = new Int32Array(mem.buffer, base, len);
+    for (let i = 0; i < len; i++) view[i] = sorted[i];
+    return wasm.freelistScan.findContiguousRun(base, len, need);
   }
 
   allocate(bytes, segment = "compute") {
