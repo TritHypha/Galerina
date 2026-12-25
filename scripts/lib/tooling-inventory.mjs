@@ -119,6 +119,11 @@ function discoverPackages(root, errors) {
     const packageJsonPath = join(absolutePath, "package.json");
     const registered = declaredCounts.has(packagePath);
     const exists = existsSync(packageJsonPath);
+    const archivedPath = !exists && packagePath.startsWith("packages-ts/")
+      ? "archive-ts-packages/" + packagePath.slice("packages-ts/".length)
+      : null;
+    const archived = archivedPath !== null
+      && existsSync(join(resolve(root, ...archivedPath.split("/")), "package.json"));
     let packageJson = null;
     let packageJsonError = null;
     if (exists) {
@@ -135,6 +140,8 @@ function discoverPackages(root, errors) {
       absolutePath,
       registered,
       exists,
+      archived,
+      archivedPath: archived ? archivedPath : null,
       packageJsonError,
       packageName: typeof packageJson?.name === "string"
         ? packageJson.name
@@ -395,6 +402,9 @@ export function validateToolingContract(inventory, policy) {
         packageRecord.subject,
         `${packageRecord.path} exists but is absent from galerina.workspace.json.`,
       ));
+    }
+    if (packageRecord.archived) {
+      continue;
     }
     if (!packageRecord.exists) {
       violations.push(violation(

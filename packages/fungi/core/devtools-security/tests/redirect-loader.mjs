@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolve as bridgeResolve } from "../../../../../scripts/lib/archive-bridge-loader.mjs";
 
 const PKG = process.env.FUNGI_PARITY_PKG;
 const HOST = process.env.FUNGI_PARITY_HOST;
@@ -40,19 +41,5 @@ export async function resolve(specifier, context, nextResolve) {
       }
     }
   }
-  try {
-    return await nextResolve(specifier, context);
-  } catch (err) {
-    if (REPO_ROOT && specifier === "@galerina/devtools-project-graph") {
-      const fb = path.join(REPO_ROOT, "archive-ts-packages/galerina-devtools-project-graph/dist/index.js");
-      if (fs.existsSync(fb)) return { url: pathToFileURL(fb).href, shortCircuit: true };
-    }
-    if (REPO_ROOT && specifier === "@galerina/core-compiler") {
-      const fallback = path.join(REPO_ROOT, "packages-ts/galerina-core-compiler/dist/index.js");
-      if (fs.existsSync(fallback)) {
-        return { url: pathToFileURL(fallback).href, shortCircuit: true };
-      }
-    }
-    throw err;
-  }
+  return bridgeResolve(specifier, context, nextResolve);
 }

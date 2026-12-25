@@ -137,19 +137,27 @@ function runAudit({ write = true } = {}) {
     memoryByStem.get(mf.stem).push(mf);
   }
 
-  // Enumerate packages-ts/*
-  const packagesTsRoot = join(REPO_ROOT, "packages-ts");
-  const pkgDirs = readdirSync(packagesTsRoot, { withFileTypes: true })
-    .filter((d) => d.isDirectory() && d.name !== ".myco")
-    .map((d) => d.name)
-    .sort((a, b) => a.localeCompare(b));
+  // Enumerate packages-ts/* and archive-ts-packages/* (deduped by package name, active wins)
+  const pkgRootsByName = new Map();
+  for (const baseName of ["packages-ts", "archive-ts-packages"]) {
+    const baseDir = join(REPO_ROOT, baseName);
+    if (!existsSync(baseDir)) continue;
+    for (const d of readdirSync(baseDir, { withFileTypes: true })) {
+      if (!d.isDirectory() || d.name === ".myco" || !existsSync(join(baseDir, d.name, "package.json"))) continue;
+      if (!pkgRootsByName.has(d.name)) pkgRootsByName.set(d.name, join(baseDir, d.name));
+    }
+  }
+  const pkgDirs = [...pkgRootsByName.keys()].sort((a, b) => a.localeCompare(b));
 
-  const targets = pkgDirs.map((pkgName) => ({
-    id: pkgName,
-    tsRoot: join(packagesTsRoot, pkgName),
-    fungiRootRel: mapPackageToFungiCore(pkgName),
-    selfHostedRoot: join(packagesTsRoot, pkgName, "src", "self-hosted"),
-  }));
+  const targets = pkgDirs.map((pkgName) => {
+    const tsRoot = pkgRootsByName.get(pkgName);
+    return {
+      id: pkgName,
+      tsRoot,
+      fungiRootRel: mapPackageToFungiCore(pkgName),
+      selfHostedRoot: join(tsRoot, "src", "self-hosted"),
+    };
+  });
 
   // Also include examples/auth-service/deno-adapter.ts -> examples/auth-service/fungi
   targets.push({
@@ -305,7 +313,7 @@ function runAudit({ write = true } = {}) {
       if (isTwinMtimeOnlyNewer && !isTwinGitNewer) twinMtimeOnlyNewer++;
 
       if (isPkgGitNewer || isPkgMtimeOnlyNewer || isTwinGitNewer || isTwinMtimeOnlyNewer) {
-        const disp = dispositions[rel] || null;
+        const disp = dispositions[rel] || dispositions[rel.replace(/^archive-ts-packages\//, "packages-ts/")] || null;
         fileRecords.push({
           packageId: target.id,
           tsPath: rel,

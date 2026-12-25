@@ -5,6 +5,8 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { register } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { register as registerArchiveBridge } from "node:module";
+registerArchiveBridge(pathToFileURL(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../scripts/lib/archive-bridge-loader.mjs")).href);
 
 import { buildAll } from "../wasm/build-wasm.mjs";
 
@@ -73,7 +75,7 @@ test("differential parity: legacy devtools-security test suite passes unchanged 
       ...env,
       FUNGI_PARITY_PKG: "devtools-security",
       FUNGI_PARITY_HOST: path.join(HOST_DIR, "index.mjs"),
-      NODE_OPTIONS: "",
+      NODE_OPTIONS: "--loader " + pathToFileURL(path.resolve(HERE, "../../../../../scripts/lib/archive-bridge-loader.mjs")).href,
     },
   });
   const out = (run.stdout ?? "") + (run.stderr ?? "");

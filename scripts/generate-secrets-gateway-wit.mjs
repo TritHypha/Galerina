@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-import { lstatSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const MODE = process.argv[2];
-const VAULT_PACKAGE = "packages-ts/galerina-ext-secrets-vault";
+const VAULT_PACKAGE = existsSync(resolve(ROOT, "packages-ts/galerina-ext-secrets-vault/package.json")) ? "packages-ts/galerina-ext-secrets-vault" : "archive-ts-packages/galerina-ext-secrets-vault";
 const requireFromVault = createRequire(resolve(ROOT, VAULT_PACKAGE, "package.json"));
 const ts = requireFromVault("typescript");
 
@@ -103,7 +103,7 @@ async function main() {
   const encoded = fungiString(sourceWit);
   const outputs = [
     {
-      relative: "packages-ts/galerina-ext-secrets-vault/src/self-hosted/secrets-gateway-wit.fungi",
+      relative: VAULT_PACKAGE + "/src/self-hosted/secrets-gateway-wit.fungi",
       contents: `@version 1\n/// Non-authorizing interface candidate; no WIT build/runtime consumer is wired.\n/// TypeScript oracle: packages-ts/galerina-ext-secrets-vault/src/types.ts#SECRETS_GATEWAY_WIT\npure flow secretsGatewayWit() -> String {\n  return "${encoded}"\n}\n`,
     },
     {

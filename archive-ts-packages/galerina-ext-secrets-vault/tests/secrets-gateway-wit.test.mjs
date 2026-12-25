@@ -812,7 +812,7 @@ interface secrets-gateway {
     const source = readFileSync(fungiPath, "utf8");
     assert.equal(decodeFungiReturnLiteral(source, fungiPath), SECRETS_GATEWAY_WIT);
 
-    const cli = resolve(repoRoot, "packages-ts/galerina-core/compiler/galerina.js");
+    const cli = resolve(repoRoot, "archive-ts-packages/galerina-core/compiler/galerina.js");
     const checked = spawnSync(process.execPath, [cli, "check", fungiPath], {
       cwd: repoRoot,
       encoding: "utf8",
@@ -826,7 +826,7 @@ interface secrets-gateway {
     const source = readFileSync(productFungiPath, "utf8");
     assert.equal(decodeFungiReturnLiteral(source, productFungiPath), SECRETS_GATEWAY_WIT);
 
-    const cli = resolve(repoRoot, "packages-ts/galerina-core/compiler/galerina.js");
+    const cli = resolve(repoRoot, "archive-ts-packages/galerina-core/compiler/galerina.js");
     const checked = spawnSync(process.execPath, [cli, "check", productFungiPath, "--strict-types", "--strict-governance"], {
       cwd: repoRoot,
       encoding: "utf8",

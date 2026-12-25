@@ -7,7 +7,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
-import * as legacy from "../../../../../archive-ts-packages/galerina-test/dist/index.js";
+import { register as registerArchiveBridge } from "node:module";
+registerArchiveBridge(pathToFileURL(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../scripts/lib/archive-bridge-loader.mjs")).href);
+const legacy = await import("../../../../../archive-ts-packages/galerina-test/dist/index.js");
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");

@@ -2,6 +2,7 @@
 // legacy test suite runs unchanged against the migrated implementation.
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolve as bridgeResolve } from "../../../../../scripts/lib/archive-bridge-loader.mjs";
 
 const PKG = process.env.FUNGI_PARITY_PKG;
 const HOST = process.env.FUNGI_PARITY_HOST;
@@ -15,5 +16,5 @@ export async function resolve(specifier, context, nextResolve) {
       return { url: pathToFileURL(HOST).href, shortCircuit: true };
     }
   }
-  return nextResolve(specifier, context);
+  return bridgeResolve(specifier, context, nextResolve);
 }

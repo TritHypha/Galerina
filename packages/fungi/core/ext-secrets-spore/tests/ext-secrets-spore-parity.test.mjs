@@ -7,7 +7,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
-import * as legacy from "../../../../../archive-ts-packages/galerina-ext-secrets-spore/dist/index.js";
+import { register as registerArchiveBridge } from "node:module";
+registerArchiveBridge(pathToFileURL(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../scripts/lib/archive-bridge-loader.mjs")).href);
+const legacy = await import("../../../../../archive-ts-packages/galerina-ext-secrets-spore/dist/index.js");
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");
@@ -143,7 +145,7 @@ test("differential parity: legacy ext-secrets-spore test suite passes unchanged 
   delete env.NODE_TEST_CONTEXT;
   const run = spawnSync(process.execPath, ["--loader", loader, "--test", "--test-reporter=tap", ...files], {
     encoding: "utf8",
-    env: { ...env, FUNGI_PARITY_PKG: "ext-secrets-spore", FUNGI_PARITY_HOST: path.join(HOST_DIR, "index.mjs"), NODE_OPTIONS: "" },
+    env: { ...env, FUNGI_PARITY_PKG: "ext-secrets-spore", FUNGI_PARITY_HOST: path.join(HOST_DIR, "index.mjs"), NODE_OPTIONS: "--loader " + pathToFileURL(path.resolve(HERE, "../../../../../scripts/lib/archive-bridge-loader.mjs")).href },
   });
   const out = (run.stdout ?? "") + (run.stderr ?? "");
   const fail = /^# fail (\d+)$/m.exec(out);

@@ -9,7 +9,7 @@ import * as fungi from "../host/index.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_ROOT = path.resolve(HERE, "../../../../../packages-ts/galerina-devtools-wasmtime-oracle");
+const LEGACY_ROOT = path.resolve(HERE, "../../../../../archive-ts-packages/galerina-devtools-wasmtime-oracle");
 const LEGACY_FIXTURES = path.join(LEGACY_ROOT, "fixtures");
 
 function listFilesRec(dir) {

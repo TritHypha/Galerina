@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { resolve as bridgeResolve } from "../../../../../scripts/lib/archive-bridge-loader.mjs";
 
 const PKG = process.env.FUNGI_PARITY_PKG;
 const HOST = process.env.FUNGI_PARITY_HOST;
@@ -27,15 +28,5 @@ export async function resolve(specifier, context, nextResolve) {
       return { url: pathToFileURL(HOST).href, shortCircuit: true };
     }
   }
-  try {
-    return await nextResolve(specifier, context);
-  } catch (err) {
-    if (REPO_ROOT && specifier === "@noble/post-quantum/ml-dsa.js") {
-      const fallback = path.join(REPO_ROOT, "packages-ts/galerina-tower-citizen/node_modules/@noble/post-quantum/ml-dsa.js");
-      if (fs.existsSync(fallback)) {
-        return { url: pathToFileURL(fallback).href, shortCircuit: true };
-      }
-    }
-    throw err;
-  }
+  return bridgeResolve(specifier, context, nextResolve);
 }

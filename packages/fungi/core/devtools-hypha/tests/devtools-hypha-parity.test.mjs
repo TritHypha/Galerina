@@ -9,7 +9,7 @@ import * as fungi from "../host/index.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_ROOT = path.resolve(HERE, "../../../../../packages-ts/galerina-devtools-hypha");
+const LEGACY_ROOT = path.resolve(HERE, "../../../../../archive-ts-packages/galerina-devtools-hypha");
 const LEGACY_TESTS = path.join(LEGACY_ROOT, "tests");
 
 function listFilesRec(dir) {

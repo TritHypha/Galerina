@@ -400,7 +400,7 @@ describe("secrets-gateway WIT to WAMR allowlist drift", () => {
   it("fails closed when the C table drops a resource-drop implied by WIT", () => {
     const hostC = readFileSync(hostCPath, "utf8");
     const stripped = hostC.replace(
-      "* ROW|drop|secret-lease||[resource-drop]secret-lease|i32|\n",
+      /\* ROW\|drop\|secret-lease\|\|\[resource-drop\]secret-lease\|i32\|\r?\n/,
       "",
     );
     assert.notEqual(stripped, hostC);
