@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.tri-regex.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "tri_regex_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "triRegexBudgetAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/tri_regex_policy.fungi": {
+      "bytes": 1442,
+      "sha256": "bfb18e591d9aac9924444229e8449e7cd31f24595b5be1e107a75f54f0e7c275"
+    },
+    "wasm/tri_regex_policy.wat": {
+      "bytes": 1713,
+      "sha256": "5f9f428c2e929d8a0a5c5ff0a3089ebd16c6e8f9b93718260afd0eaee81d932a"
+    },
+    "wasm/tri_regex_policy.wasm": {
+      "bytes": 244,
+      "sha256": "9b28443220035995a437019c3dc41084ed876c09d915a621d825ea28b835232a"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.tri-pipe.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "tri_pipe_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "triPipeRouteAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/tri_pipe_policy.fungi": {
+      "bytes": 1492,
+      "sha256": "b517727e35b693adc99b80b84c467728db901a2976d6261b33d433affbab7715"
+    },
+    "wasm/tri_pipe_policy.wat": {
+      "bytes": 1737,
+      "sha256": "4118c2f97f9f3f9ba5c7c0e8804bdc0483e1997d6c022cf73d748a6b657e2e6c"
+    },
+    "wasm/tri_pipe_policy.wasm": {
+      "bytes": 247,
+      "sha256": "80d9a0c2fd51161c9e500391becc87ae4f88cfb9c4a79ea29a620a0303ba3df8"
+    }
+  }
+}

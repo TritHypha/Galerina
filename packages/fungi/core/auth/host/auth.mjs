@@ -35,13 +35,9 @@ function k3if(condition) {
 }
 
 // ---- K3 verdict vocabulary ----
-// The typed UNKNOWN sentinel mirrors tower-citizen's frozen K3_UNKNOWN structure
-// ({ kind: "K3_UNKNOWN" }, non-numeric, identity-compared). It is canonical within this
-// package and will unify onto packages/fungi/core/tower-citizen/ when tower-citizen migrates.
-export const K3_UNKNOWN = Object.freeze({
-  kind: "K3_UNKNOWN",
-  toString() { return "K3_UNKNOWN"; },
-});
+// Unified onto canonical K3_UNKNOWN sentinel from packages/fungi/core/tower-citizen/.
+import { K3_UNKNOWN } from "../../tower-citizen/host/index.mjs";
+export { K3_UNKNOWN };
 
 export function isK3Unknown(v) {
   return v === K3_UNKNOWN;

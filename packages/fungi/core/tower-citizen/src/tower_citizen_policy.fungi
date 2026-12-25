@@ -1,0 +1,58 @@
+@version 1
+
+/// Pure K3 governance, quorum, and lease admission policies for Galerina (@galerina/tower-citizen, Product Batch 6).
+/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Quorum admission K3: +1 quorum reached with zero denies, -1 vetoed by any deny, 0 UNKNOWN/insufficient.
+pure flow towerQuorumAdmissionK3(allowVotes: Int, denyVotes: Int, requiredQuorum: Int) -> Int
+contract {
+  intent { "Decide K3 quorum admission: deny vetoes immediately, unknown on invalid or insufficient votes." }
+  effects {}
+}
+{
+  if allowVotes < 0 { return 0 }
+  if denyVotes < 0 { return 0 }
+  if requiredQuorum <= 0 { return 0 }
+  if denyVotes > 0 { return -1 }
+  if allowVotes >= requiredQuorum { return 1 }
+  return 0
+}
+
+// Lease liveness K3: +1 active and unrevoked, -1 revoked or expired, 0 UNKNOWN on invalid timestamps/flags.
+pure flow towerLeaseActiveK3(nowMs: Int, expiresAtMs: Int, revoked: Int) -> Int
+contract {
+  intent { "Decide whether a tower lease is active and unrevoked, failing closed on invalid inputs." }
+  effects {}
+}
+{
+  if isBinaryFlag(revoked) == 0 { return 0 }
+  if nowMs < 0 { return 0 }
+  if expiresAtMs < 0 { return 0 }
+  if revoked == 1 { return -1 }
+  if nowMs < expiresAtMs { return 1 }
+  return -1
+}

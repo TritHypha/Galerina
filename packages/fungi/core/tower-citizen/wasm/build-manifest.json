@@ -1,0 +1,31 @@
+{
+  "schema": "galerina.tower-citizen.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "tower_citizen_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "towerQuorumAdmissionK3",
+      "towerLeaseActiveK3"
+    ]
+  },
+  "artifacts": {
+    "src/tower_citizen_policy.fungi": {
+      "bytes": 1928,
+      "sha256": "0fcff4a2b72943a446ea9d20214225e2f59d077e3fa7c2e74c9240430199e417"
+    },
+    "wasm/tower_citizen_policy.wat": {
+      "bytes": 2333,
+      "sha256": "07d2ded56b6d66d65fb74c2efafe8f128c895d7285e7cb78134748b3f86c24c9"
+    },
+    "wasm/tower_citizen_policy.wasm": {
+      "bytes": 313,
+      "sha256": "efe24ef80a68969a673d2dbe2c1d77aac1ef59ad19ddde06fb5d757236d2a692"
+    }
+  }
+}

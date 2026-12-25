@@ -1,0 +1,31 @@
+{
+  "schema": "galerina.framework-app-kernel.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "framework_app_kernel_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "kernelGateAdmissionK3",
+      "kernelSecretGateK3"
+    ]
+  },
+  "artifacts": {
+    "src/framework_app_kernel_policy.fungi": {
+      "bytes": 2089,
+      "sha256": "fd4ee29385791c25a9eab29f0094d5b4b7fe12b2b6b0bd0a130eae1da83cc0c8"
+    },
+    "wasm/framework_app_kernel_policy.wat": {
+      "bytes": 2604,
+      "sha256": "ccc79e2c5e4ea4232f00abddf7e35b2be9dbe4f99de304058fd2de2a56b2682d"
+    },
+    "wasm/framework_app_kernel_policy.wasm": {
+      "bytes": 342,
+      "sha256": "40f3af25faa87c2562826a9378dac6df7dd159b4e14f567df1e5b40541e8403f"
+    }
+  }
+}
