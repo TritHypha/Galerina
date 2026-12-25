@@ -1,0 +1,63 @@
+{
+  "schema": "galerina.ai-agent.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "agent_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3"
+    ],
+    "agent_governance_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "agentGovernanceAllowedK3"
+    ],
+    "agent_declaration_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "agentDeclarationLoweringK3"
+    ]
+  },
+  "artifacts": {
+    "src/agent_contract_policy.fungi": {
+      "bytes": 982,
+      "sha256": "c40cfdc03764aa5f51a76d7118b859ff8dfb2ce728e038aa56606681bb2e0c5a"
+    },
+    "wasm/agent_contract_policy.wat": {
+      "bytes": 821,
+      "sha256": "994564e02c9bf44b7b6dd2289fb750a322d086fe7ce5df8e02039c266c8bf5b2"
+    },
+    "wasm/agent_contract_policy.wasm": {
+      "bytes": 135,
+      "sha256": "f4afd7274b31247e4747f97bd848ba63c084eaaf39b6216a06c10bd533a8f9c1"
+    },
+    "src/agent_governance_policy.fungi": {
+      "bytes": 1282,
+      "sha256": "d79b00ecbbd214884c4a6a43e96652f3eb3d76e64221e74722e8c45d8083af1a"
+    },
+    "wasm/agent_governance_policy.wat": {
+      "bytes": 1232,
+      "sha256": "355acf7873fd7a3601cf357e6ce5d5518ce56ccbb68504017a57b771c4ea3c82"
+    },
+    "wasm/agent_governance_policy.wasm": {
+      "bytes": 190,
+      "sha256": "999f59a4ac0059ecbd4b6374d179f75856bfb88041c773cb50a6c5fa0ddcc991"
+    },
+    "src/agent_declaration_policy.fungi": {
+      "bytes": 1317,
+      "sha256": "b9b80567a36de6183b7e35e49be81d269fc265fcd1768ffe55a2529212759c39"
+    },
+    "wasm/agent_declaration_policy.wat": {
+      "bytes": 1240,
+      "sha256": "4882454501a9621ba9cf1a15574c166b2f91d4c92423b73a2c4cd5deb9aae36f"
+    },
+    "wasm/agent_declaration_policy.wasm": {
+      "bytes": 192,
+      "sha256": "028ac2dd82daa4fa6a8a433bd95127f84576c78d193043b00431d812e97c7ed0"
+    }
+  }
+}

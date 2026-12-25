@@ -1,0 +1,46 @@
+{
+  "schema": "galerina.ai.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "ai_inference_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3"
+    ],
+    "ai_review_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "aiReviewAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/ai_inference_policy.fungi": {
+      "bytes": 955,
+      "sha256": "46d2cffd0ec2587f7ac635bafb068f86af765aa649faaa711d0d0693699398ac"
+    },
+    "wasm/ai_inference_policy.wat": {
+      "bytes": 821,
+      "sha256": "994564e02c9bf44b7b6dd2289fb750a322d086fe7ce5df8e02039c266c8bf5b2"
+    },
+    "wasm/ai_inference_policy.wasm": {
+      "bytes": 135,
+      "sha256": "f4afd7274b31247e4747f97bd848ba63c084eaaf39b6216a06c10bd533a8f9c1"
+    },
+    "src/ai_review_policy.fungi": {
+      "bytes": 1278,
+      "sha256": "fc34d0d1e287dffc8c4c1b435b8f433a666a543c6bb79494611fd2826e627995"
+    },
+    "wasm/ai_review_policy.wat": {
+      "bytes": 1212,
+      "sha256": "5463af6031a38fd9e787d059ab375e14c9c909426ee7a02f1338bafb9cb04a1f"
+    },
+    "wasm/ai_review_policy.wasm": {
+      "bytes": 185,
+      "sha256": "9ec19cfcd31672b36f91b1a272ff50bf5a50e63e1bfc1d7df1b97c4ad415019c"
+    }
+  }
+}

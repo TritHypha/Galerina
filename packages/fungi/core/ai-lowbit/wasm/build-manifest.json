@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.ai-lowbit.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "lowbit_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "lowBitModelValidK3"
+    ]
+  },
+  "artifacts": {
+    "src/lowbit_policy.fungi": {
+      "bytes": 1306,
+      "sha256": "946e6195fb75ac46cd8a2e48b7553edeeb0a0c46669343bacb97b2479896e3a3"
+    },
+    "wasm/lowbit_policy.wat": {
+      "bytes": 1208,
+      "sha256": "7709f7f997e04c99d3e64d98ec8e08d13ae7e52241f26474c3d10340d2548185"
+    },
+    "wasm/lowbit_policy.wasm": {
+      "bytes": 184,
+      "sha256": "95c2b98aacfe22649e510975fed62da64b1e5aec0ccd7939742a972f28475264"
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "galerina.auth.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "auth_k3_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "isK3Code",
+      "k3AndCode",
+      "k3OrCode",
+      "k3EmptyFoldCode",
+      "scopeVerdictCode",
+      "headerPresenceCode",
+      "k3AuthorizedCode",
+      "k3BoundaryDiagnosticCode",
+      "certPinMatchCode",
+      "certChainCode",
+      "certNotExpiredCode",
+      "certRevocationCode"
+    ]
+  },
+  "artifacts": {
+    "src/auth_k3_policy.fungi": {
+      "bytes": 5776,
+      "sha256": "63c7946b192329a3f022147f29fbc47650700807687c796a09c32a377216d8dc"
+    },
+    "wasm/auth_k3_policy.wat": {
+      "bytes": 7328,
+      "sha256": "24a6395b1bdce58129c289bb51de2f585847ff4daeda842d177703e2bb9f6272"
+    },
+    "wasm/auth_k3_policy.wasm": {
+      "bytes": 906,
+      "sha256": "fbf36bbf23e44aa86b22e9935424252cbbdeca1ef4b01173dccb7ceee163b1fb"
+    }
+  }
+}

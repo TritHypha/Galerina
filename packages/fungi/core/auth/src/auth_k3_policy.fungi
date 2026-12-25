@@ -1,0 +1,190 @@
+@version 1
+
+/// Pure K3 verdict algebra, auth factor, and TLSTP S1 cert-gate decision policies for Galerina Auth (@galerina/auth, Product Batch 1).
+/// Host adapters pass binary observation flags (0 or 1) or K3 codes
+/// (-1 DENY, 0 NEUTRAL, +1 ALLOW, 2 UNKNOWN); any out-of-domain input is UNKNOWN (0) and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Validate a K3 code: -1 DENY, 0 NEUTRAL, +1 ALLOW, or 2 UNKNOWN.
+pure flow isK3Code(code: Int) -> Int
+contract {
+  intent { "Return 1 iff code is a K3 verdict code (-1, 0, 1, or 2 UNKNOWN), else 0." }
+  effects {}
+}
+{
+  if code == -1 { return 1 }
+  if code == 0 { return 1 }
+  if code == 1 { return 1 }
+  if code == 2 { return 1 }
+  return 0
+}
+
+// K3 conjunction (min) with infectious UNKNOWN: 3 means the operand is junk and must be refused.
+pure flow k3AndCode(a: Int, b: Int) -> Int
+contract {
+  intent { "Conjoin two K3 codes so the more cautious verdict wins and UNKNOWN infects the result." }
+  effects {}
+}
+{
+  if isK3Code(a) == 0 { return 3 }
+  if isK3Code(b) == 0 { return 3 }
+  if a == 2 { return 2 }
+  if b == 2 { return 2 }
+  if a < b { return a }
+  return b
+}
+
+// K3 disjunction (max) with infectious UNKNOWN: 3 means the operand is junk and must be refused.
+pure flow k3OrCode(a: Int, b: Int) -> Int
+contract {
+  intent { "Disjoin two K3 codes so the more permissive verdict wins and UNKNOWN infects the result." }
+  effects {}
+}
+{
+  if isK3Code(a) == 0 { return 3 }
+  if isK3Code(b) == 0 { return 3 }
+  if a == 2 { return 2 }
+  if b == 2 { return 2 }
+  if a > b { return a }
+  return b
+}
+
+// Empty-fold K3: an empty factor set is UNKNOWN (2), never a vacuous ALLOW.
+pure flow k3EmptyFoldCode(count: Int) -> Int
+contract {
+  intent { "Return UNKNOWN for an empty verdict fold and ALLOW-neutral seed marker otherwise." }
+  effects {}
+}
+{
+  if count < 0 { return 3 }
+  if count == 0 { return 2 }
+  return 1
+}
+
+// Scope authorization K3: empty requirement UNKNOWN (2), any missing required scope DENY (-1), else ALLOW (+1).
+pure flow scopeVerdictCode(requiredCount: Int, missingCount: Int) -> Int
+contract {
+  intent { "Decide the scope authorization factor from the required count and missing count." }
+  effects {}
+}
+{
+  if requiredCount < 0 { return 2 }
+  if missingCount < 0 { return 2 }
+  if requiredCount == 0 { return 2 }
+  if missingCount > 0 { return -1 }
+  return 1
+}
+
+// Header-presence posture K3: default UNKNOWN (2); legacy opt-in admits a present header (+1), else UNKNOWN (2).
+pure flow headerPresenceCode(legacyOptIn: Int, present: Int) -> Int
+contract {
+  intent { "Decide the required-auth posture factor where header presence is not authentication." }
+  effects {}
+}
+{
+  if isBinaryFlag(legacyOptIn) == 0 { return 2 }
+  if isBinaryFlag(present) == 0 { return 2 }
+  if legacyOptIn == 0 { return 2 }
+  if present == 1 { return 1 }
+  return 2
+}
+
+// Boundary admission: only ALLOW (+1) authorizes; returns 1 iff code is +1, else 0.
+pure flow k3AuthorizedCode(code: Int) -> Int
+contract {
+  intent { "Authorize only an exact ALLOW verdict at the trust boundary." }
+  effects {}
+}
+{
+  if code == 1 { return 1 }
+  return 0
+}
+
+// Boundary diagnostic: 1 when the collapsed verdict is UNKNOWN or junk (FUNGI-GOV-3VL-001), else 0.
+pure flow k3BoundaryDiagnosticCode(code: Int) -> Int
+contract {
+  intent { "Report whether a boundary collapse must emit the UNKNOWN-collapsed-to-deny diagnostic." }
+  effects {}
+}
+{
+  if code == -1 { return 0 }
+  if code == 0 { return 0 }
+  if code == 1 { return 0 }
+  return 1
+}
+
+// Pin match K3: 2 UNKNOWN when no pin or nothing presented, +1 match, -1 mismatch.
+pure flow certPinMatchCode(pinConfigured: Int, presentedPresent: Int, matched: Int) -> Int
+contract {
+  intent { "Decide the certificate pin-match sub-verdict, keeping absent pins UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(pinConfigured) == 0 { return 2 }
+  if isBinaryFlag(presentedPresent) == 0 { return 2 }
+  if isBinaryFlag(matched) == 0 { return 2 }
+  if pinConfigured == 0 { return 2 }
+  if presentedPresent == 0 { return 2 }
+  if matched == 1 { return 1 }
+  return -1
+}
+
+// Chain validation K3: outcome code 1 valid, -1 invalid, 0 incomplete or absent.
+pure flow certChainCode(outcomeCode: Int) -> Int
+contract {
+  intent { "Decide the certificate chain-validation sub-verdict from the library outcome code." }
+  effects {}
+}
+{
+  if outcomeCode == 1 { return 1 }
+  if outcomeCode == -1 { return -1 }
+  if outcomeCode == 0 { return 2 }
+  return 2
+}
+
+// Validity window K3: windowState 0 unprovable, 1 inside window, -1 outside window.
+pure flow certNotExpiredCode(windowState: Int) -> Int
+contract {
+  intent { "Decide the certificate validity-window sub-verdict, treating unprovable windows as UNKNOWN." }
+  effects {}
+}
+{
+  if windowState == 1 { return 1 }
+  if windowState == -1 { return -1 }
+  return 2
+}
+
+// Revocation freshness K3: state -1 revoked, 1 good and fresh, 0 unknown, stale, or unprovable.
+pure flow certRevocationCode(revocationState: Int) -> Int
+contract {
+  intent { "Decide the revocation-freshness sub-verdict so unknown or stale revocation never allows." }
+  effects {}
+}
+{
+  if revocationState == -1 { return -1 }
+  if revocationState == 1 { return 1 }
+  return 2
+}

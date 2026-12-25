@@ -1,0 +1,31 @@
+{
+  "schema": "galerina.ai-neural.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "neural_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "neuralInferenceAdmissionK3",
+      "neuralArtifactVerificationK3"
+    ]
+  },
+  "artifacts": {
+    "src/neural_policy.fungi": {
+      "bytes": 1689,
+      "sha256": "e2daab799f4a1c7e8d90172cf9ea79a0a08fc3f7ce5893437344bd08fbc51b92"
+    },
+    "wasm/neural_policy.wat": {
+      "bytes": 1667,
+      "sha256": "a1b5f645b1796ef438dafb97c3916911e543906aa8d96b6319cad307b7040799"
+    },
+    "wasm/neural_policy.wasm": {
+      "bytes": 251,
+      "sha256": "4a62c1eb6cb20a2ebff31a6766497e25c5f5db4e9e05a55dc6afcefca7caa355"
+    }
+  }
+}

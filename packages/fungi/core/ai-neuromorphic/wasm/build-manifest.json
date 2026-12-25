@@ -1,0 +1,29 @@
+{
+  "schema": "galerina.ai-neuromorphic.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "neuromorphic_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3"
+    ]
+  },
+  "artifacts": {
+    "src/neuromorphic_policy.fungi": {
+      "bytes": 981,
+      "sha256": "19aad2505b100d5da5c95152cc90a78d3aab33c710888368e38cf46e0877189a"
+    },
+    "wasm/neuromorphic_policy.wat": {
+      "bytes": 821,
+      "sha256": "994564e02c9bf44b7b6dd2289fb750a322d086fe7ce5df8e02039c266c8bf5b2"
+    },
+    "wasm/neuromorphic_policy.wasm": {
+      "bytes": 135,
+      "sha256": "f4afd7274b31247e4747f97bd848ba63c084eaaf39b6216a06c10bd533a8f9c1"
+    }
+  }
+}
