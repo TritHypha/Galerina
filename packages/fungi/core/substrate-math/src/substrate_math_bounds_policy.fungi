@@ -1,0 +1,172 @@
+@version 1
+
+/// Pure zero-trust numeric admission, clamp-selection, and binomial-guard policies for
+/// @galerina/substrate-math. Probability operands are IEEE-754 doubles that may be NaN,
+/// infinite, or non-numbers, and v1 standalone WASM traps on non-finite Float arguments,
+/// so the host observes each legacy probability comparison as a binary flag (0 or 1) and
+/// evaluates flags in legacy short-circuit order. The redundancy count N is decided here
+/// as Int64 whenever it is a safe integer; any non-safe-integer N fails Number.isInteger
+/// or lies outside 1..MAX_NMR_N and is refused. Loop indices of binom and the NMR sum are
+/// safe integers decided here. K3: +1 violation / condition holds, -1 ok, 0 UNKNOWN.
+/// Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+/// Largest odd N admitted by the binary64 closed-form implementation (legacy MAX_NMR_N).
+pure flow maxNmrN() -> Int
+contract {
+  intent { "Return MAX_NMR_N (1019)." }
+  effects {}
+}
+{
+  return 1019
+}
+
+// Legacy assertProb: typeof v !== "number" || !Number.isFinite(v) || v < 0 || v > 1.
+// Flags are 0 when the legacy short-circuit never evaluated that operand.
+// +1 INVALID_PROBABILITY, -1 ok, 0 UNKNOWN.
+pure flow probabilityInvalidK3(isNumberFlag: Int, finiteFlag: Int, belowZeroFlag: Int, aboveOneFlag: Int) -> Int
+contract {
+  intent { "Decide whether a probability is not a finite number in [0,1]: +1 invalid, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isNumberFlag) == 0 { return 0 }
+  if isBinaryFlag(finiteFlag) == 0 { return 0 }
+  if isBinaryFlag(belowZeroFlag) == 0 { return 0 }
+  if isBinaryFlag(aboveOneFlag) == 0 { return 0 }
+  if isNumberFlag == 0 { return 1 }
+  if finiteFlag == 0 { return 1 }
+  if belowZeroFlag == 1 { return 1 }
+  if aboveOneFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy assertOddPositive: !Number.isInteger(N) || N < 1 || N % 2 === 0 || N > MAX_NMR_N.
+// safeIntegerFlag 1 iff Number.isSafeInteger(N); n holds N only then.
+// A non-safe-integer N is never an odd integer in 1..1019, so it is refused.
+// +1 INVALID_REDUNDANCY, -1 ok, 0 UNKNOWN.
+pure flow redundancyInvalidK3(safeIntegerFlag: Int, n: Int64) -> Int
+contract {
+  intent { "Decide whether an NMR redundancy count is not an odd integer in 1..1019: +1 invalid, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(safeIntegerFlag) == 0 { return 0 }
+  if safeIntegerFlag == 0 { return 1 }
+  if n < 1 { return 1 }
+  let parity: Int64 = n % 2
+  if parity == 0 { return 1 }
+  if n > 1019 { return 1 }
+  return -1
+}
+
+// Legacy binom guard: k < 0 || k > n (returns 0). Operands are safe integers.
+// +1 guard holds (coefficient 0), -1 compute the coefficient, 0 UNKNOWN.
+pure flow binomOutOfRangeK3(k: Int64, n: Int64) -> Int
+contract {
+  intent { "Decide whether a binomial coefficient index is out of range: +1 out of range, -1 in range, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if k < 0 { return 1 }
+  if k > n { return 1 }
+  return -1
+}
+
+// Legacy kk = Math.min(k, n - k). Returns the smaller operand.
+pure flow binomTermCount(k: Int64, nMinusK: Int64) -> Int64
+contract {
+  intent { "Return the binomial recurrence term count min(k, n - k)." }
+  effects {}
+}
+{
+  if k < nMinusK { return k }
+  return nMinusK
+}
+
+// Legacy loop condition i < kk. +1 continue, -1 stop, 0 UNKNOWN.
+pure flow loopContinuesK3(i: Int64, limit: Int64) -> Int
+contract {
+  intent { "Decide whether a bounded index loop continues: +1 continue, -1 stop." }
+  effects {}
+}
+{
+  if i < limit { return 1 }
+  return -1
+}
+
+// Legacy NMR loop condition k <= N. +1 continue, -1 stop.
+pure flow inclusiveLoopContinuesK3(k: Int64, n: Int64) -> Int
+contract {
+  intent { "Decide whether an inclusive bounded index loop continues: +1 continue, -1 stop." }
+  effects {}
+}
+{
+  if k <= n { return 1 }
+  return -1
+}
+
+// Legacy need = (N + 1) / 2 for odd N. n is a safe integer.
+pure flow nmrMajorityThreshold(n: Int64) -> Int64
+contract {
+  intent { "Return the NMR majority threshold (N + 1) / 2." }
+  effects {}
+}
+{
+  let next: Int64 = n + 1
+  let half: Int64 = next / 2
+  return half
+}
+
+// Legacy clamp01 branch selection: x < 0 ? 0 : x > 1 ? 1 : x.
+// +1 clamp to 0 (below zero), -1 clamp to 1 (above one), 0 keep x.
+// Both flags 1 cannot occur for one value; that combination is UNKNOWN (0) and the host keeps x only if finite.
+pure flow clampChoiceK3(belowZeroFlag: Int, aboveOneFlag: Int) -> Int
+contract {
+  intent { "Select the clamp01 branch: +1 clamp to 0, -1 clamp to 1, 0 keep the value." }
+  effects {}
+}
+{
+  if isBinaryFlag(belowZeroFlag) == 0 { return 0 }
+  if isBinaryFlag(aboveOneFlag) == 0 { return 0 }
+  if belowZeroFlag == 1 {
+    if aboveOneFlag == 1 { return 0 }
+    return 1
+  }
+  if aboveOneFlag == 1 { return -1 }
+  return 0
+}
+
+// Legacy: !Number.isFinite(p) before returning the NMR result.
+// +1 NON_FINITE_RESULT, -1 ok, 0 UNKNOWN.
+pure flow nonFiniteResultK3(finiteFlag: Int) -> Int
+contract {
+  intent { "Decide whether an NMR result is non-finite: +1 non-finite, -1 finite, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(finiteFlag) == 0 { return 0 }
+  if finiteFlag == 0 { return 1 }
+  return -1
+}

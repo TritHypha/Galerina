@@ -10,6 +10,8 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
   "substrate_math_contract_policy",
+  "substrate_math_bounds_policy",
+  "substrate_math_record_policy",
 ];
 
 function sha256(buf) {

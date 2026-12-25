@@ -10,21 +10,75 @@
     "substrate_math_contract_policy": [
       "isBinaryFlag",
       "conditionVerdictK3",
-      "substratemathContractAdmissionK3"
+      "isK3Verdict",
+      "notK3",
+      "andK3",
+      "orK3",
+      "substratemathContractAdmissionK3",
+      "refusalRequiredK3",
+      "rethrowCaughtK3"
+    ],
+    "substrate_math_bounds_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "maxNmrN",
+      "probabilityInvalidK3",
+      "redundancyInvalidK3",
+      "binomOutOfRangeK3",
+      "binomTermCount",
+      "loopContinuesK3",
+      "inclusiveLoopContinuesK3",
+      "nmrMajorityThreshold",
+      "clampChoiceK3",
+      "nonFiniteResultK3"
+    ],
+    "substrate_math_record_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "recordShapeInvalidK3",
+      "recordPrototypeInvalidK3",
+      "recordKeysInvalidK3",
+      "noiseKeyMemberK3",
+      "ownKeyUnknownK3",
+      "descriptorInvalidK3"
     ]
   },
   "artifacts": {
     "src/substrate_math_contract_policy.fungi": {
-      "bytes": 1254,
-      "sha256": "8a2b1d956086552bc96219401f61190a5b9852362a7b1ebc8164d5bc588d522a"
+      "bytes": 3333,
+      "sha256": "89140a1ac47d07ee2c2b26149ba9a4ed672a0c45d7781e99b71d7651b79aa45b"
     },
     "wasm/substrate_math_contract_policy.wat": {
-      "bytes": 1264,
-      "sha256": "e46066f7733141f17cf37c2d2b4500bbcd4a9ed7b34260a362dc5a2cb40e4619"
+      "bytes": 4374,
+      "sha256": "228ae91105399faac26855901834c446a6bd968001093aca1ade5c1177641365"
     },
     "wasm/substrate_math_contract_policy.wasm": {
-      "bytes": 198,
-      "sha256": "f7109ed3b7d861ef1454968d761bc172a600c62533129a8f38eb76ea41c66006"
+      "bytes": 551,
+      "sha256": "aad127fdc3f8959ee1f38a785393eacef54741b0e3e3e5f3c901b0fb9d64be08"
+    },
+    "src/substrate_math_bounds_policy.fungi": {
+      "bytes": 5522,
+      "sha256": "ae1d643f037901047bdec138540030838acaa9ae39c078bbce9799ef9328ceb9"
+    },
+    "wasm/substrate_math_bounds_policy.wat": {
+      "bytes": 6206,
+      "sha256": "c346ee692c78777079215c03c4ef160e9f7dc3898b27c22d5bb49046cc19f148"
+    },
+    "wasm/substrate_math_bounds_policy.wasm": {
+      "bytes": 786,
+      "sha256": "c7c7450e4af06f5c2d5460a027f216851452a48cc6b9064beb11b28ad96eaf1c"
+    },
+    "src/substrate_math_record_policy.fungi": {
+      "bytes": 5495,
+      "sha256": "3ef0b319cba18e420b0f138316c3e73781a679824423093c0564e39c6ae1271b"
+    },
+    "wasm/substrate_math_record_policy.wat": {
+      "bytes": 6061,
+      "sha256": "add4b4a945e76b0972c86818c7cf66ccebcc5492cedf1de3325eef0ff6b5ed80"
+    },
+    "wasm/substrate_math_record_policy.wasm": {
+      "bytes": 749,
+      "sha256": "b1eba06cef1e874a0529af2a1b99af7fbac73a31a78e4bc8b5a4b1ec0ccece78"
     }
   }
 }

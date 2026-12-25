@@ -1,0 +1,140 @@
+@version 1
+
+/// Pure zero-trust noise-record admission policies for @galerina/substrate-math
+/// (captureNoiseParams). The host observes JavaScript shape facts that WASM cannot see
+/// (typeof, null, Array.isArray, node:util isProxy, prototype identity, own-key types,
+/// property descriptors) as binary flags, and every admission decision is made here.
+/// Key-count equality is decided here on safe-integer lengths.
+/// K3: +1 INVALID_RECORD, -1 admitted, 0 UNKNOWN (fail closed as INVALID_RECORD).
+/// Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Legacy: typeof value !== "object" || value === null || Array.isArray(value) || isNodeProxy(value).
+// Flags after a legacy short-circuit are 0.
+// +1 INVALID_RECORD, -1 continue, 0 UNKNOWN.
+pure flow recordShapeInvalidK3(objectFlag: Int, nullFlag: Int, arrayFlag: Int, proxyFlag: Int) -> Int
+contract {
+  intent { "Decide whether a noise-parameter ingress value is not a non-null, non-array, non-proxy object: +1 invalid, -1 ok." }
+  effects {}
+}
+{
+  if isBinaryFlag(objectFlag) == 0 { return 0 }
+  if isBinaryFlag(nullFlag) == 0 { return 0 }
+  if isBinaryFlag(arrayFlag) == 0 { return 0 }
+  if isBinaryFlag(proxyFlag) == 0 { return 0 }
+  if objectFlag == 0 { return 1 }
+  if nullFlag == 1 { return 1 }
+  if arrayFlag == 1 { return 1 }
+  if proxyFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy: prototype !== Object.prototype && prototype !== null.
+// plainPrototypeFlag 1 iff the prototype is Object.prototype; nullPrototypeFlag 1 iff it is null.
+// +1 INVALID_RECORD, -1 continue, 0 UNKNOWN.
+pure flow recordPrototypeInvalidK3(plainPrototypeFlag: Int, nullPrototypeFlag: Int) -> Int
+contract {
+  intent { "Decide whether a noise-parameter record has a prototype other than Object.prototype or null: +1 invalid, -1 ok." }
+  effects {}
+}
+{
+  if isBinaryFlag(plainPrototypeFlag) == 0 { return 0 }
+  if isBinaryFlag(nullPrototypeFlag) == 0 { return 0 }
+  if plainPrototypeFlag == 1 { return -1 }
+  if nullPrototypeFlag == 1 { return -1 }
+  return 1
+}
+
+// Legacy: keys.length !== NOISE_KEYS.length (4) || keys.some(key => typeof key !== "string" || !NOISE_KEYS.includes(key)).
+// lengthSafeFlag 1 iff keys.length is a safe integer; keyCount holds it only then.
+// unknownKeyFlag 1 iff some own key is not a string or not one of the four noise keys.
+// +1 INVALID_RECORD, -1 continue, 0 UNKNOWN.
+pure flow recordKeysInvalidK3(lengthSafeFlag: Int, keyCount: Int64, unknownKeyFlag: Int) -> Int
+contract {
+  intent { "Decide whether a noise-parameter record's own keys are not exactly the four noise keys: +1 invalid, -1 ok." }
+  effects {}
+}
+{
+  if isBinaryFlag(lengthSafeFlag) == 0 { return 0 }
+  if isBinaryFlag(unknownKeyFlag) == 0 { return 0 }
+  if lengthSafeFlag == 0 { return 0 }
+  if keyCount != 4 { return 1 }
+  if unknownKeyFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy noise-key membership: NOISE_KEYS.includes(key) for a string key.
+// equalPhaseFlag, equalCrosstalkFlag, equalFailureFlag, equalReadoutFlag are 1 iff the key
+// equals that noise key (lone-surrogate-safe equality decided by std-helpers).
+// +1 member, -1 not a member, 0 UNKNOWN.
+pure flow noiseKeyMemberK3(equalPhaseFlag: Int, equalCrosstalkFlag: Int, equalFailureFlag: Int, equalReadoutFlag: Int) -> Int
+contract {
+  intent { "Decide whether a string own key is one of the four noise keys: +1 member, -1 not a member." }
+  effects {}
+}
+{
+  if isBinaryFlag(equalPhaseFlag) == 0 { return 0 }
+  if isBinaryFlag(equalCrosstalkFlag) == 0 { return 0 }
+  if isBinaryFlag(equalFailureFlag) == 0 { return 0 }
+  if isBinaryFlag(equalReadoutFlag) == 0 { return 0 }
+  if equalPhaseFlag == 1 { return 1 }
+  if equalCrosstalkFlag == 1 { return 1 }
+  if equalFailureFlag == 1 { return 1 }
+  if equalReadoutFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy: typeof key !== "string" || !NOISE_KEYS.includes(key).
+// stringFlag 1 iff typeof key === "string"; memberK3 is noiseKeyMemberK3 for strings, -1 otherwise.
+// +1 unknown key, -1 known key, 0 UNKNOWN.
+pure flow ownKeyUnknownK3(stringFlag: Int, memberK3: Int) -> Int
+contract {
+  intent { "Decide whether an own key is not a known noise key: +1 unknown, -1 known." }
+  effects {}
+}
+{
+  if isBinaryFlag(stringFlag) == 0 { return 0 }
+  if stringFlag == 0 { return 1 }
+  if memberK3 == 1 { return -1 }
+  if memberK3 == -1 { return 1 }
+  return 0
+}
+
+// Legacy: !descriptor || !("value" in descriptor) || !descriptor.enumerable.
+// presentFlag 1 iff the descriptor exists; dataFlag 1 iff it has a value; enumerableFlag 1 iff enumerable.
+// +1 INVALID_RECORD, -1 continue, 0 UNKNOWN.
+pure flow descriptorInvalidK3(presentFlag: Int, dataFlag: Int, enumerableFlag: Int) -> Int
+contract {
+  intent { "Decide whether a noise-key descriptor is missing, an accessor, or non-enumerable: +1 invalid, -1 ok." }
+  effects {}
+}
+{
+  if isBinaryFlag(presentFlag) == 0 { return 0 }
+  if isBinaryFlag(dataFlag) == 0 { return 0 }
+  if isBinaryFlag(enumerableFlag) == 0 { return 0 }
+  if presentFlag == 0 { return 1 }
+  if dataFlag == 0 { return 1 }
+  if enumerableFlag == 0 { return 1 }
+  return -1
+}
