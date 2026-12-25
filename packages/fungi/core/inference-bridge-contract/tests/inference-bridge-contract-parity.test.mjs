@@ -20,7 +20,7 @@ const LEGACY_TEST_FILES = [
 test("inference-bridge-contract WASM manifest matches compiled .fungi sources byte-for-byte", async () => {
   const manifest = await buildAll({ write: false });
   assert.equal(manifest.schema, "galerina.inference-bridge-contract.wasm-manifest.v1");
-  assert.deepEqual(Object.keys(manifest.modules).sort(), ["inference_bridge_contract_contract_policy"]);
+  assert.deepEqual(Object.keys(manifest.modules).sort(), ["inference_bridge_contract_bounds_policy", "inference_bridge_contract_contract_policy", "inference_bridge_contract_policy", "inference_bridge_contract_token_validators"]);
   for (const name of Object.keys(manifest.modules)) {
     const mod = new WebAssembly.Module(fs.readFileSync(path.join(WASM_DIR, name + ".wasm")));
     assert.equal(WebAssembly.Module.imports(mod).length, 0, name + " must have 0 imports");

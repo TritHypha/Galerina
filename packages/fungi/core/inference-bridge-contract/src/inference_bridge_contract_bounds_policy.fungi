@@ -1,0 +1,63 @@
+@version 1
+
+/// Pure zero-trust bounds and equality policies for @galerina/inference-bridge-contract.
+/// oracleAgrees compares (candidate.value | 0) === (reference.value | 0); both operands are
+/// ToInt32 results, so they are exact i32 values and their equality is decided in WASM.
+/// Presence checks (field !== undefined) are host observation flags decided here.
+/// K3: +1 holds, -1 does not hold, 0 UNKNOWN. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Legacy: (candidate.value | 0) === (reference.value | 0). +1 agree, -1 differ.
+pure flow oracleAgreesK3(candidateI32: Int, referenceI32: Int) -> Int
+contract {
+  intent { "Decide whether two ToInt32 accumulators are bit-exactly equal: +1 agree, -1 differ." }
+  effects {}
+}
+{
+  if candidateI32 == referenceI32 { return 1 }
+  return -1
+}
+
+// Legacy: field !== undefined. presentFlag 1 iff the field is not undefined.
+// +1 present, -1 absent, 0 UNKNOWN.
+pure flow fieldPresentK3(presentFlag: Int) -> Int
+contract {
+  intent { "Decide whether an optional manifest field is present (not undefined): +1 present, -1 absent, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return conditionVerdictK3(presentFlag)
+}
+
+// Legacy: field === undefined. +1 undefined, -1 defined, 0 UNKNOWN.
+pure flow fieldUndefinedK3(presentFlag: Int) -> Int
+contract {
+  intent { "Decide whether an optional manifest field is undefined: +1 undefined, -1 defined, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(presentFlag) == 0 { return 0 }
+  if presentFlag == 1 { return -1 }
+  return 1
+}

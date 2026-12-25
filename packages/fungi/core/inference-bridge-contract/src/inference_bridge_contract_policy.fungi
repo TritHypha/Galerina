@@ -1,0 +1,343 @@
+@version 1
+
+/// Pure zero-trust decision policies for @galerina/inference-bridge-contract:
+/// assertDeterminism (Standard 1, TPL Determinism), canonicalManifestString extension
+/// tiers and canonical number encoding, and every validateManifestShape rejection
+/// condition. Host adapters pass binary observation flags (0 or 1) and K3 verdicts
+/// from the token validators and bounds policy; any out-of-domain input is UNKNOWN (0).
+/// Rejection conditions return +1 when the legacy branch rejects (fail closed on 0),
+/// tier and truthiness conditions return +1 only when verified.
+/// K3: +1 holds, -1 does not hold, 0 UNKNOWN. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow notK3(v: Int) -> Int
+contract {
+  intent { "Negate a K3 verdict; UNKNOWN stays UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(v) == 0 { return 0 }
+  if v == 0 { return 0 }
+  if v == 1 { return -1 }
+  return 1
+}
+
+pure flow andK3(a: Int, c: Int) -> Int
+contract {
+  intent { "K3 conjunction: -1 if either is -1, +1 if both +1, else UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(a) == 0 { return 0 }
+  if isK3Verdict(c) == 0 { return 0 }
+  if a == -1 { return -1 }
+  if c == -1 { return -1 }
+  if a == 0 { return 0 }
+  if c == 0 { return 0 }
+  return 1
+}
+
+pure flow orK3(a: Int, c: Int) -> Int
+contract {
+  intent { "K3 disjunction: +1 if either is +1, -1 if both -1, else UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(a) == 0 { return 0 }
+  if isK3Verdict(c) == 0 { return 0 }
+  if a == 1 { return 1 }
+  if c == 1 { return 1 }
+  if a == 0 { return 0 }
+  if c == 0 { return 0 }
+  return -1
+}
+
+// ---- assertDeterminism ----
+// Legacy: result.technique === "ternary" && !result.deterministic.
+// ternaryEqK3 +1 iff technique is strictly "ternary"; deterministicTruthyFlag 1 iff result.deterministic is truthy.
+// +1 violation (throw), -1 no violation, 0 UNKNOWN.
+pure flow determinismViolationK3(ternaryEqK3: Int, deterministicTruthyFlag: Int) -> Int
+contract {
+  intent { "Decide whether a ternary bridge result reports a non-deterministic outcome: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(deterministicTruthyFlag) == 0 { return 0 }
+  return andK3(ternaryEqK3, notK3(conditionVerdictK3(deterministicTruthyFlag)))
+}
+
+// ---- canonicalManifestString ----
+
+// Legacy: hasOldExt || hasMeasuredExt || hasDeclExt (append the old extension tier).
+pure flow appendOldExtensionTierK3(oldExtFlag: Int, measuredExtFlag: Int, declExtFlag: Int) -> Int
+contract {
+  intent { "Decide whether the old extension tier is appended to the canonical pre-image: +1 append, -1 omit, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return orK3(orK3(conditionVerdictK3(oldExtFlag), conditionVerdictK3(measuredExtFlag)), conditionVerdictK3(declExtFlag))
+}
+
+// Legacy: hasMeasuredExt || hasDeclExt (append the measured extension tier).
+pure flow appendMeasuredExtensionTierK3(measuredExtFlag: Int, declExtFlag: Int) -> Int
+contract {
+  intent { "Decide whether the measured extension tier is appended to the canonical pre-image: +1 append, -1 omit, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return orK3(conditionVerdictK3(measuredExtFlag), conditionVerdictK3(declExtFlag))
+}
+
+// Legacy: hasDeclExt (append the declared quantization tier).
+pure flow appendDeclaredExtensionTierK3(declExtFlag: Int) -> Int
+contract {
+  intent { "Decide whether the declared quantization tier is appended to the canonical pre-image: +1 append, -1 omit, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return conditionVerdictK3(declExtFlag)
+}
+
+// Legacy: m.toleranceWitness ? witness pre-image : "". truthyFlag 1 iff the witness is truthy.
+pure flow witnessTruthyK3(truthyFlag: Int) -> Int
+contract {
+  intent { "Decide whether a tolerance witness is truthy for canonical serialisation: +1 truthy, -1 falsy, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return conditionVerdictK3(truthyFlag)
+}
+
+// Legacy canonNum: Number.isFinite(x) ? x : Number.isNaN(x) ? NaN-sentinel : x > 0 ? +Inf-sentinel : -Inf-sentinel.
+// Returns 1 finite (emit unchanged), 2 NaN sentinel, 3 +Inf sentinel, 4 -Inf sentinel, 0 UNKNOWN.
+// positiveFlag is only observed (x > 0) when x is neither finite nor NaN, matching legacy evaluation.
+pure flow canonNumClass(finiteFlag: Int, nanFlag: Int, positiveFlag: Int) -> Int
+contract {
+  intent { "Classify a canonical number operand: 1 finite, 2 NaN sentinel, 3 +Inf sentinel, 4 -Inf sentinel, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(finiteFlag) == 0 { return 0 }
+  if finiteFlag == 1 { return 1 }
+  if isBinaryFlag(nanFlag) == 0 { return 0 }
+  if nanFlag == 1 { return 2 }
+  if isBinaryFlag(positiveFlag) == 0 { return 0 }
+  if positiveFlag == 1 { return 3 }
+  return 4
+}
+
+// ---- validateManifestShape ----
+
+// Legacy: !m.bridgeId, !m.packageName, !m.layoutVersion, !w.noiseModelId (falsy).
+// +1 missing (falsy), -1 present (truthy), 0 UNKNOWN.
+pure flow requiredFieldMissingK3(truthyFlag: Int) -> Int
+contract {
+  intent { "Decide whether a required field is falsy: +1 missing, -1 present, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(truthyFlag) == 0 { return 0 }
+  if truthyFlag == 1 { return -1 }
+  return 1
+}
+
+// Legacy: !SHA256_HEX.test(m.packageHash). digestValidK3 +1 valid.
+// +1 invalid, -1 valid, 0 UNKNOWN.
+pure flow requiredDigestInvalidK3(digestValidK3: Int) -> Int
+contract {
+  intent { "Decide whether a required sha256 hex digest is invalid: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return notK3(digestValidK3)
+}
+
+// Legacy: field !== undefined && !SHA256_HEX.test(field).
+// +1 invalid, -1 not invalid, 0 UNKNOWN.
+pure flow optionalDigestInvalidK3(presentFlag: Int, digestValidK3: Int) -> Int
+contract {
+  intent { "Decide whether an optional sha256 hex digest is present and invalid: +1 invalid, -1 not invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(presentFlag) == 0 { return 0 }
+  if presentFlag == 0 { return -1 }
+  return notK3(digestValidK3)
+}
+
+// Legacy: m.certificationProfile === "certified" && m.determinismMode === "unverified".
+pure flow certifiedUnverifiedK3(certifiedEqK3: Int, unverifiedEqK3: Int) -> Int
+contract {
+  intent { "Decide whether a certified bridge declares unverified determinism: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return andK3(certifiedEqK3, unverifiedEqK3)
+}
+
+// Legacy: m.tolerance !== undefined && !Number.isFinite(m.tolerance).
+pure flow definedNonFiniteK3(presentFlag: Int, finiteFlag: Int) -> Int
+contract {
+  intent { "Decide whether an optional numeric field is defined but not finite: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(presentFlag) == 0 { return 0 }
+  if isBinaryFlag(finiteFlag) == 0 { return 0 }
+  if presentFlag == 0 { return -1 }
+  if finiteFlag == 1 { return -1 }
+  return 1
+}
+
+// Legacy: m.determinismMode === "tolerance" (gate for the fully-pinned tolerance checks).
+pure flow toleranceModeK3(toleranceEqK3: Int) -> Int
+contract {
+  intent { "Decide whether the manifest declares determinismMode tolerance: +1 yes, -1 no, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(toleranceEqK3) == 0 { return 0 }
+  return toleranceEqK3
+}
+
+// Legacy: typeof m.tolerance !== "number" || !Number.isFinite(m.tolerance) || m.tolerance <= 0.
+// greaterThanZeroFlag is observed only when the tolerance is a finite number.
+pure flow toleranceNotPositiveFiniteK3(numberFlag: Int, finiteFlag: Int, greaterThanZeroFlag: Int) -> Int
+contract {
+  intent { "Decide whether a tolerance-mode tolerance is not a finite positive number: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(numberFlag) == 0 { return 0 }
+  if numberFlag == 0 { return 1 }
+  if isBinaryFlag(finiteFlag) == 0 { return 0 }
+  if finiteFlag == 0 { return 1 }
+  if isBinaryFlag(greaterThanZeroFlag) == 0 { return 0 }
+  if greaterThanZeroFlag == 1 { return -1 }
+  return 1
+}
+
+// Legacy: m.minFidelity !== undefined (gate for the fidelity floor checks).
+pure flow minFidelityDeclaredK3(presentFlag: Int) -> Int
+contract {
+  intent { "Decide whether a minimum fidelity floor is declared: +1 declared, -1 absent, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return conditionVerdictK3(presentFlag)
+}
+
+// Legacy: m.measuredFidelity !== undefined && !(typeof v === "number" && v >= 0 && v <= 1),
+// and the same shape for m.minFidelity. Range flags are observed only for numbers.
+pure flow optionalUnitIntervalInvalidK3(presentFlag: Int, numberFlag: Int, atLeastZeroFlag: Int, atMostOneFlag: Int) -> Int
+contract {
+  intent { "Decide whether an optional fidelity is present but not a number in [0, 1]: +1 invalid, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(presentFlag) == 0 { return 0 }
+  if presentFlag == 0 { return -1 }
+  if isBinaryFlag(numberFlag) == 0 { return 0 }
+  if numberFlag == 0 { return 1 }
+  if isBinaryFlag(atLeastZeroFlag) == 0 { return 0 }
+  if atLeastZeroFlag == 0 { return 1 }
+  if isBinaryFlag(atMostOneFlag) == 0 { return 0 }
+  if atMostOneFlag == 0 { return 1 }
+  return -1
+}
+
+// Legacy: m.measuredFidelity === undefined while a floor is declared.
+pure flow floorUnprovenK3(measuredPresentFlag: Int) -> Int
+contract {
+  intent { "Decide whether a declared fidelity floor has no measured value: +1 unproven, -1 measured, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(measuredPresentFlag) == 0 { return 0 }
+  if measuredPresentFlag == 1 { return -1 }
+  return 1
+}
+
+// Legacy: m.measuredFidelity < m.minFidelity. belowFlag 1 iff the comparison holds.
+pure flow belowFloorK3(belowFlag: Int) -> Int
+contract {
+  intent { "Decide whether the measured fidelity is below the declared floor: +1 below, -1 at or above, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return conditionVerdictK3(belowFlag)
+}
+
+// Legacy: m.toleranceWitness !== undefined (gate for witness checks).
+pure flow witnessPresentK3(presentFlag: Int) -> Int
+contract {
+  intent { "Decide whether a tolerance witness is present: +1 present, -1 absent, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return conditionVerdictK3(presentFlag)
+}
+
+// Legacy witness checks: !Number.isFinite(x) || x < 1 (redundancyN), || x <= 0 (epsilonMeasured),
+// || x < 0 (stdDev). boundOkFlag is observed only when x is finite: 1 iff the bound holds.
+pure flow witnessBoundInvalidK3(finiteFlag: Int, boundOkFlag: Int) -> Int
+contract {
+  intent { "Decide whether a witness number is non-finite or outside its bound: +1 invalid, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(finiteFlag) == 0 { return 0 }
+  if finiteFlag == 0 { return 1 }
+  if isBinaryFlag(boundOkFlag) == 0 { return 0 }
+  if boundOkFlag == 1 { return -1 }
+  return 1
+}
+
+// Legacy: m.determinismMode === "tolerance" && typeof m.tolerance === "number" && m.tolerance < w.epsilonMeasured.
+// numberFlag and tighterFlag are observed only when the preceding conjuncts hold.
+pure flow declaredTighterThanWitnessK3(toleranceModeEqK3: Int, numberFlag: Int, tighterFlag: Int) -> Int
+contract {
+  intent { "Decide whether a tolerance backend declares a tighter band than its measured witness: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(toleranceModeEqK3) == 0 { return 0 }
+  if toleranceModeEqK3 == -1 { return -1 }
+  if toleranceModeEqK3 == 0 { return 0 }
+  if isBinaryFlag(numberFlag) == 0 { return 0 }
+  if numberFlag == 0 { return -1 }
+  return conditionVerdictK3(tighterFlag)
+}

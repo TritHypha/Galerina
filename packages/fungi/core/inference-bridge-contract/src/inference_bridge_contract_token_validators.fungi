@@ -1,0 +1,91 @@
+@version 1
+
+/// Pure zero-trust sha256-hex digest validator for @galerina/inference-bridge-contract.
+/// Replaces the legacy host regex SHA256_HEX = /^[0-9a-f]{64}$/ used by
+/// validateManifestShape for packageHash, nativeAddonHash, pinnedEnvHash,
+/// backendArtifactHash, and comparabilityHash. RegExp.prototype.test applies ToString
+/// to its argument; the host passes the UTF-8 bytes of that ToString result.
+/// Every accepted character is ASCII, so a UTF-8 byte length of 64 means exactly 64
+/// UTF-16 code units; any non-ASCII code point contributes a byte >= 128 and is rejected.
+/// Byte matching is immune to JS Object.prototype keys. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve 1 iff both acc and item are 1, else 0." }
+  effects {}
+}
+{
+  if acc != 1 { return 0 }
+  if item != 1 { return 0 }
+  return 1
+}
+
+pure flow incBounded(i: Int, len: Int) -> Int
+contract {
+  intent { "Increment loop index i within bounded 0..65536 range." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  return i + 1
+}
+
+pure flow isLowerHexByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is lowercase ASCII hex [0-9a-f], else 0." }
+  effects {}
+}
+{
+  if b >= 48 && b <= 57 { return 1 }
+  if b >= 97 && b <= 102 { return 1 }
+  return 0
+}
+
+// Legacy: /^[0-9a-f]{64}$/.test(value) after ToString(value).
+// +1 valid digest, -1 invalid, 0 UNKNOWN.
+pure flow sha256HexDigestK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate exactly 64 lowercase hex bytes (a sha256 hex digest): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isLowerHexByte(b))
+    i = incBounded(i, len)
+  }
+  if ok == 1 { return 1 }
+  return -1
+}

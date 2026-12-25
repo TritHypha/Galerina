@@ -7,6 +7,51 @@
     "target": "wasm-standalone"
   },
   "modules": {
+    "inference_bridge_contract_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "combineAllOk",
+      "incBounded",
+      "isLowerHexByte",
+      "sha256HexDigestK3"
+    ],
+    "inference_bridge_contract_bounds_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "oracleAgreesK3",
+      "fieldPresentK3",
+      "fieldUndefinedK3"
+    ],
+    "inference_bridge_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "isK3Verdict",
+      "notK3",
+      "andK3",
+      "orK3",
+      "determinismViolationK3",
+      "appendOldExtensionTierK3",
+      "appendMeasuredExtensionTierK3",
+      "appendDeclaredExtensionTierK3",
+      "witnessTruthyK3",
+      "canonNumClass",
+      "requiredFieldMissingK3",
+      "requiredDigestInvalidK3",
+      "optionalDigestInvalidK3",
+      "certifiedUnverifiedK3",
+      "definedNonFiniteK3",
+      "toleranceModeK3",
+      "toleranceNotPositiveFiniteK3",
+      "minFidelityDeclaredK3",
+      "optionalUnitIntervalInvalidK3",
+      "floorUnprovenK3",
+      "belowFloorK3",
+      "witnessPresentK3",
+      "witnessBoundInvalidK3",
+      "declaredTighterThanWitnessK3"
+    ],
     "inference_bridge_contract_contract_policy": [
       "isBinaryFlag",
       "conditionVerdictK3",
@@ -14,6 +59,42 @@
     ]
   },
   "artifacts": {
+    "src/inference_bridge_contract_token_validators.fungi": {
+      "bytes": 2544,
+      "sha256": "b274d3cc91acf5fb0a3ece3d387517021b9251b74d2d216bed1629f358027d6b"
+    },
+    "wasm/inference_bridge_contract_token_validators.wat": {
+      "bytes": 7937,
+      "sha256": "971b257d58d4100344cc7872f419e0879085e6150f1cef28f5ddf3660db05128"
+    },
+    "wasm/inference_bridge_contract_token_validators.wasm": {
+      "bytes": 840,
+      "sha256": "ee94e705f93678a53eae511a6e08f949e132472957ef0f28d9af2f98ed6354b9"
+    },
+    "src/inference_bridge_contract_bounds_policy.fungi": {
+      "bytes": 1959,
+      "sha256": "19abbd8e6bc2b37ca010e28c19067101448022def2b684807d24eac51b5ba857"
+    },
+    "wasm/inference_bridge_contract_bounds_policy.wat": {
+      "bytes": 1685,
+      "sha256": "ca5620b687415789f5e711388a1c7c0682cbee6d07ff06a6c81b3adf21d114d9"
+    },
+    "wasm/inference_bridge_contract_bounds_policy.wasm": {
+      "bytes": 249,
+      "sha256": "b3de579adf2465d09bb12a0895680542fe6906f56c4835e4ff35ffac04937c0b"
+    },
+    "src/inference_bridge_contract_policy.fungi": {
+      "bytes": 11827,
+      "sha256": "8568265f094e35fdd057d51c1dc817f10ee9a9fc4e79d1285fbc4d1bd235a1cc"
+    },
+    "wasm/inference_bridge_contract_policy.wat": {
+      "bytes": 12602,
+      "sha256": "3e0ad0f61b7c28fd14fd400a46b457292e77554c845eedbe9ca8f42ab5054e79"
+    },
+    "wasm/inference_bridge_contract_policy.wasm": {
+      "bytes": 1574,
+      "sha256": "319d45b334045ec8a55c9069e43188970af574841d8c5162e2cf78714e1e88a4"
+    },
     "src/inference_bridge_contract_contract_policy.fungi": {
       "bytes": 1297,
       "sha256": "9732d5d97073aa35f376a53480761e40dfe940ede3bad4b4d65836912ae40b5e"

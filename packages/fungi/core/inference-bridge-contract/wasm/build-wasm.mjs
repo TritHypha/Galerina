@@ -9,6 +9,9 @@ const ROOT = path.resolve(HERE, "..");
 const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
+  "inference_bridge_contract_token_validators",
+  "inference_bridge_contract_bounds_policy",
+  "inference_bridge_contract_policy",
   "inference_bridge_contract_contract_policy",
 ];
 
