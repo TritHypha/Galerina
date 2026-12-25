@@ -12,6 +12,8 @@ const MODULES = [
   "compiler_pipeline_policy",
   "compiler_diagnostics_policy",
   "compiler_fixpoint_policy",
+  "compiler_lexer_vocab",
+  "compiler_lexer_scan",
 ];
 
 function sha256(buf) {

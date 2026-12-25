@@ -1,9 +1,41 @@
-// index.mjs - Admitted host adapter for @galerina/core-compiler-fungi (Stage 8).
+// index.mjs - Admitted host adapter for @galerina/core-compiler-fungi (Stage 8 + Stage 2 Slice 1).
 import fs from "node:fs";
-import { pipeline, diagnostics, fixpoint, wasmModules, k3if } from "./_k3.mjs";
+import { pipeline, diagnostics, fixpoint, wasmModules, k3if, hasVersionHeaderWasm } from "./_k3.mjs";
 import { DISPOSITION_PATH, buildDispositionManifest, writeOrVerifyDisposition } from "./disposition.mjs";
+import {
+  TokenKindId,
+  V1_ACTIVE_KEYWORDS,
+  V1_FUTURE_RESERVED,
+  V1_DEPRECATED_RESERVED,
+  lex,
+} from "./lexer.mjs";
+import {
+  TOKEN_STRIDE,
+  tokenStreamKind,
+  tokenStreamStart,
+  tokenStreamEnd,
+  tokenStreamValue,
+  toFlatTokenStream,
+} from "./flat-token-stream.mjs";
 
-export { wasmModules, k3if, DISPOSITION_PATH, buildDispositionManifest, writeOrVerifyDisposition };
+export {
+  wasmModules,
+  k3if,
+  DISPOSITION_PATH,
+  buildDispositionManifest,
+  writeOrVerifyDisposition,
+  TokenKindId,
+  V1_ACTIVE_KEYWORDS,
+  V1_FUTURE_RESERVED,
+  V1_DEPRECATED_RESERVED,
+  lex,
+  TOKEN_STRIDE,
+  tokenStreamKind,
+  tokenStreamStart,
+  tokenStreamEnd,
+  tokenStreamValue,
+  toFlatTokenStream,
+};
 
 const MAX_DEFAULT_SOURCE_BYTES = 16 * 1024 * 1024;
 const TARGET_CODE = Object.freeze({
@@ -22,7 +54,7 @@ export function admitSourceInput(sourceText, { maxBytes = MAX_DEFAULT_SOURCE_BYT
   if (typeof sourceText !== "string") {
     return Object.freeze({ ok: false, verdict: -1, reason: "sourceText must be a string" });
   }
-  const hasHeader = /^@version\s+[1-9]\d*\b/m.test(sourceText) ? 1 : 0;
+  const hasHeader = hasVersionHeaderWasm(sourceText);
   const bytes = Buffer.byteLength(sourceText, "utf8");
   const verdict = pipeline.sourceAdmissionK3(hasHeader, bytes, maxBytes);
   return Object.freeze({

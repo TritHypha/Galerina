@@ -1,0 +1,2283 @@
+@version 1
+
+/// Character, operator, symbol, limit, and keyword vocabulary policies for the
+/// @galerina/core-compiler-fungi lexer (Stage 2 Slice 1). Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i in a small staged slice, or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 64 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow isWhitespaceUnit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is space, tab, or carriage return." }
+  effects {}
+}
+{
+  if cu == 32 { return 1 }
+  if cu == 9 { return 1 }
+  if cu == 13 { return 1 }
+  return 0
+}
+
+pure flow isJsWhitespaceUnit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is one of the 25 ECMAScript whitespace code units." }
+  effects {}
+}
+{
+  if cu == 32 { return 1 }
+  if cu == 9 { return 1 }
+  if cu == 10 { return 1 }
+  if cu == 11 { return 1 }
+  if cu == 12 { return 1 }
+  if cu == 13 { return 1 }
+  if cu == 160 { return 1 }
+  if cu == 5760 { return 1 }
+  if cu >= 8192 {
+    if cu <= 8202 { return 1 }
+    if cu == 8232 { return 1 }
+    if cu == 8233 { return 1 }
+    if cu == 8239 { return 1 }
+    if cu == 8287 { return 1 }
+    if cu == 12288 { return 1 }
+    if cu == 65279 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow isAsciiDigit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is an ASCII decimal digit 0 through 9." }
+  effects {}
+}
+{
+  if cu < 48 { return 0 }
+  if cu > 57 { return 0 }
+  return 1
+}
+
+pure flow isHexDigit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is an ASCII hexadecimal digit." }
+  effects {}
+}
+{
+  if cu >= 48 {
+    if cu <= 57 { return 1 }
+    if cu >= 65 {
+      if cu <= 70 { return 1 }
+      if cu >= 97 {
+        if cu <= 102 { return 1 }
+        return 0
+      }
+      return 0
+    }
+    return 0
+  }
+  return 0
+}
+
+pure flow hexDigitValue(cu: Int) -> Int
+contract {
+  intent { "Return the numeric value 0..15 of a hex digit, or -1 if invalid." }
+  effects {}
+}
+{
+  if cu >= 48 {
+    if cu <= 57 { return cu - 48 }
+    if cu >= 65 {
+      if cu <= 70 { return cu - 55 }
+      if cu >= 97 {
+        if cu <= 102 { return cu - 87 }
+        return -1
+      }
+      return -1
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow isOctalDigit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is an ASCII octal digit 0 through 7." }
+  effects {}
+}
+{
+  if cu < 48 { return 0 }
+  if cu > 55 { return 0 }
+  return 1
+}
+
+pure flow isBinaryDigit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII 0 or 1." }
+  effects {}
+}
+{
+  if cu == 48 { return 1 }
+  if cu == 49 { return 1 }
+  return 0
+}
+
+pure flow isIdentStart(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is an ASCII letter or underscore." }
+  effects {}
+}
+{
+  if cu == 95 { return 1 }
+  if cu >= 97 {
+    if cu <= 122 { return 1 }
+    return 0
+  }
+  if cu >= 65 {
+    if cu <= 90 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow isIdentContinue(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is an ASCII letter, digit, or underscore." }
+  effects {}
+}
+{
+  if isIdentStart(cu) == 1 { return 1 }
+  return isAsciiDigit(cu)
+}
+
+pure flow isUpperMarkerStart(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is an uppercase ASCII letter or underscore." }
+  effects {}
+}
+{
+  if cu == 95 { return 1 }
+  if cu < 65 { return 0 }
+  if cu > 90 { return 0 }
+  return 1
+}
+
+pure flow isUpperMarkerContinue(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is an uppercase ASCII letter, digit, or underscore." }
+  effects {}
+}
+{
+  if isUpperMarkerStart(cu) == 1 { return 1 }
+  return isAsciiDigit(cu)
+}
+
+pure flow isBitwiseDisallowed(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is a disallowed bitwise operator caret or tilde." }
+  effects {}
+}
+{
+  if cu == 94 { return 1 }
+  if cu == 126 { return 1 }
+  return 0
+}
+
+pure flow classifyTwoCharOp(c0: Int, c1: Int) -> Int
+contract {
+  intent { "Classify a two-character operator pair into 1..9 or 0 when not a two-character operator." }
+  effects {}
+}
+{
+  if c0 == 45 {
+    if c1 == 62 { return 1 }
+    return 0
+  }
+  if c0 == 61 {
+    if c1 == 62 { return 2 }
+    if c1 == 61 { return 3 }
+    return 0
+  }
+  if c0 == 33 {
+    if c1 == 61 { return 4 }
+    return 0
+  }
+  if c0 == 60 {
+    if c1 == 61 { return 5 }
+    return 0
+  }
+  if c0 == 62 {
+    if c1 == 61 { return 6 }
+    return 0
+  }
+  if c0 == 38 {
+    if c1 == 38 { return 7 }
+    return 0
+  }
+  if c0 == 124 {
+    if c1 == 124 { return 8 }
+    return 0
+  }
+  if c0 == 46 {
+    if c1 == 46 { return 9 }
+    return 0
+  }
+  return 0
+}
+
+pure flow isOneCharOp(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is one of the 12 single-character Galerina operators." }
+  effects {}
+}
+{
+  if cu == 43 { return 1 }
+  if cu == 45 { return 1 }
+  if cu == 42 { return 1 }
+  if cu == 47 { return 1 }
+  if cu == 37 { return 1 }
+  if cu == 61 { return 1 }
+  if cu == 60 { return 1 }
+  if cu == 62 { return 1 }
+  if cu == 33 { return 1 }
+  if cu == 38 { return 1 }
+  if cu == 124 { return 1 }
+  if cu == 63 { return 1 }
+  return 0
+}
+
+pure flow isSymbolUnit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is one of the 11 punctuation symbol characters." }
+  effects {}
+}
+{
+  if cu == 40 { return 1 }
+  if cu == 41 { return 1 }
+  if cu == 123 { return 1 }
+  if cu == 125 { return 1 }
+  if cu == 91 { return 1 }
+  if cu == 93 { return 1 }
+  if cu == 44 { return 1 }
+  if cu == 58 { return 1 }
+  if cu == 59 { return 1 }
+  if cu == 46 { return 1 }
+  if cu == 64 { return 1 }
+  return 0
+}
+
+pure flow resetsGenericDepth(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu resets the single-line generic nesting counter." }
+  effects {}
+}
+{
+  if cu == 10 { return 1 }
+  if cu == 123 { return 1 }
+  if cu == 125 { return 1 }
+  if cu == 59 { return 1 }
+  return 0
+}
+
+pure flow genericDepthStep(depth: Int, cu: Int) -> Int
+contract {
+  intent { "Compute the next generic nesting depth after seeing code unit cu." }
+  effects {}
+}
+{
+  if depth < 0 { return 0 }
+  if depth > 1000000 { return 1000000 }
+  if resetsGenericDepth(cu) == 1 { return 0 }
+  if cu == 60 { return depth + 1 }
+  if cu == 62 {
+    if depth > 0 { return depth - 1 }
+    return 0
+  }
+  return depth
+}
+
+pure flow genericDepthLimitK3(depth: Int) -> Int
+contract {
+  intent { "Return +1 when generic depth is within 0..8, -1 when greater than 8, 0 when negative." }
+  effects {}
+}
+{
+  if depth < 0 { return 0 }
+  if depth <= 8 { return 1 }
+  return -1
+}
+
+pure flow fileSizeLimitK3(len: Int) -> Int
+contract {
+  intent { "Return +1 when source length is within the 10 MB lexer cap, -1 when exceeded, 0 when negative." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len <= 10485760 { return 1 }
+  return -1
+}
+
+pure flow lineLengthLimitK3(len: Int) -> Int
+contract {
+  intent { "Return +1 when line length is within 10000 code units, -1 when exceeded, 0 when negative." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len <= 10000 { return 1 }
+  return -1
+}
+
+pure flow tokenBudgetK3(count: Int) -> Int
+contract {
+  intent { "Return +1 when token count is below 1000000, -1 when at or above limit, 0 when negative." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if count < 1000000 { return 1 }
+  return -1
+}
+
+pure flow diagnosticBudgetAction(count: Int) -> Int
+contract {
+  intent { "Return 1 to emit a diagnostic, 2 to emit the overflow sentinel at 100, 0 to suppress above 100, or -1 if negative." }
+  effects {}
+}
+{
+  if count < 0 { return -1 }
+  if count < 100 { return 1 }
+  if count == 100 { return 2 }
+  return 0
+}
+
+pure flow tokenLengthLimitK3(len: Int) -> Int
+contract {
+  intent { "Return +1 when token value length is within 10000 code units, -1 when exceeded, 0 when negative." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len <= 10000 { return 1 }
+  return -1
+}
+
+pure flow matchWord_flow(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals flow." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 119 { return 0 }
+  return 1
+}
+
+pure flow matchWord_secure(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals secure." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 117 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_pure(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals pure." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 114 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_guarded(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals guarded." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 103 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 100 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_privileged(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals privileged." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 118 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 108 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 103 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  if unitAt(base, len, 9) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_unsafe(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals unsafe." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 117 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 115 { return 0 }
+  if unitAt(base, len, 3) != 97 { return 0 }
+  if unitAt(base, len, 4) != 102 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_experimental(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals experimental." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if unitAt(base, len, 0) != 101 { return 0 }
+  if unitAt(base, len, 1) != 120 { return 0 }
+  if unitAt(base, len, 2) != 112 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 105 { return 0 }
+  if unitAt(base, len, 6) != 109 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 110 { return 0 }
+  if unitAt(base, len, 9) != 116 { return 0 }
+  if unitAt(base, len, 10) != 97 { return 0 }
+  if unitAt(base, len, 11) != 108 { return 0 }
+  return 1
+}
+
+pure flow matchWord_fn(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals fn." }
+  effects {}
+}
+{
+  if len != 2 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchWord_route(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals route." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 114 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 117 { return 0 }
+  if unitAt(base, len, 3) != 116 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_effects(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals effects." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 101 { return 0 }
+  if unitAt(base, len, 1) != 102 { return 0 }
+  if unitAt(base, len, 2) != 102 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 99 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  if unitAt(base, len, 6) != 115 { return 0 }
+  return 1
+}
+
+pure flow matchWord_with(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals with." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 119 { return 0 }
+  if unitAt(base, len, 1) != 105 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 104 { return 0 }
+  return 1
+}
+
+pure flow matchWord_intent(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals intent." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 105 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 110 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_governance(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals governance." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 103 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 118 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 110 { return 0 }
+  if unitAt(base, len, 6) != 97 { return 0 }
+  if unitAt(base, len, 7) != 110 { return 0 }
+  if unitAt(base, len, 8) != 99 { return 0 }
+  if unitAt(base, len, 9) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_api(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals api." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 112 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  return 1
+}
+
+pure flow matchWord_package(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals package." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 107 { return 0 }
+  if unitAt(base, len, 4) != 97 { return 0 }
+  if unitAt(base, len, 5) != 103 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_authority(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals authority." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 104 { return 0 }
+  if unitAt(base, len, 4) != 111 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  if unitAt(base, len, 6) != 105 { return 0 }
+  if unitAt(base, len, 7) != 116 { return 0 }
+  if unitAt(base, len, 8) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchWord_policy(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals policy." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 99 { return 0 }
+  if unitAt(base, len, 5) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchWord_guard(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals guard." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 103 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_access(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals access." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 99 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 115 { return 0 }
+  if unitAt(base, len, 5) != 115 { return 0 }
+  return 1
+}
+
+pure flow matchWord_gate(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals gate." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 103 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_static(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals static." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 116 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 116 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 99 { return 0 }
+  return 1
+}
+
+pure flow matchWord_bitfield(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals bitfield." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 98 { return 0 }
+  if unitAt(base, len, 1) != 105 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 102 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 108 { return 0 }
+  if unitAt(base, len, 7) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_let(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals let." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != 108 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_mut(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals mut." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != 109 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_readonly(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals readonly." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 114 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 100 { return 0 }
+  if unitAt(base, len, 4) != 111 { return 0 }
+  if unitAt(base, len, 5) != 110 { return 0 }
+  if unitAt(base, len, 6) != 108 { return 0 }
+  if unitAt(base, len, 7) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchWord_match(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals match." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 109 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 99 { return 0 }
+  if unitAt(base, len, 4) != 104 { return 0 }
+  return 1
+}
+
+pure flow matchWord_if(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals if." }
+  effects {}
+}
+{
+  if len != 2 { return 0 }
+  if unitAt(base, len, 0) != 105 { return 0 }
+  if unitAt(base, len, 1) != 102 { return 0 }
+  return 1
+}
+
+pure flow matchWord_else(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals else." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 101 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 115 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_return(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals return." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 114 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 117 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchWord_while(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals while." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 119 { return 0 }
+  if unitAt(base, len, 1) != 104 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_for(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals for." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchWord_where(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals where." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 119 { return 0 }
+  if unitAt(base, len, 1) != 104 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_type(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals type." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 116 { return 0 }
+  if unitAt(base, len, 1) != 121 { return 0 }
+  if unitAt(base, len, 2) != 112 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_record(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals record." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 114 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_enum(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals enum." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 101 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 117 { return 0 }
+  if unitAt(base, len, 3) != 109 { return 0 }
+  return 1
+}
+
+pure flow matchWord_import(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals import." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 105 { return 0 }
+  if unitAt(base, len, 1) != 109 { return 0 }
+  if unitAt(base, len, 2) != 112 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_use(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals use." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != 117 { return 0 }
+  if unitAt(base, len, 1) != 115 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_true(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals true." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 116 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 117 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_false(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals false." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  if unitAt(base, len, 3) != 115 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_borrow(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals borrow." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 98 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 114 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 111 { return 0 }
+  if unitAt(base, len, 5) != 119 { return 0 }
+  return 1
+}
+
+pure flow matchWord_move(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals move." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 109 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 118 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_pinned(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals pinned." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 105 { return 0 }
+  if unitAt(base, len, 2) != 110 { return 0 }
+  if unitAt(base, len, 3) != 110 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_block(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals block." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 98 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 99 { return 0 }
+  if unitAt(base, len, 4) != 107 { return 0 }
+  return 1
+}
+
+pure flow matchWord_fallback(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals fallback." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 98 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 99 { return 0 }
+  if unitAt(base, len, 7) != 107 { return 0 }
+  return 1
+}
+
+pure flow matchWord_reason(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals reason." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 114 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 115 { return 0 }
+  if unitAt(base, len, 4) != 111 { return 0 }
+  if unitAt(base, len, 5) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchWord_safe(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals safe." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 102 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_validated(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals validated." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if unitAt(base, len, 0) != 118 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 100 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 116 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_unvalidated(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals unvalidated." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if unitAt(base, len, 0) != 117 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 118 { return 0 }
+  if unitAt(base, len, 3) != 97 { return 0 }
+  if unitAt(base, len, 4) != 108 { return 0 }
+  if unitAt(base, len, 5) != 105 { return 0 }
+  if unitAt(base, len, 6) != 100 { return 0 }
+  if unitAt(base, len, 7) != 97 { return 0 }
+  if unitAt(base, len, 8) != 116 { return 0 }
+  if unitAt(base, len, 9) != 101 { return 0 }
+  if unitAt(base, len, 10) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_tainted(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals tainted." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 116 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 110 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_secret(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals secret." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_protected(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals protected." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 116 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 99 { return 0 }
+  if unitAt(base, len, 6) != 116 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_redacted(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals redacted." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 114 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 100 { return 0 }
+  if unitAt(base, len, 3) != 97 { return 0 }
+  if unitAt(base, len, 4) != 99 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_compute(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals compute." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 109 { return 0 }
+  if unitAt(base, len, 3) != 112 { return 0 }
+  if unitAt(base, len, 4) != 117 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_target(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals target." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 116 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 114 { return 0 }
+  if unitAt(base, len, 3) != 103 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_prefer(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals prefer." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 102 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchWord_contract(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals contract." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 110 { return 0 }
+  if unitAt(base, len, 3) != 116 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 99 { return 0 }
+  if unitAt(base, len, 7) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_emit(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals emit." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 101 { return 0 }
+  if unitAt(base, len, 1) != 109 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_emits(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals emits." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 101 { return 0 }
+  if unitAt(base, len, 1) != 109 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 116 { return 0 }
+  if unitAt(base, len, 4) != 115 { return 0 }
+  return 1
+}
+
+pure flow matchWord_event(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals event." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 101 { return 0 }
+  if unitAt(base, len, 1) != 118 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 110 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_types(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals types." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 116 { return 0 }
+  if unitAt(base, len, 1) != 121 { return 0 }
+  if unitAt(base, len, 2) != 112 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 115 { return 0 }
+  return 1
+}
+
+pure flow matchWord_resource(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals resource." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 114 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 115 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  if unitAt(base, len, 4) != 117 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  if unitAt(base, len, 6) != 99 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_hallmark(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals hallmark." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 104 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 109 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 114 { return 0 }
+  if unitAt(base, len, 7) != 107 { return 0 }
+  return 1
+}
+
+pure flow matchWord_const(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals const." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 110 { return 0 }
+  if unitAt(base, len, 3) != 115 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_and(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals and." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_or(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals or." }
+  effects {}
+}
+{
+  if len != 2 { return 0 }
+  if unitAt(base, len, 0) != 111 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchWord_unless(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals unless." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 117 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 115 { return 0 }
+  if unitAt(base, len, 5) != 115 { return 0 }
+  return 1
+}
+
+pure flow matchWord_is(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals is." }
+  effects {}
+}
+{
+  if len != 2 { return 0 }
+  if unitAt(base, len, 0) != 105 { return 0 }
+  if unitAt(base, len, 1) != 115 { return 0 }
+  return 1
+}
+
+pure flow matchWord_flip(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals flip." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 112 { return 0 }
+  return 1
+}
+
+pure flow matchWord_all(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals all." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  return 1
+}
+
+pure flow matchWord_any(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals any." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchWord_when(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals when." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 119 { return 0 }
+  if unitAt(base, len, 1) != 104 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchWord_trap(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals trap." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 116 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 112 { return 0 }
+  return 1
+}
+
+pure flow matchWord_governed(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals governed." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 103 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 118 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 110 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_assimilate(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals assimilate." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 115 { return 0 }
+  if unitAt(base, len, 2) != 115 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 109 { return 0 }
+  if unitAt(base, len, 5) != 105 { return 0 }
+  if unitAt(base, len, 6) != 108 { return 0 }
+  if unitAt(base, len, 7) != 97 { return 0 }
+  if unitAt(base, len, 8) != 116 { return 0 }
+  if unitAt(base, len, 9) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_check(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals check." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 104 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 99 { return 0 }
+  if unitAt(base, len, 4) != 107 { return 0 }
+  return 1
+}
+
+pure flow matchWord_fault(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals fault." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 117 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_vault(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals vault." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 118 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 117 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_prefilter(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals prefilter." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 102 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 108 { return 0 }
+  if unitAt(base, len, 6) != 116 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchWord_requirement(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals requirement." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if unitAt(base, len, 0) != 114 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 113 { return 0 }
+  if unitAt(base, len, 3) != 117 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 109 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  if unitAt(base, len, 9) != 110 { return 0 }
+  if unitAt(base, len, 10) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_require(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals require." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 114 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 113 { return 0 }
+  if unitAt(base, len, 3) != 117 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_shared(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals shared." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 104 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_transfer(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals transfer." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 116 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 110 { return 0 }
+  if unitAt(base, len, 4) != 115 { return 0 }
+  if unitAt(base, len, 5) != 102 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchWord_atomic(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals atomic." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 116 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 109 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 99 { return 0 }
+  return 1
+}
+
+pure flow matchWord_barrier(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals barrier." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 98 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 114 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchWord_async(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals async." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 115 { return 0 }
+  if unitAt(base, len, 2) != 121 { return 0 }
+  if unitAt(base, len, 3) != 110 { return 0 }
+  if unitAt(base, len, 4) != 99 { return 0 }
+  return 1
+}
+
+pure flow matchWord_await(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals await." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 119 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_yield(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals yield." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 121 { return 0 }
+  if unitAt(base, len, 1) != 105 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchWord_comptime(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals comptime." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 109 { return 0 }
+  if unitAt(base, len, 3) != 112 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  if unitAt(base, len, 5) != 105 { return 0 }
+  if unitAt(base, len, 6) != 109 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_macro(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals macro." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 109 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 111 { return 0 }
+  return 1
+}
+
+pure flow matchWord_trait(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals trait." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 116 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchWord_impl(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals impl." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 105 { return 0 }
+  if unitAt(base, len, 1) != 109 { return 0 }
+  if unitAt(base, len, 2) != 112 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  return 1
+}
+
+pure flow matchWord_loop(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals loop." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 108 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 112 { return 0 }
+  return 1
+}
+
+pure flow matchWord_break(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals break." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 98 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 97 { return 0 }
+  if unitAt(base, len, 4) != 107 { return 0 }
+  return 1
+}
+
+pure flow matchWord_continue(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals continue." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 110 { return 0 }
+  if unitAt(base, len, 3) != 116 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 110 { return 0 }
+  if unitAt(base, len, 6) != 117 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchWord_until(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals until." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 117 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 108 { return 0 }
+  return 1
+}
+
+pure flow matchDep_hot_reload(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals hot_reload." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 104 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 95 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 108 { return 0 }
+  if unitAt(base, len, 7) != 111 { return 0 }
+  if unitAt(base, len, 8) != 97 { return 0 }
+  if unitAt(base, len, 9) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchDep_global_mutation(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals global_mutation." }
+  effects {}
+}
+{
+  if len != 15 { return 0 }
+  if unitAt(base, len, 0) != 103 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 98 { return 0 }
+  if unitAt(base, len, 4) != 97 { return 0 }
+  if unitAt(base, len, 5) != 108 { return 0 }
+  if unitAt(base, len, 6) != 95 { return 0 }
+  if unitAt(base, len, 7) != 109 { return 0 }
+  if unitAt(base, len, 8) != 117 { return 0 }
+  if unitAt(base, len, 9) != 116 { return 0 }
+  if unitAt(base, len, 10) != 97 { return 0 }
+  if unitAt(base, len, 11) != 116 { return 0 }
+  if unitAt(base, len, 12) != 105 { return 0 }
+  if unitAt(base, len, 13) != 111 { return 0 }
+  if unitAt(base, len, 14) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchDep_spill(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals spill." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 112 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 108 { return 0 }
+  return 1
+}
+
+pure flow matchDep_checkpoint(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals checkpoint." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 104 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 99 { return 0 }
+  if unitAt(base, len, 4) != 107 { return 0 }
+  if unitAt(base, len, 5) != 112 { return 0 }
+  if unitAt(base, len, 6) != 111 { return 0 }
+  if unitAt(base, len, 7) != 105 { return 0 }
+  if unitAt(base, len, 8) != 110 { return 0 }
+  if unitAt(base, len, 9) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchDep_map_manifest(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals map_manifest." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if unitAt(base, len, 0) != 109 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 112 { return 0 }
+  if unitAt(base, len, 3) != 95 { return 0 }
+  if unitAt(base, len, 4) != 109 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 110 { return 0 }
+  if unitAt(base, len, 7) != 105 { return 0 }
+  if unitAt(base, len, 8) != 102 { return 0 }
+  if unitAt(base, len, 9) != 101 { return 0 }
+  if unitAt(base, len, 10) != 115 { return 0 }
+  if unitAt(base, len, 11) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchBlock_html(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals html." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 104 { return 0 }
+  if unitAt(base, len, 1) != 116 { return 0 }
+  if unitAt(base, len, 2) != 109 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  return 1
+}
+
+pure flow matchBlock_dom(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals dom." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != 100 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 109 { return 0 }
+  return 1
+}
+
+pure flow matchBlock_script(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals script." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 99 { return 0 }
+  if unitAt(base, len, 2) != 114 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 112 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchBlock_css(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice equals css." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 115 { return 0 }
+  if unitAt(base, len, 2) != 115 { return 0 }
+  return 1
+}
+
+pure flow classifyIdentLen2(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a length-2 identifier as 1 active keyword, 2 future reserved, or 0 identifier." }
+  effects {}
+}
+{
+  if matchWord_fn(base, len) == 1 { return 1 }
+  if matchWord_if(base, len) == 1 { return 1 }
+  if matchWord_or(base, len) == 1 { return 1 }
+  if matchWord_is(base, len) == 1 { return 1 }
+  return 0
+}
+
+pure flow classifyIdentLen3(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a length-3 identifier as 1 active keyword, 2 future reserved, or 0 identifier." }
+  effects {}
+}
+{
+  if matchWord_api(base, len) == 1 { return 1 }
+  if matchWord_let(base, len) == 1 { return 1 }
+  if matchWord_mut(base, len) == 1 { return 1 }
+  if matchWord_for(base, len) == 1 { return 1 }
+  if matchWord_use(base, len) == 1 { return 1 }
+  if matchWord_and(base, len) == 1 { return 1 }
+  if matchWord_all(base, len) == 1 { return 1 }
+  if matchWord_any(base, len) == 1 { return 1 }
+  return 0
+}
+
+pure flow classifyIdentLen4(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a length-4 identifier as 1 active keyword, 2 future reserved, or 0 identifier." }
+  effects {}
+}
+{
+  if matchWord_flow(base, len) == 1 { return 1 }
+  if matchWord_pure(base, len) == 1 { return 1 }
+  if matchWord_with(base, len) == 1 { return 1 }
+  if matchWord_gate(base, len) == 1 { return 1 }
+  if matchWord_else(base, len) == 1 { return 1 }
+  if matchWord_type(base, len) == 1 { return 1 }
+  if matchWord_enum(base, len) == 1 { return 1 }
+  if matchWord_true(base, len) == 1 { return 1 }
+  if matchWord_move(base, len) == 1 { return 1 }
+  if matchWord_safe(base, len) == 1 { return 1 }
+  if matchWord_emit(base, len) == 1 { return 1 }
+  if matchWord_flip(base, len) == 1 { return 1 }
+  if matchWord_when(base, len) == 1 { return 1 }
+  if matchWord_trap(base, len) == 1 { return 1 }
+  if matchWord_impl(base, len) == 1 { return 2 }
+  if matchWord_loop(base, len) == 1 { return 2 }
+  return 0
+}
+
+pure flow classifyIdentLen5(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a length-5 identifier as 1 active keyword, 2 future reserved, or 0 identifier." }
+  effects {}
+}
+{
+  if matchWord_route(base, len) == 1 { return 1 }
+  if matchWord_guard(base, len) == 1 { return 1 }
+  if matchWord_match(base, len) == 1 { return 1 }
+  if matchWord_while(base, len) == 1 { return 1 }
+  if matchWord_where(base, len) == 1 { return 1 }
+  if matchWord_false(base, len) == 1 { return 1 }
+  if matchWord_block(base, len) == 1 { return 1 }
+  if matchWord_emits(base, len) == 1 { return 1 }
+  if matchWord_event(base, len) == 1 { return 1 }
+  if matchWord_types(base, len) == 1 { return 1 }
+  if matchWord_const(base, len) == 1 { return 1 }
+  if matchWord_check(base, len) == 1 { return 1 }
+  if matchWord_fault(base, len) == 1 { return 1 }
+  if matchWord_vault(base, len) == 1 { return 1 }
+  if matchWord_async(base, len) == 1 { return 2 }
+  if matchWord_await(base, len) == 1 { return 2 }
+  if matchWord_yield(base, len) == 1 { return 2 }
+  if matchWord_macro(base, len) == 1 { return 2 }
+  if matchWord_trait(base, len) == 1 { return 2 }
+  if matchWord_break(base, len) == 1 { return 2 }
+  if matchWord_until(base, len) == 1 { return 2 }
+  return 0
+}
+
+pure flow classifyIdentLen6(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a length-6 identifier as 1 active keyword, 2 future reserved, or 0 identifier." }
+  effects {}
+}
+{
+  if matchWord_secure(base, len) == 1 { return 1 }
+  if matchWord_unsafe(base, len) == 1 { return 1 }
+  if matchWord_intent(base, len) == 1 { return 1 }
+  if matchWord_policy(base, len) == 1 { return 1 }
+  if matchWord_access(base, len) == 1 { return 1 }
+  if matchWord_static(base, len) == 1 { return 1 }
+  if matchWord_return(base, len) == 1 { return 1 }
+  if matchWord_record(base, len) == 1 { return 1 }
+  if matchWord_import(base, len) == 1 { return 1 }
+  if matchWord_borrow(base, len) == 1 { return 1 }
+  if matchWord_pinned(base, len) == 1 { return 1 }
+  if matchWord_reason(base, len) == 1 { return 1 }
+  if matchWord_secret(base, len) == 1 { return 1 }
+  if matchWord_target(base, len) == 1 { return 1 }
+  if matchWord_prefer(base, len) == 1 { return 1 }
+  if matchWord_unless(base, len) == 1 { return 1 }
+  if matchWord_shared(base, len) == 1 { return 2 }
+  if matchWord_atomic(base, len) == 1 { return 2 }
+  return 0
+}
+
+pure flow classifyIdentLen7(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a length-7 identifier as 1 active keyword, 2 future reserved, or 0 identifier." }
+  effects {}
+}
+{
+  if matchWord_guarded(base, len) == 1 { return 1 }
+  if matchWord_effects(base, len) == 1 { return 1 }
+  if matchWord_package(base, len) == 1 { return 1 }
+  if matchWord_tainted(base, len) == 1 { return 1 }
+  if matchWord_compute(base, len) == 1 { return 1 }
+  if matchWord_require(base, len) == 1 { return 1 }
+  if matchWord_barrier(base, len) == 1 { return 2 }
+  return 0
+}
+
+pure flow classifyIdentLen8(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a length-8 identifier as 1 active keyword, 2 future reserved, or 0 identifier." }
+  effects {}
+}
+{
+  if matchWord_bitfield(base, len) == 1 { return 1 }
+  if matchWord_readonly(base, len) == 1 { return 1 }
+  if matchWord_fallback(base, len) == 1 { return 1 }
+  if matchWord_redacted(base, len) == 1 { return 1 }
+  if matchWord_contract(base, len) == 1 { return 1 }
+  if matchWord_resource(base, len) == 1 { return 1 }
+  if matchWord_hallmark(base, len) == 1 { return 1 }
+  if matchWord_governed(base, len) == 1 { return 1 }
+  if matchWord_transfer(base, len) == 1 { return 2 }
+  if matchWord_comptime(base, len) == 1 { return 2 }
+  if matchWord_continue(base, len) == 1 { return 2 }
+  return 0
+}
+
+pure flow classifyIdentLen9(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a length-9 identifier as 1 active keyword, 2 future reserved, or 0 identifier." }
+  effects {}
+}
+{
+  if matchWord_authority(base, len) == 1 { return 1 }
+  if matchWord_validated(base, len) == 1 { return 1 }
+  if matchWord_protected(base, len) == 1 { return 1 }
+  if matchWord_prefilter(base, len) == 1 { return 1 }
+  return 0
+}
+
+pure flow classifyIdentLen10(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a length-10 identifier as 1 active keyword, 2 future reserved, or 0 identifier." }
+  effects {}
+}
+{
+  if matchWord_privileged(base, len) == 1 { return 1 }
+  if matchWord_governance(base, len) == 1 { return 1 }
+  if matchWord_assimilate(base, len) == 1 { return 1 }
+  return 0
+}
+
+pure flow classifyIdentLen11(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a length-11 identifier as 1 active keyword, 2 future reserved, or 0 identifier." }
+  effects {}
+}
+{
+  if matchWord_unvalidated(base, len) == 1 { return 1 }
+  if matchWord_requirement(base, len) == 1 { return 1 }
+  return 0
+}
+
+pure flow classifyIdentLen12(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a length-12 identifier as 1 active keyword, 2 future reserved, or 0 identifier." }
+  effects {}
+}
+{
+  if matchWord_experimental(base, len) == 1 { return 1 }
+  return 0
+}
+
+pure flow classifyIdentifierKind(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a staged UTF-16 identifier slice: 1 active keyword, 2 future reserved, 0 ordinary identifier." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 2 { return 0 }
+  if len > 12 { return 0 }
+  if len == 2 { return classifyIdentLen2(base, len) }
+  if len == 3 { return classifyIdentLen3(base, len) }
+  if len == 4 { return classifyIdentLen4(base, len) }
+  if len == 5 { return classifyIdentLen5(base, len) }
+  if len == 6 { return classifyIdentLen6(base, len) }
+  if len == 7 { return classifyIdentLen7(base, len) }
+  if len == 8 { return classifyIdentLen8(base, len) }
+  if len == 9 { return classifyIdentLen9(base, len) }
+  if len == 10 { return classifyIdentLen10(base, len) }
+  if len == 11 { return classifyIdentLen11(base, len) }
+  if len == 12 { return classifyIdentLen12(base, len) }
+  return 0
+}
+
+pure flow isDeprecatedReserved(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged UTF-16 slice is in the deprecated-reserved documentation set." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 5 { return 0 }
+  if len > 15 { return 0 }
+  if matchDep_hot_reload(base, len) == 1 { return 1 }
+  if matchDep_global_mutation(base, len) == 1 { return 1 }
+  if matchDep_spill(base, len) == 1 { return 1 }
+  if matchDep_checkpoint(base, len) == 1 { return 1 }
+  if matchDep_map_manifest(base, len) == 1 { return 1 }
+  return 0
+}
+
+pure flow classifyContentBlockType(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 html, 2 dom, 3 script, 4 css, or 0 for a staged UTF-16 slice." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if matchBlock_html(base, len) == 1 { return 1 }
+  if matchBlock_dom(base, len) == 1 { return 2 }
+  if matchBlock_script(base, len) == 1 { return 3 }
+  if matchBlock_css(base, len) == 1 { return 4 }
+  return 0
+}

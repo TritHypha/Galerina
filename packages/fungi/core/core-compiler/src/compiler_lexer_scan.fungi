@@ -1,0 +1,1010 @@
+@version 1
+
+/// UTF-16 linear-memory source scanning flows for the @galerina/core-compiler-fungi
+/// lexer (Stage 2 Slice 1). Source is staged as UTF-16LE at byte offset 0.
+/// All loops use two-level 65536-unit windows to stay well under the v1 fuel cap.
+/// All arithmetic is explicitly range-guarded for strict i32 overflow verification.
+/// Zero imports.
+
+pure flow addPos(a: Int, delta: Int) -> Int
+contract {
+  intent { "Safely add a bounded position a in 0..16777216 and delta in 0..16777216." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 16777216 { return 16777216 }
+  if delta < 0 { return a }
+  if delta > 16777216 { return 16777216 }
+  return a + delta
+}
+
+pure flow subPos(a: Int, delta: Int) -> Int
+contract {
+  intent { "Safely subtract delta in 0..16777216 from a in 0..16777216, clamping at -1." }
+  effects {}
+}
+{
+  if a < 0 { return -1 }
+  if a > 16777216 { return 16777216 }
+  if delta < 0 { return a }
+  if delta > 16777216 { return -1 }
+  return a - delta
+}
+
+pure flow hexAccum(acc: Int, hv: Int) -> Int
+contract {
+  intent { "Safely accumulate a hexadecimal digit into acc." }
+  effects {}
+}
+{
+  if acc < 0 { return 0 }
+  if acc > 16777215 { return 16777215 }
+  if hv < 0 { return acc }
+  if hv > 15 { return acc }
+  return acc * 16 + hv
+}
+
+pure flow unitAt(len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i of the staged source, or -1 if out of bounds." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 16777216 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(0, byteLen, off)
+  let hi: Int = Slice.readU8(0, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow eqBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a == c." }
+  effects {}
+}
+{
+  if a == c { return 1 }
+  return 0
+}
+
+pure flow orBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a is 1 or c is 1." }
+  effects {}
+}
+{
+  if a == 1 { return 1 }
+  if c == 1 { return 1 }
+  return 0
+}
+
+pure flow andBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff both a and c are 1." }
+  effects {}
+}
+{
+  if a != 1 { return 0 }
+  if c == 1 { return 1 }
+  return 0
+}
+
+pure flow notBit(a: Int) -> Int
+contract {
+  intent { "Return 1 iff a is not 1." }
+  effects {}
+}
+{
+  if a == 1 { return 0 }
+  return 1
+}
+
+pure flow keepUnless(cur: Int, cand: Int, take: Int) -> Int
+contract {
+  intent { "Return cand when take is 1, else cur." }
+  effects {}
+}
+{
+  if take == 1 { return cand }
+  return cur
+}
+
+pure flow minInt(a: Int, c: Int) -> Int
+contract {
+  intent { "Return the smaller of a and c." }
+  effects {}
+}
+{
+  if a < c { return a }
+  return c
+}
+
+pure flow nextWindowPos(pos: Int, limit: Int, stop: Int) -> Int
+contract {
+  intent { "Advance a 65536-unit window cursor, or jump to limit when stop is 1." }
+  effects {}
+}
+{
+  if limit < 0 { return 16777217 }
+  if limit > 16777216 { return 16777217 }
+  if stop == 1 { return limit }
+  if pos < 0 { return limit }
+  if pos > 16777216 { return limit }
+  return minInt(addPos(pos, 65536), limit)
+}
+
+pure flow stepWhile(i: Int, limit: Int, cont: Int) -> Int
+contract {
+  intent { "Advance i by 1 while cont is 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 16777217 }
+  if limit > 16777216 { return 16777217 }
+  if cont != 1 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return addPos(i, 1)
+}
+
+pure flow isWs(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is space, tab, or carriage return." }
+  effects {}
+}
+{
+  if cu == 32 { return 1 }
+  if cu == 9 { return 1 }
+  if cu == 13 { return 1 }
+  return 0
+}
+
+pure flow isSpaceOrTab(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is space or tab." }
+  effects {}
+}
+{
+  if cu == 32 { return 1 }
+  if cu == 9 { return 1 }
+  return 0
+}
+
+pure flow isJsLineTerm(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is an ECMAScript line terminator." }
+  effects {}
+}
+{
+  if cu == 10 { return 1 }
+  if cu == 13 { return 1 }
+  if cu == 8232 { return 1 }
+  if cu == 8233 { return 1 }
+  return 0
+}
+
+pure flow isJsWs(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is one of the 25 ECMAScript whitespace code units." }
+  effects {}
+}
+{
+  if cu == 32 { return 1 }
+  if cu == 9 { return 1 }
+  if cu == 10 { return 1 }
+  if cu == 11 { return 1 }
+  if cu == 12 { return 1 }
+  if cu == 13 { return 1 }
+  if cu == 160 { return 1 }
+  if cu == 5760 { return 1 }
+  if cu >= 8192 {
+    if cu <= 8202 { return 1 }
+    if cu == 8232 { return 1 }
+    if cu == 8233 { return 1 }
+    if cu == 8239 { return 1 }
+    if cu == 8287 { return 1 }
+    if cu == 12288 { return 1 }
+    if cu == 65279 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow isDigit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII 0..9." }
+  effects {}
+}
+{
+  if cu < 48 { return 0 }
+  if cu > 57 { return 0 }
+  return 1
+}
+
+pure flow isDigitOrUnderscore(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII 0..9 or underscore." }
+  effects {}
+}
+{
+  if cu == 95 { return 1 }
+  return isDigit(cu)
+}
+
+pure flow isHex(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is an ASCII hex digit." }
+  effects {}
+}
+{
+  if cu >= 48 {
+    if cu <= 57 { return 1 }
+    if cu >= 65 {
+      if cu <= 70 { return 1 }
+      if cu >= 97 {
+        if cu <= 102 { return 1 }
+        return 0
+      }
+      return 0
+    }
+    return 0
+  }
+  return 0
+}
+
+pure flow hexVal(cu: Int) -> Int
+contract {
+  intent { "Return 0..15 for an ASCII hex digit, or -1." }
+  effects {}
+}
+{
+  if cu >= 48 {
+    if cu <= 57 { return cu - 48 }
+    if cu >= 65 {
+      if cu <= 70 { return cu - 55 }
+      if cu >= 97 {
+        if cu <= 102 { return cu - 87 }
+        return -1
+      }
+      return -1
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow isOct(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII 0..7." }
+  effects {}
+}
+{
+  if cu < 48 { return 0 }
+  if cu > 55 { return 0 }
+  return 1
+}
+
+pure flow isBin(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII 0 or 1." }
+  effects {}
+}
+{
+  if cu == 48 { return 1 }
+  if cu == 49 { return 1 }
+  return 0
+}
+
+pure flow isIdentCont(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is an ASCII letter, digit, or underscore." }
+  effects {}
+}
+{
+  if cu == 95 { return 1 }
+  if cu >= 97 {
+    if cu <= 122 { return 1 }
+    return 0
+  }
+  if cu >= 65 {
+    if cu <= 90 { return 1 }
+    return 0
+  }
+  return isDigit(cu)
+}
+
+pure flow isUpperMarkStart(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is uppercase A..Z or underscore." }
+  effects {}
+}
+{
+  if cu == 95 { return 1 }
+  if cu < 65 { return 0 }
+  if cu > 90 { return 0 }
+  return 1
+}
+
+pure flow isUpperMarkCont(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is uppercase A..Z, 0..9, or underscore." }
+  effects {}
+}
+{
+  if isUpperMarkStart(cu) == 1 { return 1 }
+  return isDigit(cu)
+}
+
+// ---- Generic windowed predicate scanner helpers ----
+
+pure flow matchPred(kind: Int, cu: Int) -> Int
+contract {
+  intent { "Evaluate character predicate kind 1..12 on code unit cu." }
+  effects {}
+}
+{
+  if kind == 1 { return isWs(cu) }
+  if kind == 2 { return isSpaceOrTab(cu) }
+  if kind == 3 { return isJsWs(cu) }
+  if kind == 4 { return notBit(eqBit(cu, 10)) }
+  if kind == 5 { return isIdentCont(cu) }
+  if kind == 6 { return isHex(cu) }
+  if kind == 7 { return isBin(cu) }
+  if kind == 8 { return isOct(cu) }
+  if kind == 9 { return isDigit(cu) }
+  if kind == 10 { return isDigitOrUnderscore(cu) }
+  if kind == 11 { return isUpperMarkCont(cu) }
+  if kind == 12 { return notBit(isJsLineTerm(cu)) }
+  return 0
+}
+
+pure flow scanPredWindow(len: Int, start: Int, limit: Int, kind: Int) -> Int
+contract {
+  intent { "Scan forward from start up to limit (<= 65536 units) while matchPred(kind, cu) == 1." }
+  effects {}
+}
+{
+  if len < 0 { return start }
+  if len > 16777216 { return start }
+  if start < 0 { return 0 }
+  if start >= limit { return start }
+  mut i: Int = start
+  mut res: Int = limit
+  mut stopped: Int = 0
+  while i < limit {
+    let ok: Int = matchPred(kind, unitAt(len, i))
+    let firstStop: Int = andBit(notBit(ok), notBit(stopped))
+    res = keepUnless(res, i, firstStop)
+    stopped = orBit(stopped, firstStop)
+    i = stepWhile(i, limit, ok)
+  }
+  return res
+}
+
+pure flow scanWhilePred(len: Int, start: Int, limit: Int, kind: Int) -> Int
+contract {
+  intent { "Two-level windowed scan from start up to limit while matchPred(kind, cu) == 1." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 16777216 { return 0 }
+  if start < 0 { return 0 }
+  let bound: Int = minInt(limit, len)
+  if start >= bound { return start }
+  mut pos: Int = start
+  mut res: Int = bound
+  mut done: Int = 0
+  while pos < bound {
+    let winEnd: Int = minInt(addPos(pos, 65536), bound)
+    let r: Int = scanPredWindow(len, pos, winEnd, kind)
+    let hitStop: Int = notBit(eqBit(r, winEnd))
+    let take: Int = andBit(hitStop, notBit(done))
+    res = keepUnless(res, r, take)
+    done = orBit(done, hitStop)
+    pos = nextWindowPos(pos, bound, done)
+  }
+  return res
+}
+
+// ---- Exported token scanners ----
+
+pure flow scanWhitespaceEnd(len: Int, start: Int) -> Int
+contract {
+  intent { "Advance past space, tab, and carriage return code units starting at start." }
+  effects {}
+}
+{
+  return scanWhilePred(len, start, len, 1)
+}
+
+pure flow isLinePrefixJsWhitespace(len: Int, lineStart: Int, endPos: Int) -> Int
+contract {
+  intent { "Return 1 iff every code unit in [lineStart, endPos) is ECMAScript whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 16777216 { return 0 }
+  if lineStart < 0 { return 0 }
+  if endPos < lineStart { return 0 }
+  if endPos > len { return 0 }
+  let stopped: Int = scanWhilePred(len, lineStart, endPos, 3)
+  if stopped == endPos { return 1 }
+  return 0
+}
+
+pure flow scanToNewlineEnd(len: Int, start: Int) -> Int
+contract {
+  intent { "Advance until LF (0x0A) or end of source." }
+  effects {}
+}
+{
+  return scanWhilePred(len, start, len, 4)
+}
+
+pure flow matchGenCommentPrefix(len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged source has the exact //fungi: prefix at pos." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 16777216 { return 0 }
+  if pos < 0 { return 0 }
+  if pos > 16777216 { return 0 }
+  if addPos(pos, 8) > len { return 0 }
+  if unitAt(len, pos) != 47 { return 0 }
+  if unitAt(len, addPos(pos, 1)) != 47 { return 0 }
+  if unitAt(len, addPos(pos, 2)) != 102 { return 0 }
+  if unitAt(len, addPos(pos, 3)) != 117 { return 0 }
+  if unitAt(len, addPos(pos, 4)) != 110 { return 0 }
+  if unitAt(len, addPos(pos, 5)) != 103 { return 0 }
+  if unitAt(len, addPos(pos, 6)) != 105 { return 0 }
+  if unitAt(len, addPos(pos, 7)) != 58 { return 0 }
+  return 1
+}
+
+pure flow scanBlockCommentWindow(len: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Scan within one 65536-unit window until LF or */ is reached." }
+  effects {}
+}
+{
+  if len < 0 { return start }
+  if len > 16777216 { return start }
+  if start < 0 { return 0 }
+  if start >= limit { return start }
+  mut i: Int = start
+  mut res: Int = limit
+  mut stopped: Int = 0
+  while i < limit {
+    let c0: Int = unitAt(len, i)
+    let c1: Int = unitAt(len, addPos(i, 1))
+    let isStop: Int = orBit(eqBit(c0, 10), andBit(eqBit(c0, 42), eqBit(c1, 47)))
+    let firstStop: Int = andBit(isStop, notBit(stopped))
+    res = keepUnless(res, i, firstStop)
+    stopped = orBit(stopped, firstStop)
+    i = stepWhile(i, limit, notBit(isStop))
+  }
+  return res
+}
+
+pure flow scanBlockCommentNextStop(len: Int, start: Int) -> Int
+contract {
+  intent { "Advance inside a block comment until the next LF, */, or end of source." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 16777216 { return 0 }
+  if start < 0 { return 0 }
+  if start >= len { return len }
+  mut pos: Int = start
+  mut res: Int = len
+  mut done: Int = 0
+  while pos < len {
+    let winEnd: Int = minInt(addPos(pos, 65536), len)
+    let r: Int = scanBlockCommentWindow(len, pos, winEnd)
+    let hitStop: Int = notBit(eqBit(r, winEnd))
+    let take: Int = andBit(hitStop, notBit(done))
+    res = keepUnless(res, r, take)
+    done = orBit(done, hitStop)
+    pos = nextWindowPos(pos, len, done)
+  }
+  return res
+}
+
+pure flow scanIdentEnd(len: Int, start: Int) -> Int
+contract {
+  intent { "Advance past identifier continuation characters starting at start." }
+  effects {}
+}
+{
+  return scanWhilePred(len, start, len, 5)
+}
+
+pure flow scanNumberEnd(len: Int, start: Int) -> Int
+contract {
+  intent { "Scan a Galerina numeric literal (hex, binary, octal, decimal, float, scientific) starting at start." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 16777216 { return 0 }
+  if start < 0 { return 0 }
+  if start >= len { return start }
+  let c0: Int = unitAt(len, start)
+  if isDigit(c0) == 0 { return start }
+  let c1: Int = unitAt(len, addPos(start, 1))
+  if c0 == 48 {
+    if c1 == 120 { return scanWhilePred(len, addPos(start, 2), len, 6) }
+    if c1 == 88 { return scanWhilePred(len, addPos(start, 2), len, 6) }
+    if c1 == 98 { return scanWhilePred(len, addPos(start, 2), len, 7) }
+    if c1 == 66 { return scanWhilePred(len, addPos(start, 2), len, 7) }
+    if c1 == 111 { return scanWhilePred(len, addPos(start, 2), len, 8) }
+    if c1 == 79 { return scanWhilePred(len, addPos(start, 2), len, 8) }
+    return scanDecimalTail(len, start)
+  }
+  return scanDecimalTail(len, start)
+}
+
+pure flow scanDecimalTail(len: Int, start: Int) -> Int
+contract {
+  intent { "Scan decimal integer, optional fractional part, and optional scientific exponent." }
+  effects {}
+}
+{
+  let afterInt: Int = scanWhilePred(len, start, len, 10)
+  let afterFrac: Int = scanFracPart(len, afterInt)
+  return scanExpPart(len, afterFrac)
+}
+
+pure flow scanFracPart(len: Int, pos: Int) -> Int
+contract {
+  intent { "Scan .digits if present at pos, otherwise return pos." }
+  effects {}
+}
+{
+  if unitAt(len, pos) != 46 { return pos }
+  if isDigit(unitAt(len, addPos(pos, 1))) == 0 { return pos }
+  return scanWhilePred(len, addPos(pos, 1), len, 9)
+}
+
+pure flow scanExpPart(len: Int, pos: Int) -> Int
+contract {
+  intent { "Scan e/E[+-]?digits if a digit follows, otherwise return pos." }
+  effects {}
+}
+{
+  let e: Int = unitAt(len, pos)
+  if e != 101 {
+    if e != 69 { return pos }
+    return scanExpDigits(len, addPos(pos, 1))
+  }
+  return scanExpDigits(len, addPos(pos, 1))
+}
+
+pure flow scanExpDigits(len: Int, pos: Int) -> Int
+contract {
+  intent { "Scan optional sign and required digits after e/E, or return pos - 1 if invalid." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(len, pos)
+  if c0 == 43 {
+    if isDigit(unitAt(len, addPos(pos, 1))) == 1 { return scanWhilePred(len, addPos(pos, 1), len, 9) }
+    return subPos(pos, 1)
+  }
+  if c0 == 45 {
+    if isDigit(unitAt(len, addPos(pos, 1))) == 1 { return scanWhilePred(len, addPos(pos, 1), len, 9) }
+    return subPos(pos, 1)
+  }
+  if isDigit(c0) == 1 { return scanWhilePred(len, pos, len, 9) }
+  return subPos(pos, 1)
+}
+
+pure flow scanHexDigitsEnd(len: Int, start: Int, maxCount: Int) -> Int
+contract {
+  intent { "Scan up to maxCount (<= 16) ASCII hex digits starting at start." }
+  effects {}
+}
+{
+  if len < 0 { return start }
+  if len > 16777216 { return start }
+  if start < 0 { return 0 }
+  if start > 16777216 { return len }
+  if maxCount <= 0 { return start }
+  if maxCount > 16 { return start }
+  let bound: Int = minInt(addPos(start, maxCount), len)
+  return scanPredWindow(len, start, bound, 6)
+}
+
+pure flow parseHexCodePoint(len: Int, start: Int, endPos: Int) -> Int
+contract {
+  intent { "Parse 1..6 hex digits in [start, endPos) as a Unicode code point <= 0x10FFFF, or return -1." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 16777216 { return -1 }
+  if start < 0 { return -1 }
+  if endPos <= start { return -1 }
+  if endPos > len { return -1 }
+  let count: Int = subPos(endPos, start)
+  if count > 6 { return -1 }
+  mut i: Int = start
+  mut acc: Int = 0
+  mut bad: Int = 0
+  while i < endPos {
+    let hv: Int = hexVal(unitAt(len, i))
+    let isBad: Int = eqBit(hv, -1)
+    bad = orBit(bad, isBad)
+    let safeHv: Int = keepUnless(hv, 0, isBad)
+    acc = hexAccum(acc, safeHv)
+    i = addPos(i, 1)
+  }
+  if bad == 1 { return -1 }
+  if acc > 1114111 { return -1 }
+  return acc
+}
+
+// ---- Content block opener & closer scanners (0 JS regexes) ----
+
+pure flow matchLiteralPrint(len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff staged source has print followed by space or tab at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 16777216 { return 0 }
+  if addPos(pos, 6) > len { return 0 }
+  if unitAt(len, pos) != 112 { return 0 }
+  if unitAt(len, addPos(pos, 1)) != 114 { return 0 }
+  if unitAt(len, addPos(pos, 2)) != 105 { return 0 }
+  if unitAt(len, addPos(pos, 3)) != 110 { return 0 }
+  if unitAt(len, addPos(pos, 4)) != 116 { return 0 }
+  return isSpaceOrTab(unitAt(len, addPos(pos, 5)))
+}
+
+pure flow matchBlockTypeAt(len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 html, 2 dom, 3 script, 4 css if matched at pos, else 0." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 16777216 { return 0 }
+  if addPos(pos, 3) > len { return 0 }
+  let c0: Int = unitAt(len, pos)
+  if c0 == 104 {
+    if addPos(pos, 4) > len { return 0 }
+    if unitAt(len, addPos(pos, 1)) != 116 { return 0 }
+    if unitAt(len, addPos(pos, 2)) != 109 { return 0 }
+    if unitAt(len, addPos(pos, 3)) != 108 { return 0 }
+    return 1
+  }
+  if c0 == 100 {
+    if unitAt(len, addPos(pos, 1)) != 111 { return 0 }
+    if unitAt(len, addPos(pos, 2)) != 109 { return 0 }
+    return 2
+  }
+  if c0 == 115 {
+    if addPos(pos, 6) > len { return 0 }
+    if unitAt(len, addPos(pos, 1)) != 99 { return 0 }
+    if unitAt(len, addPos(pos, 2)) != 114 { return 0 }
+    if unitAt(len, addPos(pos, 3)) != 105 { return 0 }
+    if unitAt(len, addPos(pos, 4)) != 112 { return 0 }
+    if unitAt(len, addPos(pos, 5)) != 116 { return 0 }
+    return 3
+  }
+  if c0 == 99 {
+    if unitAt(len, addPos(pos, 1)) != 115 { return 0 }
+    if unitAt(len, addPos(pos, 2)) != 115 { return 0 }
+    return 4
+  }
+  return 0
+}
+
+pure flow blockTypeLen(bt: Int) -> Int
+contract {
+  intent { "Return string length for content block type 1..4." }
+  effects {}
+}
+{
+  if bt == 1 { return 4 }
+  if bt == 2 { return 3 }
+  if bt == 3 { return 6 }
+  if bt == 4 { return 3 }
+  return 0
+}
+
+pure flow openerKeywordPos(len: Int, pos: Int) -> Int
+contract {
+  intent { "Skip optional print [ \t]+ prefix if present." }
+  effects {}
+}
+{
+  if matchLiteralPrint(len, pos) == 1 {
+    return scanWhilePred(len, addPos(pos, 5), len, 2)
+  }
+  return pos
+}
+
+pure flow matchLineEndLen(len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 2 for CRLF, 1 for LF, 0 for EOF, or -1 if not at (?:\r?\n|$)." }
+  effects {}
+}
+{
+  if pos == len { return 0 }
+  let c0: Int = unitAt(len, pos)
+  if c0 == 10 { return 1 }
+  if c0 == 13 {
+    if unitAt(len, addPos(pos, 1)) == 10 { return 2 }
+    return -1
+  }
+  return -1
+}
+
+pure flow matchCloserLineEndLen(len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 2 for CRLF, 1 for LF, 0 for EOF or multiline $ line terminator, or -1 if not at end of line." }
+  effects {}
+}
+{
+  if pos == len { return 0 }
+  let c0: Int = unitAt(len, pos)
+  if c0 == 10 { return 1 }
+  if c0 == 13 {
+    if unitAt(len, addPos(pos, 1)) == 10 { return 2 }
+    return 0
+  }
+  if c0 == 8232 { return 0 }
+  if c0 == 8233 { return 0 }
+  return -1
+}
+
+pure flow scanContentBlockOpenerField(len: Int, pos: Int, field: Int) -> Int
+contract {
+  intent { "Parse content block opener at pos; field 0=contentStart, 1=blockType(1..4), 2=markerStart, 3=markerEnd. Returns -1 (or 0 for field 1) on mismatch." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 16777216 { return -1 }
+  if pos < 0 { return -1 }
+  if pos >= len { return -1 }
+  let kwPos: Int = openerKeywordPos(len, pos)
+  let bt: Int = matchBlockTypeAt(len, kwPos)
+  if bt == 0 {
+    if field == 1 { return 0 }
+    return -1
+  }
+  let afterKw: Int = addPos(kwPos, blockTypeLen(bt))
+  if isSpaceOrTab(unitAt(len, afterKw)) == 0 {
+    if field == 1 { return 0 }
+    return -1
+  }
+  let afterSp: Int = scanWhilePred(len, afterKw, len, 2)
+  if unitAt(len, afterSp) != 60 {
+    if field == 1 { return 0 }
+    return -1
+  }
+  if unitAt(len, addPos(afterSp, 1)) != 60 {
+    if field == 1 { return 0 }
+    return -1
+  }
+  let mStart: Int = addPos(afterSp, 2)
+  if isUpperMarkStart(unitAt(len, mStart)) == 0 {
+    if field == 1 { return 0 }
+    return -1
+  }
+  let mEnd: Int = scanWhilePred(len, addPos(mStart, 1), len, 11)
+  let afterTrail: Int = scanWhilePred(len, mEnd, len, 2)
+  let eolLen: Int = matchLineEndLen(len, afterTrail)
+  if eolLen < 0 {
+    if field == 1 { return 0 }
+    return -1
+  }
+  if field == 1 { return bt }
+  if field == 2 { return mStart }
+  if field == 3 { return mEnd }
+  return addPos(afterTrail, eolLen)
+}
+
+pure flow slicesEqualWindow(len: Int, aStart: Int, bStart: Int, count: Int) -> Int
+contract {
+  intent { "Return 1 iff two slices of length count (<= 65536) in staged source are identical." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if count > 65536 { return 0 }
+  mut i: Int = 0
+  mut ok: Int = 1
+  while i < count {
+    let eq: Int = eqBit(unitAt(len, addPos(aStart, i)), unitAt(len, addPos(bStart, i)))
+    ok = andBit(ok, eq)
+    i = stepWhile(i, count, ok)
+  }
+  return ok
+}
+
+pure flow slicesEqual(len: Int, aStart: Int, bStart: Int, count: Int) -> Int
+contract {
+  intent { "Return 1 iff two slices of length count in staged source are identical." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 16777216 { return 0 }
+  if aStart < 0 { return 0 }
+  if bStart < 0 { return 0 }
+  if count < 0 { return 0 }
+  if addPos(aStart, count) > len { return 0 }
+  if addPos(bStart, count) > len { return 0 }
+  mut off: Int = 0
+  mut ok: Int = 1
+  while off < count {
+    let chunk: Int = minInt(65536, subPos(count, off))
+    let eq: Int = slicesEqualWindow(len, addPos(aStart, off), addPos(bStart, off), chunk)
+    ok = andBit(ok, eq)
+    off = nextWindowPos(off, count, notBit(ok))
+  }
+  return ok
+}
+
+pure flow checkCloserAtLineStart(len: Int, linePos: Int, markerStart: Int, markerLen: Int) -> Int
+contract {
+  intent { "Return 1 iff linePos matches ^[ \t]*<marker>[ \t]*(?:\r?\n|$)." }
+  effects {}
+}
+{
+  let q: Int = scanWhilePred(len, linePos, len, 2)
+  if addPos(q, markerLen) > len { return 0 }
+  if slicesEqual(len, q, markerStart, markerLen) == 0 { return 0 }
+  let afterTrail: Int = scanWhilePred(len, addPos(q, markerLen), len, 2)
+  let eolLen: Int = matchCloserLineEndLen(len, afterTrail)
+  if eolLen < 0 { return 0 }
+  return 1
+}
+
+pure flow findCloserInWindow(len: Int, start: Int, limit: Int, contentStart: Int, markerStart: Int, markerLen: Int) -> Int
+contract {
+  intent { "Search one 65536-unit window for the first content block closer line start, or return -1." }
+  effects {}
+}
+{
+  mut i: Int = start
+  mut found: Int = -1
+  mut hit: Int = 0
+  while i < limit {
+    let isStart: Int = orBit(eqBit(i, contentStart), isJsLineTerm(unitAt(len, subPos(i, 1))))
+    let isMatch: Int = andBit(isStart, checkCloserAtLineStart(len, i, markerStart, markerLen))
+    let firstHit: Int = andBit(isMatch, notBit(hit))
+    found = keepUnless(found, i, firstHit)
+    hit = orBit(hit, firstHit)
+    i = stepWhile(i, limit, notBit(hit))
+  }
+  return found
+}
+
+pure flow findContentBlockCloser(len: Int, contentStart: Int, markerStart: Int, markerEnd: Int) -> Int
+contract {
+  intent { "Return the start index of the closing marker line, or -1 if unclosed." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 16777216 { return -1 }
+  if contentStart < 0 { return -1 }
+  if contentStart > len { return -1 }
+  if markerStart < 0 { return -1 }
+  if markerEnd <= markerStart { return -1 }
+  if markerEnd > len { return -1 }
+  let markerLen: Int = subPos(markerEnd, markerStart)
+  mut pos: Int = contentStart
+  mut res: Int = -1
+  mut done: Int = 0
+  while pos < len {
+    let winEnd: Int = minInt(addPos(pos, 65536), len)
+    let r: Int = findCloserInWindow(len, pos, winEnd, contentStart, markerStart, markerLen)
+    let hit: Int = notBit(eqBit(r, -1))
+    let take: Int = andBit(hit, notBit(done))
+    res = keepUnless(res, r, take)
+    done = orBit(done, hit)
+    pos = nextWindowPos(pos, len, done)
+  }
+  return res
+}
+
+pure flow scanContentBlockCloserEnd(len: Int, closeStart: Int, markerLen: Int) -> Int
+contract {
+  intent { "Return the end index after a matched closer line at closeStart." }
+  effects {}
+}
+{
+  if len < 0 { return closeStart }
+  if len > 16777216 { return closeStart }
+  if closeStart < 0 { return 0 }
+  if closeStart > len { return len }
+  if markerLen < 0 { return closeStart }
+  if markerLen > len { return len }
+  let q: Int = scanWhilePred(len, closeStart, len, 2)
+  let afterTrail: Int = scanWhilePred(len, addPos(q, markerLen), len, 2)
+  let eolLen: Int = matchCloserLineEndLen(len, afterTrail)
+  if eolLen < 0 { return afterTrail }
+  return addPos(afterTrail, eolLen)
+}
+
+// ---- Version header scanner (replaces regex in host/index.mjs) ----
+
+pure flow checkVersionHeaderAt(len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff staged source matches @version\s+[1-9]\d*\b at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 16777216 { return 0 }
+  if addPos(pos, 9) > len { return 0 }
+  if unitAt(len, pos) != 64 { return 0 }
+  if unitAt(len, addPos(pos, 1)) != 118 { return 0 }
+  if unitAt(len, addPos(pos, 2)) != 101 { return 0 }
+  if unitAt(len, addPos(pos, 3)) != 114 { return 0 }
+  if unitAt(len, addPos(pos, 4)) != 115 { return 0 }
+  if unitAt(len, addPos(pos, 5)) != 105 { return 0 }
+  if unitAt(len, addPos(pos, 6)) != 111 { return 0 }
+  if unitAt(len, addPos(pos, 7)) != 110 { return 0 }
+  if isJsWs(unitAt(len, addPos(pos, 8))) == 0 { return 0 }
+  let dPos: Int = scanWhilePred(len, addPos(pos, 8), len, 3)
+  let firstDigit: Int = unitAt(len, dPos)
+  if firstDigit < 49 { return 0 }
+  if firstDigit > 57 { return 0 }
+  let afterDigits: Int = scanWhilePred(len, addPos(dPos, 1), len, 9)
+  if isIdentCont(unitAt(len, afterDigits)) == 1 { return 0 }
+  return 1
+}
+
+pure flow findVersionHeaderInWindow(len: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Return 1 iff any line start in [start, limit) matches ^@version\s+[1-9]\d*\b." }
+  effects {}
+}
+{
+  mut i: Int = start
+  mut hit: Int = 0
+  while i < limit {
+    let isStart: Int = orBit(eqBit(i, 0), isJsLineTerm(unitAt(len, subPos(i, 1))))
+    let isMatch: Int = andBit(isStart, checkVersionHeaderAt(len, i))
+    hit = orBit(hit, isMatch)
+    i = stepWhile(i, limit, notBit(hit))
+  }
+  return hit
+}
+
+pure flow hasVersionHeaderLine(len: Int) -> Int
+contract {
+  intent { "Return 1 iff any line in staged source begins with @version followed by a positive integer." }
+  effects {}
+}
+{
+  if len < 9 { return 0 }
+  if len > 16777216 { return 0 }
+  mut pos: Int = 0
+  mut hit: Int = 0
+  while pos < len {
+    let winEnd: Int = minInt(addPos(pos, 65536), len)
+    let r: Int = findVersionHeaderInWindow(len, pos, winEnd)
+    hit = orBit(hit, r)
+    pos = nextWindowPos(pos, len, hit)
+  }
+  return hit
+}

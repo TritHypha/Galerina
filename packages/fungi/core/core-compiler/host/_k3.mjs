@@ -1,26 +1,77 @@
-// _k3.mjs - Zero-import WASM K3 policy loader for @galerina/core-compiler-fungi (Stage 8).
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+// _k3.mjs - Zero-import WASM K3 policy & lexer loader for @galerina/core-compiler-fungi.
+// Shared loader, K3 boundary guards, and Set-semantics snapshots come from @galerina/core-helpers.
+import {
+  loadZeroImportWasm,
+  b,
+  setSnapshot,
+  snapshotHas,
+  k3,
+  bounds,
+} from "../../core-helpers/host/index.mjs";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const WASM_DIR = path.resolve(HERE, "..", "wasm");
+export { b, setSnapshot, snapshotHas, k3, bounds };
 
-function loadWasm(name) {
-  const bytes = fs.readFileSync(path.join(WASM_DIR, name + ".wasm"));
-  const mod = new WebAssembly.Module(bytes);
-  if (WebAssembly.Module.imports(mod).length !== 0) {
-    throw new Error(name + ".wasm must have 0 imports");
-  }
-  return new WebAssembly.Instance(mod).exports;
-}
+export const pipeline = loadZeroImportWasm(new URL("../wasm/compiler_pipeline_policy.wasm", import.meta.url));
+export const diagnostics = loadZeroImportWasm(new URL("../wasm/compiler_diagnostics_policy.wasm", import.meta.url));
+export const fixpoint = loadZeroImportWasm(new URL("../wasm/compiler_fixpoint_policy.wasm", import.meta.url));
+export const lexerVocab = loadZeroImportWasm(new URL("../wasm/compiler_lexer_vocab.wasm", import.meta.url));
+export const lexerScan = loadZeroImportWasm(new URL("../wasm/compiler_lexer_scan.wasm", import.meta.url));
 
-export const pipeline = loadWasm("compiler_pipeline_policy");
-export const diagnostics = loadWasm("compiler_diagnostics_policy");
-export const fixpoint = loadWasm("compiler_fixpoint_policy");
-export const wasmModules = Object.freeze({ pipeline, diagnostics, fixpoint });
+export const wasmModules = Object.freeze({
+  pipeline,
+  diagnostics,
+  fixpoint,
+  lexerVocab,
+  lexerScan,
+});
 
 // Route a host-observed condition through the WASM K3 policy. Only +1 takes the branch.
 export function k3if(condition) {
-  return pipeline.conditionVerdictK3(condition ? 1 : 0) === 1;
+  return pipeline.conditionVerdictK3(b(Boolean(condition))) === 1;
+}
+
+const WASM_PAGE_BYTES = 65536;
+
+function ensureLinearMemoryBytes(memory, byteLen) {
+  const curBytes = memory.buffer.byteLength;
+  if (byteLen <= curBytes) return;
+  const pagesNeeded = Math.ceil((byteLen - curBytes) / WASM_PAGE_BYTES);
+  memory.grow(pagesNeeded);
+}
+
+// Stage a JS string as UTF-16LE at byte offset 0 in a WASM module's linear memory,
+// run fn(codeUnitLen), and zero-scrub every staged byte in finally.
+export function withStagedUtf16(wasmMod, text, fn) {
+  const len = text.length;
+  const byteLen = len * 2;
+  if (byteLen > 0) {
+    ensureLinearMemoryBytes(wasmMod.memory, byteLen);
+    const view = new Uint8Array(wasmMod.memory.buffer);
+    for (let i = 0; i < len; i++) {
+      const cu = text.charCodeAt(i);
+      view[i * 2] = cu & 0xFF;
+      view[i * 2 + 1] = cu >>> 8;
+    }
+  }
+  try {
+    return fn(len);
+  } finally {
+    if (byteLen > 0) {
+      new Uint8Array(wasmMod.memory.buffer).fill(0, 0, byteLen);
+    }
+  }
+}
+
+// Classify a short identifier slice (length 2..12) via compiler_lexer_vocab.wasm,
+// zero-scrubbing the staged bytes in finally.
+export function classifyIdentifierWasm(text) {
+  const len = text.length;
+  if (len < 2 || len > 12) return 0;
+  return withStagedUtf16(lexerVocab, text, (n) => lexerVocab.classifyIdentifierKind(0, n));
+}
+
+// Check whether any line starts with @version <positive-int> via compiler_lexer_scan.wasm.
+export function hasVersionHeaderWasm(sourceText) {
+  if (typeof sourceText !== "string" || sourceText.length < 9) return 0;
+  return withStagedUtf16(lexerScan, sourceText, (n) => lexerScan.hasVersionHeaderLine(n));
 }

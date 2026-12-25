@@ -20,7 +20,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.equal(manifest.schema, "galerina.core-compiler.wasm-manifest.v1");
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
-    ["compiler_diagnostics_policy", "compiler_fixpoint_policy", "compiler_pipeline_policy"],
+    ["compiler_diagnostics_policy", "compiler_fixpoint_policy", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_pipeline_policy"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -240,4 +240,105 @@ test("freshness-audit parity: Audit #07 narrowing, linear must-close, custody bi
   assert.equal(p.routeRequestSizeLimitK3(0, 1024, 65536), -1);
   assert.equal(p.routeRequestSizeLimitK3(1, -1, 65536), 0);
   assert.equal(p.routeRequestSizeLimitK3(1, 1024, 0), 0);
+});
+
+
+test("Slice 1 lexer: compiler_lexer_vocab K3 limits, operators, symbols, and keyword tables", () => {
+  const v = coreCompiler.wasmModules.lexerVocab;
+  assert.equal(v.fileSizeLimitK3(0), 1);
+  assert.equal(v.fileSizeLimitK3(10485760), 1);
+  assert.equal(v.fileSizeLimitK3(10485761), -1);
+  assert.equal(v.fileSizeLimitK3(-1), 0);
+
+  assert.equal(v.lineLengthLimitK3(10000), 1);
+  assert.equal(v.lineLengthLimitK3(10001), -1);
+  assert.equal(v.lineLengthLimitK3(-1), 0);
+
+  assert.equal(v.tokenBudgetK3(999999), 1);
+  assert.equal(v.tokenBudgetK3(1000000), -1);
+  assert.equal(v.tokenBudgetK3(-1), 0);
+
+  assert.equal(v.tokenLengthLimitK3(10000), 1);
+  assert.equal(v.tokenLengthLimitK3(10001), -1);
+  assert.equal(v.tokenLengthLimitK3(-1), 0);
+
+  assert.equal(v.diagnosticBudgetAction(0), 1);
+  assert.equal(v.diagnosticBudgetAction(99), 1);
+  assert.equal(v.diagnosticBudgetAction(100), 2);
+  assert.equal(v.diagnosticBudgetAction(101), 0);
+  assert.equal(v.diagnosticBudgetAction(-1), -1);
+
+  assert.equal(v.genericDepthLimitK3(8), 1);
+  assert.equal(v.genericDepthLimitK3(9), -1);
+  assert.equal(v.genericDepthLimitK3(-1), 0);
+
+  assert.equal(v.classifyTwoCharOp(45, 62), 1); // ->
+  assert.equal(v.classifyTwoCharOp(61, 62), 2); // =>
+  assert.equal(v.classifyTwoCharOp(46, 46), 9); // ..
+  assert.equal(v.classifyTwoCharOp(43, 43), 0); // ++
+
+  assert.equal(v.isBitwiseDisallowed(94), 1);  // ^
+  assert.equal(v.isBitwiseDisallowed(126), 1); // ~
+  assert.equal(v.isBitwiseDisallowed(43), 0);
+
+  assert.equal(coreCompiler.V1_ACTIVE_KEYWORDS.size, 80);
+  assert.equal(coreCompiler.V1_FUTURE_RESERVED.size, 15);
+  assert.equal(coreCompiler.V1_DEPRECATED_RESERVED.size, 5);
+  assert.equal(coreCompiler.V1_ACTIVE_KEYWORDS.has("flow"), true);
+  assert.equal(coreCompiler.V1_FUTURE_RESERVED.has("async"), true);
+  assert.equal(coreCompiler.V1_DEPRECATED_RESERVED.has("hot_reload"), true);
+});
+
+test("Slice 1 lexer: end-to-end lexing, flat-token-stream, and scratch-memory zero scrubbing", () => {
+  const src = "\uFEFF@version 1\n;; gov\n/// doc\n//fungi: USES a\n/* block\nline */\npure flow f(x: Int) -> Int { let y = 0x1A + 1e-6; return y }\n";
+  const res = coreCompiler.lex(src, "sample.fungi");
+  assert.equal(res.diagnostics.length, 0);
+  assert.equal(res.tokens[res.tokens.length - 1].kind, "eof");
+  assert.equal(res.tokens.some((t) => t.kind === "govComment"), true);
+  assert.equal(res.tokens.some((t) => t.kind === "docComment"), true);
+  assert.equal(res.tokens.some((t) => t.kind === "genComment"), true);
+  assert.equal(res.tokens.some((t) => t.kind === "comment"), true);
+
+  const flat = coreCompiler.toFlatTokenStream(res.tokens, src.slice(1));
+  assert.equal(coreCompiler.TOKEN_STRIDE, 4);
+  assert.equal(flat.count, res.tokens.length);
+  assert.equal(coreCompiler.tokenStreamKind(flat, 0), res.tokens[0].kindId);
+  assert.equal(coreCompiler.tokenStreamStart(flat, 0), res.tokens[0].start);
+  assert.equal(coreCompiler.tokenStreamEnd(flat, 0), res.tokens[0].end);
+  assert.equal(coreCompiler.tokenStreamValue(flat, 0), "@");
+
+  // Large >65536-unit scan to exercise two-level windowing + linear-memory growth
+  const largeSrc = "// " + "a".repeat(80000) + "\nflow big() -> Int { return 1 }\n";
+  const largeRes = coreCompiler.lex(largeSrc, "large.fungi");
+  assert.equal(largeRes.tokens.some((t) => t.kind === "keyword" && t.value === "flow"), true);
+
+  // Verify scratch memory is completely zero-scrubbed after lex() and admitSourceInput()
+  coreCompiler.admitSourceInput("@version 1\nflow ok() -> Int { return 1 }\n");
+  const scanMem = new Uint8Array(coreCompiler.wasmModules.lexerScan.memory.buffer);
+  const vocabMem = new Uint8Array(coreCompiler.wasmModules.lexerVocab.memory.buffer);
+  for (let i = 0; i < scanMem.length; i++) {
+    assert.equal(scanMem[i], 0, "lexerScan linear memory must be zero-scrubbed at byte " + i);
+  }
+  for (let i = 0; i < vocabMem.length; i++) {
+    assert.equal(vocabMem[i], 0, "lexerVocab linear memory must be zero-scrubbed at byte " + i);
+  }
+});
+
+test("Slice 1 host hygiene: zero JS regexes, zero new Set/Map, and zero packages-ts imports in host/*.mjs", () => {
+  const hostDir = path.join(PKG_ROOT, "host");
+  const files = fs.readdirSync(hostDir).filter((f) => f.endsWith(".mjs"));
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(hostDir, f), "utf8");
+    assert.equal(text.includes("packages-ts"), false, f + " must not reference packages-ts");
+    assert.equal(text.includes("new RegExp"), false, f + " must not use new RegExp");
+    if (f !== "disposition.mjs") {
+      assert.equal(text.includes("new Set("), false, f + " must not use new Set");
+      assert.equal(text.includes("new Map("), false, f + " must not use new Map");
+    }
+    // Check for regex literals: strip line comments and verify no /.test( or /.exec( or .replace(/
+    const noComments = text.split("\n").filter((l) => !l.trimStart().startsWith("//")).join("\n");
+    assert.equal(noComments.includes("/.test("), false, f + " must not use regex literal .test()");
+    assert.equal(noComments.includes("/.exec("), false, f + " must not use regex literal .exec()");
+    assert.equal(noComments.includes(".replace(/"), false, f + " must not use regex literal .replace()");
+  }
 });

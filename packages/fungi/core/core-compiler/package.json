@@ -3,10 +3,12 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Stage 8 pure .fungi/WASM compiler core policies and self-hosted fixpoint disposition",
+  "description": "Stage 8 pure .fungi/WASM compiler core policies, Stage 2 Slice 1 lexer/flat-token-stream, and self-hosted fixpoint disposition",
   "exports": {
     ".": "./host/index.mjs",
-    "./disposition": "./host/disposition.mjs"
+    "./disposition": "./host/disposition.mjs",
+    "./lexer": "./host/lexer.mjs",
+    "./flat-token-stream": "./host/flat-token-stream.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",
