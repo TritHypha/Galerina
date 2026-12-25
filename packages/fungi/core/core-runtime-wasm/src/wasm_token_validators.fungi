@@ -1,0 +1,293 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte/token validators for @galerina/core-runtime-wasm.
+/// Replaces host JS regex, binary magic-header, profile/mode/currency lookup, and
+/// constant-time equality checks using zero-import Slice.readU8 and Slice.eqBytesK3.
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 iff both acc and item are +1, else -1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+pure flow isDigitByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  return -1
+}
+
+pure flow isLowerHexByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9a-f], else -1." }
+  effects {}
+}
+{
+  if isDigitByte(b) == 1 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 102 { return 1 }
+  return -1
+}
+
+// Validate ^[0-9a-f]{64}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN.
+pure flow isSha256HexK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate 64-char lowercase hex sha256 digest in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len != 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < 64 {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isLowerHexByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+// Validate 8-byte WASM v1 binary magic header: 00 61 73 6d 01 00 00 00.
+pure flow isWasmMagicHeaderK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate 8-byte WebAssembly v1 magic+version header: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 8 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 0 { return -1 }
+  if Slice.readU8(base, len, 1) != 97 { return -1 }
+  if Slice.readU8(base, len, 2) != 115 { return -1 }
+  if Slice.readU8(base, len, 3) != 109 { return -1 }
+  if Slice.readU8(base, len, 4) != 1 { return -1 }
+  if Slice.readU8(base, len, 5) != 0 { return -1 }
+  if Slice.readU8(base, len, 6) != 0 { return -1 }
+  if Slice.readU8(base, len, 7) != 0 { return -1 }
+  return 1
+}
+
+// FSM step for canonical decimal: ^-?(0|[1-9][0-9]*)(.[0-9]+)?$
+// States:
+//   0 = start
+//   1 = after '-'
+//   2 = integer is '0' (must end or see '.')
+//   3 = integer is [1-9][0-9]*
+//   4 = after '.' (must see at least one digit)
+//   5 = fractional digits [0-9]+
+//  -1 = invalid
+pure flow nextDecimalState(state: Int, b: Int) -> Int
+contract {
+  intent { "Advance canonical decimal syntax FSM by one byte." }
+  effects {}
+}
+{
+  if state < 0 { return -1 }
+  if state == 0 {
+    if b == 45 { return 1 }
+    if b == 48 { return 2 }
+    if b >= 49 && b <= 57 { return 3 }
+    return -1
+  }
+  if state == 1 {
+    if b == 48 { return 2 }
+    if b >= 49 && b <= 57 { return 3 }
+    return -1
+  }
+  if state == 2 {
+    if b == 46 { return 4 }
+    return -1
+  }
+  if state == 3 {
+    if isDigitByte(b) == 1 { return 3 }
+    if b == 46 { return 4 }
+    return -1
+  }
+  if state == 4 {
+    if isDigitByte(b) == 1 { return 5 }
+    return -1
+  }
+  if state == 5 {
+    if isDigitByte(b) == 1 { return 5 }
+    return -1
+  }
+  return -1
+}
+
+// Validate canonical decimal text in linear memory: +1 valid, -1 malformed, 0 UNKNOWN.
+pure flow isCanonicalDecimalBytesK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate canonical decimal text ^-?(0|[1-9][0-9]*)(\.[0-9]+)?$: +1 valid, -1 malformed, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len == 0 { return -1 }
+  if len > 65536 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut state: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    state = nextDecimalState(state, b)
+    i = i + 1
+  }
+  if state == 2 { return 1 }
+  if state == 3 { return 1 }
+  if state == 5 { return 1 }
+  return -1
+}
+
+// Classify RunnerProfile in linear memory: 1="dev", 2="certified", -1=invalid, 0=UNKNOWN.
+pure flow runnerProfileCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify runner profile token: 1=dev, 2=certified, -1=invalid, 0=UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len == 3 {
+    if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+    if Slice.readU8(base, len, 0) != 100 { return -1 }
+    if Slice.readU8(base, len, 1) != 101 { return -1 }
+    if Slice.readU8(base, len, 2) != 118 { return -1 }
+    return 1
+  }
+  if len == 9 {
+    if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+    if Slice.readU8(base, len, 0) != 99 { return -1 }
+    if Slice.readU8(base, len, 1) != 101 { return -1 }
+    if Slice.readU8(base, len, 2) != 114 { return -1 }
+    if Slice.readU8(base, len, 3) != 116 { return -1 }
+    if Slice.readU8(base, len, 4) != 105 { return -1 }
+    if Slice.readU8(base, len, 5) != 102 { return -1 }
+    if Slice.readU8(base, len, 6) != 105 { return -1 }
+    if Slice.readU8(base, len, 7) != 101 { return -1 }
+    if Slice.readU8(base, len, 8) != 100 { return -1 }
+    return 2
+  }
+  return -1
+}
+
+// Classify RoundMode token:
+//   0 = MissingRoundMode (empty)
+//   1 = halfEven, 2 = halfUp, 3 = halfDown, 4 = up, 5 = down, 6 = ceiling, 7 = floor
+//  -1 = UnknownRoundMode
+//  -2 = UNKNOWN (out of bounds / negative length)
+pure flow roundModeCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify canonical Decimal RoundMode token in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return -2 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -2 }
+  if len == 2 {
+    if Slice.readU8(base, len, 0) == 117 && Slice.readU8(base, len, 1) == 112 { return 4 }
+    return -1
+  }
+  if len == 4 {
+    if Slice.readU8(base, len, 0) == 100 && Slice.readU8(base, len, 1) == 111 && Slice.readU8(base, len, 2) == 119 && Slice.readU8(base, len, 3) == 110 { return 5 }
+    return -1
+  }
+  if len == 5 {
+    if Slice.readU8(base, len, 0) == 102 && Slice.readU8(base, len, 1) == 108 && Slice.readU8(base, len, 2) == 111 && Slice.readU8(base, len, 3) == 111 && Slice.readU8(base, len, 4) == 114 { return 7 }
+    return -1
+  }
+  if len == 6 {
+    if Slice.readU8(base, len, 0) == 104 && Slice.readU8(base, len, 1) == 97 && Slice.readU8(base, len, 2) == 108 && Slice.readU8(base, len, 3) == 102 && Slice.readU8(base, len, 4) == 85 && Slice.readU8(base, len, 5) == 112 { return 2 }
+    return -1
+  }
+  if len == 7 {
+    if Slice.readU8(base, len, 0) == 99 && Slice.readU8(base, len, 1) == 101 && Slice.readU8(base, len, 2) == 105 && Slice.readU8(base, len, 3) == 108 && Slice.readU8(base, len, 4) == 105 && Slice.readU8(base, len, 5) == 110 && Slice.readU8(base, len, 6) == 103 { return 6 }
+    return -1
+  }
+  if len == 8 {
+    let b0: Int = Slice.readU8(base, len, 0)
+    let b1: Int = Slice.readU8(base, len, 1)
+    let b2: Int = Slice.readU8(base, len, 2)
+    let b3: Int = Slice.readU8(base, len, 3)
+    if b0 != 104 || b1 != 97 || b2 != 108 || b3 != 102 { return -1 }
+    let b4: Int = Slice.readU8(base, len, 4)
+    let b5: Int = Slice.readU8(base, len, 5)
+    let b6: Int = Slice.readU8(base, len, 6)
+    let b7: Int = Slice.readU8(base, len, 7)
+    if b4 == 69 && b5 == 118 && b6 == 101 && b7 == 110 { return 1 }
+    if b4 == 68 && b5 == 111 && b6 == 119 && b7 == 110 { return 3 }
+    return -1
+  }
+  return -1
+}
+
+// Classify ISO-4217 host currency code to minor units (0 or 2), -1 unknown, -2 UNKNOWN.
+pure flow currencyMinorUnitsCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Return minor units (0 or 2) for pinned host ISO-4217 currency code, -1 unknown, -2 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return -2 }
+  if len != 3 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -2 }
+  let c0: Int = Slice.readU8(base, len, 0)
+  let c1: Int = Slice.readU8(base, len, 1)
+  let c2: Int = Slice.readU8(base, len, 2)
+  if c0 == 74 && c1 == 80 && c2 == 89 { return 0 }
+  if c0 == 71 && c1 == 66 && c2 == 80 { return 2 }
+  if c0 == 69 && c1 == 85 && c2 == 82 { return 2 }
+  if c0 == 85 && c1 == 83 && c2 == 68 { return 2 }
+  if c0 == 67 && c1 == 72 && c2 == 70 { return 2 }
+  if c0 == 67 && c1 == 65 && c2 == 68 { return 2 }
+  if c0 == 65 && c1 == 85 && c2 == 68 { return 2 }
+  if c0 == 78 && c1 == 90 && c2 == 68 { return 2 }
+  if c0 == 83 && c1 == 71 && c2 == 68 { return 2 }
+  if c0 == 72 && c1 == 75 && c2 == 68 { return 2 }
+  return -1
+}
+
+// Validate closed non-secret WASM effect-grant ABI name ("audit.write" or "audit.log").
+pure flow isEffectGrantNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "K3 verdict for closed WASM effect-grant ABI name: +1 allowed, -1 denied, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len != 9 && len != 11 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return -1 }
+  if Slice.readU8(base, len, 1) != 117 { return -1 }
+  if Slice.readU8(base, len, 2) != 100 { return -1 }
+  if Slice.readU8(base, len, 3) != 105 { return -1 }
+  if Slice.readU8(base, len, 4) != 116 { return -1 }
+  if Slice.readU8(base, len, 5) != 46 { return -1 }
+  if len == 9 {
+    if Slice.readU8(base, len, 6) == 108 && Slice.readU8(base, len, 7) == 111 && Slice.readU8(base, len, 8) == 103 { return 1 }
+    return -1
+  }
+  if Slice.readU8(base, len, 6) == 119 && Slice.readU8(base, len, 7) == 114 && Slice.readU8(base, len, 8) == 105 && Slice.readU8(base, len, 9) == 116 && Slice.readU8(base, len, 10) == 101 { return 1 }
+  return -1
+}
+
+// Constant-time K3 byte equality via zero-import Slice.eqBytesK3.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Constant-time K3 byte-slice equality: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}

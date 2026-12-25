@@ -13,6 +13,9 @@ const MODULES = [
   "record_abi_policy",
   "seam_admission_policy",
   "wasm_runtime_policy",
+  "wasm_token_validators",
+  "wasm_host_bounds_policy",
+  "wasm_abi_and_grant_policy",
 ];
 
 function sha256(buf) {

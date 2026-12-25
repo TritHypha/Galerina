@@ -1,0 +1,315 @@
+@version 1
+
+/// Pure host-runtime resource bounds, handle-range, range-fuel, and record-copy K3
+/// policies for @galerina/core-runtime-wasm.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow maxWasmArrays() -> Int
+contract {
+  intent { "Return MAX_WASM_ARRAYS (4096)." }
+  effects {}
+}
+{
+  return 4096
+}
+
+pure flow maxWasmArrayItems() -> Int
+contract {
+  intent { "Return MAX_WASM_ARRAY_ITEMS (1000000)." }
+  effects {}
+}
+{
+  return 1000000
+}
+
+pure flow maxWasmStrings() -> Int
+contract {
+  intent { "Return MAX_WASM_STRINGS (4096)." }
+  effects {}
+}
+{
+  return 4096
+}
+
+pure flow maxWasmStringChars() -> Int
+contract {
+  intent { "Return MAX_WASM_STRING_CHARS (1048576)." }
+  effects {}
+}
+{
+  return 1048576
+}
+
+pure flow maxWasmHostRecords() -> Int
+contract {
+  intent { "Return MAX_WASM_HOST_RECORDS (4096)." }
+  effects {}
+}
+{
+  return 4096
+}
+
+pure flow maxRecordCopyDepth() -> Int
+contract {
+  intent { "Return MAX_RECORD_COPY_DEPTH (8)." }
+  effects {}
+}
+{
+  return 8
+}
+
+pure flow maxRecordCopyNodes() -> Int
+contract {
+  intent { "Return MAX_RECORD_COPY_NODES (4096)." }
+  effects {}
+}
+{
+  return 4096
+}
+
+pure flow maxCopiedRecordWords() -> Int
+contract {
+  intent { "Return MAX_COPIED_RECORD_WORDS (64)." }
+  effects {}
+}
+{
+  return 64
+}
+
+pure flow unboundGuestWords() -> Int
+contract {
+  intent { "Return UNBOUND_GUEST_WORDS (16384)." }
+  effects {}
+}
+{
+  return 16384
+}
+
+// K3 verdict for internArrayItems: 0 <= currentCount < 4096, 0 <= itemCount <= 1000000.
+// Code: 0 ok, 1 array store full, 2 cardinality exceeded, -1 UNKNOWN.
+pure flow arrayInternCode(currentCount: Int, itemCount: Int) -> Int
+contract {
+  intent { "Evaluate array interning bounds: 0 ok, 1 store full, 2 cardinality exceeded, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if currentCount < 0 { return -1 }
+  if itemCount < 0 { return -1 }
+  if currentCount >= 4096 { return 1 }
+  if itemCount > 1000000 { return 2 }
+  return 0
+}
+
+pure flow arrayInternVerdictK3(currentCount: Int, itemCount: Int) -> Int
+contract {
+  intent { "K3 verdict for array interning bounds: +1 ok, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = arrayInternCode(currentCount, itemCount)
+  if code < 0 { return 0 }
+  if code == 0 { return 1 }
+  return -1
+}
+
+// Code for __array_append: 0 ok, 1 unknown handle, 2 cardinality exceeded, -1 UNKNOWN.
+pure flow arrayAppendCode(handle: Int, arrayCount: Int, currentLen: Int) -> Int
+contract {
+  intent { "Evaluate __array_append handle and cardinality bounds." }
+  effects {}
+}
+{
+  if arrayCount < 0 { return -1 }
+  if currentLen < 0 { return -1 }
+  if handle < 0 { return 1 }
+  if handle >= arrayCount { return 1 }
+  if currentLen >= 1000000 { return 2 }
+  return 0
+}
+
+// Code for internStringValue: 0 ok, 1 char bound exceeded, 2 store full, -1 UNKNOWN.
+pure flow stringInternCode(currentCount: Int, charLen: Int) -> Int
+contract {
+  intent { "Evaluate string interning bounds: 0 ok, 1 char bound exceeded, 2 store full, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if currentCount < 0 { return -1 }
+  if charLen < 0 { return -1 }
+  if charLen > 1048576 { return 1 }
+  if currentCount >= 4096 { return 2 }
+  return 0
+}
+
+// Code for seedString: 0 ok, 1 handle out of range, 2 char bound exceeded, -1 UNKNOWN.
+pure flow stringSeedCode(handle: Int, charLen: Int) -> Int
+contract {
+  intent { "Evaluate seedString handle and char bounds." }
+  effects {}
+}
+{
+  if charLen < 0 { return -1 }
+  if handle < 0 { return 1 }
+  if handle >= 4096 { return 1 }
+  if charLen > 1048576 { return 2 }
+  return 0
+}
+
+// K3 verdict for Result/Option/Money/Decimal host record store capacity.
+pure flow hostRecordInternVerdictK3(currentCount: Int) -> Int
+contract {
+  intent { "K3 verdict for host record store capacity (< 4096): +1 ok, -1 full, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if currentCount < 0 { return 0 }
+  if currentCount >= 4096 { return -1 }
+  return 1
+}
+
+// Evaluate __range(lo, hi) bounds and fuel using Int64 count to avoid i32 overflow:
+//   0 ok (non-empty), 5 ok (empty), 1 store full, 2 cardinality > 1_000_000,
+//   3 count > guestWords, 4 count > rangeFuel, -1 UNKNOWN.
+pure flow rangeBudgetCode(arraysLen: Int, isEmpty: Int, count: Int64, guestWords: Int64, rangeFuel: Int64) -> Int
+contract {
+  intent { "Evaluate Array.range bounds and fuel budget in strict precedence order." }
+  effects {}
+}
+{
+  if isBinaryFlag(isEmpty) == 0 { return -1 }
+  if arraysLen < 0 { return -1 }
+  if guestWords < 0 { return -1 }
+  if rangeFuel < 0 { return -1 }
+  if arraysLen >= 4096 { return 1 }
+  if isEmpty == 1 { return 5 }
+  if count < 0 { return -1 }
+  if count > 1000000 { return 2 }
+  if count > guestWords { return 3 }
+  if count > rangeFuel { return 4 }
+  return 0
+}
+
+pure flow rangeBudgetVerdictK3(arraysLen: Int, isEmpty: Int, count: Int64, guestWords: Int64, rangeFuel: Int64) -> Int
+contract {
+  intent { "K3 verdict for Array.range bounds and fuel: +1 ok, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = rangeBudgetCode(arraysLen, isEmpty, count, guestWords, rangeFuel)
+  if code < 0 { return 0 }
+  if code == 0 { return 1 }
+  if code == 5 { return 1 }
+  return -1
+}
+
+// Evaluate allocRecord bounds before any write:
+//   0 ok, 1 memory unbound, 2 empty fields, 3 linear memory overflow, -1 UNKNOWN.
+pure flow allocRecordCode(memoryBound: Int, fieldCount: Int, startWord: Int, memWords: Int) -> Int
+contract {
+  intent { "Evaluate allocRecord preconditions before writing linear memory." }
+  effects {}
+}
+{
+  if isBinaryFlag(memoryBound) == 0 { return -1 }
+  if startWord < 0 { return -1 }
+  if memWords < 0 { return -1 }
+  if memoryBound == 0 { return 1 }
+  if fieldCount <= 0 { return 2 }
+  if startWord > memWords { return 3 }
+  let remaining = memWords - startWord
+  if remaining < fieldCount { return 3 }
+  return 0
+}
+
+pure flow allocRecordVerdictK3(memoryBound: Int, fieldCount: Int, startWord: Int, memWords: Int) -> Int
+contract {
+  intent { "K3 verdict for allocRecord: +1 ok, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code = allocRecordCode(memoryBound, fieldCount, startWord, memWords)
+  if code < 0 { return 0 }
+  if code == 0 { return 1 }
+  return -1
+}
+
+// Evaluate admitCopyFields header: 0 ok, 1 bad fieldCount (not 1..64), 2 depth > 8, -1 UNKNOWN.
+pure flow copyFieldsHeaderCode(fieldCount: Int, depth: Int) -> Int
+contract {
+  intent { "Evaluate record copy layout header bounds (1..64 fields, depth <= 8)." }
+  effects {}
+}
+{
+  if depth < 0 { return -1 }
+  if fieldCount < 1 { return 1 }
+  if fieldCount > 64 { return 1 }
+  if depth > 8 { return 2 }
+  return 0
+}
+
+// Evaluate copyArrayRecords total word budget (elemCount * fieldCount <= 1_000_000):
+// +1 ok, -1 exceeded/invalid, 0 UNKNOWN.
+pure flow copyArrayRecordsTotalWordsVerdictK3(elemCount: Int, fieldCount: Int) -> Int
+contract {
+  intent { "Overflow-safe K3 verdict for total copied words in copyArrayRecords." }
+  effects {}
+}
+{
+  if elemCount < 0 { return 0 }
+  if fieldCount < 1 { return -1 }
+  if fieldCount > 64 { return -1 }
+  if elemCount > 1000000 { return -1 }
+  let total = elemCount * fieldCount
+  if total > 1000000 { return -1 }
+  return 1
+}
+
+// Evaluate a single guest record node in copyGuestRecord:
+//   0 = ok to copy, 1 = depth exceeded, 2 = node bound exceeded, 3 = omitted (<1024 -> zero shape),
+//   4 = unaligned ptr, 5 = cyclic ptr, 6 = short memory, -1 = UNKNOWN.
+pure flow copyGuestNodeCode(
+  depth: Int,
+  nextNodeCount: Int,
+  ptrSafeInt: Int,
+  ptrAboveBase: Int,
+  ptrAligned: Int,
+  isCyclic: Int,
+  startWord: Int,
+  fieldCount: Int,
+  memWords: Int
+) -> Int
+contract {
+  intent { "Evaluate per-node bounds and cycle check in copyGuestRecord." }
+  effects {}
+}
+{
+  if depth < 0 { return -1 }
+  if nextNodeCount < 0 { return -1 }
+  if isBinaryFlag(ptrSafeInt) == 0 { return -1 }
+  if isBinaryFlag(ptrAboveBase) == 0 { return -1 }
+  if isBinaryFlag(ptrAligned) == 0 { return -1 }
+  if isBinaryFlag(isCyclic) == 0 { return -1 }
+  if memWords < 0 { return -1 }
+  if fieldCount < 1 || fieldCount > 64 { return -1 }
+  if depth > 8 { return 1 }
+  if nextNodeCount > 4096 { return 2 }
+  if ptrSafeInt == 0 { return 3 }
+  if ptrAboveBase == 0 { return 3 }
+  if ptrAligned == 0 { return 4 }
+  if isCyclic == 1 { return 5 }
+  if startWord < 0 { return 6 }
+  if startWord > memWords { return 6 }
+  let remaining = memWords - startWord
+  if remaining < fieldCount { return 6 }
+  return 0
+}

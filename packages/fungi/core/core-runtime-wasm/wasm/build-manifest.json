@@ -38,6 +38,60 @@
       "verifyWasmVerdictK3",
       "hostResourceQuotaVerdictK3",
       "secretCopyVerdictK3"
+    ],
+    "wasm_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isDigitByte",
+      "isLowerHexByte",
+      "isSha256HexK3",
+      "isWasmMagicHeaderK3",
+      "nextDecimalState",
+      "isCanonicalDecimalBytesK3",
+      "runnerProfileCode",
+      "roundModeCode",
+      "currencyMinorUnitsCode",
+      "isEffectGrantNameK3",
+      "bytesEqualK3"
+    ],
+    "wasm_host_bounds_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "maxWasmArrays",
+      "maxWasmArrayItems",
+      "maxWasmStrings",
+      "maxWasmStringChars",
+      "maxWasmHostRecords",
+      "maxRecordCopyDepth",
+      "maxRecordCopyNodes",
+      "maxCopiedRecordWords",
+      "unboundGuestWords",
+      "arrayInternCode",
+      "arrayInternVerdictK3",
+      "arrayAppendCode",
+      "stringInternCode",
+      "stringSeedCode",
+      "hostRecordInternVerdictK3",
+      "rangeBudgetCode",
+      "rangeBudgetVerdictK3",
+      "allocRecordCode",
+      "allocRecordVerdictK3",
+      "copyFieldsHeaderCode",
+      "copyArrayRecordsTotalWordsVerdictK3",
+      "copyGuestNodeCode"
+    ],
+    "wasm_abi_and_grant_policy": [
+      "isBinaryFlag",
+      "admitImportEntryCode",
+      "admitImportEntryVerdictK3",
+      "seamVerifyBindingVerdictK3",
+      "lowLevelAdmitVerdictK3",
+      "wasmU32RangeVerdictK3",
+      "decLimitVerdictK3",
+      "decQuantizeCode",
+      "decRescaleExactCode"
     ]
   },
   "artifacts": {
@@ -88,6 +142,42 @@
     "wasm/wasm_runtime_policy.wasm": {
       "bytes": 822,
       "sha256": "0372ba8d4ce491e181405dc259922f0ac08c3732ffff9d88a850afb95464aa26"
+    },
+    "src/wasm_token_validators.fungi": {
+      "bytes": 9849,
+      "sha256": "5a1a767a3565f9f099e017a11e363b04b0514953e4c108e2c96d87327281f7b6"
+    },
+    "wasm/wasm_token_validators.wat": {
+      "bytes": 32124,
+      "sha256": "fd3ca72f8242117a15e7d3b11ffe5600b44280a2f319bb7a8f99a9b8765f6f07"
+    },
+    "wasm/wasm_token_validators.wasm": {
+      "bytes": 3432,
+      "sha256": "87b3aacd760cded7c20399278ad1f3a44aaf247871e8fbaa22fd806fc8c438b5"
+    },
+    "src/wasm_host_bounds_policy.fungi": {
+      "bytes": 8436,
+      "sha256": "e7784e993e5916d12224bbfd3be32d9403fad5fa19e43eba3086290a4e5a8aef"
+    },
+    "wasm/wasm_host_bounds_policy.wat": {
+      "bytes": 17513,
+      "sha256": "adc553c13615b2d2836c309c6c360d6fb2545f5b4dd214b453872d1380c80471"
+    },
+    "wasm/wasm_host_bounds_policy.wasm": {
+      "bytes": 1874,
+      "sha256": "f9eda3d7e4430934bfe404c50acc7f4c345420b94ec3f523c381e5ba06a91410"
+    },
+    "src/wasm_abi_and_grant_policy.fungi": {
+      "bytes": 5580,
+      "sha256": "fd96eb678762d8131b341a33ad5076380b94af54515b8d7766e0a56b06510dd8"
+    },
+    "wasm/wasm_abi_and_grant_policy.wat": {
+      "bytes": 9605,
+      "sha256": "b419f049b0ecb10afcd59e0d885839f5722e8c662b8775e3b5634a8ac45c623d"
+    },
+    "wasm/wasm_abi_and_grant_policy.wasm": {
+      "bytes": 1093,
+      "sha256": "e1b2d264d35008d66c0a1fdcdda96c05c086aa474e7efb8073baa8f951531616"
     }
   }
 }
