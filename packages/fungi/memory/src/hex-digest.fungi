@@ -1,0 +1,103 @@
+@version 1
+
+/// Zero-trust hex digest validation and constant-time byte-slice comparison.
+/// Uses bounded linear-memory Slice primitives with zero host imports.
+/// K3 convention: +1 ALLOW, -1 DENY.
+
+pure flow isLowerHexByte(b: Int) -> Int
+contract {
+  intent { "Return 1 when byte b is lowercase ASCII hex [0-9a-f], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 102 { return 1 }
+  return -1
+}
+
+pure flow isAnyHexByte(b: Int) -> Int
+contract {
+  intent { "Return 1 when byte b is ASCII hex [0-9A-Fa-f], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  if b < 65 { return -1 }
+  if b <= 70 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 102 { return 1 }
+  return -1
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve 1 only when both accumulated verdict and current byte verdict are 1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+pure flow isLowerSha256HexK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate a 64-byte lowercase SHA-256 hex digest in linear memory." }
+  effects {}
+}
+{
+  if len != 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < 64 {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isLowerHexByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isHexBytesK3(base: Int, len: Int, expectedBytes: Int) -> Int
+contract {
+  intent { "Validate an ASCII hex string encoding exactly expectedBytes bytes (1..4096)." }
+  effects {}
+}
+{
+  if expectedBytes < 1 { return -1 }
+  if expectedBytes > 4096 { return -1 }
+  let expectedLen: Int = expectedBytes * 2
+  if len != expectedLen { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isAnyHexByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow equalBytesK3(aBase: Int, aLen: Int, bBase: Int, bLen: Int) -> Int
+contract {
+  intent { "Constant-time closed K3 equality over two bounded linear-memory byte slices." }
+  effects {}
+}
+{
+  return Slice.eqBytesK3(aBase, aLen, bBase, bLen)
+}
+
+pure flow eqSha256HexK3(aBase: Int, aLen: Int, bBase: Int, bLen: Int) -> Int
+contract {
+  intent { "Validate both slices are 64-byte lowercase SHA-256 hex digests and compare constant-time." }
+  effects {}
+}
+{
+  if isLowerSha256HexK3(aBase, aLen) != 1 { return -1 }
+  if isLowerSha256HexK3(bBase, bLen) != 1 { return -1 }
+  return Slice.eqBytesK3(aBase, aLen, bBase, bLen)
+}

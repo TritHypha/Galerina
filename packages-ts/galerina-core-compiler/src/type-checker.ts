@@ -1848,7 +1848,7 @@ class TypeChecker {
         if (method === "isPositive" && receiverNode?.kind === "identifier" &&
             BINARY_FLOAT_TYPES.has(receiverNode.value ?? "") && !receiverIsLexicallyBound) return "Bool";
         if (receiverNode?.kind === "identifier" && receiverNode.value === "Slice" && !receiverIsLexicallyBound) {
-          if (method === "readI32" || method === "inBoundsK3") return "Int";
+          if (method === "readU8" || method === "readI32" || method === "inBoundsK3" || method === "eqBytesK3") return "Int";
           if (method === "readI64") return "Int64";
         }
         const receiverType = receiverNode !== undefined ? this.inferType(receiverNode) : undefined;
@@ -2713,13 +2713,13 @@ class TypeChecker {
               }
             }
           }
-          if (flowName === "readI32" || flowName === "readI64" || flowName === "inBoundsK3") {
+          if (flowName === "readU8" || flowName === "readI32" || flowName === "readI64" || flowName === "inBoundsK3" || flowName === "eqBytesK3") {
             const receiverNode = node.children?.[0];
             const receiverName = receiverNode?.kind === "identifier" ? (receiverNode.value ?? "") : "";
             if (receiverName === "Slice") {
               const receiverType = receiverNode !== undefined ? this.inferType(receiverNode) : undefined;
               const argNodes = node.children?.slice(1) ?? [];
-              const expectedArity = flowName === "inBoundsK3" ? 4 : 3;
+              const expectedArity = (flowName === "inBoundsK3" || flowName === "eqBytesK3") ? 4 : 3;
               if (this.hasLexicalBinding("Slice")) {
                 this.diagnostics.push(makeTCDiag(
                   "FUNGI-TYPE-005",

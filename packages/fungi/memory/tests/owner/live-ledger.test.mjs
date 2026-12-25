@@ -323,7 +323,7 @@ test("continuity detects changes to live comparison, recovery and epoch ordering
   ["discard live record","proof.compare(committedPairs.get(store),epoch)","proof.observe()",false],
   ["forget on reopen","return proof.compare(known,head.epoch);","return proof.observe();",true],
   ["accept earlier epoch","k3LifeGeneration(known.epoch,head.epoch,1)","k3LifeGeneration(head.epoch,known.epoch,1)",true],
-  ["ignore retained digest","same(observed,expected)","same(observed,observed)",false]
+  ["ignore retained digest","sameSha256Hex(observed,expected)","sameSha256Hex(observed,observed)",false]
  ];
  for(const [name,from,to,reopen] of variants){
   const api=await privatePair(from,to);

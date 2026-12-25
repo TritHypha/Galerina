@@ -2053,7 +2053,7 @@ function inferExprType(node: AstNode | undefined): string | undefined {
         }
         if (recv0?.kind === "identifier" && recv0.value === "Decimal" && name === "fromInt") return "Decimal";
         if (recv0?.kind === "identifier" && recv0.value === "Slice") {
-          if (name === "readI32" || name === "inBoundsK3") return "Int";
+          if (name === "readU8" || name === "readI32" || name === "inBoundsK3" || name === "eqBytesK3") return "Int";
           if (name === "readI64") return "Int64";
         }
         if (isMoneyWatType(inferExprType(recv0))) return name === "amount" ? "Decimal" : "Money";
@@ -2694,9 +2694,12 @@ export function emitWATExpr(
             argNodes.length === 1) {
           return `(call $fungi_is_positive_f64 ${emitWATExpr(argNodes[0]!, vars, staticConsts, "Float64")})`;
         }
-        if (recvName0 === "Slice" && (name === "readI32" || name === "readI64" || name === "inBoundsK3")) {
+        if (recvName0 === "Slice" && (name === "readU8" || name === "readI32" || name === "readI64" || name === "inBoundsK3" || name === "eqBytesK3")) {
           if (vars.has("Slice") || staticConsts.has("Slice")) {
             return `(unreachable) (; Slice namespace shadowed by lexical binding — fail closed ;)`;
+          }
+          if (name === "readU8" && argNodes.length === 3) {
+            return `(call $fungi_slice_read_u8 ${emitWATExpr(argNodes[0]!, vars, staticConsts)} ${emitWATExpr(argNodes[1]!, vars, staticConsts)} ${emitWATExpr(argNodes[2]!, vars, staticConsts)})`;
           }
           if (name === "readI32" && argNodes.length === 3) {
             return `(call $fungi_slice_read_i32 ${emitWATExpr(argNodes[0]!, vars, staticConsts)} ${emitWATExpr(argNodes[1]!, vars, staticConsts)} ${emitWATExpr(argNodes[2]!, vars, staticConsts)})`;
@@ -2706,6 +2709,9 @@ export function emitWATExpr(
           }
           if (name === "inBoundsK3" && argNodes.length === 4) {
             return `(call $fungi_slice_in_bounds_k3 ${emitWATExpr(argNodes[0]!, vars, staticConsts)} ${emitWATExpr(argNodes[1]!, vars, staticConsts)} ${emitWATExpr(argNodes[2]!, vars, staticConsts)} ${emitWATExpr(argNodes[3]!, vars, staticConsts)})`;
+          }
+          if (name === "eqBytesK3" && argNodes.length === 4) {
+            return `(call $fungi_slice_eq_bytes_k3 ${emitWATExpr(argNodes[0]!, vars, staticConsts)} ${emitWATExpr(argNodes[1]!, vars, staticConsts)} ${emitWATExpr(argNodes[2]!, vars, staticConsts)} ${emitWATExpr(argNodes[3]!, vars, staticConsts)})`;
           }
         }
 

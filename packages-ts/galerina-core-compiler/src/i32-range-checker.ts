@@ -574,7 +574,8 @@ export function checkI32OverflowRanges(
     if (node.kind === "callExpr" && node.children?.[0]?.kind === "identifier" && node.children[0].value === "Slice") {
       for (const c of node.children.slice(1)) evalExprDetailed(c, env, flowName);
       if (node.value === "readI64") return { kind: "non-int" };
-      if (node.value === "inBoundsK3") return { kind: "interval", interval: { min: -1n, max: 1n } };
+      if (node.value === "inBoundsK3" || node.value === "eqBytesK3") return { kind: "interval", interval: { min: -1n, max: 1n } };
+      if (node.value === "readU8") return { kind: "interval", interval: { min: 0n, max: 255n } };
       if (node.value === "readI32") return { kind: "interval", interval: FULL_I32 };
     }
     for (const c of node.children ?? []) evalExprDetailed(c, env, flowName);

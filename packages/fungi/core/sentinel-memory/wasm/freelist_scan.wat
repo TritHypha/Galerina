@@ -20,7 +20,7 @@
   ;; strict-trapping checked helper — signed overflow / non-finite float traps (unreachable)
   (func $fungi_slice_in_bounds_k3 (param $base i32) (param $len i32) (param $index i32) (param $elem_bytes i32) (result i32)
     ;; K3 bounded slice check: +1 ALLOW (proven aligned & in linear memory), 0 UNKNOWN (unsupported elem width), -1 DENY
-    (if (i32.and (i32.ne (local.get $elem_bytes) (i32.const 4)) (i32.ne (local.get $elem_bytes) (i32.const 8))) (then (return (i32.const 0))))
+    (if (i32.and (i32.ne (local.get $elem_bytes) (i32.const 1)) (i32.and (i32.ne (local.get $elem_bytes) (i32.const 4)) (i32.ne (local.get $elem_bytes) (i32.const 8)))) (then (return (i32.const 0))))
     (if (i32.lt_s (local.get $base) (i32.const 0)) (then (return (i32.const -1))))
     (if (i32.lt_s (local.get $len) (i32.const 0)) (then (return (i32.const -1))))
     (if (i32.lt_s (local.get $index) (i32.const 0)) (then (return (i32.const -1))))

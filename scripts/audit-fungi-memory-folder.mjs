@@ -142,46 +142,76 @@ function loadFolderAudit() {
   }
 }
 const folderAuditGate = loadFolderAudit();
+const FOLDER_ALLOWLIST_SHA256 = "39bf8151317c7c7a6063138a03f93e9f4dd1c36a7eda0c86691fcde8080a63c2";
+const ALLOWLIST_CAND_BASE = 0;
+const ALLOWLIST_FILES_BASE = 4096;
+const ALLOWLIST_PREFIXES_BASE = 16384;
+const ALLOWLIST_REFUSED_BASE = 32768;
+function loadFolderAllowlist() {
+  try {
+    const bytes = readFileSync(new URL("../packages/fungi/memory/wasm/memory_folder_allowlist.wasm", import.meta.url));
+    if (bytes.length !== 2636) return false;
+    if (createHash("sha256").update(bytes).digest("hex") !== FOLDER_ALLOWLIST_SHA256) return false;
+    if (!WebAssembly.validate(bytes)) return false;
+    const module = new WebAssembly.Module(bytes);
+    if (WebAssembly.Module.imports(module).length !== 0) return false;
+    const gate = new WebAssembly.Instance(module).exports;
+    const mem = new Uint8Array(gate.memory.buffer);
+    const filesBuf = Buffer.from(ALLOWED_FILES.join("\n"), "utf8");
+    const prefixesBuf = Buffer.from(ALLOWED_PREFIXES.join("\n"), "utf8");
+    const refusedBuf = Buffer.from(REFUSED_BASENAMES.join("\n"), "utf8");
+    if (ALLOWLIST_FILES_BASE + filesBuf.length > ALLOWLIST_PREFIXES_BASE) return false;
+    if (ALLOWLIST_PREFIXES_BASE + prefixesBuf.length > ALLOWLIST_REFUSED_BASE) return false;
+    if (ALLOWLIST_REFUSED_BASE + refusedBuf.length > mem.length) return false;
+    mem.set(filesBuf, ALLOWLIST_FILES_BASE);
+    mem.set(prefixesBuf, ALLOWLIST_PREFIXES_BASE);
+    mem.set(refusedBuf, ALLOWLIST_REFUSED_BASE);
+    return Object.freeze({ gate, mem, filesLen: filesBuf.length, prefixesLen: prefixesBuf.length, refusedLen: refusedBuf.length });
+  } catch {
+    return false;
+  }
+}
+const folderAllowlist = loadFolderAllowlist();
 
 function slash(p) {
   return p.split(sep).join("/");
 }
 
 function isAllowedRel(rel) {
-  if (ALLOWED_FILES.includes(rel)) {
-    return true;
+  if (!folderAllowlist || typeof rel !== "string") {
+    return false;
   }
-  let i = 0;
-  while (i < ALLOWED_PREFIXES.length) {
-    const prefix = ALLOWED_PREFIXES[i];
-    if (rel === prefix.slice(0, -1) || rel.startsWith(prefix)) {
-      return true;
-    }
-    i = i + 1;
+  const buf = Buffer.from(rel, "utf8");
+  if (buf.length < 1 || buf.length > 4096) {
+    return false;
   }
-  const dirPrefix = rel + "/";
-  let j = 0;
-  while (j < ALLOWED_FILES.length) {
-    if (ALLOWED_FILES[j].startsWith(dirPrefix) === true) {
-      return true;
-    }
-    j = j + 1;
-  }
-  let k = 0;
-  while (k < ALLOWED_PREFIXES.length) {
-    if (ALLOWED_PREFIXES[k].startsWith(dirPrefix) === true) {
-      return true;
-    }
-    k = k + 1;
-  }
-  return false;
+  folderAllowlist.mem.set(buf, ALLOWLIST_CAND_BASE);
+  const verdict = folderAllowlist.gate.matchAllowedRelInTablesK3(
+    ALLOWLIST_CAND_BASE,
+    buf.length,
+    ALLOWLIST_FILES_BASE,
+    folderAllowlist.filesLen,
+    ALLOWLIST_PREFIXES_BASE,
+    folderAllowlist.prefixesLen,
+  );
+  return verdict === 1;
 }
 
 function classifyEntry(name, isDir) {
-  if (!folderAuditGate) {
+  if (!folderAuditGate || !folderAllowlist) {
     return "UNLISTED";
   }
-  const refused = REFUSED_BASENAMES.includes(name) ? 1 : 0;
+  const nameBuf = Buffer.from(name, "utf8");
+  let refused = 0;
+  if (nameBuf.length >= 1 && nameBuf.length <= 4096) {
+    folderAllowlist.mem.set(nameBuf, ALLOWLIST_CAND_BASE);
+    refused = folderAllowlist.gate.matchExactInTableK3(
+      ALLOWLIST_CAND_BASE,
+      nameBuf.length,
+      ALLOWLIST_REFUSED_BASE,
+      folderAllowlist.refusedLen,
+    ) === 1 ? 1 : 0;
+  }
   const dirFlag = isDir === true ? 1 : 0;
   const fileFlag = isDir === false ? 1 : 0;
   const code = folderAuditGate.folderEntryClass(refused, 0, dirFlag, fileFlag);
@@ -290,7 +320,13 @@ function parseArgs(argv) {
         return { ok: false, code: "UNLISTED_FLAG" };
     }
   }
-  if (rel.includes("..") === true) {
+  const relBuf = Buffer.from(rel, "utf8");
+  let dotDotVerdict = 0;
+  if (folderAllowlist && relBuf.length <= 4096) {
+    folderAllowlist.mem.set(relBuf, ALLOWLIST_CAND_BASE);
+    dotDotVerdict = folderAllowlist.gate.hasDotDotK3(ALLOWLIST_CAND_BASE, relBuf.length);
+  }
+  if (dotDotVerdict !== -1) {
     return { ok: false, code: "DIR_ESCAPES" };
   }
   return { ok: true, root, rel };

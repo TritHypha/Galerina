@@ -8,7 +8,7 @@ import {createAccessPort,createOwner} from "../../host/owner.mjs";
 
 // All changed inputs live in separate directories. The live controller and its
 // code stay untouched even while another test uses the same installed files.
-const names=["access","policy","budget","witness","window","class","overrun","recovery","journal","ledger_file"];
+const names=["access","policy","budget","witness","window","class","overrun","recovery","journal","ledger_file","hex_digest"];
 const root=()=>mkdtempSync(join(tmpdir(),"owner-module-"));
 const profile=()=>({page:4096,cap:4096,applicable:4096,outside:0,slots:1,measured:1,expires:Date.now()+30000});
 const keys="owner expectedOwner allocation expectedAllocation generation expectedGeneration classToken consumed chunk used ceiling active chunks childMem parentMem fuel parentFuel steps parentSteps cancel worker cleanupDone wipeTick releaseTick tracked amount maxCopy stuckBytes retainedBytes retainedHandles maxBytes maxHandles leases nowTick deadline restart resetRef eraseProven aliasExpired consumedCount consumedLimit quarantineBytes quarantineLimit pureToken clockClass declared hi lo sign index length limit cli op reply evidence".split(" ");
@@ -43,7 +43,7 @@ async function sample(target,kind,missing="",transform=source=>source){
  mkdirSync(join(dir,"wasm"));
  writeFileSync(file,transform(readFileSync(new URL("../../host/owner.mjs",import.meta.url),"utf8")),{flag:"wx"});
  for(const name of names){
-  const tag="owner_"+name+".wasm";
+  const tag=name==="hex_digest"?"hex_digest.wasm":"owner_"+name+".wasm";
   const bytes=readFileSync(new URL("../../wasm/"+tag,import.meta.url));
   variant(join(dir,"wasm",tag),bytes,name===missing?"absent":name===target?kind:"intact");
  }
@@ -136,7 +136,7 @@ for(const [label,expression] of [
   const injected=label==="close"?"(()=>{closeSync(fd);throw Error('injected');})()":"(()=>{throw Error('injected');})()";
   writeFileSync(join(host,"owner.mjs"),source.replace(expression,label==="close"?"const closed=observeHostIO(()=>"+injected+");":injected));
   for(const name of names){
-   const tag="owner_"+name+".wasm";
+   const tag=name==="hex_digest"?"hex_digest.wasm":"owner_"+name+".wasm";
    writeFileSync(join(wasm,tag),readFileSync(new URL("../../wasm/"+tag,import.meta.url)));
   }
   const api=await import(pathToFileURL(join(host,"owner.mjs")).href);

@@ -72,7 +72,9 @@ const journalPolicy=loadControl(new URL("../wasm/owner_journal.wasm",import.meta
  "773c022c658c3bd92b417bf7144663361f029cb2dcf02c96183fb1f9f96b84e7");
 const ledgerFilePolicy=loadControl(new URL("../wasm/owner_ledger_file.wasm",import.meta.url),166,
  "a8c7b86a20546e5444b4046a68d3d7528e6b711b38524fed72f2549508c94700");
-const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy,recovery,journalPolicy,ledgerFilePolicy];
+const hexDigestPolicy=loadControl(new URL("../wasm/hex_digest.wasm",import.meta.url),1172,
+ "7af8e7c849c5a19a6222aaf8614326581c235800f7c17e350a289a6229140c18");
+const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy,recovery,journalPolicy,ledgerFilePolicy,hexDigestPolicy];
 const policyEvidence=controls.some(m=>m.evidence===-1)?-1:
  controls.every(m=>m.ready===true&&m.evidence===1)?1:0;
 const origin="0".repeat(64);
@@ -82,6 +84,35 @@ const equal=(a,b)=>Number(a===b);
 const MAX=4096;
 const receipts=new WeakMap();
 const same=(a,b)=>a===b?1:-1;
+function isSha256Hex(v){
+ if(!hexDigestPolicy.ready||typeof v!=="string")return false;
+ const buf=Buffer.from(v,"utf8");
+ if(buf.length>128)return false;
+ const mem=new Uint8Array(hexDigestPolicy.gate.memory.buffer);
+ mem.set(buf,0);
+ const ok=hexDigestPolicy.gate.isLowerSha256HexK3(0,buf.length)===1;
+ mem.fill(0,0,buf.length);
+ return ok;
+}
+function sameSha256Hex(a,b){
+ if(!hexDigestPolicy.ready||typeof a!=="string"||typeof b!=="string")return -1;
+ const ab=Buffer.from(a,"utf8"),bb=Buffer.from(b,"utf8");
+ if(ab.length>128||bb.length>128)return -1;
+ const mem=new Uint8Array(hexDigestPolicy.gate.memory.buffer);
+ mem.set(ab,0);mem.set(bb,128);
+ const verdict=hexDigestPolicy.gate.eqSha256HexK3(0,ab.length,128,bb.length);
+ mem.fill(0,0,ab.length);mem.fill(0,128,128+bb.length);
+ return verdict;
+}
+function sameBytes(a,b){
+ if(!hexDigestPolicy.ready||!(a instanceof Uint8Array)||!(b instanceof Uint8Array))return -1;
+ const mem=new Uint8Array(hexDigestPolicy.gate.memory.buffer);
+ if(a.length+b.length>mem.length)return -1;
+ mem.set(a,0);mem.set(b,a.length);
+ const verdict=hexDigestPolicy.gate.equalBytesK3(0,a.length,a.length,b.length);
+ mem.fill(0,0,a.length+b.length);
+ return verdict;
+}
 function metadata(path) {
  const st=lstatSync(path,{bigint:true,throwIfNoEntry:false});
  if(!st?.isFile()||st.nlink!==1n||st.ino===0n||st.size>BigInt(MAX*512))return {ok:false};
@@ -125,16 +156,16 @@ function verifyBytes(a) {
  if(!a||!witness.ready||!journalPolicy.ready||!i32(a.count)||!i32(a.bytes)||typeof a.path!=="string")return 0;
  const pathValid=!a.path.includes("\0")&&isAbsolute(a.path)?1:0;
  const identityValid=typeof a.identity==="string"&&/^\d+\/\d+$/.test(a.identity)?1:0;
- const digestsValid=[a.digest,a.content].every(v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v))?1:0;
+ const digestsValid=[a.digest,a.content].every(isSha256Hex)?1:0;
  if(journalPolicy.gate.journalAnchorBoundsK3(a.count,a.bytes,a.path.length,pathValid,identityValid,digestsValid)!==1)return 0;
  const file=readJournal(a.path,a.identity,a.bytes);
  if(!file.ok)return file.evidence;
- if(hash(file.raw)!==a.content)return -1;
+ if(sameSha256Hex(hash(file.raw),a.content)!==1)return -1;
  const text=file.raw.toString("utf8");
  const lines=text.split("\n",a.count+2);
  const terminator=lines.pop();
  const tail=a.count===0?origin:lines.at(-1)?.slice(-66,-2);
- return witness.gate.ownerWitnessK3(1,1,same(lines.length,a.count),same(tail,a.digest),same(terminator,""));
+ return witness.gate.ownerWitnessK3(1,1,same(lines.length,a.count),sameSha256Hex(tail,a.digest),same(terminator,""));
 }
 
 // This compatibility assertion is diagnostic. An anchor supplied by a caller
@@ -458,21 +489,21 @@ function restartRecord(path,identity,store,external){
   const epoch=row.bytes.readUInt32BE(0);
   if(!i32(epoch)||epoch===0)return {epoch:0,binding:0,digest:""};
   const digest=row.bytes.toString("latin1",4,68);
-  if(!/^[0-9a-f]{64}$/.test(digest))return {epoch:0,binding:0,digest:""};
-  const binding=same(row.bytes.equals(encode(epoch,digest)),true);
+  if(!isSha256Hex(digest))return {epoch:0,binding:0,digest:""};
+  const binding=sameBytes(row.bytes,encode(epoch,digest));
   expected=row.bytes;
   return {epoch,binding,digest};
  }
  function check(){
   const row=inspect(expected.length);
   if(row.evidence!==1)return row.evidence;
-  return same(row.bytes.equals(expected),true);
+  return sameBytes(row.bytes,expected);
  }
  // The caller holds BEGIN IMMEDIATE across check, write, readback and
  // database commit. A crash in the gap leaves divergent evidence. Withhold
  // that state for review without repairing either side from the other.
  function publish(epoch,digest){
-  if(!i32(epoch)||epoch===0||!/^[0-9a-f]{64}$/.test(digest))return 0;
+  if(!i32(epoch)||epoch===0||!isSha256Hex(digest))return 0;
   const prior=check();
   if(prior!==1)return prior;
   const fd=openSync(path,constants.O_RDWR|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
@@ -535,12 +566,12 @@ function pairProof(db,store,external){
  let staged="";
  function observe(expected=""){
   const proof=current.get();
-  if(!proof||![proof.budget,proof.issuer].every(v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v)))return 0;
+  if(!proof||![proof.budget,proof.issuer].every(isSha256Hex))return 0;
   const observed=digest();
   if(observed==="")return 0;
-  const continuity=expected===""?1:same(observed,expected);
-  return witness.gate.ownerWitnessK3(1,same(proof.budget,proof.issuer),continuity,
-   same(proof.issuer,observed),same(proof.budget,observed));
+  const continuity=expected===""?1:sameSha256Hex(observed,expected);
+  return witness.gate.ownerWitnessK3(1,sameSha256Hex(proof.budget,proof.issuer),continuity,
+   sameSha256Hex(proof.issuer,observed),sameSha256Hex(proof.budget,observed));
  }
  function persist(){
   if(db.isTransaction!==true)return -1;
@@ -550,7 +581,7 @@ function pairProof(db,store,external){
   return witness.gate.ownerWitnessExit(observe());
  }
  function compare(mark,epoch){
-  if(!mark||typeof mark.digest!=="string"||!/^[a-f0-9]{64}$/.test(mark.digest))return 0;
+  if(!mark||!isSha256Hex(mark.digest))return 0;
   const bound=ownerPolicy.gate.k3LifeM16Epoch(epoch,mark.epoch,1);
   return witness.gate.ownerWitnessK3(1,bound,observe(mark.digest),1,1);
  }
@@ -626,19 +657,19 @@ function connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember
   const a=get.get(epoch,allocation);
   if(!a)return 0;
   const binding=a.path===path&&a.identity===info.identity?1:-1;
-  return witness.gate.ownerWitnessK3(1,binding,same(count,a.count),same(digest,a.digest),remember(verifyBytes(a)));
+  return witness.gate.ownerWitnessK3(1,binding,same(count,a.count),sameSha256Hex(digest,a.digest),remember(verifyBytes(a)));
  }
  function append(count,tail,b,digest){
   if(verify(count,tail,"WRITING")!==1||count>=MAX||b.length>512)return -1;
   const a=get.get(epoch,allocation);
   const before=readJournal(path,info.identity,a.bytes);
-  if(!before.ok||hash(before.raw)!==a.content)return -1;
+  if(!before.ok||sameSha256Hex(hash(before.raw),a.content)!==1)return -1;
   const expected=hash(Buffer.concat([before.raw,b]));
   const written=observeHostIO(()=>writeSync(fd,b));
   if(!written.ok||written.value!==b.length)return -1;
   if(!observeHostIO(()=>fsyncSync(fd)).ok)return -1;
   const next=readJournal(path,info.identity,a.bytes+b.length);
-  if(!next.ok||hash(next.raw)!==expected)return -1;
+  if(!next.ok||sameSha256Hex(hash(next.raw),expected)!==1)return -1;
   const save=()=>update.run(count+1,digest,expected,next.raw.length,epoch,allocation,count,tail,a.content,info.identity,b.length).changes===1;
   if(!commitChange("WRITING",save))return -1;
   if(witness.gate.ownerWitnessExit(verify(count+1,digest,"WRITING"))!==1)return -1;

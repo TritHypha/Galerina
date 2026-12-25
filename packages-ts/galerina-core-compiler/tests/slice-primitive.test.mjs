@@ -171,3 +171,104 @@ pure flow bad(base: Bool, len: Int, idx: Int) -> Int {
   const tc3 = compiler.checkTypes(p3.ast);
   assert.ok(tc3.diagnostics.some((d) => d.code === "FUNGI-TYPE-005"));
 });
+
+test("Slice.readU8, Slice.eqBytesK3, and Slice.inBoundsK3(width=1) enforce fail-closed zero-trust bounds", async () => {
+  const source = `@version 1
+pure flow checkByteBounds(base: Int, len: Int, idx: Int) -> Int
+contract { intent { "Check 1-byte slice bounds." } effects {} }
+{
+  return Slice.inBoundsK3(base, len, idx, 1)
+}
+
+pure flow rawReadU8(base: Int, len: Int, idx: Int) -> Int
+contract { intent { "Direct bounded u8 read to verify unsigned range and WASM traps." } effects {} }
+{
+  return Slice.readU8(base, len, idx)
+}
+
+pure flow eqBytes(aBase: Int, aLen: Int, bBase: Int, bLen: Int) -> Int
+contract { intent { "Constant-time closed K3 byte-slice equality." } effects {} }
+{
+  return Slice.eqBytesK3(aBase, aLen, bBase, bLen)
+}
+`;
+
+  const { exports } = await compileStandalone(source, "slice_u8_test.fungi");
+  const memBytes = exports.memory.buffer.byteLength;
+  const u8 = new Uint8Array(exports.memory.buffer);
+
+  // Odd byte offset is valid for elemBytes == 1
+  u8.set([0x00, 0x41, 0x7f, 0x80, 0xff], 1025);
+  u8.set([0x00, 0x41, 0x7f, 0x80, 0xff], 2049);
+  u8.set([0x00, 0x41, 0x7f, 0x80, 0xfe], 3073);
+
+  assert.equal(exports.checkByteBounds(1025, 5, 0), 1);
+  assert.equal(exports.checkByteBounds(1025, 5, 4), 1);
+  assert.equal(exports.checkByteBounds(1025, 5, 5), -1);
+  assert.equal(exports.checkByteBounds(memBytes - 1, 1, 0), 1);
+  assert.equal(exports.checkByteBounds(memBytes - 1, 2, 0), -1);
+  assert.equal(exports.checkByteBounds(-1, 5, 0), -1);
+
+  assert.equal(exports.rawReadU8(1025, 5, 0), 0x00);
+  assert.equal(exports.rawReadU8(1025, 5, 1), 0x41);
+  assert.equal(exports.rawReadU8(1025, 5, 3), 0x80);
+  assert.equal(exports.rawReadU8(1025, 5, 4), 0xff);
+
+  for (const args of [
+    [-1, 5, 0],
+    [1025, -1, 0],
+    [1025, 5, -1],
+    [1025, 5, 5],
+    [memBytes - 1, 2, 0],
+  ]) {
+    assert.throws(() => exports.rawReadU8(...args), WebAssembly.RuntimeError);
+  }
+
+  assert.equal(exports.eqBytes(1025, 5, 2049, 5), 1);
+  assert.equal(exports.eqBytes(1025, 5, 1025, 5), 1);
+  assert.equal(exports.eqBytes(1025, 0, 2049, 0), 1);
+  assert.equal(exports.eqBytes(1025, 5, 3073, 5), -1);
+  assert.equal(exports.eqBytes(1025, 5, 2049, 4), -1);
+  assert.equal(exports.eqBytes(-1, 5, 2049, 5), -1);
+  assert.equal(exports.eqBytes(1025, 5, memBytes - 2, 5), -1);
+  assert.equal(exports.eqBytes(1025, -1, 2049, -1), -1);
+});
+
+test("Slice.readU8 and Slice.eqBytesK3 reject shadowing, wrong arity, and wrong types", () => {
+  for (const src of [
+    `@version 1
+pure flow bad(Slice: Int) -> Int { return Slice.readU8(0, 1, 0) }
+`,
+    `@version 1
+pure flow bad(Slice: Int) -> Int { return Slice.eqBytesK3(0, 1, 0, 1) }
+`,
+  ]) {
+    const p = compiler.parseProgram(src, "shadow_u8.fungi", { requireVersionHeader: true });
+    const tc = compiler.checkTypes(p.ast);
+    assert.ok(tc.diagnostics.some((d) => d.code === "FUNGI-TYPE-005" && d.message.includes("shadowed")));
+  }
+  for (const src of [
+    `@version 1
+pure flow bad(b: Int, l: Int) -> Int { return Slice.readU8(b, l) }
+`,
+    `@version 1
+pure flow bad(a: Int, al: Int, b: Int) -> Int { return Slice.eqBytesK3(a, al, b) }
+`,
+  ]) {
+    const p = compiler.parseProgram(src, "arity_u8.fungi", { requireVersionHeader: true });
+    const tc = compiler.checkTypes(p.ast);
+    assert.ok(tc.diagnostics.some((d) => d.code === "FUNGI-TYPE-007"));
+  }
+  for (const src of [
+    `@version 1
+pure flow bad(b: Bool, l: Int, i: Int) -> Int { return Slice.readU8(b, l, i) }
+`,
+    `@version 1
+pure flow bad(a: Int, al: Int, b: Bool, bl: Int) -> Int { return Slice.eqBytesK3(a, al, b, bl) }
+`,
+  ]) {
+    const p = compiler.parseProgram(src, "type_u8.fungi", { requireVersionHeader: true });
+    const tc = compiler.checkTypes(p.ast);
+    assert.ok(tc.diagnostics.some((d) => d.code === "FUNGI-TYPE-005"));
+  }
+});

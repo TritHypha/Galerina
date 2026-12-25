@@ -4300,12 +4300,16 @@ function exitSelectorsAgree(expected, actual, stringOperand, layouts) {
         if (n.value === "empty" && c.length === 1 && c[0].kind === "identifier" && c[0].value === "Array")
           return same(e,["call","$host___array_create"]);
         if (c[0]?.kind === "identifier" && c[0].value === "Slice") {
+          if (n.value === "readU8" && c.length === 4)
+            return e.length === 5 && e[0] === "call" && e[1] === "$fungi_slice_read_u8" && operand(c[1],e[2]) && operand(c[2],e[3]) && operand(c[3],e[4]);
           if (n.value === "readI32" && c.length === 4)
             return e.length === 5 && e[0] === "call" && e[1] === "$fungi_slice_read_i32" && operand(c[1],e[2]) && operand(c[2],e[3]) && operand(c[3],e[4]);
           if (n.value === "readI64" && c.length === 4)
             return e.length === 5 && e[0] === "call" && e[1] === "$fungi_slice_read_i64" && operand(c[1],e[2]) && operand(c[2],e[3]) && operand(c[3],e[4]);
           if (n.value === "inBoundsK3" && c.length === 5)
             return e.length === 6 && e[0] === "call" && e[1] === "$fungi_slice_in_bounds_k3" && operand(c[1],e[2]) && operand(c[2],e[3]) && operand(c[3],e[4]) && operand(c[4],e[5]);
+          if (n.value === "eqBytesK3" && c.length === 5)
+            return e.length === 6 && e[0] === "call" && e[1] === "$fungi_slice_eq_bytes_k3" && operand(c[1],e[2]) && operand(c[2],e[3]) && operand(c[3],e[4]) && operand(c[4],e[5]);
         }
         const target = calls.get(n.value) ?? "$" + n.value;
         return e[0] === "call" && e[1] === target && e.length === c.length + 2 && c.every((arg,i) => operand(arg,e[i+2]));

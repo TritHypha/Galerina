@@ -155,12 +155,12 @@
       "sha256": "1c2269b5f8c418a9152810f71eb17ae337ad63fd6ae3bc47713601175f5e0a3d"
     },
     "wasm/freelist_scan.wat": {
-      "bytes": 8753,
-      "sha256": "99f9e23383e2a68c8ed00b82d9a53700193e2adcbee9f297ea59190d6e2c8a0c"
+      "bytes": 8810,
+      "sha256": "f528abcdc185f657e30dd1baf57af8fdaaf0abdde6d9cf4dce535c06ada4e8c1"
     },
     "wasm/freelist_scan.wasm": {
-      "bytes": 909,
-      "sha256": "e969ac4cc1e1e2238f1988cfb0a008e4c28ae92e742f24defee846022d7e3f62"
+      "bytes": 915,
+      "sha256": "37557de70364feb435f961055aa2c9516c634e0782cf53de489153c0c3ee31e2"
     }
   }
 }

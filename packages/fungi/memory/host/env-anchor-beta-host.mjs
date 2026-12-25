@@ -39,6 +39,89 @@ function loadEnvMode() {
   }
 }
 const envModeGate = loadEnvMode();
+const HEX_DIGEST_SHA256 = "7af8e7c849c5a19a6222aaf8614326581c235800f7c17e350a289a6229140c18";
+const HEX_DIGEST_ASSET = join(dirname(fileURLToPath(import.meta.url)), "..", "wasm", "hex_digest.wasm");
+const ENV_LINE_SHA256 = "b94d87ae8820a64a2e370050306830952b34e9524890414336f7a6b7ffc0afa0";
+const ENV_LINE_ASSET = join(dirname(fileURLToPath(import.meta.url)), "..", "wasm", "env_line_classifier.wasm");
+function loadPinnedWasm(assetPath, expectedSize, expectedSha) {
+  try {
+    const bytes = new Uint8Array(readFileSync(assetPath));
+    if (bytes.length !== expectedSize) return false;
+    if (createHash("sha256").update(bytes).digest("hex") !== expectedSha) return false;
+    if (!WebAssembly.validate(bytes)) return false;
+    const module = new WebAssembly.Module(bytes);
+    if (WebAssembly.Module.imports(module).length !== 0) return false;
+    return new WebAssembly.Instance(module).exports;
+  } catch {
+    return false;
+  }
+}
+const hexDigestGate = loadPinnedWasm(HEX_DIGEST_ASSET, 1172, HEX_DIGEST_SHA256);
+const envLineGate = loadPinnedWasm(ENV_LINE_ASSET, 1430, ENV_LINE_SHA256);
+function isValidManifestName(name) {
+  if (!envLineGate || typeof name !== "string") return false;
+  const buf = Buffer.from(name, "utf8");
+  if (buf.length < 1 || buf.length > 64) return false;
+  const mem = new Uint8Array(envLineGate.memory.buffer);
+  mem.set(buf, 0);
+  const ok = envLineGate.isValidManifestNameK3(0, buf.length) === 1;
+  mem.fill(0, 0, buf.length);
+  return ok;
+}
+function classifyEnvLineRaw(raw) {
+  if (!envLineGate || typeof raw !== "string") return { kind: -1 };
+  const buf = Buffer.from(raw, "utf8");
+  if (buf.length > FILE_CAP) {
+    buf.fill(0);
+    return { kind: -1 };
+  }
+  const mem = new Uint8Array(envLineGate.memory.buffer);
+  try {
+    mem.set(buf, 0);
+    const kind = envLineGate.classifyEnvLine(0, buf.length);
+    if (kind !== 2) return { kind };
+    const eqIdx = envLineGate.envLineEqIndex(0, buf.length);
+    if (eqIdx < 1) return { kind: -1 };
+    const effLen = buf.length > 0 && buf[buf.length - 1] === 13 ? buf.length - 1 : buf.length;
+    return {
+      kind: 2,
+      key: buf.subarray(0, eqIdx).toString("utf8"),
+      value: buf.subarray(eqIdx + 1, effLen).toString("utf8"),
+    };
+  } finally {
+    mem.fill(0, 0, buf.length);
+    buf.fill(0);
+  }
+}
+function isValidHexSecret(val, expectedBytes) {
+  if (!hexDigestGate || typeof val !== "string") return false;
+  const buf = Buffer.from(val, "utf8");
+  const mem = new Uint8Array(hexDigestGate.memory.buffer);
+  if (buf.length > mem.length) {
+    buf.fill(0);
+    return false;
+  }
+  try {
+    mem.set(buf, 0);
+    return hexDigestGate.isHexBytesK3(0, buf.length, expectedBytes) === 1;
+  } finally {
+    mem.fill(0, 0, buf.length);
+    buf.fill(0);
+  }
+}
+function eqSha256Hex(a, b) {
+  if (!hexDigestGate || typeof a !== "string" || typeof b !== "string") return -1;
+  const ab = Buffer.from(a, "utf8");
+  const bb = Buffer.from(b, "utf8");
+  if (ab.length > 128 || bb.length > 128) return -1;
+  const mem = new Uint8Array(hexDigestGate.memory.buffer);
+  mem.set(ab, 0);
+  mem.set(bb, 128);
+  const verdict = hexDigestGate.eqSha256HexK3(0, ab.length, 128, bb.length);
+  mem.fill(0, 0, ab.length);
+  mem.fill(0, 128, 128 + bb.length);
+  return verdict;
+}
 const RULES = Object.freeze({
   100: "admit", 110: "foreign_raw", 111: "unlisted", 112: "undeclared", 119: "provider_absent",
   175: "missing", 176: "empty", 177: "malformed", 178: "duplicate", 179: "unknown_key",
@@ -46,8 +129,7 @@ const RULES = Object.freeze({
 });
 const FILE_CAP = 65536;
 const AUDIT_CAP = 1024;
-const NAME_RE = /^[A-Z][A-Z0-9_]{0,63}$/;
-const LINE_RE = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/;
+// Key-name and .env line grammar are enforced in pinned zero-import env_line_classifier.wasm.
 const OPTION_KEYS = Object.freeze(["argv", "envPath", "faultProbe", "manifest", "modeClass"]);
 
 export class EnvAnchorRefused extends Error {
@@ -70,7 +152,7 @@ function refuse(code, key) {
 
 function native() {
   const bytes = new Uint8Array(readFileSync(ASSET));
-  if (createHash("sha256").update(bytes).digest("hex") !== ENV_ANCHOR_BETA_WASM_SHA256) {
+  if (eqSha256Hex(createHash("sha256").update(bytes).digest("hex"), ENV_ANCHOR_BETA_WASM_SHA256) !== 1) {
     refuse(111, "");
   }
   const mod = new WebAssembly.Module(bytes);
@@ -109,7 +191,7 @@ function checkOptions(opts) {
     if (e === null || typeof e !== "object") refuse(111, "");
     const ek = Object.keys(e).sort();
     if (ek.length !== 2 || ek[0] !== "hexBytes" || ek[1] !== "name") refuse(111, "");
-    if (typeof e.name !== "string" || NAME_RE.test(e.name) !== true || names.has(e.name)) refuse(111, "");
+    if (typeof e.name !== "string" || isValidManifestName(e.name) !== true || names.has(e.name)) refuse(111, "");
     if (!Number.isSafeInteger(e.hexBytes) || e.hexBytes < 1 || e.hexBytes > 4096) refuse(111, "");
     names.add(e.name);
     out.push(Object.freeze({ name: e.name, hexBytes: e.hexBytes }));
@@ -217,17 +299,16 @@ export async function loadEnvAnchorBeta(opts) {
   const occ = new Map();
   let unknownCount = 0;
   for (const raw of text.split("\n")) {
-    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
-    if (line.length === 0 || line.startsWith("#")) continue;
-    const m = LINE_RE.exec(line);
-    if (!m) return refuse(111, "");
-    if (!declared.has(m[1])) {
+    const parsedLine = classifyEnvLineRaw(raw);
+    if (parsedLine.kind === 0 || parsedLine.kind === 1) continue;
+    if (parsedLine.kind !== 2) return refuse(111, "");
+    if (!declared.has(parsedLine.key)) {
       unknownCount = unknownCount + 1;
       continue;
     }
-    const list = occ.get(m[1]) || [];
-    list.push(m[2]);
-    occ.set(m[1], list);
+    const list = occ.get(parsedLine.key) || [];
+    list.push(parsedLine.value);
+    occ.set(parsedLine.key, list);
   }
   const fileVerdict = decide("envFileAdmit", [0, 0, 0, 0, 0, unknownCount]);
   if (fileVerdict !== 100) {
@@ -238,7 +319,7 @@ export async function loadEnvAnchorBeta(opts) {
     const list = occ.get(e.name) || [];
     const v = list.length === 1 ? list[0] : "";
     const empty = list.length === 1 && v.length === 0 ? 1 : 0;
-    const formatOk = list.length === 1 && v.length === e.hexBytes * 2 && /^[0-9A-Fa-f]+$/.test(v) ? 1 : 0;
+    const formatOk = list.length === 1 && isValidHexSecret(v, e.hexBytes) ? 1 : 0;
     const verdict = decide("envKeyAdmit", [0, list.length, 0, empty, 0, formatOk]);
     if (verdict !== 100) {
       for (const b of values.values()) b.fill(0);

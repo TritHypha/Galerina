@@ -1,0 +1,281 @@
+@version 1
+
+/// Zero-trust byte-path allowlist, refused-basename, and traversal checks
+/// for scripts/audit-fungi-memory-folder.mjs.
+/// Tables are newline-delimited (0x0A) UTF-8 byte slices in WASM linear memory.
+/// K3 convention: +1 MATCH/ALLOW, -1 NO_MATCH/DENY, 0 UNKNOWN (invalid bounds).
+
+pure flow stepDotDot(prevDot: Int, b: Int) -> Int
+contract {
+  intent { "Track consecutive '.' (0x2E) bytes: 0 none, 1 one dot, 2 dot-dot found." }
+  effects {}
+}
+{
+  if prevDot == 2 { return 2 }
+  if b != 46 { return 0 }
+  if prevDot == 1 { return 2 }
+  return 1
+}
+
+pure flow hasDotDotK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 when byte slice contains '..', -1 when clean, 0 on invalid bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 4096 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut state: Int = 0
+  mut i: Int = 0
+  while i < len {
+    state = stepDotDot(state, Slice.readU8(base, len, i))
+    i = i + 1
+  }
+  if state == 2 { return 1 }
+  return -1
+}
+
+pure flow entryMatchesExact(candBase: Int, candLen: Int, entryBase: Int, entryLen: Int) -> Int
+contract {
+  intent { "Return 1 when candidate equals entry exactly, else -1." }
+  effects {}
+}
+{
+  if entryLen <= 0 { return -1 }
+  return Slice.eqBytesK3(candBase, candLen, entryBase, entryLen)
+}
+
+pure flow entryHasCandDirPrefix(candBase: Int, candLen: Int, entryBase: Int, entryLen: Int) -> Int
+contract {
+  intent { "Return 1 when entry starts with cand + '/' (0x2F), else -1." }
+  effects {}
+}
+{
+  if candLen <= 0 { return -1 }
+  if candLen > 4096 { return -1 }
+  if entryLen <= candLen { return -1 }
+  if entryLen > 4096 { return -1 }
+  if Slice.eqBytesK3(entryBase, candLen, candBase, candLen) != 1 { return -1 }
+  if Slice.inBoundsK3(entryBase, entryLen, candLen, 1) != 1 { return -1 }
+  if Slice.readU8(entryBase, entryLen, candLen) == 47 { return 1 }
+  return -1
+}
+
+pure flow entryMatchesPrefixRule(candBase: Int, candLen: Int, preBase: Int, preLen: Int) -> Int
+contract {
+  intent { "Return 1 when cand equals prefix without trailing '/' or starts with prefix (ending in '/')." }
+  effects {}
+}
+{
+  if preLen < 2 { return -1 }
+  if preLen > 4096 { return -1 }
+  if candLen <= 0 { return -1 }
+  if candLen > 4096 { return -1 }
+  let stemLen: Int = preLen - 1
+  if Slice.eqBytesK3(candBase, candLen, preBase, stemLen) == 1 { return 1 }
+  if candLen < preLen { return -1 }
+  return Slice.eqBytesK3(candBase, preLen, preBase, preLen)
+}
+
+pure flow orK3(a: Int, b: Int) -> Int
+contract {
+  intent { "Combine two K3 match results: 1 if either is 1, else -1." }
+  effects {}
+}
+{
+  if a == 1 { return 1 }
+  if b == 1 { return 1 }
+  return -1
+}
+
+pure flow stepMatchExact(matched: Int, candBase: Int, candLen: Int, tableBase: Int, start: Int, end: Int) -> Int
+contract {
+  intent { "Update exact-table match accumulator for one slice [start..end)." }
+  effects {}
+}
+{
+  if matched == 1 { return 1 }
+  if start < 0 { return -1 }
+  if end <= start { return -1 }
+  if tableBase < 0 { return -1 }
+  if tableBase > 65536 { return -1 }
+  if start > 32768 { return -1 }
+  if end > 32768 { return -1 }
+  return entryMatchesExact(candBase, candLen, tableBase + start, end - start)
+}
+
+pure flow stepMatchFile(matched: Int, candBase: Int, candLen: Int, tableBase: Int, start: Int, end: Int) -> Int
+contract {
+  intent { "Check one ALLOWED_FILES entry for exact match or cand + '/' ancestor prefix." }
+  effects {}
+}
+{
+  if matched == 1 { return 1 }
+  if start < 0 { return -1 }
+  if end <= start { return -1 }
+  if tableBase < 0 { return -1 }
+  if tableBase > 65536 { return -1 }
+  if start > 32768 { return -1 }
+  if end > 32768 { return -1 }
+  let eBase: Int = tableBase + start
+  let eLen: Int = end - start
+  let exact: Int = entryMatchesExact(candBase, candLen, eBase, eLen)
+  let anc: Int = entryHasCandDirPrefix(candBase, candLen, eBase, eLen)
+  return orK3(exact, anc)
+}
+
+pure flow stepMatchPrefix(matched: Int, candBase: Int, candLen: Int, tableBase: Int, start: Int, end: Int) -> Int
+contract {
+  intent { "Check one ALLOWED_PREFIXES entry for stem/prefix match or cand + '/' ancestor prefix." }
+  effects {}
+}
+{
+  if matched == 1 { return 1 }
+  if start < 0 { return -1 }
+  if end <= start { return -1 }
+  if tableBase < 0 { return -1 }
+  if tableBase > 65536 { return -1 }
+  if start > 32768 { return -1 }
+  if end > 32768 { return -1 }
+  let eBase: Int = tableBase + start
+  let eLen: Int = end - start
+  let pref: Int = entryMatchesPrefixRule(candBase, candLen, eBase, eLen)
+  let anc: Int = entryHasCandDirPrefix(candBase, candLen, eBase, eLen)
+  return orK3(pref, anc)
+}
+
+pure flow maybeStepExact(matched: Int, b: Int, candBase: Int, candLen: Int, tableBase: Int, start: Int, end: Int) -> Int
+contract {
+  intent { "Run stepMatchExact only on newline delimiter 0x0A, otherwise preserve matched." }
+  effects {}
+}
+{
+  if b != 10 { return matched }
+  return stepMatchExact(matched, candBase, candLen, tableBase, start, end)
+}
+
+pure flow maybeStepFile(matched: Int, b: Int, candBase: Int, candLen: Int, tableBase: Int, start: Int, end: Int) -> Int
+contract {
+  intent { "Run stepMatchFile only on newline delimiter 0x0A, otherwise preserve matched." }
+  effects {}
+}
+{
+  if b != 10 { return matched }
+  return stepMatchFile(matched, candBase, candLen, tableBase, start, end)
+}
+
+pure flow maybeStepPrefix(matched: Int, b: Int, candBase: Int, candLen: Int, tableBase: Int, start: Int, end: Int) -> Int
+contract {
+  intent { "Run stepMatchPrefix only on newline delimiter 0x0A, otherwise preserve matched." }
+  effects {}
+}
+{
+  if b != 10 { return matched }
+  return stepMatchPrefix(matched, candBase, candLen, tableBase, start, end)
+}
+
+pure flow nextEntryStart(start: Int, b: Int, idx: Int) -> Int
+contract {
+  intent { "Advance entry start to idx + 1 after newline (0x0A), else keep start." }
+  effects {}
+}
+{
+  if idx < 0 { return 0 }
+  if idx > 32768 { return 0 }
+  if b == 10 { return idx + 1 }
+  return start
+}
+
+pure flow matchExactInTableK3(candBase: Int, candLen: Int, tableBase: Int, tableLen: Int) -> Int
+contract {
+  intent { "Match cand against any newline-delimited entry in table." }
+  effects {}
+}
+{
+  if candLen < 1 { return -1 }
+  if candLen > 4096 { return -1 }
+  if tableBase < 0 { return -1 }
+  if tableBase > 65536 { return -1 }
+  if tableLen < 1 { return -1 }
+  if tableLen > 32768 { return -1 }
+  if Slice.inBoundsK3(candBase, candLen, 0, 1) != 1 { return -1 }
+  if Slice.inBoundsK3(tableBase, tableLen, 0, 1) != 1 { return -1 }
+  mut matched: Int = -1
+  mut start: Int = 0
+  mut i: Int = 0
+  while i < tableLen {
+    let b: Int = Slice.readU8(tableBase, tableLen, i)
+    matched = maybeStepExact(matched, b, candBase, candLen, tableBase, start, i)
+    start = nextEntryStart(start, b, i)
+    i = i + 1
+  }
+  matched = stepMatchExact(matched, candBase, candLen, tableBase, start, tableLen)
+  return matched
+}
+
+pure flow matchAllowedFilesTableK3(candBase: Int, candLen: Int, filesBase: Int, filesLen: Int) -> Int
+contract {
+  intent { "Match cand against ALLOWED_FILES table (exact or ancestor directory prefix)." }
+  effects {}
+}
+{
+  if candLen < 1 { return -1 }
+  if candLen > 4096 { return -1 }
+  if filesBase < 0 { return -1 }
+  if filesBase > 65536 { return -1 }
+  if filesLen < 1 { return -1 }
+  if filesLen > 32768 { return -1 }
+  if Slice.inBoundsK3(candBase, candLen, 0, 1) != 1 { return -1 }
+  if Slice.inBoundsK3(filesBase, filesLen, 0, 1) != 1 { return -1 }
+  mut matched: Int = -1
+  mut start: Int = 0
+  mut i: Int = 0
+  while i < filesLen {
+    let b: Int = Slice.readU8(filesBase, filesLen, i)
+    matched = maybeStepFile(matched, b, candBase, candLen, filesBase, start, i)
+    start = nextEntryStart(start, b, i)
+    i = i + 1
+  }
+  matched = stepMatchFile(matched, candBase, candLen, filesBase, start, filesLen)
+  return matched
+}
+
+pure flow matchAllowedPrefixesTableK3(candBase: Int, candLen: Int, prefixesBase: Int, prefixesLen: Int) -> Int
+contract {
+  intent { "Match cand against ALLOWED_PREFIXES table (stem, prefix, or ancestor directory prefix)." }
+  effects {}
+}
+{
+  if candLen < 1 { return -1 }
+  if candLen > 4096 { return -1 }
+  if prefixesBase < 0 { return -1 }
+  if prefixesBase > 65536 { return -1 }
+  if prefixesLen < 1 { return -1 }
+  if prefixesLen > 32768 { return -1 }
+  if Slice.inBoundsK3(candBase, candLen, 0, 1) != 1 { return -1 }
+  if Slice.inBoundsK3(prefixesBase, prefixesLen, 0, 1) != 1 { return -1 }
+  mut matched: Int = -1
+  mut start: Int = 0
+  mut i: Int = 0
+  while i < prefixesLen {
+    let b: Int = Slice.readU8(prefixesBase, prefixesLen, i)
+    matched = maybeStepPrefix(matched, b, candBase, candLen, prefixesBase, start, i)
+    start = nextEntryStart(start, b, i)
+    i = i + 1
+  }
+  matched = stepMatchPrefix(matched, candBase, candLen, prefixesBase, start, prefixesLen)
+  return matched
+}
+
+pure flow matchAllowedRelInTablesK3(candBase: Int, candLen: Int, filesBase: Int, filesLen: Int, prefixesBase: Int, prefixesLen: Int) -> Int
+contract {
+  intent { "Evaluate full memory-folder allowlist admission for relative path cand against files and prefixes tables." }
+  effects {}
+}
+{
+  if matchAllowedFilesTableK3(candBase, candLen, filesBase, filesLen) == 1 { return 1 }
+  if matchAllowedPrefixesTableK3(candBase, candLen, prefixesBase, prefixesLen) == 1 { return 1 }
+  return -1
+}
