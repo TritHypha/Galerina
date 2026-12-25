@@ -13,7 +13,7 @@ export async function resolve(specifier, context, nextResolve) {
   if (PKG && HOST && context.parentURL && (specifier.startsWith("./") || specifier.startsWith("../"))) {
     const parent = fileURLToPath(context.parentURL);
     const target = path.resolve(path.dirname(parent), specifier);
-    const marker = path.sep + "packages-ts" + path.sep + "galerina-" + PKG + path.sep + "dist" + path.sep;
+    const marker = path.sep + "archive-ts-packages" + path.sep + "galerina-" + PKG + path.sep + "dist" + path.sep;
     const idx = target.indexOf(marker);
     if (idx !== -1 && target.endsWith(".js")) {
       const rel = target.slice(idx + marker.length);

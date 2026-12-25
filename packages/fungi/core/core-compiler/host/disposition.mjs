@@ -99,10 +99,18 @@ export function buildDispositionManifest({
   }
 
   const legacyTreeRoot = path.join(repoRoot, legacyTreeDirName);
-  const allLegacyPackages = fs.readdirSync(legacyTreeRoot, { withFileTypes: true })
-    .filter((d) => d.isDirectory())
-    .map((d) => d.name)
-    .sort();
+  const archiveTreeRoot = path.join(repoRoot, ["archive", "ts", "packages"].join("-"));
+  const legacyPkgSet = new Set(
+    fs.readdirSync(legacyTreeRoot, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name),
+  );
+  if (fs.existsSync(archiveTreeRoot)) {
+    for (const d of fs.readdirSync(archiveTreeRoot, { withFileTypes: true })) {
+      if (d.isDirectory()) legacyPkgSet.add(d.name);
+    }
+  }
+  const allLegacyPackages = [...legacyPkgSet].sort();
 
   const packageDispositions = allLegacyPackages.map((pkg) => {
     const hasCompilerCore = pkg === COMPILER_PACKAGE ? 1 : 0;

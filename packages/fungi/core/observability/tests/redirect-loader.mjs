@@ -10,7 +10,7 @@ export async function resolve(specifier, context, nextResolve) {
   if (PKG && HOST && context.parentURL && (specifier.startsWith("./") || specifier.startsWith("../"))) {
     const parent = fileURLToPath(context.parentURL);
     const target = path.resolve(path.dirname(parent), specifier);
-    const marker = path.sep + "packages-ts" + path.sep + "galerina-" + PKG + path.sep + "dist" + path.sep;
+    const marker = path.sep + "archive-ts-packages" + path.sep + "galerina-" + PKG + path.sep + "dist" + path.sep;
     if (target.includes(marker) && target.endsWith(".js")) {
       return { url: pathToFileURL(HOST).href, shortCircuit: true };
     }

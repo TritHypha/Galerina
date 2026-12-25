@@ -5,12 +5,12 @@
 // the compiled zero-import .wasm modules built from packages/fungi/core/core-tasks/src/*.fungi.
 
 import { readFileSync } from "node:fs";
-import * as legacyPerms from "../../../../../packages-ts/galerina-core-tasks/dist/check-permissions.js";
-import * as legacyDryRun from "../../../../../packages-ts/galerina-core-tasks/dist/dry-run.js";
-import * as legacyExec from "../../../../../packages-ts/galerina-core-tasks/dist/execute-operations.js";
-import * as legacyLoad from "../../../../../packages-ts/galerina-core-tasks/dist/load-tasks.js";
-import * as legacyOps from "../../../../../packages-ts/galerina-core-tasks/dist/task-operations.js";
-import * as legacyReport from "../../../../../packages-ts/galerina-core-tasks/dist/task-report.js";
+import * as legacyPerms from "../../../../../archive-ts-packages/galerina-core-tasks/dist/check-permissions.js";
+import * as legacyDryRun from "../../../../../archive-ts-packages/galerina-core-tasks/dist/dry-run.js";
+import * as legacyExec from "../../../../../archive-ts-packages/galerina-core-tasks/dist/execute-operations.js";
+import * as legacyLoad from "../../../../../archive-ts-packages/galerina-core-tasks/dist/load-tasks.js";
+import * as legacyOps from "../../../../../archive-ts-packages/galerina-core-tasks/dist/task-operations.js";
+import * as legacyReport from "../../../../../archive-ts-packages/galerina-core-tasks/dist/task-report.js";
 
 function loadWasm(name) {
   const bytes = readFileSync(new URL(`../wasm/${name}.wasm`, import.meta.url));

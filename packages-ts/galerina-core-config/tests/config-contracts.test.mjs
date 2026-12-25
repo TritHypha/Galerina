@@ -29,7 +29,7 @@ describe("galerina-core-config contracts", () => {
         name: "galerina-app",
         version: "0.1.0",
         root: ".",
-        entryFiles: ["packages-ts/galerina-framework-example-app/src/index.fungi"],
+        entryFiles: ["archive-ts-packages/galerina-framework-example-app/src/index.fungi"],
         packages: ["packages-ts/galerina-core", "packages-ts/galerina-core-config", "packages-ts/galerina-framework-example-app"],
         strict: true,
         targets: ["cpu", "wasm"],

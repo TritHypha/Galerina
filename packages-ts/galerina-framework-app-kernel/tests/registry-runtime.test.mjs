@@ -24,7 +24,7 @@ const ROOT_KEY_ID = "21415420b447e219";
 const OPERATIONAL_KEY_ID = "f3172a48372bfb23";
 const RING_KEY = new Uint8Array(32).fill(0x73);
 const generationDirectory = new URL(
-  "../../../packages-ts/galerina-registry/generations/",
+  "../../../archive-ts-packages/galerina-registry/generations/",
   import.meta.url,
 );
 const generationFiles = readdirSync(generationDirectory).filter(

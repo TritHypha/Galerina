@@ -12,7 +12,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 register(pathToFileURL(path.join(HERE, "redirect-loader.mjs")).href);
 const fungi = await import("../host/index.mjs");
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_TESTS = path.resolve(HERE, "../../../../../packages-ts/galerina-tools-myco/tests");
+const LEGACY_TESTS = path.resolve(HERE, "../../../../../archive-ts-packages/galerina-tools-myco/tests");
 const LEGACY_TEST_FILES = ["cli-epipe.test.ts","cli-streams.test.ts","index-ceiling.test.ts","links.test.ts","path-filter.test.ts","public-source-owner-audit.test.ts","regex-guard.test.ts","search.test.ts","store.test.ts","tokenize.test.ts","version.test.ts","walk-completeness.test.ts","walk.test.ts"];
 
 test("tools-myco WASM artifacts and manifest are byte-identical to .fungi sources", async () => {
@@ -32,7 +32,7 @@ test("tools-myco WASM artifacts and manifest are byte-identical to .fungi source
 });
 
 test("differential parity: tools-myco export surface covers legacy runtime exports", async () => {
-  const legacy = await import("../../../../../packages-ts/galerina-tools-myco/dist/index.js");
+  const legacy = await import("../../../../../archive-ts-packages/galerina-tools-myco/dist/index.js");
   const missing = Object.keys(legacy).filter((k) => !(k in fungi));
   assert.deepEqual(missing, []);
 });

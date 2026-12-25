@@ -16,12 +16,12 @@ import { rmSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { StubTernaryBridge, AuditLogger } from "../dist/index.js";
-import { StaticMemoryPool, TPLStateBuffer, SegmentationController } from "../../galerina-core-sentinel-memory/dist/index.js";
-import { buildManifest, IntegrityMonitor, ZeroCopyMapper } from "../../galerina-core-sentinel-io/dist/index.js";
-import { LogicalClock } from "../../galerina-core-sentinel-time/dist/index.js";
-import { PowerGovernor, AEROSPACE_ENVELOPE } from "../../galerina-core-sentinel-power/dist/index.js";
-import { AuditEgress, readEgressLedger } from "../../galerina-core-sentinel-egress/dist/index.js";
-import { StateSerializer, AtomicWriter, ColdBootOrchestrator } from "../../galerina-core-sentinel-state/dist/index.js";
+import { StaticMemoryPool, TPLStateBuffer, SegmentationController } from "../../../archive-ts-packages/galerina-core-sentinel-memory/dist/index.js";
+import { buildManifest, IntegrityMonitor, ZeroCopyMapper } from "../../../archive-ts-packages/galerina-core-sentinel-io/dist/index.js";
+import { LogicalClock } from "../../../archive-ts-packages/galerina-core-sentinel-time/dist/index.js";
+import { PowerGovernor, AEROSPACE_ENVELOPE } from "../../../archive-ts-packages/galerina-core-sentinel-power/dist/index.js";
+import { AuditEgress, readEgressLedger } from "../../../archive-ts-packages/galerina-core-sentinel-egress/dist/index.js";
+import { StateSerializer, AtomicWriter, ColdBootOrchestrator } from "../../../archive-ts-packages/galerina-core-sentinel-state/dist/index.js";
 
 // Test hygiene: sweep this file's flight scratch dirs, scoped to THIS process's own PID
 // (build/full-flight-<pid>-*) so a parallel `node --test` sibling's live dir is never deleted

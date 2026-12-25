@@ -7,11 +7,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
-import * as legacy from "../../../../../packages-ts/galerina-ext-tritsocket/dist/index.js";
+import * as legacy from "../../../../../archive-ts-packages/galerina-ext-tritsocket/dist/index.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_TESTS = path.resolve(HERE, "../../../../../packages-ts/galerina-ext-tritsocket/tests");
+const LEGACY_TESTS = path.resolve(HERE, "../../../../../archive-ts-packages/galerina-ext-tritsocket/tests");
 const LEGACY_TEST_FILES = ["prefilter-bounds.test.mjs","prefilter.test.mjs"];
 const SKIP_PROBE_FNS = new Set(["admit"]);
 

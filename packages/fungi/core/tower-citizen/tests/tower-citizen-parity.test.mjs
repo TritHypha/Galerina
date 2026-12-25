@@ -82,7 +82,7 @@ test("differential parity: legacy tower-citizen test suite passes unchanged agai
       FUNGI_PARITY_PKG: "tower-citizen",
       FUNGI_PARITY_HOST: path.join(HOST_DIR, "index.mjs"),
       NODE_OPTIONS: "",
-      NODE_PATH: path.resolve(HERE, "../../../../../packages-ts/galerina-ai/node_modules"),
+      NODE_PATH: path.resolve(HERE, "../../../../../archive-ts-packages/galerina-ai/node_modules"),
     },
   });
   const out = (run.stdout ?? "") + (run.stderr ?? "");

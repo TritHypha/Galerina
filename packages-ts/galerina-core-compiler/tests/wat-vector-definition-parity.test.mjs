@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as L from "./runtime-testing.mjs";
-import { defineVectorType } from "../../galerina-core-vector/dist/index.js";
+import { defineVectorType } from "../../../archive-ts-packages/galerina-core-vector/dist/index.js";
 
 // The typed Fungi core keeps the source constructor's failure text in Err.
 // The TypeScript constructor remains the oracle; a host adapter must map Err

@@ -14,7 +14,7 @@ export async function resolve(specifier, context, nextResolve) {
   if (PKG && HOST && context.parentURL && (specifier.startsWith("./") || specifier.startsWith("../"))) {
     const parent = fileURLToPath(context.parentURL);
     const target = path.resolve(path.dirname(parent), specifier);
-    const distMarker = path.sep + "packages-ts" + path.sep + "galerina-" + PKG + path.sep + "dist" + path.sep;
+    const distMarker = path.sep + "archive-ts-packages" + path.sep + "galerina-" + PKG + path.sep + "dist" + path.sep;
     const srcMarker = path.sep + "packages-ts" + path.sep + "galerina-" + PKG + path.sep + "src" + path.sep;
     const dIdx = target.indexOf(distMarker);
     if (dIdx !== -1 && target.endsWith(".js")) {
@@ -44,7 +44,7 @@ export async function resolve(specifier, context, nextResolve) {
     return await nextResolve(specifier, context);
   } catch (err) {
     if (REPO_ROOT && specifier === "@galerina/devtools-project-graph") {
-      const fb = path.join(REPO_ROOT, "packages-ts/galerina-devtools-project-graph/dist/index.js");
+      const fb = path.join(REPO_ROOT, "archive-ts-packages/galerina-devtools-project-graph/dist/index.js");
       if (fs.existsSync(fb)) return { url: pathToFileURL(fb).href, shortCircuit: true };
     }
     if (REPO_ROOT && specifier === "@galerina/core-compiler") {

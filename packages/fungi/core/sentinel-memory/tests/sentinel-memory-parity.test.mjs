@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as F from "../host/index.mjs";
-import * as TS from "../../../../../packages-ts/galerina-core-sentinel-memory/dist/index.js";
+import * as TS from "../../../../../archive-ts-packages/galerina-core-sentinel-memory/dist/index.js";
 
 function capture(fn) {
   try {

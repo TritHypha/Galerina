@@ -12,7 +12,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 register(pathToFileURL(path.join(HERE, "redirect-loader.mjs")).href);
 const fungi = await import("../host/index.mjs");
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_TESTS = path.resolve(HERE, "../../../../../packages-ts/galerina-devtools-naming/tests");
+const LEGACY_TESTS = path.resolve(HERE, "../../../../../archive-ts-packages/galerina-devtools-naming/tests");
 const LEGACY_TEST_FILES = ["naming.test.mjs"];
 
 test("devtools-naming WASM artifacts and manifest are byte-identical to .fungi sources", async () => {
@@ -32,7 +32,7 @@ test("devtools-naming WASM artifacts and manifest are byte-identical to .fungi s
 });
 
 test("differential parity: devtools-naming export surface covers legacy runtime exports", async () => {
-  const legacy = await import("../../../../../packages-ts/galerina-devtools-naming/dist/index.js");
+  const legacy = await import("../../../../../archive-ts-packages/galerina-devtools-naming/dist/index.js");
   const missing = Object.keys(legacy).filter((k) => !(k in fungi));
   assert.deepEqual(missing, []);
 });

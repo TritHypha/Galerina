@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "../../..");
-const CLI = join(REPO, "packages-ts", "galerina-core", "compiler", "galerina.js");
+const CLI = join(REPO, "archive-ts-packages", "galerina-core", "compiler", "galerina.js");
 const SOURCE = join(REPO, "examples", "auth-service", "routeDispatcherService.fungi");
 
 test("the selected auth route dispatcher passes the real strict Fungi CLI", () => {

@@ -5,7 +5,7 @@
 // compiled zero-import .wasm modules built from packages/fungi/core/core-root/src/*.fungi.
 
 import { readFileSync } from "node:fs";
-import * as legacyCore from "../../../../../packages-ts/galerina-core/dist/index.js";
+import * as legacyCore from "../../../../../archive-ts-packages/galerina-core/dist/index.js";
 
 function loadWasm(name) {
   const bytes = readFileSync(new URL(`../wasm/${name}.wasm`, import.meta.url));

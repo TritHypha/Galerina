@@ -70,7 +70,7 @@ function errorOf(res) {
 // this bench stays runnable stand-alone. ──
 let SealArena;
 try {
-  ({ SealArena } = await import("../../galerina-ext-secrets-spore/dist/arena.js"));
+  ({ SealArena } = await import("../../../archive-ts-packages/galerina-ext-secrets-spore/dist/arena.js"));
 } catch {
   SealArena = undefined;
 }

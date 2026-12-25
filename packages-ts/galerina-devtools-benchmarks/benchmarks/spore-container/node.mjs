@@ -1,5 +1,5 @@
 import { performance } from "node:perf_hooks";
-import { writeSpore } from "../../../galerina-ext-spore/dist/index.js";
+import { writeSpore } from "../../../../archive-ts-packages/galerina-ext-spore/dist/index.js";
 
 // spore-container — ".spore trust-container CREATION" throughput.
 //

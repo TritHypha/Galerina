@@ -13,8 +13,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { StubTernaryBridge } from "../dist/index.js";
-import { StaticMemoryPool, TPLStateBuffer, SegmentationController } from "../../galerina-core-sentinel-memory/dist/index.js";
-import { buildManifest, IntegrityMonitor, ZeroCopyMapper } from "../../galerina-core-sentinel-io/dist/index.js";
+import { StaticMemoryPool, TPLStateBuffer, SegmentationController } from "../../../archive-ts-packages/galerina-core-sentinel-memory/dist/index.js";
+import { buildManifest, IntegrityMonitor, ZeroCopyMapper } from "../../../archive-ts-packages/galerina-core-sentinel-io/dist/index.js";
 
 const TRITS = 256;
 const ticat = (s) => `SENT-${s}-${process.pid}-${Math.random().toString(36).slice(2, 7)}`;

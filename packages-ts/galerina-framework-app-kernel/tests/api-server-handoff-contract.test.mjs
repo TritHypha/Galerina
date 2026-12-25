@@ -65,7 +65,7 @@ describe("api-server handoff contract - pinned to the shipped types", () => {
   });
 
   it("the api-server builds its kernel request from contract fields only", () => {
-    const server = readFileSync(new URL("../../galerina-framework-api-server/src/index.ts", import.meta.url), "utf8");
+    const server = readFileSync(new URL("../../../archive-ts-packages/galerina-framework-api-server/src/index.ts", import.meta.url), "utf8");
     const start = server.indexOf("const kreq: GalerinaKernelRequest = {");
     assert.ok(start >= 0);
     const block = server.slice(start, server.indexOf("\n  };", start));

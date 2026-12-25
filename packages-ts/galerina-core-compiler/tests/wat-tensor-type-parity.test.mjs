@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as L from "./runtime-testing.mjs";
-import { validateTensorType } from "../../galerina-core-vector/dist/index.js";
+import { validateTensorType } from "../../../archive-ts-packages/galerina-core-vector/dist/index.js";
 
 // The native tensor validator is tested as a pure typed core.  The retained
 // TypeScript validator remains the oracle for dense dimension order and paths.

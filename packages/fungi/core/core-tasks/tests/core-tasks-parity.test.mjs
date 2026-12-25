@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungiTasks from "../host/index.mjs";
-import * as legacyPerms from "../../../../../packages-ts/galerina-core-tasks/dist/check-permissions.js";
-import * as legacyOps from "../../../../../packages-ts/galerina-core-tasks/dist/task-operations.js";
-import * as legacyExec from "../../../../../packages-ts/galerina-core-tasks/dist/execute-operations.js";
-import * as legacyLoad from "../../../../../packages-ts/galerina-core-tasks/dist/load-tasks.js";
-import * as legacyReport from "../../../../../packages-ts/galerina-core-tasks/dist/task-report.js";
+import * as legacyPerms from "../../../../../archive-ts-packages/galerina-core-tasks/dist/check-permissions.js";
+import * as legacyOps from "../../../../../archive-ts-packages/galerina-core-tasks/dist/task-operations.js";
+import * as legacyExec from "../../../../../archive-ts-packages/galerina-core-tasks/dist/execute-operations.js";
+import * as legacyLoad from "../../../../../archive-ts-packages/galerina-core-tasks/dist/load-tasks.js";
+import * as legacyReport from "../../../../../archive-ts-packages/galerina-core-tasks/dist/task-report.js";
 
 test("core-tasks WASM artifacts match build-manifest.json byte-for-byte with zero imports", async () => {
   const manifest = await buildAll({ write: false });

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
-import * as oracle from "../../../../../packages-ts/galerina-core-sentinel-io/dist/index.js";
+import * as oracle from "../../../../../archive-ts-packages/galerina-core-sentinel-io/dist/index.js";
 
 function capture(fn) {
   try {

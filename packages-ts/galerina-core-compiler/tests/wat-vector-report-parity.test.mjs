@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as L from "./runtime-testing.mjs";
-import { createVectorReport } from "../../galerina-core-vector/dist/index.js";
+import { createVectorReport } from "../../../archive-ts-packages/galerina-core-vector/dist/index.js";
 
 // The native report core receives explicit Option lists. The retained TypeScript
 // createVectorReport function remains the oracle for operation-list, operand,

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as L from "./runtime-testing.mjs";
-import { validateVectorOperation } from "../../galerina-core-vector/dist/index.js";
+import { validateVectorOperation } from "../../../archive-ts-packages/galerina-core-vector/dist/index.js";
 
 // The native operation validator is tested as a pure typed core.  The retained
 // TypeScript validator remains the oracle for input-list/output diagnostic

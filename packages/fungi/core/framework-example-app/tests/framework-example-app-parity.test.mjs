@@ -10,7 +10,7 @@ import * as fungi from "../host/index.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_TESTS = path.resolve(HERE, "../../../../../packages-ts/galerina-framework-example-app/tests");
+const LEGACY_TESTS = path.resolve(HERE, "../../../../../archive-ts-packages/galerina-framework-example-app/tests");
 const LEGACY_TEST_FILES = ["example-app-hold-pin.test.mjs","proofs.test.mjs","route-capability-grants.test.mjs"];
 
 test("framework-example-app WASM artifacts and manifest are byte-identical to .fungi sources", async () => {
@@ -30,13 +30,13 @@ test("framework-example-app WASM artifacts and manifest are byte-identical to .f
 });
 
 test("differential parity: framework-example-app export surface covers legacy server exports", async () => {
-  const legacy = await import("../../../../../packages-ts/galerina-framework-example-app/dist/server.js");
+  const legacy = await import("../../../../../archive-ts-packages/galerina-framework-example-app/dist/server.js");
   const missing = Object.keys(legacy).filter((k) => !(k in fungi));
   assert.deepEqual(missing, []);
 });
 
 test("differential parity: parseConfig and loadConfig match legacy output", async () => {
-  const legacy = await import("../../../../../packages-ts/galerina-framework-example-app/dist/config.js");
+  const legacy = await import("../../../../../archive-ts-packages/galerina-framework-example-app/dist/config.js");
   const fungiCfg = fungi.loadConfig(fungi.paths.configPath);
   const legacyCfg = legacy.loadConfig(fungi.paths.configPath);
   assert.deepEqual(fungiCfg, legacyCfg);

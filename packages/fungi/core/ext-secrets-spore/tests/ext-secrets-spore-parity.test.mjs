@@ -7,11 +7,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
-import * as legacy from "../../../../../packages-ts/galerina-ext-secrets-spore/dist/index.js";
+import * as legacy from "../../../../../archive-ts-packages/galerina-ext-secrets-spore/dist/index.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_TESTS = path.resolve(HERE, "../../../../../packages-ts/galerina-ext-secrets-spore/tests");
+const LEGACY_TESTS = path.resolve(HERE, "../../../../../archive-ts-packages/galerina-ext-secrets-spore/tests");
 const LEGACY_TEST_FILES = ["anchor-gcm-taglen.test.mjs","cli-repl-echo.test.mjs","envspore.test.mjs","io-prompt.test.mjs","io-stdin.test.mjs","keygen-policy.test.mjs"];
 const SKIP_PROBE_FNS = new Set(["anchorProdSecret","composeRead","deriveWrapKey","initEnvSpore","listSecrets","loadAll","openValue","packSeal","readFile","replaceSecretValue","rmSecret","rotateRecipient","setMlockHook","setSecret","tryMlock","unpackSeal","unwrapRecipientSecret","withWiped","wrapRecipientSecret"]);
 

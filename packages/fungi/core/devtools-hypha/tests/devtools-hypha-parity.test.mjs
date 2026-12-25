@@ -46,8 +46,8 @@ test("K3 policy verdicts fail closed on out-of-domain inputs", () => {
 });
 
 test("differential parity: export surface covers legacy queries and extract", async () => {
-  const legacyQueries = await import("../../../../../packages-ts/galerina-devtools-hypha/src/queries.mjs");
-  const legacyExtract = await import("../../../../../packages-ts/galerina-devtools-hypha/src/extract.mjs");
+  const legacyQueries = await import("../../../../../archive-ts-packages/galerina-devtools-hypha/src/queries.mjs");
+  const legacyExtract = await import("../../../../../archive-ts-packages/galerina-devtools-hypha/src/extract.mjs");
   const missingQ = Object.keys(legacyQueries).filter((k) => !(k in fungi));
   const missingE = Object.keys(legacyExtract).filter((k) => !(k in fungi));
   assert.deepEqual(missingQ, []);

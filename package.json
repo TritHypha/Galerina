@@ -32,7 +32,7 @@
     "audit:license": "node scripts/audit-license-compat.mjs",
     "audit:license:selftest": "node scripts/audit-license-compat.mjs --self-test",
     "audit:percent-history": "node scripts/audit-percent-history.mjs",
-    "audit:hardware-politeness": "node --test scripts/tests/hardware-politeness-audit.test.mjs scripts/tests/cpu-evidence.test.mjs scripts/tests/passive-dispatch-coverage.test.mjs packages/fungi/core/compute-pacing/tests/compute-pacing.test.mjs && node --experimental-test-module-mocks --test scripts/tests/passive-supervisor-host.test.mjs packages-ts/galerina-core-cli/tests/core-command-passive.test.mjs packages-ts/galerina-core-compiler/tests/runtime-passive-public.test.mjs",
+    "audit:hardware-politeness": "node --test scripts/tests/hardware-politeness-audit.test.mjs scripts/tests/cpu-evidence.test.mjs scripts/tests/passive-dispatch-coverage.test.mjs packages/fungi/core/compute-pacing/tests/compute-pacing.test.mjs && node --experimental-test-module-mocks --test scripts/tests/passive-supervisor-host.test.mjs archive-ts-packages/galerina-core-cli/tests/core-command-passive.test.mjs packages-ts/galerina-core-compiler/tests/runtime-passive-public.test.mjs",
     "audit:retention": "node scripts/audit-retention-gate.mjs",
     "audit:retention:selftest": "node scripts/audit-leak-static.mjs --self-test && node scripts/kat-execution-graph-cache-bound.mjs --self-test",
     "audit:retention:nightly": "node scripts/audit-retention-nightly.mjs",

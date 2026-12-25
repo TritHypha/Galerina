@@ -25,7 +25,7 @@ import {
 } from "../dist/index.js";
 
 // The real audit-egress writer (consumed end-to-end).
-import { AuditEgress } from "../../galerina-core-sentinel-egress/dist/index.js";
+import { AuditEgress } from "../../../archive-ts-packages/galerina-core-sentinel-egress/dist/index.js";
 
 function freshDir(tag) {
   return mkdtempSync(join(tmpdir(), `fungi-compliance-${tag}-`));

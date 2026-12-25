@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   StateSerializer,
-} from "../../galerina-core-sentinel-state/dist/index.js";
+} from "../../../archive-ts-packages/galerina-core-sentinel-state/dist/index.js";
 import {
   createKeyRing,
   createSnapshotKeyProvider,

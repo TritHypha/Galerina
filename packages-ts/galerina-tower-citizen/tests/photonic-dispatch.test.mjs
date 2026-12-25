@@ -8,7 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHybridEngine } from "../dist/index.js";
-import { createPhotonicRouterPort } from "../../galerina-ext-photonic-emulator/dist/index.js";
+import { createPhotonicRouterPort } from "../../../archive-ts-packages/galerina-ext-photonic-emulator/dist/index.js";
 
 const bigKernel = () => ({ n: 1024, lane: "photonic", tolerance: 0.05 });
 

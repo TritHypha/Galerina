@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as L from "./runtime-testing.mjs";
-import { createAgentReport } from "../../galerina-ai-agent/dist/index.js";
+import { createAgentReport } from "../../../archive-ts-packages/galerina-ai-agent/dist/index.js";
 
 // The report twin is exercised as a pure, typed core.  The retained TypeScript
 // function remains the oracle for optional defaults, warning order and review

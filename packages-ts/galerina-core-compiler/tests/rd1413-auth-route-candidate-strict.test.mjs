@@ -16,7 +16,7 @@ test("selected auth route dispatcher remains accepted by the legacy core checker
   const result = spawnSync(
     process.execPath,
     [
-      "packages-ts/galerina-core/compiler/galerina.js",
+      "archive-ts-packages/galerina-core/compiler/galerina.js",
       "check",
       dispatcherRel,
       "--strict-types",

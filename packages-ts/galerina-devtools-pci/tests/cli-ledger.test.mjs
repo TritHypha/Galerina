@@ -9,7 +9,7 @@ import { mkdtempSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AuditEgress } from "../../galerina-core-sentinel-egress/dist/index.js";
+import { AuditEgress } from "../../../archive-ts-packages/galerina-core-sentinel-egress/dist/index.js";
 
 const CLI = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 

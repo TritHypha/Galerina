@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as L from "./runtime-testing.mjs";
-import { validateAgentDefinition, validateAgentLimits } from "../../galerina-ai-agent/dist/index.js";
+import { validateAgentDefinition, validateAgentLimits } from "../../../archive-ts-packages/galerina-ai-agent/dist/index.js";
 
 // This executes the actual Wave 01 twin on inert, typed records. It proves
 // diagnostic content/order and raw-f64 predicate behavior for these vectors,

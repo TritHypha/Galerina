@@ -10,7 +10,7 @@ import * as fungi from "../host/index.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_TESTS = path.resolve(HERE, "../../../../../packages-ts/galerina-docs/tests");
+const LEGACY_TESTS = path.resolve(HERE, "../../../../../archive-ts-packages/galerina-docs/tests");
 const LEGACY_TEST_FILES = ["compiler-contract-export.test.mjs","contract-clone-bounds.test.mjs","contract-export-refusals.test.mjs","docs-hold-pin.test.mjs","generate.test.mjs","nested-contracts.test.mjs","validate.test.mjs"];
 const SKIP_PROBE_FNS = new Set([]);
 

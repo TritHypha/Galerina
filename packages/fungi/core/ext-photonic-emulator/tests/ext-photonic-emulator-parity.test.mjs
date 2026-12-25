@@ -7,11 +7,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
-import * as legacy from "../../../../../packages-ts/galerina-ext-photonic-emulator/dist/index.js";
+import * as legacy from "../../../../../archive-ts-packages/galerina-ext-photonic-emulator/dist/index.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_TESTS = path.resolve(HERE, "../../../../../packages-ts/galerina-ext-photonic-emulator/tests");
+const LEGACY_TESTS = path.resolve(HERE, "../../../../../archive-ts-packages/galerina-ext-photonic-emulator/tests");
 const LEGACY_TEST_FILES = ["calibrate-witness.test.mjs","digital-ecc.test.mjs","emulator.test.mjs","parity-conformance.test.mjs","partition-decider.test.mjs","photonic-bridge.test.mjs","photonic-switch.test.mjs","router-port.test.mjs","runner.test.mjs"];
 const SKIP_PROBE_FNS = new Set(["createPhotonicRouterPort","proveBifurcatedParity"]);
 

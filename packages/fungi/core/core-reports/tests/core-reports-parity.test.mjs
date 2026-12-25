@@ -5,7 +5,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
-import * as legacy from "../../../../../packages-ts/galerina-core-reports/dist/index.js";
+import * as legacy from "../../../../../archive-ts-packages/galerina-core-reports/dist/index.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WASM_DIR = path.resolve(HERE, "..", "wasm");

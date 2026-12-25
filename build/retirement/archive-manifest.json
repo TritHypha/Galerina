@@ -1,0 +1,420 @@
+{
+  "schema": "galerina.retirement.archive-manifest.v1",
+  "stage": "closing-stage-2",
+  "keptCount": 19,
+  "archivedCount": 81,
+  "totalPackagesEvaluated": 100,
+  "keptInPackagesTs": [
+    {
+      "package": "galerina-core-compiler",
+      "category": "compiler-core",
+      "reasons": [
+        "Stage 0 Decision 2: 153 compiler-core .ts files stay until RD-0528 Tier-2 self-hosted .fungi fixpoint holds",
+        "Directly imported by galerina.mjs CLI and scripts/run-all-tests.cjs canonical TypeScript toolchain"
+      ]
+    },
+    {
+      "package": "galerina-core-config",
+      "category": "cli-runtime-dep",
+      "reasons": [
+        "Direct file:../ dependency of galerina-framework-app-kernel"
+      ]
+    },
+    {
+      "package": "galerina-core-logic",
+      "category": "compiler-transitive-dep",
+      "reasons": [
+        "Direct relative source import (../galerina-core-logic) from galerina-core-network and galerina-tower-citizen"
+      ]
+    },
+    {
+      "package": "galerina-core-network",
+      "category": "compiler-transitive-dep",
+      "reasons": [
+        "Direct file:../ dependency of galerina-core-compiler"
+      ]
+    },
+    {
+      "package": "galerina-core-runtime",
+      "category": "compiler-transitive-dep",
+      "reasons": [
+        "Direct file:../ dependency of galerina-core-runtime-wasm (transitive dep of galerina-core-compiler)"
+      ]
+    },
+    {
+      "package": "galerina-core-runtime-wasm",
+      "category": "compiler-transitive-dep",
+      "reasons": [
+        "Direct file:../ dependency of galerina-core-compiler",
+        "Imported by packages/fungi/core/compute-pacing/passive-wasm-runner.mjs"
+      ]
+    },
+    {
+      "package": "galerina-core-security",
+      "category": "bounded-tcb-floor+compiler-dep",
+      "reasons": [
+        "Stage 0 Decision 2: bounded-TCB floor package (part of 26-file floor)",
+        "Direct file:../ dependency of galerina-core-compiler"
+      ]
+    },
+    {
+      "package": "galerina-data-json",
+      "category": "compiler-transitive-dep",
+      "reasons": [
+        "Direct file:../ dependency of galerina-core-compiler"
+      ]
+    },
+    {
+      "package": "galerina-devtools-benchmarks",
+      "category": "benchmark",
+      "reasons": [
+        "User requirement: benchmark suite stays in packages-ts/",
+        "Directly invoked by galerina.mjs (diagnostic-runner.mjs)"
+      ]
+    },
+    {
+      "package": "galerina-devtools-graph-algorithms",
+      "category": "bounded-tcb-floor+compiler-dep",
+      "reasons": [
+        "Stage 0 Decision 2: bounded-TCB floor package (part of 26-file floor)",
+        "Direct file:../ dependency of galerina-core-compiler"
+      ]
+    },
+    {
+      "package": "galerina-devtools-kb-graph",
+      "category": "cli-runtime",
+      "reasons": [
+        "Directly invoked by galerina.mjs CLI"
+      ]
+    },
+    {
+      "package": "galerina-devtools-pci",
+      "category": "cli-runtime",
+      "reasons": [
+        "Directly invoked by galerina.mjs CLI"
+      ]
+    },
+    {
+      "package": "galerina-ext-bridge-cpp",
+      "category": "cli-runtime",
+      "reasons": [
+        "Directly imported by galerina.mjs CLI"
+      ]
+    },
+    {
+      "package": "galerina-framework-app-kernel",
+      "category": "bounded-tcb-floor+cli-runtime",
+      "reasons": [
+        "Stage 0 Decision 2: bounded-TCB floor package (part of 26-file floor)",
+        "Directly imported by galerina.mjs"
+      ]
+    },
+    {
+      "package": "galerina-inference-bridge-contract",
+      "category": "cli-runtime-dep",
+      "reasons": [
+        "Direct file:../ dependency of galerina-tower-citizen and galerina-ext-bridge-cpp"
+      ]
+    },
+    {
+      "package": "galerina-substrate-math",
+      "category": "bounded-tcb-floor+compiler-dep",
+      "reasons": [
+        "Stage 0 Decision 2: bounded-TCB floor package (part of 26-file floor)",
+        "Direct file:../ dependency of galerina-core-compiler and galerina-tower-citizen"
+      ]
+    },
+    {
+      "package": "galerina-tools-benchmark",
+      "category": "benchmark",
+      "reasons": [
+        "User requirement: benchmark contracts package stays in packages-ts/"
+      ]
+    },
+    {
+      "package": "galerina-tower-citizen",
+      "category": "cli-runtime-dep",
+      "reasons": [
+        "Directly imported by galerina.mjs",
+        "Direct file:../ dependency of galerina-core-network, galerina-framework-app-kernel, and galerina-ext-bridge-cpp"
+      ]
+    },
+    {
+      "package": "galerina-tri-regex",
+      "category": "compiler-transitive-dep",
+      "reasons": [
+        "Direct file:../ dependency of galerina-core-compiler"
+      ]
+    }
+  ],
+  "archivedToArchiveTsPackages": [
+    "galerina-ai",
+    "galerina-ai-agent",
+    "galerina-ai-lowbit",
+    "galerina-ai-neural",
+    "galerina-ai-neuromorphic",
+    "galerina-api-protocol-rest",
+    "galerina-auth",
+    "galerina-core",
+    "galerina-core-cli",
+    "galerina-core-compute",
+    "galerina-core-economics",
+    "galerina-core-photonic",
+    "galerina-core-reports",
+    "galerina-core-sentinel-egress",
+    "galerina-core-sentinel-io",
+    "galerina-core-sentinel-memory",
+    "galerina-core-sentinel-power",
+    "galerina-core-sentinel-state",
+    "galerina-core-sentinel-time",
+    "galerina-core-tasks",
+    "galerina-core-vector",
+    "galerina-cpu-kernels",
+    "galerina-data",
+    "galerina-data-archive",
+    "galerina-data-database",
+    "galerina-data-db",
+    "galerina-data-html",
+    "galerina-data-model",
+    "galerina-data-pipeline",
+    "galerina-data-query",
+    "galerina-data-reports",
+    "galerina-data-response",
+    "galerina-data-search",
+    "galerina-db-firestore",
+    "galerina-db-mysql",
+    "galerina-db-opensearch",
+    "galerina-db-postgres",
+    "galerina-db-sqlite",
+    "galerina-devtools-context",
+    "galerina-devtools-flowgraph",
+    "galerina-devtools-fungi-scan",
+    "galerina-devtools-graph-project",
+    "galerina-devtools-hypha",
+    "galerina-devtools-impact",
+    "galerina-devtools-intelligence",
+    "galerina-devtools-naming",
+    "galerina-devtools-package-graph",
+    "galerina-devtools-project-graph",
+    "galerina-devtools-provenance",
+    "galerina-devtools-security",
+    "galerina-devtools-wasmtime-oracle",
+    "galerina-docs",
+    "galerina-ext-bridge-bitnet",
+    "galerina-ext-photonic-emulator",
+    "galerina-ext-proof-snarkjs",
+    "galerina-ext-secrets-spore",
+    "galerina-ext-secrets-vault",
+    "galerina-ext-spore",
+    "galerina-ext-tritsocket",
+    "galerina-framework-api-server",
+    "galerina-framework-example-app",
+    "galerina-governance-telemetry",
+    "galerina-hardware-tier",
+    "galerina-observability",
+    "galerina-registry",
+    "galerina-target-ai-accelerator",
+    "galerina-target-cpu",
+    "galerina-target-gpu",
+    "galerina-target-js",
+    "galerina-target-native",
+    "galerina-target-photonic",
+    "galerina-target-wasm",
+    "galerina-test",
+    "galerina-tools-myco",
+    "galerina-tri-pipe",
+    "galerina-web",
+    "galerina-web-components",
+    "galerina-web-events",
+    "galerina-web-render",
+    "galerina-web-router",
+    "galerina-web-state"
+  ],
+  "updatedOracleAndConfigFiles": [
+    "archive-ts-packages/.gitignore",
+    "package.json",
+    "packages-ts/galerina-core-compiler/tests/rd1413-auth-route-candidate-strict.test.mjs",
+    "packages-ts/galerina-core-compiler/tests/wat-agent-definition-parity.test.mjs",
+    "packages-ts/galerina-core-compiler/tests/wat-agent-merge-policy-parity.test.mjs",
+    "packages-ts/galerina-core-compiler/tests/wat-agent-report-parity.test.mjs",
+    "packages-ts/galerina-core-compiler/tests/wat-agent-task-group-plan-parity.test.mjs",
+    "packages-ts/galerina-core-compiler/tests/wat-matrix-type-parity.test.mjs",
+    "packages-ts/galerina-core-compiler/tests/wat-tensor-operation-parity.test.mjs",
+    "packages-ts/galerina-core-compiler/tests/wat-tensor-type-parity.test.mjs",
+    "packages-ts/galerina-core-compiler/tests/wat-vector-definition-parity.test.mjs",
+    "packages-ts/galerina-core-compiler/tests/wat-vector-operation-parity.test.mjs",
+    "packages-ts/galerina-core-compiler/tests/wat-vector-report-parity.test.mjs",
+    "packages-ts/galerina-core-compiler/tests/wat-vector-type-parity.test.mjs",
+    "packages-ts/galerina-core-config/tests/config-contracts.test.mjs",
+    "packages-ts/galerina-devtools-benchmarks/benchmarks/context-receipt/node.mjs",
+    "packages-ts/galerina-devtools-benchmarks/benchmarks/naming-check/node.mjs",
+    "packages-ts/galerina-devtools-benchmarks/benchmarks/provenance-trace/node.mjs",
+    "packages-ts/galerina-devtools-benchmarks/benchmarks/spore-container/node.mjs",
+    "packages-ts/galerina-devtools-pci/tests/cli-ledger.test.mjs",
+    "packages-ts/galerina-devtools-pci/tests/compliance-ledger.test.mjs",
+    "packages-ts/galerina-framework-app-kernel/tests/api-server-handoff-contract.test.mjs",
+    "packages-ts/galerina-framework-app-kernel/tests/rd1413-route-dispatcher-strict-cli.test.mjs",
+    "packages-ts/galerina-framework-app-kernel/tests/registry-runtime.test.mjs",
+    "packages-ts/galerina-framework-app-kernel/tests/secret-gate.test.mjs",
+    "packages-ts/galerina-tower-citizen/tests/certified-profile.test.mjs",
+    "packages-ts/galerina-tower-citizen/tests/flight-boot.test.mjs",
+    "packages-ts/galerina-tower-citizen/tests/full-sentinel-flight.test.mjs",
+    "packages-ts/galerina-tower-citizen/tests/photonic-certified-admission.test.mjs",
+    "packages-ts/galerina-tower-citizen/tests/photonic-dispatch.test.mjs",
+    "packages-ts/galerina-tower-citizen/tests/sentinel-egress-time.test.mjs",
+    "packages-ts/galerina-tower-citizen/tests/sentinel-integration.test.mjs",
+    "packages-ts/galerina-tower-citizen/tests/snapshot-key-provider.test.mjs",
+    "packages/fungi/core/ai-agent/tests/ai-agent-parity.test.mjs",
+    "packages/fungi/core/ai-agent/tests/redirect-loader.mjs",
+    "packages/fungi/core/ai-lowbit/tests/ai-lowbit-parity.test.mjs",
+    "packages/fungi/core/ai-lowbit/tests/redirect-loader.mjs",
+    "packages/fungi/core/ai-neural/tests/ai-neural-parity.test.mjs",
+    "packages/fungi/core/ai-neural/tests/redirect-loader.mjs",
+    "packages/fungi/core/ai-neuromorphic/tests/ai-neuromorphic-parity.test.mjs",
+    "packages/fungi/core/ai-neuromorphic/tests/redirect-loader.mjs",
+    "packages/fungi/core/ai/tests/ai-parity.test.mjs",
+    "packages/fungi/core/ai/tests/redirect-loader.mjs",
+    "packages/fungi/core/api-protocol-rest/tests/api-protocol-rest-parity.test.mjs",
+    "packages/fungi/core/auth/tests/auth-parity.test.mjs",
+    "packages/fungi/core/auth/tests/redirect-loader.mjs",
+    "packages/fungi/core/core-cli/tests/core-cli-parity.test.mjs",
+    "packages/fungi/core/core-compiler/host/disposition.mjs",
+    "packages/fungi/core/core-compute/tests/core-compute-parity.test.mjs",
+    "packages/fungi/core/core-economics/tests/core-economics-parity.test.mjs",
+    "packages/fungi/core/core-photonic/tests/core-photonic-parity.test.mjs",
+    "packages/fungi/core/core-reports/tests/core-reports-parity.test.mjs",
+    "packages/fungi/core/core-root/host/core-root.mjs",
+    "packages/fungi/core/core-root/tests/core-root-parity.test.mjs",
+    "packages/fungi/core/core-tasks/host/core-tasks.mjs",
+    "packages/fungi/core/core-tasks/tests/core-tasks-parity.test.mjs",
+    "packages/fungi/core/core-vector/tests/core-vector-parity.test.mjs",
+    "packages/fungi/core/cpu-kernels/tests/cpu-kernels-parity.test.mjs",
+    "packages/fungi/core/cpu-kernels/tests/redirect-loader.mjs",
+    "packages/fungi/core/data-archive/tests/data-archive-parity.test.mjs",
+    "packages/fungi/core/data-archive/tests/redirect-loader.mjs",
+    "packages/fungi/core/data-database/tests/data-database-parity.test.mjs",
+    "packages/fungi/core/data-database/tests/redirect-loader.mjs",
+    "packages/fungi/core/data-db/tests/data-db-parity.test.mjs",
+    "packages/fungi/core/data-db/tests/redirect-loader.mjs",
+    "packages/fungi/core/data-html/tests/data-html-parity.test.mjs",
+    "packages/fungi/core/data-html/tests/redirect-loader.mjs",
+    "packages/fungi/core/data-model/tests/data-model-parity.test.mjs",
+    "packages/fungi/core/data-model/tests/redirect-loader.mjs",
+    "packages/fungi/core/data-pipeline/tests/data-pipeline-parity.test.mjs",
+    "packages/fungi/core/data-pipeline/tests/redirect-loader.mjs",
+    "packages/fungi/core/data-query/tests/data-query-parity.test.mjs",
+    "packages/fungi/core/data-query/tests/redirect-loader.mjs",
+    "packages/fungi/core/data-reports/tests/data-reports-parity.test.mjs",
+    "packages/fungi/core/data-reports/tests/redirect-loader.mjs",
+    "packages/fungi/core/data-response/tests/data-response-parity.test.mjs",
+    "packages/fungi/core/data-response/tests/redirect-loader.mjs",
+    "packages/fungi/core/data-search/tests/data-search-parity.test.mjs",
+    "packages/fungi/core/data-search/tests/redirect-loader.mjs",
+    "packages/fungi/core/data/tests/data-parity.test.mjs",
+    "packages/fungi/core/data/tests/redirect-loader.mjs",
+    "packages/fungi/core/db-firestore/tests/db-firestore-parity.test.mjs",
+    "packages/fungi/core/db-firestore/tests/redirect-loader.mjs",
+    "packages/fungi/core/db-mysql/tests/db-mysql-parity.test.mjs",
+    "packages/fungi/core/db-mysql/tests/redirect-loader.mjs",
+    "packages/fungi/core/db-opensearch/tests/db-opensearch-parity.test.mjs",
+    "packages/fungi/core/db-opensearch/tests/redirect-loader.mjs",
+    "packages/fungi/core/db-postgres/tests/db-postgres-parity.test.mjs",
+    "packages/fungi/core/db-postgres/tests/redirect-loader.mjs",
+    "packages/fungi/core/db-sqlite/tests/db-sqlite-parity.test.mjs",
+    "packages/fungi/core/db-sqlite/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-benchmarks/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-context/tests/devtools-context-parity.test.mjs",
+    "packages/fungi/core/devtools-context/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-flowgraph/tests/devtools-flowgraph-parity.test.mjs",
+    "packages/fungi/core/devtools-flowgraph/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-fungi-scan/tests/devtools-fungi-scan-parity.test.mjs",
+    "packages/fungi/core/devtools-fungi-scan/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-graph-algorithms/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-graph-project/tests/devtools-graph-project-parity.test.mjs",
+    "packages/fungi/core/devtools-graph-project/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-hypha/tests/devtools-hypha-parity.test.mjs",
+    "packages/fungi/core/devtools-hypha/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-impact/tests/devtools-impact-parity.test.mjs",
+    "packages/fungi/core/devtools-impact/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-intelligence/tests/devtools-intelligence-parity.test.mjs",
+    "packages/fungi/core/devtools-intelligence/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-kb-graph/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-naming/tests/devtools-naming-parity.test.mjs",
+    "packages/fungi/core/devtools-naming/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-package-graph/tests/devtools-package-graph-parity.test.mjs",
+    "packages/fungi/core/devtools-package-graph/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-pci/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-project-graph/tests/devtools-project-graph-parity.test.mjs",
+    "packages/fungi/core/devtools-project-graph/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-provenance/tests/devtools-provenance-parity.test.mjs",
+    "packages/fungi/core/devtools-provenance/tests/redirect-loader.mjs",
+    "packages/fungi/core/devtools-security/tests/devtools-security-parity.test.mjs",
+    "packages/fungi/core/devtools-security/tests/redirect-loader.mjs",
+    "packages/fungi/core/docs/tests/docs-parity.test.mjs",
+    "packages/fungi/core/docs/tests/redirect-loader.mjs",
+    "packages/fungi/core/ext-bridge-bitnet/tests/ext-bridge-bitnet-parity.test.mjs",
+    "packages/fungi/core/ext-bridge-bitnet/tests/redirect-loader.mjs",
+    "packages/fungi/core/ext-photonic-emulator/tests/ext-photonic-emulator-parity.test.mjs",
+    "packages/fungi/core/ext-photonic-emulator/tests/redirect-loader.mjs",
+    "packages/fungi/core/ext-proof-snarkjs/tests/ext-proof-snarkjs-parity.test.mjs",
+    "packages/fungi/core/ext-proof-snarkjs/tests/redirect-loader.mjs",
+    "packages/fungi/core/ext-secrets-spore/tests/ext-secrets-spore-parity.test.mjs",
+    "packages/fungi/core/ext-secrets-spore/tests/redirect-loader.mjs",
+    "packages/fungi/core/ext-secrets-vault/tests/ext-secrets-vault-parity.test.mjs",
+    "packages/fungi/core/ext-secrets-vault/tests/redirect-loader.mjs",
+    "packages/fungi/core/ext-spore/tests/ext-spore-parity.test.mjs",
+    "packages/fungi/core/ext-spore/tests/redirect-loader.mjs",
+    "packages/fungi/core/ext-tritsocket/tests/ext-tritsocket-parity.test.mjs",
+    "packages/fungi/core/ext-tritsocket/tests/redirect-loader.mjs",
+    "packages/fungi/core/framework-api-server/tests/framework-api-server-parity.test.mjs",
+    "packages/fungi/core/framework-api-server/tests/redirect-loader.mjs",
+    "packages/fungi/core/framework-example-app/tests/framework-example-app-parity.test.mjs",
+    "packages/fungi/core/framework-example-app/tests/redirect-loader.mjs",
+    "packages/fungi/core/governance-telemetry/tests/governance-telemetry-parity.test.mjs",
+    "packages/fungi/core/governance-telemetry/tests/redirect-loader.mjs",
+    "packages/fungi/core/hardware-tier/tests/hardware-tier-parity.test.mjs",
+    "packages/fungi/core/hardware-tier/tests/redirect-loader.mjs",
+    "packages/fungi/core/observability/tests/observability-parity.test.mjs",
+    "packages/fungi/core/observability/tests/redirect-loader.mjs",
+    "packages/fungi/core/sentinel-egress/tests/sentinel-egress-parity.test.mjs",
+    "packages/fungi/core/sentinel-io/tests/sentinel-io-parity.test.mjs",
+    "packages/fungi/core/sentinel-memory/tests/sentinel-memory-parity.test.mjs",
+    "packages/fungi/core/sentinel-power/tests/sentinel-power-parity.test.mjs",
+    "packages/fungi/core/sentinel-state/tests/sentinel-state-parity.test.mjs",
+    "packages/fungi/core/sentinel-time/tests/sentinel-time-parity.test.mjs",
+    "packages/fungi/core/target-ai-accelerator/tests/redirect-loader.mjs",
+    "packages/fungi/core/target-ai-accelerator/tests/target-ai-accelerator-parity.test.mjs",
+    "packages/fungi/core/target-cpu/tests/redirect-loader.mjs",
+    "packages/fungi/core/target-cpu/tests/target-cpu-parity.test.mjs",
+    "packages/fungi/core/target-gpu/tests/redirect-loader.mjs",
+    "packages/fungi/core/target-gpu/tests/target-gpu-parity.test.mjs",
+    "packages/fungi/core/target-js/tests/redirect-loader.mjs",
+    "packages/fungi/core/target-js/tests/target-js-parity.test.mjs",
+    "packages/fungi/core/target-native/tests/redirect-loader.mjs",
+    "packages/fungi/core/target-native/tests/target-native-parity.test.mjs",
+    "packages/fungi/core/target-photonic/tests/redirect-loader.mjs",
+    "packages/fungi/core/target-photonic/tests/target-photonic-parity.test.mjs",
+    "packages/fungi/core/target-wasm/tests/redirect-loader.mjs",
+    "packages/fungi/core/target-wasm/tests/target-wasm-parity.test.mjs",
+    "packages/fungi/core/test/tests/redirect-loader.mjs",
+    "packages/fungi/core/test/tests/test-parity.test.mjs",
+    "packages/fungi/core/tools-benchmark/tests/redirect-loader.mjs",
+    "packages/fungi/core/tools-myco/tests/redirect-loader.mjs",
+    "packages/fungi/core/tools-myco/tests/tools-myco-parity.test.mjs",
+    "packages/fungi/core/tower-citizen/tests/tower-citizen-parity.test.mjs",
+    "packages/fungi/core/tri-pipe/tests/redirect-loader.mjs",
+    "packages/fungi/core/tri-pipe/tests/tri-pipe-parity.test.mjs",
+    "packages/fungi/core/web-components/tests/redirect-loader.mjs",
+    "packages/fungi/core/web-components/tests/web-components-parity.test.mjs",
+    "packages/fungi/core/web-events/tests/redirect-loader.mjs",
+    "packages/fungi/core/web-events/tests/web-events-parity.test.mjs",
+    "packages/fungi/core/web-render/tests/redirect-loader.mjs",
+    "packages/fungi/core/web-render/tests/web-render-parity.test.mjs",
+    "packages/fungi/core/web-router/tests/redirect-loader.mjs",
+    "packages/fungi/core/web-router/tests/web-router-parity.test.mjs",
+    "packages/fungi/core/web-state/tests/redirect-loader.mjs",
+    "packages/fungi/core/web-state/tests/web-state-parity.test.mjs",
+    "packages/fungi/core/web/tests/redirect-loader.mjs",
+    "packages/fungi/core/web/tests/web-parity.test.mjs"
+  ]
+}

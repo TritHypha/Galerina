@@ -10,8 +10,8 @@ import {
   createHybridEngine, generateHybridAttestationKeypair, attestBridgeHybrid, StubTernaryBridge,
   signManifestHybrid, signCapabilityGrantHybrid,
 } from "../dist/index.js";
-import { createPhotonicRouterPort } from "../../galerina-ext-photonic-emulator/dist/index.js";
-import { AuditEgress } from "../../galerina-core-sentinel-egress/dist/index.js";
+import { createPhotonicRouterPort } from "../../../archive-ts-packages/galerina-ext-photonic-emulator/dist/index.js";
+import { AuditEgress } from "../../../archive-ts-packages/galerina-core-sentinel-egress/dist/index.js";
 
 // Test hygiene: sweep this file's egress scratch dirs, scoped to THIS process's own PID
 // (build/cert-photonic-<pid>-*) so a parallel `node --test` sibling's live dir is never

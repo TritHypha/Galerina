@@ -10,7 +10,7 @@ import * as fungi from "../host/index.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_TESTS = path.resolve(HERE, "../../../../../packages-ts/galerina-framework-api-server/tests");
+const LEGACY_TESTS = path.resolve(HERE, "../../../../../archive-ts-packages/galerina-framework-api-server/tests");
 const LEGACY_TEST_FILES = ["api-server-hold-pin.test.mjs","api-server-tls.test.mjs","api-server.test.mjs","q2-durable-replay-admission.test.mjs","query-duplicate-refusal.test.mjs","replay-store.test.mjs","webhook-admission.test.mjs"];
 
 test("framework-api-server WASM artifacts and manifest are byte-identical to .fungi sources", async () => {
@@ -31,7 +31,7 @@ test("framework-api-server WASM artifacts and manifest are byte-identical to .fu
 });
 
 test("differential parity: framework-api-server export surface covers legacy runtime exports", async () => {
-  const legacy = await import("../../../../../packages-ts/galerina-framework-api-server/dist/index.js");
+  const legacy = await import("../../../../../archive-ts-packages/galerina-framework-api-server/dist/index.js");
   const missing = Object.keys(legacy).filter((k) => !(k in fungi));
   assert.deepEqual(missing, []);
 });

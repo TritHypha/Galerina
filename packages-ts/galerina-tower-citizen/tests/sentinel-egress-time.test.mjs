@@ -15,8 +15,8 @@ import assert from "node:assert/strict";
 import { rmSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { TowerRuntime, AuditLogger } from "../dist/index.js";
-import { LogicalClock } from "../../galerina-core-sentinel-time/dist/index.js";
-import { AuditEgress, readEgressLedger } from "../../galerina-core-sentinel-egress/dist/index.js";
+import { LogicalClock } from "../../../archive-ts-packages/galerina-core-sentinel-time/dist/index.js";
+import { AuditEgress, readEgressLedger } from "../../../archive-ts-packages/galerina-core-sentinel-egress/dist/index.js";
 
 // ── Test hygiene: isolate the egress scratch ledgers, and don't leak them ──────
 // The egress sentinel writes scratch ledgers under build/egress-it-<pid>-<n>. The

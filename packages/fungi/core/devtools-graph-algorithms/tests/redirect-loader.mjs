@@ -44,7 +44,7 @@ export async function resolve(specifier, context, nextResolve) {
     return await nextResolve(specifier, context);
   } catch (err) {
     if (REPO_ROOT && specifier === "@galerina/devtools-project-graph") {
-      const fb = path.join(REPO_ROOT, "packages-ts/galerina-devtools-project-graph/dist/index.js");
+      const fb = path.join(REPO_ROOT, "archive-ts-packages/galerina-devtools-project-graph/dist/index.js");
       if (fs.existsSync(fb)) return { url: pathToFileURL(fb).href, shortCircuit: true };
     }
     if (REPO_ROOT && specifier === "@galerina/core-compiler") {

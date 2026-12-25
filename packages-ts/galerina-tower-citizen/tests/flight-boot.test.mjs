@@ -12,8 +12,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { StubTernaryBridge, AuditLogger } from "../dist/index.js";
-import { StaticMemoryPool, TPLStateBuffer } from "../../galerina-core-sentinel-memory/dist/index.js";
-import { buildManifest, IntegrityMonitor, ZeroCopyMapper } from "../../galerina-core-sentinel-io/dist/index.js";
+import { StaticMemoryPool, TPLStateBuffer } from "../../../archive-ts-packages/galerina-core-sentinel-memory/dist/index.js";
+import { buildManifest, IntegrityMonitor, ZeroCopyMapper } from "../../../archive-ts-packages/galerina-core-sentinel-io/dist/index.js";
 
 const TRITS = 256;
 function makeTrits(n) { const o = []; let r = 0x9e3779b9 >>> 0; for (let i = 0; i < n; i++) { r ^= (r << 13); r >>>= 0; r ^= (r >>> 17); r ^= (r << 5); r >>>= 0; o.push((r % 3) - 1); } return o; }

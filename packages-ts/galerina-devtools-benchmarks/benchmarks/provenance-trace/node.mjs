@@ -6,7 +6,7 @@ import { performance } from "node:perf_hooks";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { analyzeFile, buildProvenanceGraph } from "../../../galerina-devtools-provenance/dist/index.js";
+import { analyzeFile, buildProvenanceGraph } from "../../../../archive-ts-packages/galerina-devtools-provenance/dist/index.js";
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const corpusDir = join(__dir, "../../../../examples/auth-service");

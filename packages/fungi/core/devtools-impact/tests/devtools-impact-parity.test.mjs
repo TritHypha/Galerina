@@ -47,8 +47,8 @@ test("K3 policy verdicts fail closed on out-of-domain inputs", () => {
 });
 
 test("differential parity: export surface covers legacy impact-plan and git-changes", async () => {
-  const legacyPlan = await import("../../../../../packages-ts/galerina-devtools-impact/src/impact-plan.mjs");
-  const legacyGit = await import("../../../../../packages-ts/galerina-devtools-impact/src/git-changes.mjs");
+  const legacyPlan = await import("../../../../../archive-ts-packages/galerina-devtools-impact/src/impact-plan.mjs");
+  const legacyGit = await import("../../../../../archive-ts-packages/galerina-devtools-impact/src/git-changes.mjs");
   assert.deepEqual(Object.keys(legacyPlan).filter((k) => !(k in fungi)), []);
   assert.deepEqual(Object.keys(legacyGit).filter((k) => !(k in fungi)), []);
 });

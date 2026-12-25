@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
-import * as oracle from "../../../../../packages-ts/galerina-core-sentinel-egress/dist/index.js";
+import * as oracle from "../../../../../archive-ts-packages/galerina-core-sentinel-egress/dist/index.js";
 
 function capture(fn) {
   try {

@@ -10,7 +10,7 @@ import * as fungi from "../host/index.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_TESTS = path.resolve(HERE, "../../../../../packages-ts/galerina-tri-pipe/tests");
+const LEGACY_TESTS = path.resolve(HERE, "../../../../../archive-ts-packages/galerina-tri-pipe/tests");
 const LEGACY_TEST_FILES = ["alternative-proposal.test.mjs","execution-router.test.mjs","slide-admission-request.test.mjs","tri-pipe.test.mjs"];
 
 test("tri-pipe WASM artifacts and manifest are byte-identical to .fungi sources", async () => {
@@ -30,7 +30,7 @@ test("tri-pipe WASM artifacts and manifest are byte-identical to .fungi sources"
 });
 
 test("differential parity: tri-pipe export surface covers legacy runtime exports", async () => {
-  const legacy = await import("../../../../../packages-ts/galerina-tri-pipe/dist/index.js");
+  const legacy = await import("../../../../../archive-ts-packages/galerina-tri-pipe/dist/index.js");
   const missing = Object.keys(legacy).filter((k) => !(k in fungi));
   assert.deepEqual(missing, []);
 });

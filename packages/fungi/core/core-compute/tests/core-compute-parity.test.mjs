@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
-import * as legacy from "../../../../../packages-ts/galerina-core-compute/dist/index.js";
+import * as legacy from "../../../../../archive-ts-packages/galerina-core-compute/dist/index.js";
 
 // Run a call and capture either its value or the error it raised, so thrown
 // edge cases are compared as well as returned values.

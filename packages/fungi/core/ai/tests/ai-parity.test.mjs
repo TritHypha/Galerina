@@ -7,12 +7,12 @@ import { register } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
-import * as legacy from "../../../../../packages-ts/galerina-ai/dist/index.js";
+import * as legacy from "../../../../../archive-ts-packages/galerina-ai/dist/index.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WASM_DIR = path.resolve(HERE, "..", "wasm");
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_TESTS = path.resolve(HERE, "..", "..", "..", "..", "..", "packages-ts", "galerina-ai", "tests");
+const LEGACY_TESTS = path.resolve(HERE, "..", "..", "..", "..", "..", "archive-ts-packages", "galerina-ai", "tests");
 
 const LEGACY_TEST_FILES = [
   "ai-contracts.test.mjs",

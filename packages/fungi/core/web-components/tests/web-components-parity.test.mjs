@@ -6,12 +6,12 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
-import * as legacy from "../../../../../packages-ts/galerina-web-components/dist/index.js";
+import * as legacy from "../../../../../archive-ts-packages/galerina-web-components/dist/index.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WASM_DIR = path.resolve(HERE, "..", "wasm");
 const HOST_DIR = path.resolve(HERE, "..", "host");
-const LEGACY_TESTS = path.resolve(HERE, "..", "..", "..", "..", "..", "packages-ts", "galerina-web-components", "tests");
+const LEGACY_TESTS = path.resolve(HERE, "..", "..", "..", "..", "..", "archive-ts-packages", "galerina-web-components", "tests");
 
 const LEGACY_TEST_FILES = [
   "web-components-contracts.test.mjs",

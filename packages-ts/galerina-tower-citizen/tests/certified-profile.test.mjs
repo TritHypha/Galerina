@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { rmSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHybridEngine, AuditLogger, generateHybridAttestationKeypair, attestBridgeHybrid, StubTernaryBridge, signCapabilityGrantHybrid } from "../dist/index.js";
-import { AuditEgress } from "../../galerina-core-sentinel-egress/dist/index.js";
+import { AuditEgress } from "../../../archive-ts-packages/galerina-core-sentinel-egress/dist/index.js";
 
 // ── Test hygiene (mirrors f107301's egress fix): the certified-profile tests wire
 // AuditEgress at build/cert-<pid>-<n>. The OS recycles PIDs across `node --test`
