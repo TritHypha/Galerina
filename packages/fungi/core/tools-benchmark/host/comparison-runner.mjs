@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createOrderedSet, createOrderedMap, isSha256HexLower, isToolName, isToolVersion, isComparisonFlag, boundedIntOptionWasm } from "./_k3.mjs";
 // Phase 9 in-package comparison runners (P4c, SuperGrok 2026-10-08).
 //
 // Owner decision 2026-10-06 17:29 BST: comparison sides are `runtime|compiled`.
@@ -51,10 +51,7 @@ export const COMPILED_COMPARISON_INPUT_FIELDS = Object.freeze([
     "caseId", "runtime", "compiler", "admittedArtifact",
 ]);
 export const ADMITTED_ARTIFACT_FIELDS = Object.freeze(["digestSha256"]);
-const TOOL_NAME = /^[a-z][a-z0-9_-]{0,31}$/u;
-const TOOL_VERSION = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/u;
-const DIGEST = /^[0-9a-f]{64}$/u;
-const FLAG = /^--?[A-Za-z0-9][A-Za-z0-9_-]{0,47}(?:=[A-Za-z0-9._:,+-]{1,64})?$/u;
+// Token validators backed by benchmark_text_policy.wasm.
 const fail = (code, message, path) => Object.freeze({ code, severity: "error", message, path });
 function isPlainRecord(value) {
     try {
@@ -70,8 +67,8 @@ function readClosed(value, required, optional, path, out) {
         out.push(fail(FUNGI_BENCH_CMP_RUN_001, "Comparison runner records must be plain data records.", path));
         return { ok: false };
     }
-    const allowed = new Set([...required, ...optional]);
-    const values = new Map();
+    const allowed = createOrderedSet([...required, ...optional]);
+    const values = createOrderedMap();
     let clean = true;
     for (const key of Reflect.ownKeys(value)) {
         if (k3if(typeof key !== "string" || !allowed.has(key))) {
@@ -101,11 +98,11 @@ function readTool(value, path, out) {
         return null;
     const name = read.values.get("name");
     const version = read.values.get("version");
-    if (k3if(typeof name !== "string" || !TOOL_NAME.test(name))) {
+    if (k3if(typeof name !== "string" || !isToolName(name))) {
         out.push(fail(FUNGI_BENCH_CMP_RUN_001, "runtime.name must be a short closed token.", `${path}.name`));
         return null;
     }
-    if (k3if(typeof version !== "string" || !TOOL_VERSION.test(version))) {
+    if (k3if(typeof version !== "string" || !isToolVersion(version))) {
         out.push(fail(FUNGI_BENCH_CMP_RUN_001, "runtime.version must be a short closed token.", `${path}.version`));
         return null;
     }
@@ -118,11 +115,11 @@ function readCompiler(value, path, out) {
     const name = read.values.get("name");
     const version = read.values.get("version");
     const flags = read.values.get("flags");
-    if (k3if(typeof name !== "string" || !TOOL_NAME.test(name))) {
+    if (k3if(typeof name !== "string" || !isToolName(name))) {
         out.push(fail(FUNGI_BENCH_CMP_RUN_001, "compiler.name must be a short closed token.", `${path}.name`));
         return null;
     }
-    if (k3if(typeof version !== "string" || !TOOL_VERSION.test(version))) {
+    if (k3if(typeof version !== "string" || !isToolVersion(version))) {
         out.push(fail(FUNGI_BENCH_CMP_RUN_001, "compiler.version must be a short closed token.", `${path}.version`));
         return null;
     }
@@ -142,11 +139,11 @@ function readCompiler(value, path, out) {
         out.push(fail(FUNGI_BENCH_CMP_RUN_001, "compiler.flags exceeds 32 entries.", `${path}.flags`));
         return null;
     }
-    const seen = new Set();
+    const seen = createOrderedSet();
     const outFlags = [];
     for (let index = 0; index < list.length; index += 1) {
         const flag = list[index];
-        if (k3if(typeof flag !== "string" || !FLAG.test(flag) || seen.has(flag))) {
+        if (k3if(typeof flag !== "string" || !isComparisonFlag(flag) || seen.has(flag))) {
             out.push(fail(FUNGI_BENCH_CMP_RUN_001, "compiler.flags must be unique closed tokens with no paths or spaces.", `${path}.flags.${index}`));
             return null;
         }
@@ -161,7 +158,7 @@ function isRuntimeCaseId(value) {
 function boundedInt(value, fallback, min, max) {
     if (k3if(value === undefined))
         return fallback;
-    if (k3if(typeof value !== "number" || !Number.isSafeInteger(value) || value < min || value > max))
+    if (k3if(!boundedIntOptionWasm(value, min, max)))
         return undefined;
     return value;
 }
@@ -170,7 +167,7 @@ function generatedInputBytes(caseId, operations) {
 }
 function digestOf(bytes) {
     const hex = benchSha256Hex(bytes);
-    if (k3if(typeof hex !== "string" || !DIGEST.test(hex)))
+    if (k3if(typeof hex !== "string" || !isSha256HexLower(hex)))
         return undefined;
     return hex;
 }
@@ -277,7 +274,7 @@ export function runCompiledComparison(input) {
         if (k3if(!artefact.ok))
             return refuse(out);
         const digest = artefact.values.get("digestSha256");
-        if (k3if(typeof digest !== "string" || !DIGEST.test(digest))) {
+        if (k3if(typeof digest !== "string" || !isSha256HexLower(digest))) {
             out.push(fail(FUNGI_BENCH_CMP_RUN_003, "admittedArtifact.digestSha256 must be a lowercase 64-hex SHA-256.", "compiledComparison.admittedArtifact.digestSha256"));
             return refuse(out);
         }

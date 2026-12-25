@@ -10,6 +10,8 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
   "tools_benchmark_policy",
+  "benchmark_text_policy",
+  "benchmark_vocab_policy",
 ];
 
 function sha256(buf) {

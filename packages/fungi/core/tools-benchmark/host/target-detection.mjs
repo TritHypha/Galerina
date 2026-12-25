@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createOrderedSet, createOrderedMap, bucketTotalMemoryWasm, isCpuFlag, isClaimedToken, classifyIsaByArch, classifyVectorFeatureFlag } from "./_k3.mjs";
 // Target detection, second slice: RAM bucket and vector features (TODO Phase 4,
 // Grok 2026-10-06; zero-trust defaults, owner may revisit).
 //
@@ -51,8 +51,8 @@ function snapshotProbe(probe, allowedKeys, diagnostics) {
         diagnostics.push(diag("Galerina_BENCHMARK_PROBE_RECORD_REQUIRED", "warning", "Benchmark target probe must be a plain data record; fields reported as unknown.", "probe"));
         return { ok: false };
     }
-    const allowed = new Set(allowedKeys);
-    const values = new Map();
+    const allowed = createOrderedSet(allowedKeys);
+    const values = createOrderedMap();
     const record = probe;
     for (const key of Reflect.ownKeys(record)) {
         if (k3if(typeof key !== "string" || !allowed.has(key))) {
@@ -95,14 +95,7 @@ export const MIN_BENCHMARK_TOTAL_MEMORY_BYTES = 64 * 1024 * 1024;
  * integers and values under 64 MiB give "unknown".
  */
 export function bucketTotalMemory(totalBytes) {
-    if (k3if(typeof totalBytes !== "number" || !Number.isSafeInteger(totalBytes) || totalBytes < MIN_BENCHMARK_TOTAL_MEMORY_BYTES)) {
-        return "unknown";
-    }
-    for (const [bucket, threshold] of MEMORY_BUCKET_THRESHOLDS) {
-        if (k3if(totalBytes >= threshold))
-            return bucket;
-    }
-    return "<8GB";
+    return bucketTotalMemoryWasm(totalBytes);
 }
 /** Map an injected memory fact to the report-safe `memoryBucket`. Never echoes the byte count. */
 export function detectBenchmarkMemory(probe) {
@@ -124,43 +117,11 @@ export const BENCHMARK_VECTOR_FEATURES = Object.freeze([
 export const BENCHMARK_VECTOR_PROBE_FIELDS = Object.freeze(["arch", "cpuFlags", "wasmSimd128"]);
 /** At most this many host flags are inspected; a longer list is refused whole. */
 export const MAX_BENCHMARK_CPU_FLAGS = 1024;
-const MAX_CPU_FLAG_LENGTH = 64;
-const CPU_FLAG_PATTERN = /^[a-z0-9_.]+$/;
-const ISA_BY_ARCH = new Map([
-    ["x64", "x86"],
-    ["ia32", "x86"],
-    ["arm64", "arm"],
-    ["arm", "arm"],
-]);
-/**
- * Host flag spellings admitted (Linux /proc/cpuinfo `flags` / `Features`
- * names). `pni` is the cpuinfo name for SSE3; `asimd` is AArch64 Advanced SIMD
- * (NEON); 32-bit ARM reports `neon`. Any other flag is ignored and never echoed.
- */
-const FEATURE_BY_FLAG = new Map([
-    ["sse", ["x86", "sse"]],
-    ["sse2", ["x86", "sse2"]],
-    ["pni", ["x86", "sse3"]],
-    ["sse3", ["x86", "sse3"]],
-    ["ssse3", ["x86", "ssse3"]],
-    ["sse4_1", ["x86", "sse4_1"]],
-    ["sse4_2", ["x86", "sse4_2"]],
-    ["avx", ["x86", "avx"]],
-    ["avx2", ["x86", "avx2"]],
-    ["avx512f", ["x86", "avx512f"]],
-    ["asimd", ["arm", "neon"]],
-    ["neon", ["arm", "neon"]],
-    ["sve", ["arm", "sve"]],
-    ["sve2", ["arm", "sve2"]],
-]);
-/**
- * Architectural baselines: x86-64 always has SSE and SSE2; AArch64 always has
- * Advanced SIMD (NEON). 32-bit x86 and ARM have no vector baseline.
- */
-const BASELINE_BY_ARCH = new Map([
-    ["x64", Object.freeze(["sse", "sse2"])],
-    ["arm64", Object.freeze(["neon"])],
-]);
+// CPU flag validation and ISA/feature classification backed by benchmark_text_policy.wasm and benchmark_vocab_policy.wasm.
+const BASELINE_BY_ARCH = Object.freeze({
+    x64: Object.freeze(["sse", "sse2"]),
+    arm64: Object.freeze(["neon"]),
+});
 const BACKEND_PRIORITY = Object.freeze([
     ["avx512f", "avx512"],
     ["avx2", "avx2"],
@@ -195,7 +156,7 @@ function readCpuFlags(value, diagnostics) {
             if (k3if(descriptor === undefined || !("value" in descriptor)))
                 return refuse();
             const flag = descriptor.value;
-            if (k3if(typeof flag !== "string" || flag.length === 0 || flag.length > MAX_CPU_FLAG_LENGTH || !CPU_FLAG_PATTERN.test(flag))) {
+            if (k3if(typeof flag !== "string" || !isCpuFlag(flag))) {
                 malformed = true;
                 continue;
             }
@@ -218,22 +179,22 @@ function readCpuFlags(value, diagnostics) {
 export function detectBenchmarkVectorFeatures(probe) {
     const diagnostics = [];
     const snapshot = snapshotProbe(probe, BENCHMARK_VECTOR_PROBE_FIELDS, diagnostics);
-    const found = new Set();
+    const found = createOrderedSet();
     if (k3if(snapshot.ok)) {
         const arch = snapshot.values.get("arch");
-        const isa = typeof arch === "string" ? ISA_BY_ARCH.get(arch) : undefined;
+        const isa = typeof arch === "string" ? classifyIsaByArch(arch) : undefined;
         if (k3if(isa === undefined)) {
             diagnostics.push(diag("Galerina_BENCHMARK_PROBE_VECTOR_ARCH_UNKNOWN", "warning", "CPU architecture is not a recognised vector ISA; no CPU vector feature is reported.", "probe.arch"));
         }
         else {
-            for (const feature of BASELINE_BY_ARCH.get(arch) ?? [])
+            for (const feature of (Object.prototype.hasOwnProperty.call(BASELINE_BY_ARCH, arch) ? BASELINE_BY_ARCH[arch] : []))
                 found.add(feature);
         }
         if (k3if(snapshot.values.has("cpuFlags"))) {
             const flags = readCpuFlags(snapshot.values.get("cpuFlags"), diagnostics);
             let mismatch = false;
             for (const flag of flags ?? []) {
-                const mapped = FEATURE_BY_FLAG.get(flag);
+                const mapped = classifyVectorFeatureFlag(flag);
                 if (k3if(mapped === undefined))
                     continue;
                 if (k3if(isa === undefined || mapped[0] !== isa)) {
@@ -294,7 +255,7 @@ export function wasmSimd128ProbeBytes() {
 // the result stays unavailable or unknown.
 export const BENCHMARK_O1_AVAILABILITY = Object.freeze(["unavailable", "unknown"]);
 export const BENCHMARK_O1_BACKEND_PROBE_FIELDS = Object.freeze(["claimed"]);
-const CLAIMED_TOKEN = /^[a-z0-9_-]{1,32}$/;
+// CLAIMED_TOKEN validation backed by benchmark_text_policy.wasm (isClaimedToken).
 function detectO1ParkedBackend(probe) {
     const diagnostics = [];
     const snap = snapshotProbe(probe, BENCHMARK_O1_BACKEND_PROBE_FIELDS, diagnostics);
@@ -306,7 +267,7 @@ function detectO1ParkedBackend(probe) {
     }
     if (k3if(snap.values.has("claimed"))) {
         const claimed = snap.values.get("claimed");
-        if (k3if(typeof claimed !== "string" || !CLAIMED_TOKEN.test(claimed))) {
+        if (k3if(typeof claimed !== "string" || !isClaimedToken(claimed))) {
             diagnostics.push(diag("Galerina_BENCHMARK_PROBE_CLAIMED_INVALID", "warning", "O1 backend claim must be a short lowercase token; availability stays unknown.", "probe.claimed"));
             return Object.freeze({
                 availability: "unknown",

@@ -84,3 +84,37 @@ test("differential parity: legacy tools-benchmark test suite passes unchanged ag
   assert.equal(run.status, 0, out.slice(-4000));
   assert.equal(Number(pass[1]) > 0, true, out.slice(-3000));
 });
+
+test("all 3 WASM modules have 0 imports and scrub linear scratch memory after calls", () => {
+  assert.equal(Object.keys(fungi.wasmModules).length, 3);
+  assert.equal(typeof fungi.wasmModules.policy.bucketLogicalCoresCode, "function");
+  assert.equal(typeof fungi.wasmModules.policy.bucketTotalMemoryCode, "function");
+  assert.equal(typeof fungi.wasmModules.textPolicy.isSemverK3, "function");
+  assert.equal(typeof fungi.wasmModules.textPolicy.isIdentifyingTextK3, "function");
+  assert.equal(typeof fungi.wasmModules.vocabPolicy.classifyOsFamilyCode, "function");
+  assert.equal(typeof fungi.wasmModules.vocabPolicy.classifyCliFlagCode, "function");
+
+  // Exercise linear memory calls then verify scratch pages are scrubbed to 0.
+  assert.equal(fungi.bucketLogicalCores(12), "8");
+  assert.equal(fungi.bucketTotalMemory(16 * 1024 * 1024 * 1024), "16GB");
+  assert.equal(fungi.parseBenchmarkCliArgs(["--light", "--save", "--out", "bench/out"]).ok, true);
+  assert.equal(fungi.detectBenchmarkSystem({ platform: "linux", arch: "x64", logicalCores: 8 }).osFamily, "linux");
+
+  const tBuf = new Uint8Array(fungi.wasmModules.textPolicy.memory.buffer, 0, 512);
+  const vBuf = new Uint8Array(fungi.wasmModules.vocabPolicy.memory.buffer, 0, 512);
+  assert.equal(tBuf.every((x) => x === 0), true, "textPolicy scratch memory must be zeroed");
+  assert.equal(vBuf.every((x) => x === 0), true, "vocabPolicy scratch memory must be zeroed");
+});
+
+test("host adapter has 0 JS regexes and 0 internal new Set / new Map", () => {
+  for (const full of listFilesRec(HOST_DIR)) {
+    const text = fs.readFileSync(full, "utf8");
+    const rel = path.relative(HOST_DIR, full);
+    for (const line of text.split(/\r?\n/)) {
+      const t = line.trim();
+      if (t.startsWith("//") || t.startsWith("*")) continue;
+      assert.equal(/\bnew\s+(Set|Map|RegExp)\b/.test(t), false, rel + ": " + t);
+      assert.equal(/\.test\(|\.exec\(|=\s*\/(?![/*])|\.replace\(\s*\//.test(t), false, rel + ": " + t);
+    }
+  }
+});

@@ -1,0 +1,1239 @@
+@version 1
+
+/// UTF-16 linear-memory token validators, text scanners, and redaction detectors
+/// for @galerina/tools-benchmark. Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i, or -1 when i is outside 0..len-1." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow isValidRange(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff base and len are within staged linear-memory bounds." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  return 1
+}
+
+pure flow notBit(a: Int) -> Int
+contract {
+  intent { "Return 1 iff a is not 1." }
+  effects {}
+}
+{
+  if a == 1 { return 0 }
+  return 1
+}
+
+pure flow eqBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a equals c." }
+  effects {}
+}
+{
+  if a == c { return 1 }
+  return 0
+}
+
+pure flow geBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a is at least c." }
+  effects {}
+}
+{
+  if a >= c { return 1 }
+  return 0
+}
+
+pure flow ltBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a is less than c." }
+  effects {}
+}
+{
+  if a < c { return 1 }
+  return 0
+}
+
+pure flow keepUnless(cur: Int, cand: Int, take: Int) -> Int
+contract {
+  intent { "Return cand when take is 1, else cur." }
+  effects {}
+}
+{
+  if take == 1 { return cand }
+  return cur
+}
+
+pure flow minInt(a: Int, c: Int) -> Int
+contract {
+  intent { "Return the smaller of a and c." }
+  effects {}
+}
+{
+  if a < c { return a }
+  return c
+}
+
+pure flow addIdx(x: Int, k: Int) -> Int
+contract {
+  intent { "Return x + k for bounded index x in 0..67108864 and delta k in -1..65536, else -1." }
+  effects {}
+}
+{
+  if x < 0 { return -1 }
+  if x > 67108864 { return -1 }
+  if k < -1 { return -1 }
+  if k > 65536 { return -1 }
+  return x + k
+}
+
+pure flow subIdx(a: Int, c: Int) -> Int
+contract {
+  intent { "Return a - c for bounded indices in 0..67108864, else -1." }
+  effects {}
+}
+{
+  if a < 0 { return -1 }
+  if a > 67108864 { return -1 }
+  if c < 0 { return -1 }
+  if c > 67108864 { return -1 }
+  return a - c
+}
+
+pure flow winLimit(pos: Int, len: Int) -> Int
+contract {
+  intent { "Return min(len, pos + 65536) for bounded pos and len." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 67108864 { return 67108864 }
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return len }
+  return minInt(len, pos + 65536)
+}
+
+pure flow addDecDigit(acc: Int, ch: Int) -> Int
+contract {
+  intent { "Accumulate one ASCII decimal digit into acc in 0..99999999, else -1." }
+  effects {}
+}
+{
+  if acc < 0 { return -1 }
+  if acc > 99999999 { return -1 }
+  if ch < 48 { return -1 }
+  if ch > 57 { return -1 }
+  return acc * 10 + (ch - 48)
+}
+
+pure flow nextSearchIdx(i: Int, limit: Int, hit: Int) -> Int
+contract {
+  intent { "Advance i by 1, or jump past limit when hit is 1." }
+  effects {}
+}
+{
+  if limit < 0 { return 67108865 }
+  if limit > 67108864 { return 67108865 }
+  if hit == 1 { return limit + 1 }
+  if i < 0 { return limit + 1 }
+  if i > 67108864 { return limit + 1 }
+  return i + 1
+}
+
+pure flow stepWhile(i: Int, limit: Int, cont: Int) -> Int
+contract {
+  intent { "Advance i by 1 while cont is 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 67108864 }
+  if limit > 67108864 { return 67108864 }
+  if cont == 0 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return i + 1
+}
+
+pure flow nextWindowPos(pos: Int, len: Int, stop: Int) -> Int
+contract {
+  intent { "Advance a 65536-unit window cursor by 65536, or jump to len when stop is 1." }
+  effects {}
+}
+{
+  if len < 0 { return 67108865 }
+  if len > 67108864 { return 67108865 }
+  if stop == 1 { return len }
+  if pos < 0 { return len }
+  if pos > 67108864 { return len }
+  return minInt(pos + 65536, len)
+}
+
+pure flow isDigitCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII 0..9." }
+  effects {}
+}
+{
+  if c >= 48 && c <= 57 { return 1 }
+  return 0
+}
+
+pure flow isUpperCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII A..Z." }
+  effects {}
+}
+{
+  if c >= 65 && c <= 90 { return 1 }
+  return 0
+}
+
+pure flow isLowerCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII a..z." }
+  effects {}
+}
+{
+  if c >= 97 && c <= 122 { return 1 }
+  return 0
+}
+
+pure flow isAlphaCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII A..Z or a..z." }
+  effects {}
+}
+{
+  if isUpperCu(c) == 1 { return 1 }
+  if isLowerCu(c) == 1 { return 1 }
+  return 0
+}
+
+pure flow isAlnumCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII A..Z, a..z, or 0..9." }
+  effects {}
+}
+{
+  if isAlphaCu(c) == 1 { return 1 }
+  if isDigitCu(c) == 1 { return 1 }
+  return 0
+}
+
+pure flow isWordCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is an ASCII word character A-Za-z0-9_." }
+  effects {}
+}
+{
+  if isAlnumCu(c) == 1 { return 1 }
+  if c == 95 { return 1 }
+  return 0
+}
+
+pure flow isHexCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII hex digit 0-9A-Fa-f." }
+  effects {}
+}
+{
+  if isDigitCu(c) == 1 { return 1 }
+  if c >= 65 && c <= 70 { return 1 }
+  if c >= 97 && c <= 102 { return 1 }
+  return 0
+}
+
+pure flow isLowerHexCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII lowercase hex digit 0-9a-f." }
+  effects {}
+}
+{
+  if isDigitCu(c) == 1 { return 1 }
+  if c >= 97 && c <= 102 { return 1 }
+  return 0
+}
+
+pure flow isAlphaUnderCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII A-Za-z_." }
+  effects {}
+}
+{
+  if isAlphaCu(c) == 1 { return 1 }
+  if c == 95 { return 1 }
+  return 0
+}
+
+pure flow isSemverNumEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Scan semver numeric segment from start; return end index or -1." }
+  effects {}
+}
+{
+  if start < 0 { return -1 }
+  if start > 67108864 { return -1 }
+  let c0: Int = unitAt(base, len, start)
+  if c0 < 48 { return -1 }
+  if c0 > 57 { return -1 }
+  if c0 == 48 { return start + 1 }
+  let limit: Int = minInt(len, start + 9)
+  mut pos: Int = start + 1
+  mut out: Int = limit
+  while pos < limit {
+    let cont: Int = isDigitCu(unitAt(base, len, pos))
+    out = keepUnless(out, pos, notBit(cont))
+    pos = stepWhile(pos, limit, cont)
+  }
+  return out
+}
+
+pure flow isSemverPreCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is in 0-9A-Za-z.-." }
+  effects {}
+}
+{
+  if isAlnumCu(c) == 1 { return 1 }
+  if c == 46 { return 1 }
+  if c == 45 { return 1 }
+  return 0
+}
+
+pure flow isSemverK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate bounded semver token." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len < 5 { return -1 }
+  if len > 94 { return -1 }
+  let e1: Int = isSemverNumEnd(base, len, 0)
+  if e1 < 0 { return -1 }
+  if unitAt(base, len, e1) != 46 { return -1 }
+  let e2: Int = isSemverNumEnd(base, len, addIdx(e1, 1))
+  if e2 < 0 { return -1 }
+  if unitAt(base, len, e2) != 46 { return -1 }
+  let e3: Int = isSemverNumEnd(base, len, addIdx(e2, 1))
+  if e3 < 0 { return -1 }
+  if e3 == len { return 1 }
+  if unitAt(base, len, e3) != 45 { return -1 }
+  let preStart: Int = addIdx(e3, 1)
+  if preStart < 0 { return -1 }
+  let preLen: Int = subIdx(len, preStart)
+  if preLen < 1 { return -1 }
+  if preLen > 64 { return -1 }
+  mut pos: Int = preStart
+  mut ok: Int = 1
+  while pos < len {
+    let pass: Int = isSemverPreCu(unitAt(base, len, pos))
+    ok = keepUnless(ok, 0, notBit(pass))
+    pos = nextSearchIdx(pos, len, notBit(pass))
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow semverMajor(base: Int, len: Int) -> Int
+contract {
+  intent { "Return major integer of a valid semver string, or -1 if invalid." }
+  effects {}
+}
+{
+  if isSemverK3(base, len) != 1 { return -1 }
+  let e1: Int = isSemverNumEnd(base, len, 0)
+  if e1 < 1 { return -1 }
+  if e1 > 9 { return -1 }
+  mut acc: Int = 0
+  mut pos: Int = 0
+  while pos < e1 {
+    acc = addDecDigit(acc, unitAt(base, len, pos))
+    pos = pos + 1
+  }
+  return acc
+}
+
+pure flow isOutDirCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is in A-Za-z0-9._~/=+-." }
+  effects {}
+}
+{
+  if isAlnumCu(c) == 1 { return 1 }
+  if c == 46 { return 1 }
+  if c == 95 { return 1 }
+  if c == 126 { return 1 }
+  if c == 47 { return 1 }
+  if c == 61 { return 1 }
+  if c == 43 { return 1 }
+  if c == 45 { return 1 }
+  return 0
+}
+
+pure flow isDotSegment(base: Int, len: Int, segStart: Int, segEnd: Int) -> Int
+contract {
+  intent { "Return 1 iff slice segStart..segEnd is single dot or double dot." }
+  effects {}
+}
+{
+  let slen: Int = subIdx(segEnd, segStart)
+  if slen == 1 && unitAt(base, len, segStart) == 46 { return 1 }
+  if slen == 2 && unitAt(base, len, segStart) == 46 && unitAt(base, len, addIdx(segStart, 1)) == 46 { return 1 }
+  return 0
+}
+
+pure flow scanSlashEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Advance from start until slash or len, returning -1 if any non-outDir code unit is seen." }
+  effects {}
+}
+{
+  mut pos: Int = start
+  mut out: Int = len
+  while pos < len {
+    let c: Int = unitAt(base, len, pos)
+    let bad: Int = notBit(isOutDirCu(c))
+    let isSlash: Int = eqBit(c, 47)
+    let stop: Int = keepUnless(isSlash, 1, bad)
+    let cand: Int = keepUnless(pos, -1, bad)
+    out = keepUnless(out, cand, stop)
+    pos = nextSearchIdx(pos, len, stop)
+  }
+  return out
+}
+
+pure flow isOutDirTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate bounded relative out-dir token with no dot or double-dot path segments." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 256 { return -1 }
+  mut pos: Int = 0
+  mut ok: Int = 1
+  while pos < len {
+    let segEnd: Int = scanSlashEnd(base, len, pos)
+    let badChar: Int = ltBit(segEnd, 0)
+    let badDot: Int = isDotSegment(base, len, pos, segEnd)
+    let bad: Int = keepUnless(badDot, 1, badChar)
+    ok = keepUnless(ok, 0, bad)
+    pos = keepUnless(addIdx(segEnd, 1), len, bad)
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow isSummaryIdCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is in A-Za-z0-9._-." }
+  effects {}
+}
+{
+  if isAlnumCu(c) == 1 { return 1 }
+  if c == 46 { return 1 }
+  if c == 95 { return 1 }
+  if c == 45 { return 1 }
+  return 0
+}
+
+pure flow isSummaryIdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate summary id token of length 1..64." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 64 { return -1 }
+  mut pos: Int = 0
+  mut ok: Int = 1
+  while pos < len {
+    let pass: Int = isSummaryIdCu(unitAt(base, len, pos))
+    ok = keepUnless(ok, 0, notBit(pass))
+    pos = nextSearchIdx(pos, len, notBit(pass))
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow scanDigitsWindow(base: Int, len: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Scan ASCII digits in start..limit; return first non-digit index or limit." }
+  effects {}
+}
+{
+  mut pos: Int = start
+  mut out: Int = limit
+  while pos < limit {
+    let cont: Int = isDigitCu(unitAt(base, len, pos))
+    out = keepUnless(out, pos, notBit(cont))
+    pos = stepWhile(pos, limit, cont)
+  }
+  return out
+}
+
+pure flow scanDigitsAll(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Scan one or more ASCII digits from start across arbitrary length; return end index or -1." }
+  effects {}
+}
+{
+  if start < 0 { return -1 }
+  if start > 67108864 { return -1 }
+  mut pos: Int = start
+  mut out: Int = len
+  while pos < len {
+    let limit: Int = winLimit(pos, len)
+    let nextPos: Int = scanDigitsWindow(base, len, pos, limit)
+    let stopped: Int = ltBit(nextPos, limit)
+    out = keepUnless(out, nextPos, stopped)
+    pos = nextWindowPos(pos, len, stopped)
+  }
+  if out == start { return -1 }
+  return out
+}
+
+pure flow checkPreCharsWindow(base: Int, len: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Return 1 iff every char in start..limit is a semver prerelease char." }
+  effects {}
+}
+{
+  mut pos: Int = start
+  mut ok: Int = 1
+  while pos < limit {
+    let pass: Int = isSemverPreCu(unitAt(base, len, pos))
+    ok = keepUnless(ok, 0, notBit(pass))
+    pos = nextSearchIdx(pos, limit, notBit(pass))
+  }
+  return ok
+}
+
+pure flow isSummaryVersionK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate summary version token d+.d+.d+(-pre)?." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len < 5 { return -1 }
+  let e1: Int = scanDigitsAll(base, len, 0)
+  if e1 < 0 { return -1 }
+  if unitAt(base, len, e1) != 46 { return -1 }
+  let e2: Int = scanDigitsAll(base, len, addIdx(e1, 1))
+  if e2 < 0 { return -1 }
+  if unitAt(base, len, e2) != 46 { return -1 }
+  let e3: Int = scanDigitsAll(base, len, addIdx(e2, 1))
+  if e3 < 0 { return -1 }
+  if e3 == len { return 1 }
+  if unitAt(base, len, e3) != 45 { return -1 }
+  mut pos: Int = addIdx(e3, 1)
+  if pos < 0 { return -1 }
+  if pos >= len { return -1 }
+  mut ok: Int = 1
+  while pos < len {
+    let limit: Int = winLimit(pos, len)
+    let pass: Int = checkPreCharsWindow(base, len, pos, limit)
+    ok = keepUnless(ok, 0, notBit(pass))
+    pos = nextWindowPos(pos, len, notBit(pass))
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow isSafeTextCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is in A-Za-z0-9._:+-." }
+  effects {}
+}
+{
+  if isAlnumCu(c) == 1 { return 1 }
+  if c == 46 { return 1 }
+  if c == 95 { return 1 }
+  if c == 58 { return 1 }
+  if c == 43 { return 1 }
+  if c == 45 { return 1 }
+  return 0
+}
+
+pure flow isSafeTextK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate safe text token of length 1..128." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 128 { return -1 }
+  mut pos: Int = 0
+  mut ok: Int = 1
+  while pos < len {
+    let pass: Int = isSafeTextCu(unitAt(base, len, pos))
+    ok = keepUnless(ok, 0, notBit(pass))
+    pos = nextSearchIdx(pos, len, notBit(pass))
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow isCpuFlagCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is in a-z0-9_." }
+  effects {}
+}
+{
+  if isLowerCu(c) == 1 { return 1 }
+  if isDigitCu(c) == 1 { return 1 }
+  if c == 95 { return 1 }
+  if c == 46 { return 1 }
+  return 0
+}
+
+pure flow isCpuFlagK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate lowercase CPU flag token of length 1..64." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 64 { return -1 }
+  mut pos: Int = 0
+  mut ok: Int = 1
+  while pos < len {
+    let pass: Int = isCpuFlagCu(unitAt(base, len, pos))
+    ok = keepUnless(ok, 0, notBit(pass))
+    pos = nextSearchIdx(pos, len, notBit(pass))
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow isClaimedTokenCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is in a-z0-9_-." }
+  effects {}
+}
+{
+  if isLowerCu(c) == 1 { return 1 }
+  if isDigitCu(c) == 1 { return 1 }
+  if c == 95 { return 1 }
+  if c == 45 { return 1 }
+  return 0
+}
+
+pure flow isClaimedTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate claimed backend token of length 1..32." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 32 { return -1 }
+  mut pos: Int = 0
+  mut ok: Int = 1
+  while pos < len {
+    let pass: Int = isClaimedTokenCu(unitAt(base, len, pos))
+    ok = keepUnless(ok, 0, notBit(pass))
+    pos = nextSearchIdx(pos, len, notBit(pass))
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow isLowerAlnumUnderCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is in a-z0-9_." }
+  effects {}
+}
+{
+  if isLowerCu(c) == 1 { return 1 }
+  if isDigitCu(c) == 1 { return 1 }
+  if c == 95 { return 1 }
+  return 0
+}
+
+pure flow scanCaseIdSegWindow(base: Int, len: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Scan a-z0-9_ in start..limit; return first non-matching index or limit." }
+  effects {}
+}
+{
+  mut pos: Int = start
+  mut out: Int = limit
+  while pos < limit {
+    let cont: Int = isLowerAlnumUnderCu(unitAt(base, len, pos))
+    out = keepUnless(out, pos, notBit(cont))
+    pos = stepWhile(pos, limit, cont)
+  }
+  return out
+}
+
+pure flow scanCaseIdSegAll(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Scan zero or more a-z0-9_ from start across arbitrary length." }
+  effects {}
+}
+{
+  if start < 0 { return len }
+  if start > 67108864 { return len }
+  mut pos: Int = start
+  mut out: Int = len
+  while pos < len {
+    let limit: Int = winLimit(pos, len)
+    let nextPos: Int = scanCaseIdSegWindow(base, len, pos, limit)
+    let stopped: Int = ltBit(nextPos, limit)
+    out = keepUnless(out, nextPos, stopped)
+    pos = nextWindowPos(pos, len, stopped)
+  }
+  return out
+}
+
+pure flow isCaseIdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate dotted lowercase benchmark case id." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len < 3 { return -1 }
+  if isLowerCu(unitAt(base, len, 0)) == 0 { return -1 }
+  mut pos: Int = scanCaseIdSegAll(base, len, 1)
+  if pos >= len { return -1 }
+  if unitAt(base, len, pos) != 46 { return -1 }
+  mut ok: Int = 1
+  while pos < len {
+    let isDot: Int = eqBit(unitAt(base, len, pos), 46)
+    let segStart: Int = addIdx(pos, 1)
+    let segEnd: Int = scanCaseIdSegAll(base, len, segStart)
+    let emptySeg: Int = eqBit(segEnd, segStart)
+    let bad: Int = keepUnless(emptySeg, 1, notBit(isDot))
+    ok = keepUnless(ok, 0, bad)
+    pos = keepUnless(segEnd, len, bad)
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow isSha256HexLowerK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate 64 lowercase hex digest token." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len != 64 { return -1 }
+  mut pos: Int = 0
+  mut ok: Int = 1
+  while pos < 64 {
+    let pass: Int = isLowerHexCu(unitAt(base, len, pos))
+    ok = keepUnless(ok, 0, notBit(pass))
+    pos = nextSearchIdx(pos, 64, notBit(pass))
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow isToolNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate tool name token starting with a-z and length 1..32." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 32 { return -1 }
+  if isLowerCu(unitAt(base, len, 0)) == 0 { return -1 }
+  mut pos: Int = 1
+  mut ok: Int = 1
+  while pos < len {
+    let pass: Int = isClaimedTokenCu(unitAt(base, len, pos))
+    ok = keepUnless(ok, 0, notBit(pass))
+    pos = nextSearchIdx(pos, len, notBit(pass))
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow isToolVersionRestCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is in 0-9A-Za-z.+_-." }
+  effects {}
+}
+{
+  if isAlnumCu(c) == 1 { return 1 }
+  if c == 46 { return 1 }
+  if c == 43 { return 1 }
+  if c == 95 { return 1 }
+  if c == 45 { return 1 }
+  return 0
+}
+
+pure flow isToolVersionK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate tool version token of length 1..64." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 64 { return -1 }
+  if isAlnumCu(unitAt(base, len, 0)) == 0 { return -1 }
+  mut pos: Int = 1
+  mut ok: Int = 1
+  while pos < len {
+    let pass: Int = isToolVersionRestCu(unitAt(base, len, pos))
+    ok = keepUnless(ok, 0, notBit(pass))
+    pos = nextSearchIdx(pos, len, notBit(pass))
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow isFlagNameRestCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is in A-Za-z0-9_-." }
+  effects {}
+}
+{
+  if isAlnumCu(c) == 1 { return 1 }
+  if c == 95 { return 1 }
+  if c == 45 { return 1 }
+  return 0
+}
+
+pure flow isFlagValCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is in A-Za-z0-9._:,+-." }
+  effects {}
+}
+{
+  if isSafeTextCu(c) == 1 { return 1 }
+  if c == 44 { return 1 }
+  return 0
+}
+
+pure flow flagPrefixEnd(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 2 for double-dash prefix, 1 for single-dash prefix, or -1 otherwise." }
+  effects {}
+}
+{
+  if unitAt(base, len, 0) != 45 { return -1 }
+  if len >= 2 && unitAt(base, len, 1) == 45 { return 2 }
+  return 1
+}
+
+pure flow scanFlagNameEnd(base: Int, len: Int, start: Int, maxEnd: Int) -> Int
+contract {
+  intent { "Scan flag name chars up to maxEnd; return end index." }
+  effects {}
+}
+{
+  mut pos: Int = start
+  mut out: Int = maxEnd
+  while pos < maxEnd {
+    let cont: Int = isFlagNameRestCu(unitAt(base, len, pos))
+    out = keepUnless(out, pos, notBit(cont))
+    pos = stepWhile(pos, maxEnd, cont)
+  }
+  return out
+}
+
+pure flow isComparisonFlagK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate comparison compiler flag token." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  if len < 2 { return -1 }
+  if len > 115 { return -1 }
+  let nameStart: Int = flagPrefixEnd(base, len)
+  if nameStart < 0 { return -1 }
+  if nameStart >= len { return -1 }
+  if isAlnumCu(unitAt(base, len, nameStart)) == 0 { return -1 }
+  let nameMaxEnd: Int = minInt(len, addIdx(nameStart, 48))
+  let nameEnd: Int = scanFlagNameEnd(base, len, addIdx(nameStart, 1), nameMaxEnd)
+  if nameEnd == len { return 1 }
+  if unitAt(base, len, nameEnd) != 61 { return -1 }
+  let valStart: Int = addIdx(nameEnd, 1)
+  if valStart < 0 { return -1 }
+  let valLen: Int = subIdx(len, valStart)
+  if valLen < 1 { return -1 }
+  if valLen > 64 { return -1 }
+  mut pos: Int = valStart
+  mut ok: Int = 1
+  while pos < len {
+    let pass: Int = isFlagValCu(unitAt(base, len, pos))
+    ok = keepUnless(ok, 0, notBit(pass))
+    pos = nextSearchIdx(pos, len, notBit(pass))
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+pure flow isWordBoundaryBefore(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff position i is preceded by start-of-string or a non-word character." }
+  effects {}
+}
+{
+  if i == 0 { return 1 }
+  if isWordCu(unitAt(base, len, addIdx(i, -1))) == 0 { return 1 }
+  return 0
+}
+
+pure flow isWordBoundaryAfter(base: Int, len: Int, endPos: Int) -> Int
+contract {
+  intent { "Return 1 iff position endPos is end-of-string or a non-word character." }
+  effects {}
+}
+{
+  if endPos >= len { return 1 }
+  if isWordCu(unitAt(base, len, endPos)) == 0 { return 1 }
+  return 0
+}
+
+pure flow scanAlphaUnderWindow(base: Int, len: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Scan A-Za-z_ in start..limit." }
+  effects {}
+}
+{
+  mut pos: Int = start
+  mut out: Int = limit
+  while pos < limit {
+    let cont: Int = isAlphaUnderCu(unitAt(base, len, pos))
+    out = keepUnless(out, pos, notBit(cont))
+    pos = stepWhile(pos, limit, cont)
+  }
+  return out
+}
+
+pure flow scanWordWindow(base: Int, len: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Scan A-Za-z0-9_ in start..limit." }
+  effects {}
+}
+{
+  mut pos: Int = start
+  mut out: Int = limit
+  while pos < limit {
+    let cont: Int = isWordCu(unitAt(base, len, pos))
+    out = keepUnless(out, pos, notBit(cont))
+    pos = stepWhile(pos, limit, cont)
+  }
+  return out
+}
+
+pure flow matchPercentVarAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff percent-delimited env var starts at i." }
+  effects {}
+}
+{
+  if unitAt(base, len, i) != 37 { return 0 }
+  mut pos: Int = addIdx(i, 1)
+  if pos < 0 { return 0 }
+  if pos >= len { return 0 }
+  if isAlphaUnderCu(unitAt(base, len, pos)) == 0 { return 0 }
+  mut endPos: Int = len
+  while pos < len {
+    let limit: Int = winLimit(pos, len)
+    let endW: Int = scanAlphaUnderWindow(base, len, pos, limit)
+    let stopped: Int = ltBit(endW, limit)
+    endPos = keepUnless(endPos, endW, stopped)
+    pos = nextWindowPos(pos, len, stopped)
+  }
+  if unitAt(base, len, endPos) == 37 { return 1 }
+  return 0
+}
+
+pure flow matchEnvAssignAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff word-bounded env assignment starts at i." }
+  effects {}
+}
+{
+  if isWordBoundaryBefore(base, len, i) == 0 { return 0 }
+  if isAlphaUnderCu(unitAt(base, len, i)) == 0 { return 0 }
+  mut pos: Int = addIdx(i, 1)
+  if pos < 0 { return 0 }
+  mut endPos: Int = len
+  while pos < len {
+    let limit: Int = winLimit(pos, len)
+    let endW: Int = scanWordWindow(base, len, pos, limit)
+    let stopped: Int = ltBit(endW, limit)
+    endPos = keepUnless(endPos, endW, stopped)
+    pos = nextWindowPos(pos, len, stopped)
+  }
+  if unitAt(base, len, endPos) == 61 { return 1 }
+  return 0
+}
+
+pure flow matchDriveAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff word-bounded drive letter with colon starts at i." }
+  effects {}
+}
+{
+  if isWordBoundaryBefore(base, len, i) == 0 { return 0 }
+  if isAlphaCu(unitAt(base, len, i)) == 0 { return 0 }
+  if unitAt(base, len, addIdx(i, 1)) == 58 { return 1 }
+  return 0
+}
+
+pure flow scan1to3Digits(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Scan 1..3 ASCII digits from start; return end index or -1." }
+  effects {}
+}
+{
+  if start < 0 { return -1 }
+  if start > 67108864 { return -1 }
+  if isDigitCu(unitAt(base, len, start)) == 0 { return -1 }
+  if isDigitCu(unitAt(base, len, start + 1)) == 0 { return start + 1 }
+  if isDigitCu(unitAt(base, len, start + 2)) == 0 { return start + 2 }
+  return start + 3
+}
+
+pure flow matchIpv4At(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff word-bounded dotted-quad digits start at i." }
+  effects {}
+}
+{
+  if isWordBoundaryBefore(base, len, i) == 0 { return 0 }
+  let e1: Int = scan1to3Digits(base, len, i)
+  if e1 < 0 { return 0 }
+  if unitAt(base, len, e1) != 46 { return 0 }
+  let e2: Int = scan1to3Digits(base, len, addIdx(e1, 1))
+  if e2 < 0 { return 0 }
+  if unitAt(base, len, e2) != 46 { return 0 }
+  let e3: Int = scan1to3Digits(base, len, addIdx(e2, 1))
+  if e3 < 0 { return 0 }
+  if unitAt(base, len, e3) != 46 { return 0 }
+  let e4: Int = scan1to3Digits(base, len, addIdx(e3, 1))
+  if e4 < 0 { return 0 }
+  return isWordBoundaryAfter(base, len, e4)
+}
+
+pure flow matchIpv6PairAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff colon followed by 0..4 hex digits and colon starts at i." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i > 67108864 { return 0 }
+  if unitAt(base, len, i) != 58 { return 0 }
+  let limit: Int = minInt(len, i + 6)
+  mut pos: Int = i + 1
+  mut hit: Int = 0
+  while pos < limit {
+    let ch: Int = unitAt(base, len, pos)
+    let isColon: Int = eqBit(ch, 58)
+    let notHex: Int = notBit(isHexCu(ch))
+    hit = keepUnless(hit, 1, isColon)
+    let stop: Int = keepUnless(notHex, 1, isColon)
+    pos = nextSearchIdx(pos, limit, stop)
+  }
+  return hit
+}
+
+pure flow isIdentifyingAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff identifying text pattern matches at position i." }
+  effects {}
+}
+{
+  let c: Int = unitAt(base, len, i)
+  if c == 92 { return 1 }
+  if c == 47 { return 1 }
+  if c == 126 { return 1 }
+  if c == 36 { return 1 }
+  if c == 64 { return 1 }
+  if c == 37 { return matchPercentVarAt(base, len, i) }
+  if c == 58 { return matchIpv6PairAt(base, len, i) }
+  if isAlphaCu(c) == 1 && matchDriveAt(base, len, i) == 1 { return 1 }
+  if isAlphaUnderCu(c) == 1 { return matchEnvAssignAt(base, len, i) }
+  if isDigitCu(c) == 1 { return matchIpv4At(base, len, i) }
+  return 0
+}
+
+pure flow scanIdentifyingWindow(base: Int, len: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Return 1 iff identifying text matches anywhere in start..limit." }
+  effects {}
+}
+{
+  mut pos: Int = start
+  mut hit: Int = 0
+  while pos < limit {
+    let h: Int = isIdentifyingAt(base, len, pos)
+    hit = keepUnless(hit, 1, h)
+    pos = nextSearchIdx(pos, limit, h)
+  }
+  return hit
+}
+
+pure flow isIdentifyingTextK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff text matches identifying text policy, -1 if clean, 0 if invalid range." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return 0 }
+  mut pos: Int = 0
+  mut hit: Int = 0
+  while pos < len {
+    let limit: Int = winLimit(pos, len)
+    let h: Int = scanIdentifyingWindow(base, len, pos, limit)
+    hit = keepUnless(hit, 1, h)
+    pos = nextWindowPos(pos, len, h)
+  }
+  if hit == 1 { return 1 }
+  return -1
+}
+
+pure flow matchJsonNamePrefixAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff JSON name key prefix starts at i." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i > 67108856 { return 0 }
+  if i + 8 > len { return 0 }
+  if unitAt(base, len, i) != 34 { return 0 }
+  if unitAt(base, len, i + 1) != 110 { return 0 }
+  if unitAt(base, len, i + 2) != 97 { return 0 }
+  if unitAt(base, len, i + 3) != 109 { return 0 }
+  if unitAt(base, len, i + 4) != 101 { return 0 }
+  if unitAt(base, len, i + 5) != 34 { return 0 }
+  if unitAt(base, len, i + 6) != 58 { return 0 }
+  if unitAt(base, len, i + 7) != 34 { return 0 }
+  return 1
+}
+
+pure flow findNextQuoteWindow(base: Int, len: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Return index of first double quote in start..limit, or -1." }
+  effects {}
+}
+{
+  mut pos: Int = start
+  mut found: Int = -1
+  while pos < limit {
+    let h: Int = eqBit(unitAt(base, len, pos), 34)
+    found = keepUnless(found, pos, h)
+    pos = nextSearchIdx(pos, limit, h)
+  }
+  return found
+}
+
+pure flow findNextQuoteAll(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Return index of first double quote at or after start, or -1." }
+  effects {}
+}
+{
+  if start < 0 { return -1 }
+  if start > 67108864 { return -1 }
+  mut pos: Int = start
+  mut found: Int = -1
+  while pos < len {
+    let limit: Int = winLimit(pos, len)
+    let f: Int = findNextQuoteWindow(base, len, pos, limit)
+    let hit: Int = geBit(f, 0)
+    found = keepUnless(found, f, hit)
+    pos = nextWindowPos(pos, len, hit)
+  }
+  return found
+}
+
+pure flow jsonNameValStartAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return value start i+8 iff a complete JSON name string starts at i, else -1." }
+  effects {}
+}
+{
+  if matchJsonNamePrefixAt(base, len, i) == 0 { return -1 }
+  let valStart: Int = addIdx(i, 8)
+  if valStart < 0 { return -1 }
+  if findNextQuoteAll(base, len, valStart) >= 0 { return valStart }
+  return -1
+}
+
+pure flow findJsonNameWindow(base: Int, len: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Return value-start index of first JSON name string starting in start..limit, or -1." }
+  effects {}
+}
+{
+  mut pos: Int = start
+  mut found: Int = -1
+  while pos < limit {
+    let vs: Int = jsonNameValStartAt(base, len, pos)
+    let hit: Int = geBit(vs, 0)
+    found = keepUnless(found, vs, hit)
+    pos = nextSearchIdx(pos, limit, hit)
+  }
+  return found
+}
+
+pure flow findJsonNameValueStart(base: Int, len: Int) -> Int
+contract {
+  intent { "Return start index of the value inside the first JSON name field, or -1." }
+  effects {}
+}
+{
+  if isValidRange(base, len) == 0 { return -1 }
+  mut pos: Int = 0
+  mut found: Int = -1
+  while pos < len {
+    let limit: Int = winLimit(pos, len)
+    let f: Int = findJsonNameWindow(base, len, pos, limit)
+    let hit: Int = geBit(f, 0)
+    found = keepUnless(found, f, hit)
+    pos = nextWindowPos(pos, len, hit)
+  }
+  return found
+}
+
+pure flow findJsonNameValueEnd(base: Int, len: Int) -> Int
+contract {
+  intent { "Return end index of the value inside the first JSON name field, or -1." }
+  effects {}
+}
+{
+  let valStart: Int = findJsonNameValueStart(base, len)
+  if valStart < 0 { return -1 }
+  return findNextQuoteAll(base, len, valStart)
+}

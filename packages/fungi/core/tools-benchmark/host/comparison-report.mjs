@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createOrderedSet, createOrderedMap, isCaseId, isSha256HexLower, isToolName, isToolVersion, isComparisonFlag } from "./_k3.mjs";
 // Phase 9 comparison report contract (Grok 2026-10-06; zero-trust defaults,
 // owner may revisit).
 //
@@ -42,11 +42,7 @@ export const FUNGI_BENCH_CMP_INPUT_MISMATCH = "FUNGI-BENCH-CMP-002";
 export const FUNGI_BENCH_CMP_VERSION_RECORD = "FUNGI-BENCH-CMP-003";
 export const FUNGI_BENCH_CMP_SIDES = "FUNGI-BENCH-CMP-004";
 export const FUNGI_BENCH_CMP_RESULT = "FUNGI-BENCH-CMP-005";
-const CASE_ID = /^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+$/u;
-const DIGEST = /^[0-9a-f]{64}$/u;
-const TOOL_NAME = /^[a-z][a-z0-9_-]{0,31}$/u;
-const TOOL_VERSION = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/u;
-const FLAG = /^--?[A-Za-z0-9][A-Za-z0-9_-]{0,47}(?:=[A-Za-z0-9._:,+-]{1,64})?$/u;
+// Token validators backed by benchmark_text_policy.wasm.
 const fail = (code, message, path) => Object.freeze({ code, severity: "error", message, path });
 function isPlainRecord(value) {
     try {
@@ -62,8 +58,8 @@ function readClosed(value, required, optional, path, out) {
         out.push(fail(FUNGI_BENCH_CMP_SHAPE, "Comparison records must be plain data records.", path));
         return { ok: false };
     }
-    const allowed = new Set([...required, ...optional]);
-    const values = new Map();
+    const allowed = createOrderedSet([...required, ...optional]);
+    const values = createOrderedMap();
     let clean = true;
     for (const key of Reflect.ownKeys(value)) {
         if (k3if(typeof key !== "string" || !allowed.has(key))) {
@@ -129,11 +125,11 @@ function readTool(value, path, withFlags, out) {
     const name = read.values.get("name");
     const version = read.values.get("version");
     let ok = true;
-    if (k3if(typeof name !== "string" || !TOOL_NAME.test(name))) {
+    if (k3if(typeof name !== "string" || !isToolName(name))) {
         out.push(fail(FUNGI_BENCH_CMP_VERSION_RECORD, "Tool name must be a short lowercase identifier.", `${path}.name`));
         ok = false;
     }
-    if (k3if(typeof version !== "string" || !TOOL_VERSION.test(version))) {
+    if (k3if(typeof version !== "string" || !isToolVersion(version))) {
         out.push(fail(FUNGI_BENCH_CMP_VERSION_RECORD, "Tool version must be a short version token (no spaces or paths).", `${path}.version`));
         ok = false;
     }
@@ -142,10 +138,10 @@ function readTool(value, path, withFlags, out) {
     const flags = readDenseArray(read.values.get("flags"), BENCHMARK_COMPARISON_LIMITS.maxFlags, `${path}.flags`, FUNGI_BENCH_CMP_VERSION_RECORD, out);
     if (k3if(flags === null))
         return null;
-    const seen = new Set();
+    const seen = createOrderedSet();
     for (let index = 0; index < flags.length; index += 1) {
         const flag = flags[index];
-        if (k3if(typeof flag !== "string" || !FLAG.test(flag))) {
+        if (k3if(typeof flag !== "string" || !isComparisonFlag(flag))) {
             out.push(fail(FUNGI_BENCH_CMP_VERSION_RECORD, "Compiler flag must be a plain --flag or --flag=value token (no paths or spaces).", `${path}.flags.${index}`));
             ok = false;
         }
@@ -190,7 +186,7 @@ function readSide(value, path, out) {
         out.push(fail(FUNGI_BENCH_CMP_RESULT, "A passed side must record durationMs.", `${path}.durationMs`));
         ok = false;
     }
-    if (k3if(typeof digest !== "string" || !DIGEST.test(digest))) {
+    if (k3if(typeof digest !== "string" || !isSha256HexLower(digest))) {
         out.push(fail(FUNGI_BENCH_CMP_INPUT_MISMATCH, "inputDigestSha256 must be 64 lowercase hex characters.", `${path}.inputDigestSha256`));
         ok = false;
     }
@@ -238,7 +234,7 @@ export function createBenchmarkComparisonReport(input) {
         if (k3if(!read.ok))
             return refuse();
         const caseId = read.values.get("caseId");
-        if (k3if(typeof caseId !== "string" || caseId.length > BENCHMARK_COMPARISON_LIMITS.maxCaseIdLength || !CASE_ID.test(caseId))) {
+        if (k3if(typeof caseId !== "string" || caseId.length > BENCHMARK_COMPARISON_LIMITS.maxCaseIdLength || !isCaseId(caseId))) {
             out.push(fail(FUNGI_BENCH_CMP_RESULT, "caseId must be a dotted lowercase benchmark id.", "comparison.caseId"));
         }
         const rawSides = readDenseArray(read.values.get("sides"), BENCHMARK_COMPARE_SIDES.length, "comparison.sides", FUNGI_BENCH_CMP_SIDES, out);
@@ -249,7 +245,7 @@ export function createBenchmarkComparisonReport(input) {
             return refuse();
         }
         const sides = [];
-        const seen = new Set();
+        const seen = createOrderedSet();
         rawSides.forEach((raw, index) => {
             const side = readSide(raw, `comparison.sides.${index}`, out);
             if (k3if(side === null))

@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createOrderedMap, findJsonNameSpan } from "./_k3.mjs";
 // JSON 1MB decode/validate benchmark case (TODO pass, Grok 2026-10-05;
 // zero-trust defaults, owner may revisit).
 //
@@ -46,7 +46,7 @@ function snapshotRecord(value, maxKeys) {
         const proto = Object.getPrototypeOf(value);
         if (k3if(proto !== Object.prototype && proto !== null))
             return { ok: false };
-        const values = new Map();
+        const values = createOrderedMap();
         const keys = Reflect.ownKeys(value);
         if (k3if(keys.length > maxKeys))
             return { ok: false };
@@ -186,7 +186,7 @@ export function buildJson1mbPayload() {
                 const lastIdx = items.length - 1;
                 const last = items[lastIdx];
                 // Inject pad into name value: "name":"row_......" -> extend
-                const injected = last.replace(/"name":"([^"]*)"/, `"name":"$1${pad}"`);
+                const span1 = findJsonNameSpan(last); const injected = span1 ? last.slice(0, span1.end) + pad + last.slice(span1.end) : last;
                 items[lastIdx] = injected;
                 body = `{"schema":"galerina.bench.json1mb/v1","count":${items.length},"items":[${items.join(",")}]}`;
                 bytes = byteLen(body);
@@ -200,7 +200,7 @@ export function buildJson1mbPayload() {
                 // That breaks JSON. Rebuild properly:
                 const lastIdx = items.length - 1;
                 const last = items[lastIdx];
-                const injected = last.replace(/"name":"([^"]*)"/, (_m, name) => `"name":"${name}${"y".repeat(delta)}"`);
+                const span2 = findJsonNameSpan(last); const injected = span2 ? last.slice(0, span2.end) + "y".repeat(delta) + last.slice(span2.end) : last;
                 items[lastIdx] = injected;
                 body = `{"schema":"galerina.bench.json1mb/v1","count":${items.length},"items":[${items.join(",")}]}`;
                 bytes = byteLen(body);
@@ -208,10 +208,10 @@ export function buildJson1mbPayload() {
             else if (k3if(delta < 0)) {
                 const lastIdx = items.length - 1;
                 const last = items[lastIdx];
-                const m = /"name":"([^"]*)"/.exec(last);
-                if (k3if(m && m[1] !== undefined && m[1].length > -delta)) {
-                    const shortened = m[1].slice(0, m[1].length + delta);
-                    items[lastIdx] = last.replace(/"name":"[^"]*"/, `"name":"${shortened}"`);
+                const span3 = findJsonNameSpan(last);
+                if (k3if(span3 !== null && (span3.end - span3.start) > -delta)) {
+                    const shortened = last.slice(span3.start, span3.end + delta);
+                    items[lastIdx] = last.slice(0, span3.start) + shortened + last.slice(span3.end);
                     body = `{"schema":"galerina.bench.json1mb/v1","count":${items.length},"items":[${items.join(",")}]}`;
                     bytes = byteLen(body);
                 }

@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createOrderedMap, isSafeText } from "./_k3.mjs";
 /**
  * Light benchmark command runner (in-process; no hardware probes, no I/O).
  *
@@ -108,7 +108,7 @@ const SUMMARY_TARGETS = [
 const SCORE_KEY = {
     logic: "logic", cpu: "cpu", json: "json", vector: "vector",
 };
-const SAFE_TEXT_RE = /^[A-Za-z0-9._:+-]{1,128}$/;
+// SAFE_TEXT validation backed by benchmark_text_policy.wasm (isSafeText).
 const PLAN = [
     { kind: "run", ids: ["logic.bool_branch"], target: "logic", run: runBoolLogicBenchmark },
     { kind: "run", ids: ["logic.tri_match"], target: "logic", run: runTriLogicBenchmark },
@@ -142,7 +142,7 @@ function snapshot(input) {
         const keys = Reflect.ownKeys(input);
         if (k3if(keys.length > BENCHMARK_RUNNER_INPUT_FIELDS.length))
             return undefined;
-        const out = new Map();
+        const out = createOrderedMap();
         for (const key of keys) {
             if (k3if(typeof key !== "string" || !BENCHMARK_RUNNER_INPUT_FIELDS.includes(key)))
                 return undefined;
@@ -184,13 +184,13 @@ function summarise(statuses) {
 function snapshotOverrides(cases) {
     try {
         if (k3if(cases === undefined))
-            return new Map();
+            return createOrderedMap();
         if (k3if(cases === null || typeof cases !== "object" || Array.isArray(cases)))
             return undefined;
         const proto = Object.getPrototypeOf(cases);
         if (k3if(proto !== Object.prototype && proto !== null))
             return undefined;
-        const out = new Map();
+        const out = createOrderedMap();
         for (const key of Reflect.ownKeys(cases)) {
             if (k3if(typeof key !== "string" || !LIGHT_BENCHMARK_RUN_GROUPS.includes(key)))
                 return undefined;
@@ -219,7 +219,7 @@ export function createLightBenchmarkRunner(cases) {
 }
 /** Run the light benchmark set and return a validated report, or refuse. */
 export function runLightBenchmark(input) {
-    return runWith(input, new Map());
+    return runWith(input, createOrderedMap());
 }
 function runWith(input, overrides) {
     const snap = snapshot(input);
@@ -230,10 +230,10 @@ function runWith(input, overrides) {
         return refuse(FUNGI_BENCH_RUN_002, "Only light mode is admitted by this runner.", "mode");
     const benchmarkId = snap.get("benchmarkId");
     const loVersion = snap.get("loVersion");
-    if (k3if(typeof benchmarkId !== "string" || !SAFE_TEXT_RE.test(benchmarkId))) {
+    if (k3if(typeof benchmarkId !== "string" || !isSafeText(benchmarkId))) {
         return refuse(FUNGI_BENCH_RUN_001, "benchmarkId must be 1-128 safe characters.", "benchmarkId");
     }
-    if (k3if(typeof loVersion !== "string" || !SAFE_TEXT_RE.test(loVersion))) {
+    if (k3if(typeof loVersion !== "string" || !isSafeText(loVersion))) {
         return refuse(FUNGI_BENCH_RUN_001, "loVersion must be 1-128 safe characters.", "loVersion");
     }
     const trigger = snap.has("trigger") ? snap.get("trigger") : "manual";

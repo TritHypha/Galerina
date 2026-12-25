@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createOrderedMap } from "./_k3.mjs";
 // JSON 10MB streaming validate benchmark case (TODO pass, Grok 2026-10-05;
 // zero-trust defaults, owner may revisit).
 //
@@ -59,7 +59,7 @@ function snapshotRecord(value, maxKeys) {
         const proto = Object.getPrototypeOf(value);
         if (k3if(proto !== Object.prototype && proto !== null))
             return { ok: false };
-        const values = new Map();
+        const values = createOrderedMap();
         const keys = Reflect.ownKeys(value);
         if (k3if(keys.length > maxKeys))
             return { ok: false };

@@ -10,21 +10,155 @@
     "tools_benchmark_policy": [
       "isBinaryFlag",
       "conditionVerdictK3",
-      "toolsBenchmarkAdmissionK3"
+      "toolsBenchmarkAdmissionK3",
+      "bucketLogicalCoresCode",
+      "bucketTotalMemoryCode",
+      "isReportShareableK3",
+      "decideAutoRunCode",
+      "decideSubmissionCode",
+      "boundedIntOptionK3",
+      "checkComparisonSidesK3"
+    ],
+    "benchmark_text_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "unitAt",
+      "isValidRange",
+      "notBit",
+      "eqBit",
+      "geBit",
+      "ltBit",
+      "keepUnless",
+      "minInt",
+      "addIdx",
+      "subIdx",
+      "winLimit",
+      "addDecDigit",
+      "nextSearchIdx",
+      "stepWhile",
+      "nextWindowPos",
+      "isDigitCu",
+      "isUpperCu",
+      "isLowerCu",
+      "isAlphaCu",
+      "isAlnumCu",
+      "isWordCu",
+      "isHexCu",
+      "isLowerHexCu",
+      "isAlphaUnderCu",
+      "isSemverNumEnd",
+      "isSemverPreCu",
+      "isSemverK3",
+      "semverMajor",
+      "isOutDirCu",
+      "isDotSegment",
+      "scanSlashEnd",
+      "isOutDirTokenK3",
+      "isSummaryIdCu",
+      "isSummaryIdK3",
+      "scanDigitsWindow",
+      "scanDigitsAll",
+      "checkPreCharsWindow",
+      "isSummaryVersionK3",
+      "isSafeTextCu",
+      "isSafeTextK3",
+      "isCpuFlagCu",
+      "isCpuFlagK3",
+      "isClaimedTokenCu",
+      "isClaimedTokenK3",
+      "isLowerAlnumUnderCu",
+      "scanCaseIdSegWindow",
+      "scanCaseIdSegAll",
+      "isCaseIdK3",
+      "isSha256HexLowerK3",
+      "isToolNameK3",
+      "isToolVersionRestCu",
+      "isToolVersionK3",
+      "isFlagNameRestCu",
+      "isFlagValCu",
+      "flagPrefixEnd",
+      "scanFlagNameEnd",
+      "isComparisonFlagK3",
+      "isWordBoundaryBefore",
+      "isWordBoundaryAfter",
+      "scanAlphaUnderWindow",
+      "scanWordWindow",
+      "matchPercentVarAt",
+      "matchEnvAssignAt",
+      "matchDriveAt",
+      "scan1to3Digits",
+      "matchIpv4At",
+      "matchIpv6PairAt",
+      "isIdentifyingAt",
+      "scanIdentifyingWindow",
+      "isIdentifyingTextK3",
+      "matchJsonNamePrefixAt",
+      "findNextQuoteWindow",
+      "findNextQuoteAll",
+      "jsonNameValStartAt",
+      "findJsonNameWindow",
+      "findJsonNameValueStart",
+      "findJsonNameValueEnd"
+    ],
+    "benchmark_vocab_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "unitAt",
+      "isValidRange",
+      "eq3",
+      "eq4",
+      "eq5",
+      "eq6",
+      "eq7",
+      "eq8",
+      "eq9",
+      "classifyOsFamilyCode",
+      "classifyArchCode",
+      "classifyIsaByArchCode",
+      "classifyVectorFeatureFlagCode",
+      "eqBit",
+      "keepUnless",
+      "nextSearchIdx",
+      "containsEquals",
+      "classifyCliFlagCode"
     ]
   },
   "artifacts": {
     "src/tools_benchmark_policy.fungi": {
-      "bytes": 1464,
-      "sha256": "63743c195a6741058c0c45f2592378e6d5fe9956470c0ff96495a818d37c4a55"
+      "bytes": 5892,
+      "sha256": "90d65848e9fc27ebf35dc962aa79978d0b2a05c3359994adf5195d05ffd6bc83"
     },
     "wasm/tools_benchmark_policy.wat": {
-      "bytes": 1745,
-      "sha256": "0fc21257162fb9de39f10e7cc06954cd30913ce5127513131f8d106ea1685879"
+      "bytes": 11208,
+      "sha256": "4db9288022df22ab05aa166255246c2d87dba153ae7c309b9c540001b21e790b"
     },
     "wasm/tools_benchmark_policy.wasm": {
-      "bytes": 249,
-      "sha256": "7daaa4df92836e9a4882a8ce360d7fcc4d0566237945df25e56f837c8ed329ff"
+      "bytes": 1322,
+      "sha256": "ba7f2fcf97ce95edc4ddcbca524a7d853227101659b410a7080104c0aac610d4"
+    },
+    "src/benchmark_text_policy.fungi": {
+      "bytes": 31535,
+      "sha256": "3f1f73d62d9e3c02419e5c989cd0d2ccfb5a6a5873540b9944efcae5f486a9f4"
+    },
+    "wasm/benchmark_text_policy.wat": {
+      "bytes": 93980,
+      "sha256": "9abe7052c0a4e8541d6d52532048230db14f1d45d1912b88211fa38996c896ed"
+    },
+    "wasm/benchmark_text_policy.wasm": {
+      "bytes": 9127,
+      "sha256": "49d6593da4eb340f38d6d053640780563868eb530215737ed937bd2999204441"
+    },
+    "src/benchmark_vocab_policy.fungi": {
+      "bytes": 10656,
+      "sha256": "a228a09e69bea374365d598af7d61e3d06b2ccfb19533d027d09fa944d72b2c5"
+    },
+    "wasm/benchmark_vocab_policy.wat": {
+      "bytes": 30836,
+      "sha256": "b96ce3bc7ef0c8c5887e89299e0b855cf23c7074a59d75fa19f90d17290163e6"
+    },
+    "wasm/benchmark_vocab_policy.wasm": {
+      "bytes": 3535,
+      "sha256": "c09aecd6cf50bb0b5d4aa7469c14976014e0677b8cf521b1aa9d708a8920944a"
     }
   }
 }

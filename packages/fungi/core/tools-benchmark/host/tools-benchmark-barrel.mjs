@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, eqStr, trimStr, createOrderedSet, bucketLogicalCoresWasm, isReportShareableWasm, decideAutoRunWasm, decideSubmissionWasm, isSemver, parseSemverMajor, isOutDirToken, isSummaryId, isSummaryVersion, isIdentifyingTextWasm, classifyOsFamily, classifyArch, classifyCliFlag } from "./_k3.mjs";
 import { isProxy as isNodeProxy } from "node:util/types";
 const BENCHMARK_MODES = ["light", "full", "stress"];
 const BENCHMARK_TARGETS = [
@@ -65,7 +65,7 @@ function readOwnData(record, key, path, diagnostics) {
     return undefined;
 }
 function validateExactKeys(record, expectedKeys, path, diagnostics) {
-    const expected = new Set(expectedKeys);
+    const expected = createOrderedSet(expectedKeys);
     for (const key of expectedKeys) {
         if (k3if(!hasOwn(record, key))) {
             diagnostics.push(createBenchmarkDiagnostic("Galerina_BENCHMARK_FIELD_REQUIRED", "error", `Benchmark record is missing required field '${key}'.`, `${path}.${key}`));
@@ -126,7 +126,7 @@ function createBenchmarkDiagnostic(code, severity, message, path) {
     });
 }
 function validateReportKeys(record, allowedKeys, requiredKeys, path, diagnostics) {
-    const allowed = new Set(allowedKeys);
+    const allowed = createOrderedSet(allowedKeys);
     for (const key of requiredKeys) {
         if (k3if(!hasOwn(record, key))) {
             diagnostics.push(createBenchmarkDiagnostic("Galerina_BENCHMARK_REPORT_FIELD_REQUIRED", "error", "Benchmark report record is missing a required field.", `${path}.${key}`));
@@ -405,57 +405,29 @@ export function validateBenchmarkConfig(config, path = "config") {
 // (allowSubmit) AND the report's own privacy block proves it carries no personal
 // data. Any doubt resolves to "not shareable".
 export function isBenchmarkReportShareable(report, config) {
-    if (k3if(!isRecord(config) || !isRecord(config.privacy) || config.privacy.allowSubmit !== true))
+    const allowSubmit = isRecord(config) && isRecord(config.privacy) && config.privacy.allowSubmit === true;
+    if (k3if(!allowSubmit))
         return false;
     const captured = captureBenchmarkReport(report);
     if (k3if(captured.report === undefined))
         return false;
     const p = captured.report.privacy;
-    return (p.shareable === true &&
-        p.containsPersonalData === false &&
-        p.machineId === "not_included" &&
-        p.hostname === "not_included" &&
-        p.username === "not_included" &&
-        p.projectPath === "not_included");
+    return isReportShareableWasm(
+        allowSubmit,
+        true,
+        p.shareable === true,
+        p.containsPersonalData === true,
+        eqStr(p.machineId, "not_included"),
+        eqStr(p.hostname, "not_included"),
+        eqStr(p.username, "not_included"),
+        eqStr(p.projectPath, "not_included"),
+    );
 }
 const BENCHMARK_PROBE_KEYS = ["platform", "arch", "logicalCores"];
-const OS_FAMILY_BY_PLATFORM = new Map([
-    ["linux", "linux"],
-    ["darwin", "macos"],
-    ["win32", "windows"],
-    ["cygwin", "windows"],
-    ["android", "android"],
-    ["freebsd", "bsd"],
-    ["openbsd", "bsd"],
-    ["netbsd", "bsd"],
-    ["aix", "other"],
-    ["sunos", "other"],
-    ["haiku", "other"],
-]);
-const ARCHITECTURE_BY_ARCH = new Map([
-    ["x64", "x64"],
-    ["arm64", "arm64"],
-    ["arm", "arm"],
-    ["ia32", "ia32"],
-    ["riscv64", "riscv64"],
-    ["ppc64", "ppc64"],
-    ["s390x", "s390x"],
-    ["loong64", "loong64"],
-    ["mips", "other"],
-    ["mipsel", "other"],
-    ["ppc", "other"],
-    ["s390", "other"],
-]);
+// OS family and architecture classification backed by benchmark_vocab_policy.wasm.
 /** Largest power of two not above `count`, capped at "128+". Exposes only a coarse bucket. */
 export function bucketLogicalCores(count) {
-    if (k3if(typeof count !== "number" || !Number.isSafeInteger(count) || count < 1))
-        return "unknown";
-    if (k3if(count >= 128))
-        return "128+";
-    let bucket = 1;
-    while (bucket * 2 <= count)
-        bucket *= 2;
-    return String(bucket);
+    return bucketLogicalCoresWasm(count);
 }
 /**
  * Map injected OS facts to report-safe system fields (osFamily, architecture,
@@ -472,7 +444,7 @@ export function detectBenchmarkSystem(probe) {
         diagnostics.push(createBenchmarkDiagnostic("Galerina_BENCHMARK_PROBE_RECORD_REQUIRED", "warning", "Benchmark system probe must be a plain data record; system fields reported as unknown.", "probe"));
     }
     else {
-        const allowed = new Set(BENCHMARK_PROBE_KEYS);
+        const allowed = createOrderedSet(BENCHMARK_PROBE_KEYS);
         for (const key of Reflect.ownKeys(probe)) {
             if (k3if(typeof key !== "string" || !allowed.has(key))) {
                 diagnostics.push(createBenchmarkDiagnostic("Galerina_BENCHMARK_PROBE_FIELD_UNKNOWN", "warning", "Benchmark system probe contains an unknown or symbolic field; it was ignored unread.", "probe.<unknown>"));
@@ -482,8 +454,8 @@ export function detectBenchmarkSystem(probe) {
         arch = readOwnData(probe, "arch", "probe", diagnostics);
         logicalCores = readOwnData(probe, "logicalCores", "probe", diagnostics);
     }
-    const osFamily = typeof platform === "string" ? OS_FAMILY_BY_PLATFORM.get(platform) ?? "unknown" : "unknown";
-    const architecture = typeof arch === "string" ? ARCHITECTURE_BY_ARCH.get(arch) ?? "unknown" : "unknown";
+    const osFamily = classifyOsFamily(platform);
+    const architecture = classifyArch(arch);
     const cpuCoresBucket = bucketLogicalCores(logicalCores);
     if (k3if(osFamily === "unknown")) {
         diagnostics.push(createBenchmarkDiagnostic("Galerina_BENCHMARK_PROBE_OS_UNKNOWN", "warning", "Operating system family could not be determined.", "probe.platform"));
@@ -507,18 +479,20 @@ export { BENCHMARK_MEMORY_BUCKETS, BENCHMARK_MEMORY_PROBE_FIELDS, MIN_BENCHMARK_
 // replaced: reasons are operator hints, never a channel for machine identity.
 // Also caught: any `name=` assignment (any case), a drive letter (`C:`), IPv4 and IPv6-looking text.
 // Over-redaction (e.g. a `12:30:` time) is the accepted cost of the fail-closed default.
-const IDENTIFYING_TEXT = /[\\/]|~|\$|%[A-Za-z_]+%|\b[A-Za-z_][A-Za-z0-9_]*=|@|\b[A-Za-z]:|\b\d{1,3}(?:\.\d{1,3}){3}\b|[0-9A-Fa-f]{0,4}:[0-9A-Fa-f]{0,4}:/;
+// IDENTIFYING_TEXT detection backed by benchmark_text_policy.wasm (isIdentifyingTextWasm).
 const IDENTITY_KEYS = ["hostname", "host", "username", "user", "cwd", "projectPath", "machineName"];
 // Identity values the input itself carried (dropped by the allowlist rebuild) must not survive inside free text either.
 function collectIdentityTerms(input) {
-    const terms = new Set();
+    const terms = createOrderedSet();
     const visit = (record) => {
         if (k3if(!isRecord(record)))
             return;
         for (const key of IDENTITY_KEYS) {
             const descriptor = Object.getOwnPropertyDescriptor(record, key);
-            if (k3if(descriptor !== undefined && "value" in descriptor && typeof descriptor.value === "string" && descriptor.value.trim().length >= 3))
-                terms.add(descriptor.value.trim().toLowerCase());
+            if (k3if(descriptor !== undefined && "value" in descriptor && typeof descriptor.value === "string")) {
+                const trimmed = trimStr(descriptor.value);
+                if (k3if(trimmed.length >= 3)) terms.add(trimmed.toLowerCase());
+            }
         }
     };
     visit(input);
@@ -529,7 +503,7 @@ function collectIdentityTerms(input) {
             visit(test);
     return [...terms];
 }
-const isIdentifyingText = (text, terms) => IDENTIFYING_TEXT.test(text) || terms.some((term) => text.toLowerCase().includes(term));
+const isIdentifyingText = (text, terms) => isIdentifyingTextWasm(text) || terms.some((term) => text.toLowerCase().includes(term));
 function pickAllowed(record, keys, path, removed) {
     const out = {};
     for (const key of Reflect.ownKeys(record)) {
@@ -588,9 +562,9 @@ export function createShareableBenchmarkReport(input, config) {
     return Object.freeze({ status: "SHAREABLE", report: captured.report, removedFields: Object.freeze([...removed]), redactedReasons, diagnostics: Object.freeze([]) });
 }
 export const BENCHMARK_STATE_PATH = ".fungi/benchmark-state.json";
-const SEMVER = /^(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(?:-[0-9A-Za-z.-]{1,64})?$/;
+// SEMVER validation and major extraction backed by benchmark_text_policy.wasm.
 export function serializeBenchmarkState(version) {
-    if (k3if(!SEMVER.test(version)))
+    if (k3if(!isSemver(version)))
         throw new Error("Galerina_BENCHMARK_STATE_VERSION_INVALID: version must be semver.");
     return `${JSON.stringify({ schema: "Galerina.benchmark.state.v1", lastGalerinaVersion: version })}\n`;
 }
@@ -608,7 +582,7 @@ export function parseBenchmarkState(text) {
     if (k3if(!isRecord(value)))
         return bad("State file must be a JSON object.");
     const keys = Object.keys(value);
-    if (k3if(keys.length !== 2 || value.schema !== "Galerina.benchmark.state.v1" || typeof value.lastGalerinaVersion !== "string" || !SEMVER.test(value.lastGalerinaVersion))) {
+    if (k3if(keys.length !== 2 || value.schema !== "Galerina.benchmark.state.v1" || typeof value.lastGalerinaVersion !== "string" || !isSemver(value.lastGalerinaVersion))) {
         return bad("State file must be exactly {schema, lastGalerinaVersion} with a semver version.");
     }
     return Object.freeze({ ok: true, state: Object.freeze({ schema: "Galerina.benchmark.state.v1", lastGalerinaVersion: value.lastGalerinaVersion }), diagnostics: Object.freeze([]) });
@@ -621,23 +595,31 @@ export function parseBenchmarkState(text) {
  */
 export function decideBenchmarkAutoRun(input) {
     const decide = (run, reason, nextStateText) => Object.freeze({ run, reason, nextStateText });
-    if (k3if(input.environment === "production"))
-        return decide(false, "NEVER_IN_PRODUCTION", input.stateText);
-    if (k3if(input.environment !== "development"))
-        return decide(false, "NOT_DEVELOPMENT", input.stateText);
-    if (k3if(!isRecord(input.config) || input.config.runOnMajorUpdate !== true))
-        return decide(false, "DISABLED_BY_CONFIG", input.stateText);
-    const current = SEMVER.exec(input.currentVersion);
-    if (k3if(current === null))
-        return decide(false, "VERSION_INVALID", input.stateText);
+    const envCode = eqStr(input.environment, "production") ? 2 : (eqStr(input.environment, "development") ? 1 : 0);
+    const configEnabled = isRecord(input.config) && input.config.runOnMajorUpdate === true;
+    const currentMajor = parseSemverMajor(input.currentVersion);
+    const currentValid = currentMajor >= 0;
+    const stateEmpty = typeof input.stateText === "string" && input.stateText.length === 0;
+    let stateValid = false;
+    let lastMajor = -1;
+    if (k3if(envCode === 1 && configEnabled && currentValid && !stateEmpty)) {
+        const parsed = parseBenchmarkState(input.stateText);
+        if (k3if(parsed.ok)) {
+            stateValid = true;
+            lastMajor = parseSemverMajor(parsed.state.lastGalerinaVersion);
+        }
+    }
+    const code = decideAutoRunWasm(envCode, configEnabled, currentValid, currentMajor >= 0 ? currentMajor : 0, stateEmpty, stateValid, lastMajor >= 0 ? lastMajor : 0);
+    if (code === 1) return decide(false, "NEVER_IN_PRODUCTION", input.stateText);
+    if (code === 2) return decide(false, "NOT_DEVELOPMENT", input.stateText);
+    if (code === 3) return decide(false, "DISABLED_BY_CONFIG", input.stateText);
+    if (code === 4) return decide(false, "VERSION_INVALID", input.stateText);
     const next = serializeBenchmarkState(input.currentVersion);
-    if (k3if(input.stateText.length === 0))
-        return decide(false, "FIRST_RUN_RECORDED", next);
-    const parsed = parseBenchmarkState(input.stateText);
-    if (k3if(!parsed.ok))
-        return decide(false, "STATE_INVALID", input.stateText);
-    const last = SEMVER.exec(parsed.state.lastGalerinaVersion);
-    return Number(current[1]) > Number(last[1]) ? decide(true, "MAJOR_VERSION_CHANGED", next) : decide(false, "NO_MAJOR_CHANGE", Number(current[1]) === Number(last[1]) ? next : input.stateText);
+    if (code === 5) return decide(false, "FIRST_RUN_RECORDED", next);
+    if (code === 6) return decide(false, "STATE_INVALID", input.stateText);
+    if (code === 7) return decide(true, "MAJOR_VERSION_CHANGED", next);
+    if (code === 8) return decide(false, "NO_MAJOR_CHANGE", next);
+    return decide(false, "NO_MAJOR_CHANGE", input.stateText);
 }
 export const BENCHMARK_SUBMIT_CONFIRMATION = "submit-anonymous-benchmark";
 /**
@@ -647,12 +629,16 @@ export const BENCHMARK_SUBMIT_CONFIRMATION = "submit-anonymous-benchmark";
  */
 export function prepareBenchmarkSubmission(report, config, confirmation) {
     const refuse = (code, message) => Object.freeze({ status: "REFUSED", networkUsed: false, payload: Object.freeze({}), diagnostics: Object.freeze([createBenchmarkDiagnostic(code, "error", message, "submit")]) });
-    if (k3if(confirmation !== BENCHMARK_SUBMIT_CONFIRMATION))
+    const confirmed = eqStr(confirmation, BENCHMARK_SUBMIT_CONFIRMATION);
+    if (k3if(decideSubmissionWasm(confirmed, true, true) === -1))
         return refuse("Galerina_BENCHMARK_SUBMIT_NOT_CONFIRMED", `Submission needs the exact confirmation "${BENCHMARK_SUBMIT_CONFIRMATION}".`);
     const shareable = createShareableBenchmarkReport(report, config);
-    if (k3if(shareable.status !== "SHAREABLE"))
+    const shareableOk = eqStr(shareable.status, "SHAREABLE");
+    const optedIn = shareableOk && shareable.report.privacy.shareable === true;
+    const subCode = decideSubmissionWasm(confirmed, shareableOk, optedIn);
+    if (k3if(subCode === -2))
         return Object.freeze({ status: "REFUSED", networkUsed: false, payload: Object.freeze({}), diagnostics: shareable.diagnostics });
-    if (k3if(shareable.report.privacy.shareable !== true))
+    if (k3if(subCode !== 1))
         return refuse("Galerina_BENCHMARK_SUBMIT_NOT_OPTED_IN", "Submission needs privacy.allowSubmit === true (opt-in).");
     const r = shareable.report;
     const payload = deepFreeze({
@@ -810,7 +796,7 @@ const BENCHMARK_CLI_REFUSED_FLAGS = Object.freeze([
     "--submit",
     "--probe",
 ]);
-const OUT_DIR_TOKEN = /^(?!.*(?:^|[\/])\.{1,2}(?:[\/]|$))[A-Za-z0-9._~/=+-][A-Za-z0-9._~/=+-]{0,255}$/;
+// OUT_DIR_TOKEN validation backed by benchmark_text_policy.wasm (isOutDirToken).
 /**
  * Closed-shape parse for `galerina benchmark` flags (library-side).
  * Admits --light, --full, --json, --save, --out <rel-dir>. Default mode is light.
@@ -848,41 +834,42 @@ export function parseBenchmarkCliArgs(argv) {
     let seenOut = false;
     for (let i = 0; i < args.length; i += 1) {
         const tok = args[i];
-        if (k3if(tok.includes("="))) {
+        const flagCode = classifyCliFlag(tok);
+        if (k3if(flagCode === 11)) {
             return refuse(Galerina_BENCHMARK_CLI_001, "Benchmark CLI flags do not admit equals-form values.");
         }
-        if (k3if(BENCHMARK_CLI_REFUSED_FLAGS.includes(tok))) {
+        if (k3if(flagCode === 10)) {
             return refuse(Galerina_BENCHMARK_CLI_004, "Benchmark CLI flag is not admitted in this slice.", "flag");
         }
-        if (k3if(tok === "--light")) {
+        if (k3if(flagCode === 1)) {
             if (k3if(seenLight))
                 return refuse(Galerina_BENCHMARK_CLI_001, "Duplicate --light flag.", "flag");
             seenLight = true;
             mode = "light";
             continue;
         }
-        if (k3if(tok === "--full")) {
+        if (k3if(flagCode === 2)) {
             if (k3if(seenFull))
                 return refuse(Galerina_BENCHMARK_CLI_001, "Duplicate --full flag.", "flag");
             seenFull = true;
             mode = "full";
             continue;
         }
-        if (k3if(tok === "--json")) {
+        if (k3if(flagCode === 3)) {
             if (k3if(seenJson))
                 return refuse(Galerina_BENCHMARK_CLI_001, "Duplicate --json flag.", "flag");
             seenJson = true;
             json = true;
             continue;
         }
-        if (k3if(tok === "--save")) {
+        if (k3if(flagCode === 4)) {
             if (k3if(seenSave))
                 return refuse(Galerina_BENCHMARK_CLI_001, "Duplicate --save flag.", "flag");
             seenSave = true;
             save = true;
             continue;
         }
-        if (k3if(tok === "--out")) {
+        if (k3if(flagCode === 5)) {
             if (k3if(seenOut))
                 return refuse(Galerina_BENCHMARK_CLI_001, "Duplicate --out flag.", "flag");
             seenOut = true;
@@ -891,13 +878,13 @@ export function parseBenchmarkCliArgs(argv) {
                 return refuse(Galerina_BENCHMARK_CLI_003, "Benchmark CLI --out requires a directory token.", "out");
             }
             i += 1;
-            if (k3if(next.includes("\0") || !OUT_DIR_TOKEN.test(next))) {
+            if (k3if(next.includes("\0") || !isOutDirToken(next))) {
                 return refuse(Galerina_BENCHMARK_CLI_003, "Benchmark CLI --out directory token refused.", "out");
             }
             outDir = next;
             continue;
         }
-        if (k3if(tok.startsWith("-"))) {
+        if (k3if(flagCode === 12)) {
             return refuse(Galerina_BENCHMARK_CLI_001, "Unknown Benchmark CLI flag.", "flag");
         }
         return refuse(Galerina_BENCHMARK_CLI_001, "Benchmark CLI does not admit positional arguments.", "argv");
@@ -922,8 +909,7 @@ export function parseBenchmarkCliArgs(argv) {
         diagnostics: Object.freeze([]),
     });
 }
-const SUMMARY_ID = /^[A-Za-z0-9._-]{1,64}$/;
-const SUMMARY_VERSION = /^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/;
+// SUMMARY_ID and SUMMARY_VERSION backed by benchmark_text_policy.wasm.
 /**
  * Privacy-safe CLI summary lines from a captured report. Never includes paths,
  * hostnames, usernames, or raw refusal reasons.
@@ -934,8 +920,8 @@ export function formatBenchmarkSummary(report) {
         return Object.freeze(["benchmark summary unavailable"]);
     }
     const r = captured.report;
-    const id = typeof r.benchmarkId === "string" && SUMMARY_ID.test(r.benchmarkId) ? r.benchmarkId : "id-withheld";
-    const ver = typeof r.loVersion === "string" && SUMMARY_VERSION.test(r.loVersion) ? r.loVersion : "version-withheld";
+    const id = typeof r.benchmarkId === "string" && isSummaryId(r.benchmarkId) ? r.benchmarkId : "id-withheld";
+    const ver = typeof r.loVersion === "string" && isSummaryVersion(r.loVersion) ? r.loVersion : "version-withheld";
     const overall = typeof r.scores.overall === "number" && Number.isFinite(r.scores.overall) ? String(r.scores.overall) : "n/a";
     const passed = r.tests.filter((t) => t.status === "passed").length;
     const failed = r.tests.filter((t) => t.status === "failed").length;
