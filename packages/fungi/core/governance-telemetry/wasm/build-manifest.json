@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.governance-telemetry.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "governance_telemetry_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "governancetelemetryContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/governance_telemetry_contract_policy.fungi": {
+      "bytes": 1278,
+      "sha256": "21ebcd7eaa3b9606d7d580a6835fa63f17b8a4de21ea063e8511cd6aa885a6c6"
+    },
+    "wasm/governance_telemetry_contract_policy.wat": {
+      "bytes": 1288,
+      "sha256": "c996804ea4a5225ea1bf5f5b0f056840e4228410499cec9350e1147bcf5b3a88"
+    },
+    "wasm/governance_telemetry_contract_policy.wasm": {
+      "bytes": 204,
+      "sha256": "08ab762f076a704b345dce109c1dbeb34918e99d2c5ce03878cda645cb553ff6"
+    }
+  }
+}

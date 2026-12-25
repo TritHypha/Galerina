@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.inference-bridge-contract.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "inference_bridge_contract_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "inferencebridgecontractContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/inference_bridge_contract_contract_policy.fungi": {
+      "bytes": 1297,
+      "sha256": "9732d5d97073aa35f376a53480761e40dfe940ede3bad4b4d65836912ae40b5e"
+    },
+    "wasm/inference_bridge_contract_contract_policy.wat": {
+      "bytes": 1304,
+      "sha256": "dd55a155c5a87f727efd126bff01a0f7366193ed047a1cec99f006d189ddcbc8"
+    },
+    "wasm/inference_bridge_contract_contract_policy.wasm": {
+      "bytes": 208,
+      "sha256": "cafaf0b65873312c2aee2c91d7b525d7023952ade155396a24c74c0990366856"
+    }
+  }
+}

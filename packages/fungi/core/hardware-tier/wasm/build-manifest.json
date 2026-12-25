@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.hardware-tier.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "hardware_tier_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "hardwaretierContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/hardware_tier_contract_policy.fungi": {
+      "bytes": 1250,
+      "sha256": "4419d5044f0c5384db8baad024af1c69b76477a1ec9832b39f0ba276ebff457b"
+    },
+    "wasm/hardware_tier_contract_policy.wat": {
+      "bytes": 1260,
+      "sha256": "7febd2d4e5b0fb32b8f271a35d775edd7fe96893f5517ed5ae58b524c096fda7"
+    },
+    "wasm/hardware_tier_contract_policy.wasm": {
+      "bytes": 197,
+      "sha256": "7bc9456b3d34a57fcb460bae513dcd57189f8cdd63856962a100bb834b457be6"
+    }
+  }
+}

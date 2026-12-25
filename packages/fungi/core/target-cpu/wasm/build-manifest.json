@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.target-cpu.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "target_cpu_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "targetcpuContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/target_cpu_contract_policy.fungi": {
+      "bytes": 1238,
+      "sha256": "f97413ba9e33d851b8ef2c99c3f8829c30c3e33af051b8eaddef2fda71d84149"
+    },
+    "wasm/target_cpu_contract_policy.wat": {
+      "bytes": 1248,
+      "sha256": "aefb1d527ba536b4822060abc3748aaf5f87b5d0bfc6e03084355192a7dba6e7"
+    },
+    "wasm/target_cpu_contract_policy.wasm": {
+      "bytes": 194,
+      "sha256": "5eb85ea6e591bddab7f0e00e41e5b4dd8fd63d0b68831598a0b33c65817e9779"
+    }
+  }
+}

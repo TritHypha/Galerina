@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.cpu-kernels.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "cpu_kernels_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "cpukernelsContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/cpu_kernels_contract_policy.fungi": {
+      "bytes": 1242,
+      "sha256": "5dd905254367fde401f14f415060895e4e37b025c6a0087c36a8485997bd671d"
+    },
+    "wasm/cpu_kernels_contract_policy.wat": {
+      "bytes": 1252,
+      "sha256": "8d62dd6257071f65bf9ceb905c9b09f678818d5b9c423d9f7998393c52535768"
+    },
+    "wasm/cpu_kernels_contract_policy.wasm": {
+      "bytes": 195,
+      "sha256": "c4233e07cc316aedb9b13ae2b629da3545f13bc56da0e4952f89b6296daebb21"
+    }
+  }
+}

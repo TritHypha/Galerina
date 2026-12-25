@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.target-gpu.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "target_gpu_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "targetgpuContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/target_gpu_contract_policy.fungi": {
+      "bytes": 1238,
+      "sha256": "de8e7d8c3539db3e030383fd87b5a1fd059397803157b977049dc705a24b7626"
+    },
+    "wasm/target_gpu_contract_policy.wat": {
+      "bytes": 1248,
+      "sha256": "ffe5b9f503ff4356d327259cd94d7b9c6f6ca9f285fb138777e7ddddfbc3776b"
+    },
+    "wasm/target_gpu_contract_policy.wasm": {
+      "bytes": 194,
+      "sha256": "644888e32a81f6d0c17637279c9f1b39417b04fec15e663c88e1318d4edb5b20"
+    }
+  }
+}

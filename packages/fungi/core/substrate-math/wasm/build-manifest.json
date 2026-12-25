@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.substrate-math.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "substrate_math_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "substratemathContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/substrate_math_contract_policy.fungi": {
+      "bytes": 1254,
+      "sha256": "8a2b1d956086552bc96219401f61190a5b9852362a7b1ebc8164d5bc588d522a"
+    },
+    "wasm/substrate_math_contract_policy.wat": {
+      "bytes": 1264,
+      "sha256": "e46066f7733141f17cf37c2d2b4500bbcd4a9ed7b34260a362dc5a2cb40e4619"
+    },
+    "wasm/substrate_math_contract_policy.wasm": {
+      "bytes": 198,
+      "sha256": "f7109ed3b7d861ef1454968d761bc172a600c62533129a8f38eb76ea41c66006"
+    }
+  }
+}

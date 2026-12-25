@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.target-js.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "target_js_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "targetjsContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/target_js_contract_policy.fungi": {
+      "bytes": 1234,
+      "sha256": "430a59992a4a19a39ec0237dee6ce18b69316c0a845c9c2aa30cc162749fb7b2"
+    },
+    "wasm/target_js_contract_policy.wat": {
+      "bytes": 1244,
+      "sha256": "37a19e79520e2acb13f3fe0f60ba1616d4df5f0a3b6107c388e2e1796582f75a"
+    },
+    "wasm/target_js_contract_policy.wasm": {
+      "bytes": 193,
+      "sha256": "abc774803101541f2b7ce686ec7d953a7e999bef6860e91304220b86353897f8"
+    }
+  }
+}

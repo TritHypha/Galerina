@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.observability.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "observability_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "observabilityContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/observability_contract_policy.fungi": {
+      "bytes": 1251,
+      "sha256": "e1801e12ed1496c4e5b598ffa676faa290869b1dccc970f390aa7713aafdceb2"
+    },
+    "wasm/observability_contract_policy.wat": {
+      "bytes": 1264,
+      "sha256": "2c3bc5cde840cd72973f948f6e34994939112e2c6e74b29dfa8a9ed588bb9a71"
+    },
+    "wasm/observability_contract_policy.wasm": {
+      "bytes": 198,
+      "sha256": "e1ad22c6d5276b718f99c76b9e5e2032dda63c858091f98361d5858a7aa19e0d"
+    }
+  }
+}

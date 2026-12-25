@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.target-photonic.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "target_photonic_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "targetphotonicContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/target_photonic_contract_policy.fungi": {
+      "bytes": 1258,
+      "sha256": "f2ed411fcf6cb723ca30c39bd2c7491c4c79bb38b6a8a11ce3beecaa4fdc019a"
+    },
+    "wasm/target_photonic_contract_policy.wat": {
+      "bytes": 1268,
+      "sha256": "45a9e867393fbd5cac89594854f606d82009e53df8f91cada2168341ba8c33d7"
+    },
+    "wasm/target_photonic_contract_policy.wasm": {
+      "bytes": 199,
+      "sha256": "74d1d49f2ce7e8fe9508d61cd8ea222c5911eed272d4afc18a54b035f0c9627b"
+    }
+  }
+}
