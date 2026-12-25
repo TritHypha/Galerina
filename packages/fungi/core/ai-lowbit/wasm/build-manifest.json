@@ -7,24 +7,106 @@
     "target": "wasm-standalone"
   },
   "modules": {
+    "lowbit_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "incBounded",
+      "literalEqK3",
+      "literalBoundsK3",
+      "literalLength",
+      "litGguf",
+      "litTernaryAi",
+      "litTernaryWeights",
+      "litAuto",
+      "litRemoteRuntime",
+      "litPlanDashOnly",
+      "litPlanUnderscoreOnly",
+      "litReportExplanation",
+      "litDenied",
+      "litUntrusted",
+      "literalByteAt",
+      "scanLiteralMatch",
+      "literalByteStep",
+      "literalEqualsK3",
+      "asciiLowerByte",
+      "suffixByte",
+      "suffixByteStep",
+      "scanGgufSuffix",
+      "endsWithGgufK3",
+      "bytesEqualVerdictK3",
+      "unitAt",
+      "compareUtf16Window",
+      "utf16Step",
+      "finishUtf16Order"
+    ],
+    "lowbit_bounds_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "notPositiveViolationK3",
+      "greaterThanViolationK3",
+      "trimmedBlankK3",
+      "reviewLimitInvalidK3",
+      "lowbitReviewMaxOutputTokens",
+      "lowbitReviewMaxTimeoutMs",
+      "lowBitModelValidK3"
+    ],
     "lowbit_policy": [
       "isBinaryFlag",
       "conditionVerdictK3",
-      "lowBitModelValidK3"
+      "isK3Verdict",
+      "notK3",
+      "andK3",
+      "orK3",
+      "ggufExtensionViolationK3",
+      "ternaryTargetViolationK3",
+      "unsupportedMemberViolationK3",
+      "kernelUnsupportedViolationK3",
+      "reviewPlanOnlyViolationK3",
+      "reviewAuthorityViolationK3",
+      "optionalFieldPresentK3",
+      "reportFallbackK3",
+      "lowBitModelValidK3",
+      "severityIsErrorK3"
     ]
   },
   "artifacts": {
+    "src/lowbit_token_validators.fungi": {
+      "bytes": 14228,
+      "sha256": "411292707fb197384889adb187ade5310e5184df33a28762b285ba028b27a203"
+    },
+    "wasm/lowbit_token_validators.wat": {
+      "bytes": 39936,
+      "sha256": "b0bbb8360c8d35fedf0099beaa0c576288f8eafd26bbb8ab07f57bc05ce53961"
+    },
+    "wasm/lowbit_token_validators.wasm": {
+      "bytes": 4136,
+      "sha256": "c75565554e4416ea7ed20de51c69bfd16c5e65f8cc88e5a0337cbbd5af93ba21"
+    },
+    "src/lowbit_bounds_policy.fungi": {
+      "bytes": 4438,
+      "sha256": "e23f7e2dd22f181a003c3161d33bb9b5eaa250ffa9f47ce371cf1daff106399e"
+    },
+    "wasm/lowbit_bounds_policy.wat": {
+      "bytes": 4097,
+      "sha256": "fba67a66b6e658b0a684b98e10934f56653e8cb307348728fb20507b8bdfeb2c"
+    },
+    "wasm/lowbit_bounds_policy.wasm": {
+      "bytes": 570,
+      "sha256": "f89e18987b479ce7518c303e38c2c9ecabf7aeaae02efaaf2e3c086700dcde06"
+    },
     "src/lowbit_policy.fungi": {
-      "bytes": 1306,
-      "sha256": "946e6195fb75ac46cd8a2e48b7553edeeb0a0c46669343bacb97b2479896e3a3"
+      "bytes": 5854,
+      "sha256": "53cf66f143bcdfb815bad768efa90110c7a98ff3ba2d99b40fcd96e7a8c37535"
     },
     "wasm/lowbit_policy.wat": {
-      "bytes": 1208,
-      "sha256": "7709f7f997e04c99d3e64d98ec8e08d13ae7e52241f26474c3d10340d2548185"
+      "bytes": 6514,
+      "sha256": "0fd28df7dae9fa4eb615cf7dc17b8e41e13d1e5ca7223a29cc1fcd361e2dc30a"
     },
     "wasm/lowbit_policy.wasm": {
-      "bytes": 184,
-      "sha256": "95c2b98aacfe22649e510975fed62da64b1e5aec0ccd7939742a972f28475264"
+      "bytes": 864,
+      "sha256": "5d526c43bd003225b3d77832b8cafefe02c1eb638cde5ec65574f174fa6bc939"
     }
   }
 }

@@ -1,0 +1,536 @@
+@version 1
+
+/// Pure zero-trust literal, suffix, membership-equality, and UTF-16 ordering validators
+/// for @galerina/ai-lowbit (low-bit AI inference contracts and the local review adapter).
+/// Replaces the host strict-equality comparisons against "gguf", "ternary_ai",
+/// "ternary_b1_58", "auto", "remote-runtime", "plan-only", "plan_only",
+/// "report-explanation", "denied", and "untrusted", the case-insensitive ".gguf"
+/// suffix test applied to String.prototype.toLowerCase output, Array element equality
+/// (SameValueZero over strings), and the UTF-16 code-unit ordering used by JS relational
+/// comparison of two strings. Byte matching is immune to JS Object.prototype keys.
+/// Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+pure flow incBounded(i: Int, len: Int) -> Int
+contract {
+  intent { "Increment loop index i within bounded 0..65536 range." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  return i + 1
+}
+
+pure flow literalEqK3(matched: Int) -> Int
+contract {
+  intent { "Convert a literal byte match flag to K3: +1 equal, -1 unequal." }
+  effects {}
+}
+{
+  if matched == 1 { return 1 }
+  return -1
+}
+
+// Literal slice bounds: +1 readable, -1 empty (never equal to a literal), 0 UNKNOWN.
+pure flow literalBoundsK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check literal slice bounds: +1 readable, -1 empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  return 1
+}
+
+// Literal ids:
+//  1 gguf            2 ternary_ai       3 ternary_b1_58   4 auto
+//  5 remote-runtime  6 plan-only        7 plan_only       8 report-explanation
+//  9 denied         10 untrusted
+pure flow literalLength(id: Int) -> Int
+contract {
+  intent { "Return the byte length of low-bit literal id, or -1 for an unknown id." }
+  effects {}
+}
+{
+  if id == 1 { return 4 }
+  if id == 2 { return 10 }
+  if id == 3 { return 13 }
+  if id == 4 { return 4 }
+  if id == 5 { return 14 }
+  if id == 6 { return 9 }
+  if id == 7 { return 9 }
+  if id == 8 { return 18 }
+  if id == 9 { return 6 }
+  if id == 10 { return 9 }
+  return -1
+}
+
+pure flow litGguf(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'gguf'." }
+  effects {}
+}
+{
+  if i == 0 { return 103 }
+  if i == 1 { return 103 }
+  if i == 2 { return 117 }
+  if i == 3 { return 102 }
+  return -1
+}
+
+pure flow litTernaryAi(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'ternary_ai'." }
+  effects {}
+}
+{
+  if i == 0 { return 116 }
+  if i == 1 { return 101 }
+  if i == 2 { return 114 }
+  if i == 3 { return 110 }
+  if i == 4 { return 97 }
+  if i == 5 { return 114 }
+  if i == 6 { return 121 }
+  if i == 7 { return 95 }
+  if i == 8 { return 97 }
+  if i == 9 { return 105 }
+  return -1
+}
+
+pure flow litTernaryWeights(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'ternary_b1_58'." }
+  effects {}
+}
+{
+  if i == 0 { return 116 }
+  if i == 1 { return 101 }
+  if i == 2 { return 114 }
+  if i == 3 { return 110 }
+  if i == 4 { return 97 }
+  if i == 5 { return 114 }
+  if i == 6 { return 121 }
+  if i == 7 { return 95 }
+  if i == 8 { return 98 }
+  if i == 9 { return 49 }
+  if i == 10 { return 95 }
+  if i == 11 { return 53 }
+  if i == 12 { return 56 }
+  return -1
+}
+
+pure flow litAuto(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'auto'." }
+  effects {}
+}
+{
+  if i == 0 { return 97 }
+  if i == 1 { return 117 }
+  if i == 2 { return 116 }
+  if i == 3 { return 111 }
+  return -1
+}
+
+pure flow litRemoteRuntime(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'remote-runtime'." }
+  effects {}
+}
+{
+  if i == 0 { return 114 }
+  if i == 1 { return 101 }
+  if i == 2 { return 109 }
+  if i == 3 { return 111 }
+  if i == 4 { return 116 }
+  if i == 5 { return 101 }
+  if i == 6 { return 45 }
+  if i == 7 { return 114 }
+  if i == 8 { return 117 }
+  if i == 9 { return 110 }
+  if i == 10 { return 116 }
+  if i == 11 { return 105 }
+  if i == 12 { return 109 }
+  if i == 13 { return 101 }
+  return -1
+}
+
+pure flow litPlanDashOnly(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'plan-only'." }
+  effects {}
+}
+{
+  if i == 0 { return 112 }
+  if i == 1 { return 108 }
+  if i == 2 { return 97 }
+  if i == 3 { return 110 }
+  if i == 4 { return 45 }
+  if i == 5 { return 111 }
+  if i == 6 { return 110 }
+  if i == 7 { return 108 }
+  if i == 8 { return 121 }
+  return -1
+}
+
+pure flow litPlanUnderscoreOnly(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'plan_only'." }
+  effects {}
+}
+{
+  if i == 0 { return 112 }
+  if i == 1 { return 108 }
+  if i == 2 { return 97 }
+  if i == 3 { return 110 }
+  if i == 4 { return 95 }
+  if i == 5 { return 111 }
+  if i == 6 { return 110 }
+  if i == 7 { return 108 }
+  if i == 8 { return 121 }
+  return -1
+}
+
+pure flow litReportExplanation(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'report-explanation'." }
+  effects {}
+}
+{
+  if i == 0 { return 114 }
+  if i == 1 { return 101 }
+  if i == 2 { return 112 }
+  if i == 3 { return 111 }
+  if i == 4 { return 114 }
+  if i == 5 { return 116 }
+  if i == 6 { return 45 }
+  if i == 7 { return 101 }
+  if i == 8 { return 120 }
+  if i == 9 { return 112 }
+  if i == 10 { return 108 }
+  if i == 11 { return 97 }
+  if i == 12 { return 110 }
+  if i == 13 { return 97 }
+  if i == 14 { return 116 }
+  if i == 15 { return 105 }
+  if i == 16 { return 111 }
+  if i == 17 { return 110 }
+  return -1
+}
+
+pure flow litDenied(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'denied'." }
+  effects {}
+}
+{
+  if i == 0 { return 100 }
+  if i == 1 { return 101 }
+  if i == 2 { return 110 }
+  if i == 3 { return 105 }
+  if i == 4 { return 101 }
+  if i == 5 { return 100 }
+  return -1
+}
+
+pure flow litUntrusted(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'untrusted'." }
+  effects {}
+}
+{
+  if i == 0 { return 117 }
+  if i == 1 { return 110 }
+  if i == 2 { return 116 }
+  if i == 3 { return 114 }
+  if i == 4 { return 117 }
+  if i == 5 { return 115 }
+  if i == 6 { return 116 }
+  if i == 7 { return 101 }
+  if i == 8 { return 100 }
+  return -1
+}
+
+pure flow literalByteAt(id: Int, i: Int) -> Int
+contract {
+  intent { "Return byte i of low-bit literal id, or -1 when out of range." }
+  effects {}
+}
+{
+  if i < 0 { return -1 }
+  if id == 1 { return litGguf(i) }
+  if id == 2 { return litTernaryAi(i) }
+  if id == 3 { return litTernaryWeights(i) }
+  if id == 4 { return litAuto(i) }
+  if id == 5 { return litRemoteRuntime(i) }
+  if id == 6 { return litPlanDashOnly(i) }
+  if id == 7 { return litPlanUnderscoreOnly(i) }
+  if id == 8 { return litReportExplanation(i) }
+  if id == 9 { return litDenied(i) }
+  if id == 10 { return litUntrusted(i) }
+  return -1
+}
+
+// Scan the slice against literal id. Returns 1 match, -1 mismatch.
+pure flow scanLiteralMatch(base: Int, len: Int, id: Int) -> Int
+contract {
+  intent { "Return 1 iff the slice bytes equal low-bit literal id, else -1." }
+  effects {}
+}
+{
+  if len != literalLength(id) { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    ok = literalByteStep(ok, Slice.readU8(base, len, i), literalByteAt(id, i))
+    i = incBounded(i, len)
+  }
+  return ok
+}
+
+pure flow literalByteStep(ok: Int, actual: Int, expected: Int) -> Int
+contract {
+  intent { "Keep 1 while bytes match, else -1." }
+  effects {}
+}
+{
+  if ok != 1 { return -1 }
+  if actual != expected { return -1 }
+  return 1
+}
+
+// +1 equal to literal id, -1 unequal, 0 UNKNOWN (bad bounds or unknown id).
+pure flow literalEqualsK3(base: Int, len: Int, id: Int) -> Int
+contract {
+  intent { "Decide whether bytes equal a closed low-bit literal: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if literalLength(id) < 0 { return 0 }
+  let bounds: Int = literalBoundsK3(base, len)
+  if bounds == 0 { return 0 }
+  if bounds == -1 { return -1 }
+  return literalEqK3(scanLiteralMatch(base, len, id))
+}
+
+// ".gguf" suffix on String.prototype.toLowerCase output.
+// Only ASCII F, G, U lowercase into {f, g, u}; no non-ASCII code point lowercases into
+// '.', 'f', 'g', or 'u'. So ASCII case-insensitive matching of the original suffix is
+// exactly equivalent to lowercasing first. suffixLoweredFlag is 1 when the host passes
+// the already lowercased string instead (used only if a non-default toLowerCase ran).
+pure flow asciiLowerByte(b: Int) -> Int
+contract {
+  intent { "Map ASCII A-Z to a-z, leaving every other byte unchanged." }
+  effects {}
+}
+{
+  if b == 65 { return 97 }
+  if b == 66 { return 98 }
+  if b == 67 { return 99 }
+  if b == 68 { return 100 }
+  if b == 69 { return 101 }
+  if b == 70 { return 102 }
+  if b == 71 { return 103 }
+  if b == 72 { return 104 }
+  if b == 73 { return 105 }
+  if b == 74 { return 106 }
+  if b == 75 { return 107 }
+  if b == 76 { return 108 }
+  if b == 77 { return 109 }
+  if b == 78 { return 110 }
+  if b == 79 { return 111 }
+  if b == 80 { return 112 }
+  if b == 81 { return 113 }
+  if b == 82 { return 114 }
+  if b == 83 { return 115 }
+  if b == 84 { return 116 }
+  if b == 85 { return 117 }
+  if b == 86 { return 118 }
+  if b == 87 { return 119 }
+  if b == 88 { return 120 }
+  if b == 89 { return 121 }
+  if b == 90 { return 122 }
+  return b
+}
+
+pure flow suffixByte(i: Int) -> Int
+contract {
+  intent { "Return byte i of '.gguf'." }
+  effects {}
+}
+{
+  if i == 0 { return 46 }
+  if i == 1 { return 103 }
+  if i == 2 { return 103 }
+  if i == 3 { return 117 }
+  if i == 4 { return 102 }
+  return -1
+}
+
+pure flow suffixByteStep(ok: Int, actual: Int, expected: Int, foldCase: Int) -> Int
+contract {
+  intent { "Keep 1 while suffix bytes match (optionally ASCII case-folded), else -1." }
+  effects {}
+}
+{
+  if ok != 1 { return -1 }
+  if foldCase == 1 {
+    if asciiLowerByte(actual) != expected { return -1 }
+    return 1
+  }
+  if actual != expected { return -1 }
+  return 1
+}
+
+pure flow scanGgufSuffix(base: Int, len: Int, foldCase: Int) -> Int
+contract {
+  intent { "Return 1 iff the last five bytes are '.gguf' (ASCII case-insensitive when foldCase is 1)." }
+  effects {}
+}
+{
+  if len < 5 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < 5 {
+    ok = suffixByteStep(ok, Slice.readU8(base, len, len - 5 + i), suffixByte(i), foldCase)
+    i = incBounded(i, 5)
+  }
+  return ok
+}
+
+// +1 ends with .gguf, -1 does not, 0 UNKNOWN.
+pure flow endsWithGgufK3(base: Int, len: Int, alreadyLoweredFlag: Int) -> Int
+contract {
+  intent { "Decide whether a model path ends with '.gguf' ignoring ASCII case unless already lowercased: +1 yes, -1 no, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(alreadyLoweredFlag) == 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len < 5 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if alreadyLoweredFlag == 1 { return literalEqK3(scanGgufSuffix(base, len, 0)) }
+  return literalEqK3(scanGgufSuffix(base, len, 1))
+}
+
+// SameValueZero over two strings (Array.prototype.includes element equality for strings):
+// +1 equal, -1 unequal, 0 UNKNOWN. Lone surrogates are compared by the host because UTF-8
+// maps every lone surrogate to U+FFFD.
+pure flow bytesEqualVerdictK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Decide whether two byte strings are equal: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  if lenA != lenB { return -1 }
+  if lenA == 0 { return 1 }
+  if Slice.inBoundsK3(baseA, lenA, 0, 1) != 1 { return 0 }
+  if Slice.inBoundsK3(baseB, lenB, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < lenA {
+    ok = literalByteStep(ok, Slice.readU8(baseA, lenA, i), Slice.readU8(baseB, lenB, i))
+    i = incBounded(i, lenA)
+  }
+  return ok
+}
+
+// UTF-16 big-endian code units laid out as bytes (two bytes per unit).
+pure flow unitAt(base: Int, len: Int, unit: Int) -> Int
+contract {
+  intent { "Read UTF-16 code unit index unit from a big-endian byte layout." }
+  effects {}
+}
+{
+  if unit < 0 { return 0 }
+  if unit > 32767 { return 0 }
+  let hi: Int = Slice.readU8(base, len, unit + unit)
+  let lo: Int = Slice.readU8(base, len, unit + unit + 1)
+  return hi * 256 + lo
+}
+
+// Compare a window of code units. Returns -1 A<B, 1 A>B, 2 equal so far, 0 UNKNOWN.
+pure flow compareUtf16Window(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two equal-length UTF-16BE windows: -1 less, 1 greater, 2 equal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  if lenA != lenB { return 0 }
+  if lenA % 2 != 0 { return 0 }
+  if lenA == 0 { return 2 }
+  if Slice.inBoundsK3(baseA, lenA, 0, 1) != 1 { return 0 }
+  if Slice.inBoundsK3(baseB, lenB, 0, 1) != 1 { return 0 }
+  let units: Int = lenA / 2
+  mut i: Int = 0
+  mut verdict: Int = 2
+  while i < units {
+    verdict = utf16Step(verdict, unitAt(baseA, lenA, i), unitAt(baseB, lenB, i))
+    i = incBounded(i, units)
+  }
+  return verdict
+}
+
+pure flow utf16Step(verdict: Int, a: Int, b: Int) -> Int
+contract {
+  intent { "Advance a UTF-16 ordering verdict by one code unit pair." }
+  effects {}
+}
+{
+  if verdict != 2 { return verdict }
+  if a < b { return -1 }
+  if a > b { return 1 }
+  return 2
+}
+
+// Finish lexicographic comparison after the common prefix compared equal.
+// -1 A<B, 0 A==B, 1 A>B.
+pure flow finishUtf16Order(prefixVerdict: Int, unitsA: Int, unitsB: Int) -> Int
+contract {
+  intent { "Finish UTF-16 lexicographic ordering using total code-unit lengths after an equal common prefix." }
+  effects {}
+}
+{
+  if prefixVerdict == -1 { return -1 }
+  if prefixVerdict == 1 { return 1 }
+  if prefixVerdict != 2 { return 3 }
+  if unitsA < unitsB { return -1 }
+  if unitsA > unitsB { return 1 }
+  return 0
+}

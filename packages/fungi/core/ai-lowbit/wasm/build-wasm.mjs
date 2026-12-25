@@ -9,6 +9,8 @@ const ROOT = path.resolve(HERE, "..");
 const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
+  "lowbit_token_validators",
+  "lowbit_bounds_policy",
   "lowbit_policy",
 ];
 

@@ -1,0 +1,132 @@
+@version 1
+
+/// Pure zero-trust numeric bounds, review-limit, and comparison-verdict policies for
+/// @galerina/ai-lowbit (low-bit AI model, plan, and review adapter contracts).
+/// JS relational comparisons (<, <=, >, >=) coerce their operands (ToPrimitive,
+/// BigInt mixed with numbers or strings, two-string UTF-16 ordering). v1 standalone
+/// WASM takes only Int / Int64 and traps on non-finite Float arguments, so the host
+/// observes each legacy comparison as a binary flag (0 or 1). When both operands are
+/// safe integers the host instead passes them as Int64 and the ordering is decided
+/// here. Safe-integer review limits (1..4096 output tokens, 1..120000 ms), trimmed
+/// length blank checks, and model validity are decided here as well.
+/// Any out-of-domain input is UNKNOWN (0) and fails closed. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Required positive limit. Legacy: value <= 0 (coercing).
+// bothSafeFlag is 1 iff the host passes value as a safe integer in value.
+// observedFlag is 1 iff the host observed value <= 0 (used only when bothSafeFlag is 0).
+// +1 violation (not positive), -1 ok, 0 UNKNOWN.
+pure flow notPositiveViolationK3(bothSafeFlag: Int, value: Int64, observedFlag: Int) -> Int
+contract {
+  intent { "Decide whether a required low-bit AI limit fails value > 0: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(bothSafeFlag) == 0 { return 0 }
+  if bothSafeFlag == 1 {
+    if value <= 0 { return 1 }
+    return -1
+  }
+  return conditionVerdictK3(observedFlag)
+}
+
+// Ordering diagnostic. Legacy: left > right (coercing).
+// bothSafeFlag is 1 iff left and right are safe integers passed in left and right.
+// observedFlag is 1 iff the host observed left > right (used only when bothSafeFlag is 0).
+// +1 left > right, -1 otherwise, 0 UNKNOWN.
+pure flow greaterThanViolationK3(bothSafeFlag: Int, left: Int64, right: Int64, observedFlag: Int) -> Int
+contract {
+  intent { "Decide whether left > right holds for a low-bit AI ordering diagnostic: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(bothSafeFlag) == 0 { return 0 }
+  if bothSafeFlag == 1 {
+    if left > right { return 1 }
+    return -1
+  }
+  return conditionVerdictK3(observedFlag)
+}
+
+// Trimmed path blank. Legacy: model.path.trim().length === 0.
+// lengthSafeFlag is 1 iff the trimmed length is a safe integer.
+// +1 blank, -1 not blank, 0 UNKNOWN.
+pure flow trimmedBlankK3(lengthSafeFlag: Int, length: Int64) -> Int
+contract {
+  intent { "Decide whether a trimmed model path length is exactly zero: +1 blank, -1 not blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(lengthSafeFlag) == 0 { return 0 }
+  if lengthSafeFlag == 0 { return -1 }
+  if length == 0 { return 1 }
+  return -1
+}
+
+// Review limit. Legacy: !Number.isSafeInteger(v) || v <= 0 || v > max.
+// safeIntFlag is 1 iff Number.isSafeInteger(v); value is passed as Int64 only when safe.
+// +1 violation, -1 ok, 0 UNKNOWN.
+pure flow reviewLimitInvalidK3(safeIntFlag: Int, value: Int64, maxValue: Int64) -> Int
+contract {
+  intent { "Decide whether a review adapter limit is not a safe integer in 1..max: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(safeIntFlag) == 0 { return 0 }
+  if maxValue <= 0 { return 0 }
+  if safeIntFlag == 0 { return 1 }
+  if value <= 0 { return 1 }
+  if value > maxValue { return 1 }
+  return -1
+}
+
+pure flow lowbitReviewMaxOutputTokens() -> Int
+contract {
+  intent { "Return LOWBIT_REVIEW_MAX_OUTPUT_TOKENS." }
+  effects {}
+}
+{
+  return 4096
+}
+
+pure flow lowbitReviewMaxTimeoutMs() -> Int
+contract {
+  intent { "Return LOWBIT_REVIEW_MAX_TIMEOUT_MS." }
+  effects {}
+}
+{
+  return 120000
+}
+
+// Model validity: +1 valid when zero error diagnostics, -1 invalid, 0 UNKNOWN.
+pure flow lowBitModelValidK3(errorCount: Int) -> Int
+contract {
+  intent { "Report a low-bit AI model as valid only when it carries zero error diagnostics." }
+  effects {}
+}
+{
+  if errorCount < 0 { return 0 }
+  if errorCount > 0 { return -1 }
+  return 1
+}

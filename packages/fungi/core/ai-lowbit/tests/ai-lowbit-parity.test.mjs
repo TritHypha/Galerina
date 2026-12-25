@@ -22,7 +22,7 @@ const LEGACY_TEST_FILES = [
 test("ai-lowbit WASM manifest matches compiled .fungi sources byte-for-byte", async () => {
   const manifest = await buildAll({ write: false });
   assert.equal(manifest.schema, "galerina.ai-lowbit.wasm-manifest.v1");
-  assert.deepEqual(Object.keys(manifest.modules).sort(), ["lowbit_policy"]);
+  assert.deepEqual(Object.keys(manifest.modules).sort(), ["lowbit_bounds_policy", "lowbit_policy", "lowbit_token_validators"]);
   for (const name of Object.keys(manifest.modules)) {
     const mod = new WebAssembly.Module(fs.readFileSync(path.join(WASM_DIR, name + ".wasm")));
     assert.equal(WebAssembly.Module.imports(mod).length, 0, name + " must have 0 imports");
