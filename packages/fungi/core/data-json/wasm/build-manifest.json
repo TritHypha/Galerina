@@ -7,42 +7,105 @@
     "target": "wasm-standalone"
   },
   "modules": {
+    "data_json_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "combineAllOk",
+      "bytesEqualK3",
+      "isDigitByte",
+      "isHexByte",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "isNonBlankTrimmedK3",
+      "isKnownDecodeModeK3",
+      "isKnownSchemaKindK3",
+      "isValidJsonPointerK3",
+      "classifyJsonValueKindCode",
+      "isKnownJsonValueKindK3",
+      "isTaintedLabelK3",
+      "isFourHexDigitsK3",
+      "isUtf8BomPrefixK3",
+      "isJsonWhitespaceByteK3",
+      "classifyJsonLeadByte",
+      "classifyJsonEscapeByte",
+      "isUnescapedStringByteK3",
+      "validateJsonLiteralK3",
+      "leadingMinusOffset",
+      "nextSafeIntAcc",
+      "validateJsonIntegerTokenK3",
+      "encodedCharByteCost",
+      "utf8ByteLengthOfCodeUnit"
+    ],
     "data_json_contract_policy": [
       "isBinaryFlag",
       "conditionVerdictK3",
-      "datajsonContractAdmissionK3"
+      "datajsonContractAdmissionK3",
+      "isPositiveI64K3",
+      "isNonNegativeI64K3",
+      "memoryPolicyErrorMask",
+      "redactionEmptyFieldsWarningK3",
+      "archiveRedactionDeclaredK3",
+      "schemaFieldErrorMask"
     ],
     "json_value_policy": [
       "isBinaryFlag",
       "conditionVerdictK3",
       "jsonTaintJoinK3",
-      "jsonValueAdmissionK3"
+      "jsonValueAdmissionK3",
+      "maxEncodeDepth",
+      "maxEncodeBytes",
+      "maxEncodeNodes",
+      "parseDepthAdmissionK3",
+      "parseNodeBudgetAdmissionK3",
+      "parseDocumentBytesAdmissionK3",
+      "parseStringBytesAdmissionK3",
+      "documentFastPathClassify",
+      "encodeDepthAdmissionK3",
+      "encodeNodeAdmissionK3",
+      "encodeByteBudgetTakeI64",
+      "encodeFinalOutputAdmissionK3",
+      "encodeStringLowerBoundK3"
     ]
   },
   "artifacts": {
+    "src/data_json_token_validators.fungi": {
+      "bytes": 20235,
+      "sha256": "ee7594b1401be543cab2d4b3bc420ec9ad50ebfb206116f0c2d1a01f643b8ba8"
+    },
+    "wasm/data_json_token_validators.wat": {
+      "bytes": 59838,
+      "sha256": "0b6e3178ea9be61ff36d8336487f16e8930b853f124f9e1f36554804286a9dc7"
+    },
+    "wasm/data_json_token_validators.wasm": {
+      "bytes": 5945,
+      "sha256": "9e3e125b21163fb42bab2dd72c23a6580f5f50bd88e39d9cf89f67df107cf255"
+    },
     "src/data_json_contract_policy.fungi": {
-      "bytes": 1234,
-      "sha256": "f68b874ab442555f053013cff874fe0ef7ae9544b1c8747ff3fd3ccf7be96ec7"
+      "bytes": 4750,
+      "sha256": "a9fb696b1efb47530d8f6872dd764003ed390920616242087edbf33f868aa324"
     },
     "wasm/data_json_contract_policy.wat": {
-      "bytes": 1244,
-      "sha256": "9c6fbb22be68a254a8a86b91577ea86b353ea2ef910fc25cd9c69f2a123d284d"
+      "bytes": 6251,
+      "sha256": "b269e667e534dd0393193bc84060fd97963cd098869a2e0512095a9e2463c2f4"
     },
     "wasm/data_json_contract_policy.wasm": {
-      "bytes": 193,
-      "sha256": "08568ddefe75ddae076d2c7f04241748169224060df7f27b45be7a9641ac8372"
+      "bytes": 796,
+      "sha256": "9081f00850d73dc2612d6f4f241bf86f993056ffbbbfc2f5932f1a2edc653441"
     },
     "src/json_value_policy.fungi": {
-      "bytes": 1700,
-      "sha256": "2ca4adc4790aaddcd624deaf01a2d5dfba905dc1f3ba28d9c34da7d7a1a43c12"
+      "bytes": 6441,
+      "sha256": "d026d2924275577044c89526b381e5f5b94b23c05a1519addf0c2f3ccbb3bb6a"
     },
     "wasm/json_value_policy.wat": {
-      "bytes": 1853,
-      "sha256": "9fbd877390a7df4c7a97536c61fb1b87589c1be7929c11880d934dca020e4012"
+      "bytes": 8562,
+      "sha256": "4f13ad1b07dbdaa1e3206c32e5fc46e9ade303c9a833c9dfd1acd5242ea8495b"
     },
     "wasm/json_value_policy.wasm": {
-      "bytes": 265,
-      "sha256": "2e88948c4c6191e34d6ddb9249c77c631d1ff3bbbb6850f0df621c483fb5c86b"
+      "bytes": 1125,
+      "sha256": "431a02d4051e890313ef4d33a69f85057df72f82d03ae94211913481b25190d5"
     }
   }
 }

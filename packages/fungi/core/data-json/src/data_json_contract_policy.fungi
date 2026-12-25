@@ -1,7 +1,8 @@
 @version 1
 
-/// Pure data-json contract validation decision policies for Galerina (@galerina/data-json, Product Batch 2).
-/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Pure data-json contract validation decision policies for Galerina (@galerina/data-json).
+/// Enforces bounded memory policies, schema-field admission masks, redaction warnings,
+/// archive redaction visibility, and K3 fail-closed verdicts.
 
 // Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
@@ -37,4 +38,104 @@ contract {
   if errorCount < 0 { return 0 }
   if errorCount > 0 { return -1 }
   return 1
+}
+
+// Positive safe Int64 admission K3: +1 valid positive safe integer, -1 invalid, 0 UNKNOWN flag.
+pure flow isPositiveI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a value is a positive safe integer: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value > 0 { return 1 }
+  return -1
+}
+
+// Non-negative safe Int64 admission K3: +1 valid non-negative safe integer, -1 invalid, 0 UNKNOWN flag.
+pure flow isNonNegativeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a value is a non-negative safe integer: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value >= 0 { return 1 }
+  return -1
+}
+
+// Compute memory policy error bitmask:
+// bit 0 (1): maxDepth invalid
+// bit 1 (2): maxDocumentBytes invalid
+// bit 2 (4): maxStringBytes present and invalid
+// Returns -1 if any flag is not binary (0/1).
+pure flow memoryPolicyErrorMask(depthValid: Int, docBytesValid: Int, strBytesPresent: Int, strBytesValid: Int) -> Int
+contract {
+  intent { "Compute bitmask of JSON memory policy bound violations; returns -1 on unknown flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(depthValid) == 0 { return -1 }
+  if isBinaryFlag(docBytesValid) == 0 { return -1 }
+  if isBinaryFlag(strBytesPresent) == 0 { return -1 }
+  if isBinaryFlag(strBytesValid) == 0 { return -1 }
+  if strBytesPresent == 1 && strBytesValid == 0 {
+    if depthValid == 0 && docBytesValid == 0 { return 7 }
+    if depthValid == 0 { return 5 }
+    if docBytesValid == 0 { return 6 }
+    return 4
+  }
+  if depthValid == 0 && docBytesValid == 0 { return 3 }
+  if depthValid == 0 { return 1 }
+  if docBytesValid == 0 { return 2 }
+  return 0
+}
+
+// Redaction warning K3: +1 warning required (containsPersonalData && redactFieldCount == 0),
+// -1 no warning, 0 UNKNOWN (invalid flag or negative count).
+pure flow redactionEmptyFieldsWarningK3(containsPersonalData: Int, redactFieldCount: Int64) -> Int
+contract {
+  intent { "Decide whether a redaction policy requires an empty-fields warning." }
+  effects {}
+}
+{
+  if isBinaryFlag(containsPersonalData) == 0 { return 0 }
+  if redactFieldCount < 0 { return 0 }
+  if containsPersonalData == 1 && redactFieldCount == 0 { return 1 }
+  return -1
+}
+
+// Archive redaction declaration K3: +1 declared, -1 undeclared (warning required), 0 UNKNOWN.
+pure flow archiveRedactionDeclaredK3(hasRedaction: Int) -> Int
+contract {
+  intent { "Decide whether an archive report declares a redaction policy." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasRedaction) == 0 { return 0 }
+  if hasRedaction == 1 { return 1 }
+  return -1
+}
+
+// Schema field diagnostic bitmask:
+// bit 0 (1): name blank (short-circuits further checks)
+// bit 1 (2): duplicate field name
+// bit 2 (4): unknown field kind
+// Returns -1 on non-binary flags.
+pure flow schemaFieldErrorMask(nameNonBlank: Int, isDuplicate: Int, kindValid: Int) -> Int
+contract {
+  intent { "Compute bitmask of JSON schema field validation diagnostics; returns -1 on unknown flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(nameNonBlank) == 0 { return -1 }
+  if isBinaryFlag(isDuplicate) == 0 { return -1 }
+  if isBinaryFlag(kindValid) == 0 { return -1 }
+  if nameNonBlank == 0 { return 1 }
+  if isDuplicate == 1 && kindValid == 0 { return 6 }
+  if isDuplicate == 1 { return 2 }
+  if kindValid == 0 { return 4 }
+  return 0
 }

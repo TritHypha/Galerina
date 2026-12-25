@@ -1,0 +1,649 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte/token validators for @galerina/data-json.
+/// Replaces host JS regex, keyword Sets, RFC 6901 pointer checks, UTF-8 BOM checks,
+/// JSON lexing/escape classification, exact safe-integer token validation, and
+/// UTF-8/JSON-string byte-cost math using zero-import Slice.readU8 and Slice.eqBytesK3.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 iff both acc and item are +1, else -1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+// Constant-time byte-slice equality via Slice.eqBytesK3: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices in linear memory in constant time: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow isDigitByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  return -1
+}
+
+pure flow isHexByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9a-fA-F], else -1." }
+  effects {}
+}
+{
+  if isDigitByte(b) == 1 { return 1 }
+  if b >= 65 && b <= 70 { return 1 }
+  if b >= 97 && b <= 102 { return 1 }
+  return -1
+}
+
+pure flow isAsciiTrimWsByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII JS trim whitespace (HT, LF, VT, FF, CR, SP), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b >= 9 && b <= 13 { return 1 }
+  return 0
+}
+
+pure flow wsStepAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-8 whitespace sequence width (1, 2, or 3) at index i, or 0 if non-whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  let b0: Int = Slice.readU8(base, len, i)
+  if isAsciiTrimWsByte(b0) == 1 { return 1 }
+  if b0 == 194 && i + 1 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    if b1 == 160 { return 2 }
+    return 0
+  }
+  if b0 == 239 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 187 && b2 == 191 { return 3 }
+    return 0
+  }
+  return 0
+}
+
+pure flow markFoundIfZero(found: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 if already found or step == 0, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow nextWsIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by step when step > 0, or jump to len to terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return len
+}
+
+// Validate non-blank string after trimming ASCII ws, U+00A0 (C2 A0), and U+FEFF (EF BB BF).
+// Returns +1 non-blank, -1 blank/empty, 0 UNKNOWN.
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether UTF-8 bytes in linear memory contain any non-whitespace character: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    found = markFoundIfZero(found, step)
+    i = nextWsIndex(i, step, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+// Validate known JSON decode mode: "document" | "stream" | "json_lines".
+pure flow isKnownDecodeModeK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate JSON decode mode token in linear memory: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  // "stream" (6): 115 116 114 101 97 109
+  if len == 6 {
+    if Slice.readU8(base, len, 0) != 115 { return -1 }
+    if Slice.readU8(base, len, 1) != 116 { return -1 }
+    if Slice.readU8(base, len, 2) != 114 { return -1 }
+    if Slice.readU8(base, len, 3) != 101 { return -1 }
+    if Slice.readU8(base, len, 4) != 97 { return -1 }
+    if Slice.readU8(base, len, 5) != 109 { return -1 }
+    return 1
+  }
+  // "document" (8): 100 111 99 117 109 101 110 116
+  if len == 8 {
+    if Slice.readU8(base, len, 0) != 100 { return -1 }
+    if Slice.readU8(base, len, 1) != 111 { return -1 }
+    if Slice.readU8(base, len, 2) != 99 { return -1 }
+    if Slice.readU8(base, len, 3) != 117 { return -1 }
+    if Slice.readU8(base, len, 4) != 109 { return -1 }
+    if Slice.readU8(base, len, 5) != 101 { return -1 }
+    if Slice.readU8(base, len, 6) != 110 { return -1 }
+    if Slice.readU8(base, len, 7) != 116 { return -1 }
+    return 1
+  }
+  // "json_lines" (10): 106 115 111 110 95 108 105 110 101 115
+  if len == 10 {
+    if Slice.readU8(base, len, 0) != 106 { return -1 }
+    if Slice.readU8(base, len, 1) != 115 { return -1 }
+    if Slice.readU8(base, len, 2) != 111 { return -1 }
+    if Slice.readU8(base, len, 3) != 110 { return -1 }
+    if Slice.readU8(base, len, 4) != 95 { return -1 }
+    if Slice.readU8(base, len, 5) != 108 { return -1 }
+    if Slice.readU8(base, len, 6) != 105 { return -1 }
+    if Slice.readU8(base, len, 7) != 110 { return -1 }
+    if Slice.readU8(base, len, 8) != 101 { return -1 }
+    if Slice.readU8(base, len, 9) != 115 { return -1 }
+    return 1
+  }
+  return -1
+}
+
+// Validate known JSON schema kind:
+// "object" | "array" | "string" | "number" | "integer" | "boolean" | "null".
+pure flow isKnownSchemaKindK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate JSON schema kind token in linear memory: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let b0: Int = Slice.readU8(base, len, 0)
+  if len == 4 {
+    if b0 != 110 { return -1 }
+    if Slice.readU8(base, len, 1) != 117 { return -1 }
+    if Slice.readU8(base, len, 2) != 108 { return -1 }
+    if Slice.readU8(base, len, 3) != 108 { return -1 }
+    return 1
+  }
+  if len == 5 {
+    if b0 != 97 { return -1 }
+    if Slice.readU8(base, len, 1) != 114 { return -1 }
+    if Slice.readU8(base, len, 2) != 114 { return -1 }
+    if Slice.readU8(base, len, 3) != 97 { return -1 }
+    if Slice.readU8(base, len, 4) != 121 { return -1 }
+    return 1
+  }
+  if len == 6 {
+    if b0 == 111 {
+      if Slice.readU8(base, len, 1) != 98 { return -1 }
+      if Slice.readU8(base, len, 2) != 106 { return -1 }
+      if Slice.readU8(base, len, 3) != 101 { return -1 }
+      if Slice.readU8(base, len, 4) != 99 { return -1 }
+      if Slice.readU8(base, len, 5) != 116 { return -1 }
+      return 1
+    }
+    if b0 == 115 {
+      if Slice.readU8(base, len, 1) != 116 { return -1 }
+      if Slice.readU8(base, len, 2) != 114 { return -1 }
+      if Slice.readU8(base, len, 3) != 105 { return -1 }
+      if Slice.readU8(base, len, 4) != 110 { return -1 }
+      if Slice.readU8(base, len, 5) != 103 { return -1 }
+      return 1
+    }
+    if b0 == 110 {
+      if Slice.readU8(base, len, 1) != 117 { return -1 }
+      if Slice.readU8(base, len, 2) != 109 { return -1 }
+      if Slice.readU8(base, len, 3) != 98 { return -1 }
+      if Slice.readU8(base, len, 4) != 101 { return -1 }
+      if Slice.readU8(base, len, 5) != 114 { return -1 }
+      return 1
+    }
+    return -1
+  }
+  if len == 7 {
+    if b0 == 105 {
+      if Slice.readU8(base, len, 1) != 110 { return -1 }
+      if Slice.readU8(base, len, 2) != 116 { return -1 }
+      if Slice.readU8(base, len, 3) != 101 { return -1 }
+      if Slice.readU8(base, len, 4) != 103 { return -1 }
+      if Slice.readU8(base, len, 5) != 101 { return -1 }
+      if Slice.readU8(base, len, 6) != 114 { return -1 }
+      return 1
+    }
+    if b0 == 98 {
+      if Slice.readU8(base, len, 1) != 111 { return -1 }
+      if Slice.readU8(base, len, 2) != 111 { return -1 }
+      if Slice.readU8(base, len, 3) != 108 { return -1 }
+      if Slice.readU8(base, len, 4) != 101 { return -1 }
+      if Slice.readU8(base, len, 5) != 97 { return -1 }
+      if Slice.readU8(base, len, 6) != 110 { return -1 }
+      return 1
+    }
+    return -1
+  }
+  return -1
+}
+
+// RFC 6901 non-root JSON Pointer: must start with "/" (47).
+pure flow isValidJsonPointerK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate RFC 6901 non-root JSON Pointer starting with '/': +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) == 47 { return 1 }
+  return -1
+}
+
+// Classify JSON value AST node kind in linear memory:
+// 1=null, 2=bool, 3=string, 4=int, 5=array, 6=object, -1=unknown, 0=UNKNOWN slice.
+pure flow classifyJsonValueKindCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify closed-set JsonValue kind token in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let b0: Int = Slice.readU8(base, len, 0)
+  if len == 3 {
+    if b0 != 105 { return -1 }
+    if Slice.readU8(base, len, 1) != 110 { return -1 }
+    if Slice.readU8(base, len, 2) != 116 { return -1 }
+    return 4
+  }
+  if len == 4 {
+    if b0 == 110 {
+      if Slice.readU8(base, len, 1) != 117 { return -1 }
+      if Slice.readU8(base, len, 2) != 108 { return -1 }
+      if Slice.readU8(base, len, 3) != 108 { return -1 }
+      return 1
+    }
+    if b0 == 98 {
+      if Slice.readU8(base, len, 1) != 111 { return -1 }
+      if Slice.readU8(base, len, 2) != 111 { return -1 }
+      if Slice.readU8(base, len, 3) != 108 { return -1 }
+      return 2
+    }
+    return -1
+  }
+  if len == 5 {
+    if b0 != 97 { return -1 }
+    if Slice.readU8(base, len, 1) != 114 { return -1 }
+    if Slice.readU8(base, len, 2) != 114 { return -1 }
+    if Slice.readU8(base, len, 3) != 97 { return -1 }
+    if Slice.readU8(base, len, 4) != 121 { return -1 }
+    return 5
+  }
+  if len == 6 {
+    if b0 == 115 {
+      if Slice.readU8(base, len, 1) != 116 { return -1 }
+      if Slice.readU8(base, len, 2) != 114 { return -1 }
+      if Slice.readU8(base, len, 3) != 105 { return -1 }
+      if Slice.readU8(base, len, 4) != 110 { return -1 }
+      if Slice.readU8(base, len, 5) != 103 { return -1 }
+      return 3
+    }
+    if b0 == 111 {
+      if Slice.readU8(base, len, 1) != 98 { return -1 }
+      if Slice.readU8(base, len, 2) != 106 { return -1 }
+      if Slice.readU8(base, len, 3) != 101 { return -1 }
+      if Slice.readU8(base, len, 4) != 99 { return -1 }
+      if Slice.readU8(base, len, 5) != 116 { return -1 }
+      return 6
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow isKnownJsonValueKindK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff linear-memory bytes match a closed-set JsonValue kind, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyJsonValueKindCode(base, len)
+  if code == 0 { return 0 }
+  if code >= 1 { return 1 }
+  return -1
+}
+
+// Validate "tainted" label in linear memory: +1 tainted, -1 not tainted, 0 UNKNOWN.
+pure flow isTaintedLabelK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether linear-memory bytes equal 'tainted': +1 tainted, -1 not tainted, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != 7 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 116 { return -1 }
+  if Slice.readU8(base, len, 1) != 97 { return -1 }
+  if Slice.readU8(base, len, 2) != 105 { return -1 }
+  if Slice.readU8(base, len, 3) != 110 { return -1 }
+  if Slice.readU8(base, len, 4) != 116 { return -1 }
+  if Slice.readU8(base, len, 5) != 101 { return -1 }
+  if Slice.readU8(base, len, 6) != 100 { return -1 }
+  return 1
+}
+
+// Validate ^[0-9a-fA-F]{4}$ for JSON \uXXXX unicode escape.
+pure flow isFourHexDigitsK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate 4 ASCII hex digits in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != 4 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < 4 {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isHexByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+// Check whether linear-memory bytes start with UTF-8 BOM (EF BB BF): +1 BOM present, -1 absent, 0 UNKNOWN.
+pure flow isUtf8BomPrefixK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Detect UTF-8 BOM (EF BB BF) prefix in linear memory: +1 present, -1 absent, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len < 3 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 239 { return -1 }
+  if Slice.readU8(base, len, 1) != 187 { return -1 }
+  if Slice.readU8(base, len, 2) != 191 { return -1 }
+  return 1
+}
+
+// RFC 8259 JSON whitespace: SP (32), HT (9), LF (10), CR (13).
+pure flow isJsonWhitespaceByteK3(b: Int) -> Int
+contract {
+  intent { "Check whether byte b is RFC 8259 JSON whitespace: +1 yes, -1 no, 0 out-of-range." }
+  effects {}
+}
+{
+  if b < 0 { return 0 }
+  if b > 255 { return 0 }
+  if b == 32 { return 1 }
+  if b == 9 { return 1 }
+  if b == 10 { return 1 }
+  if b == 13 { return 1 }
+  return -1
+}
+
+// Classify leading byte of a JSON value:
+// 1=null('n'), 2=true('t'), 3=false('f'), 4=string('"'), 5=number('-'|'0'..'9'), 6=array('['), 7=object('{'), -1=invalid, 0=out-of-range.
+pure flow classifyJsonLeadByte(b: Int) -> Int
+contract {
+  intent { "Classify the first byte of a JSON value token." }
+  effects {}
+}
+{
+  if b < 0 { return 0 }
+  if b > 255 { return 0 }
+  if b == 110 { return 1 }
+  if b == 116 { return 2 }
+  if b == 102 { return 3 }
+  if b == 34 { return 4 }
+  if b == 45 { return 5 }
+  if b >= 48 && b <= 57 { return 5 }
+  if b == 91 { return 6 }
+  if b == 123 { return 7 }
+  return -1
+}
+
+// Classify byte following '\' inside a JSON string:
+// 1='"', 2='\', 3='/', 4='b', 5='f', 6='n', 7='r', 8='t', 9='u', -1=invalid, 0=out-of-range.
+pure flow classifyJsonEscapeByte(b: Int) -> Int
+contract {
+  intent { "Classify an RFC 8259 JSON string escape byte." }
+  effects {}
+}
+{
+  if b < 0 { return 0 }
+  if b > 255 { return 0 }
+  if b == 34 { return 1 }
+  if b == 92 { return 2 }
+  if b == 47 { return 3 }
+  if b == 98 { return 4 }
+  if b == 102 { return 5 }
+  if b == 110 { return 6 }
+  if b == 114 { return 7 }
+  if b == 116 { return 8 }
+  if b == 117 { return 9 }
+  return -1
+}
+
+// Unescaped JSON string byte admission: control chars < 0x20 are refused (-1).
+pure flow isUnescapedStringByteK3(b: Int) -> Int
+contract {
+  intent { "Admit unescaped JSON string byte >= 0x20: +1 valid, -1 control char, 0 out-of-range." }
+  effects {}
+}
+{
+  if b < 0 { return 0 }
+  if b > 255 { return 0 }
+  if b < 32 { return -1 }
+  return 1
+}
+
+// Validate JSON literal token in linear memory: expectedKind 1="null", 2="true", 3="false".
+pure flow validateJsonLiteralK3(base: Int, len: Int, expectedKind: Int) -> Int
+contract {
+  intent { "Validate JSON literal token ('null', 'true', 'false') in linear memory: +1 match, -1 mismatch, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if expectedKind < 1 { return 0 }
+  if expectedKind > 3 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if expectedKind == 1 {
+    if len != 4 { return -1 }
+    if Slice.readU8(base, len, 0) != 110 { return -1 }
+    if Slice.readU8(base, len, 1) != 117 { return -1 }
+    if Slice.readU8(base, len, 2) != 108 { return -1 }
+    if Slice.readU8(base, len, 3) != 108 { return -1 }
+    return 1
+  }
+  if expectedKind == 2 {
+    if len != 4 { return -1 }
+    if Slice.readU8(base, len, 0) != 116 { return -1 }
+    if Slice.readU8(base, len, 1) != 114 { return -1 }
+    if Slice.readU8(base, len, 2) != 117 { return -1 }
+    if Slice.readU8(base, len, 3) != 101 { return -1 }
+    return 1
+  }
+  if len != 5 { return -1 }
+  if Slice.readU8(base, len, 0) != 102 { return -1 }
+  if Slice.readU8(base, len, 1) != 97 { return -1 }
+  if Slice.readU8(base, len, 2) != 108 { return -1 }
+  if Slice.readU8(base, len, 3) != 115 { return -1 }
+  if Slice.readU8(base, len, 4) != 101 { return -1 }
+  return 1
+}
+
+pure flow leadingMinusOffset(b0: Int) -> Int
+contract {
+  intent { "Return 1 iff leading byte is ASCII '-', else 0." }
+  effects {}
+}
+{
+  if b0 == 45 { return 1 }
+  return 0
+}
+
+pure flow nextSafeIntAcc(acc: Int64, b: Int) -> Int64
+contract {
+  intent { "Advance decimal Int64 accumulator by one ASCII digit byte, or return -1 on non-digit." }
+  effects {}
+}
+{
+  if acc < 0 { return -1 }
+  if b < 48 { return -1 }
+  if b > 57 { return -1 }
+  let d: Int64 = b - 48
+  return acc * 10 + d
+}
+
+// Validate exact RFC 8259 safe integer token in linear memory:
+// - Optional leading '-'
+// - No leading zeros (except single '0', and '-0' is refused)
+// - No fraction '.' or exponent 'e'/'E' or non-digit bytes
+// - Magnitude <= 9007199254740991 (IEEE-754 MAX_SAFE_INTEGER)
+pure flow validateJsonIntegerTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate exact safe JSON integer token in linear memory: +1 valid safe int, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let pos: Int = leadingMinusOffset(Slice.readU8(base, len, 0))
+  if pos < 0 { return -1 }
+  if pos > 1 { return -1 }
+  if pos >= len { return -1 }
+  let digitsLen: Int = len - pos
+  if digitsLen > 16 { return -1 }
+  let first: Int = Slice.readU8(base, len, pos)
+  if isDigitByte(first) != 1 { return -1 }
+  if first == 48 {
+    if pos == 1 { return -1 }
+    if digitsLen != 1 { return -1 }
+    return 1
+  }
+  let m1: Int64 = 900719925
+  let m2: Int64 = 10000000
+  let maxSafe: Int64 = m1 * m2 + 4740991
+  mut acc: Int64 = 0
+  mut i: Int = pos
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    acc = nextSafeIntAcc(acc, b)
+    i = i + 1
+  }
+  if acc < 0 { return -1 }
+  if acc > maxSafe { return -1 }
+  return 1
+}
+
+// Compute exact UTF-8 byte cost of encoding a single JSON string character.
+// Returns 1, 2, 3, 4, or 6; returns -1 on out-of-range inputs.
+pure flow encodedCharByteCost(codeUnit: Int, isSurrogatePair: Int) -> Int
+contract {
+  intent { "Compute exact UTF-8 byte cost of encoding one JSON string character." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSurrogatePair) == 0 { return -1 }
+  if codeUnit < 0 { return -1 }
+  if codeUnit > 65535 { return -1 }
+  if isSurrogatePair == 1 { return 4 }
+  if codeUnit == 34 { return 2 }
+  if codeUnit == 92 { return 2 }
+  if codeUnit == 8 { return 2 }
+  if codeUnit == 12 { return 2 }
+  if codeUnit == 10 { return 2 }
+  if codeUnit == 13 { return 2 }
+  if codeUnit == 9 { return 2 }
+  if codeUnit < 32 { return 6 }
+  if codeUnit < 128 { return 1 }
+  if codeUnit < 2048 { return 2 }
+  return 3
+}
+
+// Compute exact UTF-8 byte length of one UTF-16 code unit (or surrogate pair).
+// Returns 1, 2, 3, or 4; returns -1 on out-of-range inputs.
+pure flow utf8ByteLengthOfCodeUnit(codeUnit: Int, isSurrogatePair: Int) -> Int
+contract {
+  intent { "Compute exact UTF-8 byte length of a UTF-16 code unit or valid surrogate pair." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSurrogatePair) == 0 { return -1 }
+  if codeUnit < 0 { return -1 }
+  if codeUnit > 65535 { return -1 }
+  if isSurrogatePair == 1 { return 4 }
+  if codeUnit <= 127 { return 1 }
+  if codeUnit <= 2047 { return 2 }
+  return 3
+}

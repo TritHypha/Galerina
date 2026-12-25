@@ -9,6 +9,7 @@ const ROOT = path.resolve(HERE, "..");
 const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
+  "data_json_token_validators",
   "data_json_contract_policy",
   "json_value_policy",
 ];
