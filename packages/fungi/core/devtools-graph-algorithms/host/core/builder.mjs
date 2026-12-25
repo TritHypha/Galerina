@@ -1,9 +1,10 @@
 import { k3if } from "../_k3.mjs";
+import { createOrderedMap } from "../_k3.mjs";
 import { ImmutableGraph } from "./graph.mjs";
 export class GraphBuilder {
-    nodes = new Map();
-    outEdges = new Map();
-    inEdges = new Map();
+    nodes = createOrderedMap();
+    outEdges = createOrderedMap();
+    inEdges = createOrderedMap();
     addNode(id, data) {
         this.nodes.set(id, { id, data });
         if (k3if(!this.outEdges.has(id))) {
@@ -40,15 +41,15 @@ export class GraphBuilder {
     }
     build() {
         // Snapshot all edge arrays so later mutations to the builder don't affect the graph
-        const frozenOut = new Map();
+        const frozenOut = createOrderedMap();
         for (const [id, edges] of this.outEdges) {
             frozenOut.set(id, Object.freeze([...edges]));
         }
-        const frozenIn = new Map();
+        const frozenIn = createOrderedMap();
         for (const [id, edges] of this.inEdges) {
             frozenIn.set(id, Object.freeze([...edges]));
         }
-        return new ImmutableGraph(new Map(this.nodes), frozenOut, frozenIn);
+        return new ImmutableGraph(createOrderedMap(this.nodes), frozenOut, frozenIn);
     }
     static fromJSON(json) {
         const builder = new GraphBuilder();

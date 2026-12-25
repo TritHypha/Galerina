@@ -10,6 +10,10 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
   "devtools_graph_algorithms_policy",
+  "graph_boundary_policy",
+  "graph_flag_policy",
+  "graph_semantic_policy",
+  "graph_traversal_policy",
 ];
 
 function sha256(buf) {

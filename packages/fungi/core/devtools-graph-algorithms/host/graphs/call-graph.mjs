@@ -1,5 +1,6 @@
-import { k3if } from "../_k3.mjs";
+import { createOrderedMap, k3if } from "../_k3.mjs";
 import { GraphBuilder } from "../core/builder.mjs";
+
 /**
  * Builds a CallGraph from a list of flow descriptors.
  *
@@ -18,7 +19,7 @@ export function buildCallGraph(flows) {
         });
     }
     // Build a qualifier lookup for known flows
-    const qualifierMap = new Map(flows.map((f) => [f.name, f.qualifier]));
+    const qualifierMap = createOrderedMap(flows.map((f) => [f.name, f.qualifier]));
     // Second pass: ensure callee nodes exist and add edges
     for (const flow of flows) {
         for (const callee of flow.calledFlows) {

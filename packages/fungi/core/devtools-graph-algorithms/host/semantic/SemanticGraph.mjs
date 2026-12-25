@@ -1,25 +1,22 @@
-import { k3if } from "../_k3.mjs";
+import {
+    b,
+    createOrderedMap,
+    createOrderedSet,
+    isSafeI64,
+    k3if,
+    semanticPolicy,
+    stringsEqualK3,
+    toI64,
+} from "../_k3.mjs";
+
 // =============================================================================
 // Galerina Phase 13 — SemanticGraph
-//
-// The resolved, queryable semantic layer built from the AST.
-// Does NOT replace the AST — the AST remains compiler truth.
-// SemanticGraph is the enriched, resolved layer above it.
-//
-// Plain data only — no imports from compiler-private AST types.
-// Design: galerina-phase-13-decisions.md Decision 1
-// Spec:   galerina-semantic-graph-system.md
-//
-// Location: galerina-devtools-graph-algorithms (monorepo-first)
-// Future:   extract to C:\laragon\www\FUNGI-Graph once API stabilises
 // =============================================================================
-// ---------------------------------------------------------------------------
-// Builder
-// ---------------------------------------------------------------------------
+
 export class SemanticGraphBuilder {
     nodes = [];
     edges = [];
-    nodeIndex = new Map();
+    nodeIndex = createOrderedMap();
     addNode(node) {
         if (k3if(!this.nodeIndex.has(node.id))) {
             this.nodes.push(node);
@@ -47,16 +44,17 @@ export class SemanticGraphBuilder {
         };
     }
 }
+
 // ---------------------------------------------------------------------------
 // Query helpers
 // ---------------------------------------------------------------------------
+
 /**
  * Find all nodes reachable from a starting node via the given edge kind.
- * Useful for: "what effects does this flow require?" (declaresEffect edges)
  */
 export function reachable(graph, fromId, edgeKind) {
-    const nodeMap = new Map(graph.nodes.map((n) => [n.id, n]));
-    const adj = new Map();
+    const nodeMap = createOrderedMap(graph.nodes.map((n) => [n.id, n]));
+    const adj = createOrderedMap();
     for (const edge of graph.edges) {
         if (k3if(edge.kind !== edgeKind))
             continue;
@@ -67,17 +65,17 @@ export function reachable(graph, fromId, edgeKind) {
             list.push(edge.to);
     }
     const result = [];
-    const visited = new Set();
+    const visited = createOrderedSet();
     const queue = [fromId];
     const maxVisits = graph.nodes.length + 1;
-    while (queue.length > 0 && visited.size < maxVisits) {
+    while (semanticPolicy.walkContinuesK3(b(queue.length > 0), b(visited.size < maxVisits)) === 1) {
         const current = queue.shift();
         if (k3if(visited.has(current)))
             continue;
         visited.add(current);
         for (const to of adj.get(current) ?? []) {
             const target = nodeMap.get(to);
-            if (k3if(target !== undefined && !visited.has(to))) {
+            if (semanticPolicy.neighbourAdmitK3(b(target !== undefined), b(visited.has(to))) === 1) {
                 result.push(target);
                 queue.push(to);
             }
@@ -85,12 +83,13 @@ export function reachable(graph, fromId, edgeKind) {
     }
     return result;
 }
+
 /**
  * Find all callers of a node.
  */
 export function callers(graph, nodeId) {
-    const nodeMap = new Map(graph.nodes.map((n) => [n.id, n]));
-    const incoming = new Map();
+    const nodeMap = createOrderedMap(graph.nodes.map((n) => [n.id, n]));
+    const incoming = createOrderedMap();
     for (const edge of graph.edges) {
         if (k3if(edge.kind !== "calls"))
             continue;
@@ -101,7 +100,7 @@ export function callers(graph, nodeId) {
             list.push(edge.from);
     }
     const result = [];
-    const seen = new Set();
+    const seen = createOrderedSet();
     const maxResults = graph.nodes.length;
     for (const from of incoming.get(nodeId) ?? []) {
         if (k3if(seen.has(from)))
@@ -110,16 +109,17 @@ export function callers(graph, nodeId) {
         const source = nodeMap.get(from);
         if (k3if(source !== undefined))
             result.push(source);
-        if (k3if(result.length >= maxResults))
+        if (semanticPolicy.reachesBoundK3(b(isSafeI64(result.length)), toI64(result.length), BigInt(maxResults)) === 1)
             break;
     }
     return result;
 }
+
 /**
  * Extract all declared effects for a flow node.
  */
 export function effectsOf(graph, flowId) {
-    const outgoing = new Map();
+    const outgoing = createOrderedMap();
     for (const edge of graph.edges) {
         if (k3if(edge.kind !== "declaresEffect"))
             continue;
@@ -131,29 +131,39 @@ export function effectsOf(graph, flowId) {
             list.push(effect);
     }
     const result = [];
-    const seen = new Set();
+    const seen = createOrderedSet();
     const maxResults = graph.edges.length;
     for (const effect of outgoing.get(flowId) ?? []) {
         if (k3if(seen.has(effect)))
             continue;
         seen.add(effect);
         result.push(effect);
-        if (k3if(result.length >= maxResults))
+        if (semanticPolicy.reachesBoundK3(b(isSafeI64(result.length)), toI64(result.length), BigInt(maxResults)) === 1)
             break;
     }
     return result;
 }
+
 // ---------------------------------------------------------------------------
 // Serialisation
 // ---------------------------------------------------------------------------
+
 export function graphToJSON(graph) {
     return JSON.stringify(graph, null, 2);
 }
+
 export const MAX_SEMANTIC_GRAPH_JSON_BYTES = 1_048_576;
 export const MAX_SEMANTIC_GRAPH_JSON_DEPTH = 32;
 export const MAX_SEMANTIC_GRAPH_WALK_NODES = 100_000;
 export const MAX_SEMANTIC_GRAPH_NODES = 16_384;
 export const MAX_SEMANTIC_GRAPH_EDGES = 65_536;
+
+const CAP_JSON_BYTES = BigInt(MAX_SEMANTIC_GRAPH_JSON_BYTES);
+const CAP_JSON_DEPTH = BigInt(MAX_SEMANTIC_GRAPH_JSON_DEPTH);
+const CAP_WALK_NODES = BigInt(MAX_SEMANTIC_GRAPH_WALK_NODES);
+const CAP_NODES = BigInt(MAX_SEMANTIC_GRAPH_NODES);
+const CAP_EDGES = BigInt(MAX_SEMANTIC_GRAPH_EDGES);
+
 function utf8ByteLength(text) {
     let bytes = 0;
     for (const ch of text) {
@@ -171,18 +181,19 @@ function utf8ByteLength(text) {
     }
     return bytes;
 }
+
 function walkBound(value, depth, state) {
-    if (k3if(depth > MAX_SEMANTIC_GRAPH_JSON_DEPTH)) {
+    if (semanticPolicy.exceedsBoundK3(b(isSafeI64(depth)), toI64(depth), CAP_JSON_DEPTH) === 1) {
         throw new Error("SemanticGraph JSON exceeds the host depth bound");
     }
-    if (k3if(state.n >= MAX_SEMANTIC_GRAPH_WALK_NODES)) {
+    if (semanticPolicy.reachesBoundK3(b(isSafeI64(state.n)), toI64(state.n), CAP_WALK_NODES) === 1) {
         throw new Error("SemanticGraph JSON exceeds the host node bound");
     }
     state.n += 1;
     if (k3if(value === null || typeof value !== "object"))
         return;
     if (k3if(Array.isArray(value))) {
-        if (k3if(value.length > MAX_SEMANTIC_GRAPH_EDGES)) {
+        if (semanticPolicy.exceedsBoundK3(b(isSafeI64(value.length)), toI64(value.length), CAP_EDGES) === 1) {
             throw new Error("SemanticGraph JSON array exceeds the host bound");
         }
         for (const item of value)
@@ -193,13 +204,16 @@ function walkBound(value, depth, state) {
         walkBound(value[key], depth + 1, state);
     }
 }
+
 function admitSemanticGraph(value) {
     walkBound(value, 0, { n: 0 });
-    if (k3if(value === null || typeof value !== "object" || Array.isArray(value))) {
+    if (semanticPolicy.jsonObjectShapeK3(b(value === null), b(typeof value === "object"), b(Array.isArray(value))) !== 1) {
         throw new Error("SemanticGraph JSON must be an object");
     }
     const rec = value;
-    if (k3if(rec.schemaVersion !== "1.0")) {
+    const verIsStr = typeof rec.schemaVersion === "string";
+    const verEq = verIsStr && stringsEqualK3(rec.schemaVersion, "1.0") === 1;
+    if (semanticPolicy.schemaVersionSupportedK3(b(verIsStr), b(verEq)) !== 1) {
         throw new Error(`Unsupported SemanticGraph schemaVersion: ${String(rec.schemaVersion)}`);
     }
     if (k3if(!Array.isArray(rec.nodes))) {
@@ -208,19 +222,24 @@ function admitSemanticGraph(value) {
     if (k3if(!Array.isArray(rec.edges))) {
         throw new Error("SemanticGraph edges must be an array");
     }
-    if (k3if(rec.nodes.length > MAX_SEMANTIC_GRAPH_NODES)) {
+    if (semanticPolicy.exceedsBoundK3(b(isSafeI64(rec.nodes.length)), toI64(rec.nodes.length), CAP_NODES) === 1) {
         throw new Error("SemanticGraph node count exceeds the host bound");
     }
-    if (k3if(rec.edges.length > MAX_SEMANTIC_GRAPH_EDGES)) {
+    if (semanticPolicy.exceedsBoundK3(b(isSafeI64(rec.edges.length)), toI64(rec.edges.length), CAP_EDGES) === 1) {
         throw new Error("SemanticGraph edge count exceeds the host bound");
     }
     return rec;
 }
+
 export function graphFromJSON(json) {
     if (k3if(typeof json !== "string")) {
         throw new Error("SemanticGraph JSON must be a string");
     }
-    if (k3if(json.length > MAX_SEMANTIC_GRAPH_JSON_BYTES || utf8ByteLength(json) > MAX_SEMANTIC_GRAPH_JSON_BYTES)) {
+    if (semanticPolicy.exceedsBoundK3(b(isSafeI64(json.length)), toI64(json.length), CAP_JSON_BYTES) === 1) {
+        throw new Error("SemanticGraph JSON exceeds the host byte bound");
+    }
+    const byteLen = utf8ByteLength(json);
+    if (semanticPolicy.jsonByteBoundExceededK3(b(isSafeI64(json.length)), toI64(json.length), b(isSafeI64(byteLen)), toI64(byteLen), CAP_JSON_BYTES) === 1) {
         throw new Error("SemanticGraph JSON exceeds the host byte bound");
     }
     let parsed;

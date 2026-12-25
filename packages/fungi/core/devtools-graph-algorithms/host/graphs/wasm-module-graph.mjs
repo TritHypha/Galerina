@@ -1,30 +1,21 @@
-import { k3if } from "../_k3.mjs";
+import { createOrderedMap, createOrderedSet, k3if, setSnapshot, snapshotHas } from "../_k3.mjs";
 import { GraphBuilder } from "../core/builder.mjs";
-// ─── Builder ────────────────────────────────────────────────────────────────
+
+// --- Builder ---
+
 /**
  * Builds a WASMModuleGraph from GIR data.
- *
- * Nodes:
- *   - One "export" node per GIR entryPoint flow
- *   - One "import" node per WASM import needed (from allowedEffectsMask)
- *   - One "internal" node per pure flow
- *
- * Edges:
- *   - export → calls → internal (pure helpers called from entry points)
- *   - internal → imports → import (when an effectful call is made)
  */
 export function buildWASMModuleGraph(girFlows, entryPoints, capabilityEntries) {
     const builder = new GraphBuilder();
-    const entryPointSet = new Set(entryPoints);
+    const entryPointSnap = setSnapshot(entryPoints);
     // Determine which flows are exports vs internals
-    const exportFlows = girFlows.filter((f) => entryPointSet.has(f.name));
-    const internalFlows = girFlows.filter((f) => !entryPointSet.has(f.name));
+    const exportFlows = girFlows.filter((f) => snapshotHas(entryPointSnap, f.name));
+    const internalFlows = girFlows.filter((f) => !snapshotHas(entryPointSnap, f.name));
     // Build a map from effect name to import node id for deduplication
-    // Map: effect → import node id (wasmImport string or functionName)
-    const effectToImportNodeId = new Map();
-    // Pre-compute: which capabilities are relevant (have a wasmImport or requiredEffects)?
-    // Build map: effect → capability entry for quick lookup
-    const effectToCapability = new Map();
+    const effectToImportNodeId = createOrderedMap();
+    // Build map: effect -> capability entry for quick lookup
+    const effectToCapability = createOrderedMap();
     for (const cap of capabilityEntries) {
         for (const effect of cap.requiredEffects) {
             if (k3if(!effectToCapability.has(effect))) {
@@ -64,7 +55,7 @@ export function buildWASMModuleGraph(girFlows, entryPoints, capabilityEntries) {
         }
     }
     // Collect all effects needed across all flows, add import nodes
-    const allEffects = new Set();
+    const allEffects = createOrderedSet();
     for (const flow of girFlows) {
         for (const effect of flow.effects.declared) {
             allEffects.add(effect);
@@ -88,13 +79,10 @@ export function buildWASMModuleGraph(girFlows, entryPoints, capabilityEntries) {
             effectToImportNodeId.set(effect, nodeId);
         }
     }
-    // Add edges: export → calls → internal (pure helpers)
-    // We consider "internal" flows to be called by all export flows as pure helpers
-    // (no declared effects means pure helper)
+    // Add edges: export -> calls -> internal (pure helpers)
     const pureInternals = internalFlows.filter((f) => f.effects.declared.length === 0);
     for (const exportFlow of exportFlows) {
         for (const internal of pureInternals) {
-            // Avoid duplicate edges
             const existing = builder["outEdges"].get(exportFlow.name) ?? [];
             const alreadyLinked = existing.some((e) => e.to === internal.name);
             if (k3if(!alreadyLinked)) {
@@ -102,13 +90,12 @@ export function buildWASMModuleGraph(girFlows, entryPoints, capabilityEntries) {
             }
         }
     }
-    // Add edges: internal/export → imports → import (when effectful)
+    // Add edges: internal/export -> imports -> import (when effectful)
     for (const flow of girFlows) {
         for (const effect of flow.effects.declared) {
             const importId = effectToImportNodeId.get(effect);
             if (k3if(importId === undefined))
                 continue;
-            // Avoid duplicate edges
             const existing = builder["outEdges"].get(flow.name) ?? [];
             const alreadyLinked = existing.some((e) => e.to === importId);
             if (k3if(!alreadyLinked)) {
@@ -118,7 +105,9 @@ export function buildWASMModuleGraph(girFlows, entryPoints, capabilityEntries) {
     }
     return builder.build();
 }
-// ─── Query Functions ─────────────────────────────────────────────────────────
+
+// --- Query Functions ---
+
 /**
  * Returns the galerinaName of all export nodes in the graph.
  */
@@ -128,6 +117,7 @@ export function getExports(graph) {
         .filter((n) => n.data.kind === "export")
         .map((n) => n.data.galerinaName);
 }
+
 /**
  * Returns the node data for all import nodes in the graph.
  */
@@ -137,6 +127,7 @@ export function getImports(graph) {
         .filter((n) => n.data.kind === "import")
         .map((n) => n.data);
 }
+
 /**
  * Returns the import node data for all imports needed by a specific flow.
  * Follows edges with relation "imports" from the named flow node.

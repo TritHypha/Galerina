@@ -1,0 +1,116 @@
+@version 1
+
+/// Zero-trust semantic-graph JSON admission bounds for @galerina/devtools-graph-algorithms.
+/// Depth, walk-node, array, byte, node-count, and edge-count bounds are decided in Int64.
+/// Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Exceeds (strict >) bound: +1 exceeds, -1 within bound, 0 UNKNOWN.
+pure flow exceedsBoundK3(valueSafe: Int, value: Int64, bound: Int64) -> Int
+contract {
+  intent { "Return +1 iff a host-confirmed safe integer value strictly exceeds the bound." }
+  effects {}
+}
+{
+  if isBinaryFlag(valueSafe) == 0 { return 0 }
+  if valueSafe == 0 { return 0 }
+  if bound < 0 { return 0 }
+  if value > bound { return 1 }
+  return -1
+}
+
+// Reaches (strict >=) bound: +1 reached, -1 below, 0 UNKNOWN.
+pure flow reachesBoundK3(valueSafe: Int, value: Int64, bound: Int64) -> Int
+contract {
+  intent { "Return +1 iff a host-confirmed safe integer value is at or above the bound." }
+  effects {}
+}
+{
+  if isBinaryFlag(valueSafe) == 0 { return 0 }
+  if valueSafe == 0 { return 0 }
+  if bound < 0 { return 0 }
+  if value >= bound { return 1 }
+  return -1
+}
+
+// JSON byte bound: refused when UTF-16 length OR UTF-8 byte length exceeds the byte cap.
+pure flow jsonByteBoundExceededK3(lenSafe: Int, utf16Len: Int64, bytesSafe: Int, utf8Bytes: Int64, cap: Int64) -> Int
+contract {
+  intent { "Return +1 iff SemanticGraph JSON exceeds the host byte bound by length or UTF-8 size." }
+  effects {}
+}
+{
+  if exceedsBoundK3(lenSafe, utf16Len, cap) == 0 { return 0 }
+  if exceedsBoundK3(bytesSafe, utf8Bytes, cap) == 0 { return 0 }
+  if exceedsBoundK3(lenSafe, utf16Len, cap) == 1 { return 1 }
+  if exceedsBoundK3(bytesSafe, utf8Bytes, cap) == 1 { return 1 }
+  return -1
+}
+
+// schemaVersion admission: +1 iff the value is the string "1.0".
+pure flow schemaVersionSupportedK3(isString: Int, equalsOneDotZero: Int) -> Int
+contract {
+  intent { "Admit a SemanticGraph schemaVersion only when it is exactly the string 1.0." }
+  effects {}
+}
+{
+  if isBinaryFlag(isString) == 0 { return 0 }
+  if isBinaryFlag(equalsOneDotZero) == 0 { return 0 }
+  if isString == 0 { return -1 }
+  if equalsOneDotZero == 1 { return 1 }
+  return -1
+}
+
+// Object shape admission: +1 iff value is a non-null, non-array object.
+pure flow jsonObjectShapeK3(isNull: Int, isObject: Int, isArray: Int) -> Int
+contract {
+  intent { "Admit SemanticGraph JSON only when the parsed value is a non-null, non-array object." }
+  effects {}
+}
+{
+  if isBinaryFlag(isNull) == 0 { return 0 }
+  if isBinaryFlag(isObject) == 0 { return 0 }
+  if isBinaryFlag(isArray) == 0 { return 0 }
+  if isNull == 1 { return -1 }
+  if isObject == 0 { return -1 }
+  if isArray == 1 { return -1 }
+  return 1
+}
+
+// Reachable walk continuation: queue non-empty AND visited below max visits.
+pure flow walkContinuesK3(queueNonEmpty: Int, visitedBelowMax: Int) -> Int
+contract {
+  intent { "Continue a bounded semantic reachability walk while the queue is non-empty and visits stay below the cap." }
+  effects {}
+}
+{
+  if isBinaryFlag(queueNonEmpty) == 0 { return 0 }
+  if isBinaryFlag(visitedBelowMax) == 0 { return 0 }
+  if queueNonEmpty == 0 { return -1 }
+  if visitedBelowMax == 1 { return 1 }
+  return -1
+}
+
+// Reachable neighbour admission: target exists AND target not yet visited.
+pure flow neighbourAdmitK3(targetExists: Int, targetVisited: Int) -> Int
+contract {
+  intent { "Admit a semantic neighbour only when it exists and has not been visited." }
+  effects {}
+}
+{
+  if isBinaryFlag(targetExists) == 0 { return 0 }
+  if isBinaryFlag(targetVisited) == 0 { return 0 }
+  if targetExists == 0 { return -1 }
+  if targetVisited == 0 { return 1 }
+  return -1
+}

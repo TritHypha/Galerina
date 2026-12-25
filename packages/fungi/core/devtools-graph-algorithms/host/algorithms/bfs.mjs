@@ -1,26 +1,26 @@
-import { k3if } from "../_k3.mjs";
+import { b, createOrderedSet, publicSet, traversalPolicy } from "../_k3.mjs";
+
 /**
  * Returns the shortest path (list of node IDs) from `from` to `to`,
  * or null if no path exists.
  */
 export function bfsPath(graph, from, to) {
-    if (k3if(!graph.hasNode(from) || !graph.hasNode(to))) {
+    if (traversalPolicy.pathEndpointsPresentK3(b(graph.hasNode(from)), b(graph.hasNode(to))) !== 1) {
         return null;
     }
-    if (k3if(from === to)) {
+    if (traversalPolicy.sameNodeK3(b(from === to)) === 1) {
         return [from];
     }
-    const visited = new Set([from]);
-    // Each queue entry tracks the path to that node
+    const visited = createOrderedSet([from]);
     const queue = [[from]];
-    while (queue.length > 0) {
+    while (traversalPolicy.queueNonEmptyK3(b(queue.length > 0)) === 1) {
         const path = queue.shift();
         const current = path[path.length - 1];
         for (const edge of graph.outEdges(current)) {
-            if (k3if(edge.to === to)) {
+            if (traversalPolicy.sameNodeK3(b(edge.to === to)) === 1) {
                 return [...path, edge.to];
             }
-            if (k3if(!visited.has(edge.to))) {
+            if (traversalPolicy.unvisitedK3(b(visited.has(edge.to))) === 1) {
                 visited.add(edge.to);
                 queue.push([...path, edge.to]);
             }
@@ -28,24 +28,25 @@ export function bfsPath(graph, from, to) {
     }
     return null;
 }
+
 /**
  * Returns the set of all node IDs reachable from `from` (including `from` itself).
  */
 export function bfsReachable(graph, from) {
-    const visited = new Set();
-    if (k3if(!graph.hasNode(from))) {
-        return visited;
+    const visited = createOrderedSet();
+    if (traversalPolicy.pathEndpointsPresentK3(b(graph.hasNode(from)), 1) !== 1) {
+        return publicSet(visited.valueList());
     }
     const queue = [from];
     visited.add(from);
-    while (queue.length > 0) {
+    while (traversalPolicy.queueNonEmptyK3(b(queue.length > 0)) === 1) {
         const current = queue.shift();
         for (const edge of graph.outEdges(current)) {
-            if (k3if(!visited.has(edge.to))) {
+            if (traversalPolicy.unvisitedK3(b(visited.has(edge.to))) === 1) {
                 visited.add(edge.to);
                 queue.push(edge.to);
             }
         }
     }
-    return visited;
+    return publicSet(visited.valueList());
 }

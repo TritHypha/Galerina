@@ -1,14 +1,23 @@
-import { k3if } from "../_k3.mjs";
+import {
+    b,
+    createOrderedMap,
+    flagPolicy,
+    flagsContainAll,
+    flagsIntersect,
+    flowName,
+    isFlowNode,
+    publicMap,
+    readinessOf,
+} from "../_k3.mjs";
+
 // =============================================================================
-// Galerina Phase 18–23 — Flag-Aware Query Functions
-//
-// NodeFlags, GovernanceFlags, and EffectFlags bitmask constants plus
-// query helpers for SemanticGraph.  Mirror the values from parser.ts and
-// type-registry.ts — keep in sync when those evolve.
+// Galerina Phase 18-23 — Flag-Aware Query Functions
 // =============================================================================
+
 // ---------------------------------------------------------------------------
 // Bitmask constants
 // ---------------------------------------------------------------------------
+
 /** NodeFlags — mirrors parser.ts */
 export const NodeFlagQuery = {
     HasContract: 1 << 0,
@@ -20,6 +29,7 @@ export const NodeFlagQuery = {
     IsSecure: 1 << 6,
     HasPrivacy: 1 << 7,
 };
+
 /** GovernanceFlags — mirrors type-registry.ts */
 export const GovernanceFlagQuery = {
     RequiresAudit: 1 << 0,
@@ -31,6 +41,7 @@ export const GovernanceFlagQuery = {
     RequiresIntent: 1 << 6,
     HasPolicy: 1 << 7,
 };
+
 /** EffectFlags — mirrors type-registry.ts */
 export const EffectFlagQuery = {
     DatabaseRead: 1 << 0,
@@ -41,63 +52,40 @@ export const EffectFlagQuery = {
     SecretAccess: 1 << 9, // secret.access / secret.read
     ProcessSpawn: 1 << 14, // process.spawn
 };
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
 function flowNodes(graph) {
-    return graph.nodes.filter((n) => n.kind === "flow" || n.kind === "fn");
+    return graph.nodes.filter((n) => isFlowNode(n.kind));
 }
-/**
- * The SemanticGraph prefixes node IDs with their kind: "flow:embed", "fn:helper".
- * Flags maps (NodeFlags, GovernanceFlags) are keyed by plain flow name ("embed").
- * This helper normalises the id for map lookup.
- */
-function flowName(nodeId) {
-    return nodeId.replace(/^(flow|fn):/, "");
-}
+
 // ---------------------------------------------------------------------------
 // Query functions
 // ---------------------------------------------------------------------------
-/**
- * Find all flow/fn nodes in a SemanticGraph whose entry in `nodeFlagsByFlow`
- * matches the given NodeFlags bitmask.
- *
- * Because NodeFlags live on the AST (not inside SemanticNode), they must be
- * supplied via `nodeFlagsByFlow` — a map from flow id to its flags value.
- *
- * Usage:
- *   findFlowsByNodeFlags(graph, nodeFlagsMap, NodeFlagQuery.IsPure | NodeFlagQuery.TensorCandidate)
- */
+
 export function findFlowsByNodeFlags(graph, nodeFlagsByFlow, requiredFlags) {
     return flowNodes(graph).filter((node) => {
         const flags = nodeFlagsByFlow.get(flowName(node.id)) ?? 0;
-        return (flags & requiredFlags) === requiredFlags;
+        return flagsContainAll(flags, requiredFlags);
     });
 }
-/**
- * Find all flow/fn nodes matching the given GovernanceFlags bitmask.
- *
- * `governanceFlagsByFlow` is typically sourced from
- * `GovernanceVerifyResult.governanceFlagsByFlow`.
- */
+
 export function findFlowsByGovernanceFlags(graph, governanceFlagsByFlow, requiredFlags) {
     return flowNodes(graph).filter((node) => {
         const flags = governanceFlagsByFlow.get(flowName(node.id)) ?? 0;
-        return (flags & requiredFlags) === requiredFlags;
+        return flagsContainAll(flags, requiredFlags);
     });
 }
-/**
- * Find flow/fn nodes that declare at least the given EffectFlags.
- *
- * Useful for: "find all flows that write to the database AND write an audit
- * record" — pass `EffectFlagQuery.DatabaseWrite | EffectFlagQuery.AuditWrite`.
- */
+
 export function findFlowsByEffectFlags(graph, effectFlagsByFlow, requiredFlags) {
     return flowNodes(graph).filter((node) => {
         const flags = effectFlagsByFlow.get(node.id) ?? 0;
-        return (flags & requiredFlags) === requiredFlags;
+        return flagsContainAll(flags, requiredFlags);
     });
 }
+
 /** NativeCapabilityId — mirrors type-registry.ts */
 export const NativeCapabilityQuery = {
     NpuInference: "host.npu.inference",
@@ -107,23 +95,20 @@ export const NativeCapabilityQuery = {
     WasmSimd: "host.wasm.simd",
     PhotonicBridge: "host.photonic.bridge",
 };
-/**
- * Find flows that require a specific native capability.
- * capabilityUsageByFlow: Map<flowName, string[]> of native capabilities each flow uses.
- */
+
 export function findFlowsByNativeCapability(graph, capabilityUsageByFlow, requiredCapability) {
     return flowNodes(graph).filter((node) => {
         const caps = capabilityUsageByFlow.get(flowName(node.id));
-        return caps !== undefined && caps.includes(requiredCapability);
+        const present = caps !== undefined;
+        const includes = present && caps.includes(requiredCapability);
+        return flagPolicy.nativeCapabilityMatchK3(b(present), b(includes)) === 1;
     });
 }
-/**
- * Get a summary of flag counts across all flow/fn nodes in the graph.
- *
- * NodeFlags (pure, secure, tensor) are derived from `nodeFlagsByFlow`.
- * GovernanceFlags (requiresAudit, containsPII, allowsNetwork, denyRemote)
- * are derived from `governanceFlagsByFlow`.
- */
+
+// ---------------------------------------------------------------------------
+// Summary
+// ---------------------------------------------------------------------------
+
 export function getGraphFlagSummary(graph, nodeFlagsByFlow, governanceFlagsByFlow) {
     const flows = flowNodes(graph);
     let pureFlows = 0;
@@ -137,19 +122,19 @@ export function getGraphFlagSummary(graph, nodeFlagsByFlow, governanceFlagsByFlo
         const name = flowName(node.id);
         const nf = nodeFlagsByFlow.get(name) ?? 0;
         const gf = governanceFlagsByFlow.get(name) ?? 0;
-        if (k3if((nf & NodeFlagQuery.IsPure) !== 0))
+        if (flagsIntersect(nf, NodeFlagQuery.IsPure))
             pureFlows++;
-        if (k3if((nf & NodeFlagQuery.IsSecure) !== 0))
+        if (flagsIntersect(nf, NodeFlagQuery.IsSecure))
             secureFlows++;
-        if (k3if((nf & NodeFlagQuery.TensorCandidate) !== 0))
+        if (flagsIntersect(nf, NodeFlagQuery.TensorCandidate))
             tensorCandidates++;
-        if (k3if((gf & GovernanceFlagQuery.RequiresAudit) !== 0))
+        if (flagsIntersect(gf, GovernanceFlagQuery.RequiresAudit))
             requiresAudit++;
-        if (k3if((gf & GovernanceFlagQuery.ContainsPII) !== 0))
+        if (flagsIntersect(gf, GovernanceFlagQuery.ContainsPII))
             containsPII++;
-        if (k3if((gf & GovernanceFlagQuery.AllowsNetwork) !== 0))
+        if (flagsIntersect(gf, GovernanceFlagQuery.AllowsNetwork))
             allowsNetwork++;
-        if (k3if((gf & GovernanceFlagQuery.DenyRemote) !== 0))
+        if (flagsIntersect(gf, GovernanceFlagQuery.DenyRemote))
             denyRemote++;
     }
     return {
@@ -163,59 +148,36 @@ export function getGraphFlagSummary(graph, nodeFlagsByFlow, governanceFlagsByFlo
         denyRemote,
     };
 }
+
 // ---------------------------------------------------------------------------
 // Anti-abuse query functions
 // ---------------------------------------------------------------------------
-/**
- * Returns flow/fn nodes that declare network.outbound — these need network
- * destination policy review.
- */
+
 export function findFlowsWithNetworkPolicy(graph, effectFlagsByFlow) {
     return flowNodes(graph).filter((node) => {
         const flags = effectFlagsByFlow.get(node.id) ?? 0;
-        return (flags & EffectFlagQuery.NetworkOutbound) !== 0;
+        return flagsIntersect(flags, EffectFlagQuery.NetworkOutbound);
     });
 }
-/**
- * Returns flow/fn nodes that declare process.spawn — background workers that
- * need governance review.
- */
+
 export function findFlowsWithProcessSpawn(graph, effectFlagsByFlow) {
     return flowNodes(graph).filter((node) => {
         const flags = effectFlagsByFlow.get(node.id) ?? 0;
-        return (flags & EffectFlagQuery.ProcessSpawn) !== 0;
+        return flagsIntersect(flags, EffectFlagQuery.ProcessSpawn);
     });
 }
-/**
- * Returns flow/fn nodes that declare secret.access or secret.read — secret
- * handling flows.
- */
+
 export function findFlowsWithSecretAccess(graph, effectFlagsByFlow) {
     return flowNodes(graph).filter((node) => {
         const flags = effectFlagsByFlow.get(node.id) ?? 0;
-        return (flags & EffectFlagQuery.SecretAccess) !== 0;
+        return flagsIntersect(flags, EffectFlagQuery.SecretAccess);
     });
 }
+
 // ---------------------------------------------------------------------------
-// Phase 24–29 — Performance & ExecutionGraph readiness queries
+// Phase 24-29 — Performance & ExecutionGraph readiness queries
 // ---------------------------------------------------------------------------
-/**
- * The number of entries in the BINARY_DISPATCH table introduced in Phase 24.
- * A flow is "hot-dispatchable" when it is pure, effect-free, and has at least
- * one compute block — meaning the compiler can route it through the O(1)
- * binary-op dispatch map rather than the tree-walker.
- */
-const BINARY_DISPATCH_SIZE = 48;
-/**
- * Summarise the performance health of a graph for Phase 24–29 components:
- * pure-flow LRU cache, BINARY_DISPATCH, and ExecutionGraph.
- *
- * @param graph                 The SemanticGraph to inspect.
- * @param nodeFlagsByFlow       Map<plainFlowName, NodeFlags bitmask>.
- * @param governanceFlagsByFlow Map<plainFlowName, GovernanceFlags bitmask>
- *                              (unused for core counting but present for future rules).
- * @param cacheStats            Optional live stats from the LRU pure-flow cache.
- */
+
 export function getPerformanceSummary(graph, nodeFlagsByFlow, governanceFlagsByFlow, cacheStats) {
     const flows = flowNodes(graph);
     let pureFlows = 0;
@@ -224,19 +186,15 @@ export function getPerformanceSummary(graph, nodeFlagsByFlow, governanceFlagsByF
     for (const node of flows) {
         const name = flowName(node.id);
         const nf = nodeFlagsByFlow.get(name) ?? 0;
-        const isPure = (nf & NodeFlagQuery.IsPure) !== 0;
-        const effectFree = (nf & NodeFlagQuery.HasEffects) === 0;
-        const hasCompute = (nf & NodeFlagQuery.HasCompute) !== 0;
-        const isTensor = (nf & NodeFlagQuery.TensorCandidate) !== 0;
-        if (k3if(isPure))
+        const isPure = flagsIntersect(nf, NodeFlagQuery.IsPure);
+        const effectFree = !flagsIntersect(nf, NodeFlagQuery.HasEffects);
+        const hasCompute = flagsIntersect(nf, NodeFlagQuery.HasCompute);
+        const isTensor = flagsIntersect(nf, NodeFlagQuery.TensorCandidate);
+        if (isPure)
             pureFlows++;
-        // Hot-dispatchable: pure + effect-free + has a compute block.
-        // The BINARY_DISPATCH table has BINARY_DISPATCH_SIZE slots; any additional
-        // eligible flows still benefit but are noted as opportunities.
-        if (k3if(isPure && effectFree && hasCompute))
+        if (flagPolicy.hotDispatchableK3(b(isPure), b(effectFree), b(hasCompute)) === 1)
             hotDispatchable++;
-        // TensorCandidate without a declared compute block is a missed opportunity.
-        if (k3if(isTensor && !hasCompute))
+        if (flagPolicy.tensorWithoutComputeK3(b(isTensor), b(hasCompute)) === 1)
             tensorWithoutCompute++;
     }
     const cachedFlows = cacheStats?.size ?? 0;
@@ -245,13 +203,15 @@ export function getPerformanceSummary(graph, nodeFlagsByFlow, governanceFlagsByF
     const optimisationOpportunities = [];
     // Pure flows that are not yet in the cache
     const uncachedPure = pureFlows - cachedFlows;
-    if (k3if(uncachedPure > 0)) {
-        optimisationOpportunities.push(`${uncachedPure} pure flow${uncachedPure !== 1 ? "s" : ""} could benefit from memoization`);
+    if (flagPolicy.positiveCountK3(b(uncachedPure > 0)) === 1) {
+        const suffix = flagPolicy.pluralSuffixK3(b(uncachedPure !== 1)) === 1 ? "s" : "";
+        optimisationOpportunities.push(`${uncachedPure} pure flow${suffix} could benefit from memoization`);
     }
-    if (k3if(tensorWithoutCompute > 0)) {
-        optimisationOpportunities.push(`${tensorWithoutCompute} flow${tensorWithoutCompute !== 1 ? "s" : ""} have TensorCandidate flag but no compute block declared`);
+    if (flagPolicy.positiveCountK3(b(tensorWithoutCompute > 0)) === 1) {
+        const suffix = flagPolicy.pluralSuffixK3(b(tensorWithoutCompute !== 1)) === 1 ? "s" : "";
+        optimisationOpportunities.push(`${tensorWithoutCompute} flow${suffix} have TensorCandidate flag but no compute block declared`);
     }
-    if (k3if(cacheStats !== undefined && cacheHitRate < 0.5 && totalRequests > 0)) {
+    if (flagPolicy.lowCacheHitRateK3(b(cacheStats !== undefined), b(cacheHitRate < 0.5), b(totalRequests > 0)) === 1) {
         optimisationOpportunities.push("Cache hit rate is below 50% — consider using pureFastPath");
     }
     return {
@@ -263,42 +223,19 @@ export function getPerformanceSummary(graph, nodeFlagsByFlow, governanceFlagsByF
         optimisationOpportunities,
     };
 }
-/**
- * Classify each flow/fn node by its ExecutionGraph readiness:
- *
- * - "ready"    IsPure AND EffectFree (HasEffects bit is 0)
- *              → compiler can use the ExecutionGraph fast-path directly.
- * - "partial"  IsPure but has effects (HasEffects bit is set)
- *              → ExecutionGraph is built but a capability host is required.
- * - "fallback" Not pure → tree-walker only; no ExecutionGraph.
- *
- * Returns a ReadonlyMap keyed by the node's plain flow name (prefixes stripped).
- */
+
 export function getGraphReadiness(graph, nodeFlagsByFlow) {
-    const result = new Map();
+    const result = createOrderedMap();
     for (const node of flowNodes(graph)) {
         const name = flowName(node.id);
         const nf = nodeFlagsByFlow.get(name) ?? 0;
-        const isPure = (nf & NodeFlagQuery.IsPure) !== 0;
-        const hasEffects = (nf & NodeFlagQuery.HasEffects) !== 0;
-        if (k3if(isPure && !hasEffects)) {
-            result.set(name, "ready");
-        }
-        else if (k3if(isPure)) {
-            result.set(name, "partial");
-        }
-        else {
-            result.set(name, "fallback");
-        }
+        const isPure = flagsIntersect(nf, NodeFlagQuery.IsPure);
+        const hasEffects = flagsIntersect(nf, NodeFlagQuery.HasEffects);
+        result.set(name, readinessOf(isPure, hasEffects));
     }
-    return result;
+    return publicMap(result.entryList());
 }
-/**
- * Returns a summary of the anti-abuse posture for a graph.
- *
- * `effectFlagsByFlow` is keyed by full node id (e.g. "fetchUser").
- * `governanceFlagsByFlow` is keyed by plain flow name (prefixes stripped).
- */
+
 export function getAntiAbuseReport(graph, effectFlagsByFlow, governanceFlagsByFlow) {
     const flows = flowNodes(graph);
     let networkFlows = 0;
@@ -309,17 +246,17 @@ export function getAntiAbuseReport(graph, effectFlagsByFlow, governanceFlagsByFl
     for (const node of flows) {
         const ef = effectFlagsByFlow.get(node.id) ?? 0;
         const gf = governanceFlagsByFlow.get(flowName(node.id)) ?? 0;
-        const hasNetwork = (ef & EffectFlagQuery.NetworkOutbound) !== 0;
-        const hasAudit = (ef & EffectFlagQuery.AuditWrite) !== 0;
-        if (k3if(hasNetwork))
+        const hasNetwork = flagsIntersect(ef, EffectFlagQuery.NetworkOutbound);
+        const hasAudit = flagsIntersect(ef, EffectFlagQuery.AuditWrite);
+        if (hasNetwork)
             networkFlows++;
-        if (k3if(hasAudit))
+        if (hasAudit)
             auditedFlows++;
-        if (k3if(hasNetwork && !hasAudit))
+        if (flagPolicy.unauditedNetworkK3(b(hasNetwork), b(hasAudit)) === 1)
             unauditedNetworkFlows++;
-        if (k3if((ef & EffectFlagQuery.ProcessSpawn) !== 0))
+        if (flagsIntersect(ef, EffectFlagQuery.ProcessSpawn))
             processSpawnFlows++;
-        if (k3if((gf & GovernanceFlagQuery.ContainsPII) !== 0))
+        if (flagsIntersect(gf, GovernanceFlagQuery.ContainsPII))
             piiFlows++;
     }
     return { networkFlows, auditedFlows, unauditedNetworkFlows, processSpawnFlows, piiFlows };

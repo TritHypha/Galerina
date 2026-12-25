@@ -11,6 +11,77 @@
       "isBinaryFlag",
       "conditionVerdictK3",
       "graphTraversalAdmissionK3"
+    ],
+    "graph_boundary_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "unitAt",
+      "isApiWord",
+      "isWebhookWord",
+      "isInternalWord",
+      "isPackageWord",
+      "isSecureWord",
+      "isPublicWord",
+      "isPrivilegedWord",
+      "isValidatedWord",
+      "qualifierKindCode",
+      "qualifierTrustCode",
+      "boundaryKindCode",
+      "boundaryTrustCode",
+      "isKindCode",
+      "isTrustCode",
+      "crossingAllowedByCodeK3",
+      "externalCallerCrossingK3",
+      "requiresAuthByCodeK3",
+      "unauthorisedCrossingK3"
+    ],
+    "graph_flag_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "latch",
+      "requiredBitMissing",
+      "bothBitsSet",
+      "wordInDomain",
+      "flagsContainAllK3",
+      "flagsIntersectK3",
+      "flowNodeSelectedK3",
+      "readinessCode",
+      "hotDispatchableK3",
+      "tensorWithoutComputeK3",
+      "pluralSuffixK3",
+      "positiveCountK3",
+      "lowCacheHitRateK3",
+      "unauditedNetworkK3",
+      "nativeCapabilityMatchK3",
+      "unitAt",
+      "startsWithFlowPrefix",
+      "startsWithFnPrefix",
+      "flowPrefixStripLen"
+    ],
+    "graph_semantic_policy": [
+      "isBinaryFlag",
+      "exceedsBoundK3",
+      "reachesBoundK3",
+      "jsonByteBoundExceededK3",
+      "schemaVersionSupportedK3",
+      "jsonObjectShapeK3",
+      "walkContinuesK3",
+      "neighbourAdmitK3"
+    ],
+    "graph_traversal_policy": [
+      "isBinaryFlag",
+      "pathEndpointsPresentK3",
+      "sameNodeK3",
+      "unvisitedK3",
+      "dfsNeighbourAction",
+      "dfsRootPendingK3",
+      "cycleWalkContinuesK3",
+      "degreeZeroK3",
+      "topoCycleK3",
+      "degreePositiveK3",
+      "queueNonEmptyK3"
     ]
   },
   "artifacts": {
@@ -25,6 +96,54 @@
     "wasm/devtools_graph_algorithms_policy.wasm": {
       "bytes": 249,
       "sha256": "ffbb7332b076851f01ed6611b5029a3c41a66a108970ba557dfc32aeadfa05ca"
+    },
+    "src/graph_boundary_policy.fungi": {
+      "bytes": 10221,
+      "sha256": "adbccf339cdb7abb4b8ea916783a85f42757c7e5e23b55fd7bba4c80b56da146"
+    },
+    "wasm/graph_boundary_policy.wat": {
+      "bytes": 26528,
+      "sha256": "bd4ffa8e7acfce3dea4501dc54ae394b1f7d213e1f19b1f6fb44db21ba7344ee"
+    },
+    "wasm/graph_boundary_policy.wasm": {
+      "bytes": 2772,
+      "sha256": "8c0aeb7a9f5eb47eebfd6a6ab6c5c25b3f101304a4c1fa241d3cfe03e54d0f46"
+    },
+    "src/graph_flag_policy.fungi": {
+      "bytes": 8732,
+      "sha256": "41f3295c1ac55aac719272735dc40b2b1bc35986126bac3cc05dd6661a642450"
+    },
+    "wasm/graph_flag_policy.wat": {
+      "bytes": 20369,
+      "sha256": "fb0b4ed01750bb4f1b2b8dd80925cdfa774e9cb979b9a5ec65d5213f85de4351"
+    },
+    "wasm/graph_flag_policy.wasm": {
+      "bytes": 2067,
+      "sha256": "b6311505495fec2c7403167f4ad5f733d57174b4357de7e28c89219cb1d16822"
+    },
+    "src/graph_semantic_policy.fungi": {
+      "bytes": 3775,
+      "sha256": "38d3d40804b93b308f1f9a084b0f4c3ab4345e72d3318645b56b5297b25c09eb"
+    },
+    "wasm/graph_semantic_policy.wat": {
+      "bytes": 5426,
+      "sha256": "26af7c3e1803faed5a80139b49edc04c002585c64bfbb914bb3b76b762028e9c"
+    },
+    "wasm/graph_semantic_policy.wasm": {
+      "bytes": 677,
+      "sha256": "26e5f68a4e1b543fd961291aafeea78fc8bc5b36d4b6cc898fa6ece377ae498d"
+    },
+    "src/graph_traversal_policy.fungi": {
+      "bytes": 4319,
+      "sha256": "152af480b233837b6c28b6fb09406b6ae5322ef3a8d7c081fed1974e30229f47"
+    },
+    "wasm/graph_traversal_policy.wat": {
+      "bytes": 5560,
+      "sha256": "93c35d572e19222c75e9cdfc9c4538fcbd8b21f408dbcc442769bc3091b653cd"
+    },
+    "wasm/graph_traversal_policy.wasm": {
+      "bytes": 710,
+      "sha256": "33d4cebdc9fb51c532dae4dbf483555adb2cdd7122d748822faf1deca650bb18"
     }
   }
 }

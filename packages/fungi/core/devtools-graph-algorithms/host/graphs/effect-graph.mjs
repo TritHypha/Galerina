@@ -1,5 +1,6 @@
 import { k3if } from "../_k3.mjs";
 import { GraphBuilder } from "../core/builder.mjs";
+
 /**
  * Builds an EffectGraph from a list of flow descriptors.
  *

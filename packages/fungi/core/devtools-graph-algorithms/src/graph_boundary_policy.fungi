@@ -1,0 +1,345 @@
+@version 1
+
+/// Zero-trust boundary-graph policy for @galerina/devtools-graph-algorithms.
+/// Classifies lower-cased flow qualifiers (UTF-16 code units in linear memory) into
+/// BoundaryKind / BoundaryTrustLevel codes, and decides boundary-crossing permission
+/// and auth requirements from those codes. Zero imports.
+/// Kind codes: 1 api, 2 webhook, 3 internal, 4 package, 5 secure, 6 public (default).
+/// Trust codes: 0 untrusted (default), 1 validated, 2 internal, 3 privileged.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Read UTF-16 code unit i from the slice; -1 when out of range.
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i, or -1 when i is outside 0..len-1." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 32768 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+// Exact match of the slice against "api".
+pure flow isApiWord(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the UTF-16 slice equals api." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 112 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  return 1
+}
+
+pure flow isWebhookWord(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the UTF-16 slice equals webhook." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 119 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 98 { return 0 }
+  if unitAt(base, len, 3) != 104 { return 0 }
+  if unitAt(base, len, 4) != 111 { return 0 }
+  if unitAt(base, len, 5) != 111 { return 0 }
+  if unitAt(base, len, 6) != 107 { return 0 }
+  return 1
+}
+
+pure flow isInternalWord(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the UTF-16 slice equals internal." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 105 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 110 { return 0 }
+  if unitAt(base, len, 6) != 97 { return 0 }
+  if unitAt(base, len, 7) != 108 { return 0 }
+  return 1
+}
+
+pure flow isPackageWord(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the UTF-16 slice equals package." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 107 { return 0 }
+  if unitAt(base, len, 4) != 97 { return 0 }
+  if unitAt(base, len, 5) != 103 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  return 1
+}
+
+pure flow isSecureWord(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the UTF-16 slice equals secure." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 117 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow isPublicWord(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the UTF-16 slice equals public." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 98 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 99 { return 0 }
+  return 1
+}
+
+pure flow isPrivilegedWord(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the UTF-16 slice equals privileged." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 118 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 108 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 103 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  if unitAt(base, len, 9) != 100 { return 0 }
+  return 1
+}
+
+pure flow isValidatedWord(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the UTF-16 slice equals validated." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if unitAt(base, len, 0) != 118 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 100 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 116 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 100 { return 0 }
+  return 1
+}
+
+// BoundaryKind code for a lower-cased qualifier slice.
+pure flow qualifierKindCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Map a lower-cased qualifier to its BoundaryKind code, defaulting to public (6)." }
+  effects {}
+}
+{
+  if isApiWord(base, len) == 1 { return 1 }
+  if isWebhookWord(base, len) == 1 { return 2 }
+  if isInternalWord(base, len) == 1 { return 3 }
+  if isPackageWord(base, len) == 1 { return 4 }
+  if isSecureWord(base, len) == 1 { return 5 }
+  if isPublicWord(base, len) == 1 { return 6 }
+  return 6
+}
+
+// BoundaryTrustLevel code for a lower-cased qualifier slice.
+pure flow qualifierTrustCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Map a lower-cased qualifier to its BoundaryTrustLevel code, defaulting to untrusted (0)." }
+  effects {}
+}
+{
+  if isSecureWord(base, len) == 1 { return 3 }
+  if isPrivilegedWord(base, len) == 1 { return 3 }
+  if isInternalWord(base, len) == 1 { return 2 }
+  if isApiWord(base, len) == 1 { return 1 }
+  if isValidatedWord(base, len) == 1 { return 1 }
+  return 0
+}
+
+// Kind code for a stored BoundaryKind string (unknown strings map to 0 = unrecognised).
+pure flow boundaryKindCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Map a stored BoundaryKind string to its code, 0 when unrecognised." }
+  effects {}
+}
+{
+  if isApiWord(base, len) == 1 { return 1 }
+  if isWebhookWord(base, len) == 1 { return 2 }
+  if isInternalWord(base, len) == 1 { return 3 }
+  if isPackageWord(base, len) == 1 { return 4 }
+  if isSecureWord(base, len) == 1 { return 5 }
+  if isPublicWord(base, len) == 1 { return 6 }
+  return 0
+}
+
+// Trust code for a stored BoundaryTrustLevel string (unknown strings map to -2).
+pure flow boundaryTrustCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Map a stored BoundaryTrustLevel string to its code, -2 when unrecognised." }
+  effects {}
+}
+{
+  if isPrivilegedWord(base, len) == 1 { return 3 }
+  if isInternalWord(base, len) == 1 { return 2 }
+  if isValidatedWord(base, len) == 1 { return 1 }
+  if len == 9 {
+    if unitAt(base, len, 0) == 117 {
+      if unitAt(base, len, 1) == 110 {
+        if unitAt(base, len, 2) == 116 {
+          if unitAt(base, len, 3) == 114 {
+            if unitAt(base, len, 4) == 117 {
+              if unitAt(base, len, 5) == 115 {
+                if unitAt(base, len, 6) == 116 {
+                  if unitAt(base, len, 7) == 101 {
+                    if unitAt(base, len, 8) == 100 { return 0 }
+                    return -2
+                  }
+                  return -2
+                }
+                return -2
+              }
+              return -2
+            }
+            return -2
+          }
+          return -2
+        }
+        return -2
+      }
+      return -2
+    }
+    return -2
+  }
+  return -2
+}
+
+pure flow isKindCode(code: Int) -> Int
+contract {
+  intent { "Return 1 iff code is a recognised BoundaryKind code 1..6." }
+  effects {}
+}
+{
+  if code >= 1 {
+    if code <= 6 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow isTrustCode(code: Int) -> Int
+contract {
+  intent { "Return 1 iff code is a recognised BoundaryTrustLevel code 0..3." }
+  effects {}
+}
+{
+  if code >= 0 {
+    if code <= 3 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+// Crossing permission K3 from kind/trust codes.
+pure flow crossingAllowedByCodeK3(callerKindCode: Int, calleeTrustCode: Int) -> Int
+contract {
+  intent { "Decide whether a boundary crossing is allowed from caller kind and callee trust codes." }
+  effects {}
+}
+{
+  if isKindCode(callerKindCode) == 0 { return 1 }
+  if callerKindCode == 5 {
+    if calleeTrustCode == 2 { return 1 }
+    if calleeTrustCode == 3 { return 1 }
+    return -1
+  }
+  if callerKindCode == 1 { return externalCallerCrossingK3(calleeTrustCode) }
+  if callerKindCode == 2 { return externalCallerCrossingK3(calleeTrustCode) }
+  return 1
+}
+
+pure flow externalCallerCrossingK3(calleeTrustCode: Int) -> Int
+contract {
+  intent { "Externally-facing callers may cross only into validated, internal, or privileged callees." }
+  effects {}
+}
+{
+  if calleeTrustCode == 1 { return 1 }
+  if calleeTrustCode == 2 { return 1 }
+  if calleeTrustCode == 3 { return 1 }
+  return -1
+}
+
+// requiresAuth K3 from caller kind code: api, webhook, secure require auth.
+pure flow requiresAuthByCodeK3(callerKindCode: Int) -> Int
+contract {
+  intent { "Decide whether a crossing from the caller kind requires authentication." }
+  effects {}
+}
+{
+  if callerKindCode == 1 { return 1 }
+  if callerKindCode == 2 { return 1 }
+  if callerKindCode == 5 { return 1 }
+  return -1
+}
+
+// crossingAllowed flag on an edge is a Boolean; unauthorised iff it is strictly false.
+pure flow unauthorisedCrossingK3(crossingAllowedIsFalse: Int) -> Int
+contract {
+  intent { "Report +1 iff an edge's crossingAllowed flag is strictly false." }
+  effects {}
+}
+{
+  if isBinaryFlag(crossingAllowedIsFalse) == 0 { return 0 }
+  if crossingAllowedIsFalse == 1 { return 1 }
+  return -1
+}

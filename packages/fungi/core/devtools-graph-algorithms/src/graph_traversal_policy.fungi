@@ -1,0 +1,147 @@
+@version 1
+
+/// Zero-trust traversal decision policy for @galerina/devtools-graph-algorithms.
+/// BFS endpoint admission, DFS three-colour classification, cycle reconstruction
+/// continuation, and Kahn topological-sort degree / cycle decisions. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// BFS path admission: +1 both endpoints exist, -1 either missing (path is null), 0 UNKNOWN.
+pure flow pathEndpointsPresentK3(fromExists: Int, toExists: Int) -> Int
+contract {
+  intent { "Admit a shortest-path query only when both endpoint nodes exist." }
+  effects {}
+}
+{
+  if isBinaryFlag(fromExists) == 0 { return 0 }
+  if isBinaryFlag(toExists) == 0 { return 0 }
+  if fromExists == 0 { return -1 }
+  if toExists == 1 { return 1 }
+  return -1
+}
+
+// Same node identity observation (from === to): +1 same, -1 different.
+pure flow sameNodeK3(equal: Int) -> Int
+contract {
+  intent { "Report whether two node identifiers are strictly equal." }
+  effects {}
+}
+{
+  if isBinaryFlag(equal) == 0 { return 0 }
+  if equal == 1 { return 1 }
+  return -1
+}
+
+// Unvisited observation: +1 when the node has not been visited.
+pure flow unvisitedK3(visited: Int) -> Int
+contract {
+  intent { "Report whether a node is still unvisited." }
+  effects {}
+}
+{
+  if isBinaryFlag(visited) == 0 { return 0 }
+  if visited == 0 { return 1 }
+  return -1
+}
+
+// DFS neighbour colour action: 1 = back edge (gray), 2 = recurse (white), 0 = ignore (black or absent).
+// colorState: 0 absent/undefined, 1 white(0), 2 gray(1), 3 black(2), 4 other.
+pure flow dfsNeighbourAction(colorState: Int) -> Int
+contract {
+  intent { "Classify a DFS neighbour by its three-colour state." }
+  effects {}
+}
+{
+  if colorState == 2 { return 1 }
+  if colorState == 1 { return 2 }
+  return 0
+}
+
+// Root selection for outer DFS: +1 when colour is white (0) or absent (defaults to 0).
+pure flow dfsRootPendingK3(colorIsWhiteOrAbsent: Int) -> Int
+contract {
+  intent { "Start an outer DFS from a node whose colour is white or unset." }
+  effects {}
+}
+{
+  if isBinaryFlag(colorIsWhiteOrAbsent) == 0 { return 0 }
+  if colorIsWhiteOrAbsent == 1 { return 1 }
+  return -1
+}
+
+// Cycle reconstruction continues while cur !== undefined && cur !== null && cur !== target.
+pure flow cycleWalkContinuesK3(curDefined: Int, curNonNull: Int, curIsTarget: Int) -> Int
+contract {
+  intent { "Continue reconstructing a cycle while the cursor is defined, non-null, and not the target." }
+  effects {}
+}
+{
+  if isBinaryFlag(curDefined) == 0 { return 0 }
+  if isBinaryFlag(curNonNull) == 0 { return 0 }
+  if isBinaryFlag(curIsTarget) == 0 { return 0 }
+  if curDefined == 0 { return -1 }
+  if curNonNull == 0 { return -1 }
+  if curIsTarget == 1 { return -1 }
+  return 1
+}
+
+// Kahn seed / enqueue: +1 when degree is exactly 0.
+pure flow degreeZeroK3(degreeSafe: Int, degree: Int64) -> Int
+contract {
+  intent { "Report whether a topological in-degree is exactly zero." }
+  effects {}
+}
+{
+  if isBinaryFlag(degreeSafe) == 0 { return 0 }
+  if degreeSafe == 0 { return 0 }
+  if degree == 0 { return 1 }
+  return -1
+}
+
+// Kahn cycle: +1 when processed order length differs from node count.
+pure flow topoCycleK3(orderSafe: Int, orderLen: Int64, countSafe: Int, nodeCount: Int64) -> Int
+contract {
+  intent { "Report a topological cycle when the processed order does not cover every node." }
+  effects {}
+}
+{
+  if isBinaryFlag(orderSafe) == 0 { return 0 }
+  if isBinaryFlag(countSafe) == 0 { return 0 }
+  if orderSafe == 0 { return 0 }
+  if countSafe == 0 { return 0 }
+  if orderLen != nodeCount { return 1 }
+  return -1
+}
+
+// Remaining in-degree strictly positive (cycle member): +1 yes.
+pure flow degreePositiveK3(degreePositive: Int) -> Int
+contract {
+  intent { "Report whether a remaining topological in-degree is strictly positive." }
+  effects {}
+}
+{
+  if isBinaryFlag(degreePositive) == 0 { return 0 }
+  if degreePositive == 1 { return 1 }
+  return -1
+}
+
+// Queue continuation: +1 while queue length > 0.
+pure flow queueNonEmptyK3(nonEmpty: Int) -> Int
+contract {
+  intent { "Continue a traversal while its queue is non-empty." }
+  effects {}
+}
+{
+  if isBinaryFlag(nonEmpty) == 0 { return 0 }
+  if nonEmpty == 1 { return 1 }
+  return -1
+}

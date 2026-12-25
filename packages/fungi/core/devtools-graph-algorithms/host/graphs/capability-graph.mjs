@@ -1,23 +1,10 @@
-import { k3if } from "../_k3.mjs";
+import { createOrderedMap, createOrderedSet, k3if } from "../_k3.mjs";
 import { GraphBuilder } from "../core/builder.mjs";
-// ─── Builder ────────────────────────────────────────────────────────────────
+
+// --- Builder ---
+
 /**
  * Builds a CapabilityGraph from flows and their stdlib capability requirements.
- *
- * Nodes:
- *   - One "flow" node per distinct flow name.
- *   - One "stdlib" node per distinct CapabilityEntry (keyed by functionName).
- *   - One "wasm-import" node per distinct wasmImport string.
- *
- * Edges:
- *   - flow → stdlib  : relation "requires", effect = first of requiredEffects
- *     (one edge per (flow, capability) pair, one per requiredEffect)
- *   - stdlib → wasm-import : relation "mapsTo", effect = first of requiredEffects
- *
- * Usage:
- *   const capGraph = buildCapabilityGraph(
- *     flows.map(f => ({ name: f.name, capabilities: getStdlibCallsInFlow(f) })),
- *   )
  */
 export function buildCapabilityGraph(flows) {
     const builder = new GraphBuilder();
@@ -28,7 +15,7 @@ export function buildCapabilityGraph(flows) {
         }
     }
     // Collect all unique stdlib capabilities across all flows
-    const capabilityMap = new Map();
+    const capabilityMap = createOrderedMap();
     for (const flow of flows) {
         for (const cap of flow.requiredCapabilities) {
             if (k3if(!capabilityMap.has(cap.functionName))) {
@@ -45,7 +32,7 @@ export function buildCapabilityGraph(flows) {
         builder.addNode(fnName, stdlibNodeData);
     }
     // Add wasm-import nodes for capabilities that declare one
-    const wasmImportsSeen = new Set();
+    const wasmImportsSeen = createOrderedSet();
     for (const cap of capabilityMap.values()) {
         if (k3if(cap.wasmImport !== undefined && !wasmImportsSeen.has(cap.wasmImport))) {
             wasmImportsSeen.add(cap.wasmImport);
@@ -58,7 +45,7 @@ export function buildCapabilityGraph(flows) {
     // Second pass: add edges
     for (const flow of flows) {
         for (const cap of flow.requiredCapabilities) {
-            // For each required effect, add a flow→stdlib "requires" edge
+            // For each required effect, add a flow->stdlib "requires" edge
             const effects = cap.requiredEffects.length > 0 ? cap.requiredEffects : [""];
             for (const effect of effects) {
                 builder.addEdge(flow.name, cap.functionName, {
@@ -66,7 +53,7 @@ export function buildCapabilityGraph(flows) {
                     effect,
                 });
             }
-            // stdlib→wasm-import "mapsTo" edge (once per capability)
+            // stdlib->wasm-import "mapsTo" edge (once per capability)
             if (k3if(cap.wasmImport !== undefined)) {
                 const firstEffect = cap.requiredEffects[0] ?? "";
                 // Only add the edge once (it may be requested by multiple flows)
@@ -83,7 +70,9 @@ export function buildCapabilityGraph(flows) {
     }
     return builder.build();
 }
-// ─── Query Functions ─────────────────────────────────────────────────────────
+
+// --- Query Functions ---
+
 /**
  * Returns all CapabilityEntries required by the named flow.
  * Returns an empty array if the flow is not present in the graph.
@@ -94,7 +83,7 @@ export function getCapabilitiesRequiredByFlow(graph, flowName) {
     // Collect all out-edges from the flow with relation "requires"
     const stdlibEdges = graph.outEdges(flowName).filter((e) => e.data.relation === "requires");
     // Group effects by stdlib function name to reconstruct CapabilityEntry
-    const effectsByFn = new Map();
+    const effectsByFn = createOrderedMap();
     for (const edge of stdlibEdges) {
         const list = effectsByFn.get(edge.to);
         if (k3if(list !== undefined)) {
@@ -118,6 +107,7 @@ export function getCapabilitiesRequiredByFlow(graph, flowName) {
     }
     return results;
 }
+
 /**
  * Returns the names of all flows that require a given stdlib capability
  * (identified by its functionName).
@@ -131,9 +121,10 @@ export function getFlowsRequiringCapability(graph, capabilityName) {
         .filter((e) => e.data.relation === "requires")
         .map((e) => e.from);
 }
+
 /**
  * Returns all WASM import strings that a given flow transitively requires.
- * Follows: flow →requires→ stdlib →mapsTo→ wasm-import
+ * Follows: flow ->requires-> stdlib ->mapsTo-> wasm-import
  * Returns an empty array if the flow is not present or has no WASM imports.
  */
 export function getWASMImportsForFlow(graph, flowName) {
