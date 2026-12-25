@@ -1,0 +1,581 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte/token and vocabulary validators for @galerina/data.
+/// Replaces host JS regex (REPORT_KIND_PATTERN), closed-vocabulary Sets (DATA_FAMILY_PACKAGES,
+/// KNOWN_BOUNDARIES, KNOWN_STATUSES, KNOWN_CHECKSUM_ALGORITHMS), archive report kind checks,
+/// and blank-string trimming using zero-import Slice.inBoundsK3, Slice.readU8, and Slice.eqBytesK3.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 iff both acc and item are +1, else -1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+// Constant-time byte-slice equality via Slice.eqBytesK3: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices in linear memory in constant time: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow isAsciiTrimWsByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII JS trim whitespace (HT, LF, VT, FF, CR, SP), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b >= 9 && b <= 13 { return 1 }
+  return 0
+}
+
+pure flow wsStepAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-8 whitespace sequence width (1, 2, or 3) at index i, or 0 if non-whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  let b0: Int = Slice.readU8(base, len, i)
+  if isAsciiTrimWsByte(b0) == 1 { return 1 }
+  if b0 == 194 && i + 1 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    if b1 == 160 { return 2 }
+    return 0
+  }
+  if b0 == 239 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 187 && b2 == 191 { return 3 }
+    return 0
+  }
+  return 0
+}
+
+pure flow markFoundIfZero(found: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 if already found or step == 0, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow nextWsIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by step when step > 0, or jump to len to terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return len
+}
+
+// Validate non-blank string after trimming ASCII ws, U+00A0 (C2 A0), and U+FEFF (EF BB BF).
+// Returns +1 non-blank, -1 blank/empty, 0 UNKNOWN.
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether UTF-8 bytes in linear memory contain any non-whitespace character: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    found = markFoundIfZero(found, step)
+    i = nextWsIndex(i, step, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+pure flow isReportKindSlugByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [a-z0-9-], else -1." }
+  effects {}
+}
+{
+  if b == 45 { return 1 }
+  if b >= 48 && b <= 57 { return 1 }
+  if b >= 97 && b <= 122 { return 1 }
+  return -1
+}
+
+// Validate report kind token matching /^app\.[a-z0-9-]+\.json$/: +1 valid, -1 invalid, 0 UNKNOWN.
+pure flow isReportKindTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate a data family report kind token (app.<slug>.json) in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if len < 10 { return -1 }
+  // Prefix "app."
+  if Slice.readU8(base, len, 0) != 97 { return -1 }
+  if Slice.readU8(base, len, 1) != 112 { return -1 }
+  if Slice.readU8(base, len, 2) != 112 { return -1 }
+  if Slice.readU8(base, len, 3) != 46 { return -1 }
+  // Suffix ".json"
+  let end: Int = len - 5
+  if Slice.readU8(base, len, end) != 46 { return -1 }
+  if Slice.readU8(base, len, end + 1) != 106 { return -1 }
+  if Slice.readU8(base, len, end + 2) != 115 { return -1 }
+  if Slice.readU8(base, len, end + 3) != 111 { return -1 }
+  if Slice.readU8(base, len, end + 4) != 110 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 4
+  while i < end {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isReportKindSlugByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+// Validate exact archive integrity report kind "app.archive-integrity-report.json" (33 bytes).
+pure flow isArchiveIntegrityReportKindK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate exact archive integrity report kind token in linear memory: +1 match, -1 mismatch, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if len != 33 { return -1 }
+  if Slice.readU8(base, len, 0) != 97 { return -1 }
+  if Slice.readU8(base, len, 1) != 112 { return -1 }
+  if Slice.readU8(base, len, 2) != 112 { return -1 }
+  if Slice.readU8(base, len, 3) != 46 { return -1 }
+  if Slice.readU8(base, len, 4) != 97 { return -1 }
+  if Slice.readU8(base, len, 5) != 114 { return -1 }
+  if Slice.readU8(base, len, 6) != 99 { return -1 }
+  if Slice.readU8(base, len, 7) != 104 { return -1 }
+  if Slice.readU8(base, len, 8) != 105 { return -1 }
+  if Slice.readU8(base, len, 9) != 118 { return -1 }
+  if Slice.readU8(base, len, 10) != 101 { return -1 }
+  if Slice.readU8(base, len, 11) != 45 { return -1 }
+  if Slice.readU8(base, len, 12) != 105 { return -1 }
+  if Slice.readU8(base, len, 13) != 110 { return -1 }
+  if Slice.readU8(base, len, 14) != 116 { return -1 }
+  if Slice.readU8(base, len, 15) != 101 { return -1 }
+  if Slice.readU8(base, len, 16) != 103 { return -1 }
+  if Slice.readU8(base, len, 17) != 114 { return -1 }
+  if Slice.readU8(base, len, 18) != 105 { return -1 }
+  if Slice.readU8(base, len, 19) != 116 { return -1 }
+  if Slice.readU8(base, len, 20) != 121 { return -1 }
+  if Slice.readU8(base, len, 21) != 45 { return -1 }
+  if Slice.readU8(base, len, 22) != 114 { return -1 }
+  if Slice.readU8(base, len, 23) != 101 { return -1 }
+  if Slice.readU8(base, len, 24) != 112 { return -1 }
+  if Slice.readU8(base, len, 25) != 111 { return -1 }
+  if Slice.readU8(base, len, 26) != 114 { return -1 }
+  if Slice.readU8(base, len, 27) != 116 { return -1 }
+  if Slice.readU8(base, len, 28) != 46 { return -1 }
+  if Slice.readU8(base, len, 29) != 106 { return -1 }
+  if Slice.readU8(base, len, 30) != 115 { return -1 }
+  if Slice.readU8(base, len, 31) != 111 { return -1 }
+  if Slice.readU8(base, len, 32) != 110 { return -1 }
+  return 1
+}
+
+// Helper: check shared "@galerina/data-" prefix (15 bytes).
+pure flow hasDataFamilyPrefixK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether byte slice begins with @galerina/data-: +1 yes, -1 no, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if len < 15 { return -1 }
+  if Slice.readU8(base, len, 0) != 64 { return -1 }
+  if Slice.readU8(base, len, 1) != 103 { return -1 }
+  if Slice.readU8(base, len, 2) != 97 { return -1 }
+  if Slice.readU8(base, len, 3) != 108 { return -1 }
+  if Slice.readU8(base, len, 4) != 101 { return -1 }
+  if Slice.readU8(base, len, 5) != 114 { return -1 }
+  if Slice.readU8(base, len, 6) != 105 { return -1 }
+  if Slice.readU8(base, len, 7) != 110 { return -1 }
+  if Slice.readU8(base, len, 8) != 97 { return -1 }
+  if Slice.readU8(base, len, 9) != 47 { return -1 }
+  if Slice.readU8(base, len, 10) != 100 { return -1 }
+  if Slice.readU8(base, len, 11) != 97 { return -1 }
+  if Slice.readU8(base, len, 12) != 116 { return -1 }
+  if Slice.readU8(base, len, 13) != 97 { return -1 }
+  if Slice.readU8(base, len, 14) != 45 { return -1 }
+  return 1
+}
+
+// Classify coordinated data family package name:
+// 1 = @galerina/data-html
+// 2 = @galerina/data-search
+// 3 = @galerina/data-archive
+// 4 = @galerina/data-json
+// 5 = @galerina/data-database
+// 6 = @galerina/data-pipeline
+// 7 = @galerina/data-reports
+// -1 = unknown, 0 = UNKNOWN (invalid slice bounds).
+pure flow classifyDataFamilyPackageK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a coordinated @galerina/data-* family package token into ID 1..7, -1 unknown, or 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if hasDataFamilyPrefixK3(base, len) != 1 { return -1 }
+  // len 19: "html" (1) or "json" (4)
+  if len == 19 {
+    if Slice.readU8(base, len, 15) == 104 {
+      if Slice.readU8(base, len, 16) != 116 { return -1 }
+      if Slice.readU8(base, len, 17) != 109 { return -1 }
+      if Slice.readU8(base, len, 18) != 108 { return -1 }
+      return 1
+    }
+    if Slice.readU8(base, len, 15) == 106 {
+      if Slice.readU8(base, len, 16) != 115 { return -1 }
+      if Slice.readU8(base, len, 17) != 111 { return -1 }
+      if Slice.readU8(base, len, 18) != 110 { return -1 }
+      return 4
+    }
+    return -1
+  }
+  // len 21: "search" (2)
+  if len == 21 {
+    if Slice.readU8(base, len, 15) != 115 { return -1 }
+    if Slice.readU8(base, len, 16) != 101 { return -1 }
+    if Slice.readU8(base, len, 17) != 97 { return -1 }
+    if Slice.readU8(base, len, 18) != 114 { return -1 }
+    if Slice.readU8(base, len, 19) != 99 { return -1 }
+    if Slice.readU8(base, len, 20) != 104 { return -1 }
+    return 2
+  }
+  // len 22: "archive" (3) or "reports" (7)
+  if len == 22 {
+    if Slice.readU8(base, len, 15) == 97 {
+      if Slice.readU8(base, len, 16) != 114 { return -1 }
+      if Slice.readU8(base, len, 17) != 99 { return -1 }
+      if Slice.readU8(base, len, 18) != 104 { return -1 }
+      if Slice.readU8(base, len, 19) != 105 { return -1 }
+      if Slice.readU8(base, len, 20) != 118 { return -1 }
+      if Slice.readU8(base, len, 21) != 101 { return -1 }
+      return 3
+    }
+    if Slice.readU8(base, len, 15) == 114 {
+      if Slice.readU8(base, len, 16) != 101 { return -1 }
+      if Slice.readU8(base, len, 17) != 112 { return -1 }
+      if Slice.readU8(base, len, 18) != 111 { return -1 }
+      if Slice.readU8(base, len, 19) != 114 { return -1 }
+      if Slice.readU8(base, len, 20) != 116 { return -1 }
+      if Slice.readU8(base, len, 21) != 115 { return -1 }
+      return 7
+    }
+    return -1
+  }
+  // len 23: "database" (5) or "pipeline" (6)
+  if len == 23 {
+    if Slice.readU8(base, len, 15) == 100 {
+      if Slice.readU8(base, len, 16) != 97 { return -1 }
+      if Slice.readU8(base, len, 17) != 116 { return -1 }
+      if Slice.readU8(base, len, 18) != 97 { return -1 }
+      if Slice.readU8(base, len, 19) != 98 { return -1 }
+      if Slice.readU8(base, len, 20) != 97 { return -1 }
+      if Slice.readU8(base, len, 21) != 115 { return -1 }
+      if Slice.readU8(base, len, 22) != 101 { return -1 }
+      return 5
+    }
+    if Slice.readU8(base, len, 15) == 112 {
+      if Slice.readU8(base, len, 16) != 105 { return -1 }
+      if Slice.readU8(base, len, 17) != 112 { return -1 }
+      if Slice.readU8(base, len, 18) != 101 { return -1 }
+      if Slice.readU8(base, len, 19) != 108 { return -1 }
+      if Slice.readU8(base, len, 20) != 105 { return -1 }
+      if Slice.readU8(base, len, 21) != 110 { return -1 }
+      if Slice.readU8(base, len, 22) != 101 { return -1 }
+      return 6
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow isKnownFamilyPackageK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 when token is a coordinated @galerina/data-* family package, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let id: Int = classifyDataFamilyPackageK3(base, len)
+  if id == 0 { return 0 }
+  if id >= 1 && id <= 7 { return 1 }
+  return -1
+}
+
+// Classify security boundary token:
+// 1 = parse, 2 = sanitize, 3 = index, 4 = archive, 5 = database, 6 = pipeline
+// -1 = unknown, 0 = UNKNOWN.
+pure flow classifySecurityBoundaryK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a data security boundary token into ID 1..6, -1 unknown, or 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  // len 5: "parse" (1) or "index" (3)
+  if len == 5 {
+    if Slice.readU8(base, len, 0) == 112 {
+      if Slice.readU8(base, len, 1) != 97 { return -1 }
+      if Slice.readU8(base, len, 2) != 114 { return -1 }
+      if Slice.readU8(base, len, 3) != 115 { return -1 }
+      if Slice.readU8(base, len, 4) != 101 { return -1 }
+      return 1
+    }
+    if Slice.readU8(base, len, 0) == 105 {
+      if Slice.readU8(base, len, 1) != 110 { return -1 }
+      if Slice.readU8(base, len, 2) != 100 { return -1 }
+      if Slice.readU8(base, len, 3) != 101 { return -1 }
+      if Slice.readU8(base, len, 4) != 120 { return -1 }
+      return 3
+    }
+    return -1
+  }
+  // len 7: "archive" (4)
+  if len == 7 {
+    if Slice.readU8(base, len, 0) != 97 { return -1 }
+    if Slice.readU8(base, len, 1) != 114 { return -1 }
+    if Slice.readU8(base, len, 2) != 99 { return -1 }
+    if Slice.readU8(base, len, 3) != 104 { return -1 }
+    if Slice.readU8(base, len, 4) != 105 { return -1 }
+    if Slice.readU8(base, len, 5) != 118 { return -1 }
+    if Slice.readU8(base, len, 6) != 101 { return -1 }
+    return 4
+  }
+  // len 8: "sanitize" (2), "database" (5), or "pipeline" (6)
+  if len == 8 {
+    if Slice.readU8(base, len, 0) == 115 {
+      if Slice.readU8(base, len, 1) != 97 { return -1 }
+      if Slice.readU8(base, len, 2) != 110 { return -1 }
+      if Slice.readU8(base, len, 3) != 105 { return -1 }
+      if Slice.readU8(base, len, 4) != 116 { return -1 }
+      if Slice.readU8(base, len, 5) != 105 { return -1 }
+      if Slice.readU8(base, len, 6) != 122 { return -1 }
+      if Slice.readU8(base, len, 7) != 101 { return -1 }
+      return 2
+    }
+    if Slice.readU8(base, len, 0) == 100 {
+      if Slice.readU8(base, len, 1) != 97 { return -1 }
+      if Slice.readU8(base, len, 2) != 116 { return -1 }
+      if Slice.readU8(base, len, 3) != 97 { return -1 }
+      if Slice.readU8(base, len, 4) != 98 { return -1 }
+      if Slice.readU8(base, len, 5) != 97 { return -1 }
+      if Slice.readU8(base, len, 6) != 115 { return -1 }
+      if Slice.readU8(base, len, 7) != 101 { return -1 }
+      return 5
+    }
+    if Slice.readU8(base, len, 0) == 112 {
+      if Slice.readU8(base, len, 1) != 105 { return -1 }
+      if Slice.readU8(base, len, 2) != 112 { return -1 }
+      if Slice.readU8(base, len, 3) != 101 { return -1 }
+      if Slice.readU8(base, len, 4) != 108 { return -1 }
+      if Slice.readU8(base, len, 5) != 105 { return -1 }
+      if Slice.readU8(base, len, 6) != 110 { return -1 }
+      if Slice.readU8(base, len, 7) != 101 { return -1 }
+      return 6
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow isKnownSecurityBoundaryK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 when token is a known family security boundary, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let id: Int = classifySecurityBoundaryK3(base, len)
+  if id == 0 { return 0 }
+  if id >= 1 && id <= 6 { return 1 }
+  return -1
+}
+
+// Classify report status token:
+// 1 = success, 2 = partial, 3 = failed, -1 = unknown, 0 = UNKNOWN.
+pure flow classifyReportStatusK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a data report status token into 1 (success), 2 (partial), 3 (failed), -1 unknown, or 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  // len 6: "failed" (3)
+  if len == 6 {
+    if Slice.readU8(base, len, 0) != 102 { return -1 }
+    if Slice.readU8(base, len, 1) != 97 { return -1 }
+    if Slice.readU8(base, len, 2) != 105 { return -1 }
+    if Slice.readU8(base, len, 3) != 108 { return -1 }
+    if Slice.readU8(base, len, 4) != 101 { return -1 }
+    if Slice.readU8(base, len, 5) != 100 { return -1 }
+    return 3
+  }
+  // len 7: "success" (1) or "partial" (2)
+  if len == 7 {
+    if Slice.readU8(base, len, 0) == 115 {
+      if Slice.readU8(base, len, 1) != 117 { return -1 }
+      if Slice.readU8(base, len, 2) != 99 { return -1 }
+      if Slice.readU8(base, len, 3) != 99 { return -1 }
+      if Slice.readU8(base, len, 4) != 101 { return -1 }
+      if Slice.readU8(base, len, 5) != 115 { return -1 }
+      if Slice.readU8(base, len, 6) != 115 { return -1 }
+      return 1
+    }
+    if Slice.readU8(base, len, 0) == 112 {
+      if Slice.readU8(base, len, 1) != 97 { return -1 }
+      if Slice.readU8(base, len, 2) != 114 { return -1 }
+      if Slice.readU8(base, len, 3) != 116 { return -1 }
+      if Slice.readU8(base, len, 4) != 105 { return -1 }
+      if Slice.readU8(base, len, 5) != 97 { return -1 }
+      if Slice.readU8(base, len, 6) != 108 { return -1 }
+      return 2
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow isKnownReportStatusK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 when token is a known data report status, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let id: Int = classifyReportStatusK3(base, len)
+  if id == 0 { return 0 }
+  if id >= 1 && id <= 3 { return 1 }
+  return -1
+}
+
+// Classify checksum algorithm token:
+// 1 = sha256, 2 = sha384, 3 = sha512, 4 = blake3, -1 = unknown, 0 = UNKNOWN.
+pure flow classifyChecksumAlgorithmK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a checksum algorithm token into 1..4, -1 unknown, or 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if len != 6 { return -1 }
+  // "blake3"
+  if Slice.readU8(base, len, 0) == 98 {
+      if Slice.readU8(base, len, 1) != 108 { return -1 }
+      if Slice.readU8(base, len, 2) != 97 { return -1 }
+      if Slice.readU8(base, len, 3) != 107 { return -1 }
+      if Slice.readU8(base, len, 4) != 101 { return -1 }
+      if Slice.readU8(base, len, 5) != 51 { return -1 }
+    return 4
+  }
+  // "sha..."
+  if Slice.readU8(base, len, 0) != 115 { return -1 }
+  if Slice.readU8(base, len, 1) != 104 { return -1 }
+  if Slice.readU8(base, len, 2) != 97 { return -1 }
+  // "256"
+  if Slice.readU8(base, len, 3) == 50 {
+    if Slice.readU8(base, len, 4) != 53 { return -1 }
+    if Slice.readU8(base, len, 5) != 54 { return -1 }
+    return 1
+  }
+  // "384"
+  if Slice.readU8(base, len, 3) == 51 {
+    if Slice.readU8(base, len, 4) != 56 { return -1 }
+    if Slice.readU8(base, len, 5) != 52 { return -1 }
+    return 2
+  }
+  // "512"
+  if Slice.readU8(base, len, 3) == 53 {
+    if Slice.readU8(base, len, 4) != 49 { return -1 }
+    if Slice.readU8(base, len, 5) != 50 { return -1 }
+    return 3
+  }
+  return -1
+}
+
+pure flow isKnownChecksumAlgorithmK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 when token is a known checksum algorithm, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let id: Int = classifyChecksumAlgorithmK3(base, len)
+  if id == 0 { return 0 }
+  if id >= 1 && id <= 4 { return 1 }
+  return -1
+}

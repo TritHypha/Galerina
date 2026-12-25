@@ -1,7 +1,9 @@
 @version 1
 
-/// Pure data contract validation decision policies for Galerina (@galerina/data, Product Batch 2).
-/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Pure data contract validation decision policies for Galerina (@galerina/data).
+/// Enforces Int64 memory-limit bounds, security boundary declarations, archive integrity
+/// references, family report entry invariants, coverage-gap bitmasks, and overall family
+/// status derivation under strict K3 fail-closed semantics.
 
 // Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
@@ -12,6 +14,30 @@ contract {
 {
   if flag == 0 { return 1 }
   if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate a K3 verdict is strictly -1, 0, or +1.
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+// Validate a report status classification code is -1, 0, 1, 2, or 3.
+pure flow isStatusCodeDomain(code: Int) -> Int
+contract {
+  intent { "Return 1 iff code is in {-1, 0, 1, 2, 3}, else 0." }
+  effects {}
+}
+{
+  if code >= -1 && code <= 3 { return 1 }
   return 0
 }
 
@@ -36,5 +62,261 @@ contract {
 {
   if errorCount < 0 { return 0 }
   if errorCount > 0 { return -1 }
+  return 1
+}
+
+// Positive safe Int64 admission K3: +1 valid positive safe integer, -1 invalid, 0 UNKNOWN flag.
+pure flow isPositiveSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a value is a positive safe integer: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value > 0 { return 1 }
+  return -1
+}
+
+// Non-negative safe Int64 admission K3: +1 valid non-negative safe integer, -1 invalid, 0 UNKNOWN flag.
+pure flow isNonNegativeSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a value is a non-negative safe integer: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value >= 0 { return 1 }
+  return -1
+}
+
+// Safe bounded bit accumulator for violation bitmasks (0..255).
+pure flow addBitIf(mask: Int, addFlag: Int, bit: Int) -> Int
+contract {
+  intent { "Add bit to mask when addFlag == 1 within bounded 0..255 mask space." }
+  effects {}
+}
+{
+  if mask < 0 { return 0 }
+  if mask > 255 { return 255 }
+  if bit < 0 { return mask }
+  if bit > 128 { return mask }
+  if addFlag == 1 { return mask + bit }
+  return mask
+}
+
+// Helper: return 1 when verdict != +1, else 0.
+pure flow notVerifiedFlag(verdict: Int) -> Int
+contract {
+  intent { "Return 1 iff K3 verdict is not +1 (fail closed on -1 or 0), else 0." }
+  effects {}
+}
+{
+  if verdict == 1 { return 0 }
+  return 1
+}
+
+// Compute memory limits violation bitmask:
+// bit 0 (1): maxDocumentBytes invalid
+// bit 1 (2): maxBufferBytes invalid
+// bit 2 (4): maxConcurrentStreams invalid
+// Returns -1 on invalid binary flags.
+pure flow memoryLimitsViolationMask(
+  docSafe: Int, docBytes: Int64,
+  bufSafe: Int, bufBytes: Int64,
+  streamSafe: Int, streams: Int64
+) -> Int
+contract {
+  intent { "Compute violation bitmask for DataMemoryLimits; returns -1 on unknown flags." }
+  effects {}
+}
+{
+  let vDoc: Int = isPositiveSafeI64K3(docSafe, docBytes)
+  if vDoc == 0 { return -1 }
+  let vBuf: Int = isPositiveSafeI64K3(bufSafe, bufBytes)
+  if vBuf == 0 { return -1 }
+  let vStr: Int = isPositiveSafeI64K3(streamSafe, streams)
+  if vStr == 0 { return -1 }
+  let m0: Int = addBitIf(0, notVerifiedFlag(vDoc), 1)
+  let m1: Int = addBitIf(m0, notVerifiedFlag(vBuf), 2)
+  let m2: Int = addBitIf(m1, notVerifiedFlag(vStr), 4)
+  return m2
+}
+
+// Compute security boundary declaration violation bitmask:
+// bit 0 (1): boundary not known
+// bit 1 (2): ownerPackage not in coordinated family
+// bit 2 (4): failClosed !== true
+// Returns -1 on out-of-domain inputs.
+pure flow boundaryViolationMask(
+  knownBoundaryVerdict: Int,
+  knownOwnerVerdict: Int,
+  failClosedIsTrue: Int
+) -> Int
+contract {
+  intent { "Compute violation bitmask for DataBoundaryDeclaration; returns -1 on out-of-domain inputs." }
+  effects {}
+}
+{
+  if isK3Verdict(knownBoundaryVerdict) == 0 { return -1 }
+  if isK3Verdict(knownOwnerVerdict) == 0 { return -1 }
+  if isBinaryFlag(failClosedIsTrue) == 0 { return -1 }
+  let m0: Int = addBitIf(0, notVerifiedFlag(knownBoundaryVerdict), 1)
+  let m1: Int = addBitIf(m0, notVerifiedFlag(knownOwnerVerdict), 2)
+  let m2: Int = addBitIf(m1, notVerifiedFlag(failClosedIsTrue), 4)
+  return m2
+}
+
+// Compute archive integrity reference violation bitmask:
+// bit 0 (1): archive name blank
+// bit 1 (2): checksumAlgorithm unknown
+// bit 2 (4): reportKind != "app.archive-integrity-report.json"
+// Returns -1 on out-of-domain inputs.
+pure flow archiveIntegrityRefViolationMask(
+  archiveNonBlankVerdict: Int,
+  checksumAlgVerdict: Int,
+  reportKindVerdict: Int
+) -> Int
+contract {
+  intent { "Compute violation bitmask for ArchiveIntegrityRef; returns -1 on out-of-domain inputs." }
+  effects {}
+}
+{
+  if isK3Verdict(archiveNonBlankVerdict) == 0 { return -1 }
+  if isK3Verdict(checksumAlgVerdict) == 0 { return -1 }
+  if isK3Verdict(reportKindVerdict) == 0 { return -1 }
+  let m0: Int = addBitIf(0, notVerifiedFlag(archiveNonBlankVerdict), 1)
+  let m1: Int = addBitIf(m0, notVerifiedFlag(checksumAlgVerdict), 2)
+  let m2: Int = addBitIf(m1, notVerifiedFlag(reportKindVerdict), 4)
+  return m2
+}
+
+// Helper: return 1 iff producer is non-blank (+1) AND not in the coordinated family (!= +1).
+pure flow unknownProducerWarningFlag(producerNonBlankVerdict: Int, producerKnownVerdict: Int) -> Int
+contract {
+  intent { "Return 1 iff producer is non-blank and not a known family package, else 0." }
+  effects {}
+}
+{
+  if producerNonBlankVerdict != 1 { return 0 }
+  if producerKnownVerdict == 1 { return 0 }
+  return 1
+}
+
+// Helper: return 1 iff statusCode is outside {1, 2, 3}.
+pure flow invalidStatusFlag(statusCode: Int) -> Int
+contract {
+  intent { "Return 1 iff statusCode is not 1 (success), 2 (partial), or 3 (failed), else 0." }
+  effects {}
+}
+{
+  if statusCode >= 1 && statusCode <= 3 { return 0 }
+  return 1
+}
+
+// Helper: return 1 iff status is success (1) AND errorCount is a valid non-negative integer > 0.
+pure flow statusContradictionFlag(statusCode: Int, errValidVerdict: Int, errCount: Int64) -> Int
+contract {
+  intent { "Return 1 iff report claims success while carrying positive errorCount, else 0." }
+  effects {}
+}
+{
+  if statusCode != 1 { return 0 }
+  if errValidVerdict != 1 { return 0 }
+  if errCount > 0 { return 1 }
+  return 0
+}
+
+// Helper: return 1 iff status is failed (3) AND errorCount is strictly 0 (safe integer).
+pure flow unexplainedFailureFlag(statusCode: Int, errSafe: Int, errCount: Int64) -> Int
+contract {
+  intent { "Return 1 iff report claims failed while carrying errorCount == 0, else 0." }
+  effects {}
+}
+{
+  if statusCode != 3 { return 0 }
+  if errSafe != 1 { return 0 }
+  if errCount == 0 { return 1 }
+  return 0
+}
+
+// Compute report entry violation bitmask:
+// bit 0 (1):   invalid report kind (error)
+// bit 1 (2):   blank producer (error)
+// bit 2 (4):   unknown producer outside coordinated family (warning; only when non-blank)
+// bit 3 (8):   unknown status (error)
+// bit 4 (16):  invalid errorCount (error)
+// bit 5 (32):  invalid warningCount (error)
+// bit 6 (64):  status contradiction: success with errorCount > 0 (error)
+// bit 7 (128): unexplained failure: failed with errorCount == 0 (warning)
+// Returns -1 on out-of-domain inputs.
+pure flow reportEntryViolationMask(
+  kindVerdict: Int,
+  producerNonBlankVerdict: Int,
+  producerKnownVerdict: Int,
+  statusCode: Int,
+  errSafe: Int, errCount: Int64,
+  warnSafe: Int, warnCount: Int64
+) -> Int
+contract {
+  intent { "Compute violation bitmask for DataFamilyReportEntry; returns -1 on out-of-domain inputs." }
+  effects {}
+}
+{
+  if isK3Verdict(kindVerdict) == 0 { return -1 }
+  if isK3Verdict(producerNonBlankVerdict) == 0 { return -1 }
+  if isK3Verdict(producerKnownVerdict) == 0 { return -1 }
+  if isStatusCodeDomain(statusCode) == 0 { return -1 }
+  let errValid: Int = isNonNegativeSafeI64K3(errSafe, errCount)
+  if errValid == 0 { return -1 }
+  let warnValid: Int = isNonNegativeSafeI64K3(warnSafe, warnCount)
+  if warnValid == 0 { return -1 }
+
+  let m0: Int = addBitIf(0, notVerifiedFlag(kindVerdict), 1)
+  let m1: Int = addBitIf(m0, notVerifiedFlag(producerNonBlankVerdict), 2)
+  let m2: Int = addBitIf(m1, unknownProducerWarningFlag(producerNonBlankVerdict, producerKnownVerdict), 4)
+  let m3: Int = addBitIf(m2, invalidStatusFlag(statusCode), 8)
+  let m4: Int = addBitIf(m3, notVerifiedFlag(errValid), 16)
+  let m5: Int = addBitIf(m4, notVerifiedFlag(warnValid), 32)
+  let m6: Int = addBitIf(m5, statusContradictionFlag(statusCode, errValid, errCount), 64)
+  let m7: Int = addBitIf(m6, unexplainedFailureFlag(statusCode, errSafe, errCount), 128)
+  return m7
+}
+
+// Compute missing family package coverage bitmask (bits 0..6 for the 7 family packages).
+// Input presentMask must be in 0..127; returns 127 - presentMask, or -1 if out of domain.
+pure flow familyCoverageGapMask(presentMask: Int) -> Int
+contract {
+  intent { "Return 7-bit mask of missing coordinated family packages from presentMask (0..127), or -1 if out of domain." }
+  effects {}
+}
+{
+  if presentMask < 0 { return -1 }
+  if presentMask > 127 { return -1 }
+  return 127 - presentMask
+}
+
+// Derive family overall status code:
+// 1 = "success", 2 = "partial", 3 = "failed", 0 = UNKNOWN (invalid inputs).
+pure flow deriveFamilyOverallStatusCode(
+  hasErrorDiagnostics: Int,
+  anyFailed: Int,
+  anyPartial: Int,
+  missingProducerCount: Int
+) -> Int
+contract {
+  intent { "Derive family overall status code (1=success, 2=partial, 3=failed, 0=UNKNOWN) from aggregate flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasErrorDiagnostics) == 0 { return 0 }
+  if isBinaryFlag(anyFailed) == 0 { return 0 }
+  if isBinaryFlag(anyPartial) == 0 { return 0 }
+  if missingProducerCount < 0 { return 0 }
+  if hasErrorDiagnostics == 1 { return 3 }
+  if anyFailed == 1 { return 3 }
+  if anyPartial == 1 { return 2 }
+  if missingProducerCount > 0 { return 2 }
   return 1
 }
