@@ -1,1 +1,6 @@
-export * from "./ai-neuromorphic.mjs";
+export {
+  validateSpikeTrain,
+  validateSpikingModel,
+  validateNeuromorphicPlan,
+  createNeuromorphicReport,
+} from "./ai-neuromorphic.mjs";

@@ -7,6 +7,7 @@ import { register } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
+import { wasmModules } from "../host/ai-neuromorphic.mjs";
 import * as legacy from "../../../../../archive-ts-packages/galerina-ai-neuromorphic/dist/index.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -22,7 +23,7 @@ const LEGACY_TEST_FILES = [
 test("ai-neuromorphic WASM manifest matches compiled .fungi sources byte-for-byte", async () => {
   const manifest = await buildAll({ write: false });
   assert.equal(manifest.schema, "galerina.ai-neuromorphic.wasm-manifest.v1");
-  assert.deepEqual(Object.keys(manifest.modules).sort(), ["neuromorphic_policy"]);
+  assert.deepEqual(Object.keys(manifest.modules).sort(), ["neuromorphic_bounds_policy", "neuromorphic_policy", "neuromorphic_token_validators"]);
   for (const name of Object.keys(manifest.modules)) {
     const mod = new WebAssembly.Module(fs.readFileSync(path.join(WASM_DIR, name + ".wasm")));
     assert.equal(WebAssembly.Module.imports(mod).length, 0, name + " must have 0 imports");
@@ -30,7 +31,7 @@ test("ai-neuromorphic WASM manifest matches compiled .fungi sources byte-for-byt
 });
 
 test("ai-neuromorphic WASM K3 fail-closed verdicts", () => {
-  for (const mod of Object.values(fungi.wasmModules)) {
+  for (const mod of Object.values(wasmModules)) {
     assert.equal(mod.isBinaryFlag(0), 1);
     assert.equal(mod.isBinaryFlag(1), 1);
     for (const bad of [-1, 2, 7, 2147483647, -2147483648]) {

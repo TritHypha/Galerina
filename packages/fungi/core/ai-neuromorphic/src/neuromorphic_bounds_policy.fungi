@@ -1,0 +1,109 @@
+@version 1
+
+/// Pure zero-trust bounds and count policies for @galerina/ai-neuromorphic
+/// (spike trains, spiking-model topology counts, and neuromorphic plan ceilings).
+/// Legacy checks:
+///   trimmed text length === 0 (source, neuron, name, flow, model)
+///   model.inputs.length === 0, model.outputs.length === 0, plan.targetPreference.length === 0
+///   !Number.isSafeInteger(model.neurons) || model.neurons <= 0
+///   !Number.isSafeInteger(model.synapses) || model.synapses < 0
+///   model.synapses === 0
+///   !Number.isSafeInteger(plan.maxEvents) || plan.maxEvents <= 0
+/// Safe-integer operands are decided here as Int64. Non-safe-integer operands (strings,
+/// bigints, undefined, objects with valueOf) are observed by the host as binary flags (0 or 1).
+/// Verdicts for diagnostics: +1 violation (emit diagnostic), -1 ok, 0 UNKNOWN.
+/// Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Legacy: length === 0 (strict). lengthSafeFlag 1 iff length is a safe integer.
+// observedZeroFlag is 1 iff the host observed length === 0 (used only when lengthSafeFlag is 0).
+pure flow zeroLengthViolationK3(lengthSafeFlag: Int, length: Int64, observedZeroFlag: Int) -> Int
+contract {
+  intent { "Decide whether a channel or target-preference list is empty: +1 empty, -1 not empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(lengthSafeFlag) == 0 { return 0 }
+  if lengthSafeFlag == 1 {
+    if length == 0 { return 1 }
+    return -1
+  }
+  return conditionVerdictK3(observedZeroFlag)
+}
+
+// Trimmed text blank. Legacy: text.trim().length === 0.
+pure flow trimmedBlankK3(lengthSafeFlag: Int, length: Int64) -> Int
+contract {
+  intent { "Decide whether a trimmed text length is exactly zero: +1 blank, -1 not blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(lengthSafeFlag) == 0 { return 0 }
+  if lengthSafeFlag == 0 { return -1 }
+  if length == 0 { return 1 }
+  return -1
+}
+
+// Required positive safe integer. Legacy: !Number.isSafeInteger(v) || v <= 0.
+pure flow positiveSafeIntegerViolationK3(safeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Decide whether a value is not a positive safe integer: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(safeIntFlag) == 0 { return 0 }
+  if safeIntFlag == 0 { return 1 }
+  if value <= 0 { return 1 }
+  return -1
+}
+
+// Required non-negative safe integer. Legacy: !Number.isSafeInteger(v) || v < 0.
+pure flow nonNegativeSafeIntegerViolationK3(safeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Decide whether a value is not a non-negative safe integer: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(safeIntFlag) == 0 { return 0 }
+  if safeIntFlag == 0 { return 1 }
+  if value < 0 { return 1 }
+  return -1
+}
+
+// Legacy: v === 0 for a safe-integer operand. safeIntFlag 1 iff v is a safe integer.
+// observedZeroFlag is 1 iff the host observed v === 0 (used only when safeIntFlag is 0).
+// +1 zero, -1 not zero, 0 UNKNOWN.
+pure flow strictZeroK3(safeIntFlag: Int, value: Int64, observedZeroFlag: Int) -> Int
+contract {
+  intent { "Decide whether a value is strictly zero: +1 zero, -1 not zero, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(safeIntFlag) == 0 { return 0 }
+  if safeIntFlag == 1 {
+    if value == 0 { return 1 }
+    return -1
+  }
+  return conditionVerdictK3(observedZeroFlag)
+}

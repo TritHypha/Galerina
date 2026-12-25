@@ -1,10 +1,22 @@
 @version 1
 
-/// Pure spike-train, spiking-model, neuromorphic-plan, and report condition policies for Galerina AI Neuromorphic (@galerina/ai-neuromorphic, Product Batch 1).
-/// Host adapters pass binary observation flags (0 or 1) or K3 codes
-/// (-1 DENY, 0 NEUTRAL, +1 ALLOW, 2 UNKNOWN); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Pure zero-trust diagnostic-condition policies for @galerina/ai-neuromorphic.
+/// Combines K3 literal, vocabulary, bounds, and host-observed binary flags into the
+/// diagnostic conditions of validateSpikeTrain, validateSpikingModel,
+/// validateNeuromorphicPlan, and createNeuromorphicReport.
+/// Legacy checks decided here from host observation flags (IEEE-754 and mixed coercing
+/// comparisons are observed by the host as 0/1 flags):
+///   !Number.isFinite(spike.timeMs) || spike.timeMs < 0
+///   spike.timeMs < previousTimeMs && !reportedOrder
+///   spike.amplitude !== undefined && (!Number.isFinite(spike.amplitude) || spike.amplitude <= 0)
+///   !(plan.timeoutMs > 0)
+///   !NEUROMORPHIC_FALLBACKS.includes(plan.fallback)
+///   plan.targetPreference.length === 0 with plan.fallback === "reject"
+///   model.synapses === 0 (only after the synapse count passed its validity check)
+///   diagnostic.severity === "warning"
+/// K3: +1 condition holds (emit diagnostic), -1 does not hold, 0 UNKNOWN (fails closed).
+/// Zero imports.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -16,7 +28,6 @@ contract {
   return 0
 }
 
-// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
 pure flow conditionVerdictK3(conditionHolds: Int) -> Int
 contract {
   intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
@@ -26,4 +37,220 @@ contract {
   if isBinaryFlag(conditionHolds) == 0 { return 0 }
   if conditionHolds == 1 { return 1 }
   return -1
+}
+
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow notK3(v: Int) -> Int
+contract {
+  intent { "Negate a K3 verdict; UNKNOWN stays UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(v) == 0 { return 0 }
+  if v == 0 { return 0 }
+  if v == 1 { return -1 }
+  return 1
+}
+
+pure flow andK3(a: Int, c: Int) -> Int
+contract {
+  intent { "K3 conjunction: -1 if either is -1, +1 if both +1, else UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(a) == 0 { return 0 }
+  if isK3Verdict(c) == 0 { return 0 }
+  if a == -1 { return -1 }
+  if c == -1 { return -1 }
+  if a == 0 { return 0 }
+  if c == 0 { return 0 }
+  return 1
+}
+
+pure flow orK3(a: Int, c: Int) -> Int
+contract {
+  intent { "K3 disjunction: +1 if either is +1, -1 if both -1, else UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(a) == 0 { return 0 }
+  if isK3Verdict(c) == 0 { return 0 }
+  if a == 1 { return 1 }
+  if c == 1 { return 1 }
+  if a == 0 { return 0 }
+  if c == 0 { return 0 }
+  return -1
+}
+
+// Required text. The host evaluates receiver.trim() (native TypeError text preserved for
+// non-trimmable receivers) and passes the trimmed-blank verdict. +1 blank, -1 present.
+pure flow requiredTextMissingK3(trimmedBlankK3: Int) -> Int
+contract {
+  intent { "Decide whether a required text field is blank after trim: +1 missing, -1 present, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(trimmedBlankK3) == 0 { return 0 }
+  return trimmedBlankK3
+}
+
+// Spike time. Legacy: !Number.isFinite(spike.timeMs) || spike.timeMs < 0.
+// finiteFlag 1 iff Number.isFinite(timeMs); nonNegativeFlag 1 iff timeMs >= 0.
+pure flow spikeTimeInvalidK3(finiteFlag: Int, nonNegativeFlag: Int) -> Int
+contract {
+  intent { "Decide whether a spike time is not a finite non-negative number: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(finiteFlag) == 0 { return 0 }
+  if isBinaryFlag(nonNegativeFlag) == 0 { return 0 }
+  if finiteFlag == 0 { return 1 }
+  if nonNegativeFlag == 0 { return 1 }
+  return -1
+}
+
+// Spike order warning. Legacy: spike.timeMs < previousTimeMs && !reportedOrder.
+// Only evaluated for a valid spike time. lessThanPreviousFlag 1 iff timeMs < previousTimeMs;
+// reportedOrderFlag 1 iff an order warning was already reported for this train.
+pure flow spikeOrderWarningK3(lessThanPreviousFlag: Int, reportedOrderFlag: Int) -> Int
+contract {
+  intent { "Decide whether to emit the single out-of-order spike warning: +1 warn, -1 no warning, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(lessThanPreviousFlag) == 0 { return 0 }
+  if isBinaryFlag(reportedOrderFlag) == 0 { return 0 }
+  if lessThanPreviousFlag == 0 { return -1 }
+  if reportedOrderFlag == 1 { return -1 }
+  return 1
+}
+
+// Spike amplitude. Legacy: spike.amplitude !== undefined && (!Number.isFinite(a) || a <= 0).
+// definedFlag 1 iff amplitude !== undefined; finiteFlag 1 iff Number.isFinite(a);
+// positiveFlag 1 iff a > 0.
+pure flow spikeAmplitudeInvalidK3(definedFlag: Int, finiteFlag: Int, positiveFlag: Int) -> Int
+contract {
+  intent { "Decide whether a present spike amplitude is not a finite positive number: +1 invalid, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(definedFlag) == 0 { return 0 }
+  if isBinaryFlag(finiteFlag) == 0 { return 0 }
+  if isBinaryFlag(positiveFlag) == 0 { return 0 }
+  if definedFlag == 0 { return -1 }
+  if finiteFlag == 0 { return 1 }
+  if positiveFlag == 0 { return 1 }
+  return -1
+}
+
+// Zero-synapse warning. Legacy else-branch: model.synapses === 0, reached only when the
+// synapse count is a valid non-negative safe integer. synapsesInvalidK3 is that validity
+// verdict (+1 invalid); zeroK3 is the strictZeroK3 verdict.
+pure flow noSynapsesWarningK3(synapsesInvalidK3: Int, zeroK3: Int) -> Int
+contract {
+  intent { "Decide whether a valid synapse count is zero: +1 warn, -1 no warning, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(synapsesInvalidK3) == 0 { return 0 }
+  if synapsesInvalidK3 == 1 { return -1 }
+  if synapsesInvalidK3 == 0 { return 0 }
+  if isK3Verdict(zeroK3) == 0 { return 0 }
+  return zeroK3
+}
+
+// Plan timeout. Legacy: !(plan.timeoutMs > 0). positiveFlag 1 iff timeoutMs > 0.
+pure flow timeoutMissingK3(positiveFlag: Int) -> Int
+contract {
+  intent { "Decide whether a plan timeout is not positive: +1 missing, -1 present, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(positiveFlag) == 0 { return 0 }
+  if positiveFlag == 1 { return -1 }
+  return 1
+}
+
+// Fallback vocabulary. Legacy: !NEUROMORPHIC_FALLBACKS.includes(plan.fallback).
+// knownK3 +1 member. stringFlag 1 iff fallback is a primitive string; non-strings are
+// never SameValueZero-equal to the string members.
+pure flow fallbackUnknownK3(stringFlag: Int, knownK3: Int) -> Int
+contract {
+  intent { "Decide whether a plan fallback is outside the closed fallback vocabulary: +1 unknown, -1 known, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(stringFlag) == 0 { return 0 }
+  if stringFlag == 0 { return 1 }
+  return notK3(knownK3)
+}
+
+// Literal equality pass-through (plan.fallback === "reject"). equalsK3 +1 equal.
+pure flow literalEqualsPassK3(equalsK3: Int) -> Int
+contract {
+  intent { "Pass through a literal equality verdict: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(equalsK3) == 0 { return 0 }
+  return equalsK3
+}
+
+// Empty target preference outcome. Legacy:
+//   if (plan.targetPreference.length === 0) {
+//     if (plan.fallback === "reject") UNSATISFIABLE error else NO_TARGET_PREFERENCE warning
+//   }
+// emptyK3 is the zero-length verdict for targetPreference; rejectK3 is fallback === "reject".
+// Returns 0 no diagnostic, 1 UNSATISFIABLE, 2 NO_TARGET_PREFERENCE, 3 UNKNOWN (fail closed:
+// the host emits the UNSATISFIABLE error).
+pure flow emptyTargetOutcome(emptyK3: Int, rejectK3: Int) -> Int
+contract {
+  intent { "Select the diagnostic for an empty target preference: 0 none, 1 unsatisfiable, 2 warning, 3 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(emptyK3) == 0 { return 3 }
+  if emptyK3 == -1 { return 0 }
+  if emptyK3 == 0 { return 3 }
+  if isK3Verdict(rejectK3) == 0 { return 3 }
+  if rejectK3 == 1 { return 1 }
+  if rejectK3 == 0 { return 3 }
+  return 2
+}
+
+// Report warning lift. Legacy: diagnostic.severity === "warning".
+// stringFlag 1 iff severity is a primitive string; warningLiteralK3 is the literal verdict.
+pure flow severityIsWarningK3(stringFlag: Int, warningLiteralK3: Int) -> Int
+contract {
+  intent { "Decide whether a diagnostic severity is 'warning': +1 warning, -1 not warning, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(stringFlag) == 0 { return 0 }
+  if stringFlag == 0 { return -1 }
+  if isK3Verdict(warningLiteralK3) == 0 { return 0 }
+  return warningLiteralK3
+}
+
+// Optional diagnostic path. Legacy: ...(path === undefined ? {} : { path }).
+pure flow optionalFieldPresentK3(undefinedFlag: Int) -> Int
+contract {
+  intent { "Decide whether an optional diagnostic path is present (not undefined): +1 present, -1 absent, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(undefinedFlag) == 0 { return 0 }
+  if undefinedFlag == 1 { return -1 }
+  return 1
 }

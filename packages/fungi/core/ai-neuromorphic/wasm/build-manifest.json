@@ -7,23 +7,92 @@
     "target": "wasm-standalone"
   },
   "modules": {
+    "neuromorphic_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "incBounded",
+      "literalEqK3",
+      "literalBoundsK3",
+      "literalLength",
+      "litCpu",
+      "litGpu",
+      "litReject",
+      "litWarning",
+      "literalByteAt",
+      "literalByteStep",
+      "scanLiteralMatch",
+      "literalEqualsK3",
+      "vocab3K3",
+      "fallbackVocabularyK3",
+      "bytesEqualVerdictK3"
+    ],
+    "neuromorphic_bounds_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "zeroLengthViolationK3",
+      "trimmedBlankK3",
+      "positiveSafeIntegerViolationK3",
+      "nonNegativeSafeIntegerViolationK3",
+      "strictZeroK3"
+    ],
     "neuromorphic_policy": [
       "isBinaryFlag",
-      "conditionVerdictK3"
+      "conditionVerdictK3",
+      "isK3Verdict",
+      "notK3",
+      "andK3",
+      "orK3",
+      "requiredTextMissingK3",
+      "spikeTimeInvalidK3",
+      "spikeOrderWarningK3",
+      "spikeAmplitudeInvalidK3",
+      "noSynapsesWarningK3",
+      "timeoutMissingK3",
+      "fallbackUnknownK3",
+      "literalEqualsPassK3",
+      "emptyTargetOutcome",
+      "severityIsWarningK3",
+      "optionalFieldPresentK3"
     ]
   },
   "artifacts": {
+    "src/neuromorphic_token_validators.fungi": {
+      "bytes": 6435,
+      "sha256": "04e4b4430e09c67198f0243571d8a0ec14502acbf58f9566ae6874d286895d3b"
+    },
+    "wasm/neuromorphic_token_validators.wat": {
+      "bytes": 17313,
+      "sha256": "4133c8498309bbeb828d2776d30ca15e196a2da9f4f3427e2680ddb9c446fbd2"
+    },
+    "wasm/neuromorphic_token_validators.wasm": {
+      "bytes": 1763,
+      "sha256": "b0bc03add3402b69c198f50693cd1f1239890772f4bae8a1e88a872d67d1ae43"
+    },
+    "src/neuromorphic_bounds_policy.fungi": {
+      "bytes": 3757,
+      "sha256": "5f31e0179e8a0bd821fd54a0257e1ba988f27327d91a8819f92fd1ec9a99bcd4"
+    },
+    "wasm/neuromorphic_bounds_policy.wat": {
+      "bytes": 3656,
+      "sha256": "02286c9d8e0ba21bccca842114550417dcd193a795b3855a6e139a94def3ff6e"
+    },
+    "wasm/neuromorphic_bounds_policy.wasm": {
+      "bytes": 484,
+      "sha256": "4ee27e7d1dac98c8dd48dcb03b121102040425c38e75eb52220a20d9e56c87e7"
+    },
     "src/neuromorphic_policy.fungi": {
-      "bytes": 981,
-      "sha256": "19aad2505b100d5da5c95152cc90a78d3aab33c710888368e38cf46e0877189a"
+      "bytes": 8709,
+      "sha256": "292e5d9b827bade64dd08d3c404775ad9d185cf54df72c23466bc61014cb149d"
     },
     "wasm/neuromorphic_policy.wat": {
-      "bytes": 821,
-      "sha256": "994564e02c9bf44b7b6dd2289fb750a322d086fe7ce5df8e02039c266c8bf5b2"
+      "bytes": 9479,
+      "sha256": "98f02319b3802b1bdbab416652ceaae4cbf3ad45bafb4ede27b17e58502bfff9"
     },
     "wasm/neuromorphic_policy.wasm": {
-      "bytes": 135,
-      "sha256": "f4afd7274b31247e4747f97bd848ba63c084eaaf39b6216a06c10bd533a8f9c1"
+      "bytes": 1152,
+      "sha256": "a8f7186754e5ca0872c82e76222c273c343c2b0d072103bed36c4ea6a60b9102"
     }
   }
 }
