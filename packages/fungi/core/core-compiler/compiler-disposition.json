@@ -1,0 +1,2277 @@
+{
+  "schema": "galerina.core-compiler.disposition.v1",
+  "decision": "Stage 0 Decision 2 — retire compiler core (153) and bounded-TCB floor (26) last after self-hosted .fungi fixpoint / admitted SLIDE replacement",
+  "rd0528": {
+    "canonicalAuthoritativeStages": 7,
+    "tier1AuthorityVerdict": 1,
+    "tier2FullRetirementVerdict": -1,
+    "bootstrapSeedReady": false,
+    "stages": [
+      {
+        "stage": "type-checker.fungi",
+        "path": "packages-ts/galerina-core-compiler/src/self-hosted/type-checker.fungi",
+        "flipped": "2026-07-23"
+      },
+      {
+        "stage": "effect-checker.fungi",
+        "path": "packages-ts/galerina-core-compiler/src/self-hosted/effect-checker.fungi",
+        "flipped": "2026-07-24"
+      },
+      {
+        "stage": "gir-emitter.fungi",
+        "path": "packages-ts/galerina-core-compiler/src/self-hosted/gir-emitter.fungi",
+        "flipped": "2026-07-24"
+      },
+      {
+        "stage": "runtime.fungi",
+        "path": "packages-ts/galerina-core-compiler/src/self-hosted/runtime.fungi",
+        "flipped": "2026-07-25"
+      },
+      {
+        "stage": "lexer.fungi",
+        "path": "packages-ts/galerina-core-compiler/src/self-hosted/lexer.fungi",
+        "flipped": "2026-07-25"
+      },
+      {
+        "stage": "parser.fungi",
+        "path": "packages-ts/galerina-core-compiler/src/self-hosted/parser.fungi",
+        "flipped": "2026-07-29"
+      },
+      {
+        "stage": "governance-verifier.fungi",
+        "path": "packages-ts/galerina-core-compiler/src/self-hosted/governance-verifier.fungi",
+        "flipped": "2026-07-29"
+      }
+    ]
+  },
+  "counts": {
+    "totalLegacyPackages": 101,
+    "mustStayPackages": 12,
+    "archivablePackages": 89,
+    "compilerCoreFiles": 153,
+    "compilerTwinnedFiles": 8,
+    "boundedTcbFloorFiles": 26,
+    "boundedTcbTwinnedFiles": 1
+  },
+  "compilerCoreFiles": [
+    {
+      "path": "packages-ts/galerina-core-compiler/src/artifact-reference.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/attestation.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/attribute-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/audit-writer.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/boundary-graph.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/bounded-cache.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/bytecode-vm.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/capability-types.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/checked-flow-artifact.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/checked-module-snapshot.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/checked-program.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/checked-snapshot-gir-emitter.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/cli.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/contract-schema-export.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/core-syntax-safety.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/crypto-provider-node.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/decimal-arith.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/detached-scalar-cli.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/economics-inference.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/escape-analysis.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/event-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/execution-graph.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/fix-edit.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/flat-token-stream.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/flow-complexity.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/flow-dependency-analysis.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/flow-name.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/fused-pass.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-dispatch.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-from-pattern.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-parser.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-admission.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-authority.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-budget.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-condense.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-construction.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-envelope.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-gir.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-graph.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-parser.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-privacy.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-registry.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-resolve.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-verdict.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-verify.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gate-v3-zone.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/generic-argument-kinds.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/git-ignore-filter.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/governance-diff.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/governance-mode.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gpu-plan.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/hardening-residency.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/i32-arith.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/i32-range-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/i64-arith.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/import-resolver.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/index.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/interpreter.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/invariant-discharge.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/k3-wire-constants.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/leak-proof.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/linear-lease-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/lint-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/lmanifest-hybrid-verifier.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/lowering-plan.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/manifest-generator.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/method-chain-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/module-registry.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/monkey-patch-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/naming-policy-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/narrow-float.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/numeric-lowering.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/observability-inference.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/package-resolver.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/package-type-registry.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/pattern-capability.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/plugin-schema.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/product-artifact-identity.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/product-cli.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/product-policy.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/product-profile.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/production-check.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/profile-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/proof-chain.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/proof-graph.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/pure-flow-cache.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/rd0855-replanning-contracts.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/rd0858-scalar-compiler-entry.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/rd0858-slide-gir-adapter.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/register-vm.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/requirement-diagnostics.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/requirement-process-adapter.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/requirement-process-protocol.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/requirement-process-worker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/requirement-semantics.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/requirement-terminality.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/requirement-validator-authority.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/resilience-inference.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/route-dispatcher.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/route-registry.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime-entry.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/canonicalHash.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/capabilityHost.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/contractEnforcer.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/executionPlan.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/governedMemory.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/index.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/limitPolicy.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/retryPolicy.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/rootCapabilityProvider.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/runtimeContext.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/runtimeReport.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime/timeoutPolicy.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/sbom.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/seal-checked-module-snapshot.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/security-gate.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/security-policy.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/security-sink-monitor.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/serve-secret-gate.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/slide-v2b-atomic-state-reference.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/slide-v2b-crypto-verifier.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/slide-v2e-crypto-verifier.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/soa-arena.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/source-escape-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/source-origin-parser-entry.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/stage-b-parity.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/stage-b-report.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/stdlib-registry.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/stdlib.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/string-match-checked-module-snapshot-v2.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/string-match-gir-emitter-v1.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/substrate-inference.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/substrate-math.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/symbol-resolver.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/taint-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/test-generator.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/type-registry.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/typed-content-block.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/u64-arith.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/unified-annotator.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/unit-registry.generated.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/value-state-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/views.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/wat-assembler.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/wat-emitter-binary.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/wat-emitter-gir.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/wat-emitter-intern.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/wat-emitter-layouts.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/wat-emitter-pattern.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/wat-emitter-refusals.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/wat-emitter-types.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/wat-emitter.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/wat-simd-kernels.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-core",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    }
+  ],
+  "compilerTwinnedFiles": [
+    {
+      "path": "packages-ts/galerina-core-compiler/src/effect-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-twinned-stage",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/gir-emitter.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-twinned-stage",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/governance-verifier.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-twinned-stage",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/lexer.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-twinned-stage",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/parser.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-twinned-stage",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/runtime.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-twinned-stage",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/type-checker.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-twinned-stage",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    },
+    {
+      "path": "packages-ts/galerina-core-compiler/src/verified-loop-envelope.ts",
+      "package": "galerina-core-compiler",
+      "bucket": "compiler-twinned-stage",
+      "disposition": "MUST_STAY_COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "releaseCondition": "RD-0528 Tier-2 self-hosted .fungi bootstrap-seed fixpoint + I-3 oracle + bake window"
+    }
+  ],
+  "boundedTcbFloorFiles": [
+    {
+      "path": "packages-ts/galerina-core-security/src/ai-authority-contracts.ts",
+      "package": "galerina-core-security",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-core-security/src/capability-contracts.ts",
+      "package": "galerina-core-security",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-core-security/src/capability-lease-contracts.ts",
+      "package": "galerina-core-security",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-core-security/src/crypto-inventory.ts",
+      "package": "galerina-core-security",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-core-security/src/crypto-provider.ts",
+      "package": "galerina-core-security",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-core-security/src/hold-pin.ts",
+      "package": "galerina-core-security",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-core-security/src/owasp-cwe-mapping.ts",
+      "package": "galerina-core-security",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-core-security/src/policy-contracts.ts",
+      "package": "galerina-core-security",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-core-security/src/secure-random-examples.ts",
+      "package": "galerina-core-security",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/algorithms/bfs.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/algorithms/dfs.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/algorithms/reach.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/algorithms/topo.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/core/builder.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/core/graph.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/core/types.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/graphs/boundary-graph.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/graphs/call-graph.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/graphs/capability-graph.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/graphs/effect-graph.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/graphs/wasm-module-graph.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/index.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/semantic/SemanticGraph.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-devtools-graph-algorithms/src/semantic/flag-queries.ts",
+      "package": "galerina-devtools-graph-algorithms",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-framework-app-kernel/src/host-floor.ts",
+      "package": "galerina-framework-app-kernel",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "path": "packages-ts/galerina-substrate-math/src/index.ts",
+      "package": "galerina-substrate-math",
+      "bucket": "bounded-tcb-floor",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    }
+  ],
+  "boundedTcbTwinnedFiles": [
+    {
+      "path": "packages-ts/galerina-core-security/src/index.ts",
+      "package": "galerina-core-security",
+      "bucket": "bounded-tcb-floor-twinned",
+      "disposition": "MUST_STAY_BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "releaseCondition": "Post-beta admitted SLIDE replacement (Stage 0 Decision 2)"
+    }
+  ],
+  "packageDispositions": [
+    {
+      "package": ".myco",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ai",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ai-agent",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ai-lowbit",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ai-neural",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ai-neuromorphic",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-api-protocol-rest",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-auth",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-cli",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-compiler",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "COMPILER_BOOTSTRAP",
+      "verdict": -1,
+      "reason": "Compiler bootstrap core (153 compiler-core + 8 twinned .ts files); required by galerina.mjs until Tier-2 fixpoint"
+    },
+    {
+      "package": "galerina-core-compute",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-config",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-economics",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-logic",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-network",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-photonic",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-reports",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-runtime",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-runtime-wasm",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "CLI_RUNTIME_REQUIRED",
+      "verdict": -1,
+      "reason": "Imported by galerina.mjs or Stage-B compiler WASM runtime tests; keep until CLI/runtime rewire"
+    },
+    {
+      "package": "galerina-core-security",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "reason": "Carries bounded-TCB bootstrap floor file(s); must stay until admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "package": "galerina-core-sentinel-egress",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-sentinel-io",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-sentinel-memory",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-sentinel-power",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-sentinel-state",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-sentinel-time",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-tasks",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-core-vector",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-cpu-kernels",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data-archive",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data-database",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data-db",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data-html",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data-json",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data-model",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data-pipeline",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data-query",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data-reports",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data-response",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-data-search",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-db-firestore",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-db-mysql",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-db-opensearch",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-db-postgres",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-db-sqlite",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-benchmarks",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "BENCHMARK",
+      "verdict": -1,
+      "reason": "Benchmark harness retained in place (galerina.mjs diagnostic-runner / benchmark suite)"
+    },
+    {
+      "package": "galerina-devtools-context",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-flowgraph",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-fungi-scan",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-graph-algorithms",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "reason": "Carries bounded-TCB bootstrap floor file(s); must stay until admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "package": "galerina-devtools-graph-project",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-hypha",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-impact",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-intelligence",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-kb-graph",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "CLI_RUNTIME_REQUIRED",
+      "verdict": -1,
+      "reason": "Imported by galerina.mjs or Stage-B compiler WASM runtime tests; keep until CLI/runtime rewire"
+    },
+    {
+      "package": "galerina-devtools-naming",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-package-graph",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-pci",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "CLI_RUNTIME_REQUIRED",
+      "verdict": -1,
+      "reason": "Imported by galerina.mjs or Stage-B compiler WASM runtime tests; keep until CLI/runtime rewire"
+    },
+    {
+      "package": "galerina-devtools-project-graph",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-provenance",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-security",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-devtools-wasmtime-oracle",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-docs",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ext-bridge-bitnet",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ext-bridge-cpp",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "CLI_RUNTIME_REQUIRED",
+      "verdict": -1,
+      "reason": "Imported by galerina.mjs or Stage-B compiler WASM runtime tests; keep until CLI/runtime rewire"
+    },
+    {
+      "package": "galerina-ext-photonic-emulator",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ext-proof-snarkjs",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ext-secrets-spore",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ext-secrets-vault",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ext-spore",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-ext-tritsocket",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-framework-api-server",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-framework-app-kernel",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "reason": "Carries bounded-TCB bootstrap floor file(s); must stay until admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "package": "galerina-framework-example-app",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-governance-telemetry",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-hardware-tier",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-inference-bridge-contract",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-observability",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-registry",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-substrate-math",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "BOUNDED_TCB_FLOOR",
+      "verdict": -1,
+      "reason": "Carries bounded-TCB bootstrap floor file(s); must stay until admitted SLIDE replacement (Stage 0 Decision 2)"
+    },
+    {
+      "package": "galerina-target-ai-accelerator",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-target-cpu",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-target-gpu",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-target-js",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-target-native",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-target-photonic",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-target-wasm",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-test",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-tools-benchmark",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "BENCHMARK",
+      "verdict": -1,
+      "reason": "Benchmark harness retained in place (galerina.mjs diagnostic-runner / benchmark suite)"
+    },
+    {
+      "package": "galerina-tools-myco",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-tower-citizen",
+      "disposition": "MUST_STAY_IN_PLACE",
+      "holdCategory": "CLI_RUNTIME_REQUIRED",
+      "verdict": -1,
+      "reason": "Imported by galerina.mjs or Stage-B compiler WASM runtime tests; keep until CLI/runtime rewire"
+    },
+    {
+      "package": "galerina-tri-pipe",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-tri-regex",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-web",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-web-components",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-web-events",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-web-render",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-web-router",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    },
+    {
+      "package": "galerina-web-state",
+      "disposition": "ARCHIVABLE_TO_ARCHIVE_TS_PACKAGES",
+      "holdCategory": "NONE",
+      "verdict": 1,
+      "reason": "Migrated to packages/fungi/core; safe to move to archive-ts-packages/"
+    }
+  ]
+}

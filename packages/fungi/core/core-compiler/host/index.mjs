@@ -1,0 +1,111 @@
+// index.mjs - Admitted host adapter for @galerina/core-compiler-fungi (Stage 8).
+import fs from "node:fs";
+import { pipeline, diagnostics, fixpoint, wasmModules, k3if } from "./_k3.mjs";
+import { DISPOSITION_PATH, buildDispositionManifest, writeOrVerifyDisposition } from "./disposition.mjs";
+
+export { wasmModules, k3if, DISPOSITION_PATH, buildDispositionManifest, writeOrVerifyDisposition };
+
+const MAX_DEFAULT_SOURCE_BYTES = 16 * 1024 * 1024;
+const TARGET_CODE = Object.freeze({
+  "wasm-standalone": 1,
+  "gir": 2,
+  "interpreter": 3,
+  "native-host": 4,
+});
+const SEVERITY_CODE = Object.freeze({
+  info: 1,
+  warning: 2,
+  error: 3,
+});
+
+export function admitSourceInput(sourceText, { maxBytes = MAX_DEFAULT_SOURCE_BYTES } = {}) {
+  if (typeof sourceText !== "string") {
+    return Object.freeze({ ok: false, verdict: -1, reason: "sourceText must be a string" });
+  }
+  const hasHeader = /^@version\s+[1-9]\d*\b/m.test(sourceText) ? 1 : 0;
+  const bytes = Buffer.byteLength(sourceText, "utf8");
+  const verdict = pipeline.sourceAdmissionK3(hasHeader, bytes, maxBytes);
+  return Object.freeze({
+    ok: verdict === 1,
+    verdict,
+    bytes,
+    hasVersionHeader: hasHeader === 1,
+  });
+}
+
+export function evaluatePipelineAdmission(stageResults) {
+  if (!stageResults || typeof stageResults !== "object") {
+    return Object.freeze({ ok: false, verdict: 0 });
+  }
+  const verdict = pipeline.pipelineAdmissionK3(
+    stageResults.parseClean ? 1 : 0,
+    stageResults.typesClean ? 1 : 0,
+    stageResults.overflowClean ? 1 : 0,
+    stageResults.effectsClean ? 1 : 0,
+    stageResults.governanceClean ? 1 : 0,
+  );
+  return Object.freeze({ ok: verdict === 1, verdict });
+}
+
+export function gateBackendTarget(targetName, { strictProduction = true } = {}) {
+  const code = TARGET_CODE[targetName] ?? 0;
+  const verdict = pipeline.backendTargetGateK3(code, strictProduction ? 1 : 0);
+  return Object.freeze({ ok: verdict === 1, verdict, target: targetName });
+}
+
+export function evaluateDiagnostics(diagList, { strictWarningsAsErrors = true } = {}) {
+  if (!Array.isArray(diagList)) {
+    return Object.freeze({ ok: false, verdict: 0, errors: 0, warnings: 0, infos: 0 });
+  }
+  let errors = 0;
+  let warnings = 0;
+  let infos = 0;
+  for (const d of diagList) {
+    const code = SEVERITY_CODE[d?.severity] ?? 0;
+    const cls = diagnostics.diagnosticSeverityClassK3(code);
+    if (cls === -1) errors++;
+    else if (code === 2) warnings++;
+    else if (cls === 1) infos++;
+    else errors++;
+  }
+  const verdict = diagnostics.compilationDiagnosticVerdictK3(
+    errors,
+    warnings,
+    strictWarningsAsErrors ? 1 : 0,
+  );
+  return Object.freeze({ ok: verdict === 1, verdict, errors, warnings, infos });
+}
+
+export function evaluateRd0528Retirement({
+  stagesCheckClean,
+  totalCanonicalStages = 7,
+  r3ParityHolds = true,
+  mutationKillHolds = true,
+  functionalOracleHolds = true,
+  bootstrapSeedReady = false,
+  bakeWindowComplete = false,
+}) {
+  const tier1 = fixpoint.rd0528Tier1AuthorityGateK3(
+    stagesCheckClean,
+    totalCanonicalStages,
+    r3ParityHolds ? 1 : 0,
+    mutationKillHolds ? 1 : 0,
+    functionalOracleHolds ? 1 : 0,
+  );
+  const tier2 = fixpoint.rd0528Tier2RetirementGateK3(
+    tier1 === 1 ? 1 : 0,
+    bootstrapSeedReady ? 1 : 0,
+    functionalOracleHolds ? 1 : 0,
+    bakeWindowComplete ? 1 : 0,
+  );
+  return Object.freeze({
+    tier1Authoritative: tier1 === 1,
+    tier1Verdict: tier1,
+    tier2Retirable: tier2 === 1,
+    tier2Verdict: tier2,
+  });
+}
+
+export function loadDispositionManifest() {
+  return JSON.parse(fs.readFileSync(DISPOSITION_PATH, "utf8"));
+}

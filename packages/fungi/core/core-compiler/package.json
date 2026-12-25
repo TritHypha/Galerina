@@ -1,0 +1,16 @@
+{
+  "name": "@galerina/core-compiler-fungi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Stage 8 pure .fungi/WASM compiler core policies and self-hosted fixpoint disposition",
+  "exports": {
+    ".": "./host/index.mjs",
+    "./disposition": "./host/disposition.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test tests/core-compiler-parity.test.mjs"
+  }
+}

@@ -1,0 +1,96 @@
+@version 1
+
+// Check whether an integer flag is strictly binary (0 or 1).
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Classify a diagnostic severity code (1=info, 2=warning, 3=error) into K3 admission polarity.
+pure flow diagnosticSeverityClassK3(severityCode: Int) -> Int
+contract {
+  intent { "Map diagnostic severity 1 (info) to +1, 2 (warning) to 0, 3 (error) to -1, and unknown codes to 0." }
+  effects {}
+}
+{
+  if severityCode == 1 { return 1 }
+  if severityCode == 2 { return 0 }
+  if severityCode == 3 { return -1 }
+  return 0
+}
+
+// Decide whether a compiler stage's diagnostic counts pass under fail-closed strict rules.
+pure flow compilationDiagnosticVerdictK3(errorCount: Int, warningCount: Int, strictWarningsAsErrors: Int) -> Int
+contract {
+  intent { "Pass (+1) iff errorCount is 0 and either warnings are 0 or strictWarningsAsErrors is 0; fail (-1) otherwise; 0 on invalid counts." }
+  effects {}
+}
+{
+  if isBinaryFlag(strictWarningsAsErrors) == 0 { return 0 }
+  if errorCount < 0 { return 0 }
+  if warningCount < 0 { return 0 }
+  if errorCount > 0 { return -1 }
+  if strictWarningsAsErrors == 1 {
+    if warningCount > 0 { return -1 }
+    return 1
+  }
+  return 1
+}
+
+// Gate i32 overflow range analysis results with fail-closed handling for unknown ranges.
+pure flow overflowGateK3(overflowErrorCount: Int, unknownRangeCount: Int, strictUnknownAsError: Int) -> Int
+contract {
+  intent { "Admit i32 range analysis (+1) iff overflowErrorCount is 0 and unknown ranges are absent when strictUnknownAsError is enabled." }
+  effects {}
+}
+{
+  if isBinaryFlag(strictUnknownAsError) == 0 { return 0 }
+  if overflowErrorCount < 0 { return 0 }
+  if unknownRangeCount < 0 { return 0 }
+  if overflowErrorCount > 0 { return -1 }
+  if strictUnknownAsError == 1 {
+    if unknownRangeCount > 0 { return -1 }
+    return 1
+  }
+  return 1
+}
+
+// Verify that a pure flow declares the pure qualifier, observes zero effects, and emits zero effect diagnostics.
+pure flow pureFlowEffectGateK3(isPureQualifier: Int, observedEffectCount: Int, effectDiagCount: Int) -> Int
+contract {
+  intent { "Admit a pure flow (+1) iff qualifier is pure, observed effects equal 0, and effect diagnostics equal 0." }
+  effects {}
+}
+{
+  if isBinaryFlag(isPureQualifier) == 0 { return 0 }
+  if observedEffectCount < 0 { return 0 }
+  if effectDiagCount < 0 { return 0 }
+  if isPureQualifier == 0 { return -1 }
+  if observedEffectCount > 0 { return -1 }
+  if effectDiagCount == 0 { return 1 }
+  return -1
+}
+
+// Verify governance pass results under strict or non-strict warning enforcement.
+pure flow governanceGateK3(governanceErrorCount: Int, governanceWarningCount: Int, strictGovernance: Int) -> Int
+contract {
+  intent { "Admit governance verification (+1) iff errors equal 0 and warnings equal 0 under strictGovernance." }
+  effects {}
+}
+{
+  if isBinaryFlag(strictGovernance) == 0 { return 0 }
+  if governanceErrorCount < 0 { return 0 }
+  if governanceWarningCount < 0 { return 0 }
+  if governanceErrorCount > 0 { return -1 }
+  if strictGovernance == 1 {
+    if governanceWarningCount > 0 { return -1 }
+    return 1
+  }
+  return 1
+}

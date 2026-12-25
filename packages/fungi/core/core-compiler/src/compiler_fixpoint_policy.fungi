@@ -1,0 +1,106 @@
+@version 1
+
+// Check whether an integer flag is strictly binary (0 or 1).
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Evaluate RD-0528 Tier-1 authority flip readiness across all canonical compiler stages.
+pure flow rd0528Tier1AuthorityGateK3(stagesCheckClean: Int, totalCanonicalStages: Int, r3ParityHolds: Int, mutationKillHolds: Int, functionalOracleHolds: Int) -> Int
+contract {
+  intent { "Admit RD-0528 Tier-1 authority (+1) iff all canonical stages (>= 7) are check-clean and parity, mutation-kill, and oracle evidence hold." }
+  effects {}
+}
+{
+  if isBinaryFlag(r3ParityHolds) == 0 { return 0 }
+  if isBinaryFlag(mutationKillHolds) == 0 { return 0 }
+  if isBinaryFlag(functionalOracleHolds) == 0 { return 0 }
+  if totalCanonicalStages <= 0 { return 0 }
+  if stagesCheckClean < 0 { return 0 }
+  if stagesCheckClean > totalCanonicalStages { return 0 }
+  if totalCanonicalStages < 7 { return -1 }
+  if stagesCheckClean < totalCanonicalStages { return -1 }
+  if r3ParityHolds == 0 { return -1 }
+  if mutationKillHolds == 0 { return -1 }
+  if functionalOracleHolds == 1 { return 1 }
+  return -1
+}
+
+// Evaluate RD-0528 Tier-2 full retirement gate (deleting .ts compiler files requires bootstrap seed, oracle, and bake window).
+pure flow rd0528Tier2RetirementGateK3(tier1Authoritative: Int, bootstrapSeedReady: Int, functionalOracleHolds: Int, bakeWindowComplete: Int) -> Int
+contract {
+  intent { "Permit Tier-2 deletion of compiler .ts files (+1) only when Tier-1 authority, stage0 bootstrap seed, I-3 oracle, and bake window all hold." }
+  effects {}
+}
+{
+  if isBinaryFlag(tier1Authoritative) == 0 { return 0 }
+  if isBinaryFlag(bootstrapSeedReady) == 0 { return 0 }
+  if isBinaryFlag(functionalOracleHolds) == 0 { return 0 }
+  if isBinaryFlag(bakeWindowComplete) == 0 { return 0 }
+  if tier1Authoritative == 0 { return -1 }
+  if bootstrapSeedReady == 0 { return -1 }
+  if functionalOracleHolds == 0 { return -1 }
+  if bakeWindowComplete == 1 { return 1 }
+  return -1
+}
+
+// Enforce Stage 0 Decision 2 for bounded-TCB bootstrap floor files (must stay until an admitted SLIDE replacement exists).
+pure flow boundedTcbFloorDispositionK3(isBoundedFloor: Int, admittedSlideReplacement: Int) -> Int
+contract {
+  intent { "Keep bounded-TCB bootstrap floor files in place (-1) until an admitted SLIDE replacement exists (+1)." }
+  effects {}
+}
+{
+  if isBinaryFlag(isBoundedFloor) == 0 { return 0 }
+  if isBinaryFlag(admittedSlideReplacement) == 0 { return 0 }
+  if isBoundedFloor == 0 { return 1 }
+  if admittedSlideReplacement == 1 { return 1 }
+  return -1
+}
+
+// Decide per-file archive eligibility (+1 archivable, -1 must stay in place, 0 UNKNOWN).
+pure flow fileDispositionGateK3(isCompilerCore: Int, isBoundedFloor: Int, isBenchmark: Int, isCliRuntimeRequired: Int, tier2FixpointReady: Int, slideReplacementAdmitted: Int) -> Int
+contract {
+  intent { "Return +1 iff a TypeScript file is eligible to archive, -1 if compiler core, bounded floor, benchmark, or CLI runtime holds apply." }
+  effects {}
+}
+{
+  if isBinaryFlag(isCompilerCore) == 0 { return 0 }
+  if isBinaryFlag(isBoundedFloor) == 0 { return 0 }
+  if isBinaryFlag(isBenchmark) == 0 { return 0 }
+  if isBinaryFlag(isCliRuntimeRequired) == 0 { return 0 }
+  if isBinaryFlag(tier2FixpointReady) == 0 { return 0 }
+  if isBinaryFlag(slideReplacementAdmitted) == 0 { return 0 }
+  if isCompilerCore == 1 && tier2FixpointReady == 0 { return -1 }
+  if isBoundedFloor == 1 && slideReplacementAdmitted == 0 { return -1 }
+  if isBenchmark == 1 { return -1 }
+  if isCliRuntimeRequired == 1 { return -1 }
+  return 1
+}
+
+// Decide package-level archive eligibility (+1 archivable to archive-ts-packages, -1 must stay in place, 0 UNKNOWN).
+pure flow packageArchiveEligibilityK3(hasCompilerCore: Int, hasBoundedFloor: Int, isBenchmarkPkg: Int, isCliRuntimePkg: Int, hasMigratedFungiCore: Int) -> Int
+contract {
+  intent { "Return +1 iff a legacy TypeScript package has no compiler, floor, benchmark, or CLI runtime holds and has a migrated .fungi core." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasCompilerCore) == 0 { return 0 }
+  if isBinaryFlag(hasBoundedFloor) == 0 { return 0 }
+  if isBinaryFlag(isBenchmarkPkg) == 0 { return 0 }
+  if isBinaryFlag(isCliRuntimePkg) == 0 { return 0 }
+  if isBinaryFlag(hasMigratedFungiCore) == 0 { return 0 }
+  if hasCompilerCore == 1 { return -1 }
+  if hasBoundedFloor == 1 { return -1 }
+  if isBenchmarkPkg == 1 { return -1 }
+  if isCliRuntimePkg == 1 { return -1 }
+  if hasMigratedFungiCore == 1 { return 1 }
+  return -1
+}

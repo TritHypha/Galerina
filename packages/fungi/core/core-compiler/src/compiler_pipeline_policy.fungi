@@ -1,0 +1,126 @@
+@version 1
+
+// Check whether an integer flag is strictly binary (0 or 1).
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Evaluate a host-observed Boolean condition in K3 (+1 holds, -1 does not hold, 0 UNKNOWN).
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN on non-binary input." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Admit a .fungi source file only when a version header is present and byte length is within the bounded limit.
+pure flow sourceAdmissionK3(hasVersionHeader: Int, byteLength: Int, maxBytes: Int) -> Int
+contract {
+  intent { "Admit source text (+1) iff version header is present and byteLength is between 1 and maxBytes, else -1 or 0." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasVersionHeader) == 0 { return 0 }
+  if maxBytes <= 0 { return 0 }
+  if byteLength < 0 { return 0 }
+  if hasVersionHeader == 0 { return -1 }
+  if byteLength == 0 { return -1 }
+  if byteLength <= maxBytes { return 1 }
+  return -1
+}
+
+// Enforce strict monotonic progression across the 9 canonical compiler stages (1..9).
+pure flow stageSequenceOrderK3(currentStage: Int, nextStage: Int) -> Int
+contract {
+  intent { "Verify that nextStage strictly follows currentStage within canonical compiler stages 1 through 9." }
+  effects {}
+}
+{
+  if currentStage < 1 { return 0 }
+  if currentStage > 9 { return 0 }
+  if nextStage < 1 { return 0 }
+  if nextStage > 9 { return 0 }
+  if nextStage > currentStage { return 1 }
+  return -1
+}
+
+// Admit a compiled module only when parse, type, overflow, effect, and governance checks are all clean.
+pure flow pipelineAdmissionK3(parseClean: Int, typesClean: Int, overflowClean: Int, effectsClean: Int, governanceClean: Int) -> Int
+contract {
+  intent { "Admit a compilation pipeline run (+1) iff all five verification stages passed cleanly." }
+  effects {}
+}
+{
+  if isBinaryFlag(parseClean) == 0 { return 0 }
+  if isBinaryFlag(typesClean) == 0 { return 0 }
+  if isBinaryFlag(overflowClean) == 0 { return 0 }
+  if isBinaryFlag(effectsClean) == 0 { return 0 }
+  if isBinaryFlag(governanceClean) == 0 { return 0 }
+  if parseClean == 0 { return -1 }
+  if typesClean == 0 { return -1 }
+  if overflowClean == 0 { return -1 }
+  if effectsClean == 0 { return -1 }
+  if governanceClean == 1 { return 1 }
+  return -1
+}
+
+// Gate compiler backend targets (1=wasm-standalone, 2=gir, 3=interpreter, 4=native-host) under strict production mode.
+pure flow backendTargetGateK3(targetKind: Int, strictProduction: Int) -> Int
+contract {
+  intent { "Admit wasm-standalone and gir targets in strict production, deny interpreter and native-host, fail closed on unknown targets." }
+  effects {}
+}
+{
+  if isBinaryFlag(strictProduction) == 0 { return 0 }
+  if targetKind < 1 { return 0 }
+  if targetKind > 4 { return 0 }
+  if strictProduction == 0 { return 1 }
+  if targetKind == 1 { return 1 }
+  if targetKind == 2 { return 1 }
+  return -1
+}
+
+// Enforce zero-import standalone WebAssembly admission with at least one exported function.
+pure flow zeroImportWasmGateK3(assembledValid: Int, importCount: Int, exportCount: Int) -> Int
+contract {
+  intent { "Admit a compiled WASM binary (+1) iff assembly succeeded, imports equal 0, and exports are at least 1." }
+  effects {}
+}
+{
+  if isBinaryFlag(assembledValid) == 0 { return 0 }
+  if importCount < 0 { return 0 }
+  if exportCount < 0 { return 0 }
+  if assembledValid == 0 { return -1 }
+  if importCount > 0 { return -1 }
+  if exportCount >= 1 { return 1 }
+  return -1
+}
+
+// Verify that all four zero-trust strict compiler flags are enabled together.
+pure flow strictCompilerFlagsK3(requireVersionHeader: Int, strictUnknownAsError: Int, productionEffects: Int, strictGovernance: Int) -> Int
+contract {
+  intent { "Confirm (+1) that version header, strict overflow unknown-as-error, production effects, and strict governance are all enabled." }
+  effects {}
+}
+{
+  if isBinaryFlag(requireVersionHeader) == 0 { return 0 }
+  if isBinaryFlag(strictUnknownAsError) == 0 { return 0 }
+  if isBinaryFlag(productionEffects) == 0 { return 0 }
+  if isBinaryFlag(strictGovernance) == 0 { return 0 }
+  if requireVersionHeader == 0 { return -1 }
+  if strictUnknownAsError == 0 { return -1 }
+  if productionEffects == 0 { return -1 }
+  if strictGovernance == 1 { return 1 }
+  return -1
+}
