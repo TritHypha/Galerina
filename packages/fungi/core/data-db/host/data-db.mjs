@@ -1,36 +1,43 @@
 // data-db.mjs - Thin ESM host adapter for Galerina data-db (@galerina/data-db, Product Packages Wave, Batch 2).
 //
-// Pure decision policies live in .fungi modules compiled to zero-import WASM under ../wasm/.
-// Every Boolean branch condition observed by this adapter is decided by the WASM
-// conditionVerdictK3 policy (+1 holds, -1 does not hold, 0 UNKNOWN -> branch not taken,
-// fail closed). Public API shapes, diagnostics, and edge-case semantics match
-// packages-ts/galerina-data-db. This adapter has 0 imports from packages-ts/.
+// Pure operation-kind vocabulary, app.<name>.json report-kind validation, blank-string
+// trimming, report-location path safety, boundary requirement re-checks, permission and
+// response-boundary warnings, and per-kind counting admission live in zero-import .fungi
+// WASM modules under ../wasm/. Public API shapes, diagnostics, and edge-case semantics
+// match archive-ts-packages/galerina-data-db.
+// This adapter has 0 imports from packages-ts/, 0 JS regexes, and 0 JS vocabulary tables/Sets.
 
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const WASM_DIR = path.resolve(HERE, "..", "wasm");
-
-function loadWasm(name) {
-  const bytes = fs.readFileSync(path.join(WASM_DIR, name + ".wasm"));
-  const mod = new WebAssembly.Module(bytes);
-  if (WebAssembly.Module.imports(mod).length !== 0) {
-    throw new Error(name + ".wasm must have 0 imports");
-  }
-  return new WebAssembly.Instance(mod).exports;
-}
-
-const contractPolicy = loadWasm("data_db_contract_policy");
+import {
+  wasm,
+  b,
+  isSafeI64,
+  toI64,
+  callByteValidator,
+  isNonBlankWasmK3,
+} from "./_k3.mjs";
 
 export const wasmModules = Object.freeze({
-  contractPolicy,
+  tokenValidators: wasm.tokenValidators,
+  contractPolicy: wasm.contractPolicy,
 });
 
 // Route a host-observed condition through the WASM K3 policy. Only +1 takes the branch.
 function k3if(condition) {
-  return contractPolicy.conditionVerdictK3(condition ? 1 : 0) === 1;
+  return wasm.contractPolicy.conditionVerdictK3(b(condition)) === 1;
+}
+
+function isBlankString(value) {
+  if (typeof value !== "string") {
+    // Preserve native TypeError on non-string hostile inputs for differential parity.
+    return value.trim().length === 0;
+  }
+  return isNonBlankWasmK3(value) !== 1;
+}
+
+// RegExp.prototype.test coerces its argument with ToString; mirror that for report kinds.
+function regexSubject(value) {
+  if (typeof value === "string") return value;
+  return `${value}`;
 }
 
 // Umbrella typed database boundary contracts.
@@ -51,10 +58,14 @@ export const KNOWN_DB_OPERATION_KINDS = [
     "archive",
     "report",
 ];
-const KNOWN_KINDS = new Set(KNOWN_DB_OPERATION_KINDS);
-// Report index entries name family report artefacts (app.<name>.json) at
-// relative locations — an index may never point outside its own tree.
-const REPORT_KIND_PATTERN = /^app\.[a-z0-9-]+\.json$/;
+
+// Operation kind codes from classifyDbOperationKind: 1 model, 2 query, 3 command,
+// 4 response, 5 archive, 6 report, -1 unknown, 0 UNKNOWN.
+function operationKindCode(kind) {
+    if (typeof kind !== "string") return -1;
+    return callByteValidator(wasm.tokenValidators, "classifyDbOperationKind", kind);
+}
+
 function dbDiagnostic(code, severity, message, path) {
     return {
         code,
@@ -67,17 +78,22 @@ function dbDiagnostic(code, severity, message, path) {
 // does not recognise is rejected, never passed through "just in case".
 export function validateDbBoundaryOperation(operation, path = "operation") {
     const diagnostics = [];
-    if (k3if(operation.name.trim().length === 0)) {
+    if (k3if(isBlankString(operation.name))) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_OPERATION_NAME_REQUIRED", "error", "Database boundary operation requires a name.", `${path}.name`));
     }
-    if (k3if(!KNOWN_KINDS.has(operation.kind))) {
+    const kindCode = operationKindCode(operation.kind);
+    if (k3if(kindCode < 1)) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_OPERATION_KIND_UNKNOWN", "error", `Operation kind "${String(operation.kind)}" is not a known boundary kind (model/query/command/response/archive/report).`, `${path}.kind`));
     }
-    if (k3if(operation.contractRef.trim().length === 0)) {
+    if (k3if(isBlankString(operation.contractRef))) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_CONTRACT_REF_REQUIRED", "error", "Database boundary operation requires a contract reference to its owning package contract.", `${path}.contractRef`));
     }
-    if (k3if(operation.requiresPermission !== undefined &&
-        operation.requiresPermission.trim().length === 0)) {
+    const permissionPresent = operation.requiresPermission !== undefined;
+    if (permissionPresent && typeof operation.requiresPermission !== "string") {
+        operation.requiresPermission.trim();
+    }
+    const permissionNonBlankK3 = permissionPresent ? isNonBlankWasmK3(operation.requiresPermission) : -1;
+    if (k3if(wasm.contractPolicy.optionalRefValidK3(b(permissionPresent), permissionNonBlankK3) !== 1)) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_PERMISSION_REF_INVALID", "error", "Operation requiresPermission, when set, must be non-empty.", `${path}.requiresPermission`));
     }
     return diagnostics;
@@ -86,23 +102,23 @@ export function validateDbBoundaryOperation(operation, path = "operation") {
 // boundary re-checks at runtime and fails closed.
 export function validateDbBoundaryRequirements(requirements, path = "requirements") {
     const diagnostics = [];
-    if (k3if(requirements.parameterisedOnly !== true)) {
+    if (k3if(wasm.contractPolicy.requirementSatisfiedK3(b(requirements.parameterisedOnly === true)) !== 1)) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_PARAMETERISED_ONLY_REQUIRED", "error", "The database boundary requires parameterised-only access; this is not configurable.", `${path}.parameterisedOnly`));
     }
-    if (k3if(requirements.rawSqlDenied !== true)) {
+    if (k3if(wasm.contractPolicy.requirementSatisfiedK3(b(requirements.rawSqlDenied === true)) !== 1)) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_RAW_SQL_DENIAL_REQUIRED", "error", "The database boundary denies raw SQL by default; this is not configurable.", `${path}.rawSqlDenied`));
     }
-    if (k3if(requirements.responseMappingRequired !== true)) {
+    if (k3if(wasm.contractPolicy.requirementSatisfiedK3(b(requirements.responseMappingRequired === true)) !== 1)) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_RESPONSE_MAPPING_REQUIRED", "error", "The database boundary requires model-to-response mapping; this is not configurable.", `${path}.responseMappingRequired`));
     }
     return diagnostics;
 }
 export function validateDbModelFlow(flow) {
     const diagnostics = [];
-    if (k3if(flow.model.trim().length === 0)) {
+    if (k3if(isBlankString(flow.model))) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_MODEL_REQUIRED", "error", "Database model flow requires a model name.", "model"));
     }
-    if (k3if(flow.operations.length === 0)) {
+    if (k3if(wasm.contractPolicy.isZeroLengthK3(b(isSafeI64(flow.operations.length)), toI64(flow.operations.length)) === 1)) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_OPERATIONS_REQUIRED", "error", "Database model flow requires at least one operation.", "operations"));
     }
     const seen = new Set();
@@ -114,16 +130,17 @@ export function validateDbModelFlow(flow) {
             diagnostics.push(dbDiagnostic("Galerina_DATA_DB_OPERATION_DUPLICATE", "error", `Operation "${operation.name}" is declared more than once in the flow.`, `operations.${index}.name`));
         }
         seen.add(operation.name);
-        if (k3if(operation.kind === "query")) {
+        const kindCode = operationKindCode(operation.kind);
+        if (k3if(kindCode === 2)) {
             hasQuery = true;
         }
-        if (k3if(operation.kind === "response")) {
+        if (k3if(kindCode === 4)) {
             hasResponse = true;
         }
         // Model permission integration: reads and writes that cross the
         // boundary without naming the permission they run under are visible.
-        if (k3if((operation.kind === "query" || operation.kind === "command") &&
-            operation.requiresPermission === undefined)) {
+        const permissionPresent = operation.requiresPermission !== undefined;
+        if (k3if(wasm.contractPolicy.permissionUndeclaredWarningK3(kindCode, b(permissionPresent)) === 1)) {
             diagnostics.push(dbDiagnostic("Galerina_DATA_DB_PERMISSION_UNDECLARED", "warning", `Operation "${operation.name}" (${operation.kind}) declares no required permission.`, `operations.${index}.requiresPermission`));
         }
     });
@@ -131,31 +148,32 @@ export function validateDbModelFlow(flow) {
     // Safe response mapping requirement, applied to the flow shape itself: a
     // flow that queries data but declares no response boundary is shipping
     // storage rows somewhere unmapped.
-    if (k3if(hasQuery && !hasResponse)) {
+    if (k3if(wasm.contractPolicy.responseOperationMissingK3(b(hasQuery), b(hasResponse)) === 1)) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_RESPONSE_OPERATION_MISSING", "warning", "Flow declares query operations but no response operation; query results have no declared response boundary.", "operations"));
     }
     return diagnostics;
 }
 export function validateDbReportIndex(index) {
     const diagnostics = [];
-    if (k3if(index.flow.trim().length === 0)) {
+    if (k3if(isBlankString(index.flow))) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_FLOW_REQUIRED", "error", "Database report index requires a flow name.", "flow"));
     }
-    if (k3if(index.entries.length === 0)) {
+    if (k3if(wasm.contractPolicy.isZeroLengthK3(b(isSafeI64(index.entries.length)), toI64(index.entries.length)) === 1)) {
         diagnostics.push(dbDiagnostic("Galerina_DATA_DB_REPORT_INDEX_EMPTY", "warning", "Database report index has no entries; the index is valid but empty.", "entries"));
     }
     const seen = new Set();
     index.entries.forEach((entry, entryIndex) => {
-        if (k3if(!REPORT_KIND_PATTERN.test(entry.kind))) {
+        const kindVerdict = callByteValidator(wasm.tokenValidators, "isReportKindTokenK3", regexSubject(entry.kind));
+        if (k3if(kindVerdict !== 1)) {
             diagnostics.push(dbDiagnostic("Galerina_DATA_DB_REPORT_KIND_INVALID", "error", `Report kind "${entry.kind}" must match app.<name>.json.`, `entries.${entryIndex}.kind`));
         }
         const location = entry.location;
-        const traversal = location.split(/[\\/]/).some((segment) => segment === "..");
-        if (k3if(location.trim().length === 0 ||
-            location.startsWith("/") ||
-            location.startsWith("\\") ||
-            /^[A-Za-z]:/.test(location) ||
-            traversal)) {
+        if (typeof location !== "string") {
+            // Preserve native TypeError on non-string hostile inputs for differential parity.
+            location.trim();
+        }
+        const locationVerdict = callByteValidator(wasm.tokenValidators, "isSafeDbReportLocationK3", location);
+        if (k3if(locationVerdict !== 1)) {
             diagnostics.push(dbDiagnostic("Galerina_DATA_DB_REPORT_LOCATION_UNSAFE", "error", `Report location "${location}" must be a non-empty relative path without upward traversal.`, `entries.${entryIndex}.location`));
         }
         if (k3if(seen.has(entry.kind))) {
@@ -176,8 +194,14 @@ export function createDbBoundaryReport(input) {
         report: 0,
     };
     for (const operation of input.flow.operations) {
-        if (k3if(KNOWN_KINDS.has(operation.kind))) {
-            operationCounts[operation.kind] += 1;
+        const kindCode = operationKindCode(operation.kind);
+        if (k3if(wasm.contractPolicy.shouldCountKindK3(kindCode) === 1)) {
+            if (kindCode === 1) operationCounts.model += 1;
+            if (kindCode === 2) operationCounts.query += 1;
+            if (kindCode === 3) operationCounts.command += 1;
+            if (kindCode === 4) operationCounts.response += 1;
+            if (kindCode === 5) operationCounts.archive += 1;
+            if (kindCode === 6) operationCounts.report += 1;
         }
     }
     return {

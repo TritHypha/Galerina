@@ -7,24 +7,75 @@
     "target": "wasm-standalone"
   },
   "modules": {
-    "data_db_contract_policy": [
+    "data_db_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
       "isBinaryFlag",
       "conditionVerdictK3",
-      "datadbContractAdmissionK3"
+      "bytesEqualK3",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "isNonBlankTrimmedK3",
+      "combineAllOk",
+      "incBounded",
+      "isReportKindSlugByte",
+      "isReportKindTokenK3",
+      "isModelKindAt",
+      "isQueryKindAt",
+      "isCommandKindAt",
+      "isResponseKindAt",
+      "isArchiveKindAt",
+      "isReportKindAt",
+      "classifyDbOperationKind",
+      "isKnownDbOperationKindK3",
+      "isAsciiLetterByte",
+      "isPathSepByte",
+      "hasDriveLetterPrefix",
+      "nextPathSegState",
+      "markTraversalIfDotDotSep",
+      "isSafeDbReportLocationK3"
+    ],
+    "data_db_contract_policy": [
+      "isBinaryFlag",
+      "isK3Verdict",
+      "conditionVerdictK3",
+      "datadbContractAdmissionK3",
+      "vAndK3",
+      "requirementSatisfiedK3",
+      "optionalRefValidK3",
+      "isKnownKindCode",
+      "permissionUndeclaredWarningK3",
+      "responseOperationMissingK3",
+      "isZeroLengthK3",
+      "shouldCountKindK3"
     ]
   },
   "artifacts": {
+    "src/data_db_token_validators.fungi": {
+      "bytes": 13476,
+      "sha256": "e4f28a8c8a2441d1ac03c600aabd8314682d7534e5d896060e780081aa4411d2"
+    },
+    "wasm/data_db_token_validators.wat": {
+      "bytes": 39573,
+      "sha256": "3a660ab65ce381e5efc66520fd1d9c7840d39ac5aa85b74cafc00e1ad3b3cb9b"
+    },
+    "wasm/data_db_token_validators.wasm": {
+      "bytes": 4082,
+      "sha256": "5ed1e6387c617c8624019d4afca8d553f5bca964c1e1ace021cb2cb6adc40897"
+    },
     "src/data_db_contract_policy.fungi": {
-      "bytes": 1226,
-      "sha256": "9ab5775bd2499db336235167f1301f9e8ba77ef2b815b60403a183b5c77f1909"
+      "bytes": 5108,
+      "sha256": "a9be383b4cc40a84788c5a0b6ba5878755d2a6d497998a8876c515ae8e523711"
     },
     "wasm/data_db_contract_policy.wat": {
-      "bytes": 1236,
-      "sha256": "257389d36c906958b018fe19e5a34143aaa4f8f5f27abedc90f59ffebff9e294"
+      "bytes": 6617,
+      "sha256": "3b6c142bde7f42bd2da9778170bb26da97619fe453888387213e5def5d7f5574"
     },
     "wasm/data_db_contract_policy.wasm": {
-      "bytes": 191,
-      "sha256": "17d4ed5531ad1b606f3b4108cc6de933b0cae9bc97da6e97a4d8c476e73edfc2"
+      "bytes": 838,
+      "sha256": "4dd8d378d408e1246a3c1e9a64b711f30aa65349bc79fe23185a29d8d4367d53"
     }
   }
 }
