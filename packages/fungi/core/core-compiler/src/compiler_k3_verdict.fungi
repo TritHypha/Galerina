@@ -1,0 +1,316 @@
+@version 1
+
+/// K3 wire codec and Gate V3 verdict algebra kernels for @galerina/core-compiler-fungi
+/// (Stage 2 Slice 2: k3-wire-constants.ts + gate-v3-verdict.ts). Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i in a small staged slice, or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 64 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow k3WireAdmit() -> Int
+contract {
+  intent { "Return canonical K3 wire constant for ADMIT (+1)." }
+  effects {}
+}
+{
+  return 1
+}
+
+pure flow k3WireDeny() -> Int
+contract {
+  intent { "Return canonical K3 wire constant for DENY (-1)." }
+  effects {}
+}
+{
+  return -1
+}
+
+pure flow k3WireUnknown() -> Int
+contract {
+  intent { "Return canonical K3 wire constant for UNKNOWN (-128)." }
+  effects {}
+}
+{
+  return -128
+}
+
+pure flow k3ByteAdmit() -> Int
+contract {
+  intent { "Return canonical K3 unsigned wire byte for ADMIT (0x01)." }
+  effects {}
+}
+{
+  return 1
+}
+
+pure flow k3ByteDeny() -> Int
+contract {
+  intent { "Return canonical K3 unsigned wire byte for DENY (0xFF)." }
+  effects {}
+}
+{
+  return 255
+}
+
+pure flow k3ByteUnknown() -> Int
+contract {
+  intent { "Return canonical K3 unsigned wire byte for UNKNOWN (0x80)." }
+  effects {}
+}
+{
+  return 128
+}
+
+pure flow k3ByteIsValid(rawByte: Int) -> Int
+contract {
+  intent { "Return 1 iff rawByte is one of the three canonical K3 wire bytes (0x01, 0xFF, 0x80), else 0." }
+  effects {}
+}
+{
+  if rawByte == 1 { return 1 }
+  if rawByte == 255 { return 1 }
+  if rawByte == 128 { return 1 }
+  return 0
+}
+
+pure flow k3ByteToWire(rawByte: Int) -> Int
+contract {
+  intent { "Decode an unsigned K3 wire byte to (+1, -1, -128), failing closed to UNKNOWN (-128) on any other byte." }
+  effects {}
+}
+{
+  if rawByte == 1 { return 1 }
+  if rawByte == 255 { return -1 }
+  if rawByte == 128 { return -128 }
+  return -128
+}
+
+pure flow k3WireToByte(wireVal: Int) -> Int
+contract {
+  intent { "Encode a canonical K3 wire value (+1, -1, -128) to its unsigned byte, failing closed to 0x80." }
+  effects {}
+}
+{
+  if wireVal == 1 { return 1 }
+  if wireVal == -1 { return 255 }
+  if wireVal == -128 { return 128 }
+  return 128
+}
+
+pure flow k3WireToK3(wireVal: Int) -> Int
+contract {
+  intent { "Convert a K3 wire value (+1, -1, -128) to K3 verdict (+1, -1, 0), failing closed to 0." }
+  effects {}
+}
+{
+  if wireVal == 1 { return 1 }
+  if wireVal == -1 { return -1 }
+  return 0
+}
+
+pure flow isValidVerdictRank(rank: Int) -> Int
+contract {
+  intent { "Return 1 iff rank is in the Gate V3 verdict lattice: 0=deny, 1=indeterminate, 2=allow." }
+  effects {}
+}
+{
+  if rank == 0 { return 1 }
+  if rank == 1 { return 1 }
+  if rank == 2 { return 1 }
+  return 0
+}
+
+pure flow verdictAndRank(leftRank: Int, rightRank: Int) -> Int
+contract {
+  intent { "Compute K3 verdict conjunction vAnd = min(leftRank, rightRank), failing closed to deny (0) on invalid input." }
+  effects {}
+}
+{
+  if isValidVerdictRank(leftRank) == 0 { return 0 }
+  if isValidVerdictRank(rightRank) == 0 { return 0 }
+  if leftRank <= rightRank { return leftRank }
+  return rightRank
+}
+
+pure flow verdictFoldStep(hasSeen: Int, accRank: Int, nextRank: Int) -> Int
+contract {
+  intent { "Advance a Gate V3 verdict fold by one element, failing closed to deny (0) on invalid rank or flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasSeen) == 0 { return 0 }
+  if isValidVerdictRank(nextRank) == 0 { return 0 }
+  if hasSeen == 0 { return nextRank }
+  return verdictAndRank(accRank, nextRank)
+}
+
+pure flow verdictFoldFinish(hasSeen: Int, accRank: Int) -> Int
+contract {
+  intent { "Finalise a Gate V3 verdict fold: empty fold MUST return indeterminate (1), never allow (2)." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasSeen) == 0 { return 0 }
+  if hasSeen == 0 { return 1 }
+  if isValidVerdictRank(accRank) == 0 { return 0 }
+  return accRank
+}
+
+pure flow addOneBounded(i: Int, limit: Int) -> Int
+contract {
+  intent { "Return i + 1 when 0 <= i < limit <= 65536, else limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 0 }
+  if limit > 65536 { return 65536 }
+  if i < 0 { return 0 }
+  if i >= limit { return limit }
+  return i + 1
+}
+
+pure flow verdictFoldAccum(acc: Int, b: Int) -> Int
+contract {
+  intent { "Accumulate one staged verdict byte into acc, clamping invalid bytes to deny (0)." }
+  effects {}
+}
+{
+  if isValidVerdictRank(acc) == 0 { return 0 }
+  if isValidVerdictRank(b) == 0 { return 0 }
+  return verdictAndRank(acc, b)
+}
+
+pure flow verdictFoldBuffer(base: Int, count: Int) -> Int
+contract {
+  intent { "Fold count verdict rank bytes (0=deny, 1=indeterminate, 2=allow) at base; empty returns indeterminate (1)." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if count < 0 { return 0 }
+  if count > 65536 { return 0 }
+  if count == 0 { return 1 }
+  mut acc: Int = 2
+  mut i: Int = 0
+  while i < count {
+    let b: Int = Slice.readU8(base, count, i)
+    acc = verdictFoldAccum(acc, b)
+    i = addOneBounded(i, count)
+  }
+  return acc
+}
+
+pure flow verdictRankToK3(rank: Int) -> Int
+contract {
+  intent { "Map Gate V3 verdict rank (0=deny, 1=indeterminate, 2=allow) to K3 (-1, 0, +1)." }
+  effects {}
+}
+{
+  if rank == 2 { return 1 }
+  if rank == 1 { return 0 }
+  if rank == 0 { return -1 }
+  return 0
+}
+
+pure flow verdictBoundaryCollapseK3(rank: Int) -> Int
+contract {
+  intent { "Collapse a Gate V3 verdict rank at an enforcement boundary: allow->+1, indeterminate->-1, deny->-1, invalid->0." }
+  effects {}
+}
+{
+  if rank == 2 { return 1 }
+  if rank == 1 { return -1 }
+  if rank == 0 { return -1 }
+  return 0
+}
+
+pure flow isVerdictDeny(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'deny', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 100 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 110 { return 0 }
+  if unitAt(base, len, 3) != 121 { return 0 }
+  return 1
+}
+
+pure flow isVerdictIndeterminate(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'indeterminate', else 0." }
+  effects {}
+}
+{
+  if len != 13 { return 0 }
+  if unitAt(base, len, 0) != 105 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 100 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 114 { return 0 }
+  if unitAt(base, len, 7) != 109 { return 0 }
+  if unitAt(base, len, 8) != 105 { return 0 }
+  if unitAt(base, len, 9) != 110 { return 0 }
+  if unitAt(base, len, 10) != 97 { return 0 }
+  if unitAt(base, len, 11) != 116 { return 0 }
+  if unitAt(base, len, 12) != 101 { return 0 }
+  return 1
+}
+
+pure flow isVerdictAllow(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'allow', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  if unitAt(base, len, 4) != 119 { return 0 }
+  return 1
+}
+
+pure flow classifyVerdictName(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a staged UTF-16 verdict name to rank (0=deny, 1=indeterminate, 2=allow) or -1 if unknown." }
+  effects {}
+}
+{
+  if isVerdictDeny(base, len) == 1 { return 0 }
+  if isVerdictIndeterminate(base, len) == 1 { return 1 }
+  if isVerdictAllow(base, len) == 1 { return 2 }
+  return -1
+}

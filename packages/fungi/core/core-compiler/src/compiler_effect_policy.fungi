@@ -1,0 +1,1345 @@
+@version 1
+
+/// Capability ontology, V_DPM bitmask mapping, admission border, emergency monotonicity,
+/// tower floor normalization, and effect-mask lattice kernels for @galerina/core-compiler-fungi
+/// (Stage 2 Slice 2: capability-types.ts + effect-mask lattice). Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i in a small staged slice, or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 64 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow capNetworkOutbound(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'network.outbound', else 0." }
+  effects {}
+}
+{
+  if len != 16 { return 0 }
+  if unitAt(base, len, 0) != 110 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 119 { return 0 }
+  if unitAt(base, len, 4) != 111 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  if unitAt(base, len, 6) != 107 { return 0 }
+  if unitAt(base, len, 7) != 46 { return 0 }
+  if unitAt(base, len, 8) != 111 { return 0 }
+  if unitAt(base, len, 9) != 117 { return 0 }
+  if unitAt(base, len, 10) != 116 { return 0 }
+  if unitAt(base, len, 11) != 98 { return 0 }
+  if unitAt(base, len, 12) != 111 { return 0 }
+  if unitAt(base, len, 13) != 117 { return 0 }
+  if unitAt(base, len, 14) != 110 { return 0 }
+  if unitAt(base, len, 15) != 100 { return 0 }
+  return 1
+}
+
+pure flow capNetworkInbound(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'network.inbound', else 0." }
+  effects {}
+}
+{
+  if len != 15 { return 0 }
+  if unitAt(base, len, 0) != 110 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 119 { return 0 }
+  if unitAt(base, len, 4) != 111 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  if unitAt(base, len, 6) != 107 { return 0 }
+  if unitAt(base, len, 7) != 46 { return 0 }
+  if unitAt(base, len, 8) != 105 { return 0 }
+  if unitAt(base, len, 9) != 110 { return 0 }
+  if unitAt(base, len, 10) != 98 { return 0 }
+  if unitAt(base, len, 11) != 111 { return 0 }
+  if unitAt(base, len, 12) != 117 { return 0 }
+  if unitAt(base, len, 13) != 110 { return 0 }
+  if unitAt(base, len, 14) != 100 { return 0 }
+  return 1
+}
+
+pure flow capStorageWrite(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'storage.write', else 0." }
+  effects {}
+}
+{
+  if len != 13 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 116 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 97 { return 0 }
+  if unitAt(base, len, 5) != 103 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 46 { return 0 }
+  if unitAt(base, len, 8) != 119 { return 0 }
+  if unitAt(base, len, 9) != 114 { return 0 }
+  if unitAt(base, len, 10) != 105 { return 0 }
+  if unitAt(base, len, 11) != 116 { return 0 }
+  if unitAt(base, len, 12) != 101 { return 0 }
+  return 1
+}
+
+pure flow capSecretAccess(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'secret.access', else 0." }
+  effects {}
+}
+{
+  if len != 13 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  if unitAt(base, len, 6) != 46 { return 0 }
+  if unitAt(base, len, 7) != 97 { return 0 }
+  if unitAt(base, len, 8) != 99 { return 0 }
+  if unitAt(base, len, 9) != 99 { return 0 }
+  if unitAt(base, len, 10) != 101 { return 0 }
+  if unitAt(base, len, 11) != 115 { return 0 }
+  if unitAt(base, len, 12) != 115 { return 0 }
+  return 1
+}
+
+pure flow capSecretRead(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'secret.read', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  if unitAt(base, len, 6) != 46 { return 0 }
+  if unitAt(base, len, 7) != 114 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  if unitAt(base, len, 9) != 97 { return 0 }
+  if unitAt(base, len, 10) != 100 { return 0 }
+  return 1
+}
+
+pure flow capAuditWrite(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'audit.write', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 100 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  if unitAt(base, len, 5) != 46 { return 0 }
+  if unitAt(base, len, 6) != 119 { return 0 }
+  if unitAt(base, len, 7) != 114 { return 0 }
+  if unitAt(base, len, 8) != 105 { return 0 }
+  if unitAt(base, len, 9) != 116 { return 0 }
+  if unitAt(base, len, 10) != 101 { return 0 }
+  return 1
+}
+
+pure flow capDatabaseWrite(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'database.write', else 0." }
+  effects {}
+}
+{
+  if len != 14 { return 0 }
+  if unitAt(base, len, 0) != 100 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 97 { return 0 }
+  if unitAt(base, len, 4) != 98 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 115 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 46 { return 0 }
+  if unitAt(base, len, 9) != 119 { return 0 }
+  if unitAt(base, len, 10) != 114 { return 0 }
+  if unitAt(base, len, 11) != 105 { return 0 }
+  if unitAt(base, len, 12) != 116 { return 0 }
+  if unitAt(base, len, 13) != 101 { return 0 }
+  return 1
+}
+
+pure flow capAiInference(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'ai.inference', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 105 { return 0 }
+  if unitAt(base, len, 2) != 46 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 110 { return 0 }
+  if unitAt(base, len, 5) != 102 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 114 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  if unitAt(base, len, 9) != 110 { return 0 }
+  if unitAt(base, len, 10) != 99 { return 0 }
+  if unitAt(base, len, 11) != 101 { return 0 }
+  return 1
+}
+
+pure flow capShellExecute(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'shell.execute', else 0." }
+  effects {}
+}
+{
+  if len != 13 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 104 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 108 { return 0 }
+  if unitAt(base, len, 5) != 46 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 120 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  if unitAt(base, len, 9) != 99 { return 0 }
+  if unitAt(base, len, 10) != 117 { return 0 }
+  if unitAt(base, len, 11) != 116 { return 0 }
+  if unitAt(base, len, 12) != 101 { return 0 }
+  return 1
+}
+
+pure flow capNativeCall(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'native.call', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if unitAt(base, len, 0) != 110 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 118 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 46 { return 0 }
+  if unitAt(base, len, 7) != 99 { return 0 }
+  if unitAt(base, len, 8) != 97 { return 0 }
+  if unitAt(base, len, 9) != 108 { return 0 }
+  if unitAt(base, len, 10) != 108 { return 0 }
+  return 1
+}
+
+pure flow capPaymentCharge(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'payment.charge', else 0." }
+  effects {}
+}
+{
+  if len != 14 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 121 { return 0 }
+  if unitAt(base, len, 3) != 109 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 110 { return 0 }
+  if unitAt(base, len, 6) != 116 { return 0 }
+  if unitAt(base, len, 7) != 46 { return 0 }
+  if unitAt(base, len, 8) != 99 { return 0 }
+  if unitAt(base, len, 9) != 104 { return 0 }
+  if unitAt(base, len, 10) != 97 { return 0 }
+  if unitAt(base, len, 11) != 114 { return 0 }
+  if unitAt(base, len, 12) != 103 { return 0 }
+  if unitAt(base, len, 13) != 101 { return 0 }
+  return 1
+}
+
+pure flow capPiiRead(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'pii.read', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 105 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 46 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 97 { return 0 }
+  if unitAt(base, len, 7) != 100 { return 0 }
+  return 1
+}
+
+pure flow capPhiRead(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'phi.read', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 104 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 46 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 97 { return 0 }
+  if unitAt(base, len, 7) != 100 { return 0 }
+  return 1
+}
+
+pure flow capPhiWrite(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'phi.write', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 104 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 46 { return 0 }
+  if unitAt(base, len, 4) != 119 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  if unitAt(base, len, 6) != 105 { return 0 }
+  if unitAt(base, len, 7) != 116 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  return 1
+}
+
+pure flow capLedgerMutate(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'ledger.mutate', else 0." }
+  effects {}
+}
+{
+  if len != 13 { return 0 }
+  if unitAt(base, len, 0) != 108 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 100 { return 0 }
+  if unitAt(base, len, 3) != 103 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  if unitAt(base, len, 6) != 46 { return 0 }
+  if unitAt(base, len, 7) != 109 { return 0 }
+  if unitAt(base, len, 8) != 117 { return 0 }
+  if unitAt(base, len, 9) != 116 { return 0 }
+  if unitAt(base, len, 10) != 97 { return 0 }
+  if unitAt(base, len, 11) != 116 { return 0 }
+  if unitAt(base, len, 12) != 101 { return 0 }
+  return 1
+}
+
+pure flow capDatabaseRead(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'database.read', else 0." }
+  effects {}
+}
+{
+  if len != 13 { return 0 }
+  if unitAt(base, len, 0) != 100 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 97 { return 0 }
+  if unitAt(base, len, 4) != 98 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 115 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 46 { return 0 }
+  if unitAt(base, len, 9) != 114 { return 0 }
+  if unitAt(base, len, 10) != 101 { return 0 }
+  if unitAt(base, len, 11) != 97 { return 0 }
+  if unitAt(base, len, 12) != 100 { return 0 }
+  return 1
+}
+
+pure flow capNetworkWild(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'network.*', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if unitAt(base, len, 0) != 110 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 119 { return 0 }
+  if unitAt(base, len, 4) != 111 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  if unitAt(base, len, 6) != 107 { return 0 }
+  if unitAt(base, len, 7) != 46 { return 0 }
+  if unitAt(base, len, 8) != 42 { return 0 }
+  return 1
+}
+
+pure flow capStorageWild(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'storage.*', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 116 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 97 { return 0 }
+  if unitAt(base, len, 5) != 103 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 46 { return 0 }
+  if unitAt(base, len, 8) != 42 { return 0 }
+  return 1
+}
+
+pure flow capDatabaseWild(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'database.*', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 100 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 97 { return 0 }
+  if unitAt(base, len, 4) != 98 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 115 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 46 { return 0 }
+  if unitAt(base, len, 9) != 42 { return 0 }
+  return 1
+}
+
+pure flow capAliasDbRead(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'db.read', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 100 { return 0 }
+  if unitAt(base, len, 1) != 98 { return 0 }
+  if unitAt(base, len, 2) != 46 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 100 { return 0 }
+  return 1
+}
+
+pure flow capAliasDbWrite(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'db.write', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if unitAt(base, len, 0) != 100 { return 0 }
+  if unitAt(base, len, 1) != 98 { return 0 }
+  if unitAt(base, len, 2) != 46 { return 0 }
+  if unitAt(base, len, 3) != 119 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 105 { return 0 }
+  if unitAt(base, len, 6) != 116 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  return 1
+}
+
+pure flow capAliasFsRead(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'filesystem.read', else 0." }
+  effects {}
+}
+{
+  if len != 15 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 105 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 115 { return 0 }
+  if unitAt(base, len, 5) != 121 { return 0 }
+  if unitAt(base, len, 6) != 115 { return 0 }
+  if unitAt(base, len, 7) != 116 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  if unitAt(base, len, 9) != 109 { return 0 }
+  if unitAt(base, len, 10) != 46 { return 0 }
+  if unitAt(base, len, 11) != 114 { return 0 }
+  if unitAt(base, len, 12) != 101 { return 0 }
+  if unitAt(base, len, 13) != 97 { return 0 }
+  if unitAt(base, len, 14) != 100 { return 0 }
+  return 1
+}
+
+pure flow capAliasFsWrite(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'filesystem.write', else 0." }
+  effects {}
+}
+{
+  if len != 16 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 105 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 115 { return 0 }
+  if unitAt(base, len, 5) != 121 { return 0 }
+  if unitAt(base, len, 6) != 115 { return 0 }
+  if unitAt(base, len, 7) != 116 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  if unitAt(base, len, 9) != 109 { return 0 }
+  if unitAt(base, len, 10) != 46 { return 0 }
+  if unitAt(base, len, 11) != 119 { return 0 }
+  if unitAt(base, len, 12) != 114 { return 0 }
+  if unitAt(base, len, 13) != 105 { return 0 }
+  if unitAt(base, len, 14) != 116 { return 0 }
+  if unitAt(base, len, 15) != 101 { return 0 }
+  return 1
+}
+
+pure flow capAliasTimeRead(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'time.read', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if unitAt(base, len, 0) != 116 { return 0 }
+  if unitAt(base, len, 1) != 105 { return 0 }
+  if unitAt(base, len, 2) != 109 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 46 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 97 { return 0 }
+  if unitAt(base, len, 8) != 100 { return 0 }
+  return 1
+}
+
+pure flow capExtraClockRead(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'clock.read', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 99 { return 0 }
+  if unitAt(base, len, 4) != 107 { return 0 }
+  if unitAt(base, len, 5) != 46 { return 0 }
+  if unitAt(base, len, 6) != 114 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 97 { return 0 }
+  if unitAt(base, len, 9) != 100 { return 0 }
+  return 1
+}
+
+pure flow capExtraLogWrite(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'log.write', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if unitAt(base, len, 0) != 108 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 103 { return 0 }
+  if unitAt(base, len, 3) != 46 { return 0 }
+  if unitAt(base, len, 4) != 119 { return 0 }
+  if unitAt(base, len, 5) != 114 { return 0 }
+  if unitAt(base, len, 6) != 105 { return 0 }
+  if unitAt(base, len, 7) != 116 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  return 1
+}
+
+pure flow capExtraStorageRead(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'storage.read', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 116 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 97 { return 0 }
+  if unitAt(base, len, 5) != 103 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 46 { return 0 }
+  if unitAt(base, len, 8) != 114 { return 0 }
+  if unitAt(base, len, 9) != 101 { return 0 }
+  if unitAt(base, len, 10) != 97 { return 0 }
+  if unitAt(base, len, 11) != 100 { return 0 }
+  return 1
+}
+
+pure flow capExtraAuditRead(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'audit.read', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 100 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  if unitAt(base, len, 5) != 46 { return 0 }
+  if unitAt(base, len, 6) != 114 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 97 { return 0 }
+  if unitAt(base, len, 9) != 100 { return 0 }
+  return 1
+}
+
+pure flow capExtraStateRead(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'state.read', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 116 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 116 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 46 { return 0 }
+  if unitAt(base, len, 6) != 114 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 97 { return 0 }
+  if unitAt(base, len, 9) != 100 { return 0 }
+  return 1
+}
+
+pure flow capExtraStateWrite(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'state.write', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 116 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 116 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 46 { return 0 }
+  if unitAt(base, len, 6) != 119 { return 0 }
+  if unitAt(base, len, 7) != 114 { return 0 }
+  if unitAt(base, len, 8) != 105 { return 0 }
+  if unitAt(base, len, 9) != 116 { return 0 }
+  if unitAt(base, len, 10) != 101 { return 0 }
+  return 1
+}
+
+pure flow capExtraCryptoSign(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'crypto.sign', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 121 { return 0 }
+  if unitAt(base, len, 3) != 112 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  if unitAt(base, len, 5) != 111 { return 0 }
+  if unitAt(base, len, 6) != 46 { return 0 }
+  if unitAt(base, len, 7) != 115 { return 0 }
+  if unitAt(base, len, 8) != 105 { return 0 }
+  if unitAt(base, len, 9) != 103 { return 0 }
+  if unitAt(base, len, 10) != 110 { return 0 }
+  return 1
+}
+
+pure flow capExtraCryptoVerify(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'crypto.verify', else 0." }
+  effects {}
+}
+{
+  if len != 13 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 121 { return 0 }
+  if unitAt(base, len, 3) != 112 { return 0 }
+  if unitAt(base, len, 4) != 116 { return 0 }
+  if unitAt(base, len, 5) != 111 { return 0 }
+  if unitAt(base, len, 6) != 46 { return 0 }
+  if unitAt(base, len, 7) != 118 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  if unitAt(base, len, 9) != 114 { return 0 }
+  if unitAt(base, len, 10) != 105 { return 0 }
+  if unitAt(base, len, 11) != 102 { return 0 }
+  if unitAt(base, len, 12) != 121 { return 0 }
+  return 1
+}
+
+pure flow capExtraMemoryAlloc(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'memory.alloc', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if unitAt(base, len, 0) != 109 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 109 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 121 { return 0 }
+  if unitAt(base, len, 6) != 46 { return 0 }
+  if unitAt(base, len, 7) != 97 { return 0 }
+  if unitAt(base, len, 8) != 108 { return 0 }
+  if unitAt(base, len, 9) != 108 { return 0 }
+  if unitAt(base, len, 10) != 111 { return 0 }
+  if unitAt(base, len, 11) != 99 { return 0 }
+  return 1
+}
+
+pure flow classifyCapabilityId(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a staged UTF-16 capability string to its canonical ID (1..33), or 0 if unknown." }
+  effects {}
+}
+{
+  if capNetworkOutbound(base, len) == 1 { return 1 }
+  if capNetworkInbound(base, len) == 1 { return 2 }
+  if capStorageWrite(base, len) == 1 { return 3 }
+  if capSecretAccess(base, len) == 1 { return 4 }
+  if capSecretRead(base, len) == 1 { return 5 }
+  if capAuditWrite(base, len) == 1 { return 6 }
+  if capDatabaseWrite(base, len) == 1 { return 7 }
+  if capAiInference(base, len) == 1 { return 8 }
+  if capShellExecute(base, len) == 1 { return 9 }
+  if capNativeCall(base, len) == 1 { return 10 }
+  if capPaymentCharge(base, len) == 1 { return 11 }
+  if capPiiRead(base, len) == 1 { return 12 }
+  if capPhiRead(base, len) == 1 { return 13 }
+  if capPhiWrite(base, len) == 1 { return 14 }
+  if capLedgerMutate(base, len) == 1 { return 15 }
+  if capDatabaseRead(base, len) == 1 { return 16 }
+  if capNetworkWild(base, len) == 1 { return 17 }
+  if capStorageWild(base, len) == 1 { return 18 }
+  if capDatabaseWild(base, len) == 1 { return 19 }
+  if capAliasDbRead(base, len) == 1 { return 20 }
+  if capAliasDbWrite(base, len) == 1 { return 21 }
+  if capAliasFsRead(base, len) == 1 { return 22 }
+  if capAliasFsWrite(base, len) == 1 { return 23 }
+  if capAliasTimeRead(base, len) == 1 { return 24 }
+  if capExtraClockRead(base, len) == 1 { return 25 }
+  if capExtraLogWrite(base, len) == 1 { return 26 }
+  if capExtraStorageRead(base, len) == 1 { return 27 }
+  if capExtraAuditRead(base, len) == 1 { return 28 }
+  if capExtraStateRead(base, len) == 1 { return 29 }
+  if capExtraStateWrite(base, len) == 1 { return 30 }
+  if capExtraCryptoSign(base, len) == 1 { return 31 }
+  if capExtraCryptoVerify(base, len) == 1 { return 32 }
+  if capExtraMemoryAlloc(base, len) == 1 { return 33 }
+  return 0
+}
+
+pure flow capabilityBitPosition(capId: Int) -> Int
+contract {
+  intent { "Return the V_DPM bit position (0..7 or 20..23) for a capability ID, or -1 if read-only/composite/unknown." }
+  effects {}
+}
+{
+  if capId == 1 { return 0 }
+  if capId == 2 { return 0 }
+  if capId == 3 { return 1 }
+  if capId == 4 { return 2 }
+  if capId == 5 { return 2 }
+  if capId == 6 { return 3 }
+  if capId == 7 { return 4 }
+  if capId == 8 { return 5 }
+  if capId == 9 { return 6 }
+  if capId == 10 { return 7 }
+  if capId == 11 { return 20 }
+  if capId == 12 { return 21 }
+  if capId == 13 { return 22 }
+  if capId == 14 { return 23 }
+  return -1
+}
+
+pure flow capabilityBitmask(capId: Int) -> Int
+contract {
+  intent { "Return the single-bit V_DPM mask (2^bit) for a capability ID, or 0 for read-only/composite/unknown." }
+  effects {}
+}
+{
+  if capId == 1 { return 1 }
+  if capId == 2 { return 1 }
+  if capId == 3 { return 2 }
+  if capId == 4 { return 4 }
+  if capId == 5 { return 4 }
+  if capId == 6 { return 8 }
+  if capId == 7 { return 16 }
+  if capId == 8 { return 32 }
+  if capId == 9 { return 64 }
+  if capId == 10 { return 128 }
+  if capId == 11 { return 1048576 }
+  if capId == 12 { return 2097152 }
+  if capId == 13 { return 4194304 }
+  if capId == 14 { return 8388608 }
+  return 0
+}
+
+pure flow resolveCompositeBitmaskById(capId: Int) -> Int
+contract {
+  intent { "Resolve a capability ID to its V_DPM bitmask, expanding ledger.mutate (15) to storage.write|audit.write (10)." }
+  effects {}
+}
+{
+  if capId == 15 { return 10 }
+  return capabilityBitmask(capId)
+}
+
+pure flow isKnownCapabilityId(capId: Int) -> Int
+contract {
+  intent { "Return 1 iff capId belongs to KNOWN_CAPABILITIES (1..19), else 0." }
+  effects {}
+}
+{
+  if capId < 1 { return 0 }
+  if capId <= 19 { return 1 }
+  return 0
+}
+
+pure flow isWildcardCapabilityId(capId: Int) -> Int
+contract {
+  intent { "Return 1 iff capId is a banned wildcard capability root (17..19), else 0." }
+  effects {}
+}
+{
+  if capId < 17 { return 0 }
+  if capId <= 19 { return 1 }
+  return 0
+}
+
+pure flow normalizeCapabilityId(capId: Int) -> Int
+contract {
+  intent { "Map admission alias capability IDs (20..24) to their canonical capability IDs, leaving other IDs unchanged." }
+  effects {}
+}
+{
+  if capId == 20 { return 16 }
+  if capId == 21 { return 7 }
+  if capId == 22 { return 27 }
+  if capId == 23 { return 3 }
+  if capId == 24 { return 25 }
+  return capId
+}
+
+pure flow isAdmissibleCapabilityId(capId: Int) -> Int
+contract {
+  intent { "Return 1 iff capId (after alias normalization) is on the unified ADMISSION_CAPABILITIES allow-list." }
+  effects {}
+}
+{
+  let norm: Int = normalizeCapabilityId(capId)
+  if norm < 1 { return 0 }
+  if norm <= 16 { return 1 }
+  if norm < 25 { return 0 }
+  if norm <= 33 { return 1 }
+  return 0
+}
+
+pure flow validateDenyCapMonotonicityK3(capId: Int) -> Int
+contract {
+  intent { "Verify FUNGI-MONO-001 for an emergency deny entry: +1 iff capability is known or has a nonzero bitmask, else -1." }
+  effects {}
+}
+{
+  if resolveCompositeBitmaskById(capId) > 0 { return 1 }
+  if isKnownCapabilityId(capId) == 1 { return 1 }
+  return -1
+}
+
+pure flow sigInvariantFailure(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'invariant_failure', else 0." }
+  effects {}
+}
+{
+  if len != 17 { return 0 }
+  if unitAt(base, len, 0) != 105 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 118 { return 0 }
+  if unitAt(base, len, 3) != 97 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 105 { return 0 }
+  if unitAt(base, len, 6) != 97 { return 0 }
+  if unitAt(base, len, 7) != 110 { return 0 }
+  if unitAt(base, len, 8) != 116 { return 0 }
+  if unitAt(base, len, 9) != 95 { return 0 }
+  if unitAt(base, len, 10) != 102 { return 0 }
+  if unitAt(base, len, 11) != 97 { return 0 }
+  if unitAt(base, len, 12) != 105 { return 0 }
+  if unitAt(base, len, 13) != 108 { return 0 }
+  if unitAt(base, len, 14) != 117 { return 0 }
+  if unitAt(base, len, 15) != 114 { return 0 }
+  if unitAt(base, len, 16) != 101 { return 0 }
+  return 1
+}
+
+pure flow sigCapabilityDenied(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'capability_denied', else 0." }
+  effects {}
+}
+{
+  if len != 17 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 112 { return 0 }
+  if unitAt(base, len, 3) != 97 { return 0 }
+  if unitAt(base, len, 4) != 98 { return 0 }
+  if unitAt(base, len, 5) != 105 { return 0 }
+  if unitAt(base, len, 6) != 108 { return 0 }
+  if unitAt(base, len, 7) != 105 { return 0 }
+  if unitAt(base, len, 8) != 116 { return 0 }
+  if unitAt(base, len, 9) != 121 { return 0 }
+  if unitAt(base, len, 10) != 95 { return 0 }
+  if unitAt(base, len, 11) != 100 { return 0 }
+  if unitAt(base, len, 12) != 101 { return 0 }
+  if unitAt(base, len, 13) != 110 { return 0 }
+  if unitAt(base, len, 14) != 105 { return 0 }
+  if unitAt(base, len, 15) != 101 { return 0 }
+  if unitAt(base, len, 16) != 100 { return 0 }
+  return 1
+}
+
+pure flow sigFuelExhausted(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'fuel_exhausted', else 0." }
+  effects {}
+}
+{
+  if len != 14 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 95 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 120 { return 0 }
+  if unitAt(base, len, 7) != 104 { return 0 }
+  if unitAt(base, len, 8) != 97 { return 0 }
+  if unitAt(base, len, 9) != 117 { return 0 }
+  if unitAt(base, len, 10) != 115 { return 0 }
+  if unitAt(base, len, 11) != 116 { return 0 }
+  if unitAt(base, len, 12) != 101 { return 0 }
+  if unitAt(base, len, 13) != 100 { return 0 }
+  return 1
+}
+
+pure flow sigManifestTampered(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'manifest_tampered', else 0." }
+  effects {}
+}
+{
+  if len != 17 { return 0 }
+  if unitAt(base, len, 0) != 109 { return 0 }
+  if unitAt(base, len, 1) != 97 { return 0 }
+  if unitAt(base, len, 2) != 110 { return 0 }
+  if unitAt(base, len, 3) != 105 { return 0 }
+  if unitAt(base, len, 4) != 102 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 115 { return 0 }
+  if unitAt(base, len, 7) != 116 { return 0 }
+  if unitAt(base, len, 8) != 95 { return 0 }
+  if unitAt(base, len, 9) != 116 { return 0 }
+  if unitAt(base, len, 10) != 97 { return 0 }
+  if unitAt(base, len, 11) != 109 { return 0 }
+  if unitAt(base, len, 12) != 112 { return 0 }
+  if unitAt(base, len, 13) != 101 { return 0 }
+  if unitAt(base, len, 14) != 114 { return 0 }
+  if unitAt(base, len, 15) != 101 { return 0 }
+  if unitAt(base, len, 16) != 100 { return 0 }
+  return 1
+}
+
+pure flow sigQuarantineRequest(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'quarantine_request', else 0." }
+  effects {}
+}
+{
+  if len != 18 { return 0 }
+  if unitAt(base, len, 0) != 113 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 97 { return 0 }
+  if unitAt(base, len, 5) != 110 { return 0 }
+  if unitAt(base, len, 6) != 116 { return 0 }
+  if unitAt(base, len, 7) != 105 { return 0 }
+  if unitAt(base, len, 8) != 110 { return 0 }
+  if unitAt(base, len, 9) != 101 { return 0 }
+  if unitAt(base, len, 10) != 95 { return 0 }
+  if unitAt(base, len, 11) != 114 { return 0 }
+  if unitAt(base, len, 12) != 101 { return 0 }
+  if unitAt(base, len, 13) != 113 { return 0 }
+  if unitAt(base, len, 14) != 117 { return 0 }
+  if unitAt(base, len, 15) != 101 { return 0 }
+  if unitAt(base, len, 16) != 115 { return 0 }
+  if unitAt(base, len, 17) != 116 { return 0 }
+  return 1
+}
+
+pure flow sigAnyFailure(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'any_failure', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 121 { return 0 }
+  if unitAt(base, len, 3) != 95 { return 0 }
+  if unitAt(base, len, 4) != 102 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 105 { return 0 }
+  if unitAt(base, len, 7) != 108 { return 0 }
+  if unitAt(base, len, 8) != 117 { return 0 }
+  if unitAt(base, len, 9) != 114 { return 0 }
+  if unitAt(base, len, 10) != 101 { return 0 }
+  return 1
+}
+
+pure flow classifyEmergencySignalId(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a staged UTF-16 emergency signal name (1..6), or 0 if unknown." }
+  effects {}
+}
+{
+  if sigInvariantFailure(base, len) == 1 { return 1 }
+  if sigCapabilityDenied(base, len) == 1 { return 2 }
+  if sigFuelExhausted(base, len) == 1 { return 3 }
+  if sigManifestTampered(base, len) == 1 { return 4 }
+  if sigQuarantineRequest(base, len) == 1 { return 5 }
+  if sigAnyFailure(base, len) == 1 { return 6 }
+  return 0
+}
+
+pure flow flrFloor1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'floor_1', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 95 { return 0 }
+  if unitAt(base, len, 6) != 49 { return 0 }
+  return 1
+}
+
+pure flow flrFloor2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'floor_2', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 95 { return 0 }
+  if unitAt(base, len, 6) != 50 { return 0 }
+  return 1
+}
+
+pure flow flrFloor3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'floor_3', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 95 { return 0 }
+  if unitAt(base, len, 6) != 51 { return 0 }
+  return 1
+}
+
+pure flow flrFloor4(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'floor_4', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 95 { return 0 }
+  if unitAt(base, len, 6) != 52 { return 0 }
+  return 1
+}
+
+pure flow flrExecution(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'execution', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if unitAt(base, len, 0) != 101 { return 0 }
+  if unitAt(base, len, 1) != 120 { return 0 }
+  if unitAt(base, len, 2) != 101 { return 0 }
+  if unitAt(base, len, 3) != 99 { return 0 }
+  if unitAt(base, len, 4) != 117 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  if unitAt(base, len, 6) != 105 { return 0 }
+  if unitAt(base, len, 7) != 111 { return 0 }
+  if unitAt(base, len, 8) != 110 { return 0 }
+  return 1
+}
+
+pure flow flrContainment(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'containment', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if unitAt(base, len, 0) != 99 { return 0 }
+  if unitAt(base, len, 1) != 111 { return 0 }
+  if unitAt(base, len, 2) != 110 { return 0 }
+  if unitAt(base, len, 3) != 116 { return 0 }
+  if unitAt(base, len, 4) != 97 { return 0 }
+  if unitAt(base, len, 5) != 105 { return 0 }
+  if unitAt(base, len, 6) != 110 { return 0 }
+  if unitAt(base, len, 7) != 109 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  if unitAt(base, len, 9) != 110 { return 0 }
+  if unitAt(base, len, 10) != 116 { return 0 }
+  return 1
+}
+
+pure flow flrProof(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'proof', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  if unitAt(base, len, 4) != 102 { return 0 }
+  return 1
+}
+
+pure flow flrProofZone(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'proof_zone', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  if unitAt(base, len, 4) != 102 { return 0 }
+  if unitAt(base, len, 5) != 95 { return 0 }
+  if unitAt(base, len, 6) != 122 { return 0 }
+  if unitAt(base, len, 7) != 111 { return 0 }
+  if unitAt(base, len, 8) != 110 { return 0 }
+  if unitAt(base, len, 9) != 101 { return 0 }
+  return 1
+}
+
+pure flow flrAttestation(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'attestation', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 116 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  if unitAt(base, len, 4) != 115 { return 0 }
+  if unitAt(base, len, 5) != 116 { return 0 }
+  if unitAt(base, len, 6) != 97 { return 0 }
+  if unitAt(base, len, 7) != 116 { return 0 }
+  if unitAt(base, len, 8) != 105 { return 0 }
+  if unitAt(base, len, 9) != 111 { return 0 }
+  if unitAt(base, len, 10) != 110 { return 0 }
+  return 1
+}
+
+pure flow classifyFloorId(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a staged UTF-16 tower floor name (1..9), or 0 if unknown." }
+  effects {}
+}
+{
+  if flrFloor1(base, len) == 1 { return 1 }
+  if flrFloor2(base, len) == 1 { return 2 }
+  if flrFloor3(base, len) == 1 { return 3 }
+  if flrFloor4(base, len) == 1 { return 4 }
+  if flrExecution(base, len) == 1 { return 5 }
+  if flrContainment(base, len) == 1 { return 6 }
+  if flrProof(base, len) == 1 { return 7 }
+  if flrProofZone(base, len) == 1 { return 8 }
+  if flrAttestation(base, len) == 1 { return 9 }
+  return 0
+}
+
+pure flow normalizeFloorId(floorId: Int) -> Int
+contract {
+  intent { "Normalize a tower floor ID (1..9) to canonical floor_1..floor_4 (1..4), or 0 if unknown." }
+  effects {}
+}
+{
+  if floorId == 1 { return 1 }
+  if floorId == 2 { return 2 }
+  if floorId == 3 { return 3 }
+  if floorId == 4 { return 4 }
+  if floorId == 5 { return 1 }
+  if floorId == 6 { return 2 }
+  if floorId == 7 { return 3 }
+  if floorId == 8 { return 3 }
+  if floorId == 9 { return 4 }
+  return 0
+}
+
+pure flow bitViolation(obsBit: Int, decBit: Int) -> Int
+contract {
+  intent { "Return 1 iff obsBit is 1 while decBit is 0, else 0." }
+  effects {}
+}
+{
+  if obsBit == 1 {
+    if decBit == 0 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow stepBounded31(i: Int) -> Int
+contract {
+  intent { "Increment loop counter within [0, 31] without i32 overflow." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i >= 31 { return 31 }
+  return i + 1
+}
+
+pure flow halfNonNeg(v: Int) -> Int
+contract {
+  intent { "Return v / 2 for non-negative v, else 0." }
+  effects {}
+}
+{
+  if v <= 0 { return 0 }
+  return v / 2
+}
+
+pure flow lsbNonNeg(v: Int) -> Int
+contract {
+  intent { "Return v % 2 for non-negative v, else 0." }
+  effects {}
+}
+{
+  if v <= 0 { return 0 }
+  return v % 2
+}
+
+pure flow addViolationFlag(acc: Int, v: Int) -> Int
+contract {
+  intent { "Latch acc to 1 if either acc or v is 1, else 0." }
+  effects {}
+}
+{
+  if acc != 0 { return 1 }
+  if v != 0 { return 1 }
+  return 0
+}
+
+pure flow effectMaskSubsetK3(observedMask: Int, declaredMask: Int) -> Int
+contract {
+  intent { "Admit (+1) iff every bit in observedMask is present in declaredMask, deny (-1) if undeclared bits exist, 0 on negative input." }
+  effects {}
+}
+{
+  if observedMask < 0 { return 0 }
+  if declaredMask < 0 { return 0 }
+  mut obs: Int = observedMask
+  mut dec: Int = declaredMask
+  mut bad: Int = 0
+  mut bit: Int = 0
+  while bit < 31 {
+    let ob: Int = lsbNonNeg(obs)
+    let db: Int = lsbNonNeg(dec)
+    bad = addViolationFlag(bad, bitViolation(ob, db))
+    obs = halfNonNeg(obs)
+    dec = halfNonNeg(dec)
+    bit = stepBounded31(bit)
+  }
+  if bad == 0 { return 1 }
+  return -1
+}
+
+pure flow effectMaskMonotoneClearK3(beforeMask: Int, afterMask: Int) -> Int
+contract {
+  intent { "Admit (+1) iff afterMask only clears bits from beforeMask (subset), deny (-1) if any bit was added, 0 on negative input." }
+  effects {}
+}
+{
+  return effectMaskSubsetK3(afterMask, beforeMask)
+}

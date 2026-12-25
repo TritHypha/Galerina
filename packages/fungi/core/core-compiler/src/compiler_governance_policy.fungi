@@ -1,0 +1,478 @@
+@version 1
+
+/// Governance-mode ladder, governance-diff classification, and network destination
+/// security-policy kernels for @galerina/core-compiler-fungi
+/// (Stage 2 Slice 2: governance-mode.ts + governance-diff.ts + security-policy.ts). Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i in a small staged slice, or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 64 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isModeLean(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'lean', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 108 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 110 { return 0 }
+  return 1
+}
+
+pure flow isModeAuto(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'auto', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 97 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if unitAt(base, len, 3) != 111 { return 0 }
+  return 1
+}
+
+pure flow isModeFull(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'full', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 108 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  return 1
+}
+
+pure flow classifyGovernanceModeId(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify staged UTF-16 governance mode string to strictness rank: lean=0, auto=1, full=2, unknown=-1." }
+  effects {}
+}
+{
+  if isModeLean(base, len) == 1 { return 0 }
+  if isModeAuto(base, len) == 1 { return 1 }
+  if isModeFull(base, len) == 1 { return 2 }
+  return -1
+}
+
+pure flow isValidGovernanceMode(mode: Int) -> Int
+contract {
+  intent { "Return 1 iff mode is 0 (lean), 1 (auto), or 2 (full)." }
+  effects {}
+}
+{
+  if mode == 0 { return 1 }
+  if mode == 1 { return 1 }
+  if mode == 2 { return 1 }
+  return 0
+}
+
+pure flow governanceEffectiveMode(projectMode: Int, flowMode: Int) -> Int
+contract {
+  intent { "Compute stricter-wins effective governance mode (0=lean, 1=auto, 2=full), failing closed to full (2)." }
+  effects {}
+}
+{
+  if isValidGovernanceMode(projectMode) == 0 { return 2 }
+  if isValidGovernanceMode(flowMode) == 0 { return 2 }
+  if flowMode < projectMode { return projectMode }
+  return flowMode
+}
+
+pure flow governanceOptDownRejected(projectMode: Int, flowMode: Int) -> Int
+contract {
+  intent { "Return 1 iff flowMode requests a laxer governance mode than projectMode (FUNGI-CONFIG-GOV-001)." }
+  effects {}
+}
+{
+  if isValidGovernanceMode(projectMode) == 0 { return 0 }
+  if isValidGovernanceMode(flowMode) == 0 { return 0 }
+  if flowMode < projectMode { return 1 }
+  return 0
+}
+
+pure flow governanceResolveTier(effectiveMode: Int, effectFree: Int, taintClean: Int) -> Int
+contract {
+  intent { "Resolve runtime tier (0=lean, 2=full): lean ONLY when effectiveMode is auto/lean AND effectFree==1 AND taintClean==1." }
+  effects {}
+}
+{
+  if isValidGovernanceMode(effectiveMode) == 0 { return 2 }
+  if isBinaryFlag(effectFree) == 0 { return 2 }
+  if isBinaryFlag(taintClean) == 0 { return 2 }
+  if effectiveMode == 2 { return 2 }
+  if effectFree == 0 { return 2 }
+  if taintClean == 0 { return 2 }
+  return 0
+}
+
+pure flow governanceLeanOverrideDiag(effectiveMode: Int, effectFree: Int, taintClean: Int) -> Int
+contract {
+  intent { "Return 1 iff effectiveMode is lean (0) but flow is not EffectFree and taint-clean (FUNGI-CONFIG-GOV-002)." }
+  effects {}
+}
+{
+  if effectiveMode != 0 { return 0 }
+  if effectFree == 1 {
+    if taintClean == 1 { return 0 }
+    return 1
+  }
+  return 1
+}
+
+pure flow governanceReasonCode(effectiveMode: Int, effectFree: Int, taintClean: Int) -> Int
+contract {
+  intent { "Return deterministic reason code: 1=full, 2=auto->lean, 3=auto->full, 4=lean, 5=lean->full override." }
+  effects {}
+}
+{
+  if isValidGovernanceMode(effectiveMode) == 0 { return 1 }
+  if effectiveMode == 2 { return 1 }
+  if effectiveMode == 1 {
+    if effectFree == 1 {
+      if taintClean == 1 { return 2 }
+      return 3
+    }
+    return 3
+  }
+  if effectFree == 1 {
+    if taintClean == 1 { return 4 }
+    return 5
+  }
+  return 5
+}
+
+pure flow isQualPure(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'pure', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 114 { return 0 }
+  if unitAt(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow isQualFlow(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'flow', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != 102 { return 0 }
+  if unitAt(base, len, 1) != 108 { return 0 }
+  if unitAt(base, len, 2) != 111 { return 0 }
+  if unitAt(base, len, 3) != 119 { return 0 }
+  return 1
+}
+
+pure flow isQualGuarded(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'guarded', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(base, len, 0) != 103 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 100 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  if unitAt(base, len, 6) != 100 { return 0 }
+  return 1
+}
+
+pure flow isQualSecure(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'secure', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != 115 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 117 { return 0 }
+  if unitAt(base, len, 4) != 114 { return 0 }
+  if unitAt(base, len, 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow isQualPrivileged(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'privileged', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  if unitAt(base, len, 1) != 114 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 118 { return 0 }
+  if unitAt(base, len, 4) != 105 { return 0 }
+  if unitAt(base, len, 5) != 108 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 103 { return 0 }
+  if unitAt(base, len, 8) != 101 { return 0 }
+  if unitAt(base, len, 9) != 100 { return 0 }
+  return 1
+}
+
+pure flow classifyQualifierKnown(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify staged UTF-16 flow qualifier: pure=0, flow=1, guarded=2, secure=3, privileged=4, unknown=-1." }
+  effects {}
+}
+{
+  if isQualPure(base, len) == 1 { return 0 }
+  if isQualFlow(base, len) == 1 { return 1 }
+  if isQualGuarded(base, len) == 1 { return 2 }
+  if isQualSecure(base, len) == 1 { return 3 }
+  if isQualPrivileged(base, len) == 1 { return 4 }
+  return -1
+}
+
+pure flow classifyQualifierRank(base: Int, len: Int) -> Int
+contract {
+  intent { "Return flow qualifier escalation rank (0..4), defaulting unknown qualifiers to 0 to match QUALIFIER_RANK." }
+  effects {}
+}
+{
+  let k: Int = classifyQualifierKnown(base, len)
+  if k < 0 { return 0 }
+  return k
+}
+
+pure flow qualifierEscalated(beforeRank: Int, afterRank: Int) -> Int
+contract {
+  intent { "Return 1 iff afterRank > beforeRank." }
+  effects {}
+}
+{
+  if afterRank > beforeRank { return 1 }
+  return 0
+}
+
+pure flow qualifierDegraded(beforeRank: Int, afterRank: Int) -> Int
+contract {
+  intent { "Return 1 iff afterRank < beforeRank." }
+  effects {}
+}
+{
+  if afterRank < beforeRank { return 1 }
+  return 0
+}
+
+pure flow flowDeltaWidensAuthority(effectsAddedCount: Int, beforeRank: Int, afterRank: Int, isAdded: Int) -> Int
+contract {
+  intent { "Return 1 iff a flow delta widens authority (added effects, or new flow >= guarded, or escalated qualifier)." }
+  effects {}
+}
+{
+  if isBinaryFlag(isAdded) == 0 { return 1 }
+  if isAdded == 1 {
+    if effectsAddedCount > 0 { return 1 }
+    if afterRank >= 2 { return 1 }
+    return 0
+  }
+  if effectsAddedCount > 0 { return 1 }
+  if afterRank > beforeRank { return 1 }
+  return 0
+}
+
+pure flow classifyFlowDeltaClass(effectsAddedCount: Int, effectsRemovedCount: Int, beforeRank: Int, afterRank: Int, isAdded: Int) -> Int
+contract {
+  intent { "Classify a flow delta change class: 0=neutral, 1=tightening, 2=expansion." }
+  effects {}
+}
+{
+  if isBinaryFlag(isAdded) == 0 { return 2 }
+  if isAdded == 1 {
+    if effectsAddedCount > 0 { return 2 }
+    if afterRank >= 2 { return 2 }
+    return 0
+  }
+  if effectsAddedCount > 0 { return 2 }
+  if afterRank > beforeRank { return 2 }
+  if effectsRemovedCount > 0 { return 1 }
+  if afterRank < beforeRank { return 1 }
+  return 0
+}
+
+pure flow isValidChangeClass(cls: Int) -> Int
+contract {
+  intent { "Return 1 iff cls is 0=neutral, 1=tightening, 2=expansion, or 3=experimental." }
+  effects {}
+}
+{
+  if cls < 0 { return 0 }
+  if cls <= 3 { return 1 }
+  return 0
+}
+
+pure flow maxChangeClass(a: Int, b: Int) -> Int
+contract {
+  intent { "Return the higher change class in 0=neutral < 1=tightening < 2=expansion < 3=experimental." }
+  effects {}
+}
+{
+  if isValidChangeClass(a) == 0 { return 3 }
+  if isValidChangeClass(b) == 0 { return 3 }
+  if a >= b { return a }
+  return b
+}
+
+pure flow isDeclAllowHostPrefix(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice starts with 'decl:allow host ', else 0." }
+  effects {}
+}
+{
+  if len < 16 { return 0 }
+  if unitAt(base, len, 0) != 100 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 58 { return 0 }
+  if unitAt(base, len, 5) != 97 { return 0 }
+  if unitAt(base, len, 6) != 108 { return 0 }
+  if unitAt(base, len, 7) != 108 { return 0 }
+  if unitAt(base, len, 8) != 111 { return 0 }
+  if unitAt(base, len, 9) != 119 { return 0 }
+  if unitAt(base, len, 10) != 32 { return 0 }
+  if unitAt(base, len, 11) != 104 { return 0 }
+  if unitAt(base, len, 12) != 111 { return 0 }
+  if unitAt(base, len, 13) != 115 { return 0 }
+  if unitAt(base, len, 14) != 116 { return 0 }
+  if unitAt(base, len, 15) != 32 { return 0 }
+  return 1
+}
+
+pure flow isDeclDenyWildcard(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'decl:deny wildcard', else 0." }
+  effects {}
+}
+{
+  if len != 18 { return 0 }
+  if unitAt(base, len, 0) != 100 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 58 { return 0 }
+  if unitAt(base, len, 5) != 100 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 110 { return 0 }
+  if unitAt(base, len, 8) != 121 { return 0 }
+  if unitAt(base, len, 9) != 32 { return 0 }
+  if unitAt(base, len, 10) != 119 { return 0 }
+  if unitAt(base, len, 11) != 105 { return 0 }
+  if unitAt(base, len, 12) != 108 { return 0 }
+  if unitAt(base, len, 13) != 100 { return 0 }
+  if unitAt(base, len, 14) != 99 { return 0 }
+  if unitAt(base, len, 15) != 97 { return 0 }
+  if unitAt(base, len, 16) != 114 { return 0 }
+  if unitAt(base, len, 17) != 100 { return 0 }
+  return 1
+}
+
+pure flow isDeclDenyPrivateRanges(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'decl:deny private_ranges', else 0." }
+  effects {}
+}
+{
+  if len != 24 { return 0 }
+  if unitAt(base, len, 0) != 100 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 99 { return 0 }
+  if unitAt(base, len, 3) != 108 { return 0 }
+  if unitAt(base, len, 4) != 58 { return 0 }
+  if unitAt(base, len, 5) != 100 { return 0 }
+  if unitAt(base, len, 6) != 101 { return 0 }
+  if unitAt(base, len, 7) != 110 { return 0 }
+  if unitAt(base, len, 8) != 121 { return 0 }
+  if unitAt(base, len, 9) != 32 { return 0 }
+  if unitAt(base, len, 10) != 112 { return 0 }
+  if unitAt(base, len, 11) != 114 { return 0 }
+  if unitAt(base, len, 12) != 105 { return 0 }
+  if unitAt(base, len, 13) != 118 { return 0 }
+  if unitAt(base, len, 14) != 97 { return 0 }
+  if unitAt(base, len, 15) != 116 { return 0 }
+  if unitAt(base, len, 16) != 101 { return 0 }
+  if unitAt(base, len, 17) != 95 { return 0 }
+  if unitAt(base, len, 18) != 114 { return 0 }
+  if unitAt(base, len, 19) != 97 { return 0 }
+  if unitAt(base, len, 20) != 110 { return 0 }
+  if unitAt(base, len, 21) != 103 { return 0 }
+  if unitAt(base, len, 22) != 101 { return 0 }
+  if unitAt(base, len, 23) != 115 { return 0 }
+  return 1
+}
+
+pure flow classifyNetworkDecl(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a contract.network child declaration: 1=allow host, 2=deny wildcard, 3=deny private_ranges, 0=other." }
+  effects {}
+}
+{
+  if isDeclAllowHostPrefix(base, len) == 1 { return 1 }
+  if isDeclDenyWildcard(base, len) == 1 { return 2 }
+  if isDeclDenyPrivateRanges(base, len) == 1 { return 3 }
+  return 0
+}
+
+pure flow networkHostDecisionK3(allowlistLen: Int, hostInAllowlist: Int, denyWildcard: Int) -> Int
+contract {
+  intent { "Decide whether a network hostname is allowed (+1) or denied (-1) under NetworkDestinationPolicy; 0 on invalid flags." }
+  effects {}
+}
+{
+  if allowlistLen < 0 { return 0 }
+  if isBinaryFlag(hostInAllowlist) == 0 { return 0 }
+  if isBinaryFlag(denyWildcard) == 0 { return 0 }
+  if allowlistLen > 0 {
+    if hostInAllowlist == 1 { return 1 }
+    return -1
+  }
+  if denyWildcard == 1 { return -1 }
+  return 1
+}

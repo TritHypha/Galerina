@@ -20,7 +20,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.equal(manifest.schema, "galerina.core-compiler.wasm-manifest.v1");
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
-    ["compiler_diagnostics_policy", "compiler_fixpoint_policy", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_pipeline_policy"],
+    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_governance_policy", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_pipeline_policy"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -340,5 +340,178 @@ test("Slice 1 host hygiene: zero JS regexes, zero new Set/Map, and zero packages
     assert.equal(noComments.includes("/.test("), false, f + " must not use regex literal .test()");
     assert.equal(noComments.includes("/.exec("), false, f + " must not use regex literal .exec()");
     assert.equal(noComments.includes(".replace(/"), false, f + " must not use regex literal .replace()");
+  }
+});
+
+
+test("Slice 2 K3 verdicts: wire constants/codecs and Gate V3 verdict algebra", () => {
+  assert.equal(coreCompiler.K3_WIRE_ADMIT, 1);
+  assert.equal(coreCompiler.K3_WIRE_DENY, -1);
+  assert.equal(coreCompiler.K3_WIRE_UNKNOWN, -128);
+  assert.equal(coreCompiler.K3_BYTE_ADMIT, 0x01);
+  assert.equal(coreCompiler.K3_BYTE_DENY, 0xff);
+  assert.equal(coreCompiler.K3_BYTE_UNKNOWN, 0x80);
+
+  // Wire codec fail-closed checks
+  assert.equal(coreCompiler.k3ByteIsValid(0x01), true);
+  assert.equal(coreCompiler.k3ByteIsValid(0xff), true);
+  assert.equal(coreCompiler.k3ByteIsValid(0x80), true);
+  assert.equal(coreCompiler.k3ByteIsValid(0x00), false);
+  assert.equal(coreCompiler.k3ByteIsValid(0x42), false);
+  assert.equal(coreCompiler.k3ByteToWire(0x01), 1);
+  assert.equal(coreCompiler.k3ByteToWire(0xff), -1);
+  assert.equal(coreCompiler.k3ByteToWire(0x80), -128);
+  assert.equal(coreCompiler.k3ByteToWire(0x00), -128);
+  assert.equal(coreCompiler.k3WireToByte(1), 0x01);
+  assert.equal(coreCompiler.k3WireToByte(-1), 0xff);
+  assert.equal(coreCompiler.k3WireToByte(-128), 0x80);
+  assert.equal(coreCompiler.k3WireToByte(99), 0x80);
+  assert.equal(coreCompiler.k3WireToK3(1), 1);
+  assert.equal(coreCompiler.k3WireToK3(-1), -1);
+  assert.equal(coreCompiler.k3WireToK3(-128), 0);
+
+  // Full 3x3 vAnd truth table + empty fold + boundary collapse
+  assert.equal(coreCompiler.vAnd("allow", "allow"), "allow");
+  assert.equal(coreCompiler.vAnd("allow", "indeterminate"), "indeterminate");
+  assert.equal(coreCompiler.vAnd("indeterminate", "allow"), "indeterminate");
+  assert.equal(coreCompiler.vAnd("deny", "allow"), "deny");
+  assert.equal(coreCompiler.vAnd("allow", "deny"), "deny");
+  assert.equal(coreCompiler.vAnd("indeterminate", "deny"), "deny");
+  assert.equal(coreCompiler.vAnd("bogus", "allow"), "deny");
+
+  assert.equal(coreCompiler.foldVerdicts([]), "indeterminate");
+  assert.equal(coreCompiler.foldVerdicts(["allow", "allow"]), "allow");
+  assert.equal(coreCompiler.foldVerdicts(["allow", "indeterminate", "allow"]), "indeterminate");
+  assert.equal(coreCompiler.foldVerdicts(["allow", "deny", "indeterminate"]), "deny");
+  assert.equal(coreCompiler.foldVerdicts(["allow", "invalid"]), "deny");
+
+  assert.equal(coreCompiler.verdictRankToK3("allow"), 1);
+  assert.equal(coreCompiler.verdictRankToK3("indeterminate"), 0);
+  assert.equal(coreCompiler.verdictRankToK3("deny"), -1);
+  assert.equal(coreCompiler.verdictBoundaryCollapseK3("allow"), 1);
+  assert.equal(coreCompiler.verdictBoundaryCollapseK3("indeterminate"), -1);
+  assert.equal(coreCompiler.verdictBoundaryCollapseK3("deny"), -1);
+  assert.equal(coreCompiler.verdictBoundaryCollapseK3("unknown"), 0);
+});
+
+test("Slice 2 effect policy: capability ontology, V_DPM bitmasks, admission, monotonicity, and effect-mask lattice", () => {
+  assert.equal(coreCompiler.capabilityToBitmask("network.outbound"), 1);
+  assert.equal(coreCompiler.capabilityToBitmask("storage.write"), 2);
+  assert.equal(coreCompiler.capabilityToBitmask("audit.write"), 8);
+  assert.equal(coreCompiler.capabilityToBitmask("payment.charge"), 1 << 20);
+  assert.equal(coreCompiler.capabilityToBitmask("phi.write"), 1 << 23);
+  assert.equal(coreCompiler.capabilityToBitmask("database.read"), 0);
+  assert.equal(coreCompiler.capabilityToBitmask("ledger.mutate"), 0);
+  assert.equal(coreCompiler.resolveCompositeBitmask("ledger.mutate"), 10);
+  assert.equal(coreCompiler.resolveCompositeBitmask("unknown.cap"), 0);
+
+  assert.equal(coreCompiler.normalizeCapability("db.read"), "database.read");
+  assert.equal(coreCompiler.normalizeCapability("db.write"), "database.write");
+  assert.equal(coreCompiler.normalizeCapability("filesystem.read"), "storage.read");
+  assert.equal(coreCompiler.normalizeCapability("filesystem.write"), "storage.write");
+  assert.equal(coreCompiler.normalizeCapability("time.read"), "clock.read");
+  assert.equal(coreCompiler.normalizeCapability("network.outbound"), "network.outbound");
+  assert.equal(coreCompiler.normalizeCapability(null), "");
+
+  assert.equal(coreCompiler.isAdmissibleCapability("network.outbound"), true);
+  assert.equal(coreCompiler.isAdmissibleCapability("db.write"), true);
+  assert.equal(coreCompiler.isAdmissibleCapability("memory.alloc"), true);
+  assert.equal(coreCompiler.isAdmissibleCapability("network.*"), false);
+  assert.equal(coreCompiler.isAdmissibleCapability("evil.cap"), false);
+
+  assert.equal(coreCompiler.isKnownEmergencySignal("invariant_failure"), true);
+  assert.equal(coreCompiler.isKnownEmergencySignal("not_a_signal"), false);
+  assert.equal(coreCompiler.normaliseFloor("execution"), "floor_1");
+  assert.equal(coreCompiler.normaliseFloor("proof_zone"), "floor_3");
+  assert.equal(coreCompiler.normaliseFloor("attestation"), "floor_4");
+  assert.equal(coreCompiler.normaliseFloor("floor_2"), "floor_2");
+  assert.equal(coreCompiler.normaliseFloor("custom"), "custom");
+
+  assert.deepEqual(
+    coreCompiler.validateTransitionMonotonicity({
+      signal: "invariant_failure",
+      deny: ["network.outbound", "ledger.mutate", "database.read"],
+      quarantine: true,
+      emergency: true,
+    }),
+    [],
+  );
+  const monoErrs = coreCompiler.validateTransitionMonotonicity({
+    signal: "capability_denied",
+    deny: ["network.outbound", "bogus.cap"],
+    quarantine: false,
+    emergency: true,
+  });
+  assert.equal(monoErrs.length, 1);
+  assert.ok(monoErrs[0].includes("bogus.cap"));
+
+  // Effect-mask lattice K3 checks
+  assert.equal(coreCompiler.effectMaskSubsetK3(0, 0), 1);
+  assert.equal(coreCompiler.effectMaskSubsetK3(10, 15), 1);
+  assert.equal(coreCompiler.effectMaskSubsetK3(1 << 23, (1 << 23) | 1), 1);
+  assert.equal(coreCompiler.effectMaskSubsetK3(1 << 23, 15), -1);
+  assert.equal(coreCompiler.effectMaskSubsetK3(-1, 15), 0);
+  assert.equal(coreCompiler.effectMaskMonotoneClearK3(15, 10), 1);
+  assert.equal(coreCompiler.effectMaskMonotoneClearK3(10, 15), -1);
+  assert.equal(coreCompiler.effectMaskMonotoneClearK3(-1, 0), 0);
+});
+
+test("Slice 2 governance policy: governance-mode ladder, governance-diff, security-policy, and scratch zero-scrubbing", () => {
+  const mDefault = coreCompiler.resolveGovernanceMode({ effectFree: true, taintClean: true });
+  assert.equal(mDefault.tier, "full");
+  assert.equal(mDefault.effectiveMode, "full");
+
+  const mAutoLean = coreCompiler.resolveGovernanceMode({ projectDefault: "auto", effectFree: true, taintClean: true });
+  assert.equal(mAutoLean.tier, "lean");
+  assert.equal(mAutoLean.optDownRejected, false);
+
+  const mOptDown = coreCompiler.resolveGovernanceMode({ projectDefault: "full", flowRequest: "lean", effectFree: true, taintClean: true });
+  assert.equal(mOptDown.tier, "full");
+  assert.equal(mOptDown.optDownRejected, true);
+  assert.equal(mOptDown.diagnostics.length, 1);
+  assert.ok(mOptDown.diagnostics[0].startsWith("FUNGI-CONFIG-GOV-001"));
+
+  const mLeanOverride = coreCompiler.resolveGovernanceMode({ projectDefault: "lean", flowRequest: "lean", effectFree: false, taintClean: true });
+  assert.equal(mLeanOverride.tier, "full");
+  assert.equal(mLeanOverride.diagnostics.length, 1);
+  assert.ok(mLeanOverride.diagnostics[0].startsWith("FUNGI-CONFIG-GOV-002"));
+
+  // Governance diff
+  const d = coreCompiler.diffGovernance(
+    [{ name: "a", qualifier: "pure", declaredEffects: [] }],
+    [
+      { name: "a", qualifier: "secure", declaredEffects: ["database.write"] },
+      { name: "b", qualifier: "pure", declaredEffects: [] },
+    ],
+  );
+  assert.equal(d.schemaVersion, "fungi.govdiff.v1");
+  assert.equal(d.widensAuthority, true);
+  assert.equal(d.changeClass, "expansion");
+  assert.equal(d.added.length, 1);
+  assert.equal(d.changed.length, 1);
+  const rendered = coreCompiler.renderGovernanceDiff(d);
+  assert.ok(rendered.includes("EXPANSION"));
+  assert.ok(rendered.includes("+database.write"));
+
+  // Security policy
+  const pol = coreCompiler.parseNetworkDestinationPolicy([
+    { value: "decl:allow host api.stripe.com" },
+    { value: "decl:deny wildcard" },
+    { value: "decl:deny private_ranges" },
+  ]);
+  assert.deepEqual(pol.allowedHosts, ["api.stripe.com"]);
+  assert.equal(pol.denyWildcard, true);
+  assert.equal(pol.denyPrivateRanges, true);
+  assert.equal(coreCompiler.isHostAllowed("api.stripe.com", pol), true);
+  assert.equal(coreCompiler.isHostAllowed("evil.com", pol), false);
+  assert.equal(coreCompiler.isHostAllowed("any.com", { allowedHosts: [], denyWildcard: true, denyPrivateRanges: false }), false);
+  assert.equal(coreCompiler.isHostAllowed("any.com", { allowedHosts: [], denyWildcard: false, denyPrivateRanges: false }), true);
+
+  // Verify Slice 2 linear-memory scratch buffers are completely zero-scrubbed after all calls
+  for (const modName of ["k3Verdict", "effectPolicy", "governancePolicy"]) {
+    const mem = new Uint8Array(coreCompiler.wasmModules[modName].memory.buffer);
+    for (let i = 0; i < mem.length; i++) {
+      assert.equal(mem[i], 0, modName + " linear memory must be zero-scrubbed at byte " + i);
+    }
   }
 });

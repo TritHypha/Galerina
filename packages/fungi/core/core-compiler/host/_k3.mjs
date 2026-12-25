@@ -1,4 +1,4 @@
-// _k3.mjs - Zero-import WASM K3 policy & lexer loader for @galerina/core-compiler-fungi.
+// _k3.mjs - Zero-import WASM K3 policy, lexer, and verdict loader for @galerina/core-compiler-fungi.
 // Shared loader, K3 boundary guards, and Set-semantics snapshots come from @galerina/core-helpers.
 import {
   loadZeroImportWasm,
@@ -16,6 +16,9 @@ export const diagnostics = loadZeroImportWasm(new URL("../wasm/compiler_diagnost
 export const fixpoint = loadZeroImportWasm(new URL("../wasm/compiler_fixpoint_policy.wasm", import.meta.url));
 export const lexerVocab = loadZeroImportWasm(new URL("../wasm/compiler_lexer_vocab.wasm", import.meta.url));
 export const lexerScan = loadZeroImportWasm(new URL("../wasm/compiler_lexer_scan.wasm", import.meta.url));
+export const k3Verdict = loadZeroImportWasm(new URL("../wasm/compiler_k3_verdict.wasm", import.meta.url));
+export const effectPolicy = loadZeroImportWasm(new URL("../wasm/compiler_effect_policy.wasm", import.meta.url));
+export const governancePolicy = loadZeroImportWasm(new URL("../wasm/compiler_governance_policy.wasm", import.meta.url));
 
 export const wasmModules = Object.freeze({
   pipeline,
@@ -23,6 +26,9 @@ export const wasmModules = Object.freeze({
   fixpoint,
   lexerVocab,
   lexerScan,
+  k3Verdict,
+  effectPolicy,
+  governancePolicy,
 });
 
 // Route a host-observed condition through the WASM K3 policy. Only +1 takes the branch.
@@ -58,6 +64,24 @@ export function withStagedUtf16(wasmMod, text, fn) {
   } finally {
     if (byteLen > 0) {
       new Uint8Array(wasmMod.memory.buffer).fill(0, 0, byteLen);
+    }
+  }
+}
+
+// Stage raw bytes at byte offset 0 in a WASM module's linear memory,
+// run fn(byteLen), and zero-scrub every staged byte in finally.
+export function withStagedBytes(wasmMod, bytes, fn) {
+  const len = bytes.length;
+  if (len > 0) {
+    ensureLinearMemoryBytes(wasmMod.memory, len);
+    const view = new Uint8Array(wasmMod.memory.buffer);
+    view.set(bytes, 0);
+  }
+  try {
+    return fn(len);
+  } finally {
+    if (len > 0) {
+      new Uint8Array(wasmMod.memory.buffer).fill(0, 0, len);
     }
   }
 }
