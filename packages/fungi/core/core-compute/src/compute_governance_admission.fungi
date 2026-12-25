@@ -1,0 +1,287 @@
+@version 1
+
+/// Pure compute vocabulary admission, scheduler and planner responsibility,
+/// audit shape, specialist hardware, RD-0855 alternative plan, and HOLD pin
+/// decision policies for Galerina Core Compute (@galerina/core-compute,
+/// Stage 4 Batch 7). Host adapters pass binary observation flags (0 or 1);
+/// any other flag value is UNKNOWN and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Compute effect list entry: 1 unknown name, 2 duplicate name, 3 accepted, 0 UNKNOWN flags.
+pure flow effectEntryCode(nameKnown: Int, alreadySeen: Int) -> Int
+contract {
+  intent { "Classify one compute effect list entry as unknown, duplicate, or accepted." }
+  effects {}
+}
+{
+  if isBinaryFlag(nameKnown) == 0 { return 0 }
+  if isBinaryFlag(alreadySeen) == 0 { return 0 }
+  if nameKnown == 0 { return 1 }
+  if alreadySeen == 1 { return 2 }
+  return 3
+}
+
+// V1 effect admission: +1 admitted (v1 active), -1 planning-only (not admitted), 0 UNKNOWN flag.
+pure flow effectAdmissionK3(v1Active: Int) -> Int
+contract {
+  intent { "Decide whether a compute effect is admitted for execution under the v1 freeze." }
+  effects {}
+}
+{
+  if isBinaryFlag(v1Active) == 0 { return 0 }
+  if v1Active == 1 { return 1 }
+  return -1
+}
+
+// Capability claim record shape: +1 plain record, -1 invalid, 0 UNKNOWN flag.
+pure flow claimRecordVerdictK3(isPlainRecord: Int) -> Int
+contract {
+  intent { "Decide whether a capability claim value is a plain record." }
+  effects {}
+}
+{
+  if isBinaryFlag(isPlainRecord) == 0 { return 0 }
+  if isPlainRecord == 1 { return 1 }
+  return -1
+}
+
+// Capability v1 freeze: +1 freeze violation (non-active capability claims available), -1 no violation, 0 UNKNOWN flags.
+pure flow capabilityFreezeVerdictK3(nameKnown: Int, availabilityAvailable: Int, v1Active: Int) -> Int
+contract {
+  intent { "Decide whether a capability claim violates the v1 availability freeze." }
+  effects {}
+}
+{
+  if isBinaryFlag(nameKnown) == 0 { return 0 }
+  if isBinaryFlag(availabilityAvailable) == 0 { return 0 }
+  if isBinaryFlag(v1Active) == 0 { return 0 }
+  if nameKnown == 0 { return -1 }
+  if availabilityAvailable == 0 { return -1 }
+  if v1Active == 1 { return -1 }
+  return 1
+}
+
+// Exact closed shape check: +1 exact shape, -1 not exact, 0 UNKNOWN flag.
+pure flow exactShapeVerdictK3(exactShape: Int) -> Int
+contract {
+  intent { "Decide whether an input matches its exact closed contract shape." }
+  effects {}
+}
+{
+  if isBinaryFlag(exactShape) == 0 { return 0 }
+  if exactShape == 1 { return 1 }
+  return -1
+}
+
+// Responsibility availability: +1 planning_only or refused, -1 not admitted, 0 UNKNOWN flag.
+pure flow responsibilityAvailabilityVerdictK3(availabilityAdmitted: Int) -> Int
+contract {
+  intent { "Decide whether a responsibility availability token is admitted under v1." }
+  effects {}
+}
+{
+  if isBinaryFlag(availabilityAdmitted) == 0 { return 0 }
+  if availabilityAdmitted == 1 { return 1 }
+  return -1
+}
+
+// Audit subject: +1 no subject diagnostic (admitted, or kind unknown with a string subject), -1 not admitted, 0 UNKNOWN flags.
+pure flow auditSubjectVerdictK3(kindKnown: Int, subjectIsString: Int, subjectAllowed: Int) -> Int
+contract {
+  intent { "Decide whether a compute audit event subject is admitted for its kind." }
+  effects {}
+}
+{
+  if isBinaryFlag(kindKnown) == 0 { return 0 }
+  if isBinaryFlag(subjectIsString) == 0 { return 0 }
+  if isBinaryFlag(subjectAllowed) == 0 { return 0 }
+  if subjectIsString == 0 { return -1 }
+  if kindKnown == 0 { return 1 }
+  if subjectAllowed == 1 { return 1 }
+  return -1
+}
+
+// Audit build outcome: +1 build frozen event, -1 return diagnostics, 0 UNKNOWN flag.
+pure flow auditBuildVerdictK3(diagnosticsPresent: Int) -> Int
+contract {
+  intent { "Decide whether a compute audit event may be built after validation." }
+  effects {}
+}
+{
+  if isBinaryFlag(diagnosticsPresent) == 0 { return 0 }
+  if diagnosticsPresent == 1 { return -1 }
+  return 1
+}
+
+// Specialist v1 freeze: +1 freeze violation, -1 no violation, 0 UNKNOWN flags.
+pure flow specialistFreezeVerdictK3(availabilityAvailable: Int, classKnown: Int, v1ActiveClass: Int) -> Int
+contract {
+  intent { "Decide whether a specialist hardware target violates the v1 availability freeze." }
+  effects {}
+}
+{
+  if isBinaryFlag(availabilityAvailable) == 0 { return 0 }
+  if isBinaryFlag(classKnown) == 0 { return 0 }
+  if isBinaryFlag(v1ActiveClass) == 0 { return 0 }
+  if availabilityAvailable == 0 { return -1 }
+  if classKnown == 0 { return -1 }
+  if v1ActiveClass == 1 { return -1 }
+  return 1
+}
+
+// Specialist sensitivity permission: +1 allowed, -1 refused, 0 UNKNOWN flags.
+pure flow specialistSensitivityVerdictK3(targetValid: Int, maxDeclared: Int, sensitivityWithinCap: Int) -> Int
+contract {
+  intent { "Decide whether a specialist target may process a data sensitivity, failing closed." }
+  effects {}
+}
+{
+  if isBinaryFlag(targetValid) == 0 { return 0 }
+  if isBinaryFlag(maxDeclared) == 0 { return 0 }
+  if isBinaryFlag(sensitivityWithinCap) == 0 { return 0 }
+  if targetValid == 0 { return -1 }
+  if maxDeclared == 0 { return -1 }
+  if sensitivityWithinCap == 1 { return 1 }
+  return -1
+}
+
+// RD-0855 skip classification: 1 effect_occurred, 2 task_policy_substitution, 3 skip_class_required, 4 keep declared skip class, 0 UNKNOWN flags.
+pure flow rd0855SkipClassCode(effectOccurred: Int, policySubstituted: Int, skipClassKnown: Int) -> Int
+contract {
+  intent { "Classify the RD-0855 plan skip class in precedence order." }
+  effects {}
+}
+{
+  if isBinaryFlag(effectOccurred) == 0 { return 0 }
+  if isBinaryFlag(policySubstituted) == 0 { return 0 }
+  if isBinaryFlag(skipClassKnown) == 0 { return 0 }
+  if effectOccurred == 1 { return 1 }
+  if policySubstituted == 1 { return 2 }
+  if skipClassKnown == 0 { return 3 }
+  return 4
+}
+
+// RD-0855 K3 state consistency: +1 contradictory (runnable and unprocessable), -1 consistent, 0 UNKNOWN flags.
+pure flow rd0855K3StateConflictK3(k3Runnable: Int, k3Unprocessable: Int) -> Int
+contract {
+  intent { "Decide whether K3 Trit is claimed both runnable and unprocessable." }
+  effects {}
+}
+{
+  if isBinaryFlag(k3Runnable) == 0 { return 0 }
+  if isBinaryFlag(k3Unprocessable) == 0 { return 0 }
+  if k3Runnable == 1 {
+    if k3Unprocessable == 1 { return 1 }
+    return -1
+  }
+  return -1
+}
+
+// RD-0855 resource exhaustion: +1 exhausted, -1 within shared budgets, 0 UNKNOWN flags.
+pure flow rd0855ResourceExhaustedK3(cpuOver: Int, memoryOver: Int, acceleratorOver: Int) -> Int
+contract {
+  intent { "Decide whether shared CPU, memory or accelerator usage exceeds its budget." }
+  effects {}
+}
+{
+  if isBinaryFlag(cpuOver) == 0 { return 0 }
+  if isBinaryFlag(memoryOver) == 0 { return 0 }
+  if isBinaryFlag(acceleratorOver) == 0 { return 0 }
+  if cpuOver == 1 { return 1 }
+  if memoryOver == 1 { return 1 }
+  if acceleratorOver == 1 { return 1 }
+  return -1
+}
+
+// RD-0855 cyclic chain: +1 cyclic, -1 acyclic, 0 UNKNOWN flags.
+pure flow rd0855CyclicChainK3(proposedEqualsRefused: Int, proposedInPrior: Int) -> Int
+contract {
+  intent { "Decide whether an alternative plan would form a cyclic chain." }
+  effects {}
+}
+{
+  if isBinaryFlag(proposedEqualsRefused) == 0 { return 0 }
+  if isBinaryFlag(proposedInPrior) == 0 { return 0 }
+  if proposedEqualsRefused == 1 { return 1 }
+  if proposedInPrior == 1 { return 1 }
+  return -1
+}
+
+// RD-0855 skip eligibility: 1 terminal skip, 2 eligible skip, 3 not eligible, 0 UNKNOWN flags.
+pure flow rd0855SkipEligibilityCode(skipTerminal: Int, skipEligible: Int) -> Int
+contract {
+  intent { "Classify an RD-0855 skip class as terminal, eligible, or not eligible." }
+  effects {}
+}
+{
+  if isBinaryFlag(skipTerminal) == 0 { return 0 }
+  if isBinaryFlag(skipEligible) == 0 { return 0 }
+  if skipTerminal == 1 { return 1 }
+  if skipEligible == 1 { return 2 }
+  return 3
+}
+
+// RD-0855 K3 tier readiness: +1 K3 Trit alternative may be proposed, -1 not runnable, 0 UNKNOWN flags.
+pure flow rd0855K3TierReadyK3(k3Runnable: Int, k3Unprocessable: Int) -> Int
+contract {
+  intent { "Decide whether a K3 Trit alternative is proposed only when that logic can run." }
+  effects {}
+}
+{
+  if isBinaryFlag(k3Runnable) == 0 { return 0 }
+  if isBinaryFlag(k3Unprocessable) == 0 { return 0 }
+  if k3Runnable == 0 { return -1 }
+  if k3Unprocessable == 1 { return -1 }
+  return 1
+}
+
+// RD-0855 binary tier gate: 1 binary while K3 runnable, 2 K3 still processable, 3 binary may be considered, 0 UNKNOWN flags.
+pure flow rd0855BinaryGateCode(k3Runnable: Int, k3Unprocessable: Int) -> Int
+contract {
+  intent { "Gate a binary same-semantics proposal on authenticated K3 Trit unprocessability." }
+  effects {}
+}
+{
+  if isBinaryFlag(k3Runnable) == 0 { return 0 }
+  if isBinaryFlag(k3Unprocessable) == 0 { return 0 }
+  if k3Runnable == 1 { return 1 }
+  if k3Unprocessable == 0 { return 2 }
+  return 3
+}
+
+// HOLD request decision: 1 authority field present, 2 malformed, 3 package request (never admitted), 0 UNKNOWN flags.
+pure flow holdRequestDecisionCode(authorityFieldPresent: Int, plainDataObject: Int, topicKnown: Int) -> Int
+contract {
+  intent { "Decide a core-compute HOLD request without ever admitting it." }
+  effects {}
+}
+{
+  if isBinaryFlag(authorityFieldPresent) == 0 { return 0 }
+  if authorityFieldPresent == 1 { return 1 }
+  if isBinaryFlag(plainDataObject) == 0 { return 0 }
+  if plainDataObject == 0 { return 2 }
+  if isBinaryFlag(topicKnown) == 0 { return 0 }
+  if topicKnown == 0 { return 2 }
+  return 3
+}
+
+// Quantum HOLD refusal: always -1 (DENY) for target, planning, and execution requests.
+pure flow quantumHoldRefusalK3() -> Int
+contract {
+  intent { "Refuse every quantum target, planning, and execution request." }
+  effects {}
+}
+{
+  return -1
+}

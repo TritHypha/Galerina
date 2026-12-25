@@ -1,0 +1,140 @@
+{
+  "schema": "galerina.core-compute.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "compute_plan_selection": [
+      "isBinaryFlag",
+      "planNameVerdictK3",
+      "fallbackDuplicateVerdictK3",
+      "budgetVerdictCode",
+      "candidateAvailableVerdictK3",
+      "selectionFallbackFlagK3",
+      "noPreferenceOutcomeCode",
+      "emptyPreferenceFallbackK3",
+      "preferredWorkloadKindCode",
+      "explicitFallbackReportK3",
+      "offloadStagePreferenceCode",
+      "offloadFlowVerdictK3",
+      "offloadStagesVerdictK3",
+      "offloadStageNameVerdictK3",
+      "offloadStageOperationsVerdictK3",
+      "dataMovementBytesVerdictK3",
+      "offloadFallbackUsedK3",
+      "reportWarningIncludeK3"
+    ],
+    "compute_workload_compatibility": [
+      "isBinaryFlag",
+      "workloadRecordVerdictK3",
+      "fieldValidVerdictK3",
+      "dimensionsVerdictK3",
+      "hostileReadVerdictK3",
+      "effectCompatibilityCode",
+      "requiredCapabilityVerdictK3",
+      "memoryLimitCode",
+      "sensitiveDataVerdictK3",
+      "compatibilityLevelCode",
+      "incompatibleFallbackAttachK3",
+      "compatibilityReportEarlyExitK3",
+      "duplicateProfileVerdictK3",
+      "recommendationCandidateCode",
+      "noCompatibleTargetVerdictK3",
+      "workloadIdPresentK3"
+    ],
+    "compute_gpu_optical": [
+      "isBinaryFlag",
+      "structuralValidityVerdictK3",
+      "gpuInterestVerdictK3",
+      "gpuSuitabilityCode",
+      "gpuPrecisionCode",
+      "gpuMinParallelism",
+      "gpuPlanDiagnosticMask",
+      "gpuFallbackReasonCode",
+      "gpuVendorAdapterAdmissionK3",
+      "opticalNeedCode",
+      "opticalModeCode",
+      "opticalInitialReasonCode",
+      "opticalNetworkDiagnosticK3",
+      "opticalNetworkReasonOverrideK3",
+      "opticalFinalReasonCode",
+      "opticalRoutingModeAdmissionK3",
+      "isDistributedGraphAdmitted"
+    ],
+    "compute_governance_admission": [
+      "isBinaryFlag",
+      "effectEntryCode",
+      "effectAdmissionK3",
+      "claimRecordVerdictK3",
+      "capabilityFreezeVerdictK3",
+      "exactShapeVerdictK3",
+      "responsibilityAvailabilityVerdictK3",
+      "auditSubjectVerdictK3",
+      "auditBuildVerdictK3",
+      "specialistFreezeVerdictK3",
+      "specialistSensitivityVerdictK3",
+      "rd0855SkipClassCode",
+      "rd0855K3StateConflictK3",
+      "rd0855ResourceExhaustedK3",
+      "rd0855CyclicChainK3",
+      "rd0855SkipEligibilityCode",
+      "rd0855K3TierReadyK3",
+      "rd0855BinaryGateCode",
+      "holdRequestDecisionCode",
+      "quantumHoldRefusalK3"
+    ]
+  },
+  "artifacts": {
+    "src/compute_plan_selection.fungi": {
+      "bytes": 7198,
+      "sha256": "5d27251ec6c9397b74362fc3247e7f8cee77e418e012bd5317d7c67997505f72"
+    },
+    "wasm/compute_plan_selection.wat": {
+      "bytes": 7884,
+      "sha256": "1e0ac393598a05959a7d66a42d5aa97fe7e80ced85afd18639e3d42b235e2f8e"
+    },
+    "wasm/compute_plan_selection.wasm": {
+      "bytes": 1075,
+      "sha256": "c382802a949a13040079275d2793c5f20b5173ca7b994d3f776c0081b79b4603"
+    },
+    "src/compute_workload_compatibility.fungi": {
+      "bytes": 7580,
+      "sha256": "30cae46fb9ad0eab4d44aa23cb36332ddd7467c929f32feb14f431d7014dd3de"
+    },
+    "wasm/compute_workload_compatibility.wat": {
+      "bytes": 9252,
+      "sha256": "3595df7f404f1b18f4eda57d8c387dc3fc03e678837ae1908d27b3ba81589e6f"
+    },
+    "wasm/compute_workload_compatibility.wasm": {
+      "bytes": 1188,
+      "sha256": "a931e931db0f4a75f6e0f166f55afd229b6feb66e16629d7187227d44fca286a"
+    },
+    "src/compute_gpu_optical.fungi": {
+      "bytes": 8538,
+      "sha256": "577658e7584b97d66b5de74a8e9fe4b20856de69cb220f3941263d0ce58a96a3"
+    },
+    "wasm/compute_gpu_optical.wat": {
+      "bytes": 11045,
+      "sha256": "a3dc2f4b1e2ea0dbff49997d35b4271ee6019b5510b08b7971f33dcabc8d56f9"
+    },
+    "wasm/compute_gpu_optical.wasm": {
+      "bytes": 1361,
+      "sha256": "59283e06bc7932946eb73b908b3bb4615831381a2281674435b7680f5158facd"
+    },
+    "src/compute_governance_admission.fungi": {
+      "bytes": 9865,
+      "sha256": "21103dc526be56afddf94f37ab70ab639734a5c95acd6e745df34d5aae1d41c5"
+    },
+    "wasm/compute_governance_admission.wat": {
+      "bytes": 13080,
+      "sha256": "8b718342afbb15b83786c8c35fa996b8751c3100ad9d7a13d935e5544c3e8c74"
+    },
+    "wasm/compute_governance_admission.wasm": {
+      "bytes": 1605,
+      "sha256": "653413b6bea822ef9b495fcbabffab294013d81d2199ce2c8e8cab5cf511780f"
+    }
+  }
+}

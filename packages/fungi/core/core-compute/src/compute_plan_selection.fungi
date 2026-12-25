@@ -1,0 +1,224 @@
+@version 1
+
+/// Pure compute plan validation, automatic target selection, and offload
+/// report decision policies for Galerina Core Compute
+/// (@galerina/core-compute, Stage 4 Batch 7). Host adapters pass binary
+/// observation flags (0 or 1); any other flag value is UNKNOWN and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Compute plan name check: +1 name present, -1 name missing or blank, 0 UNKNOWN flag.
+pure flow planNameVerdictK3(nameBlank: Int) -> Int
+contract {
+  intent { "Decide whether a compute plan carries a non-blank name." }
+  effects {}
+}
+{
+  if isBinaryFlag(nameBlank) == 0 { return 0 }
+  if nameBlank == 1 { return -1 }
+  return 1
+}
+
+// Fallback list check: +1 fallback duplicates the preferred target (warning), -1 no duplicate, 0 UNKNOWN flag.
+pure flow fallbackDuplicateVerdictK3(fallbackDuplicatesPreferred: Int) -> Int
+contract {
+  intent { "Decide whether a compute fallback target duplicates the preferred target." }
+  effects {}
+}
+{
+  if isBinaryFlag(fallbackDuplicatesPreferred) == 0 { return 0 }
+  if fallbackDuplicatesPreferred == 1 { return 1 }
+  return -1
+}
+
+// Budget check for memoryBytes or timeoutMs: 0 not declared, +1 declared positive, -1 declared non-positive, 2 UNKNOWN flags.
+pure flow budgetVerdictCode(declared: Int, nonPositive: Int) -> Int
+contract {
+  intent { "Classify a declared compute budget as absent, positive, or invalid." }
+  effects {}
+}
+{
+  if isBinaryFlag(declared) == 0 { return 2 }
+  if isBinaryFlag(nonPositive) == 0 { return 2 }
+  if declared == 0 { return 0 }
+  if nonPositive == 1 { return -1 }
+  return 1
+}
+
+// Candidate check during preference scan: +1 candidate capability available, -1 not available, 0 UNKNOWN flag.
+pure flow candidateAvailableVerdictK3(capabilityAvailable: Int) -> Int
+contract {
+  intent { "Decide whether a preferred compute target candidate is available." }
+  effects {}
+}
+{
+  if isBinaryFlag(capabilityAvailable) == 0 { return 0 }
+  if capabilityAvailable == 1 { return 1 }
+  return -1
+}
+
+// Selection fallback flag: +1 selected target is not the first preference, -1 it is the first preference, 0 UNKNOWN.
+pure flow selectionFallbackFlagK3(selectedIndex: Int) -> Int
+contract {
+  intent { "Report whether the selected compute target came from a later preference." }
+  effects {}
+}
+{
+  if selectedIndex < 0 { return 0 }
+  if selectedIndex == 0 { return -1 }
+  return 1
+}
+
+// No-preference outcome: 1 fallback required (unsatisfied), 2 plan-only (satisfied), 0 UNKNOWN flag.
+pure flow noPreferenceOutcomeCode(fallbackRequired: Int) -> Int
+contract {
+  intent { "Classify the outcome when no preferred compute target is available." }
+  effects {}
+}
+{
+  if isBinaryFlag(fallbackRequired) == 0 { return 0 }
+  if fallbackRequired == 1 { return 1 }
+  return 2
+}
+
+// First preference fallback when the preference list is empty: +1 use cpu.generic, -1 use the first preference, 0 UNKNOWN flag.
+pure flow emptyPreferenceFallbackK3(preferEmpty: Int) -> Int
+contract {
+  intent { "Decide whether an empty preference list falls back to cpu.generic." }
+  effects {}
+}
+{
+  if isBinaryFlag(preferEmpty) == 0 { return 0 }
+  if preferEmpty == 1 { return 1 }
+  return -1
+}
+
+// Preferred-target workload kind: 1 ai-inference (npu or ai_accelerator preferred), 2 general, 0 UNKNOWN flag.
+pure flow preferredWorkloadKindCode(preferIsAccelerator: Int) -> Int
+contract {
+  intent { "Choose the workload kind used by preferred compute target selection." }
+  effects {}
+}
+{
+  if isBinaryFlag(preferIsAccelerator) == 0 { return 0 }
+  if preferIsAccelerator == 1 { return 1 }
+  return 2
+}
+
+// Explicit fallback reporting: +1 selected target differs from the preference (append report warning), -1 same target, 0 UNKNOWN flag.
+pure flow explicitFallbackReportK3(selectedDiffersFromPrefer: Int) -> Int
+contract {
+  intent { "Decide whether preferred target selection must append the explicit fallback warning." }
+  effects {}
+}
+{
+  if isBinaryFlag(selectedDiffersFromPrefer) == 0 { return 0 }
+  if selectedDiffersFromPrefer == 1 { return 1 }
+  return -1
+}
+
+// Offload stage preference list: 2 stage target plus fallback target, 1 stage target only, 0 UNKNOWN flag.
+pure flow offloadStagePreferenceCode(hasFallbackTarget: Int) -> Int
+contract {
+  intent { "Decide whether an offload stage preference list includes its fallback target." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasFallbackTarget) == 0 { return 0 }
+  if hasFallbackTarget == 1 { return 2 }
+  return 1
+}
+
+// Offload flow name check: +1 present, -1 missing or blank, 0 UNKNOWN flag.
+pure flow offloadFlowVerdictK3(flowBlank: Int) -> Int
+contract {
+  intent { "Decide whether a compute offload plan carries a non-blank flow name." }
+  effects {}
+}
+{
+  if isBinaryFlag(flowBlank) == 0 { return 0 }
+  if flowBlank == 1 { return -1 }
+  return 1
+}
+
+// Offload stage list check: +1 at least one stage, -1 no stages, 0 UNKNOWN flag.
+pure flow offloadStagesVerdictK3(stagesEmpty: Int) -> Int
+contract {
+  intent { "Decide whether a compute offload plan declares at least one stage." }
+  effects {}
+}
+{
+  if isBinaryFlag(stagesEmpty) == 0 { return 0 }
+  if stagesEmpty == 1 { return -1 }
+  return 1
+}
+
+// Offload stage name check: +1 present, -1 missing or blank, 0 UNKNOWN flag.
+pure flow offloadStageNameVerdictK3(stageNameBlank: Int) -> Int
+contract {
+  intent { "Decide whether a compute offload stage carries a non-blank name." }
+  effects {}
+}
+{
+  if isBinaryFlag(stageNameBlank) == 0 { return 0 }
+  if stageNameBlank == 1 { return -1 }
+  return 1
+}
+
+// Offload stage operations check: +1 at least one operation, -1 none, 0 UNKNOWN flag.
+pure flow offloadStageOperationsVerdictK3(operationsEmpty: Int) -> Int
+contract {
+  intent { "Decide whether a compute offload stage declares at least one operation." }
+  effects {}
+}
+{
+  if isBinaryFlag(operationsEmpty) == 0 { return 0 }
+  if operationsEmpty == 1 { return -1 }
+  return 1
+}
+
+// Data movement bytes check: +1 bytes non-negative, -1 bytes negative, 0 UNKNOWN flag.
+pure flow dataMovementBytesVerdictK3(bytesNegative: Int) -> Int
+contract {
+  intent { "Decide whether compute data movement bytes are non-negative." }
+  effects {}
+}
+{
+  if isBinaryFlag(bytesNegative) == 0 { return 0 }
+  if bytesNegative == 1 { return -1 }
+  return 1
+}
+
+// Offload fallback-used flag: +1 some stage selection fell back, -1 none did, 0 UNKNOWN flag.
+pure flow offloadFallbackUsedK3(anySelectionFallback: Int) -> Int
+contract {
+  intent { "Report whether any offload stage selection used a fallback." }
+  effects {}
+}
+{
+  if isBinaryFlag(anySelectionFallback) == 0 { return 0 }
+  if anySelectionFallback == 1 { return 1 }
+  return -1
+}
+
+// Report warning inclusion: +1 diagnostic is a warning, -1 otherwise, 0 UNKNOWN flag.
+pure flow reportWarningIncludeK3(severityIsWarning: Int) -> Int
+contract {
+  intent { "Decide whether a compute diagnostic contributes its message to report warnings." }
+  effects {}
+}
+{
+  if isBinaryFlag(severityIsWarning) == 0 { return 0 }
+  if severityIsWarning == 1 { return 1 }
+  return -1
+}

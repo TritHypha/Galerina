@@ -1,0 +1,220 @@
+@version 1
+
+/// Pure workload structural validation, target compatibility, and
+/// compatibility report decision policies for Galerina Core Compute
+/// (@galerina/core-compute, Stage 4 Batch 7). Host adapters pass binary
+/// observation flags (0 or 1); any other flag value is UNKNOWN and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Workload record shape: +1 plain record, -1 not a plain record (invalid), 0 UNKNOWN flag.
+pure flow workloadRecordVerdictK3(isPlainRecord: Int) -> Int
+contract {
+  intent { "Decide whether a compute workload value is a plain record." }
+  effects {}
+}
+{
+  if isBinaryFlag(isPlainRecord) == 0 { return 0 }
+  if isPlainRecord == 1 { return 1 }
+  return -1
+}
+
+// Generic field validity: +1 field valid, -1 field invalid, 0 UNKNOWN flag.
+pure flow fieldValidVerdictK3(fieldValid: Int) -> Int
+contract {
+  intent { "Map a host field-validity observation to a K3 verdict, failing closed on UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(fieldValid) == 0 { return 0 }
+  if fieldValid == 1 { return 1 }
+  return -1
+}
+
+// Dimensions check: +1 dimensions valid and length equals rank, -1 otherwise, 0 UNKNOWN flags.
+pure flow dimensionsVerdictK3(dimensionsValidList: Int, lengthEqualsRank: Int) -> Int
+contract {
+  intent { "Decide whether workload dimensions are valid non-negative integers matching rank." }
+  effects {}
+}
+{
+  if isBinaryFlag(dimensionsValidList) == 0 { return 0 }
+  if isBinaryFlag(lengthEqualsRank) == 0 { return 0 }
+  if dimensionsValidList == 0 { return -1 }
+  if lengthEqualsRank == 0 { return -1 }
+  return 1
+}
+
+// Hostile getter outcome: +1 validation threw (treat as invalid), -1 no throw, 0 UNKNOWN flag.
+pure flow hostileReadVerdictK3(readThrew: Int) -> Int
+contract {
+  intent { "Decide whether a workload read threw and must be treated as invalid." }
+  effects {}
+}
+{
+  if isBinaryFlag(readThrew) == 0 { return 0 }
+  if readThrew == 1 { return 1 }
+  return -1
+}
+
+// Effect classification on a target profile: 1 forbidden, 2 unsupported (unknown fails closed), 3 supported, 0 UNKNOWN flags.
+pure flow effectCompatibilityCode(effectForbidden: Int, effectSupported: Int) -> Int
+contract {
+  intent { "Classify a workload effect against a target profile allowlist and denylist." }
+  effects {}
+}
+{
+  if isBinaryFlag(effectForbidden) == 0 { return 0 }
+  if isBinaryFlag(effectSupported) == 0 { return 0 }
+  if effectForbidden == 1 { return 1 }
+  if effectSupported == 0 { return 2 }
+  return 3
+}
+
+// Required capability check: +1 workload declared it, -1 missing (blocker), 0 UNKNOWN flag.
+pure flow requiredCapabilityVerdictK3(workloadDeclaresCapability: Int) -> Int
+contract {
+  intent { "Decide whether a workload declares a capability required by the target." }
+  effects {}
+}
+{
+  if isBinaryFlag(workloadDeclaresCapability) == 0 { return 0 }
+  if workloadDeclaresCapability == 1 { return 1 }
+  return -1
+}
+
+// Memory limit check: 0 no limit declared (warning), +1 within a valid limit, -1 exceeds or invalid limit (blocker), 2 UNKNOWN flags.
+pure flow memoryLimitCode(limitDeclared: Int, limitValidNonNegative: Int, memoryExceedsLimit: Int) -> Int
+contract {
+  intent { "Classify workload memory against a target memory limit." }
+  effects {}
+}
+{
+  if isBinaryFlag(limitDeclared) == 0 { return 2 }
+  if isBinaryFlag(limitValidNonNegative) == 0 { return 2 }
+  if isBinaryFlag(memoryExceedsLimit) == 0 { return 2 }
+  if limitDeclared == 0 { return 0 }
+  if limitValidNonNegative == 0 { return -1 }
+  if memoryExceedsLimit == 1 { return -1 }
+  return 1
+}
+
+// Sensitive data check: +1 sensitive data refused on target, -1 allowed or not sensitive, 0 UNKNOWN flags.
+pure flow sensitiveDataVerdictK3(dataSensitive: Int, targetAllowsSensitive: Int) -> Int
+contract {
+  intent { "Decide whether sensitive workload data is refused on the target." }
+  effects {}
+}
+{
+  if isBinaryFlag(dataSensitive) == 0 { return 0 }
+  if isBinaryFlag(targetAllowsSensitive) == 0 { return 0 }
+  if dataSensitive == 0 { return -1 }
+  if targetAllowsSensitive == 1 { return -1 }
+  return 1
+}
+
+// Compatibility level: 4 incompatible, 1 full, 2 partial (preferred with warnings), 3 degraded (fallback target), 5 partial and not requested, 0 UNKNOWN flags.
+pure flow compatibilityLevelCode(hasBlockers: Int, isPreferred: Int, hasWarnings: Int, isFallback: Int) -> Int
+contract {
+  intent { "Select the compatibility level for a workload on a target profile." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasBlockers) == 0 { return 0 }
+  if isBinaryFlag(isPreferred) == 0 { return 0 }
+  if isBinaryFlag(hasWarnings) == 0 { return 0 }
+  if isBinaryFlag(isFallback) == 0 { return 0 }
+  if hasBlockers == 1 { return 4 }
+  if isPreferred == 1 {
+    if hasWarnings == 0 { return 1 }
+    return 2
+  }
+  if isFallback == 1 { return 3 }
+  return 5
+}
+
+// Incompatible fallback attachment: +1 attach declared fallback, -1 none, 0 UNKNOWN flags.
+pure flow incompatibleFallbackAttachK3(levelIncompatible: Int, fallbackFound: Int) -> Int
+contract {
+  intent { "Decide whether an incompatible result names the workload's declared fallback." }
+  effects {}
+}
+{
+  if isBinaryFlag(levelIncompatible) == 0 { return 0 }
+  if isBinaryFlag(fallbackFound) == 0 { return 0 }
+  if levelIncompatible == 0 { return -1 }
+  if fallbackFound == 1 { return 1 }
+  return -1
+}
+
+// Compatibility report early exit: +1 workload invalid (return none), -1 workload valid, 0 UNKNOWN flag.
+pure flow compatibilityReportEarlyExitK3(workloadInvalid: Int) -> Int
+contract {
+  intent { "Decide whether a compatibility report stops early because the workload is invalid." }
+  effects {}
+}
+{
+  if isBinaryFlag(workloadInvalid) == 0 { return 0 }
+  if workloadInvalid == 1 { return 1 }
+  return -1
+}
+
+// Duplicate profile check: +1 duplicate profile (skip), -1 first profile, 0 UNKNOWN flag.
+pure flow duplicateProfileVerdictK3(profileSeen: Int) -> Int
+contract {
+  intent { "Decide whether a target profile duplicates an earlier profile." }
+  effects {}
+}
+{
+  if isBinaryFlag(profileSeen) == 0 { return 0 }
+  if profileSeen == 1 { return 1 }
+  return -1
+}
+
+// Recommendation candidate: 0 no profile (warning, continue), 1 profile compatible (recommend), 2 profile incompatible (continue), 3 UNKNOWN flags.
+pure flow recommendationCandidateCode(profileFound: Int, levelIncompatible: Int) -> Int
+contract {
+  intent { "Classify a requested target while choosing the recommended compatible target." }
+  effects {}
+}
+{
+  if isBinaryFlag(profileFound) == 0 { return 3 }
+  if isBinaryFlag(levelIncompatible) == 0 { return 3 }
+  if profileFound == 0 { return 0 }
+  if levelIncompatible == 1 { return 2 }
+  return 1
+}
+
+// No compatible target: +1 recommended target is none (error), -1 a target was recommended, 0 UNKNOWN flag.
+pure flow noCompatibleTargetVerdictK3(recommendedIsNone: Int) -> Int
+contract {
+  intent { "Decide whether a compatibility report must report that no requested target is compatible." }
+  effects {}
+}
+{
+  if isBinaryFlag(recommendedIsNone) == 0 { return 0 }
+  if recommendedIsNone == 1 { return 1 }
+  return -1
+}
+
+// Workload id extraction for reports: +1 workload id is a string, -1 use empty id, 0 UNKNOWN flag.
+pure flow workloadIdPresentK3(idIsString: Int) -> Int
+contract {
+  intent { "Decide whether a compatibility report can copy the workload id." }
+  effects {}
+}
+{
+  if isBinaryFlag(idIsString) == 0 { return 0 }
+  if idIsString == 1 { return 1 }
+  return -1
+}

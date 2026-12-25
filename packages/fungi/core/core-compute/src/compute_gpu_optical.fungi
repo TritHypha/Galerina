@@ -1,0 +1,252 @@
+@version 1
+
+/// Pure GPU and optical/photonic planning decision policies, plus the
+/// distributed optical graph admission policy, for Galerina Core Compute
+/// (@galerina/core-compute, Stage 4 Batch 7). Host adapters pass binary
+/// observation flags (0 or 1); any other flag value is UNKNOWN and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Structural validity gate shared by estimators and planners: +1 valid, -1 invalid, 0 UNKNOWN flag.
+pure flow structuralValidityVerdictK3(structuralDiagnosticsPresent: Int) -> Int
+contract {
+  intent { "Decide whether a workload passed structural validation before planning." }
+  effects {}
+}
+{
+  if isBinaryFlag(structuralDiagnosticsPresent) == 0 { return 0 }
+  if structuralDiagnosticsPresent == 1 { return -1 }
+  return 1
+}
+
+// GPU interest: +1 GPU-interesting shape (advisory low), -1 unsuitable, 0 UNKNOWN flags.
+pure flow gpuInterestVerdictK3(kindInteresting: Int, prefersGpu: Int, effectInteresting: Int, operationsAtLeast10000: Int, memoryAtLeast512: Int) -> Int
+contract {
+  intent { "Decide whether a workload shape is GPU-interesting for advisory planning." }
+  effects {}
+}
+{
+  if isBinaryFlag(kindInteresting) == 0 { return 0 }
+  if isBinaryFlag(prefersGpu) == 0 { return 0 }
+  if isBinaryFlag(effectInteresting) == 0 { return 0 }
+  if isBinaryFlag(operationsAtLeast10000) == 0 { return 0 }
+  if isBinaryFlag(memoryAtLeast512) == 0 { return 0 }
+  if kindInteresting == 1 { return 1 }
+  if prefersGpu == 1 { return 1 }
+  if effectInteresting == 1 { return 1 }
+  if operationsAtLeast10000 == 1 { return 1 }
+  if memoryAtLeast512 == 1 { return 1 }
+  return -1
+}
+
+// GPU suitability under the v1 freeze: 1 unknown (invalid), 2 low (interesting), 3 unsuitable, 0 UNKNOWN flags.
+pure flow gpuSuitabilityCode(structuralValid: Int, gpuInteresting: Int) -> Int
+contract {
+  intent { "Select advisory GPU suitability; never high or medium under the v1 freeze." }
+  effects {}
+}
+{
+  if isBinaryFlag(structuralValid) == 0 { return 0 }
+  if isBinaryFlag(gpuInteresting) == 0 { return 0 }
+  if structuralValid == 0 { return 1 }
+  if gpuInteresting == 1 { return 2 }
+  return 3
+}
+
+// GPU precision: 1 unknown (unmapped element type), 2 mixed (ai_inference or tensor), 3 mapped element precision, 0 UNKNOWN flags.
+pure flow gpuPrecisionCode(elementMapped: Int, kindMixed: Int) -> Int
+contract {
+  intent { "Select the advisory GPU precision class from element type and workload kind." }
+  effects {}
+}
+{
+  if isBinaryFlag(elementMapped) == 0 { return 0 }
+  if isBinaryFlag(kindMixed) == 0 { return 0 }
+  if elementMapped == 0 { return 1 }
+  if kindMixed == 1 { return 2 }
+  return 3
+}
+
+// GPU minimum parallelism: 256 when operations >= 10000, otherwise 1; 0 UNKNOWN flag.
+pure flow gpuMinParallelism(operationsAtLeast10000: Int) -> Int
+contract {
+  intent { "Return the advisory GPU minimum parallelism floor." }
+  effects {}
+}
+{
+  if isBinaryFlag(operationsAtLeast10000) == 0 { return 0 }
+  if operationsAtLeast10000 == 1 { return 256 }
+  return 1
+}
+
+// GPU plan extra diagnostics: bit 1 sensitive data, bit 2 unsuitable, bit 4 unknown precision; -1 UNKNOWN flags.
+pure flow gpuPlanDiagnosticMask(sensitive: Int, suitabilityUnsuitable: Int, precisionUnknown: Int) -> Int
+contract {
+  intent { "Return the bitmask of extra GPU plan diagnostics." }
+  effects {}
+}
+{
+  if isBinaryFlag(sensitive) == 0 { return -1 }
+  if isBinaryFlag(suitabilityUnsuitable) == 0 { return -1 }
+  if isBinaryFlag(precisionUnknown) == 0 { return -1 }
+  if sensitive == 1 {
+    if suitabilityUnsuitable == 1 {
+      if precisionUnknown == 1 { return 7 }
+      return 3
+    }
+    if precisionUnknown == 1 { return 5 }
+    return 1
+  }
+  if suitabilityUnsuitable == 1 {
+    if precisionUnknown == 1 { return 6 }
+    return 2
+  }
+  if precisionUnknown == 1 { return 4 }
+  return 0
+}
+
+// GPU fallback reason: 1 sensitive_data, 2 workload_unsuitable, 3 gpu_not_admitted, 0 UNKNOWN flags.
+pure flow gpuFallbackReasonCode(sensitive: Int, suitabilityUnsuitable: Int) -> Int
+contract {
+  intent { "Select the closed GPU fallback reason for a valid workload plan." }
+  effects {}
+}
+{
+  if isBinaryFlag(sensitive) == 0 { return 0 }
+  if isBinaryFlag(suitabilityUnsuitable) == 0 { return 0 }
+  if sensitive == 1 { return 1 }
+  if suitabilityUnsuitable == 1 { return 2 }
+  return 3
+}
+
+// GPU vendor adapter admission under the v1 freeze: always -1 (not admitted).
+pure flow gpuVendorAdapterAdmissionK3(adapterKnown: Int) -> Int
+contract {
+  intent { "Refuse admission of every GPU vendor adapter under the v1 freeze." }
+  effects {}
+}
+{
+  if isBinaryFlag(adapterKnown) == 0 { return -1 }
+  return -1
+}
+
+// Optical need: 1 topology_aware, 2 high_bandwidth, 3 data_movement, 4 none, 0 UNKNOWN flags.
+pure flow opticalNeedCode(routeOrStreamable: Int, streamOrLarge: Int, prefersOrNetworkOrBatchOrMany: Int) -> Int
+contract {
+  intent { "Classify advisory optical need for a structurally valid workload." }
+  effects {}
+}
+{
+  if isBinaryFlag(routeOrStreamable) == 0 { return 0 }
+  if isBinaryFlag(streamOrLarge) == 0 { return 0 }
+  if isBinaryFlag(prefersOrNetworkOrBatchOrMany) == 0 { return 0 }
+  if routeOrStreamable == 1 { return 1 }
+  if streamOrLarge == 1 { return 2 }
+  if prefersOrNetworkOrBatchOrMany == 1 { return 3 }
+  return 4
+}
+
+// Optical recommended mode: 1 none (need none or unknown), 2 photonic_planning_only, 3 optical_io_awareness, 0 UNKNOWN need code.
+pure flow opticalModeCode(needCode: Int) -> Int
+contract {
+  intent { "Map an optical need code to the planning-only recommended mode." }
+  effects {}
+}
+{
+  match needCode {
+    1 => return 2
+    2 => return 3
+    3 => return 3
+    4 => return 1
+    5 => return 1
+    _ => return 0
+  }
+}
+
+// Optical fallback reason before sensitive override: 1 no_optical_need, 2 optical_not_admitted, 0 UNKNOWN flag.
+pure flow opticalInitialReasonCode(needNone: Int) -> Int
+contract {
+  intent { "Select the initial optical fallback reason from the estimated need." }
+  effects {}
+}
+{
+  if isBinaryFlag(needNone) == 0 { return 0 }
+  if needNone == 1 { return 1 }
+  return 2
+}
+
+// Optical network diagnostic: +1 emit network-disallowed diagnostic, -1 not emitted, 0 UNKNOWN flags.
+pure flow opticalNetworkDiagnosticK3(networkDisallowed: Int, needNone: Int) -> Int
+contract {
+  intent { "Decide whether the optical plan reports that the deployment disallows network." }
+  effects {}
+}
+{
+  if isBinaryFlag(networkDisallowed) == 0 { return 0 }
+  if isBinaryFlag(needNone) == 0 { return 0 }
+  if networkDisallowed == 0 { return -1 }
+  if needNone == 1 { return -1 }
+  return 1
+}
+
+// Optical reason after network rule: input reason 1..3, +1 replace with network_disallowed, -1 keep, 0 UNKNOWN.
+pure flow opticalNetworkReasonOverrideK3(networkDiagnosticEmitted: Int, reasonCode: Int) -> Int
+contract {
+  intent { "Decide whether the network-disallowed rule replaces the optical fallback reason." }
+  effects {}
+}
+{
+  if isBinaryFlag(networkDiagnosticEmitted) == 0 { return 0 }
+  if reasonCode < 1 { return 0 }
+  if reasonCode > 3 { return 0 }
+  if networkDiagnosticEmitted == 0 { return -1 }
+  if reasonCode == 2 { return 1 }
+  return -1
+}
+
+// Optical final fallback reason: 1 explicit_cpu_fallback (reason was no_optical_need), 2 keep reason, 0 UNKNOWN.
+pure flow opticalFinalReasonCode(reasonCode: Int) -> Int
+contract {
+  intent { "Map a no-optical-need reason to explicit_cpu_fallback and keep other reasons." }
+  effects {}
+}
+{
+  if reasonCode < 1 { return 0 }
+  if reasonCode > 4 { return 0 }
+  if reasonCode == 1 { return 1 }
+  return 2
+}
+
+// Optical routing mode admission under the v1 freeze: always -1 (not admitted).
+pure flow opticalRoutingModeAdmissionK3(modeKnown: Int) -> Int
+contract {
+  intent { "Refuse admission of every optical routing mode under the v1 freeze." }
+  effects {}
+}
+{
+  if isBinaryFlag(modeKnown) == 0 { return -1 }
+  return -1
+}
+
+// Report the current compute policy for distributed graph admission.
+// There are no inputs. The result is always false, so this helper cannot grant admission.
+// Reused from the Stage 2 REUSE candidate photonic-distributed-graph-admission.fungi
+// (oracle: photonic/distributed-graph.ts#isDistributedGraphAdmitted).
+pure flow isDistributedGraphAdmitted() -> Bool
+contract {
+  intent { "Report that distributed optical graphs are not admitted under the v1 freeze." }
+  effects {}
+}
+{
+  return false
+}
