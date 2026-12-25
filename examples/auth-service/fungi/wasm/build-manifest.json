@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "package": "examples/auth-service/fungi",
+  "zeroImportWasm": true,
+  "modules": [
+    {
+      "name": "deno_adapter_policy",
+      "source": "src/deno_adapter_policy.fungi",
+      "sourceSha256": "d95193feb8dfc452645d4bb01c3293dfa423bc74c51c253db5f8e8e6b1bb063e",
+      "wat": "wasm/deno_adapter_policy.wat",
+      "watSha256": "d1c2dee2c4695a4820da1bafb15c19272f1a3ce86ec0af2401e75c1d9efd8452",
+      "wasm": "wasm/deno_adapter_policy.wasm",
+      "wasmBytes": 371,
+      "wasmSha256": "d715f539e3b53f549248efeb75355c6a91b427a9691c7977539cc260b35db7aa",
+      "imports": 0,
+      "exports": [
+        "denoAdapterGovernanceK3",
+        "denoAdapterRouteK3",
+        "denoAdapterStatusCode",
+        "isBinaryFlag",
+        "memory"
+      ]
+    }
+  ]
+}

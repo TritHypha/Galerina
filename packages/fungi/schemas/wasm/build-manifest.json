@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "package": "packages/fungi/schemas",
+  "zeroImportWasm": true,
+  "modules": [
+    {
+      "name": "dts_schema_policy",
+      "source": "src/dts_schema_policy.fungi",
+      "sourceSha256": "08243bb9390d61d1e7956826a913fabfc41d65bca28388439b540b3e7cbc70f1",
+      "wat": "wasm/dts_schema_policy.wat",
+      "watSha256": "0b84415ddbd0a33a3fb3ce3ffd950cb8e0207c9591cdcf952a525f8444973ba0",
+      "wasm": "wasm/dts_schema_policy.wasm",
+      "wasmBytes": 378,
+      "wasmSha256": "6bb02d573bf51cd71e5b8e6b7f43fcc32144c8062bf85df1a5a530979cae6879",
+      "imports": 0,
+      "exports": [
+        "isBinaryFlag",
+        "memory",
+        "schemaCategoryK3",
+        "schemaContractAdmissionK3",
+        "schemaCoverageGateK3"
+      ]
+    }
+  ]
+}

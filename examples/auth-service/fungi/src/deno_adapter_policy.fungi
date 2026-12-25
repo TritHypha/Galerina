@@ -1,0 +1,69 @@
+@version 1
+
+/// Pure K3 routing and governance policies for examples/auth-service Deno adapter (Stage 5).
+/// Replaces the static routing logic in examples/auth-service/deno-adapter.ts with
+/// fail-closed K3 admission and deterministic HTTP status selection.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Classify an incoming Deno adapter HTTP route under K3.
+// pathKind: 1 = /health, 2 = /auth/verify, 0 = other/unknown
+// methodKind: 1 = GET, 2 = POST, 0 = other
+// Returns +1 for liveness (/health), 0 for bridge-pending (POST /auth/verify), -1 for Not Found or invalid.
+pure flow denoAdapterRouteK3(pathKind: Int, methodKind: Int) -> Int
+contract {
+  intent { "Classify Deno auth-service route as +1 (health), 0 (bridge pending), or -1 (not found/invalid)." }
+  effects {}
+}
+{
+  if pathKind < 0 { return -1 }
+  if pathKind > 2 { return -1 }
+  if methodKind < 0 { return -1 }
+  if methodKind > 2 { return -1 }
+  if pathKind == 1 { return 1 }
+  if pathKind == 2 {
+    if methodKind == 2 { return 0 }
+    return -1
+  }
+  return -1
+}
+
+// Map a classified Deno adapter route to its deterministic HTTP status code.
+pure flow denoAdapterStatusCode(pathKind: Int, methodKind: Int) -> Int
+contract {
+  intent { "Map Deno auth-service route to HTTP status 200, 503, or 404." }
+  effects {}
+}
+{
+  let verdict: Int = denoAdapterRouteK3(pathKind, methodKind)
+  if verdict == 1 { return 200 }
+  if verdict == 0 { return 503 }
+  return 404
+}
+
+// Verify Deno adapter governance admission under K3.
+// Returns +1 iff fungi source is authoritative, phase == 43, and host has zero packages-ts imports.
+pure flow denoAdapterGovernanceK3(hasFungiSource: Int, phaseValid: Int, zeroTsImports: Int) -> Int
+contract {
+  intent { "Return +1 when auth-service adapter governance holds, 0 on missing observation, -1 on violation." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasFungiSource) == 0 { return 0 }
+  if isBinaryFlag(phaseValid) == 0 { return 0 }
+  if isBinaryFlag(zeroTsImports) == 0 { return 0 }
+  if hasFungiSource == 0 { return -1 }
+  if phaseValid == 0 { return -1 }
+  if zeroTsImports == 0 { return -1 }
+  return 1
+}

@@ -1,0 +1,525 @@
+{
+  "schemaVersion": 1,
+  "format": "fungi.dts-derived-schemas.v1",
+  "policyWasm": "wasm/dts_schema_policy.wasm",
+  "totalTrackedDts": 27,
+  "schemas": [
+    {
+      "sourcePath": "packages-ts/galerina-core-cli/src/node-globals.d.ts",
+      "packageName": "galerina-core-cli",
+      "sourceSha256": "943a7a6b770b3b2980e75b72579f857f7519380772eba3e20067a79eb71a4a4f",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:child_process",
+        "node:fs/promises",
+        "node:path",
+        "node:url"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [
+        "ChildProcessLike",
+        "process"
+      ],
+      "exportedSymbols": [
+        "Dirent",
+        "Stats",
+        "dirname",
+        "fileURLToPath",
+        "join",
+        "mkdir",
+        "readFile",
+        "readdir",
+        "relative",
+        "resolve",
+        "spawn",
+        "stat",
+        "writeFile"
+      ],
+      "declarationCount": 19
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-compiler/scripts/write-build-evidence.d.ts",
+      "packageName": "galerina-core-compiler",
+      "sourceSha256": "1f45c21af6de2090e3ef46719511d0ce8f6001b9baed17bebfb45a1ac4e8e68b",
+      "category": "compiler-build-evidence",
+      "categoryCode": 3,
+      "ambientModules": [],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "BuildEvidenceFileRecord",
+        "COMPILER_BUILD_EVIDENCE_SCHEMA",
+        "CONSUMED_COMPILER_OUTPUTS",
+        "CompilerBuildEvidence",
+        "assertNoDuplicateJsonKeys",
+        "createBuildEvidence",
+        "verifyBuildEvidence",
+        "writeBuildEvidence"
+      ],
+      "declarationCount": 8
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-compiler/src/globals.d.ts",
+      "packageName": "galerina-core-compiler",
+      "sourceSha256": "90aefc531b667e760055521786890c3f7c6fc7113f5d03c877ebbe36fbd77d1d",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [],
+      "ambientNamespaces": [],
+      "ambientGlobals": [
+        "Buffer",
+        "ImportMeta",
+        "process"
+      ],
+      "exportedSymbols": [],
+      "declarationCount": 3
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-compiler/src/node-child-process-shim.d.ts",
+      "packageName": "galerina-core-compiler",
+      "sourceSha256": "0ce3d2849090ee8540cf6abb73f102803b1e686ee9f3d9b9e173ae1559762b59",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:child_process"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "SpawnSyncOptions",
+        "SpawnSyncResult",
+        "execSync",
+        "spawnSync"
+      ],
+      "declarationCount": 5
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-compiler/src/node-crypto-shim.d.ts",
+      "packageName": "galerina-core-compiler",
+      "sourceSha256": "7eea567377f3585af06512892e333520c981be0b80cf9e0b237005f5f088db5d",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:crypto"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [
+        "GenerateKeyPairOptions",
+        "GenerateKeyPairResult",
+        "HashResult",
+        "KeyObjectSpec",
+        "PublicKeyObject"
+      ],
+      "exportedSymbols": [
+        "createHash",
+        "createPublicKey",
+        "generateKeyPairSync",
+        "sign",
+        "timingSafeEqual",
+        "verify"
+      ],
+      "declarationCount": 12
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-compiler/src/node-fs-promises-shim.d.ts",
+      "packageName": "galerina-core-compiler",
+      "sourceSha256": "a2ca3c979885ae46529108a3fecd22aeac76b9059739675a0cb2ba79c278311d",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:fs/promises"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "readFile",
+        "writeFile"
+      ],
+      "declarationCount": 3
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-compiler/src/node-fs-shim.d.ts",
+      "packageName": "galerina-core-compiler",
+      "sourceSha256": "d4816cde707bae72d4c1b7e23892198ecba4b0fa9786c23f210aa1db8b3d7bb7",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:fs"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "Dirent",
+        "Stats",
+        "appendFileSync",
+        "closeSync",
+        "constants",
+        "existsSync",
+        "fstatSync",
+        "linkSync",
+        "lstatSync",
+        "mkdirSync",
+        "openSync",
+        "readFileSync",
+        "readSync",
+        "readdirSync",
+        "realpathSync",
+        "rmSync",
+        "rmdirSync",
+        "statSync",
+        "writeFileSync"
+      ],
+      "declarationCount": 20
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-compiler/src/node-http-shim.d.ts",
+      "packageName": "galerina-core-compiler",
+      "sourceSha256": "b622de55713cc4e50e4729b524b9a9a53f14da0cdf18359f2612706aec13793b",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:http"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "createServer"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-compiler/src/node-module-shim.d.ts",
+      "packageName": "galerina-core-compiler",
+      "sourceSha256": "9209e98947af39cb9f16a41fda8708b9a8375ac798f6e8124c4f14e5f3a1acf7",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:module"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "createRequire"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-compiler/src/node-path-shim.d.ts",
+      "packageName": "galerina-core-compiler",
+      "sourceSha256": "844f1ea3cef5811977ae77302943b710cb3b53736adb0c20a45978d2175b718f",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:path"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "basename",
+        "dirname",
+        "extname",
+        "isAbsolute",
+        "join",
+        "relative",
+        "resolve"
+      ],
+      "declarationCount": 8
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-compiler/src/node-url-shim.d.ts",
+      "packageName": "galerina-core-compiler",
+      "sourceSha256": "94c06697d561b56420e6988fa17214862f676bde336c2edcf45df48be5fd1582",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:url"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "fileURLToPath"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-compiler/src/node-util-shim.d.ts",
+      "packageName": "galerina-core-compiler",
+      "sourceSha256": "4b6413c458d4d16cf788bee080b306ab0053daa8c425129cdae36076d666dde7",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:util/types",
+        "node:vm"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "isProxy",
+        "runInNewContext"
+      ],
+      "declarationCount": 4
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-config/src/node-util-shim.d.ts",
+      "packageName": "galerina-core-config",
+      "sourceSha256": "4440302a646b1eaad2eb670f44dee5f88a0832e286da46d81315f8bc4b91c677",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:util/types"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "isProxy"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-core-tasks/src/node-globals.d.ts",
+      "packageName": "galerina-core-tasks",
+      "sourceSha256": "cfc76bba3f7f6dea11cf45fdedae6d328adea835b2097d6edd9e5f10d096f633",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:fs/promises"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "readFile"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-devtools-context/src/webassembly-shim.d.ts",
+      "packageName": "galerina-devtools-context",
+      "sourceSha256": "b78be4183f5403502a767079289cfd258c0fca3bf0a345ed170570a7c96f7f14",
+      "category": "webassembly-host-shim",
+      "categoryCode": 2,
+      "ambientModules": [],
+      "ambientNamespaces": [
+        "WebAssembly"
+      ],
+      "ambientGlobals": [
+        "Imports",
+        "Instance",
+        "Memory"
+      ],
+      "exportedSymbols": [],
+      "declarationCount": 4
+    },
+    {
+      "sourcePath": "packages-ts/galerina-devtools-naming/src/webassembly-shim.d.ts",
+      "packageName": "galerina-devtools-naming",
+      "sourceSha256": "b78be4183f5403502a767079289cfd258c0fca3bf0a345ed170570a7c96f7f14",
+      "category": "webassembly-host-shim",
+      "categoryCode": 2,
+      "ambientModules": [],
+      "ambientNamespaces": [
+        "WebAssembly"
+      ],
+      "ambientGlobals": [
+        "Imports",
+        "Instance",
+        "Memory"
+      ],
+      "exportedSymbols": [],
+      "declarationCount": 4
+    },
+    {
+      "sourcePath": "packages-ts/galerina-devtools-security/src/webassembly-shim.d.ts",
+      "packageName": "galerina-devtools-security",
+      "sourceSha256": "d95f176f1146b32530dd3a49c10be581e08931900ee0864b28e6e655cc30f05c",
+      "category": "webassembly-host-shim",
+      "categoryCode": 2,
+      "ambientModules": [],
+      "ambientNamespaces": [
+        "WebAssembly"
+      ],
+      "ambientGlobals": [
+        "Imports",
+        "Instance",
+        "Memory"
+      ],
+      "exportedSymbols": [],
+      "declarationCount": 4
+    },
+    {
+      "sourcePath": "packages-ts/galerina-framework-app-kernel/src/node-fungi-secret-gate-shim.d.ts",
+      "packageName": "galerina-framework-app-kernel",
+      "sourceSha256": "1fde548de7e126f11eab640e52af7d8a358d167876b69c2c3ba81592cf16d649",
+      "category": "secret-boundary-shim",
+      "categoryCode": 4,
+      "ambientModules": [
+        "node:crypto",
+        "node:fs"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "createHash",
+        "readFileSync"
+      ],
+      "declarationCount": 4
+    },
+    {
+      "sourcePath": "packages-ts/galerina-framework-app-kernel/src/node-secret-arena-shim.d.ts",
+      "packageName": "galerina-framework-app-kernel",
+      "sourceSha256": "d0d017039cf7edc8185d39786c078faeb529177a03e514e7e4fec1a632f61d11",
+      "category": "secret-boundary-shim",
+      "categoryCode": 4,
+      "ambientModules": [
+        "node:child_process",
+        "node:fs",
+        "node:path",
+        "node:url"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [
+        "WebAssembly",
+        "process"
+      ],
+      "exportedSymbols": [
+        "ChildProcess",
+        "dirname",
+        "existsSync",
+        "fileURLToPath",
+        "join",
+        "readSync",
+        "spawn",
+        "writeSync"
+      ],
+      "declarationCount": 14
+    },
+    {
+      "sourcePath": "packages-ts/galerina-framework-app-kernel/src/node-util-shim.d.ts",
+      "packageName": "galerina-framework-app-kernel",
+      "sourceSha256": "28bcbf026a2c0363f34c9b3976561a6ab45094af934e7334cbd54737aa69a3fc",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:util"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "types"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-substrate-math/src/node-util-shim.d.ts",
+      "packageName": "galerina-substrate-math",
+      "sourceSha256": "4440302a646b1eaad2eb670f44dee5f88a0832e286da46d81315f8bc4b91c677",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:util/types"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "isProxy"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-target-ai-accelerator/src/node-util-shim.d.ts",
+      "packageName": "galerina-target-ai-accelerator",
+      "sourceSha256": "4440302a646b1eaad2eb670f44dee5f88a0832e286da46d81315f8bc4b91c677",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:util/types"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "isProxy"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-target-gpu/src/node-util-shim.d.ts",
+      "packageName": "galerina-target-gpu",
+      "sourceSha256": "4440302a646b1eaad2eb670f44dee5f88a0832e286da46d81315f8bc4b91c677",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:util/types"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "isProxy"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-target-native/src/node-crypto.d.ts",
+      "packageName": "galerina-target-native",
+      "sourceSha256": "53cdae9e3f4c2988957d4297cd57931b631ff180bee8c455fa0b5a05598e7455",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:crypto"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "createHash"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-target-wasm/src/node-crypto.d.ts",
+      "packageName": "galerina-target-wasm",
+      "sourceSha256": "53cdae9e3f4c2988957d4297cd57931b631ff180bee8c455fa0b5a05598e7455",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:crypto"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "createHash"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-target-wasm/src/node-util-shim.d.ts",
+      "packageName": "galerina-target-wasm",
+      "sourceSha256": "4440302a646b1eaad2eb670f44dee5f88a0832e286da46d81315f8bc4b91c677",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:util/types"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "isProxy"
+      ],
+      "declarationCount": 2
+    },
+    {
+      "sourcePath": "packages-ts/galerina-tools-benchmark/src/node-util-shim.d.ts",
+      "packageName": "galerina-tools-benchmark",
+      "sourceSha256": "4440302a646b1eaad2eb670f44dee5f88a0832e286da46d81315f8bc4b91c677",
+      "category": "node-host-shim",
+      "categoryCode": 1,
+      "ambientModules": [
+        "node:util/types"
+      ],
+      "ambientNamespaces": [],
+      "ambientGlobals": [],
+      "exportedSymbols": [
+        "isProxy"
+      ],
+      "declarationCount": 2
+    }
+  ]
+}

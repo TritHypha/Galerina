@@ -1,0 +1,72 @@
+@version 1
+
+/// Pure K3 schema contract and coverage policies for Fungi-derived .d.ts schemas (Stage 7).
+/// Governs schema category admission, per-file contract admission, and full-corpus coverage gates.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate a schema category code under K3.
+// 1 = node-host-shim, 2 = webassembly-host-shim, 3 = compiler-build-evidence, 4 = secret-boundary-shim.
+// Returns +1 for a valid category, 0 for unknown (0), -1 for invalid codes.
+pure flow schemaCategoryK3(categoryCode: Int) -> Int
+contract {
+  intent { "Validate Fungi-derived schema category code 1..4 under K3." }
+  effects {}
+}
+{
+  if categoryCode == 0 { return 0 }
+  if categoryCode < 0 { return -1 }
+  if categoryCode > 4 { return -1 }
+  return 1
+}
+
+// Evaluate admission of a single Fungi-derived schema contract under K3.
+// Returns +1 iff source path, declarations, category code, and zero-ts host boundary all hold.
+pure flow schemaContractAdmissionK3(
+  hasSourcePath: Int,
+  hasDeclarations: Int,
+  categoryCode: Int,
+  zeroTsImports: Int
+) -> Int
+contract {
+  intent { "Return +1 when a Fungi-derived schema entry satisfies all zero-trust contract gates." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasSourcePath) == 0 { return 0 }
+  if isBinaryFlag(hasDeclarations) == 0 { return 0 }
+  if isBinaryFlag(zeroTsImports) == 0 { return 0 }
+  let catVerdict: Int = schemaCategoryK3(categoryCode)
+  if catVerdict == 0 { return 0 }
+  if catVerdict == -1 { return -1 }
+  if hasSourcePath == 0 { return -1 }
+  if hasDeclarations == 0 { return -1 }
+  if zeroTsImports == 0 { return -1 }
+  return 1
+}
+
+// Evaluate full-corpus .d.ts schema coverage gate under K3.
+// Returns +1 iff totalCount > 0, coveredCount == totalCount, and mismatchCount == 0.
+pure flow schemaCoverageGateK3(coveredCount: Int, totalCount: Int, mismatchCount: Int) -> Int
+contract {
+  intent { "Return +1 when every tracked .d.ts file is covered with zero schema mismatches." }
+  effects {}
+}
+{
+  if totalCount <= 0 { return 0 }
+  if coveredCount < 0 { return -1 }
+  if mismatchCount < 0 { return -1 }
+  if mismatchCount > 0 { return -1 }
+  if coveredCount != totalCount { return -1 }
+  return 1
+}
