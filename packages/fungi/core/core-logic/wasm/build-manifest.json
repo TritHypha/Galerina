@@ -1,0 +1,112 @@
+{
+  "schema": "galerina.core-logic.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "tri_logic": [
+      "isTriK3",
+      "triNotK3",
+      "triAndK3",
+      "triOrK3",
+      "triNorK3",
+      "triXnorK3",
+      "triImpliesK3",
+      "triToBoolPolicyK3",
+      "triToLogicStateIndex",
+      "logicStateIndexToTri"
+    ],
+    "decision_logic": [
+      "isBinaryFlag",
+      "isDecisionCodeValidK3",
+      "decisionToRuntimeBoolK3",
+      "combineDecisionPairCode",
+      "evaluateCapabilityDecisionCode"
+    ],
+    "bool_boundary": [
+      "boolBoundaryAllowedK3",
+      "boolBoundaryValueK3"
+    ],
+    "omni_logic": [
+      "isOmniStateValidK3",
+      "isOmniUncertainK3",
+      "omniToDecisionCode",
+      "omniTraceRuleCode",
+      "omniEvidenceCountVerdictK3",
+      "holdPinRequestVerdict"
+    ],
+    "logic_definitions": [
+      "isBinaryFlag",
+      "logicWidthVerdictK3",
+      "omniWidthVerdictK3",
+      "isValidLogicStateK3",
+      "truthTableRowVerdictK3",
+      "truthTableCompletenessK3"
+    ]
+  },
+  "artifacts": {
+    "src/tri_logic.fungi": {
+      "bytes": 3800,
+      "sha256": "2431c78d93fa7cd4af243aa09d78811219fa67caa71302f729eccd1b1a051973"
+    },
+    "wasm/tri_logic.wat": {
+      "bytes": 6299,
+      "sha256": "2f58cf7dce505e0bfe4c677abc493131e210e09a83d8efd7ec7fe4556939d661"
+    },
+    "wasm/tri_logic.wasm": {
+      "bytes": 762,
+      "sha256": "f84abdd4b4765ddc08f3aaa66e54fcb05e224380a422ea9f11c7b23e0fa909cf"
+    },
+    "src/decision_logic.fungi": {
+      "bytes": 2608,
+      "sha256": "2cc0ba5ee425f1176444094e91ccd668dc89de4c6dbccbaa4af2db73ec5778fc"
+    },
+    "wasm/decision_logic.wat": {
+      "bytes": 3873,
+      "sha256": "7cb46b0c0bec7b6cc9e0a490e3a2bd3109b67ce5cd63d40717d3eb7faf68e21a"
+    },
+    "wasm/decision_logic.wasm": {
+      "bytes": 505,
+      "sha256": "a852d3fc07e99a96f4506c852321afdef2de67ab4cee3b67597143273e0e6c81"
+    },
+    "src/bool_boundary.fungi": {
+      "bytes": 1552,
+      "sha256": "c12187e885e1144b945519cb2069b5339761ea4ea4ba6c8dfbf8f42d3b04ac6a"
+    },
+    "wasm/bool_boundary.wat": {
+      "bytes": 2619,
+      "sha256": "c0365a3880eec6b79f0d67b14607af3f83308fe135083a23399a3004399e7340"
+    },
+    "wasm/bool_boundary.wasm": {
+      "bytes": 299,
+      "sha256": "298bb544bf2e398518ebbb45a0fc20cfc898d1c54b89bd10effb4cd9e097faaa"
+    },
+    "src/omni_logic.fungi": {
+      "bytes": 3039,
+      "sha256": "4520566e9d0f96e347d1e1378742f1ce1b0599901ebf6b8ff6e0e3366c9d3426"
+    },
+    "wasm/omni_logic.wat": {
+      "bytes": 4071,
+      "sha256": "87f816c746f391b940ead739233e9c51616bb6d3f00e8f8e516e3b2c825dfd19"
+    },
+    "wasm/omni_logic.wasm": {
+      "bytes": 524,
+      "sha256": "a9f84c800a85a69b6e3943d639cfa926c58772378d7ee30e8f831ce40d75c6b1"
+    },
+    "src/logic_definitions.fungi": {
+      "bytes": 3009,
+      "sha256": "e28187c3b1ccebb7da4cb9ab065c5c87d0daeccd8dfac2cb32029be8e391317c"
+    },
+    "wasm/logic_definitions.wat": {
+      "bytes": 4359,
+      "sha256": "14087563e33a419cad740b0efb94eb5d5412bda3169c0c280818e29d13c0a08f"
+    },
+    "wasm/logic_definitions.wasm": {
+      "bytes": 553,
+      "sha256": "46bf4180eb6c37d1fc76d733a50b749d8b52e586ff69a4b80b5360ac5f83690d"
+    }
+  }
+}

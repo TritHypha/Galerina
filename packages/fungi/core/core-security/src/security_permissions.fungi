@@ -1,0 +1,114 @@
+@version 1
+
+/// Pure permission decision and permission-model validation policies for
+/// Galerina Core Security (@galerina/core-security, Stage 4 Batch 6).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Classify whether a permission action code is high-risk: 0=read, 1=write, 2=execute, 3=network, 4=environment, 5=native, 6=unsafe, 7=crypto. Returns +1 high-risk, -1 low-risk, 0 UNKNOWN.
+pure flow isHighRiskActionK3(actionCode: Int) -> Int
+contract {
+  intent { "Classify permission action risk in K3: +1 high-risk, -1 low-risk, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if actionCode < 0 { return 0 }
+  if actionCode == 0 { return -1 }
+  if actionCode == 1 { return -1 }
+  if actionCode <= 7 { return 1 }
+  return 0
+}
+
+// Select the winning grant precedence rank: 1=explicitDeny, 2=wildcardDeny, 3=explicitAllow, 4=wildcardAllow, 0=none, -1=UNKNOWN.
+pure flow grantPrecedenceRank(hasExplicitDeny: Int, hasWildcardDeny: Int, hasExplicitAllow: Int, hasWildcardAllow: Int) -> Int
+contract {
+  intent { "Resolve deny-first grant precedence: explicitDeny > wildcardDeny > explicitAllow > wildcardAllow > none." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasExplicitDeny) == 0 { return -1 }
+  if isBinaryFlag(hasWildcardDeny) == 0 { return -1 }
+  if isBinaryFlag(hasExplicitAllow) == 0 { return -1 }
+  if isBinaryFlag(hasWildcardAllow) == 0 { return -1 }
+  if hasExplicitDeny == 1 { return 1 }
+  if hasWildcardDeny == 1 { return 2 }
+  if hasExplicitAllow == 1 { return 3 }
+  if hasWildcardAllow == 1 { return 4 }
+  return 0
+}
+
+// Decide permission in K3 from winning grant rank (0..4) and defaultEffect (-1=deny, 1=allow): +1 ALLOW, -1 DENY, 0 UNKNOWN.
+pure flow decidePermissionK3(matchedRank: Int, defaultEffectCode: Int) -> Int
+contract {
+  intent { "Evaluate permission decision in K3 fail-closed." }
+  effects {}
+}
+{
+  if matchedRank < 0 { return 0 }
+  if matchedRank == 1 { return -1 }
+  if matchedRank == 2 { return -1 }
+  if matchedRank == 3 { return 1 }
+  if matchedRank == 4 { return 1 }
+  if matchedRank == 0 {
+    if defaultEffectCode == -1 { return -1 }
+    if defaultEffectCode == 1 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+// Validate permission model defaultEffect (-1=deny, 1=allow): +1 valid deny-by-default, -1 critical default-allow, 0 UNKNOWN.
+pure flow validateDefaultEffectK3(defaultEffectCode: Int) -> Int
+contract {
+  intent { "Validate that permission model denies by default." }
+  effects {}
+}
+{
+  if defaultEffectCode == -1 { return 1 }
+  if defaultEffectCode == 1 { return -1 }
+  return 0
+}
+
+// Determine wildcard-allow severity code: 0=none, 2=warning (low-risk action), 4=critical (high-risk action), -1=UNKNOWN.
+pure flow wildcardAllowSeverityCode(isWildcardAllow: Int, actionCode: Int) -> Int
+contract {
+  intent { "Return severity code for wildcard allow grant based on action risk." }
+  effects {}
+}
+{
+  if isBinaryFlag(isWildcardAllow) == 0 { return -1 }
+  if isWildcardAllow == 0 { return 0 }
+  if isHighRiskActionK3(actionCode) == 1 { return 4 }
+  if isHighRiskActionK3(actionCode) == -1 { return 2 }
+  return -1
+}
+
+// K3 verdict for a single permission grant entry: -1 error/critical, 0 warning/unknown, +1 clean.
+pure flow grantEntryVerdictK3(isDuplicate: Int, isEmptyResource: Int, isWildcardAllow: Int, actionCode: Int) -> Int
+contract {
+  intent { "K3 verdict for a single permission grant entry." }
+  effects {}
+}
+{
+  if isBinaryFlag(isDuplicate) == 0 { return 0 }
+  if isBinaryFlag(isEmptyResource) == 0 { return 0 }
+  if isBinaryFlag(isWildcardAllow) == 0 { return 0 }
+  if isHighRiskActionK3(actionCode) == 0 { return 0 }
+  if isEmptyResource == 1 { return -1 }
+  if isWildcardAllow == 1 {
+    if isHighRiskActionK3(actionCode) == 1 { return -1 }
+    return 0
+  }
+  if isDuplicate == 1 { return 0 }
+  return 1
+}

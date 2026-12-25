@@ -1,0 +1,93 @@
+@version 1
+
+/// Pure OmniState classification, confidence-gated Omni-to-Decision conversion,
+/// reasoning-trace rule selection, evidence bounds, and HOLD-pin refusal rules.
+
+// Check whether an OmniState code (1=true, 2=false, 3=unknown, 4=partial_true, 5=partial_false, 6=conflicted, 7=deferred, 8=inconsistent) is valid: +1 valid, -1 invalid.
+pure flow isOmniStateValidK3(stateCode: Int) -> Int
+contract {
+  intent { "Return +1 iff stateCode is in 1..8." }
+  effects {}
+}
+{
+  if stateCode < 1 { return -1 }
+  if stateCode <= 8 { return 1 }
+  return -1
+}
+
+// Classify whether an OmniState code is uncertain (3..8): +1 uncertain, -1 certain (1..2), 0 invalid.
+pure flow isOmniUncertainK3(stateCode: Int) -> Int
+contract {
+  intent { "Classify OmniState uncertainty in K3." }
+  effects {}
+}
+{
+  if stateCode == 1 { return -1 }
+  if stateCode == 2 { return -1 }
+  if stateCode >= 3 && stateCode <= 8 { return 1 }
+  return 0
+}
+
+// Convert OmniState code and confidenceBps (0..10000, threshold 8000 == 0.80) to Decision code: -1=deny, 1=allow, 2=review, 0=invalid.
+pure flow omniToDecisionCode(stateCode: Int, confidenceBps: Int) -> Int
+contract {
+  intent { "Convert OmniState and confidence in basis points to canonical Decision code." }
+  effects {}
+}
+{
+  if isOmniStateValidK3(stateCode) != 1 { return 0 }
+  if stateCode == 2 { return -1 }
+  if stateCode == 1 {
+    if confidenceBps < 0 { return 0 }
+    if confidenceBps > 10000 { return 0 }
+    if confidenceBps >= 8000 { return 1 }
+    return 2
+  }
+  return 2
+}
+
+// Select OmniTraceRule code: 1=deny-false, 2=allow-confident-true, 3=review-low-confidence-true, 4=review-uncertain, 0=review-invalid-input.
+pure flow omniTraceRuleCode(stateCode: Int, confidenceBps: Int) -> Int
+contract {
+  intent { "Select deterministic OmniReasoningTrace rule code." }
+  effects {}
+}
+{
+  if isOmniStateValidK3(stateCode) != 1 { return 0 }
+  if confidenceBps < 0 { return 0 }
+  if confidenceBps > 10000 { return 0 }
+  if stateCode == 2 { return 1 }
+  if stateCode == 1 {
+    if confidenceBps >= 8000 { return 2 }
+    return 3
+  }
+  return 4
+}
+
+// Enforce MAX_OMNI_TRACE_EVIDENCE (64) bound: +1 within bound, -1 exceeded, 0 invalid.
+pure flow omniEvidenceCountVerdictK3(count: Int) -> Int
+contract {
+  intent { "Enforce maximum 64 evidence items in OmniReasoningTrace." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if count > 64 { return -1 }
+  return 1
+}
+
+// Evaluate HOLD-pin request verdict: valid HOLD topic (1..3) without authority fields returns 1 (REQUESTED_NOT_ADMITTED), authority field returns -1 (FORBIDDEN), invalid returns -2 (MALFORMED).
+pure flow holdPinRequestVerdict(hasAuthorityField: Int, isPlainObject: Int, topicCode: Int) -> Int
+contract {
+  intent { "Evaluate core-logic HOLD-pin request without ever releasing authority." }
+  effects {}
+}
+{
+  if hasAuthorityField == 1 { return -1 }
+  if hasAuthorityField != 0 { return -2 }
+  if isPlainObject != 1 { return -2 }
+  if topicCode == 1 { return 1 }
+  if topicCode == 2 { return 1 }
+  if topicCode == 3 { return 1 }
+  return -2
+}

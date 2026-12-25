@@ -1,0 +1,92 @@
+@version 1
+
+/// Pure LogicDefinition, OmniLogicDefinition, LogicState, and TruthTable
+/// structural validation rules for Galerina Core Logic (@galerina/core-logic).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate LogicDefinition width (>= 2) and statesLen == width: +1 valid, -1 invalid width/count, 0 UNKNOWN.
+pure flow logicWidthVerdictK3(width: Int, statesLen: Int) -> Int
+contract {
+  intent { "Validate LogicDefinition width >= 2 and exact states count match." }
+  effects {}
+}
+{
+  if statesLen < 0 { return 0 }
+  if width < 2 { return -1 }
+  if statesLen != width { return -1 }
+  return 1
+}
+
+// Validate OmniLogicDefinition boundedness and width <= 256: +1 valid, -1 invalid, 0 UNKNOWN.
+pure flow omniWidthVerdictK3(width: Int, isOmniKind: Int, isBounded: Int) -> Int
+contract {
+  intent { "Validate OmniLogicDefinition kind, bounded flag, and width <= 256." }
+  effects {}
+}
+{
+  if isBinaryFlag(isOmniKind) == 0 { return 0 }
+  if isBinaryFlag(isBounded) == 0 { return 0 }
+  if isOmniKind != 1 { return -1 }
+  if isBounded != 1 { return -1 }
+  if width < 2 { return -1 }
+  if width > 256 { return -1 }
+  return 1
+}
+
+// Validate LogicState index is within [0, defWidth) and stateWidth == defWidth: +1 valid, -1 invalid, 0 UNKNOWN.
+pure flow isValidLogicStateK3(stateWidth: Int, defWidth: Int, stateIndex: Int) -> Int
+contract {
+  intent { "Check LogicState width equality and index bounds." }
+  effects {}
+}
+{
+  if defWidth < 2 { return 0 }
+  if stateWidth != defWidth { return -1 }
+  if stateIndex < 0 { return -1 }
+  if stateIndex >= defWidth { return -1 }
+  return 1
+}
+
+// Validate a single TruthTableRow: +1 valid, -1 invalid arity/state/duplicate, 0 UNKNOWN.
+pure flow truthTableRowVerdictK3(inputCount: Int, expectedInputCount: Int, allInputsValid: Int, outputValid: Int, isDuplicate: Int) -> Int
+contract {
+  intent { "Validate a truth table row arity, input/output states, and uniqueness." }
+  effects {}
+}
+{
+  if inputCount < 0 { return 0 }
+  if expectedInputCount < 0 { return 0 }
+  if isBinaryFlag(allInputsValid) == 0 { return 0 }
+  if isBinaryFlag(outputValid) == 0 { return 0 }
+  if isBinaryFlag(isDuplicate) == 0 { return 0 }
+  if inputCount != expectedInputCount { return -1 }
+  if allInputsValid != 1 { return -1 }
+  if outputValid != 1 { return -1 }
+  if isDuplicate == 1 { return -1 }
+  return 1
+}
+
+// Check truth table completeness when expectedRows is in [1, 4096]: +1 complete, -1 incomplete, 0 unchecked/invalid.
+pure flow truthTableCompletenessK3(uniqueRows: Int, expectedRows: Int) -> Int
+contract {
+  intent { "Check whether a truth table covers all expectedRows when expectedRows <= 4096." }
+  effects {}
+}
+{
+  if uniqueRows < 0 { return 0 }
+  if expectedRows <= 0 { return 0 }
+  if expectedRows > 4096 { return 0 }
+  if uniqueRows < expectedRows { return -1 }
+  return 1
+}

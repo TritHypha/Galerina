@@ -1,0 +1,141 @@
+@version 1
+
+/// Pure Kleene K3 / Tri logic operations, TriBoolPolicy conversion, and
+/// LogicState index mappings for Galerina Core Logic (@galerina/core-logic).
+
+// Check whether an integer is a valid K3 Tri value (-1, 0, or +1): +1 valid, -1 invalid.
+pure flow isTriK3(v: Int) -> Int
+contract {
+  intent { "Return +1 iff v is -1, 0, or +1, else -1." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return -1
+}
+
+// Kleene K3 logical NOT: +1 -> -1, -1 -> +1, 0 -> 0; invalid input fails closed to 0.
+pure flow triNotK3(v: Int) -> Int
+contract {
+  intent { "Compute Kleene K3 NOT, returning 0 on UNKNOWN or invalid input." }
+  effects {}
+}
+{
+  if v == 1 { return -1 }
+  if v == -1 { return 1 }
+  if v == 0 { return 0 }
+  return 0
+}
+
+// Kleene K3 logical AND: -1 dominates, (+1, +1) -> +1, otherwise 0 (UNKNOWN).
+pure flow triAndK3(a: Int, b: Int) -> Int
+contract {
+  intent { "Compute Kleene K3 AND fail-closed." }
+  effects {}
+}
+{
+  if isTriK3(a) != 1 { return 0 }
+  if isTriK3(b) != 1 { return 0 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 1 && b == 1 { return 1 }
+  return 0
+}
+
+// Kleene K3 logical OR: +1 dominates, (-1, -1) -> -1, otherwise 0 (UNKNOWN).
+pure flow triOrK3(a: Int, b: Int) -> Int
+contract {
+  intent { "Compute Kleene K3 OR fail-closed." }
+  effects {}
+}
+{
+  if isTriK3(a) != 1 { return 0 }
+  if isTriK3(b) != 1 { return 0 }
+  if a == 1 { return 1 }
+  if b == 1 { return 1 }
+  if a == -1 && b == -1 { return -1 }
+  return 0
+}
+
+// Kleene K3 logical NOR: NOT(OR(a, b)).
+pure flow triNorK3(a: Int, b: Int) -> Int
+contract {
+  intent { "Compute Kleene K3 NOR as NOT(OR(a, b))." }
+  effects {}
+}
+{
+  if isTriK3(a) != 1 { return 0 }
+  if isTriK3(b) != 1 { return 0 }
+  return triNotK3(triOrK3(a, b))
+}
+
+// Kleene K3 logical XNOR (equivalence): (+1,+1) or (-1,-1) -> +1, (+1,-1) or (-1,+1) -> -1, else 0.
+pure flow triXnorK3(a: Int, b: Int) -> Int
+contract {
+  intent { "Compute Kleene K3 XNOR equivalence fail-closed." }
+  effects {}
+}
+{
+  if isTriK3(a) != 1 { return 0 }
+  if isTriK3(b) != 1 { return 0 }
+  if a == 1 && b == 1 { return 1 }
+  if a == -1 && b == -1 { return 1 }
+  if a == 1 && b == -1 { return -1 }
+  if a == -1 && b == 1 { return -1 }
+  return 0
+}
+
+// Kleene K3 material implication: A -> B == OR(NOT(A), B).
+pure flow triImpliesK3(antecedent: Int, consequent: Int) -> Int
+contract {
+  intent { "Compute Kleene K3 material implication." }
+  effects {}
+}
+{
+  if isTriK3(antecedent) != 1 { return 0 }
+  if isTriK3(consequent) != 1 { return 0 }
+  return triOrK3(triNotK3(antecedent), consequent)
+}
+
+// Convert Tri (-1, 0, +1) to boolean verdict under TriBoolPolicy (1=unknown_as_false, 2=unknown_as_true, 3=unknown_as_error): +1 true, -1 false, 0 error/refuse.
+pure flow triToBoolPolicyK3(value: Int, policyCode: Int) -> Int
+contract {
+  intent { "Convert Tri value under explicit TriBoolPolicy, returning 0 on unknown_as_error or invalid input." }
+  effects {}
+}
+{
+  if isTriK3(value) != 1 { return 0 }
+  if value == 1 { return 1 }
+  if value == -1 { return -1 }
+  if policyCode == 1 { return -1 }
+  if policyCode == 2 { return 1 }
+  return 0
+}
+
+// Map Tri (-1, 0, +1) to LogicState<3> index (0, 1, 2); returns -1 on invalid input.
+pure flow triToLogicStateIndex(value: Int) -> Int
+contract {
+  intent { "Map K3 Tri value to 0..2 LogicState index." }
+  effects {}
+}
+{
+  if value == -1 { return 0 }
+  if value == 0 { return 1 }
+  if value == 1 { return 2 }
+  return -1
+}
+
+// Map LogicState<3> index (0, 1, 2) to Tri (-1, 0, +1); returns -2 on invalid index.
+pure flow logicStateIndexToTri(index: Int) -> Int
+contract {
+  intent { "Map 0..2 LogicState index back to K3 Tri value." }
+  effects {}
+}
+{
+  if index == 0 { return -1 }
+  if index == 1 { return 0 }
+  if index == 2 { return 1 }
+  return -2
+}

@@ -1,0 +1,50 @@
+@version 1
+
+/// Pure BoolBoundary fail-closed enforcement for TriState (inputKind=1) and
+/// Decision (inputKind=2) in Galerina Core Logic (@galerina/core-logic).
+
+// Determine whether crossing the boolean boundary is allowed: +1 allowed (true/false or allow/deny), -1 fail-closed (unknown/review), 0 invalid input.
+pure flow boolBoundaryAllowedK3(inputKind: Int, stateCode: Int) -> Int
+contract {
+  intent { "Check whether a TriState or Decision is allowed to cross a boolean boundary without failing closed." }
+  effects {}
+}
+{
+  if inputKind == 1 {
+    if stateCode == 1 { return 1 }
+    if stateCode == -1 { return 1 }
+    if stateCode == 0 { return -1 }
+    return 0
+  }
+  if inputKind == 2 {
+    if stateCode == 1 { return 1 }
+    if stateCode == -1 { return 1 }
+    if stateCode == 2 { return -1 }
+    if stateCode == 0 { return -1 }
+    return 0
+  }
+  return 0
+}
+
+// Determine the resulting boolean value at the boundary: +1 true ONLY for TriState true (1,1) or Decision allow (2,1); -1 false for all other valid inputs; 0 invalid.
+pure flow boolBoundaryValueK3(inputKind: Int, stateCode: Int) -> Int
+contract {
+  intent { "Compute fail-closed boolean boundary output value in K3." }
+  effects {}
+}
+{
+  if inputKind == 1 {
+    if stateCode == 1 { return 1 }
+    if stateCode == -1 { return -1 }
+    if stateCode == 0 { return -1 }
+    return 0
+  }
+  if inputKind == 2 {
+    if stateCode == 1 { return 1 }
+    if stateCode == -1 { return -1 }
+    if stateCode == 2 { return -1 }
+    if stateCode == 0 { return -1 }
+    return 0
+  }
+  return 0
+}

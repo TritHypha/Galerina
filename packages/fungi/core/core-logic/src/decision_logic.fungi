@@ -1,0 +1,79 @@
+@version 1
+
+/// Pure 4-state Decision lattice (allow=1, deny=-1, review=2, unknown=0),
+/// deny-first combination, and capability evaluation rules for @galerina/core-logic.
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate a Decision kind code (1=allow, -1=deny, 2=review, 0=unknown): +1 valid, -1 invalid.
+pure flow isDecisionCodeValidK3(kindCode: Int) -> Int
+contract {
+  intent { "Return +1 iff kindCode is a valid Decision code (-1, 0, 1, or 2)." }
+  effects {}
+}
+{
+  if kindCode == -1 { return 1 }
+  if kindCode == 0 { return 1 }
+  if kindCode == 1 { return 1 }
+  if kindCode == 2 { return 1 }
+  return -1
+}
+
+// Convert Decision kind code to runtime boolean K3: only allow (1) yields +1; deny/review/unknown yield -1; invalid yields 0.
+pure flow decisionToRuntimeBoolK3(kindCode: Int) -> Int
+contract {
+  intent { "Fail-closed Decision to runtime boolean conversion: only allow returns +1." }
+  effects {}
+}
+{
+  if kindCode == 1 { return 1 }
+  if kindCode == -1 { return -1 }
+  if kindCode == 2 { return -1 }
+  if kindCode == 0 { return -1 }
+  return 0
+}
+
+// Combine two Decision kind codes under canonical priority: deny (-1) > review (2) > unknown (0) > allow (1).
+pure flow combineDecisionPairCode(leftCode: Int, rightCode: Int) -> Int
+contract {
+  intent { "Combine two Decision kind codes using deny > review > unknown > allow priority." }
+  effects {}
+}
+{
+  if isDecisionCodeValidK3(leftCode) != 1 { return 0 }
+  if isDecisionCodeValidK3(rightCode) != 1 { return 0 }
+  if leftCode == -1 { return -1 }
+  if rightCode == -1 { return -1 }
+  if leftCode == 2 { return 2 }
+  if rightCode == 2 { return 2 }
+  if leftCode == 0 { return 0 }
+  if rightCode == 0 { return 0 }
+  return 1
+}
+
+// Evaluate a capability request against a policy context: -1=deny, 2=review, 1=allow, 0=unknown.
+pure flow evaluateCapabilityDecisionCode(isDenied: Int, requiredPolicyCount: Int, contextEvidenceCount: Int, isGranted: Int) -> Int
+contract {
+  intent { "Evaluate capability decision: explicit deny > missing required policy evidence (review) > explicit grant > unknown." }
+  effects {}
+}
+{
+  if isBinaryFlag(isDenied) == 0 { return 0 }
+  if isBinaryFlag(isGranted) == 0 { return 0 }
+  if requiredPolicyCount < 0 { return 0 }
+  if contextEvidenceCount < 0 { return 0 }
+  if isDenied == 1 { return -1 }
+  if requiredPolicyCount > 0 && contextEvidenceCount == 0 { return 2 }
+  if isGranted == 1 { return 1 }
+  return 0
+}

@@ -1,0 +1,74 @@
+@version 1
+
+/// Pure cryptographic policy validation and security report status selection
+/// for Galerina Core Security (@galerina/core-security).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Check cryptographic minimum key bits (>= 128): +1 valid, -1 too small, 0 UNKNOWN.
+pure flow cryptoMinKeyBitsVerdictK3(minKeyBits: Int) -> Int
+contract {
+  intent { "Enforce minimum 128-bit cryptographic key size." }
+  effects {}
+}
+{
+  if minKeyBits < 0 { return 0 }
+  if minKeyBits < 128 { return -1 }
+  return 1
+}
+
+// Check full cryptographic policy in K3: -1 error (key<128 or weak algo allowed), 0 warning/unknown (no AEAD or invalid input), +1 clean.
+pure flow cryptoPolicyVerdictK3(minKeyBits: Int, weakAllowedCount: Int, requireAead: Int) -> Int
+contract {
+  intent { "Evaluate cryptographic policy into K3 verdict." }
+  effects {}
+}
+{
+  if minKeyBits < 0 { return 0 }
+  if weakAllowedCount < 0 { return 0 }
+  if isBinaryFlag(requireAead) == 0 { return 0 }
+  if minKeyBits < 128 { return -1 }
+  if weakAllowedCount > 0 { return -1 }
+  if requireAead == 0 { return 0 }
+  return 1
+}
+
+// Select canonical SecurityReport status code from diagnostic counts: 4=critical, 3=error, 2=warning, 1=ok, 0=UNKNOWN.
+pure flow selectSecurityStatusCode(criticalCount: Int, errorCount: Int, warningCount: Int) -> Int
+contract {
+  intent { "Select highest-severity SecurityReport status code from diagnostic counts." }
+  effects {}
+}
+{
+  if criticalCount < 0 { return 0 }
+  if errorCount < 0 { return 0 }
+  if warningCount < 0 { return 0 }
+  if criticalCount > 0 { return 4 }
+  if errorCount > 0 { return 3 }
+  if warningCount > 0 { return 2 }
+  return 1
+}
+
+// Map SecurityReport status code (1=ok, 2=warning, 3=error, 4=critical) to K3 verdict: +1 ok, 0 warning/unknown, -1 error/critical.
+pure flow securityReportVerdictK3(statusCode: Int) -> Int
+contract {
+  intent { "Map SecurityReport status code to K3 verdict." }
+  effects {}
+}
+{
+  if statusCode == 1 { return 1 }
+  if statusCode == 2 { return 0 }
+  if statusCode == 3 { return -1 }
+  if statusCode == 4 { return -1 }
+  return 0
+}
