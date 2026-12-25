@@ -1,0 +1,198 @@
+@version 1
+
+/// Shared zero-trust numeric bounds, loop-advance, and overflow-proof Int64 report
+/// count accounting helpers for Galerina core packages and apps built with Galerina.
+/// Package: @galerina/std-helpers (packages/fungi/core/std-helpers).
+/// Host observations (Number.isSafeInteger, v > 0, Number.isFinite) arrive as binary flags,
+/// so no Float ever enters WASM (a +Infinity Float argument traps in WASM arithmetic).
+/// Every out-of-domain flag fails closed to UNKNOWN (0). Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Non-negative safe Int64 admission K3: +1 valid (>= 0), -1 invalid, 0 UNKNOWN flag.
+// isSafeIntFlag is 1 iff the host observed Number.isSafeInteger(value); value is passed as
+// Int64 only when safe (0 otherwise).
+pure flow isNonNegativeSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a value is a non-negative safe integer: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value >= 0 { return 1 }
+  return -1
+}
+
+// Positive safe Int64 admission K3: +1 valid (> 0), -1 invalid, 0 UNKNOWN flag.
+pure flow isPositiveSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a value is a positive safe integer: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value > 0 { return 1 }
+  return -1
+}
+
+// Positive finite bound. Legacy: !(v > 0) || !Number.isFinite(v) is invalid.
+// greaterThanZeroFlag is 1 iff the host observed v > 0 (never true for NaN or -Infinity).
+// finiteFlag is 1 iff the host observed Number.isFinite(v).
+// +1 valid positive finite, -1 invalid, 0 UNKNOWN flag.
+pure flow isPositiveFiniteK3(greaterThanZeroFlag: Int, finiteFlag: Int) -> Int
+contract {
+  intent { "Verify a value is a positive finite number: +1 valid, -1 invalid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(greaterThanZeroFlag) == 0 { return 0 }
+  if isBinaryFlag(finiteFlag) == 0 { return 0 }
+  if greaterThanZeroFlag == 0 { return -1 }
+  if finiteFlag == 0 { return -1 }
+  return 1
+}
+
+// Empty collection check for host-observed lengths.
+// isSafeIntFlag is 1 iff the observed length is a safe integer.
+// +1 empty, -1 non-empty, 0 UNKNOWN.
+pure flow isZeroLengthK3(isSafeIntFlag: Int, length: Int64) -> Int
+contract {
+  intent { "Decide whether a collection length is exactly zero: +1 empty, -1 non-empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if length == 0 { return 1 }
+  return -1
+}
+
+// Overflow-safe loop advance for bounded scans over slices of at most 65536 bytes.
+pure flow nextScanIndex(i: Int, len: Int) -> Int
+contract {
+  intent { "Advance a bounded scan index by one, or jump to len when out of range." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  return i + 1
+}
+
+// Overflow-proof export report derived outcome.
+// Consistency verified + failed <= table is checked as failed <= table && verified <= table - failed,
+// so no Int64 addition can overflow.
+//  0 = UNKNOWN (invalid binary flags)
+// -2 = invalid counts (one or more counts failed isNonNegativeSafeI64K3)
+// -1 = inconsistent counts (verifiedCount + failedCount > tableCount)
+//  1 = verified
+//  2 = failed
+//  3 = not_verified (empty: tableCount == 0)
+//  4 = not_verified (tableCount > 0, not all verified)
+pure flow deriveExportReportOutcome(
+  tableSafe: Int, tableCount: Int64,
+  verifiedSafe: Int, verifiedCount: Int64,
+  failedSafe: Int, failedCount: Int64
+) -> Int
+contract {
+  intent { "Derive export report verification status and consistency outcome from Int64 counts without overflow." }
+  effects {}
+}
+{
+  let vTbl: Int = isNonNegativeSafeI64K3(tableSafe, tableCount)
+  if vTbl == 0 { return 0 }
+  let vVer: Int = isNonNegativeSafeI64K3(verifiedSafe, verifiedCount)
+  if vVer == 0 { return 0 }
+  let vFail: Int = isNonNegativeSafeI64K3(failedSafe, failedCount)
+  if vFail == 0 { return 0 }
+  if vTbl != 1 { return -2 }
+  if vVer != 1 { return -2 }
+  if vFail != 1 { return -2 }
+  if failedCount > tableCount { return -1 }
+  let remaining: Int64 = tableCount - failedCount
+  if verifiedCount > remaining { return -1 }
+  if failedCount > 0 { return 2 }
+  if tableCount > 0 && verifiedCount == tableCount { return 1 }
+  if tableCount > 0 { return 4 }
+  return 3
+}
+
+// Overflow-proof restore report derived outcome:
+//  0 = UNKNOWN (invalid binary flags)
+// -2 = invalid counts
+// -1 = inconsistent counts (verifiedTableCount + failedTableCount > tableCount)
+//  1 = verified
+//  2 = failed (rows matched; failed due to failedTableCount > 0 or schema mismatch)
+//  5 = failed with row count mismatch (expectedRowCount != restoredRowCount)
+//  3 = not_verified (empty: tableCount == 0)
+//  4 = not_verified (tableCount > 0, not all verified)
+pure flow deriveRestoreReportOutcome(
+  tableSafe: Int, tableCount: Int64,
+  verSafe: Int, verifiedTableCount: Int64,
+  failSafe: Int, failedTableCount: Int64,
+  expRowSafe: Int, expectedRowCount: Int64,
+  resRowSafe: Int, restoredRowCount: Int64,
+  schemaMatchedFlag: Int
+) -> Int
+contract {
+  intent { "Derive restore report verification status, row-count match, and consistency outcome from Int64 counts without overflow." }
+  effects {}
+}
+{
+  if isBinaryFlag(schemaMatchedFlag) == 0 { return 0 }
+  let vTbl: Int = isNonNegativeSafeI64K3(tableSafe, tableCount)
+  if vTbl == 0 { return 0 }
+  let vVer: Int = isNonNegativeSafeI64K3(verSafe, verifiedTableCount)
+  if vVer == 0 { return 0 }
+  let vFail: Int = isNonNegativeSafeI64K3(failSafe, failedTableCount)
+  if vFail == 0 { return 0 }
+  let vExp: Int = isNonNegativeSafeI64K3(expRowSafe, expectedRowCount)
+  if vExp == 0 { return 0 }
+  let vRes: Int = isNonNegativeSafeI64K3(resRowSafe, restoredRowCount)
+  if vRes == 0 { return 0 }
+  if vTbl != 1 { return -2 }
+  if vVer != 1 { return -2 }
+  if vFail != 1 { return -2 }
+  if vExp != 1 { return -2 }
+  if vRes != 1 { return -2 }
+  if failedTableCount > tableCount { return -1 }
+  let remaining: Int64 = tableCount - failedTableCount
+  if verifiedTableCount > remaining { return -1 }
+  if expectedRowCount != restoredRowCount { return 5 }
+  if failedTableCount > 0 { return 2 }
+  if schemaMatchedFlag == 0 { return 2 }
+  if tableCount > 0 && verifiedTableCount == tableCount { return 1 }
+  if tableCount > 0 { return 4 }
+  return 3
+}
+
+// Report status derivation. Legacy: any error -> "failed"; else any warning -> "partial"; else "success".
+// hasErrorFlag / hasWarningFlag are 1 iff a diagnostics scan found that severity.
+// The host evaluates the warning scan only when no error was found (legacy short-circuit),
+// passing 0 for hasWarningFlag when it was skipped.
+// Codes: 3 failed, 2 partial, 1 success, 0 UNKNOWN.
+pure flow deriveReportStatusCode(hasErrorFlag: Int, hasWarningFlag: Int) -> Int
+contract {
+  intent { "Derive the report status code from carried diagnostics: 3 failed, 2 partial, 1 success, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasErrorFlag) == 0 { return 0 }
+  if hasErrorFlag == 1 { return 3 }
+  if isBinaryFlag(hasWarningFlag) == 0 { return 0 }
+  if hasWarningFlag == 1 { return 2 }
+  return 1
+}

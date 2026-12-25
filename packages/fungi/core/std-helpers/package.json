@@ -1,0 +1,16 @@
+{
+  "name": "@galerina/std-helpers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared zero-trust .fungi + deterministic zero-import WASM helper library for Galerina core packages and apps built with Galerina",
+  "exports": {
+    ".": "./host/index.mjs",
+    "./k3": "./host/_k3.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test tests/std-helpers.test.mjs"
+  }
+}

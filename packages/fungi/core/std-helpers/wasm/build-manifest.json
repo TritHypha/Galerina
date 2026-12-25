@@ -1,0 +1,116 @@
+{
+  "schema": "galerina.std-helpers.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "k3_helpers": [
+      "isBinaryFlag",
+      "isK3Verdict",
+      "vAndK3",
+      "vOrK3",
+      "vNotK3",
+      "conditionVerdictK3",
+      "requirementSatisfiedK3",
+      "optionalRefValidK3",
+      "impliesK3",
+      "shortCircuitOrMissingK3"
+    ],
+    "bounds_helpers": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "isNonNegativeSafeI64K3",
+      "isPositiveSafeI64K3",
+      "isPositiveFiniteK3",
+      "isZeroLengthK3",
+      "nextScanIndex",
+      "deriveExportReportOutcome",
+      "deriveRestoreReportOutcome",
+      "deriveReportStatusCode"
+    ],
+    "text_and_bytes_helpers": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "bytesEqualK3",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "nextUnitIndex",
+      "isNonBlankTrimmedK3",
+      "keepStartIfSeen",
+      "markSeenIfNonWs",
+      "advanceUntilSeen",
+      "trimStartByte",
+      "extendEndIfNonWs",
+      "trimEndByte",
+      "asciiLowerByte",
+      "eqAsciiLowerByte",
+      "combineAllOk",
+      "incBounded",
+      "isAsciiHexByte",
+      "isValidExpectedHexLen",
+      "isSha256At",
+      "isSha384At",
+      "isSha512At",
+      "isBlake3At",
+      "checksumAlgorithmExpectedHexLen",
+      "isKnownChecksumAlgorithmK3",
+      "validateChecksumDigestK3",
+      "isAsciiLetterByte",
+      "isPathSepByte",
+      "hasDriveLetterPrefix",
+      "nextPathSegState",
+      "markTraversalIfDotDotSep",
+      "markIfNulByte",
+      "rejectIfFlagged",
+      "emptyPathVerdict",
+      "blankAfterTrimHit",
+      "dotDotHit",
+      "isSafeRelativePathK3"
+    ]
+  },
+  "artifacts": {
+    "src/k3_helpers.fungi": {
+      "bytes": 4860,
+      "sha256": "03f2750df1a90bb9ad856e4e7d013b55df589445f215f7a23899d6122cc05e27"
+    },
+    "wasm/k3_helpers.wat": {
+      "bytes": 5910,
+      "sha256": "d9afbbfe7584006f015bacf5044075a16f950a3215c302b175752ec4346c9c2c"
+    },
+    "wasm/k3_helpers.wasm": {
+      "bytes": 713,
+      "sha256": "9cc982667d38a402726fdaede2d45d585bddb3bd16612b0da0d35c569f97fc2c"
+    },
+    "src/bounds_helpers.fungi": {
+      "bytes": 7489,
+      "sha256": "ccac6142d7929b5d923628ec919687b44ff615e0fed8671dad39536e450e59db"
+    },
+    "wasm/bounds_helpers.wat": {
+      "bytes": 11612,
+      "sha256": "f0425c290e0fb86b2804d3937891535c10c2d58ee6899a4f8fa1c2f4b79f42c8"
+    },
+    "wasm/bounds_helpers.wasm": {
+      "bytes": 1235,
+      "sha256": "1b208be260ef5ad99fd95170df18d3b97ef28f55a058d1f065742ec8c68d568f"
+    },
+    "src/text_and_bytes_helpers.fungi": {
+      "bytes": 17659,
+      "sha256": "4e06c13d2446fb1c6f402023ca774a040ebb27ddd2ee36c8e33585d3e416b523"
+    },
+    "wasm/text_and_bytes_helpers.wat": {
+      "bytes": 46187,
+      "sha256": "bb9f2ab0720ef115efd3a59910122bc8dc464072ab99839909168b09920b87d8"
+    },
+    "wasm/text_and_bytes_helpers.wasm": {
+      "bytes": 4685,
+      "sha256": "123d8fd0d0e7cfb961a2b9e5135207dd8eedb8c593f796d34cd9ff48ced93b9c"
+    }
+  }
+}

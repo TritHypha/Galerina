@@ -1,0 +1,614 @@
+@version 1
+
+/// Shared zero-trust linear-memory byte, text, checksum, and path helpers for Galerina core
+/// packages and apps built with Galerina.
+/// Package: @galerina/std-helpers (packages/fungi/core/std-helpers).
+/// Byte reads go through Slice.inBoundsK3 + Slice.readU8; equality uses constant-time Slice.eqBytesK3.
+/// Trim helpers use the full ECMAScript TrimString whitespace set (25 code points):
+/// U+0009..U+000D, U+0020, U+00A0, U+1680, U+2000..U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF.
+/// Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Constant-time byte-slice equality via Slice.eqBytesK3: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices in linear memory in constant time: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow isAsciiTrimWsByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII JS trim whitespace (HT, LF, VT, FF, CR, SP), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b >= 9 && b <= 13 { return 1 }
+  return 0
+}
+
+// Full ECMAScript TrimString whitespace set (WhiteSpace + LineTerminator).
+pure flow wsStepAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-8 JS-trim whitespace sequence width (1, 2, or 3) at index i, or 0 if non-whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  let b0: Int = Slice.readU8(base, len, i)
+  if isAsciiTrimWsByte(b0) == 1 { return 1 }
+  if b0 == 194 && i + 1 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    if b1 == 160 { return 2 }
+    return 0
+  }
+  if b0 == 225 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 154 && b2 == 128 { return 3 }
+    return 0
+  }
+  if b0 == 226 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 128 && b2 >= 128 && b2 <= 138 { return 3 }
+    if b1 == 128 && b2 == 168 { return 3 }
+    if b1 == 128 && b2 == 169 { return 3 }
+    if b1 == 128 && b2 == 175 { return 3 }
+    if b1 == 129 && b2 == 159 { return 3 }
+    return 0
+  }
+  if b0 == 227 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 128 && b2 == 128 { return 3 }
+    return 0
+  }
+  if b0 == 239 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 187 && b2 == 191 { return 3 }
+    return 0
+  }
+  return 0
+}
+
+pure flow markFoundIfZero(found: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 if already found or step == 0, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow nextWsIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by step when step > 0, or jump to len to terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return len
+}
+
+// Advance one scan unit without terminating on non-whitespace: whitespace width, or 1 byte.
+pure flow nextUnitIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance a full-scan index by the whitespace width, or by one byte when not whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return i + 1
+}
+
+// Validate non-blank string after JS trim. Returns +1 non-blank, -1 blank/empty, 0 UNKNOWN.
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether UTF-8 bytes in linear memory contain any non-whitespace character: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    found = markFoundIfZero(found, step)
+    i = nextWsIndex(i, step, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+// trimStartByte loop state helpers.
+pure flow keepStartIfSeen(start: Int, seen: Int, i: Int, step: Int) -> Int
+contract {
+  intent { "Record i as the trim start at the first non-whitespace unit; keep the recorded start afterwards." }
+  effects {}
+}
+{
+  if seen == 1 { return start }
+  if step == 0 { return i }
+  return start
+}
+
+pure flow markSeenIfNonWs(seen: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 once a non-whitespace unit has been seen, else 0." }
+  effects {}
+}
+{
+  if seen == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow advanceUntilSeen(i: Int, step: Int, seen: Int, len: Int) -> Int
+contract {
+  intent { "Advance the leading-trim scan while only whitespace has been seen, else jump to len." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if seen == 1 { return len }
+  if step == 0 { return len }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return i + 1
+}
+
+// Byte offset where String.prototype.trim would start (leading JS whitespace removed).
+// Returns len when the input is blank after trim; -1 on UNKNOWN bounds.
+pure flow trimStartByte(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the byte offset of the first non-JS-whitespace character, len if blank, -1 on UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 65536 { return -1 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -1 }
+  mut start: Int = 0
+  mut seen: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    start = keepStartIfSeen(start, seen, i, step)
+    seen = markSeenIfNonWs(seen, step)
+    i = advanceUntilSeen(i, step, seen, len)
+  }
+  if seen == 0 { return len }
+  return start
+}
+
+pure flow extendEndIfNonWs(end: Int, step: Int, i: Int) -> Int
+contract {
+  intent { "Extend the trim end to i + 1 when the unit at i is not whitespace, else keep end." }
+  effects {}
+}
+{
+  if i < 0 { return end }
+  if i >= 65536 { return end }
+  if step == 0 { return i + 1 }
+  return end
+}
+
+// Exclusive byte offset where String.prototype.trim would end (trailing JS whitespace removed).
+// Returns 0 when the input is blank after trim; -1 on UNKNOWN bounds.
+pure flow trimEndByte(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the exclusive byte offset just past the last non-JS-whitespace character, 0 if blank, -1 on UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 65536 { return -1 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -1 }
+  mut end: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    end = extendEndIfNonWs(end, step, i)
+    i = nextUnitIndex(i, step, len)
+  }
+  return end
+}
+
+// --- ASCII case folding ---
+
+pure flow asciiLowerByte(b: Int) -> Int
+contract {
+  intent { "Lowercase ASCII A-Z to a-z; leave other bytes unchanged." }
+  effects {}
+}
+{
+  if b < 65 { return b }
+  if b > 90 { return b }
+  return b + 32
+}
+
+pure flow eqAsciiLowerByte(b: Int, lower: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b lowercased equals the ASCII lowercase byte lower, else 0." }
+  effects {}
+}
+{
+  if asciiLowerByte(b) == lower { return 1 }
+  return 0
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve 1 iff both acc and item are 1, else 0." }
+  effects {}
+}
+{
+  if acc != 1 { return 0 }
+  if item != 1 { return 0 }
+  return 1
+}
+
+pure flow incBounded(i: Int, len: Int) -> Int
+contract {
+  intent { "Increment loop index i within bounded 0..65536 range." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  return i + 1
+}
+
+pure flow isAsciiHexByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII hex [0-9A-Fa-f], else 0." }
+  effects {}
+}
+{
+  if b >= 48 && b <= 57 { return 1 }
+  if b >= 65 && b <= 70 { return 1 }
+  if b >= 97 && b <= 102 { return 1 }
+  return 0
+}
+
+pure flow isValidExpectedHexLen(expectedLen: Int) -> Int
+contract {
+  intent { "Return 1 iff expectedLen is a known fixed digest hex length (64, 96, or 128), else 0." }
+  effects {}
+}
+{
+  if expectedLen == 64 { return 1 }
+  if expectedLen == 96 { return 1 }
+  if expectedLen == 128 { return 1 }
+  return 0
+}
+
+// --- Closed vocabulary: checksum algorithms (sha256, sha384, sha512, blake3) ---
+// Byte matching is immune to JS Object.prototype keys (constructor, __proto__, toString).
+
+pure flow isSha256At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'sha256', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 104 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 50 { return 0 }
+  if Slice.readU8(base, len, 4) != 53 { return 0 }
+  if Slice.readU8(base, len, 5) != 54 { return 0 }
+  return 1
+}
+
+pure flow isSha384At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'sha384', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 104 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 51 { return 0 }
+  if Slice.readU8(base, len, 4) != 56 { return 0 }
+  if Slice.readU8(base, len, 5) != 52 { return 0 }
+  return 1
+}
+
+pure flow isSha512At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'sha512', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 104 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 53 { return 0 }
+  if Slice.readU8(base, len, 4) != 49 { return 0 }
+  if Slice.readU8(base, len, 5) != 50 { return 0 }
+  return 1
+}
+
+pure flow isBlake3At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'blake3', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 108 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 107 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 51 { return 0 }
+  return 1
+}
+
+// Return expected hex digest length (64, 96, 128), -1 for unknown algorithm, 0 for UNKNOWN/out-of-bounds.
+pure flow checksumAlgorithmExpectedHexLen(base: Int, len: Int) -> Int
+contract {
+  intent { "Return expected hex digest length (64, 96, 128) for a known checksum algorithm, -1 if unknown, 0 on UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isSha256At(base, len) == 1 { return 64 }
+  if isSha384At(base, len) == 1 { return 96 }
+  if isSha512At(base, len) == 1 { return 128 }
+  if isBlake3At(base, len) == 1 { return 64 }
+  return -1
+}
+
+pure flow isKnownChecksumAlgorithmK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify checksum algorithm is in {sha256, sha384, sha512, blake3}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let expected: Int = checksumAlgorithmExpectedHexLen(base, len)
+  if expected == 0 { return 0 }
+  if expected > 0 { return 1 }
+  return -1
+}
+
+// Validate checksum digest hex string against expectedLen (64, 96, 128).
+// Returns +1 valid, -1 invalid, 0 UNKNOWN.
+pure flow validateChecksumDigestK3(base: Int, len: Int, expectedLen: Int) -> Int
+contract {
+  intent { "Verify digest bytes are ASCII hex of exact expectedLen (64, 96, or 128): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isValidExpectedHexLen(expectedLen) == 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != expectedLen { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isAsciiHexByte(b))
+    i = incBounded(i, len)
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+// --- Policy-flagged safe relative path (zip-slip) validation ---
+
+pure flow isAsciiLetterByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII letter [A-Za-z], else 0." }
+  effects {}
+}
+{
+  if b >= 65 && b <= 90 { return 1 }
+  if b >= 97 && b <= 122 { return 1 }
+  return 0
+}
+
+pure flow isPathSepByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is '/' (47) or backslash (92), else 0." }
+  effects {}
+}
+{
+  if b == 47 { return 1 }
+  if b == 92 { return 1 }
+  return 0
+}
+
+pure flow hasDriveLetterPrefix(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes start with ASCII [A-Za-z]: drive-letter prefix, else 0." }
+  effects {}
+}
+{
+  if len < 2 { return 0 }
+  if len > 65536 { return 0 }
+  let b0: Int = Slice.readU8(base, len, 0)
+  let b1: Int = Slice.readU8(base, len, 1)
+  if isAsciiLetterByte(b0) == 1 && b1 == 58 { return 1 }
+  return 0
+}
+
+// Path segment FSM for exact '..' segment detection:
+// 0 = segment start, 1 = saw '.', 2 = saw '..', 3 = non-'..' segment.
+pure flow nextPathSegState(state: Int, b: Int) -> Int
+contract {
+  intent { "Advance path-segment dot-dot FSM on byte b." }
+  effects {}
+}
+{
+  if isPathSepByte(b) == 1 { return 0 }
+  if b == 46 {
+    if state == 0 { return 1 }
+    if state == 1 { return 2 }
+    return 3
+  }
+  return 3
+}
+
+pure flow markTraversalIfDotDotSep(hasTraversal: Int, state: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 if traversal already marked or byte b closes a '..' path segment, else 0." }
+  effects {}
+}
+{
+  if hasTraversal == 1 { return 1 }
+  if state == 2 && isPathSepByte(b) == 1 { return 1 }
+  return 0
+}
+
+pure flow markIfNulByte(hasNul: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 if a NUL byte was already seen or byte b is NUL, else 0." }
+  effects {}
+}
+{
+  if hasNul == 1 { return 1 }
+  if b == 0 { return 1 }
+  return 0
+}
+
+pure flow rejectIfFlagged(flag: Int, hit: Int) -> Int
+contract {
+  intent { "Return 1 iff policy flag is enabled (1) and the condition hit (1), else 0." }
+  effects {}
+}
+{
+  if flag != 1 { return 0 }
+  if hit != 1 { return 0 }
+  return 1
+}
+
+pure flow emptyPathVerdict(rejectBlankAfterTrim: Int) -> Int
+contract {
+  intent { "Decide an empty path: -1 when blank-after-trim rejection is enabled, else +1." }
+  effects {}
+}
+{
+  if rejectBlankAfterTrim == 1 { return -1 }
+  return 1
+}
+
+pure flow blankAfterTrimHit(nonBlankK3: Int) -> Int
+contract {
+  intent { "Return 1 unless the non-blank-after-trim verdict is verified +1 (fail closed), else 0." }
+  effects {}
+}
+{
+  if nonBlankK3 == 1 { return 0 }
+  return 1
+}
+
+pure flow dotDotHit(hasTraversal: Int, segState: Int) -> Int
+contract {
+  intent { "Return 1 iff a '..' path segment was seen, else 0." }
+  effects {}
+}
+{
+  if hasTraversal == 1 { return 1 }
+  if segState == 2 { return 1 }
+  return 0
+}
+
+// Policy-flagged safe relative path check. Each policy flag is binary (1 = enforce, 0 = skip);
+// any non-binary flag yields 0 UNKNOWN.
+// Always enforced: embedded NUL bytes are rejected.
+// Returns +1 safe, -1 unsafe, 0 UNKNOWN.
+pure flow isSafeRelativePathK3(
+  base: Int, len: Int,
+  rejectBlankAfterTrim: Int,
+  rejectLeadingSeparators: Int,
+  rejectDriveLetters: Int,
+  rejectDotDotSegments: Int
+) -> Int
+contract {
+  intent { "Verify a path is a safe relative path under explicit policy flags, rejecting NUL bytes: +1 safe, -1 unsafe, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(rejectBlankAfterTrim) == 0 { return 0 }
+  if isBinaryFlag(rejectLeadingSeparators) == 0 { return 0 }
+  if isBinaryFlag(rejectDriveLetters) == 0 { return 0 }
+  if isBinaryFlag(rejectDotDotSegments) == 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return emptyPathVerdict(rejectBlankAfterTrim) }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if rejectIfFlagged(rejectBlankAfterTrim, blankAfterTrimHit(isNonBlankTrimmedK3(base, len))) == 1 { return -1 }
+  let b0: Int = Slice.readU8(base, len, 0)
+  if rejectIfFlagged(rejectLeadingSeparators, isPathSepByte(b0)) == 1 { return -1 }
+  if rejectIfFlagged(rejectDriveLetters, hasDriveLetterPrefix(base, len)) == 1 { return -1 }
+  mut segState: Int = 0
+  mut hasTraversal: Int = 0
+  mut hasNul: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    hasTraversal = markTraversalIfDotDotSep(hasTraversal, segState, b)
+    segState = nextPathSegState(segState, b)
+    hasNul = markIfNulByte(hasNul, b)
+    i = incBounded(i, len)
+  }
+  if hasNul == 1 { return -1 }
+  if rejectIfFlagged(rejectDotDotSegments, dotDotHit(hasTraversal, segState)) == 1 { return -1 }
+  return 1
+}
