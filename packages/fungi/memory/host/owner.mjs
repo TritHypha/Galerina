@@ -68,7 +68,9 @@ const overrunPolicy=loadControl(new URL("../wasm/owner_overrun.wasm",import.meta
  "b22a3cd2e9a6a45abef9f9b3455d4a54a1fe9c24d09157be39d4d84db2acf0e8");
 const recovery=loadControl(new URL("../wasm/owner_recovery.wasm",import.meta.url),545,
  "b9ffa905ff91343a0cbc0215b47ff305188ebbbafe9dac78498a4de8956e3b7f");
-const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy,recovery];
+const journalPolicy=loadControl(new URL("../wasm/owner_journal.wasm",import.meta.url),556,
+ "773c022c658c3bd92b417bf7144663361f029cb2dcf02c96183fb1f9f96b84e7");
+const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy,recovery,journalPolicy];
 const policyEvidence=controls.some(m=>m.evidence===-1)?-1:
  controls.every(m=>m.ready===true&&m.evidence===1)?1:0;
 const origin="0".repeat(64);
@@ -118,10 +120,11 @@ function readJournal(path,identity,bytes) {
 }
 
 function verifyBytes(a) {
- if(!a||!witness.ready||!i32(a.count)||a.count>MAX||!i32(a.bytes)||a.bytes>MAX*512||
-    typeof a.path!=="string"||a.path.length>4096||a.path.includes("\0")||!isAbsolute(a.path)||
-    typeof a.identity!=="string"||!/^\d+\/\d+$/.test(a.identity)||
-    ![a.digest,a.content].every(v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v)))return 0;
+ if(!a||!witness.ready||!journalPolicy.ready||!i32(a.count)||!i32(a.bytes)||typeof a.path!=="string")return 0;
+ const pathValid=!a.path.includes("\0")&&isAbsolute(a.path)?1:0;
+ const identityValid=typeof a.identity==="string"&&/^\d+\/\d+$/.test(a.identity)?1:0;
+ const digestsValid=[a.digest,a.content].every(v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v))?1:0;
+ if(journalPolicy.gate.journalAnchorBoundsK3(a.count,a.bytes,a.path.length,pathValid,identityValid,digestsValid)!==1)return 0;
  const file=readJournal(a.path,a.identity,a.bytes);
  if(!file.ok)return file.evidence;
  if(hash(file.raw)!==a.content)return -1;
@@ -574,18 +577,20 @@ function newAnchor(db,epoch,allocation,path,identity) {
 // Read every registered journal under the paired database lock, including
 // earlier epochs. A missing file must not mask a later confirmed mismatch.
 function journalSetK3(db) {
- if(db.isTransaction!==true)return 0;
- const rows=db.prepare("SELECT * FROM issuer.anchors ORDER BY epoch,allocation LIMIT 4097").all();
- if(rows.length>MAX)return -1;
+ if(!journalPolicy.ready||!witness.ready)return 0;
+ const rows=db.isTransaction===true?db.prepare("SELECT * FROM issuer.anchors ORDER BY epoch,allocation LIMIT 4097").all():[];
+ const header=journalPolicy.gate.journalSetHeaderK3(db.isTransaction===true?1:0,rows.length);
+ if(header!==1)return header;
  let total=0;
  for(const a of rows){
-  if(!i32(a.bytes)||a.bytes>MAX*512)return 0;
+  if(!i32(a.bytes))return 0;
+  const acc=journalPolicy.gate.journalSetAccumulateK3(total,a.bytes);
+  if(acc!==1)return acc;
   total+=a.bytes;
-  if(total>8388608)return -1;
  }
  let evidence=1;
  for(const a of rows){
-  evidence=witness.gate.ownerWitnessK3(1,evidence,verifyBytes(a),1,1);
+  evidence=journalPolicy.gate.journalSetCombineK3(evidence,verifyBytes(a));
   if(evidence===-1)return -1;
  }
  return evidence;

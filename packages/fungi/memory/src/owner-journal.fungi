@@ -1,0 +1,63 @@
+@version 1
+
+/// Owner journal anchor bounds and journal-set accumulation policy.
+/// Keeps transaction, row-count, per-anchor byte, and total-byte caps in Fungi.
+
+pure flow journalAnchorBoundsK3(
+  count: Int, bytes: Int, pathLen: Int, pathValid: Int, identityValid: Int, digestsValid: Int,
+) -> Int
+contract {
+  intent { "Require bounded anchor counts, byte sizes, path length, and valid host metadata tokens." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if count > 4096 { return 0 }
+  if bytes < 0 { return 0 }
+  if bytes > 2097152 { return 0 }
+  if pathLen < 1 { return 0 }
+  if pathLen > 4096 { return 0 }
+  if pathValid != 1 { return 0 }
+  if identityValid != 1 { return 0 }
+  if digestsValid != 1 { return 0 }
+  return 1
+}
+
+pure flow journalSetHeaderK3(inTransaction: Int, rowCount: Int) -> Int
+contract {
+  intent { "Require an active transaction and at most 4096 journal anchors." }
+  effects {}
+}
+{
+  if inTransaction != 1 { return 0 }
+  if rowCount < 0 { return 0 }
+  if rowCount > 4096 { return -1 }
+  return 1
+}
+
+pure flow journalSetAccumulateK3(runningTotal: Int, entryBytes: Int) -> Int
+contract {
+  intent { "Enforce per-anchor 2 MiB limit and cumulative 8 MiB journal-set budget." }
+  effects {}
+}
+{
+  if runningTotal < 0 { return 0 }
+  if runningTotal > 8388608 { return -1 }
+  if entryBytes < 0 { return 0 }
+  if entryBytes > 2097152 { return 0 }
+  if runningTotal + entryBytes > 8388608 { return -1 }
+  return 1
+}
+
+pure flow journalSetCombineK3(priorEvidence: Int, entryEvidence: Int) -> Int
+contract {
+  intent { "Combine journal-set verification verdicts under strong Kleene K3 conjunction." }
+  effects {}
+}
+{
+  if priorEvidence == -1 { return -1 }
+  if entryEvidence == -1 { return -1 }
+  if priorEvidence != 1 { return 0 }
+  if entryEvidence != 1 { return 0 }
+  return 1
+}

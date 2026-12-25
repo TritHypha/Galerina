@@ -1,0 +1,156 @@
+@version 1
+
+/// Linux platform observation validation rules for /proc/self/auxv and /proc/self/limits.
+/// Observation alone never establishes isolation or grants memory authority.
+
+pure flow auxvHeaderK3(wordBytes: Int, byteLength: Int) -> Int
+contract {
+  intent { "Require 4- or 8-byte words and a non-empty bounded even-entry buffer." }
+  effects {}
+}
+{
+  if byteLength < 0 { return 0 }
+  if byteLength > 4096 { return -1 }
+  match wordBytes {
+    4 => return auxvStrideK3(8, byteLength)
+    8 => return auxvStrideK3(16, byteLength)
+    _ => return -1
+  }
+}
+
+pure flow auxvStrideK3(entryBytes: Int, byteLength: Int) -> Int
+contract {
+  intent { "Require at least one full auxiliary vector entry and exact entry alignment." }
+  effects {}
+}
+{
+  if entryBytes < 8 { return 0 }
+  if byteLength < entryBytes { return -1 }
+  if byteLength % entryBytes != 0 { return -1 }
+  return 1
+}
+
+pure flow auxvPageValueK3(seenPage: Int, pageValue: Int, isPowerOfTwo: Int) -> Int
+contract {
+  intent { "Admit a single positive 31-bit power-of-two AT_PAGESZ value." }
+  effects {}
+}
+{
+  if seenPage != 0 { return -1 }
+  if pageValue < 1 { return -1 }
+  if pageValue > 2147483647 { return -1 }
+  if isPowerOfTwo != 1 { return -1 }
+  return 1
+}
+
+pure flow auxvTerminatorK3(tagIsZero: Int, valueIsZero: Int, atEnd: Int, seenPage: Int) -> Int
+contract {
+  intent { "Require an exact terminal AT_NULL entry at buffer end after observing AT_PAGESZ." }
+  effects {}
+}
+{
+  if tagIsZero != 1 { return -1 }
+  if valueIsZero != 1 { return -1 }
+  if atEnd != 1 { return -1 }
+  if seenPage != 1 { return -1 }
+  return 1
+}
+
+pure flow lockedLimitLineK3(textLength: Int, matchCount: Int) -> Int
+contract {
+  intent { "Require bounded /proc/self/limits text with exactly one Max locked memory line." }
+  effects {}
+}
+{
+  if textLength < 0 { return 0 }
+  if textLength > 16384 { return -1 }
+  if matchCount != 1 { return -1 }
+  return 1
+}
+
+pure flow lockedLimitOrderK3(
+  softUnlimited: Int, hardUnlimited: Int, softLeHard: Int, softSafeInt: Int,
+) -> Int
+contract {
+  intent { "Validate soft and hard locked-memory limit ordering and safe-integer bounds." }
+  effects {}
+}
+{
+  match hardUnlimited {
+    1 => return lockedLimitSoftWhenHardUnlimitedK3(softUnlimited, softSafeInt)
+    0 => return lockedLimitSoftWhenHardBoundedK3(softUnlimited, softLeHard, softSafeInt)
+    _ => return 0
+  }
+}
+
+pure flow lockedLimitSoftWhenHardUnlimitedK3(softUnlimited: Int, softSafeInt: Int) -> Int
+contract {
+  intent { "When hard limit is unlimited, soft may be unlimited or a safe bounded integer." }
+  effects {}
+}
+{
+  match softUnlimited {
+    1 => return 1
+    0 => return lockedLimitSafeCheckK3(softSafeInt)
+    _ => return 0
+  }
+}
+
+pure flow lockedLimitSoftWhenHardBoundedK3(
+  softUnlimited: Int, softLeHard: Int, softSafeInt: Int,
+) -> Int
+contract {
+  intent { "When hard limit is bounded, soft must be bounded, <= hard, and a safe integer." }
+  effects {}
+}
+{
+  if softUnlimited == 1 { return -1 }
+  if softUnlimited != 0 { return 0 }
+  if softLeHard != 1 { return -1 }
+  return lockedLimitSafeCheckK3(softSafeInt)
+}
+
+pure flow lockedLimitSafeCheckK3(softSafeInt: Int) -> Int
+contract {
+  intent { "Require soft limit value to fit within safe integer bounds." }
+  effects {}
+}
+{
+  match softSafeInt {
+    1 => return 1
+    0 => return -1
+    _ => return 0
+  }
+}
+
+pure flow platformObservationStatusK3(
+  isLinux: Int, isLittleEndian: Int, wordBytes: Int, auxOk: Int, limitsOk: Int,
+  pageValid: Int, lockedValid: Int,
+) -> Int
+contract {
+  intent { "Classify complete Linux little-endian observations as ISOLATION_UNPROVEN (1) or PLATFORM_UNKNOWN (0)." }
+  effects {}
+}
+{
+  if isLinux != 1 { return 0 }
+  if isLittleEndian != 1 { return 0 }
+  if auxOk != 1 { return 0 }
+  if limitsOk != 1 { return 0 }
+  if pageValid != 1 { return 0 }
+  if lockedValid != 1 { return 0 }
+  match wordBytes {
+    4 => return 1
+    8 => return 1
+    _ => return 0
+  }
+}
+
+pure flow platformObservationExit(status: Int) -> Int
+contract {
+  intent { "Platform observation never issues authority; always exit -1." }
+  effects {}
+}
+{
+  if status == 1 { return -1 }
+  return -1
+}

@@ -1,0 +1,85 @@
+@version 1
+
+/// Governed Memory capability and registration policy (RD-0236 finding #9).
+/// Fail-closed: only a registered value's owner flow is admitted; unknown ids,
+/// foreign flows, empty accessors, and invalid qualifiers are denied.
+
+pure flow governedQualifierK3(qualifierCode: Int) -> Int
+contract {
+  intent { "Admit only canonical protected (1) and redacted (2) qualifiers." }
+  effects {}
+}
+{
+  match qualifierCode {
+    1 => return 1
+    2 => return 1
+    0 => return 0
+    _ => return -1
+  }
+}
+
+pure flow governedRegisterK3(
+  ownerPresent: Int, qualifierCode: Int, baseTypePresent: Int, nextId: Int, maxEntries: Int,
+) -> Int
+contract {
+  intent { "Validate registration inputs and bounded sequence capacity." }
+  effects {}
+}
+{
+  if ownerPresent != 1 { return -1 }
+  if baseTypePresent != 1 { return -1 }
+  let q = governedQualifierK3(qualifierCode)
+  if q != 1 { return q }
+  if maxEntries < 1 { return 0 }
+  if nextId < 1 { return 0 }
+  if nextId > maxEntries { return -1 }
+  return 1
+}
+
+pure flow governedCanAccessK3(
+  registered: Int, ownerMatches: Int, accessorPresent: Int, qualifierCode: Int, evidence: Int,
+) -> Int
+contract {
+  intent { "Fail-closed capability check: admit only the registered owner flow with valid evidence." }
+  effects {}
+}
+{
+  if evidence != 1 { return 0 }
+  if registered == 0 { return -1 }
+  if registered != 1 { return 0 }
+  if accessorPresent == 0 { return -1 }
+  if accessorPresent != 1 { return 0 }
+  let q = governedQualifierK3(qualifierCode)
+  if q != 1 { return q }
+  if ownerMatches == 1 { return 1 }
+  if ownerMatches == 0 { return -1 }
+  return 0
+}
+
+pure flow governedCanAccessExit(verdict: Int) -> Int
+contract {
+  intent { "Require verified positive verdict before allowing governed access." }
+  effects {}
+}
+{
+  match verdict {
+    1 => return 1
+    _ => return -1
+  }
+}
+
+pure flow governedAccessRecordK3(
+  registered: Int, accessorPresent: Int, currentLogLen: Int, maxLogLen: Int,
+) -> Int
+contract {
+  intent { "Record access only for registered values with a present accessor within bounded log length." }
+  effects {}
+}
+{
+  if registered != 1 { return -1 }
+  if accessorPresent != 1 { return -1 }
+  if maxLogLen < 1 { return 0 }
+  if currentLogLen < 0 { return 0 }
+  if currentLogLen >= maxLogLen { return -1 }
+  return 1
+}
