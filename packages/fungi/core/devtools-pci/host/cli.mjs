@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { k3if } from "./_k3.mjs";
+import { k3if, endsWithStr, policy, b } from "./_k3.mjs";
 // =============================================================================
 // @galerina/devtools-pci — CLI
 //
@@ -96,13 +96,13 @@ function auditFile(filePath, wantJson) {
     else {
         printReport(report, filePath);
     }
-    return report.passed ? 0 : 2;
+    return policy.pciCliExitCode(1, b(report.passed === true));
 }
 function auditDirectory(dirPath, wantJson) {
     let fungiFiles;
     try {
         fungiFiles = readdirSync(dirPath)
-            .filter(f => f.endsWith(".fungi"))
+            .filter(f => endsWithStr(f, ".fungi"))
             .map(f => join(dirPath, f));
     }
     catch {
@@ -138,7 +138,7 @@ function auditDirectory(dirPath, wantJson) {
         }
         process.stdout.write(`\n=== Directory summary: ${reports.length} file(s), ${anyFail ? "FAIL" : "PASS"} ===\n`);
     }
-    return anyFail ? 2 : 0;
+    return policy.pciCliExitCode(1, b(!anyFail));
 }
 function printReport(report, label) {
     const status = report.passed ? "PASS" : "FAIL";

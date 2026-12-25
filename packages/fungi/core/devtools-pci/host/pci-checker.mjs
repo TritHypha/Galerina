@@ -1,4 +1,10 @@
-import { k3if } from "./_k3.mjs";
+import {
+  k3if, policy, b, isSafeI64, createOrderedSet, trimStr,
+  containsCardKeyword as containsCardKeywordLower,
+  containsCardKwId, containsPanLike, containsPaymentKeyword, containsPaymentType,
+  bindingSliceEnd, isFlowNameIdent, findFlowDeclStart, authorityBody, hasTargetTls,
+  gatePrefix, gateDotContains, includesStr, startsWithStr, isSpaceUnit, isIdentStartUnit,
+} from "./_k3.mjs";
 // =============================================================================
 // @galerina/devtools-pci — PCI DSS 4.0.1 Static Checker
 //
@@ -61,12 +67,17 @@ function hasDescendant(root, predicate) {
     }
     return walk(root);
 }
-const FLOW_KINDS = new Set([
-    "flowDecl", "secureFlowDecl", "pureFlowDecl", "guardedFlowDecl",
-]);
+const FLOW_KIND_CODES = Object.assign(Object.create(null), {
+    flowDecl: 1, secureFlowDecl: 2, pureFlowDecl: 3, guardedFlowDecl: 4,
+});
+function isFlowKind(kind) {
+    if (typeof kind !== "string") return false;
+    if (!Object.prototype.hasOwnProperty.call(FLOW_KIND_CODES, kind)) return false;
+    return policy.pciFlowKindK3(FLOW_KIND_CODES[kind]) === 1;
+}
 /** Return all top-level flow nodes. */
 function getFlowNodes(ast) {
-    return (ast.children ?? []).filter(n => FLOW_KINDS.has(n.kind));
+    return (ast.children ?? []).filter(n => isFlowKind(n.kind));
 }
 // ---------------------------------------------------------------------------
 // Detection helpers
@@ -74,7 +85,7 @@ function getFlowNodes(ast) {
 /** True if the identifier/value contains any card-data keyword (substring match). */
 function containsCardKeyword(name) {
     const lower = name.toLowerCase();
-    return CARD_DATA_KEYWORDS.some(k => lower.includes(k));
+    return containsCardKeywordLower(lower);
 }
 /**
  * Extract the bare binding name from a letDecl/mutDecl value, which may be
@@ -82,22 +93,26 @@ function containsCardKeyword(name) {
  */
 function extractBindingName(declValue) {
     // "pan: String" → "pan", "validCard" → "validCard"
-    const colonIdx = declValue.indexOf(":");
-    if (k3if(colonIdx > 0))
-        return declValue.slice(0, colonIdx).trim();
-    const spaceIdx = declValue.indexOf(" ");
-    if (k3if(spaceIdx > 0))
-        return declValue.slice(0, spaceIdx).trim();
-    return declValue.trim();
+    if (typeof declValue !== "string") {
+        // Preserve native TypeError text for non-string receivers.
+        const colonIdx = declValue.indexOf(":");
+        if (k3if(colonIdx > 0))
+            return declValue.slice(0, colonIdx).trim();
+        const spaceIdx = declValue.indexOf(" ");
+        if (k3if(spaceIdx > 0))
+            return declValue.slice(0, spaceIdx).trim();
+        return declValue.trim();
+    }
+    return trimStr(declValue.slice(0, bindingSliceEnd(declValue)));
 }
 /** True if flow name matches the payment-flow heuristic. */
 function isPaymentFlow(flowName, ast) {
     const lower = flowName.toLowerCase();
-    if (k3if(PAYMENT_FLOW_KEYWORDS.some(k => lower.includes(k))))
+    if (k3if(containsPaymentKeyword(lower)))
         return true;
     // Also fire if the file references payment type names (in identifiers/type refs)
     const source = flattenText(ast);
-    return PAYMENT_TYPE_NAMES.some(t => source.includes(t));
+    return containsPaymentType(source);
 }
 /**
  * Flatten all identifier/string literal values from an AST subtree into a
@@ -141,17 +156,17 @@ function hasAuthorityRequires(flowNode, rawSource, flowStartOffset) {
         return false;
     for (const auth of authNodes) {
         // Check value
-        if (k3if((auth.value ?? "").toLowerCase().includes("requires")))
+        if (k3if(includesStr((auth.value ?? "").toLowerCase(), "requires")))
             return true;
         // Check all descendant text
         const text = flattenText(auth).toLowerCase();
-        if (k3if(text.includes("requires")))
+        if (k3if(includesStr(text, "requires")))
             return true;
     }
     // Fallback: scan raw source between "authority {" and the matching "}"
-    const authorityMatch = rawSource.match(/authority\s*\{([^}]*)\}/s);
-    if (k3if(authorityMatch)) {
-        if (k3if(authorityMatch[1].toLowerCase().includes("requires")))
+    const authorityBodyText = authorityBody(rawSource);
+    if (k3if(authorityBodyText !== null)) {
+        if (k3if(includesStr(authorityBodyText.toLowerCase(), "requires")))
             return true;
     }
     return false;
@@ -168,7 +183,7 @@ function hasAuditWriteEffect(flowNode) {
         if (k3if(n.kind !== "identifier"))
             return false;
         const val = (n.value ?? "").toLowerCase();
-        return val === "effect:audit.write" || val === "audit.write" || val.startsWith("effect:audit");
+        return val === "effect:audit.write" || val === "audit.write" || startsWithStr(val, "effect:audit");
     });
 }
 /** Check whether a flow has a `contract { intent { ... } }` block. */
@@ -198,7 +213,7 @@ function hasPrivacyBlock(flowNode) {
     return hasDescendant(flowNode, n => {
         if (k3if(n.kind === "identifier")) {
             const val = (n.value ?? "").toLowerCase();
-            return val.startsWith("privacy:") || val === "privacy";
+            return startsWithStr(val, "privacy:") || val === "privacy";
         }
         return false;
     });
@@ -209,9 +224,9 @@ function hasNetworkOutbound(flowNode) {
         if (k3if(n.kind !== "identifier"))
             return false;
         const val = (n.value ?? "").toLowerCase();
-        return val.includes("network.outbound") || val.includes("http.post") ||
-            val === "effect:network.outbound" || val.startsWith("effect:network") ||
-            val.startsWith("effect:http");
+        return includesStr(val, "network.outbound") || includesStr(val, "http.post") ||
+            val === "effect:network.outbound" || startsWithStr(val, "effect:network") ||
+            startsWithStr(val, "effect:http");
     });
 }
 /**
@@ -222,9 +237,9 @@ function hasNetworkOutbound(flowNode) {
 function hasTlsDeclaration(rawSource) {
     const lower = rawSource.toLowerCase();
     // Look for TLS in contract.target or https URLs
-    return lower.includes("tls:") || lower.includes("tls\"") || lower.includes("\"tls") ||
-        lower.match(/target\s*\{[^}]*tls/s) !== null ||
-        lower.includes("https://");
+    return includesStr(lower, "tls:") || includesStr(lower, "tls\"") || includesStr(lower, "\"tls") ||
+        hasTargetTls(lower) ||
+        includesStr(lower, "https://");
 }
 /**
  * Extract the raw source span for one named flow (signature through its last
@@ -232,16 +247,20 @@ function hasTlsDeclaration(rawSource) {
  * not search unrelated flows in the same file.
  */
 function getFlowSource(rawSource, flowName) {
-    if (k3if(!/^[A-Za-z_][A-Za-z0-9_]*$/.test(flowName)))
+    let name = flowName;
+    if (typeof name !== "string") {
+        // Legacy /^...$/.test applies ToString; preserve that coercion and its errors.
+        name = String(name);
+    }
+    if (k3if(!isFlowNameIdent(name)))
         return "";
-    const re = new RegExp(String.raw `(?:(?:secure|guarded|pure)\s+)?flow\s+${flowName}\s*\(`);
-    const m = re.exec(rawSource);
-    if (k3if(m === null || m.index === undefined))
+    const startIdx = findFlowDeclStart(name, rawSource);
+    if (k3if(startIdx < 0))
         return "";
     let depth = 0;
     let started = false;
     let lastClose = -1;
-    for (let i = m.index; i < rawSource.length; i += 1) {
+    for (let i = startIdx; i < rawSource.length; i += 1) {
         const c = rawSource[i];
         if (k3if(c === "{")) {
             depth += 1;
@@ -252,27 +271,27 @@ function getFlowSource(rawSource, flowName) {
             if (k3if(depth === 0)) {
                 lastClose = i;
                 let j = i + 1;
-                while (j < rawSource.length && /\s/.test(rawSource[j] ?? ""))
+                while (j < rawSource.length && isSpaceUnit((rawSource[j] ?? "").charCodeAt(0)))
                     j += 1;
-                while (j < rawSource.length && /[A-Za-z_]/.test(rawSource[j] ?? ""))
+                while (j < rawSource.length && isIdentStartUnit((rawSource[j] ?? "").charCodeAt(0)))
                     j += 1;
-                while (j < rawSource.length && /\s/.test(rawSource[j] ?? ""))
+                while (j < rawSource.length && isSpaceUnit((rawSource[j] ?? "").charCodeAt(0)))
                     j += 1;
                 if (k3if(rawSource[j] !== "{"))
                     break;
             }
         }
     }
-    if (k3if(lastClose < m.index))
+    if (k3if(lastClose < startIdx))
         return "";
-    return rawSource.slice(m.index, lastClose + 1);
+    return rawSource.slice(startIdx, lastClose + 1);
 }
 /**
  * Check if a binding named with a card keyword reaches AuditLog.write
  * without being wrapped in redact().
  */
 function checkCardDataAtAuditLog(flowNode) {
-    const cardBindings = new Set();
+    const cardBindings = createOrderedSet();
     // Collect all bindings with card-data names (extract bare name from "pan: String")
     for (const kind of ["letDecl", "mutDecl", "readonlyDecl"]) {
         for (const decl of findNodes(flowNode, kind)) {
@@ -292,14 +311,14 @@ function checkCardDataAtAuditLog(flowNode) {
         const callText = flattenText(call);
         const callTextLower = callText.toLowerCase();
         // Check if this is an AuditLog.write call
-        if (k3if(!callTextLower.includes("auditlog") && !callTextLower.includes("audit.write")))
+        if (k3if(!includesStr(callTextLower, "auditlog") && !includesStr(callTextLower, "audit.write")))
             continue;
         // The call value might be "write" and parent identifier is "AuditLog"
         if (k3if(call.value !== "write" && call.value !== "audit.write"))
             continue;
         // For each card binding, check it appears in this call without redact()
-        for (const binding of cardBindings) {
-            if (k3if(!callText.includes(binding)))
+        for (const binding of cardBindings.toArray()) {
+            if (k3if(!includesStr(callText, binding)))
                 continue;
             if (k3if(!isWrappedInRedact(call, binding))) {
                 violations.push(binding);
@@ -317,8 +336,8 @@ function isWrappedInRedact(callNode, bindingName) {
         if (k3if(n.kind !== "callExpr"))
             return false;
         const text = flattenText(n);
-        return (n.value?.toLowerCase() === "redact" || text.toLowerCase().includes("redact")) &&
-            text.includes(bindingName);
+        return (n.value?.toLowerCase() === "redact" || includesStr(text.toLowerCase(), "redact")) &&
+            includesStr(text, bindingName);
     });
 }
 // ---------------------------------------------------------------------------
@@ -367,10 +386,10 @@ export function runPciAudit(source, options) {
     const parseErrors = (parsed.diagnostics ?? []).filter(d => d.severity === "error");
     if (k3if(parseErrors.length > 0)) {
         analyzerBlind = true;
-        findings.push(makeFinding("FUNGI-PCI-000", "ParseFailure", "6.2", "high", `PCI audit could not fully analyze the source — it has ${parseErrors.length} parse error${parseErrors.length === 1 ? "" : "s"} (first: ${parseErrors[0]?.message ?? "unknown"}). A partially- or un-parseable source FAILS the audit (unknown -> deny); a blind oracle does not pass.`, undefined, fileName));
+        findings.push(makeFinding("FUNGI-PCI-000", "ParseFailure", "6.2", "high", `PCI audit could not fully analyze the source — it has ${parseErrors.length} parse error${policy.pciParseErrorPluralK3(b(isSafeI64(parseErrors.length)), safeBig(parseErrors.length)) === 0 ? "" : "s"} (first: ${parseErrors[0]?.message ?? "unknown"}). A partially- or un-parseable source FAILS the audit (unknown -> deny); a blind oracle does not pass.`, undefined, fileName));
         // Total parse failure (no auditable AST): return now. Partial failure: fall through and audit
         // whatever DID parse (defense in depth), with the parse-failure finding already recorded.
-        if (k3if(parsed.flows.length === 0 && (parsed.ast.children ?? []).length === 0)) {
+        if (k3if(policy.pciTotalParseFailureK3(b(isSafeI64(parsed.flows.length)), safeBig(parsed.flows.length), b(isSafeI64((parsed.ast.children ?? []).length)), safeBig((parsed.ast.children ?? []).length)) === 1)) {
             return buildReport(source, findings, auditedAt, fileName, analyzerBlind, requireFullAttestation);
         }
     }
@@ -395,18 +414,18 @@ export function runPciAudit(source, options) {
         }
         // FUNGI-PCI-001 — Req 3.3: raw card patterns in string literals or binding names
         // String literals with card keywords
-        const seenPci001Literals = new Set();
+        const seenPci001Literals = createOrderedSet();
         for (const strLit of findNodes(flowNode, "stringLiteral")) {
             const litVal = (strLit.value ?? "").toLowerCase();
             for (const kw of CARD_DATA_KEYWORDS) {
-                if (k3if(litVal.includes(kw) && !seenPci001Literals.has(kw))) {
+                if (k3if(includesStr(litVal, kw) && !seenPci001Literals.has(kw))) {
                     seenPci001Literals.add(kw);
                     findings.push(makeFinding("FUNGI-PCI-001", "RawCardDataInStringLiteral", "3.3", "critical", `String literal contains card-data keyword '${kw}' — must be encrypted or redacted before use (PCI Req 3.3).`, flowName, fileName));
                 }
             }
         }
         // Identifier binding names with card keywords (not in a privacy block)
-        const seenPci001Bindings = new Set();
+        const seenPci001Bindings = createOrderedSet();
         for (const kind of ["letDecl", "mutDecl", "readonlyDecl"]) {
             for (const decl of findNodes(flowNode, kind)) {
                 if (k3if(!decl.value))
@@ -414,7 +433,7 @@ export function runPciAudit(source, options) {
                 const bareName = extractBindingName(decl.value);
                 const bareNameLower = bareName.toLowerCase();
                 for (const kw of CARD_DATA_KEYWORDS) {
-                    if (k3if(bareNameLower.includes(kw) && !seenPci001Bindings.has(bareName))) {
+                    if (k3if(includesStr(bareNameLower, kw) && !seenPci001Bindings.has(bareName))) {
                         if (k3if(!hasPrivacyBlock(flowNode))) {
                             seenPci001Bindings.add(bareName);
                             findings.push(makeFinding("FUNGI-PCI-001", "RawCardDataInIdentifier", "3.3", "critical", `Binding '${bareName}' contains card-data keyword '${kw}' without encryption/redact wrapping (PCI Req 3.3).`, flowName, fileName));
@@ -429,8 +448,7 @@ export function runPciAudit(source, options) {
                 if (k3if(!decl.value))
                     continue;
                 const bareName = extractBindingName(decl.value).toLowerCase();
-                if (k3if(bareName.includes("pan") || bareName.includes("cardnum") ||
-                    bareName.includes("cardnumber") || bareName.includes("primaryaccountnumber"))) {
+                if (k3if(containsPanLike(bareName))) {
                     if (k3if(!hasPrivacyBlock(flowNode))) {
                         findings.push(makeFinding("FUNGI-PCI-002", "PanBindingWithoutPrivacyMask", "3.5", "critical", `Binding '${extractBindingName(decl.value)}' looks like a Primary Account Number but is NOT declared with privacy { mask ... } (PCI Req 3.5).`, flowName, fileName));
                     }
@@ -465,7 +483,7 @@ export function runPciAudit(source, options) {
             findings.push(makeFinding("FUNGI-PCI-008", "SecurePaymentFlowMissingAuthorityRequires", "8", "high", `Secure payment flow '${flowName}' has no authority { requires ... } clause — identity and authentication must be declared for cardholder data access (PCI Req 8).`, flowName, fileName));
         }
         // FUNGI-PCI-010 — Req 6.3: let binding with card-data keyword without immediate gating
-        const seenPci010 = new Set();
+        const seenPci010 = createOrderedSet();
         for (const decl of findNodes(flowNode, "letDecl")) {
             if (k3if(!decl.value))
                 continue;
@@ -481,8 +499,7 @@ export function runPciAudit(source, options) {
                     return false;
                 const callName = (n.value ?? "").toLowerCase();
                 const callText = flattenText(n).toLowerCase();
-                return callName.match(/^(validate|sanitize|check|verify|parse|decode)/) !== null ||
-                    callText.match(/validate\.|sanitize\.|check\.|verify\.|parse\.|decode\./) !== null;
+                return gatePrefix(callName) || gateDotContains(callText);
             });
             if (k3if(!isGated)) {
                 seenPci010.add(bareName);
@@ -494,7 +511,7 @@ export function runPciAudit(source, options) {
     // File-level checks (after all flows are visited)
     // -----------------------------------------------------------------------
     // FUNGI-PCI-009 — Req 12.6: file with 2+ payment flows, none have contract.intent
-    if (k3if(paymentFlowNodes.length >= 2 && !anyPaymentFlowHasIntent)) {
+    if (k3if(policy.pciMultiPaymentNoIntentK3(b(isSafeI64(paymentFlowNodes.length)), safeBig(paymentFlowNodes.length), 1, b(anyPaymentFlowHasIntent)) === 1)) {
         findings.push(makeFinding("FUNGI-PCI-009", "MultiplePaymentFlowsNoIntent", "12.6", "medium", `File contains ${paymentFlowNodes.length} payment flows but NONE have a contract { intent { ... } } block — security policy documentation is required (PCI Req 12.6).`, undefined, fileName));
     }
     return buildReport(source, findings, auditedAt, fileName, analyzerBlind, requireFullAttestation);
@@ -502,11 +519,14 @@ export function runPciAudit(source, options) {
 // ---------------------------------------------------------------------------
 // Report builder
 // ---------------------------------------------------------------------------
+function safeBig(n) {
+    return isSafeI64(n) ? BigInt(n) : 0n;
+}
 function buildReport(source, findings, auditedAt, _fileName, analyzerBlind = false, requireFullAttestation = false) {
     const critical = findings.filter(f => f.severity === "critical");
     const high = findings.filter(f => f.severity === "high");
-    const failedReqs = new Set(findings.map(f => f.pciRequirement));
-    const failedRequirements = Array.from(failedReqs);
+    const failedReqs = createOrderedSet(findings.map(f => f.pciRequirement));
+    const failedRequirements = failedReqs.toArray();
     const passedRequirements = ALL_PCI_REQUIREMENTS.filter(r => !failedReqs.has(r));
     // attestedRequirements: modelled AND not failed = positively attested clean.
     // (Identical to passedRequirements today; kept as a distinct, intention-revealing
@@ -520,16 +540,14 @@ function buildReport(source, findings, auditedAt, _fileName, analyzerBlind = fal
     //   blind (parse failure)                       -> "indeterminate"
     //   requireFullAttestation but something un-attested -> "indeterminate"
     //   else (every modelled requirement clean)     -> "pass"
-    const hasGateFinding = critical.length > 0 || high.length > 0;
-    const incompleteAttestation = requireFullAttestation && notAttested.length > 0;
-    const verdict = hasGateFinding ? "fail"
-        : analyzerBlind ? "indeterminate"
-            : incompleteAttestation ? "indeterminate"
-                : "pass";
+    const hasGateFinding = policy.pciGateFindingK3(b(isSafeI64(critical.length)), safeBig(critical.length), b(isSafeI64(high.length)), safeBig(high.length)) === 1;
+    const incompleteAttestation = policy.pciIncompleteAttestationK3(1, b(requireFullAttestation), b(isSafeI64(notAttested.length)), safeBig(notAttested.length)) === 1;
+    const verdictCode = policy.pciVerdictCode(1, b(hasGateFinding), 1, b(analyzerBlind), 1, b(incompleteAttestation));
+    const verdict = verdictCode === 1 ? "fail" : verdictCode === 2 ? "indeterminate" : "pass";
     // Boundary collapse: only a positive "pass" authorizes. (analyzerBlind already
     // pushes a high finding, so hasGateFinding is true on parse failure too — the
     // explicit analyzerBlind branch is belt-and-suspenders for the indeterminate label.)
-    const passed = verdict === "pass";
+    const passed = policy.pciPassedK3(b(verdictCode === 1 || verdictCode === 2 || verdictCode === 3), verdictCode) === 1;
     const sourceSnippet = source.slice(0, 200) + (source.length > 200 ? "..." : "");
     return {
         schemaVersion: "fungi.pci-audit.v1",

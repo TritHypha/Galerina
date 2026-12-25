@@ -1,9 +1,9 @@
 @version 1
 
-/// Pure K3 policies for Galerina (@galerina/devtools-pci, Product Batch 7).
+/// Pure K3 policies for @galerina/devtools-pci.
 /// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// K3: +1 verified proceed, 0 UNKNOWN, -1 DENY. Zero imports.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -15,7 +15,6 @@ contract {
   return 0
 }
 
-// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
 pure flow conditionVerdictK3(conditionHolds: Int) -> Int
 contract {
   intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
@@ -27,7 +26,6 @@ contract {
   return -1
 }
 
-// PCI compliance admission K3: +1 clean ledger & zero critical findings, -1 rejected, 0 UNKNOWN.
 pure flow pciComplianceAdmissionK3(ledgerValid: Int, scopeDefinite: Int, zeroViolations: Int) -> Int
 contract {
   intent { "Admit a PCI compliance check only when ledger chain is valid, scope is definite, and zero violations exist." }
@@ -40,5 +38,165 @@ contract {
   if ledgerValid == 0 { return -1 }
   if scopeDefinite == 0 { return -1 }
   if zeroViolations == 1 { return 1 }
+  return -1
+}
+
+// Verdict codes: 1 = fail, 2 = indeterminate, 3 = pass, 0 = UNKNOWN.
+pure flow pciVerdictCode(gateValid: Int, hasGateFinding: Int, blindValid: Int, analyzerBlind: Int, incompleteValid: Int, incompleteAttestation: Int) -> Int
+contract {
+  intent { "Derive the PCI audit verdict: fail on a gate finding, indeterminate when blind or incompletely attested, else pass." }
+  effects {}
+}
+{
+  if isBinaryFlag(gateValid) == 0 { return 0 }
+  if isBinaryFlag(hasGateFinding) == 0 { return 0 }
+  if isBinaryFlag(blindValid) == 0 { return 0 }
+  if isBinaryFlag(analyzerBlind) == 0 { return 0 }
+  if isBinaryFlag(incompleteValid) == 0 { return 0 }
+  if isBinaryFlag(incompleteAttestation) == 0 { return 0 }
+  if gateValid == 0 { return 0 }
+  if blindValid == 0 { return 0 }
+  if incompleteValid == 0 { return 0 }
+  if hasGateFinding == 1 { return 1 }
+  if analyzerBlind == 1 { return 2 }
+  if incompleteAttestation == 1 { return 2 }
+  return 3
+}
+
+pure flow pciPassedK3(verdictValid: Int, verdictCode: Int) -> Int
+contract {
+  intent { "Return +1 only when the verdict code is pass (3); -1 otherwise; 0 when the observation is invalid." }
+  effects {}
+}
+{
+  if isBinaryFlag(verdictValid) == 0 { return 0 }
+  if verdictValid == 0 { return 0 }
+  if verdictCode == 3 { return 1 }
+  return -1
+}
+
+pure flow pciGateFindingK3(criticalValid: Int, criticalCount: Int64, highValid: Int, highCount: Int64) -> Int
+contract {
+  intent { "Return +1 when any critical or high finding exists, -1 when none, 0 when a count observation is invalid." }
+  effects {}
+}
+{
+  if isBinaryFlag(criticalValid) == 0 { return 0 }
+  if isBinaryFlag(highValid) == 0 { return 0 }
+  if criticalValid == 0 { return 0 }
+  if highValid == 0 { return 0 }
+  if criticalCount > 0 { return 1 }
+  if highCount > 0 { return 1 }
+  return -1
+}
+
+pure flow pciIncompleteAttestationK3(requireValid: Int, requireFull: Int, countValid: Int, notAttestedCount: Int64) -> Int
+contract {
+  intent { "Return +1 when full attestation is required and something is not attested, -1 otherwise, 0 on invalid observation." }
+  effects {}
+}
+{
+  if isBinaryFlag(requireValid) == 0 { return 0 }
+  if isBinaryFlag(requireFull) == 0 { return 0 }
+  if isBinaryFlag(countValid) == 0 { return 0 }
+  if requireValid == 0 { return 0 }
+  if countValid == 0 { return 0 }
+  if requireFull == 0 { return -1 }
+  if notAttestedCount > 0 { return 1 }
+  return -1
+}
+
+pure flow pciMultiPaymentNoIntentK3(countValid: Int, paymentFlowCount: Int64, intentValid: Int, anyIntent: Int) -> Int
+contract {
+  intent { "FUNGI-PCI-009: +1 when 2 or more payment flows exist and none has contract intent." }
+  effects {}
+}
+{
+  if isBinaryFlag(countValid) == 0 { return 0 }
+  if isBinaryFlag(intentValid) == 0 { return 0 }
+  if isBinaryFlag(anyIntent) == 0 { return 0 }
+  if countValid == 0 { return 0 }
+  if intentValid == 0 { return 0 }
+  if paymentFlowCount < 2 { return -1 }
+  if anyIntent == 1 { return -1 }
+  return 1
+}
+
+pure flow pciTotalParseFailureK3(flowsValid: Int, flowCount: Int64, childrenValid: Int, childCount: Int64) -> Int
+contract {
+  intent { "Return +1 when a parse failure left no flows and no AST children (total blindness)." }
+  effects {}
+}
+{
+  if isBinaryFlag(flowsValid) == 0 { return 0 }
+  if isBinaryFlag(childrenValid) == 0 { return 0 }
+  if flowsValid == 0 { return 0 }
+  if childrenValid == 0 { return 0 }
+  if flowCount != 0 { return -1 }
+  if childCount != 0 { return -1 }
+  return 1
+}
+
+pure flow pciParseErrorPluralK3(countValid: Int, parseErrorCount: Int64) -> Int
+contract {
+  intent { "Return +1 when the parse error count is not 1 (plural suffix), 0 when exactly 1, -1 on invalid count." }
+  effects {}
+}
+{
+  if isBinaryFlag(countValid) == 0 { return -1 }
+  if countValid == 0 { return -1 }
+  if parseErrorCount == 1 { return 0 }
+  return 1
+}
+
+// Severity codes: 1 critical, 2 high, 3 medium, 0 other.
+pure flow pciSeverityCode(isCritical: Int, isHigh: Int, isMedium: Int) -> Int
+contract {
+  intent { "Classify a finding severity observation." }
+  effects {}
+}
+{
+  if isBinaryFlag(isCritical) == 0 { return 0 }
+  if isBinaryFlag(isHigh) == 0 { return 0 }
+  if isBinaryFlag(isMedium) == 0 { return 0 }
+  if isCritical == 1 { return 1 }
+  if isHigh == 1 { return 2 }
+  if isMedium == 1 { return 3 }
+  return 0
+}
+
+pure flow pciCliExitCode(passedValid: Int, passed: Int) -> Int
+contract {
+  intent { "CLI exit code: 0 when the audit passed, 2 otherwise, -1 on invalid observation." }
+  effects {}
+}
+{
+  if isBinaryFlag(passedValid) == 0 { return -1 }
+  if passedValid == 0 { return -1 }
+  if passed == 1 { return 0 }
+  return 2
+}
+
+pure flow pciFlowKindK3(kindCode: Int) -> Int
+contract {
+  intent { "Return +1 for flowDecl(1), secureFlowDecl(2), pureFlowDecl(3), guardedFlowDecl(4); -1 otherwise." }
+  effects {}
+}
+{
+  if kindCode == 1 { return 1 }
+  if kindCode == 2 { return 1 }
+  if kindCode == 3 { return 1 }
+  if kindCode == 4 { return 1 }
+  return -1
+}
+
+pure flow ledgerDecisionAllowedK3(decisionIsAllow: Int) -> Int
+contract {
+  intent { "Return +1 when a compliance decision is allow, -1 otherwise (deny-by-default)." }
+  effects {}
+}
+{
+  if isBinaryFlag(decisionIsAllow) == 0 { return 0 }
+  if decisionIsAllow == 1 { return 1 }
   return -1
 }

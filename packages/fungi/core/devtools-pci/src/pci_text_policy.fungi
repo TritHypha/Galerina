@@ -1,0 +1,1596 @@
+@version 1
+
+/// UTF-16 linear-memory text policies for @galerina/devtools-pci.
+/// The host stages one string at byte offset 0, or a needle followed by the haystack.
+/// Indices are UTF-16 code-unit offsets. Max staged length: 67108864 code units. Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i, or -1 when i is outside 0..len-1." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow eqBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a == c." }
+  effects {}
+}
+{
+  if a == c { return 1 }
+  return 0
+}
+
+pure flow orBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a is 1 or c is 1." }
+  effects {}
+}
+{
+  if a == 1 { return 1 }
+  if c == 1 { return 1 }
+  return 0
+}
+
+pure flow andBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a is 1 and c is 1." }
+  effects {}
+}
+{
+  if a != 1 { return 0 }
+  if c == 1 { return 1 }
+  return 0
+}
+
+pure flow notBit(a: Int) -> Int
+contract {
+  intent { "Return 1 iff a is not 1." }
+  effects {}
+}
+{
+  if a == 1 { return 0 }
+  return 1
+}
+
+pure flow keepUnless(cur: Int, cand: Int, take: Int) -> Int
+contract {
+  intent { "Return cand when take is 1, else cur." }
+  effects {}
+}
+{
+  if take == 1 { return cand }
+  return cur
+}
+
+pure flow minInt(a: Int, c: Int) -> Int
+contract {
+  intent { "Return the smaller of a and c." }
+  effects {}
+}
+{
+  if a < c { return a }
+  return c
+}
+
+pure flow nextWindowPos(pos: Int, len: Int, hit: Int) -> Int
+contract {
+  intent { "Advance a 65536-unit window cursor by 65536, or jump to len when hit is 1." }
+  effects {}
+}
+{
+  if len < 0 { return 67108865 }
+  if len > 67108864 { return 67108865 }
+  if hit == 1 { return len }
+  if pos < 0 { return len }
+  if pos > 67108864 { return len }
+  return minInt(pos + 65536, len)
+}
+
+pure flow nextSearchIdx(i: Int, limit: Int, hit: Int) -> Int
+contract {
+  intent { "Advance i by 1, or jump past limit when hit is 1." }
+  effects {}
+}
+{
+  if limit < 0 { return 67108865 }
+  if limit > 67108864 { return 67108865 }
+  if hit == 1 { return limit + 1 }
+  if i < 0 { return limit + 1 }
+  if i > 67108864 { return limit + 1 }
+  return i + 1
+}
+
+pure flow stepWhile(i: Int, limit: Int, cont: Int) -> Int
+contract {
+  intent { "Advance i by 1 while cont is 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 67108864 }
+  if limit > 67108864 { return 67108864 }
+  if cont == 0 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return i + 1
+}
+
+pure flow isSpaceCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ECMAScript whitespace or line terminator." }
+  effects {}
+}
+{
+  if c >= 9 && c <= 13 { return 1 }
+  if c == 32 { return 1 }
+  if c == 160 { return 1 }
+  if c == 5760 { return 1 }
+  if c >= 8192 && c <= 8202 { return 1 }
+  if c == 8232 { return 1 }
+  if c == 8233 { return 1 }
+  if c == 8239 { return 1 }
+  if c == 8287 { return 1 }
+  if c == 12288 { return 1 }
+  if c == 65279 { return 1 }
+  return 0
+}
+
+pure flow isIdentStartCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is [A-Za-z_]." }
+  effects {}
+}
+{
+  if c >= 65 && c <= 90 { return 1 }
+  if c >= 97 && c <= 122 { return 1 }
+  if c == 95 { return 1 }
+  return 0
+}
+
+pure flow isIdentCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is [A-Za-z0-9_]." }
+  effects {}
+}
+{
+  if isIdentStartCu(c) == 1 { return 1 }
+  if c >= 48 && c <= 57 { return 1 }
+  return 0
+}
+
+pure flow cardKw0At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 3 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 112 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 110 { return 0 }
+  return 1
+}
+
+pure flow cardKw1At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 10 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 99 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 114 { return 0 }
+  if unitAt(base, len, pos + 3) != 100 { return 0 }
+  if unitAt(base, len, pos + 4) != 110 { return 0 }
+  if unitAt(base, len, pos + 5) != 117 { return 0 }
+  if unitAt(base, len, pos + 6) != 109 { return 0 }
+  if unitAt(base, len, pos + 7) != 98 { return 0 }
+  if unitAt(base, len, pos + 8) != 101 { return 0 }
+  if unitAt(base, len, pos + 9) != 114 { return 0 }
+  return 1
+}
+
+pure flow cardKw2At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 7 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 99 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 114 { return 0 }
+  if unitAt(base, len, pos + 3) != 100 { return 0 }
+  if unitAt(base, len, pos + 4) != 110 { return 0 }
+  if unitAt(base, len, pos + 5) != 117 { return 0 }
+  if unitAt(base, len, pos + 6) != 109 { return 0 }
+  return 1
+}
+
+pure flow cardKw3At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 3 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 99 { return 0 }
+  if unitAt(base, len, pos + 1) != 118 { return 0 }
+  if unitAt(base, len, pos + 2) != 118 { return 0 }
+  return 1
+}
+
+pure flow cardKw4At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 3 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 99 { return 0 }
+  if unitAt(base, len, pos + 1) != 118 { return 0 }
+  if unitAt(base, len, pos + 2) != 99 { return 0 }
+  return 1
+}
+
+pure flow cardKw5At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 9 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 116 { return 0 }
+  if unitAt(base, len, pos + 1) != 114 { return 0 }
+  if unitAt(base, len, pos + 2) != 97 { return 0 }
+  if unitAt(base, len, pos + 3) != 99 { return 0 }
+  if unitAt(base, len, pos + 4) != 107 { return 0 }
+  if unitAt(base, len, pos + 5) != 100 { return 0 }
+  if unitAt(base, len, pos + 6) != 97 { return 0 }
+  if unitAt(base, len, pos + 7) != 116 { return 0 }
+  if unitAt(base, len, pos + 8) != 97 { return 0 }
+  return 1
+}
+
+pure flow cardKw6At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 116 { return 0 }
+  if unitAt(base, len, pos + 1) != 114 { return 0 }
+  if unitAt(base, len, pos + 2) != 97 { return 0 }
+  if unitAt(base, len, pos + 3) != 99 { return 0 }
+  if unitAt(base, len, pos + 4) != 107 { return 0 }
+  if unitAt(base, len, pos + 5) != 49 { return 0 }
+  return 1
+}
+
+pure flow cardKw7At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 116 { return 0 }
+  if unitAt(base, len, pos + 1) != 114 { return 0 }
+  if unitAt(base, len, pos + 2) != 97 { return 0 }
+  if unitAt(base, len, pos + 3) != 99 { return 0 }
+  if unitAt(base, len, pos + 4) != 107 { return 0 }
+  if unitAt(base, len, pos + 5) != 50 { return 0 }
+  return 1
+}
+
+pure flow cardKw8At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 101 { return 0 }
+  if unitAt(base, len, pos + 1) != 120 { return 0 }
+  if unitAt(base, len, pos + 2) != 112 { return 0 }
+  if unitAt(base, len, pos + 3) != 105 { return 0 }
+  if unitAt(base, len, pos + 4) != 114 { return 0 }
+  if unitAt(base, len, pos + 5) != 121 { return 0 }
+  return 1
+}
+
+pure flow cardKw9At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 10 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 101 { return 0 }
+  if unitAt(base, len, pos + 1) != 120 { return 0 }
+  if unitAt(base, len, pos + 2) != 112 { return 0 }
+  if unitAt(base, len, pos + 3) != 105 { return 0 }
+  if unitAt(base, len, pos + 4) != 114 { return 0 }
+  if unitAt(base, len, pos + 5) != 121 { return 0 }
+  if unitAt(base, len, pos + 6) != 100 { return 0 }
+  if unitAt(base, len, pos + 7) != 97 { return 0 }
+  if unitAt(base, len, pos + 8) != 116 { return 0 }
+  if unitAt(base, len, pos + 9) != 101 { return 0 }
+  return 1
+}
+
+pure flow cardKw10At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 3 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 98 { return 0 }
+  if unitAt(base, len, pos + 1) != 105 { return 0 }
+  if unitAt(base, len, pos + 2) != 110 { return 0 }
+  return 1
+}
+
+pure flow cardKw11At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 20 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 112 { return 0 }
+  if unitAt(base, len, pos + 1) != 114 { return 0 }
+  if unitAt(base, len, pos + 2) != 105 { return 0 }
+  if unitAt(base, len, pos + 3) != 109 { return 0 }
+  if unitAt(base, len, pos + 4) != 97 { return 0 }
+  if unitAt(base, len, pos + 5) != 114 { return 0 }
+  if unitAt(base, len, pos + 6) != 121 { return 0 }
+  if unitAt(base, len, pos + 7) != 97 { return 0 }
+  if unitAt(base, len, pos + 8) != 99 { return 0 }
+  if unitAt(base, len, pos + 9) != 99 { return 0 }
+  if unitAt(base, len, pos + 10) != 111 { return 0 }
+  if unitAt(base, len, pos + 11) != 117 { return 0 }
+  if unitAt(base, len, pos + 12) != 110 { return 0 }
+  if unitAt(base, len, pos + 13) != 116 { return 0 }
+  if unitAt(base, len, pos + 14) != 110 { return 0 }
+  if unitAt(base, len, pos + 15) != 117 { return 0 }
+  if unitAt(base, len, pos + 16) != 109 { return 0 }
+  if unitAt(base, len, pos + 17) != 98 { return 0 }
+  if unitAt(base, len, pos + 18) != 101 { return 0 }
+  if unitAt(base, len, pos + 19) != 114 { return 0 }
+  return 1
+}
+
+pure flow payKw0At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 7 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 112 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 121 { return 0 }
+  if unitAt(base, len, pos + 3) != 109 { return 0 }
+  if unitAt(base, len, pos + 4) != 101 { return 0 }
+  if unitAt(base, len, pos + 5) != 110 { return 0 }
+  if unitAt(base, len, pos + 6) != 116 { return 0 }
+  return 1
+}
+
+pure flow payKw1At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 99 { return 0 }
+  if unitAt(base, len, pos + 1) != 104 { return 0 }
+  if unitAt(base, len, pos + 2) != 97 { return 0 }
+  if unitAt(base, len, pos + 3) != 114 { return 0 }
+  if unitAt(base, len, pos + 4) != 103 { return 0 }
+  if unitAt(base, len, pos + 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow payKw2At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 7 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 98 { return 0 }
+  if unitAt(base, len, pos + 1) != 105 { return 0 }
+  if unitAt(base, len, pos + 2) != 108 { return 0 }
+  if unitAt(base, len, pos + 3) != 108 { return 0 }
+  if unitAt(base, len, pos + 4) != 105 { return 0 }
+  if unitAt(base, len, pos + 5) != 110 { return 0 }
+  if unitAt(base, len, pos + 6) != 103 { return 0 }
+  return 1
+}
+
+pure flow payKw3At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 4 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 99 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 114 { return 0 }
+  if unitAt(base, len, pos + 3) != 100 { return 0 }
+  return 1
+}
+
+pure flow payKw4At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 11 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 116 { return 0 }
+  if unitAt(base, len, pos + 1) != 114 { return 0 }
+  if unitAt(base, len, pos + 2) != 97 { return 0 }
+  if unitAt(base, len, pos + 3) != 110 { return 0 }
+  if unitAt(base, len, pos + 4) != 115 { return 0 }
+  if unitAt(base, len, pos + 5) != 97 { return 0 }
+  if unitAt(base, len, pos + 6) != 99 { return 0 }
+  if unitAt(base, len, pos + 7) != 116 { return 0 }
+  if unitAt(base, len, pos + 8) != 105 { return 0 }
+  if unitAt(base, len, pos + 9) != 111 { return 0 }
+  if unitAt(base, len, pos + 10) != 110 { return 0 }
+  return 1
+}
+
+pure flow payKw5At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 8 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 99 { return 0 }
+  if unitAt(base, len, pos + 1) != 104 { return 0 }
+  if unitAt(base, len, pos + 2) != 101 { return 0 }
+  if unitAt(base, len, pos + 3) != 99 { return 0 }
+  if unitAt(base, len, pos + 4) != 107 { return 0 }
+  if unitAt(base, len, pos + 5) != 111 { return 0 }
+  if unitAt(base, len, pos + 6) != 117 { return 0 }
+  if unitAt(base, len, pos + 7) != 116 { return 0 }
+  return 1
+}
+
+pure flow payKw6At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 7 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 105 { return 0 }
+  if unitAt(base, len, pos + 1) != 110 { return 0 }
+  if unitAt(base, len, pos + 2) != 118 { return 0 }
+  if unitAt(base, len, pos + 3) != 111 { return 0 }
+  if unitAt(base, len, pos + 4) != 105 { return 0 }
+  if unitAt(base, len, pos + 5) != 99 { return 0 }
+  if unitAt(base, len, pos + 6) != 101 { return 0 }
+  return 1
+}
+
+pure flow payKw7At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 114 { return 0 }
+  if unitAt(base, len, pos + 1) != 101 { return 0 }
+  if unitAt(base, len, pos + 2) != 102 { return 0 }
+  if unitAt(base, len, pos + 3) != 117 { return 0 }
+  if unitAt(base, len, pos + 4) != 110 { return 0 }
+  if unitAt(base, len, pos + 5) != 100 { return 0 }
+  return 1
+}
+
+pure flow payKw8At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 115 { return 0 }
+  if unitAt(base, len, pos + 1) != 101 { return 0 }
+  if unitAt(base, len, pos + 2) != 116 { return 0 }
+  if unitAt(base, len, pos + 3) != 116 { return 0 }
+  if unitAt(base, len, pos + 4) != 108 { return 0 }
+  if unitAt(base, len, pos + 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow payKw9At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 3 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 112 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 110 { return 0 }
+  return 1
+}
+
+pure flow payKw10At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 3 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 99 { return 0 }
+  if unitAt(base, len, pos + 1) != 118 { return 0 }
+  if unitAt(base, len, pos + 2) != 118 { return 0 }
+  return 1
+}
+
+pure flow payType0At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 14 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 80 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 121 { return 0 }
+  if unitAt(base, len, pos + 3) != 109 { return 0 }
+  if unitAt(base, len, pos + 4) != 101 { return 0 }
+  if unitAt(base, len, pos + 5) != 110 { return 0 }
+  if unitAt(base, len, pos + 6) != 116 { return 0 }
+  if unitAt(base, len, pos + 7) != 82 { return 0 }
+  if unitAt(base, len, pos + 8) != 101 { return 0 }
+  if unitAt(base, len, pos + 9) != 113 { return 0 }
+  if unitAt(base, len, pos + 10) != 117 { return 0 }
+  if unitAt(base, len, pos + 11) != 101 { return 0 }
+  if unitAt(base, len, pos + 12) != 115 { return 0 }
+  if unitAt(base, len, pos + 13) != 116 { return 0 }
+  return 1
+}
+
+pure flow payType1At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 8 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 67 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 114 { return 0 }
+  if unitAt(base, len, pos + 3) != 100 { return 0 }
+  if unitAt(base, len, pos + 4) != 68 { return 0 }
+  if unitAt(base, len, pos + 5) != 97 { return 0 }
+  if unitAt(base, len, pos + 6) != 116 { return 0 }
+  if unitAt(base, len, pos + 7) != 97 { return 0 }
+  return 1
+}
+
+pure flow payType2At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 11 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 66 { return 0 }
+  if unitAt(base, len, pos + 1) != 105 { return 0 }
+  if unitAt(base, len, pos + 2) != 108 { return 0 }
+  if unitAt(base, len, pos + 3) != 108 { return 0 }
+  if unitAt(base, len, pos + 4) != 105 { return 0 }
+  if unitAt(base, len, pos + 5) != 110 { return 0 }
+  if unitAt(base, len, pos + 6) != 103 { return 0 }
+  if unitAt(base, len, pos + 7) != 73 { return 0 }
+  if unitAt(base, len, pos + 8) != 110 { return 0 }
+  if unitAt(base, len, pos + 9) != 102 { return 0 }
+  if unitAt(base, len, pos + 10) != 111 { return 0 }
+  return 1
+}
+
+pure flow containsCardKeywordK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the staged lowercase text contains anyHit card-data keyword." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  mut pos: Int = 0
+  mut anyHit: Int = 0
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    mut i: Int = pos
+    mut hit: Int = 0
+    while i < limit {
+      mut m: Int = 0
+      m = orBit(m, cardKw0At(base, len, i))
+      m = orBit(m, cardKw1At(base, len, i))
+      m = orBit(m, cardKw2At(base, len, i))
+      m = orBit(m, cardKw3At(base, len, i))
+      m = orBit(m, cardKw4At(base, len, i))
+      m = orBit(m, cardKw5At(base, len, i))
+      m = orBit(m, cardKw6At(base, len, i))
+      m = orBit(m, cardKw7At(base, len, i))
+      m = orBit(m, cardKw8At(base, len, i))
+      m = orBit(m, cardKw9At(base, len, i))
+      m = orBit(m, cardKw10At(base, len, i))
+      m = orBit(m, cardKw11At(base, len, i))
+      hit = orBit(hit, m)
+      i = nextSearchIdx(i, limit, m)
+    }
+    anyHit = orBit(anyHit, hit)
+    pos = nextWindowPos(pos, len, anyHit)
+  }
+  if anyHit == 1 { return 1 }
+  return -1
+}
+
+pure flow containsPaymentKeywordK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the staged lowercase flow name contains anyHit payment-flow keyword." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  mut pos: Int = 0
+  mut anyHit: Int = 0
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    mut i: Int = pos
+    mut hit: Int = 0
+    while i < limit {
+      mut m: Int = 0
+      m = orBit(m, payKw0At(base, len, i))
+      m = orBit(m, payKw1At(base, len, i))
+      m = orBit(m, payKw2At(base, len, i))
+      m = orBit(m, payKw3At(base, len, i))
+      m = orBit(m, payKw4At(base, len, i))
+      m = orBit(m, payKw5At(base, len, i))
+      m = orBit(m, payKw6At(base, len, i))
+      m = orBit(m, payKw7At(base, len, i))
+      m = orBit(m, payKw8At(base, len, i))
+      m = orBit(m, payKw9At(base, len, i))
+      m = orBit(m, payKw10At(base, len, i))
+      hit = orBit(hit, m)
+      i = nextSearchIdx(i, limit, m)
+    }
+    anyHit = orBit(anyHit, hit)
+    pos = nextWindowPos(pos, len, anyHit)
+  }
+  if anyHit == 1 { return 1 }
+  return -1
+}
+
+pure flow containsPaymentTypeK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the staged text contains anyHit payment type name." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  mut pos: Int = 0
+  mut anyHit: Int = 0
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    mut i: Int = pos
+    mut hit: Int = 0
+    while i < limit {
+      mut m: Int = 0
+      m = orBit(m, payType0At(base, len, i))
+      m = orBit(m, payType1At(base, len, i))
+      m = orBit(m, payType2At(base, len, i))
+      hit = orBit(hit, m)
+      i = nextSearchIdx(i, limit, m)
+    }
+    anyHit = orBit(anyHit, hit)
+    pos = nextWindowPos(pos, len, anyHit)
+  }
+  if anyHit == 1 { return 1 }
+  return -1
+}
+
+pure flow cardKwIdAt(base: Int, len: Int, pos: Int, kwId: Int) -> Int
+contract {
+  intent { "Return 1 iff card-data keyword kwId occurs at pos." }
+  effects {}
+}
+{
+  if kwId == 0 { return cardKw0At(base, len, pos) }
+  if kwId == 1 { return cardKw1At(base, len, pos) }
+  if kwId == 2 { return cardKw2At(base, len, pos) }
+  if kwId == 3 { return cardKw3At(base, len, pos) }
+  if kwId == 4 { return cardKw4At(base, len, pos) }
+  if kwId == 5 { return cardKw5At(base, len, pos) }
+  if kwId == 6 { return cardKw6At(base, len, pos) }
+  if kwId == 7 { return cardKw7At(base, len, pos) }
+  if kwId == 8 { return cardKw8At(base, len, pos) }
+  if kwId == 9 { return cardKw9At(base, len, pos) }
+  if kwId == 10 { return cardKw10At(base, len, pos) }
+  if kwId == 11 { return cardKw11At(base, len, pos) }
+  return 0
+}
+
+pure flow containsCardKwIdK3(base: Int, len: Int, kwId: Int) -> Int
+contract {
+  intent { "Return +1 iff the staged lowercase text contains card-data keyword kwId." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if kwId < 0 { return -1 }
+  if kwId > 11 { return -1 }
+  mut pos: Int = 0
+  mut anyHit: Int = 0
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    mut i: Int = pos
+    mut hit: Int = 0
+    while i < limit {
+      let m: Int = cardKwIdAt(base, len, i, kwId)
+      hit = orBit(hit, m)
+      i = nextSearchIdx(i, limit, m)
+    }
+    anyHit = orBit(anyHit, hit)
+    pos = nextWindowPos(pos, len, anyHit)
+  }
+  if anyHit == 1 { return 1 }
+  return -1
+}
+
+pure flow containsPanLikeK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the staged lowercase binding name looks like a PAN." }
+  effects {}
+}
+{
+  if containsCardKwIdK3(base, len, 0) == 1 { return 1 }
+  if containsCardKwIdK3(base, len, 2) == 1 { return 1 }
+  if containsCardKwIdK3(base, len, 1) == 1 { return 1 }
+  if containsCardKwIdK3(base, len, 11) == 1 { return 1 }
+  return -1
+}
+
+pure flow firstCuFrom(base: Int, len: Int, from: Int, code: Int) -> Int
+contract {
+  intent { "Return the first index >= from whose code unit equals code, or -1." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if from < 0 { return -1 }
+  if from > len { return -1 }
+  mut pos: Int = from
+  mut hit: Int = -1
+  while pos < len {
+    let limit: Int = nextWindowPos(pos, len, 0)
+    mut i: Int = pos
+    mut w: Int = -1
+    while i < limit {
+      let m: Int = eqBit(unitAt(base, len, i), code)
+      w = keepUnless(w, i, andBit(m, eqBit(w, -1)))
+      i = nextSearchIdx(i, limit, m)
+    }
+    hit = keepUnless(hit, w, andBit(eqBit(hit, -1), notBit(eqBit(w, -1))))
+    mut found: Int = 0
+    found = notBit(eqBit(hit, -1))
+    pos = nextWindowPos(pos, len, found)
+  }
+  return hit
+}
+
+pure flow bindingSliceEnd(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the exclusive end of the bare binding name before trimming." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 67108864 { return 0 }
+  let colonIdx: Int = firstCuFrom(base, len, 0, 58)
+  if colonIdx > 0 { return colonIdx }
+  let spaceIdx: Int = firstCuFrom(base, len, 0, 32)
+  if spaceIdx > 0 { return spaceIdx }
+  return len
+}
+
+pure flow isFlowNameIdentK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the staged flow name is an ASCII identifier." }
+  effects {}
+}
+{
+  if len <= 0 { return -1 }
+  if len > 67108864 { return -1 }
+  if isIdentStartCu(unitAt(base, len, 0)) == 0 { return -1 }
+  mut i: Int = 1
+  mut bad: Int = 0
+  while i < len {
+    let ok: Int = isIdentCu(unitAt(base, len, i))
+    bad = orBit(bad, notBit(ok))
+    i = stepWhile(i, len, ok)
+  }
+  if bad == 1 { return -1 }
+  return 1
+}
+
+pure flow skipSpace(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return the first index >= from whose code unit is not ECMAScript whitespace, or len." }
+  effects {}
+}
+{
+  if from < 0 { return from }
+  if from >= len { return from }
+  mut i: Int = from
+  mut stop: Int = len
+  mut stopped: Int = 0
+  while i < len {
+    let sp: Int = isSpaceCu(unitAt(base, len, i))
+    let firstStop: Int = andBit(notBit(sp), notBit(stopped))
+    stop = keepUnless(stop, i, firstStop)
+    stopped = orBit(stopped, notBit(sp))
+    i = stepWhile(i, len, sp)
+  }
+  return keepUnless(len, stop, stopped)
+}
+
+pure flow lit_secureAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 115 { return 0 }
+  if unitAt(base, len, pos + 1) != 101 { return 0 }
+  if unitAt(base, len, pos + 2) != 99 { return 0 }
+  if unitAt(base, len, pos + 3) != 117 { return 0 }
+  if unitAt(base, len, pos + 4) != 114 { return 0 }
+  if unitAt(base, len, pos + 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow lit_guardedAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 7 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 103 { return 0 }
+  if unitAt(base, len, pos + 1) != 117 { return 0 }
+  if unitAt(base, len, pos + 2) != 97 { return 0 }
+  if unitAt(base, len, pos + 3) != 114 { return 0 }
+  if unitAt(base, len, pos + 4) != 100 { return 0 }
+  if unitAt(base, len, pos + 5) != 101 { return 0 }
+  if unitAt(base, len, pos + 6) != 100 { return 0 }
+  return 1
+}
+
+pure flow lit_pureAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 4 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 112 { return 0 }
+  if unitAt(base, len, pos + 1) != 117 { return 0 }
+  if unitAt(base, len, pos + 2) != 114 { return 0 }
+  if unitAt(base, len, pos + 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow lit_flowAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 4 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 102 { return 0 }
+  if unitAt(base, len, pos + 1) != 108 { return 0 }
+  if unitAt(base, len, pos + 2) != 111 { return 0 }
+  if unitAt(base, len, pos + 3) != 119 { return 0 }
+  return 1
+}
+
+pure flow lit_authorityAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 9 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 97 { return 0 }
+  if unitAt(base, len, pos + 1) != 117 { return 0 }
+  if unitAt(base, len, pos + 2) != 116 { return 0 }
+  if unitAt(base, len, pos + 3) != 104 { return 0 }
+  if unitAt(base, len, pos + 4) != 111 { return 0 }
+  if unitAt(base, len, pos + 5) != 114 { return 0 }
+  if unitAt(base, len, pos + 6) != 105 { return 0 }
+  if unitAt(base, len, pos + 7) != 116 { return 0 }
+  if unitAt(base, len, pos + 8) != 121 { return 0 }
+  return 1
+}
+
+pure flow lit_targetAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 116 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 114 { return 0 }
+  if unitAt(base, len, pos + 3) != 103 { return 0 }
+  if unitAt(base, len, pos + 4) != 101 { return 0 }
+  if unitAt(base, len, pos + 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow lit_tlsAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 3 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 116 { return 0 }
+  if unitAt(base, len, pos + 1) != 108 { return 0 }
+  if unitAt(base, len, pos + 2) != 115 { return 0 }
+  return 1
+}
+
+pure flow lit_validateAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 8 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 118 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 108 { return 0 }
+  if unitAt(base, len, pos + 3) != 105 { return 0 }
+  if unitAt(base, len, pos + 4) != 100 { return 0 }
+  if unitAt(base, len, pos + 5) != 97 { return 0 }
+  if unitAt(base, len, pos + 6) != 116 { return 0 }
+  if unitAt(base, len, pos + 7) != 101 { return 0 }
+  return 1
+}
+
+pure flow lit_sanitizeAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 8 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 115 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 110 { return 0 }
+  if unitAt(base, len, pos + 3) != 105 { return 0 }
+  if unitAt(base, len, pos + 4) != 116 { return 0 }
+  if unitAt(base, len, pos + 5) != 105 { return 0 }
+  if unitAt(base, len, pos + 6) != 122 { return 0 }
+  if unitAt(base, len, pos + 7) != 101 { return 0 }
+  return 1
+}
+
+pure flow lit_checkAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 5 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 99 { return 0 }
+  if unitAt(base, len, pos + 1) != 104 { return 0 }
+  if unitAt(base, len, pos + 2) != 101 { return 0 }
+  if unitAt(base, len, pos + 3) != 99 { return 0 }
+  if unitAt(base, len, pos + 4) != 107 { return 0 }
+  return 1
+}
+
+pure flow lit_verifyAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 118 { return 0 }
+  if unitAt(base, len, pos + 1) != 101 { return 0 }
+  if unitAt(base, len, pos + 2) != 114 { return 0 }
+  if unitAt(base, len, pos + 3) != 105 { return 0 }
+  if unitAt(base, len, pos + 4) != 102 { return 0 }
+  if unitAt(base, len, pos + 5) != 121 { return 0 }
+  return 1
+}
+
+pure flow lit_parseAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 5 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 112 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 114 { return 0 }
+  if unitAt(base, len, pos + 3) != 115 { return 0 }
+  if unitAt(base, len, pos + 4) != 101 { return 0 }
+  return 1
+}
+
+pure flow lit_decodeAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 100 { return 0 }
+  if unitAt(base, len, pos + 1) != 101 { return 0 }
+  if unitAt(base, len, pos + 2) != 99 { return 0 }
+  if unitAt(base, len, pos + 3) != 111 { return 0 }
+  if unitAt(base, len, pos + 4) != 100 { return 0 }
+  if unitAt(base, len, pos + 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow gateDot0At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 9 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 118 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 108 { return 0 }
+  if unitAt(base, len, pos + 3) != 105 { return 0 }
+  if unitAt(base, len, pos + 4) != 100 { return 0 }
+  if unitAt(base, len, pos + 5) != 97 { return 0 }
+  if unitAt(base, len, pos + 6) != 116 { return 0 }
+  if unitAt(base, len, pos + 7) != 101 { return 0 }
+  if unitAt(base, len, pos + 8) != 46 { return 0 }
+  return 1
+}
+
+pure flow gateDot1At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 9 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 115 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 110 { return 0 }
+  if unitAt(base, len, pos + 3) != 105 { return 0 }
+  if unitAt(base, len, pos + 4) != 116 { return 0 }
+  if unitAt(base, len, pos + 5) != 105 { return 0 }
+  if unitAt(base, len, pos + 6) != 122 { return 0 }
+  if unitAt(base, len, pos + 7) != 101 { return 0 }
+  if unitAt(base, len, pos + 8) != 46 { return 0 }
+  return 1
+}
+
+pure flow gateDot2At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 99 { return 0 }
+  if unitAt(base, len, pos + 1) != 104 { return 0 }
+  if unitAt(base, len, pos + 2) != 101 { return 0 }
+  if unitAt(base, len, pos + 3) != 99 { return 0 }
+  if unitAt(base, len, pos + 4) != 107 { return 0 }
+  if unitAt(base, len, pos + 5) != 46 { return 0 }
+  return 1
+}
+
+pure flow gateDot3At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 7 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 118 { return 0 }
+  if unitAt(base, len, pos + 1) != 101 { return 0 }
+  if unitAt(base, len, pos + 2) != 114 { return 0 }
+  if unitAt(base, len, pos + 3) != 105 { return 0 }
+  if unitAt(base, len, pos + 4) != 102 { return 0 }
+  if unitAt(base, len, pos + 5) != 121 { return 0 }
+  if unitAt(base, len, pos + 6) != 46 { return 0 }
+  return 1
+}
+
+pure flow gateDot4At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 6 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 112 { return 0 }
+  if unitAt(base, len, pos + 1) != 97 { return 0 }
+  if unitAt(base, len, pos + 2) != 114 { return 0 }
+  if unitAt(base, len, pos + 3) != 115 { return 0 }
+  if unitAt(base, len, pos + 4) != 101 { return 0 }
+  if unitAt(base, len, pos + 5) != 46 { return 0 }
+  return 1
+}
+
+pure flow gateDot5At(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff the literal occurs at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if pos + 7 > len { return 0 }
+  if unitAt(base, len, pos + 0) != 100 { return 0 }
+  if unitAt(base, len, pos + 1) != 101 { return 0 }
+  if unitAt(base, len, pos + 2) != 99 { return 0 }
+  if unitAt(base, len, pos + 3) != 111 { return 0 }
+  if unitAt(base, len, pos + 4) != 100 { return 0 }
+  if unitAt(base, len, pos + 5) != 101 { return 0 }
+  if unitAt(base, len, pos + 6) != 46 { return 0 }
+  return 1
+}
+
+pure flow hayUnit(hayBase: Int, hayLen: Int, i: Int) -> Int
+contract {
+  intent { "Return code unit i of the haystack staged after a needle of hayBase code units." }
+  effects {}
+}
+{
+  if hayBase < 0 { return -1 }
+  if hayBase > 32768 { return -1 }
+  return unitAt(hayBase * 2, hayLen, i)
+}
+
+pure flow nameMatchAt(hayBase: Int, hayLen: Int, pos: Int, nameLen: Int) -> Int
+contract {
+  intent { "Return 1 iff the staged needle equals the haystack slice at pos." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if nameLen <= 0 { return 0 }
+  if nameLen > 32768 { return 0 }
+  if pos + nameLen > hayLen { return 0 }
+  mut k: Int = 0
+  mut ok: Int = 1
+  while k < nameLen {
+    let a: Int = hayUnit(hayBase, hayLen, pos + k)
+    let bcu: Int = unitAt(0, nameLen, k)
+    ok = andBit(ok, eqBit(a, bcu))
+    k = k + 1
+  }
+  return ok
+}
+
+pure flow haySkipSpace(hayBase: Int, hayLen: Int, from: Int) -> Int
+contract {
+  intent { "Skip ECMAScript whitespace in the haystack staged after the needle." }
+  effects {}
+}
+{
+  if from < 0 { return from }
+  if from >= hayLen { return from }
+  mut i: Int = from
+  mut stop: Int = hayLen
+  mut stopped: Int = 0
+  while i < hayLen {
+    let sp: Int = isSpaceCu(hayUnit(hayBase, hayLen, i))
+    let firstStop: Int = andBit(notBit(sp), notBit(stopped))
+    stop = keepUnless(stop, i, firstStop)
+    stopped = orBit(stopped, notBit(sp))
+    i = stepWhile(i, hayLen, sp)
+  }
+  return keepUnless(hayLen, stop, stopped)
+}
+
+pure flow flowTailAt(hayBase: Int, hayLen: Int, flowPos: Int, nameLen: Int) -> Int
+contract {
+  intent { "Return 1 iff flow at flowPos is followed by ws+, the flow name, ws*, and '('." }
+  effects {}
+}
+{
+  if hayBase < 0 { return 0 }
+  if hayBase > 32768 { return 0 }
+  if flowPos < 0 { return 0 }
+  if flowPos > 67108864 { return 0 }
+  if nameLen < 0 { return 0 }
+  if nameLen > 32768 { return 0 }
+  if hayLen < 0 { return 0 }
+  if hayLen > 67108864 { return 0 }
+  if lit_flowAt(hayBase * 2, hayLen, flowPos) == 0 { return 0 }
+  let afterFlow: Int = flowPos + 4
+  if afterFlow >= hayLen { return 0 }
+  if isSpaceCu(hayUnit(hayBase, hayLen, afterFlow)) == 0 { return 0 }
+  let j: Int = haySkipSpace(hayBase, hayLen, afterFlow)
+  if nameMatchAt(hayBase, hayLen, j, nameLen) == 0 { return 0 }
+  if j < 0 { return 0 }
+  if j > 67108864 { return 0 }
+  let k: Int = haySkipSpace(hayBase, hayLen, j + nameLen)
+  if k >= hayLen { return 0 }
+  if hayUnit(hayBase, hayLen, k) == 40 { return 1 }
+  return 0
+}
+
+pure flow prefixFlowAt(hayBase: Int, hayLen: Int, pos: Int, nameLen: Int, prefixLen: Int) -> Int
+contract {
+  intent { "Return 1 iff a qualifier of prefixLen at pos is followed by ws+ and a flow tail." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos > 67108864 { return 0 }
+  if prefixLen < 0 { return 0 }
+  if prefixLen > 16 { return 0 }
+  let after: Int = pos + prefixLen
+  if after >= hayLen { return 0 }
+  if isSpaceCu(hayUnit(hayBase, hayLen, after)) == 0 { return 0 }
+  let j: Int = haySkipSpace(hayBase, hayLen, after)
+  return flowTailAt(hayBase, hayLen, j, nameLen)
+}
+
+pure flow flowDeclStartsAt(hayBase: Int, hayLen: Int, pos: Int, nameLen: Int) -> Int
+contract {
+  intent { "Return 1 iff a flow declaration for the staged name starts at pos." }
+  effects {}
+}
+{
+  if hayBase < 0 { return 0 }
+  if hayBase > 32768 { return 0 }
+  if flowTailAt(hayBase, hayLen, pos, nameLen) == 1 { return 1 }
+  if lit_secureAt(hayBase * 2, hayLen, pos) == 1 { return prefixFlowAt(hayBase, hayLen, pos, nameLen, 6) }
+  if lit_guardedAt(hayBase * 2, hayLen, pos) == 1 { return prefixFlowAt(hayBase, hayLen, pos, nameLen, 7) }
+  if lit_pureAt(hayBase * 2, hayLen, pos) == 1 { return prefixFlowAt(hayBase, hayLen, pos, nameLen, 4) }
+  return 0
+}
+
+pure flow findFlowDeclStart(hayBase: Int, hayLen: Int, nameLen: Int) -> Int
+contract {
+  intent { "Return the leftmost start of the named flow declaration, or -1." }
+  effects {}
+}
+{
+  if hayLen < 0 { return -1 }
+  if hayLen > 67108864 { return -1 }
+  if nameLen <= 0 { return -1 }
+  mut pos: Int = 0
+  mut hit: Int = -1
+  while pos < hayLen {
+    let limit: Int = nextWindowPos(pos, hayLen, 0)
+    mut i: Int = pos
+    mut w: Int = -1
+    while i < limit {
+      let m: Int = flowDeclStartsAt(hayBase, hayLen, i, nameLen)
+      w = keepUnless(w, i, andBit(m, eqBit(w, -1)))
+      i = nextSearchIdx(i, limit, m)
+    }
+    hit = keepUnless(hit, w, andBit(eqBit(hit, -1), notBit(eqBit(w, -1))))
+    let found: Int = notBit(eqBit(hit, -1))
+    pos = nextWindowPos(pos, hayLen, found)
+  }
+  return hit
+}
+
+pure flow authorityBodyStartAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return the index just after the opening brace of authority ws* { at pos, or -1." }
+  effects {}
+}
+{
+  if pos > 67108864 { return -1 }
+  if lit_authorityAt(base, len, pos) == 0 { return -1 }
+  let j: Int = skipSpace(base, len, pos + 9)
+  if j >= len { return -1 }
+  if unitAt(base, len, j) != 123 { return -1 }
+  return j + 1
+}
+
+pure flow authorityCapture(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the start of the first closed authority body, or -1." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  mut pos: Int = 0
+  mut hit: Int = -1
+  while pos < len {
+    let body: Int = authorityBodyStartAt(base, len, pos)
+    mut ok: Int = 0
+    ok = notBit(eqBit(body, -1))
+    mut close: Int = -1
+    close = firstCuFrom(base, len, body, 125)
+    let closed: Int = andBit(ok, notBit(eqBit(close, -1)))
+    let take: Int = andBit(closed, eqBit(hit, -1))
+    hit = keepUnless(hit, body, take)
+    pos = nextSearchIdx(pos, len, take)
+  }
+  return hit
+}
+
+pure flow authorityCaptureEnd(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the exclusive end of the first closed authority body, or -1." }
+  effects {}
+}
+{
+  let body: Int = authorityCapture(base, len)
+  if body < 0 { return -1 }
+  return firstCuFrom(base, len, body, 125)
+}
+
+pure flow targetTlsAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff target ws* { at pos is followed by tls before the next }." }
+  effects {}
+}
+{
+  if pos > 67108864 { return 0 }
+  if lit_targetAt(base, len, pos) == 0 { return 0 }
+  let j: Int = skipSpace(base, len, pos + 6)
+  if j >= len { return 0 }
+  if unitAt(base, len, j) != 123 { return 0 }
+  let close: Int = firstCuFrom(base, len, j + 1, 125)
+  mut end: Int = len
+  end = keepUnless(end, close, notBit(eqBit(close, -1)))
+  mut k: Int = j + 1
+  mut found: Int = 0
+  while k < end {
+    found = orBit(found, lit_tlsAt(base, len, k))
+    k = k + 1
+  }
+  return found
+}
+
+pure flow hasTargetTlsK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the staged lowercase source has target ws* { [^}]* tls." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  mut pos: Int = 0
+  mut anyHit: Int = 0
+  while pos < len {
+    anyHit = orBit(anyHit, targetTlsAt(base, len, pos))
+    pos = pos + 1
+  }
+  if anyHit == 1 { return 1 }
+  return -1
+}
+
+pure flow gatePrefixK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the staged lowercase call name starts with a validation prefix." }
+  effects {}
+}
+{
+  if lit_validateAt(base, len, 0) == 1 { return 1 }
+  if lit_sanitizeAt(base, len, 0) == 1 { return 1 }
+  if lit_checkAt(base, len, 0) == 1 { return 1 }
+  if lit_verifyAt(base, len, 0) == 1 { return 1 }
+  if lit_parseAt(base, len, 0) == 1 { return 1 }
+  if lit_decodeAt(base, len, 0) == 1 { return 1 }
+  return -1
+}
+
+pure flow gateDotContainsK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the staged lowercase call text contains a dotted validation name." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 67108864 { return -1 }
+  mut pos: Int = 0
+  mut anyHit: Int = 0
+  while pos < len {
+    mut m: Int = 0
+    m = orBit(m, gateDot0At(base, len, pos))
+    m = orBit(m, gateDot1At(base, len, pos))
+    m = orBit(m, gateDot2At(base, len, pos))
+    m = orBit(m, gateDot3At(base, len, pos))
+    m = orBit(m, gateDot4At(base, len, pos))
+    m = orBit(m, gateDot5At(base, len, pos))
+    anyHit = orBit(anyHit, m)
+    pos = pos + 1
+  }
+  if anyHit == 1 { return 1 }
+  return -1
+}
+
+pure flow containsStagedNeedleK3(needleLen: Int, hayLen: Int) -> Int
+contract {
+  intent { "Return +1 iff the haystack staged after the needle contains the needle." }
+  effects {}
+}
+{
+  if needleLen <= 0 { return -1 }
+  if needleLen > 32768 { return -1 }
+  if hayLen < 0 { return -1 }
+  if hayLen > 67108864 { return -1 }
+  mut pos: Int = 0
+  mut anyHit: Int = 0
+  while pos < hayLen {
+    anyHit = orBit(anyHit, nameMatchAt(needleLen, hayLen, pos, needleLen))
+    pos = pos + 1
+  }
+  if anyHit == 1 { return 1 }
+  return -1
+}
+
+pure flow startsWithStagedNeedleK3(needleLen: Int, hayLen: Int) -> Int
+contract {
+  intent { "Return +1 iff the haystack staged after the needle starts with the needle." }
+  effects {}
+}
+{
+  if needleLen <= 0 { return -1 }
+  if nameMatchAt(needleLen, hayLen, 0, needleLen) == 1 { return 1 }
+  return -1
+}
+
+pure flow equalsStagedNeedleK3(needleLen: Int, hayLen: Int) -> Int
+contract {
+  intent { "Return +1 iff the haystack staged after the needle equals the needle." }
+  effects {}
+}
+{
+  if hayLen != needleLen { return -1 }
+  if needleLen == 0 { return 1 }
+  if nameMatchAt(needleLen, hayLen, 0, needleLen) == 1 { return 1 }
+  return -1
+}
+
+pure flow endsWithStagedNeedleK3(needleLen: Int, hayLen: Int) -> Int
+contract {
+  intent { "Return +1 iff the haystack staged after the needle ends with the needle." }
+  effects {}
+}
+{
+  if needleLen <= 0 { return -1 }
+  if needleLen > hayLen { return -1 }
+  if nameMatchAt(needleLen, hayLen, hayLen - needleLen, needleLen) == 1 { return 1 }
+  return -1
+}

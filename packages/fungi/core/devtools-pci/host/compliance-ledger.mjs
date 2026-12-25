@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, trimStr, startsWithStr, ledgerAllowToken, policy, b } from "./_k3.mjs";
 // =============================================================================
 // @galerina/devtools-pci — Black Box Compliance Ledger (#146)
 //
@@ -86,7 +86,7 @@ export function readEgressBatches(dir, hmacKey = ZERO_KEY) {
     const out = [];
     let prev = GENESIS;
     for (const line of text.split("\n")) {
-        const trimmed = line.trim();
+        const trimmed = trimStr(line);
         if (k3if(trimmed.length === 0))
             continue;
         const parsed = JSON.parse(trimmed); // perf-allow: loop-json-parse — hash-linked egress-ledger replay; each line is distinct, no behavior-change refactor
@@ -138,27 +138,16 @@ function firstString(obj, keys) {
 function normaliseDecision(raw) {
     if (k3if(raw === undefined))
         return "deny";
-    const t = raw.trim().toLowerCase();
-    switch (t) {
-        case "allow":
-        case "allowed":
-        case "permit":
-        case "permitted":
-        case "granted":
-        case "grant":
-        case "pass":
-        case "ok":
-        case "true":
-            return "allow";
-        default:
-            // deny / denied / reject / blocked / fail / false / anything unknown
-            return "deny";
-    }
+    const t = trimStr(raw).toLowerCase();
+    // Deny-by-default: only a recognised allow synonym (decided in WASM) yields "allow".
+    if (k3if(ledgerAllowToken(t)))
+        return "allow";
+    return "deny";
 }
 /** Try to parse a record string as a JSON object. Returns undefined otherwise. */
 function tryParseObject(record) {
-    const trimmed = record.trim();
-    if (k3if(!trimmed.startsWith("{")))
+    const trimmed = trimStr(record);
+    if (k3if(!startsWithStr(trimmed, "{")))
         return undefined;
     try {
         const parsed = JSON.parse(trimmed);
@@ -235,7 +224,7 @@ export function buildComplianceReport(batches, sourceDir, generatedAt) {
                 prevHash,
                 entryHash,
             });
-            if (k3if(decision === "allow"))
+            if (k3if(policy.ledgerDecisionAllowedK3(b(decision === "allow")) === 1))
                 allowCount++;
             else
                 denyCount++;
@@ -298,7 +287,7 @@ export function readComplianceLedger(dir) {
     }
     const out = [];
     for (const line of text.split("\n")) {
-        const trimmed = line.trim();
+        const trimmed = trimStr(line);
         if (k3if(trimmed.length === 0))
             continue;
         out.push(JSON.parse(trimmed)); // perf-allow: loop-json-parse — hash-linked compliance-ledger replay; each line is distinct, no behavior-change refactor

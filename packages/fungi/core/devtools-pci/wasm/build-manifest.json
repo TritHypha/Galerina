@@ -10,21 +10,166 @@
     "devtools_pci_policy": [
       "isBinaryFlag",
       "conditionVerdictK3",
-      "pciComplianceAdmissionK3"
+      "pciComplianceAdmissionK3",
+      "pciVerdictCode",
+      "pciPassedK3",
+      "pciGateFindingK3",
+      "pciIncompleteAttestationK3",
+      "pciMultiPaymentNoIntentK3",
+      "pciTotalParseFailureK3",
+      "pciParseErrorPluralK3",
+      "pciSeverityCode",
+      "pciCliExitCode",
+      "pciFlowKindK3",
+      "ledgerDecisionAllowedK3"
+    ],
+    "pci_text_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "unitAt",
+      "eqBit",
+      "orBit",
+      "andBit",
+      "notBit",
+      "keepUnless",
+      "minInt",
+      "nextWindowPos",
+      "nextSearchIdx",
+      "stepWhile",
+      "isSpaceCu",
+      "isIdentStartCu",
+      "isIdentCu",
+      "cardKw0At",
+      "cardKw1At",
+      "cardKw2At",
+      "cardKw3At",
+      "cardKw4At",
+      "cardKw5At",
+      "cardKw6At",
+      "cardKw7At",
+      "cardKw8At",
+      "cardKw9At",
+      "cardKw10At",
+      "cardKw11At",
+      "payKw0At",
+      "payKw1At",
+      "payKw2At",
+      "payKw3At",
+      "payKw4At",
+      "payKw5At",
+      "payKw6At",
+      "payKw7At",
+      "payKw8At",
+      "payKw9At",
+      "payKw10At",
+      "payType0At",
+      "payType1At",
+      "payType2At",
+      "containsCardKeywordK3",
+      "containsPaymentKeywordK3",
+      "containsPaymentTypeK3",
+      "cardKwIdAt",
+      "containsCardKwIdK3",
+      "containsPanLikeK3",
+      "firstCuFrom",
+      "bindingSliceEnd",
+      "isFlowNameIdentK3",
+      "skipSpace",
+      "lit_secureAt",
+      "lit_guardedAt",
+      "lit_pureAt",
+      "lit_flowAt",
+      "lit_authorityAt",
+      "lit_targetAt",
+      "lit_tlsAt",
+      "lit_validateAt",
+      "lit_sanitizeAt",
+      "lit_checkAt",
+      "lit_verifyAt",
+      "lit_parseAt",
+      "lit_decodeAt",
+      "gateDot0At",
+      "gateDot1At",
+      "gateDot2At",
+      "gateDot3At",
+      "gateDot4At",
+      "gateDot5At",
+      "hayUnit",
+      "nameMatchAt",
+      "haySkipSpace",
+      "flowTailAt",
+      "prefixFlowAt",
+      "flowDeclStartsAt",
+      "findFlowDeclStart",
+      "authorityBodyStartAt",
+      "authorityCapture",
+      "authorityCaptureEnd",
+      "targetTlsAt",
+      "hasTargetTlsK3",
+      "gatePrefixK3",
+      "gateDotContainsK3",
+      "containsStagedNeedleK3",
+      "startsWithStagedNeedleK3",
+      "equalsStagedNeedleK3",
+      "endsWithStagedNeedleK3"
+    ],
+    "pci_ledger_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "unitAt",
+      "minInt",
+      "nextWindowPos",
+      "nextSearchIdx",
+      "stepWhile",
+      "isSpaceCu",
+      "allowTok0",
+      "allowTok1",
+      "allowTok2",
+      "allowTok3",
+      "allowTok4",
+      "allowTok5",
+      "allowTok6",
+      "allowTok7",
+      "allowTok8",
+      "ledgerAllowTokenK3"
     ]
   },
   "artifacts": {
     "src/devtools_pci_policy.fungi": {
-      "bytes": 1468,
-      "sha256": "886a8a41508d3182d7a81bc8e6f5b386a22b34fa287bee6d0bf3a928edea616f"
+      "bytes": 6432,
+      "sha256": "e658ff103fbcbc3e712ca9fb4e0b9b0a17dd29df4fd339cbd5d28a212bdccd16"
     },
     "wasm/devtools_pci_policy.wat": {
-      "bytes": 1741,
-      "sha256": "9cdc2b1e5e67dbf389f5223abf98766829700c655af37f31d164e1b62383bf2a"
+      "bytes": 10656,
+      "sha256": "58c0564fbb6d79e777e1e4ed28f6c3683f24a06943a2cc0769701b7669283036"
     },
     "wasm/devtools_pci_policy.wasm": {
-      "bytes": 248,
-      "sha256": "a86ee26527bafa0f8d6db960c1258124dfd196b7a2e8bc3c03ea9e29880d74bf"
+      "bytes": 1290,
+      "sha256": "8f7ceb7adb663389fc3c0e3dd1574b651667cef05f60c2afa471a1910242ce35"
+    },
+    "src/pci_text_policy.fungi": {
+      "bytes": 47764,
+      "sha256": "6618c76dfaa98a0d1644dda37dc01b156e8ea7d0782d025f9ec4207632ed4e20"
+    },
+    "wasm/pci_text_policy.wat": {
+      "bytes": 152792,
+      "sha256": "33e039343508f1cde7bd74761a040331f266994c8645862516250173ed16319b"
+    },
+    "wasm/pci_text_policy.wasm": {
+      "bytes": 15785,
+      "sha256": "fe35e0198fe9a55e28c00f4504462d120df1507ea25c40dae195bcb3b8fb745e"
+    },
+    "src/pci_ledger_policy.fungi": {
+      "bytes": 6745,
+      "sha256": "1914fb072a5a027739f35bfe189728c2f0f154f03ab231eddcacb7b5993c84ce"
+    },
+    "wasm/pci_ledger_policy.wat": {
+      "bytes": 21162,
+      "sha256": "4696aeaef755ad0ad52eb59d4470aaeb612fb7dbc68d3f73af27ff5ac01cad36"
+    },
+    "wasm/pci_ledger_policy.wasm": {
+      "bytes": 2301,
+      "sha256": "5fb5c1ee39f0d7070da155a5c26a73a7a1f8178c4304ddfdcec9f5d4e0933fdf"
     }
   }
 }

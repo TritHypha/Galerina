@@ -10,6 +10,8 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
   "devtools_pci_policy",
+  "pci_text_policy",
+  "pci_ledger_policy",
 ];
 
 function sha256(buf) {
