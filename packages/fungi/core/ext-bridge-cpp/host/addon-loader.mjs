@@ -1,160 +1,225 @@
-import { k3if } from "./_k3.mjs";
 /**
- * addon-loader.ts — load the native BitNet N-API addon, or report its absence
+ * addon-loader.mjs — zero-trust native BitNet N-API addon loader.
  *
- * The real ternary kernels live in <GitHub>\BitNet (ggml-bitnet-mad.cpp).
- * A future build step (node-gyp / cmake-js) compiles them into a `.node` addon
- * exposing the contract documented in native/README.md. This loader tries to
- * require that addon and reports whether it is present.
- *
- * When absent (the current state on a clean checkout), bridges fall back to the
- * byte-faithful TPLSimulator from @galerina/tower-citizen — correct results, just
- * not native SIMD speed. nativeAvailable=false makes this explicit to callers.
- *
- * RD-0238 (P0 RCE) FIX — fail-closed native load. A present `.node` is executed ONLY when its SHA-256 matches a
- * caller-supplied pin (from the SIGNED bridge manifest). Absence of a pin is NOT a licence to run unverified native
- * code: it FAILS CLOSED (fall back to the simulator) unless the caller EXPLICITLY opts in for local dev
- * (`allowUnverified: true`, audited on the result). Previously the mismatch check was skipped whenever `expectedHash`
- * was undefined, so `loadNativeAddon()` (the sole caller's call) `require()`d any `.node` at a candidate path with zero
- * verification = arbitrary native code execution. Unknown pin ⇒ dangerous, never safe (the fail-closed / no-50-year-mistake rule).
+ * All security decisions (MAX_ADDON_BYTES, lstat/TOCTOU size checks, error prefix
+ * classification, RD-0238 fail-closed pin admission, N-API contract check, staged
+ * directory cleanup) execute in zero-import .fungi WASM (ext_bridge_cpp_addon_policy)
+ * backed by @galerina/std-helpers.
  */
 import { createRequire } from "node:module";
-import { closeSync, lstatSync, mkdtempSync, openSync, readFileSync, rmSync, writeSync, } from "node:fs";
+import { closeSync, lstatSync, mkdtempSync, openSync, readFileSync, rmSync, writeSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  addonPolicy,
+  b,
+  isSafeI64,
+  toI64,
+  stringsEqualK3,
+  classifySnapshotErrorPrefix,
+} from "./_k3.mjs";
+
 const require = createRequire(import.meta.url);
 const __dir = dirname(fileURLToPath(import.meta.url));
-export const MAX_ADDON_BYTES = 64 * 1024 * 1024;
+
+export const MAX_ADDON_BYTES = addonPolicy.maxAddonBytes();
+
+function statSizeToI64(size) {
+  if (typeof size !== "number" || !Number.isFinite(size) || size < 0) return -1n;
+  if (size > MAX_ADDON_BYTES) return BigInt(MAX_ADDON_BYTES) + 1n;
+  if (isSafeI64(size)) return toI64(size);
+  return BigInt(MAX_ADDON_BYTES) + 1n;
+}
+
 /** lstat + bounded read of one candidate. Hash is of these captured bytes. */
 export function snapshotAddonFile(sourcePath) {
-    let st;
-    try {
-        st = lstatSync(sourcePath);
-    }
-    catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        throw new Error(`ERR_ADDON_MISSING at ${sourcePath}: ${msg}`);
-    }
-    if (k3if(st.isSymbolicLink())) {
-        throw new Error(`ERR_ADDON_SYMLINK at ${sourcePath}`);
-    }
-    if (k3if(!st.isFile())) {
-        throw new Error(`ERR_ADDON_NOT_REGULAR at ${sourcePath}`);
-    }
-    if (k3if(st.size > MAX_ADDON_BYTES)) {
-        throw new Error(`ERR_ADDON_TOO_LARGE at ${sourcePath}: ${st.size} bytes`);
-    }
-    const bytes = readFileSync(sourcePath);
-    if (k3if(bytes.byteLength !== st.size)) {
-        throw new Error(`ERR_ADDON_SIZE_MISMATCH at ${sourcePath}`);
-    }
-    const hash = createHash("sha256").update(bytes).digest("hex");
-    return { sourcePath, bytes, hash };
+  let st;
+  try {
+    st = lstatSync(sourcePath);
+  } catch (err) {
+    addonPolicy.snapshotStatPolicyCode(0, 0, 0, 0n);
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(`ERR_ADDON_MISSING at ${sourcePath}: ${msg}`);
+  }
+  const statCode = addonPolicy.snapshotStatPolicyCode(
+    1,
+    b(st.isSymbolicLink()),
+    b(st.isFile()),
+    statSizeToI64(st.size),
+  );
+  if (statCode === -2) {
+    throw new Error(`ERR_ADDON_SYMLINK at ${sourcePath}`);
+  }
+  if (statCode === -3) {
+    throw new Error(`ERR_ADDON_NOT_REGULAR at ${sourcePath}`);
+  }
+  if (statCode === -4) {
+    throw new Error(`ERR_ADDON_TOO_LARGE at ${sourcePath}: ${st.size} bytes`);
+  }
+  if (statCode !== 1) {
+    throw new Error(`ERR_ADDON_NOT_REGULAR at ${sourcePath}`);
+  }
+  const bytes = readFileSync(sourcePath);
+  const sizeVerdict = addonPolicy.snapshotReadSizeVerdictK3(
+    statSizeToI64(st.size),
+    isSafeI64(bytes.byteLength) ? toI64(bytes.byteLength) : -1n,
+  );
+  if (sizeVerdict !== 1) {
+    throw new Error(`ERR_ADDON_SIZE_MISMATCH at ${sourcePath}`);
+  }
+  const hash = createHash("sha256").update(bytes).digest("hex");
+  return { sourcePath, bytes, hash };
 }
+
 /** wx-write captured bytes into a unique temp file. Caller owns cleanup. */
 export function stageAddonBytes(bytes) {
-    const dir = mkdtempSync(join(tmpdir(), "galerina-pinned-addon-"));
-    const path = join(dir, "bitnet_addon.node");
-    const fd = openSync(path, "wx", 0o600);
-    try {
-        writeSync(fd, bytes);
-    }
-    finally {
-        closeSync(fd);
-    }
-    return { dir, path };
+  const dir = mkdtempSync(join(tmpdir(), "galerina-pinned-addon-"));
+  const path = join(dir, "bitnet_addon.node");
+  const fd = openSync(path, "wx", 0o600);
+  try {
+    writeSync(fd, bytes);
+  } finally {
+    closeSync(fd);
+  }
+  return { dir, path };
 }
+
 const SEARCH_ROOT = process.env.GALERINA_ADDON_SEARCH_ROOT || join(__dir, "..");
 const CANDIDATE_PATHS = [
-    join(SEARCH_ROOT, "build", "Release", "bitnet_addon.node"),
-    join(SEARCH_ROOT, "native", "build", "Release", "bitnet_addon.node"),
-    join(SEARCH_ROOT, "prebuilds", `bitnet_addon-${process.platform}-${process.arch}.node`),
+  join(SEARCH_ROOT, "build", "Release", "bitnet_addon.node"),
+  join(SEARCH_ROOT, "native", "build", "Release", "bitnet_addon.node"),
+  join(SEARCH_ROOT, "prebuilds", `bitnet_addon-${process.platform}-${process.arch}.node`),
 ];
-/**
- * @param opts.expectedHash   SHA-256 hex the `.node` must match (from the signed bridge manifest). REQUIRED to load
- *                            native code in any non-dev deployment.
- * @param opts.allowUnverified  Local-dev ONLY escape hatch: load a present `.node` without a pin. Default FALSE.
- *                              When true, the load is still reported as `verified:false` with a loud reason (audited).
- */
+
 export function loadNativeAddon(opts = {}) {
-    const searched = [];
-    for (const p of CANDIDATE_PATHS) {
-        searched.push(p);
-        let snap;
-        try {
-            snap = snapshotAddonFile(p);
-        }
-        catch (err) {
-            const msg = err instanceof Error ? err.message : String(err);
-            if (k3if(msg.startsWith("ERR_ADDON_MISSING")))
-                continue;
-            if (k3if(msg.startsWith("ERR_ADDON_SYMLINK") || msg.startsWith("ERR_ADDON_NOT_REGULAR") || msg.startsWith("ERR_ADDON_TOO_LARGE") || msg.startsWith("ERR_ADDON_SIZE_MISMATCH"))) {
-                return {
-                    loaded: false, addon: null, searchedPaths: searched, addonPath: p, verified: false,
-                    reason: msg,
-                };
-            }
-            continue;
-        }
-        const addonHash = snap.hash;
-        // RD-0238 FAIL-CLOSED GATE. Enumerate the SAFE ways to run native code; default-DENY everything else.
-        if (k3if(opts.expectedHash === undefined)) {
-            // No pin. NOT safe by default — refuse to execute unverified native code.
-            if (k3if(opts.allowUnverified !== true)) {
-                return {
-                    loaded: false, addon: null, searchedPaths: searched, addonPath: p, addonHash, verified: false,
-                    reason: `ERR_ADDON_UNPINNED at ${p}: refusing to load UNVERIFIED native code — pass expectedHash from the ` +
-                        `signed bridge manifest, or set allowUnverified:true for local dev. Falling back to TPLSimulator.`,
-                };
-            }
-            // else: explicit, audited dev opt-out — fall through and load, reported verified:false below.
-        }
-        else if (k3if(opts.expectedHash !== addonHash)) {
-            // Pin present but the captured bytes do not match ⇒ fail closed.
-            return {
-                loaded: false, addon: null, searchedPaths: searched, addonPath: p, addonHash, verified: false,
-                reason: `ERR_ADDON_HASH_MISMATCH at ${p}: expected ${opts.expectedHash}, got ${addonHash}`,
-            };
-        }
-        const verified = opts.expectedHash !== undefined; // true ⇒ pin matched; false ⇒ audited dev opt-out
-        let stagedDir;
-        try {
-            const staged = stageAddonBytes(snap.bytes);
-            stagedDir = staged.dir;
-            const addon = require(staged.path);
-            // Minimal contract check.
-            if (k3if(typeof addon.tmac === "function" && typeof addon.init === "function")) {
-                return {
-                    loaded: true, addon, searchedPaths: searched, addonPath: p, loadedFrom: staged.path, addonHash, verified,
-                    reason: verified ? `loaded ${staged.path} (hash-verified)` : `loaded ${staged.path} (UNVERIFIED — allowUnverified dev opt-out)`,
-                };
-            }
-            try {
-                rmSync(stagedDir, { recursive: true, force: true });
-            }
-            catch { /* ignore */ }
-            return {
-                loaded: false, addon: null, searchedPaths: searched, addonPath: p, loadedFrom: staged.path, addonHash, verified,
-                reason: `addon at ${staged.path} missing required exports`,
-            };
-        }
-        catch (err) {
-            if (k3if(stagedDir !== undefined)) {
-                try {
-                    rmSync(stagedDir, { recursive: true, force: true });
-                }
-                catch { /* ignore */ }
-            }
-            const msg = err instanceof Error ? err.message : String(err);
-            return { loaded: false, addon: null, searchedPaths: searched, addonPath: p, addonHash, verified, reason: `failed to load ${p}: ${msg}` };
-        }
-    }
-    return {
+  const searched = [];
+  for (const p of CANDIDATE_PATHS) {
+    searched.push(p);
+    let snap;
+    try {
+      snap = snapshotAddonFile(p);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      const errKind = classifySnapshotErrorPrefix(msg);
+      const disp = addonPolicy.snapshotErrorDispositionCode(errKind);
+      if (disp === 1) continue;
+      return {
         loaded: false,
         addon: null,
         searchedPaths: searched,
-        reason: "no compiled native addon found — falling back to TPLSimulator (build with cmake-js to enable native SIMD)",
-    };
+        addonPath: p,
+        verified: false,
+        reason: msg,
+      };
+    }
+    const addonHash = snap.hash;
+    // RD-0238 fail-closed pin gate evaluated in zero-import WASM.
+    const hasExpectedHash = b(opts.expectedHash !== undefined);
+    const allowUnverified = b(opts.allowUnverified === true);
+    const hashMatchesK3 = hasExpectedHash === 1
+      ? stringsEqualK3(opts.expectedHash, addonHash)
+      : 0;
+    const pinCode = addonPolicy.pinAdmissionPolicyCode(
+      hasExpectedHash,
+      allowUnverified,
+      hashMatchesK3,
+    );
+    if (pinCode === -1) {
+      return {
+        loaded: false,
+        addon: null,
+        searchedPaths: searched,
+        addonPath: p,
+        addonHash,
+        verified: false,
+        reason: `ERR_ADDON_UNPINNED at ${p}: refusing to load UNVERIFIED native code — pass expectedHash from the ` +
+          `signed bridge manifest, or set allowUnverified:true for local dev. Falling back to TPLSimulator.`,
+      };
+    }
+    if (pinCode === -2) {
+      return {
+        loaded: false,
+        addon: null,
+        searchedPaths: searched,
+        addonPath: p,
+        addonHash,
+        verified: false,
+        reason: `ERR_ADDON_HASH_MISMATCH at ${p}: expected ${opts.expectedHash}, got ${addonHash}`,
+      };
+    }
+    if (pinCode !== 1 && pinCode !== 2) {
+      return {
+        loaded: false,
+        addon: null,
+        searchedPaths: searched,
+        addonPath: p,
+        addonHash,
+        verified: false,
+        reason: `ERR_ADDON_UNPINNED at ${p}: refusing to load UNVERIFIED native code — pass expectedHash from the ` +
+          `signed bridge manifest, or set allowUnverified:true for local dev. Falling back to TPLSimulator.`,
+      };
+    }
+    const verified = pinCode === 1;
+    let stagedDir;
+    try {
+      const staged = stageAddonBytes(snap.bytes);
+      stagedDir = staged.dir;
+      const addon = require(staged.path);
+      const contractOk = addonPolicy.addonContractVerdictK3(
+        b(addon !== null && addon !== undefined && typeof addon.tmac === "function"),
+        b(addon !== null && addon !== undefined && typeof addon.init === "function"),
+      );
+      if (contractOk === 1) {
+        return {
+          loaded: true,
+          addon,
+          searchedPaths: searched,
+          addonPath: p,
+          loadedFrom: staged.path,
+          addonHash,
+          verified,
+          reason: verified
+            ? `loaded ${staged.path} (hash-verified)`
+            : `loaded ${staged.path} (UNVERIFIED — allowUnverified dev opt-out)`,
+        };
+      }
+      try {
+        rmSync(stagedDir, { recursive: true, force: true });
+      } catch { /* ignore */ }
+      return {
+        loaded: false,
+        addon: null,
+        searchedPaths: searched,
+        addonPath: p,
+        loadedFrom: staged.path,
+        addonHash,
+        verified,
+        reason: `addon at ${staged.path} missing required exports`,
+      };
+    } catch (err) {
+      if (addonPolicy.shouldCleanupStagedDirK3(b(stagedDir !== undefined)) === 1) {
+        try {
+          rmSync(stagedDir, { recursive: true, force: true });
+        } catch { /* ignore */ }
+      }
+      const msg = err instanceof Error ? err.message : String(err);
+      return {
+        loaded: false,
+        addon: null,
+        searchedPaths: searched,
+        addonPath: p,
+        addonHash,
+        verified,
+        reason: `failed to load ${p}: ${msg}`,
+      };
+    }
+  }
+  return {
+    loaded: false,
+    addon: null,
+    searchedPaths: searched,
+    reason: "no compiled native addon found — falling back to TPLSimulator (build with cmake-js to enable native SIMD)",
+  };
 }

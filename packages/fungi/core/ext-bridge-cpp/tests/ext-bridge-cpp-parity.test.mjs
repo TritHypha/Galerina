@@ -12,19 +12,48 @@ import * as legacy from "../../../../../packages-ts/galerina-ext-bridge-cpp/dist
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOST_DIR = path.resolve(HERE, "..", "host");
 const LEGACY_TESTS = path.resolve(HERE, "../../../../../packages-ts/galerina-ext-bridge-cpp/tests");
-const LEGACY_TEST_FILES = ["addon-loader.test.mjs","bridges.test.mjs","registry-integration.test.mjs"];
-const SKIP_PROBE_FNS = new Set(["detectCpu","detectGpu","loadNativeAddon","snapshotAddonFile","stageAddonBytes","selectTernaryBridge","createCppBridgeRegistry"]);
+const LEGACY_TEST_FILES = ["addon-loader.test.mjs", "bridges.test.mjs", "registry-integration.test.mjs"];
+const SKIP_PROBE_FNS = new Set(["detectCpu", "detectGpu", "loadNativeAddon", "snapshotAddonFile", "stageAddonBytes", "selectTernaryBridge", "createCppBridgeRegistry"]);
 
 test("ext-bridge-cpp WASM artifacts and manifest are byte-identical to .fungi sources", async () => {
   const manifest = await buildAll({ write: false });
-  assert.equal(Object.keys(manifest.modules).length >= 1, true);
-  assert.equal(fungi.wasmModules.contractPolicy.conditionVerdictK3(1), 1);
-  assert.equal(fungi.wasmModules.contractPolicy.conditionVerdictK3(0), -1);
-  assert.equal(fungi.wasmModules.contractPolicy.conditionVerdictK3(2), 0);
-  assert.equal(fungi.wasmModules.contractPolicy.conditionVerdictK3(-1), 0);
-  assert.equal(fungi.wasmModules.contractPolicy.extbridgecppContractAdmissionK3(0), 1);
-  assert.equal(fungi.wasmModules.contractPolicy.extbridgecppContractAdmissionK3(1), -1);
-  assert.equal(fungi.wasmModules.contractPolicy.extbridgecppContractAdmissionK3(-1), 0);
+  assert.equal(Object.keys(manifest.modules).length, 4);
+  const { contractPolicy, addonPolicy, hardwarePolicy, bridgePolicy } = fungi.wasmModules;
+  assert.equal(contractPolicy.conditionVerdictK3(1), 1);
+  assert.equal(contractPolicy.conditionVerdictK3(0), -1);
+  assert.equal(contractPolicy.conditionVerdictK3(2), 0);
+  assert.equal(contractPolicy.conditionVerdictK3(-1), 0);
+  assert.equal(contractPolicy.extbridgecppContractAdmissionK3(0), 1);
+  assert.equal(contractPolicy.extbridgecppContractAdmissionK3(1), -1);
+  assert.equal(contractPolicy.extbridgecppContractAdmissionK3(-1), 0);
+
+  assert.equal(addonPolicy.maxAddonBytes(), 67108864);
+  assert.equal(addonPolicy.snapshotStatPolicyCode(1, 0, 1, 67108864n), 1);
+  assert.equal(addonPolicy.snapshotStatPolicyCode(1, 0, 1, 67108865n), -4);
+  assert.equal(addonPolicy.snapshotStatPolicyCode(1, 1, 1, 16n), -2);
+  assert.equal(addonPolicy.snapshotStatPolicyCode(1, 0, 0, 16n), -3);
+  assert.equal(addonPolicy.pinAdmissionPolicyCode(0, 0, 0), -1);
+  assert.equal(addonPolicy.pinAdmissionPolicyCode(0, 1, 0), 2);
+  assert.equal(addonPolicy.pinAdmissionPolicyCode(1, 0, 1), 1);
+  assert.equal(addonPolicy.pinAdmissionPolicyCode(1, 0, -1), -2);
+  assert.equal(addonPolicy.addonContractVerdictK3(1, 1), 1);
+  assert.equal(addonPolicy.addonContractVerdictK3(1, 0), -1);
+
+  assert.equal(hardwarePolicy.nvidiaSmiStatusVerdictK3(0, 1), 1);
+  assert.equal(hardwarePolicy.nvidiaSmiStatusVerdictK3(1, 1), -1);
+  assert.equal(hardwarePolicy.gpuNativeAvailableK3(1, 1), 1);
+  assert.equal(hardwarePolicy.gpuNativeAvailableK3(1, 0), -1);
+
+  assert.equal(bridgePolicy.selectTernaryBridgeCode(1), 1);
+  assert.equal(bridgePolicy.selectTernaryBridgeCode(0), 2);
+  assert.equal(bridgePolicy.cpuExecutePlanCode(0, 0, 0), 1);
+  assert.equal(bridgePolicy.cpuExecutePlanCode(1, 0, 1), -1);
+  assert.equal(bridgePolicy.cpuExecutePlanCode(1, 1, 0), -2);
+  assert.equal(bridgePolicy.cpuExecutePlanCode(1, 1, 1), 2);
+  assert.equal(bridgePolicy.cpuDeterminismVerdictK3(1, 1), 1);
+  assert.equal(bridgePolicy.cpuDeterminismVerdictK3(1, 0), -1);
+  assert.equal(bridgePolicy.gpuExecuteGateVerdictK3(1, 0), -1);
+  assert.equal(bridgePolicy.gpuExecuteGateVerdictK3(1, 1), 1);
 });
 
 function normalize(v, depth = 0) {
@@ -103,6 +132,11 @@ test("differential parity: ext-bridge-cpp hardware detect and bridge registry ma
   const fb = fungi.selectTernaryBridge();
   const lb = legacy.selectTernaryBridge();
   assert.deepEqual(normalize(fb.manifest), normalize(lb.manifest));
+  const fr = fungi.createCppBridgeRegistry();
+  const lr = legacy.createCppBridgeRegistry();
+  assert.equal(fr instanceof Map, true);
+  assert.equal(fr.size, lr.size);
+  assert.equal(fr.get("ternary").bridgeId, lr.get("ternary").bridgeId);
 });
 
 function listFilesRec(dir) {
@@ -115,7 +149,7 @@ function listFilesRec(dir) {
   return out;
 }
 
-test("host adapter has 0 imports from packages-ts", () => {
+test("host adapter has 0 imports from packages-ts and 0 Set/Map/RegExp", () => {
   for (const full of listFilesRec(HOST_DIR)) {
     const text = fs.readFileSync(full, "utf8");
     const rel = path.relative(HOST_DIR, full);
@@ -125,6 +159,9 @@ test("host adapter has 0 imports from packages-ts", () => {
       }
     }
     assert.equal(/packages-ts/.test(text), false, rel + " mentions packages-ts");
+    assert.equal(/\bnew\s+Set\b/.test(text), false, rel + " uses new Set");
+    assert.equal(/\bnew\s+Map\b/.test(text), false, rel + " uses new Map");
+    assert.equal(/\bnew\s+RegExp\b/.test(text), false, rel + " uses new RegExp");
   }
 });
 

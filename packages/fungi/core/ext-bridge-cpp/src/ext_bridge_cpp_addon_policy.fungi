@@ -1,0 +1,289 @@
+@version 1
+
+/// Zero-trust native addon loader security policy for @galerina/ext-bridge-cpp.
+/// Covers MAX_ADDON_BYTES (64 MiB), lstat/TOCTOU size validation, linear-memory
+/// error-prefix classification, RD-0238 fail-closed pin admission, N-API export
+/// contract verification, and staged temp-dir cleanup. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isTritK3(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a valid K3 trit (-1, 0, or +1), else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+// Maximum permitted native addon binary size (64 MiB = 67,108,864 bytes).
+pure flow maxAddonBytes() -> Int
+contract {
+  intent { "Return the hard upper bound in bytes for a staged native addon binary." }
+  effects {}
+}
+{
+  return 67108864
+}
+
+// lstat pre-read gate:
+//   +1 ADMIT (proceed to read bytes)
+//   -1 ERR_ADDON_MISSING
+//   -2 ERR_ADDON_SYMLINK
+//   -3 ERR_ADDON_NOT_REGULAR
+//   -4 ERR_ADDON_TOO_LARGE
+//    0 UNKNOWN (invalid flags or negative size)
+pure flow snapshotStatPolicyCode(statOk: Int, isSymlink: Int, isRegularFile: Int, fileSize: Int64) -> Int
+contract {
+  intent { "Decide whether an lstat result for a native addon candidate may proceed to bounded byte read." }
+  effects {}
+}
+{
+  if isBinaryFlag(statOk) == 0 { return 0 }
+  if isBinaryFlag(isSymlink) == 0 { return 0 }
+  if isBinaryFlag(isRegularFile) == 0 { return 0 }
+  if statOk == 0 { return -1 }
+  if isSymlink == 1 { return -2 }
+  if isRegularFile == 0 { return -3 }
+  if fileSize < 0 { return 0 }
+  if fileSize > 67108864 { return -4 }
+  return 1
+}
+
+// Post-read TOCTOU size verification: +1 exact match, -1 mismatch, 0 UNKNOWN.
+pure flow snapshotReadSizeVerdictK3(statSize: Int64, readByteLength: Int64) -> Int
+contract {
+  intent { "Verify captured byte length matches lstat size to detect concurrent truncation or growth." }
+  effects {}
+}
+{
+  if statSize < 0 { return 0 }
+  if readByteLength < 0 { return 0 }
+  if statSize != readByteLength { return -1 }
+  return 1
+}
+
+// Match ASCII prefix "ERR_ADDON_" (10 bytes) at linear-memory slice [base, base + len).
+pure flow hasErrAddonPrefix(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice [base, base + len) begins with ASCII ERR_ADDON_, else 0." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if len < 10 { return 0 }
+  if len > 65536 { return 0 }
+  if Slice.readU8(base, len, 0) != 69 { return 0 }
+  if Slice.readU8(base, len, 1) != 82 { return 0 }
+  if Slice.readU8(base, len, 2) != 82 { return 0 }
+  if Slice.readU8(base, len, 3) != 95 { return 0 }
+  if Slice.readU8(base, len, 4) != 65 { return 0 }
+  if Slice.readU8(base, len, 5) != 68 { return 0 }
+  if Slice.readU8(base, len, 6) != 68 { return 0 }
+  if Slice.readU8(base, len, 7) != 79 { return 0 }
+  if Slice.readU8(base, len, 8) != 78 { return 0 }
+  if Slice.readU8(base, len, 9) != 95 { return 0 }
+  return 1
+}
+
+pure flow matchMissingTail(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes 10..16 equal ASCII MISSING." }
+  effects {}
+}
+{
+  if len < 17 { return 0 }
+  if Slice.readU8(base, len, 10) != 77 { return 0 }
+  if Slice.readU8(base, len, 11) != 73 { return 0 }
+  if Slice.readU8(base, len, 12) != 83 { return 0 }
+  if Slice.readU8(base, len, 13) != 83 { return 0 }
+  if Slice.readU8(base, len, 14) != 73 { return 0 }
+  if Slice.readU8(base, len, 15) != 78 { return 0 }
+  if Slice.readU8(base, len, 16) != 71 { return 0 }
+  return 1
+}
+
+pure flow matchSymlinkTail(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes 10..16 equal ASCII SYMLINK." }
+  effects {}
+}
+{
+  if len < 17 { return 0 }
+  if Slice.readU8(base, len, 10) != 83 { return 0 }
+  if Slice.readU8(base, len, 11) != 89 { return 0 }
+  if Slice.readU8(base, len, 12) != 77 { return 0 }
+  if Slice.readU8(base, len, 13) != 76 { return 0 }
+  if Slice.readU8(base, len, 14) != 73 { return 0 }
+  if Slice.readU8(base, len, 15) != 78 { return 0 }
+  if Slice.readU8(base, len, 16) != 75 { return 0 }
+  return 1
+}
+
+pure flow matchNotRegularTail(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes 10..20 equal ASCII NOT_REGULAR." }
+  effects {}
+}
+{
+  if len < 21 { return 0 }
+  if Slice.readU8(base, len, 10) != 78 { return 0 }
+  if Slice.readU8(base, len, 11) != 79 { return 0 }
+  if Slice.readU8(base, len, 12) != 84 { return 0 }
+  if Slice.readU8(base, len, 13) != 95 { return 0 }
+  if Slice.readU8(base, len, 14) != 82 { return 0 }
+  if Slice.readU8(base, len, 15) != 69 { return 0 }
+  if Slice.readU8(base, len, 16) != 71 { return 0 }
+  if Slice.readU8(base, len, 17) != 85 { return 0 }
+  if Slice.readU8(base, len, 18) != 76 { return 0 }
+  if Slice.readU8(base, len, 19) != 65 { return 0 }
+  if Slice.readU8(base, len, 20) != 82 { return 0 }
+  return 1
+}
+
+pure flow matchTooLargeTail(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes 10..18 equal ASCII TOO_LARGE." }
+  effects {}
+}
+{
+  if len < 19 { return 0 }
+  if Slice.readU8(base, len, 10) != 84 { return 0 }
+  if Slice.readU8(base, len, 11) != 79 { return 0 }
+  if Slice.readU8(base, len, 12) != 79 { return 0 }
+  if Slice.readU8(base, len, 13) != 95 { return 0 }
+  if Slice.readU8(base, len, 14) != 76 { return 0 }
+  if Slice.readU8(base, len, 15) != 65 { return 0 }
+  if Slice.readU8(base, len, 16) != 82 { return 0 }
+  if Slice.readU8(base, len, 17) != 71 { return 0 }
+  if Slice.readU8(base, len, 18) != 69 { return 0 }
+  return 1
+}
+
+pure flow matchSizeMismatchTail(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes 10..22 equal ASCII SIZE_MISMATCH." }
+  effects {}
+}
+{
+  if len < 23 { return 0 }
+  if Slice.readU8(base, len, 10) != 83 { return 0 }
+  if Slice.readU8(base, len, 11) != 73 { return 0 }
+  if Slice.readU8(base, len, 12) != 90 { return 0 }
+  if Slice.readU8(base, len, 13) != 69 { return 0 }
+  if Slice.readU8(base, len, 14) != 95 { return 0 }
+  if Slice.readU8(base, len, 15) != 77 { return 0 }
+  if Slice.readU8(base, len, 16) != 73 { return 0 }
+  if Slice.readU8(base, len, 17) != 83 { return 0 }
+  if Slice.readU8(base, len, 18) != 77 { return 0 }
+  if Slice.readU8(base, len, 19) != 65 { return 0 }
+  if Slice.readU8(base, len, 20) != 84 { return 0 }
+  if Slice.readU8(base, len, 21) != 67 { return 0 }
+  if Slice.readU8(base, len, 22) != 72 { return 0 }
+  return 1
+}
+
+// Classify snapshotAddonFile error message prefix in linear memory:
+//   1 = ERR_ADDON_MISSING
+//   2 = ERR_ADDON_SYMLINK
+//   3 = ERR_ADDON_NOT_REGULAR
+//   4 = ERR_ADDON_TOO_LARGE
+//   5 = ERR_ADDON_SIZE_MISMATCH
+//   6 = other message
+//   0 = invalid slice bounds
+pure flow classifySnapshotErrorPrefix(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a snapshotAddonFile error message prefix from linear memory." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if hasErrAddonPrefix(base, len) == 0 { return 6 }
+  if matchMissingTail(base, len) == 1 { return 1 }
+  if matchSymlinkTail(base, len) == 1 { return 2 }
+  if matchNotRegularTail(base, len) == 1 { return 3 }
+  if matchTooLargeTail(base, len) == 1 { return 4 }
+  if matchSizeMismatchTail(base, len) == 1 { return 5 }
+  return 6
+}
+
+// Map error class into candidate loop disposition:
+//   +1 CONTINUE to next candidate path
+//   -1 FAIL_CLOSED_RETURN immediately with error reason
+//    0 UNKNOWN
+pure flow snapshotErrorDispositionCode(errorKind: Int) -> Int
+contract {
+  intent { "Decide whether a classified snapshot error continues candidate search or fails closed immediately." }
+  effects {}
+}
+{
+  if errorKind == 1 { return 1 }
+  if errorKind == 2 { return -1 }
+  if errorKind == 3 { return -1 }
+  if errorKind == 4 { return -1 }
+  if errorKind == 5 { return -1 }
+  if errorKind == 6 { return 1 }
+  return 0
+}
+
+// RD-0238 fail-closed pin admission gate:
+//   +1 ADMIT_VERIFIED (expectedHash present and matched captured bytes)
+//   +2 ADMIT_UNVERIFIED (no expectedHash, explicit allowUnverified=true dev opt-out)
+//   -1 DENY_UNPINNED (no expectedHash and allowUnverified !== true)
+//   -2 DENY_HASH_MISMATCH (expectedHash present and did not match captured bytes)
+//    0 UNKNOWN (out-of-domain flags)
+pure flow pinAdmissionPolicyCode(hasExpectedHash: Int, allowUnverified: Int, hashMatchesK3: Int) -> Int
+contract {
+  intent { "Enforce RD-0238 fail-closed SHA-256 pin verification before staging or loading native addon bytes." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasExpectedHash) == 0 { return 0 }
+  if isBinaryFlag(allowUnverified) == 0 { return 0 }
+  if isTritK3(hashMatchesK3) == 0 { return 0 }
+  if hasExpectedHash == 0 {
+    if allowUnverified == 1 { return 2 }
+    return -1
+  }
+  if hashMatchesK3 == 1 { return 1 }
+  return -2
+}
+
+// Minimal N-API addon contract check: +1 valid (both tmac and init functions), -1 missing exports, 0 UNKNOWN.
+pure flow addonContractVerdictK3(hasTmacFn: Int, hasInitFn: Int) -> Int
+contract {
+  intent { "Verify a loaded native addon exposes both required tmac and init functions." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasTmacFn) == 0 { return 0 }
+  if isBinaryFlag(hasInitFn) == 0 { return 0 }
+  if hasTmacFn == 1 && hasInitFn == 1 { return 1 }
+  return -1
+}
+
+// Cleanup gate for staged temporary directory: +1 cleanup, -1 no cleanup, 0 UNKNOWN.
+pure flow shouldCleanupStagedDirK3(hasStagedDir: Int) -> Int
+contract {
+  intent { "Decide whether a staged temporary directory must be removed after load failure." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasStagedDir) == 0 { return 0 }
+  if hasStagedDir == 1 { return 1 }
+  return -1
+}

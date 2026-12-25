@@ -1,138 +1,124 @@
-import { k3if } from "./_k3.mjs";
 /**
- * bitnet-cpu-bridge.ts — the first real `implements InferenceBridge`
- *
- * Governed CPU ternary bridge for Microsoft BitNet (MIT). Wraps the native
- * ggml-bitnet kernels when the compiled addon is present; otherwise falls back to
- * the byte-faithful TPLSimulator from @galerina/tower-citizen.
- *
- * Upholds the three Citizen One Bridge Standards:
- *   1. Determinism Hook — every native result is cross-checked against the
- *      simulator reference; a mismatch is a CRITICAL failure (assertDeterminism).
- *   2. Governance Signal — canCommit() runs the GovernanceEnforcer before any
- *      native execution; a denied transition blocks the kernel.
- *   3. Zero-Copy Memory — accepts Int32Array (a WASM-memory view) directly; the
- *      native addon reads the same buffer (no serialisation in the hot path).
+ * bitnet-cpu-bridge.mjs — governed CPU ternary bridge backed by zero-import
+ * .fungi WASM (ext_bridge_cpp_bridge_policy) and @galerina/tower-citizen.
  */
-// Contract types/values come from the NEUTRAL package (Brain/Brawn seam).
-import { assertDeterminism, } from "../../inference-bridge-contract/host/index.mjs";
-// The determinism oracle + governance/audit are the Tower's reference
-// implementation (still imported from the Tower — oracle extraction deferred).
-import { StubTernaryBridge, GovernanceEnforcer, } from "./_tc/index.mjs";
+import { assertDeterminism } from "../../inference-bridge-contract/host/index.mjs";
+import { StubTernaryBridge, GovernanceEnforcer } from "../../tower-citizen/host/index.mjs";
 import { loadNativeAddon } from "./addon-loader.mjs";
 import { detectCpu } from "./hardware-detect.mjs";
+import { bridgePolicy, b } from "./_k3.mjs";
+
 export class BitNetCpuBridge {
-    bridgeId = "bitnet-cpu";
-    technique = "ternary";
-    nativeAvailable;
-    /** CF-3/CF-7 self-description. `nativeAddonHash` is the SHA-256 the loader
-     *  computed over the `.node` binary (present only when a native addon loaded);
-     *  it ships unsigned (`certificationProfile: "dev"`) until `galerina bridge-attest
-     *  sign` signs it offline for a certified deployment. */
-    manifest;
-    cpu;
-    native;
-    reference; // simulator reference (determinism oracle)
-    governance;
-    initialized = false;
-    /** Always cross-check native vs simulator (determinism hook — always-on, zero-trust). The old
-     *  first-N-calls countdown was removed (a server past N inference calls had no enforcement,
-     *  silently); this field is the always-on replacement referenced at the check site below. */
-    alwaysCheckDeterminism = true;
-    constructor(logger, governance) {
-        const load = loadNativeAddon();
-        this.native = load.addon;
-        this.nativeAvailable = load.loaded;
-        this.cpu = detectCpu();
-        this.governance = governance ?? new GovernanceEnforcer();
-        this.reference = new StubTernaryBridge(logger, this.governance);
-        this.manifest = {
-            bridgeId: this.bridgeId,
-            packageName: "@galerina/ext-bridge-cpp",
-            packageHash: "0".repeat(64), // filled by `galerina bridge-attest` at release time
-            ...(load.addonHash !== undefined ? { nativeAddonHash: load.addonHash } : {}),
-            sourceEngine: "microsoft/BitNet",
-            precision: "ternary",
-            layoutVersion: "i2s-v1",
-            hardwareIdentity: `${this.cpu.arch}-${this.cpu.kernelFamily}`,
-            determinismMode: "exact",
-            certificationProfile: "dev",
-        };
+  bridgeId = "bitnet-cpu";
+  technique = "ternary";
+  nativeAvailable;
+  manifest;
+  cpu;
+  native;
+  reference;
+  governance;
+  initialized = false;
+  alwaysCheckDeterminism = true;
+
+  constructor(logger, governance) {
+    const load = loadNativeAddon();
+    this.native = load.addon;
+    this.nativeAvailable = load.loaded;
+    this.cpu = detectCpu();
+    this.governance = governance ?? new GovernanceEnforcer();
+    this.reference = new StubTernaryBridge(logger, this.governance);
+    this.manifest = {
+      bridgeId: this.bridgeId,
+      packageName: "@galerina/ext-bridge-cpp",
+      packageHash: "0".repeat(64),
+      ...(bridgePolicy.manifestIncludeAddonHashK3(b(load.addonHash !== undefined)) === 1
+        ? { nativeAddonHash: load.addonHash }
+        : {}),
+      sourceEngine: "microsoft/BitNet",
+      precision: "ternary",
+      layoutVersion: "i2s-v1",
+      hardwareIdentity: `${this.cpu.arch}-${this.cpu.kernelFamily}`,
+      determinismMode: "exact",
+      certificationProfile: "dev",
+    };
+  }
+
+  initialize() {
+    const action = bridgePolicy.cpuInitActionCode(b(this.initialized), b(Boolean(this.native)));
+    if (action === 1) return;
+    if (action === 2) {
+      this.native.init();
+      this.native.setThreads(this.cpu.cores);
     }
-    initialize() {
-        if (k3if(this.initialized))
-            return;
-        if (k3if(this.native)) {
-            this.native.init();
-            this.native.setThreads(this.cpu.cores);
-        }
-        this.initialized = true;
+    this.initialized = true;
+  }
+
+  shutdown() {
+    const action = bridgePolicy.cpuShutdownActionCode(b(Boolean(this.native)), b(this.initialized));
+    if (action === 1) {
+      this.native.free();
     }
-    shutdown() {
-        if (k3if(this.native && this.initialized))
-            this.native.free();
-        this.initialized = false;
+    this.initialized = false;
+  }
+
+  /** Standard 2 — Governance Signal: COMMIT gate = 0 -> +1 transition ONLY, deny-by-default. */
+  canCommit() {
+    return this.governance.checkTransition(0, 1).allowed;
+  }
+
+  execute(op) {
+    if (bridgePolicy.cpuInitActionCode(b(this.initialized), b(Boolean(this.native))) !== 1) {
+      this.initialize();
     }
-    /** Standard 2 — Governance Signal: must pass before native execution commits. */
-    canCommit() {
-        // Option A (CWE-863 fix, R&D handoff 2026-06-23): the COMMIT gate is the
-        // 0 → +1 (HOLD → COMMIT) transition ONLY. Deny-by-default — under the default
-        // policy this requires a registered audit signature + schema validation, so the
-        // gate can actually return false. The old `|| checkTransition(-1, 0)` disjunct was
-        // always-allowed (the policy never restricts −1→0), which made the gate INERT —
-        // a present-but-inert predicate (it could never deny by default).
-        return this.governance.checkTransition(0, 1).allowed;
+    const t0 = Date.now();
+    // Always compute the simulator reference (the determinism oracle).
+    const ref = this.reference.execute(op);
+    const hasNative = b(Boolean(this.native));
+    if (hasNative === 0) {
+      // Confirm simulator-only path via WASM policy without invoking canCommit() on simulator path.
+      bridgePolicy.cpuExecutePlanCode(0, 0, 0);
+      return {
+        value: ref.value,
+        executedNatively: false,
+        bridgeId: this.bridgeId,
+        technique: this.technique,
+        latencyMs: Date.now() - t0,
+        deterministic: true,
+      };
     }
-    execute(op) {
-        if (k3if(!this.initialized))
-            this.initialize();
-        const t0 = Date.now();
-        // Always compute the simulator reference (the determinism oracle).
-        const ref = this.reference.execute(op);
-        if (k3if(!this.native)) {
-            // Native absent — the reference IS the result. Honest reporting.
-            return {
-                value: ref.value,
-                executedNatively: false,
-                bridgeId: this.bridgeId,
-                technique: this.technique,
-                latencyMs: Date.now() - t0,
-                deterministic: true,
-            };
-        }
-        // Standard 2 — Governance Signal (PREFLIGHT): the COMMIT gate MUST pass before any
-        // native execution. Fail-closed — a denied (or indeterminate) transition blocks the
-        // kernel and MUST NOT fall through to the native addon. (Preflight only; mid-compute
-        // revocation is a separate concern.) This wires the gate the docstring + canCommit()
-        // already advertised but execute() never called — closing the native governance bypass.
-        if (k3if(!this.canCommit())) {
-            throw new Error("[CITIZEN_STANDARD_VIOLATION]: GovernanceEnforcer denied the COMMIT transition " +
-                "(0 -> +1) — Standard 2 (Governance Signal) blocks native BitNet execution. " +
-                "Fail-closed: no native addon call is made.");
-        }
-        // Native present — execute and cross-check (Standard 1).
-        if (k3if(!(op.weights instanceof Int32Array))) {
-            throw new Error("[BITNET_CPU]: native path requires packed Int32Array weights (zero-copy)");
-        }
-        const nativeValue = this.native.tmac(op.weights, op.activations, op.count, op.scale, op.offset ?? 0);
-        const result = {
-            value: nativeValue,
-            executedNatively: true,
-            bridgeId: this.bridgeId,
-            technique: this.technique,
-            latencyMs: Date.now() - t0,
-            deterministic: true,
-        };
-        // Standard 1 — Determinism Hook: native must match the simulator on every call.
-        // The countdown was removed — a server running > 8 inference calls had no
-        // determinism enforcement, silently. Always-on is the zero-trust requirement.
-        if (k3if(this.alwaysCheckDeterminism)) {
-            if (k3if(nativeValue !== ref.value)) {
-                throw new Error(`[CITIZEN_STANDARD_VIOLATION]: native BitNet result ${nativeValue} ≠ ` +
-                    `simulator reference ${ref.value} — Standard 1 (TPL Determinism) breached`);
-            }
-            assertDeterminism(result);
-        }
-        return result;
+    const canCommitFlag = b(Boolean(this.canCommit()));
+    const weightsIsI32 = b(op.weights instanceof Int32Array);
+    const plan = bridgePolicy.cpuExecutePlanCode(1, canCommitFlag, weightsIsI32);
+    if (plan === -1 || plan === 0) {
+      throw new Error(
+        "[CITIZEN_STANDARD_VIOLATION]: GovernanceEnforcer denied the COMMIT transition " +
+        "(0 -> +1) — Standard 2 (Governance Signal) blocks native BitNet execution. " +
+        "Fail-closed: no native addon call is made.",
+      );
     }
+    if (plan === -2) {
+      throw new Error("[BITNET_CPU]: native path requires packed Int32Array weights (zero-copy)");
+    }
+    const nativeValue = this.native.tmac(op.weights, op.activations, op.count, op.scale, op.offset ?? 0);
+    const result = {
+      value: nativeValue,
+      executedNatively: true,
+      bridgeId: this.bridgeId,
+      technique: this.technique,
+      latencyMs: Date.now() - t0,
+      deterministic: true,
+    };
+    const alwaysCheck = b(Boolean(this.alwaysCheckDeterminism));
+    const detVerdict = bridgePolicy.cpuDeterminismVerdictK3(alwaysCheck, b(nativeValue === ref.value));
+    if (alwaysCheck === 1) {
+      if (detVerdict !== 1) {
+        throw new Error(
+          `[CITIZEN_STANDARD_VIOLATION]: native BitNet result ${nativeValue} ≠ ` +
+          `simulator reference ${ref.value} — Standard 1 (TPL Determinism) breached`,
+        );
+      }
+      assertDeterminism(result);
+    }
+    return result;
+  }
 }

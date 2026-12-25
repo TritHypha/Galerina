@@ -1,0 +1,133 @@
+@version 1
+
+/// Zero-trust Citizen One Bridge Standards & routing policy for @galerina/ext-bridge-cpp.
+/// Enforces Standard 1 (Determinism Hook), Standard 2 (Governance Signal preflight),
+/// Standard 3 (Zero-Copy Int32Array memory), lifecycle init/shutdown transitions,
+/// manifest nativeAddonHash inclusion, and ternary bridge selection. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Select best available ternary bridge:
+//   1 = BitNetGpuBridge (gpu.nativeAvailable == 1)
+//   2 = BitNetCpuBridge (gpu.nativeAvailable == 0)
+//   0 = UNKNOWN (fail-closed)
+pure flow selectTernaryBridgeCode(gpuNativeAvailable: Int) -> Int
+contract {
+  intent { "Route ternary bridge selection to GPU iff its CUDA kernel is ready, else CPU." }
+  effects {}
+}
+{
+  if isBinaryFlag(gpuNativeAvailable) == 0 { return 0 }
+  if gpuNativeAvailable == 1 { return 1 }
+  return 2
+}
+
+// CPU bridge initialize() transition:
+//   1 = NOOP (already initialized)
+//   2 = INIT_NATIVE_AND_MARK
+//   3 = MARK_INIT_ONLY (no native addon)
+//   0 = UNKNOWN
+pure flow cpuInitActionCode(alreadyInitialized: Int, hasNative: Int) -> Int
+contract {
+  intent { "Decide CPU bridge initialization action." }
+  effects {}
+}
+{
+  if isBinaryFlag(alreadyInitialized) == 0 { return 0 }
+  if isBinaryFlag(hasNative) == 0 { return 0 }
+  if alreadyInitialized == 1 { return 1 }
+  if hasNative == 1 { return 2 }
+  return 3
+}
+
+// CPU bridge shutdown() transition:
+//   1 = FREE_NATIVE_AND_CLEAR
+//   2 = CLEAR_ONLY
+//   0 = UNKNOWN
+pure flow cpuShutdownActionCode(hasNative: Int, isInitialized: Int) -> Int
+contract {
+  intent { "Decide whether shutdown must call native.free() before clearing initialized state." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasNative) == 0 { return 0 }
+  if isBinaryFlag(isInitialized) == 0 { return 0 }
+  if hasNative == 1 && isInitialized == 1 { return 1 }
+  return 2
+}
+
+// CPU bridge execute() plan (Standards 2 & 3):
+//   +1 = SIMULATOR_RESULT (no native addon)
+//   +2 = EXECUTE_NATIVE (native present, COMMIT permitted, Int32Array weights)
+//   -1 = DENY_GOVERNANCE (Standard 2: COMMIT 0->+1 denied)
+//   -2 = DENY_ZERO_COPY (Standard 3: weights not Int32Array)
+//    0 = UNKNOWN (fail-closed)
+pure flow cpuExecutePlanCode(hasNative: Int, canCommit: Int, weightsIsInt32Array: Int) -> Int
+contract {
+  intent { "Decide CPU bridge execute path enforcing Standard 2 governance preflight and Standard 3 zero-copy weights." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasNative) == 0 { return 0 }
+  if isBinaryFlag(canCommit) == 0 { return 0 }
+  if isBinaryFlag(weightsIsInt32Array) == 0 { return 0 }
+  if hasNative == 0 { return 1 }
+  if canCommit == 0 { return -1 }
+  if weightsIsInt32Array == 0 { return -2 }
+  return 2
+}
+
+// Standard 1 Determinism Hook:
+//   +1 = PASS (matches simulator or check disabled)
+//   -1 = BREACH (native value != simulator reference)
+//    0 = UNKNOWN
+pure flow cpuDeterminismVerdictK3(alwaysCheck: Int, nativeMatchesRef: Int) -> Int
+contract {
+  intent { "Enforce Standard 1 determinism cross-check between native BitNet output and simulator oracle." }
+  effects {}
+}
+{
+  if isBinaryFlag(alwaysCheck) == 0 { return 0 }
+  if isBinaryFlag(nativeMatchesRef) == 0 { return 0 }
+  if alwaysCheck == 0 { return 1 }
+  if nativeMatchesRef == 1 { return 1 }
+  return -1
+}
+
+// GPU bridge execute() Standard 2 Governance Signal gate:
+//   +1 = ALLOW
+//   -1 = DENY_GOVERNANCE (nativeAvailable == 1 && canCommit == 0)
+//    0 = UNKNOWN
+pure flow gpuExecuteGateVerdictK3(nativeAvailable: Int, canCommit: Int) -> Int
+contract {
+  intent { "Enforce Standard 2 governance preflight on GPU bridge when native CUDA execution is available." }
+  effects {}
+}
+{
+  if isBinaryFlag(nativeAvailable) == 0 { return 0 }
+  if isBinaryFlag(canCommit) == 0 { return 0 }
+  if nativeAvailable == 0 { return 1 }
+  if canCommit == 1 { return 1 }
+  return -1
+}
+
+// Manifest nativeAddonHash inclusion: +1 include, -1 omit, 0 UNKNOWN.
+pure flow manifestIncludeAddonHashK3(hasAddonHash: Int) -> Int
+contract {
+  intent { "Include nativeAddonHash in bridge manifest iff loader produced an addonHash." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasAddonHash) == 0 { return 0 }
+  if hasAddonHash == 1 { return 1 }
+  return -1
+}

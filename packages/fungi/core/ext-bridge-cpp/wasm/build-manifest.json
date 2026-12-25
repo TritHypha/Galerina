@@ -11,6 +11,45 @@
       "isBinaryFlag",
       "conditionVerdictK3",
       "extbridgecppContractAdmissionK3"
+    ],
+    "ext_bridge_cpp_addon_policy": [
+      "isBinaryFlag",
+      "isTritK3",
+      "maxAddonBytes",
+      "snapshotStatPolicyCode",
+      "snapshotReadSizeVerdictK3",
+      "hasErrAddonPrefix",
+      "matchMissingTail",
+      "matchSymlinkTail",
+      "matchNotRegularTail",
+      "matchTooLargeTail",
+      "matchSizeMismatchTail",
+      "classifySnapshotErrorPrefix",
+      "snapshotErrorDispositionCode",
+      "pinAdmissionPolicyCode",
+      "addonContractVerdictK3",
+      "shouldCleanupStagedDirK3"
+    ],
+    "ext_bridge_cpp_hardware_policy": [
+      "isBinaryFlag",
+      "isTritK3",
+      "classifyCpuArchCode",
+      "nvidiaSmiStatusVerdictK3",
+      "isAsciiDigit",
+      "parseDecimalPrefixStatusK3",
+      "includeMemoryMiBK3",
+      "includeOptionalFieldK3",
+      "gpuNativeAvailableK3"
+    ],
+    "ext_bridge_cpp_bridge_policy": [
+      "isBinaryFlag",
+      "selectTernaryBridgeCode",
+      "cpuInitActionCode",
+      "cpuShutdownActionCode",
+      "cpuExecutePlanCode",
+      "cpuDeterminismVerdictK3",
+      "gpuExecuteGateVerdictK3",
+      "manifestIncludeAddonHashK3"
     ]
   },
   "artifacts": {
@@ -25,6 +64,42 @@
     "wasm/ext_bridge_cpp_contract_policy.wasm": {
       "bytes": 197,
       "sha256": "5b1cf4f12215732514eece5f251035b88bed9add0a6d48e0090d8794239837fc"
+    },
+    "src/ext_bridge_cpp_addon_policy.fungi": {
+      "bytes": 9676,
+      "sha256": "04beecd54bdbf34c98df18b5d950fa00af34a5fe54b59779d768f7a99472de48"
+    },
+    "wasm/ext_bridge_cpp_addon_policy.wat": {
+      "bytes": 19124,
+      "sha256": "995129ed029c5552e696bc4334c4c3aa86ac2e3ab3b209cd37b7146928935844"
+    },
+    "wasm/ext_bridge_cpp_addon_policy.wasm": {
+      "bytes": 2239,
+      "sha256": "0ec7775892a9620e11b0497458289512cba1501c8ca2b2f9cf8d29995b2bb347"
+    },
+    "src/ext_bridge_cpp_hardware_policy.fungi": {
+      "bytes": 4433,
+      "sha256": "344482ebba0507ceab64ae5f0cc4e355be6f9448ab05f25ffeba38115ac1e07c"
+    },
+    "wasm/ext_bridge_cpp_hardware_policy.wat": {
+      "bytes": 7681,
+      "sha256": "6d5a53f09397d70fc54f23e1b521c14d1842abd5a39d7a8345e997004830d980"
+    },
+    "wasm/ext_bridge_cpp_hardware_policy.wasm": {
+      "bytes": 922,
+      "sha256": "f816de3502deeeb2eaa3fe8ea9209914a34d51318acf6586be7c67279ec70788"
+    },
+    "src/ext_bridge_cpp_bridge_policy.fungi": {
+      "bytes": 4347,
+      "sha256": "2fe289b8e64ae8d9d75f39fccd7dcfc264ccfa2d33e78b8b150c173f363fd2c0"
+    },
+    "wasm/ext_bridge_cpp_bridge_policy.wat": {
+      "bytes": 4794,
+      "sha256": "7c0e50b73d54b2081de2ba5a1918ccb994c194c6c6624a8a604e1d092d971d27"
+    },
+    "wasm/ext_bridge_cpp_bridge_policy.wasm": {
+      "bytes": 625,
+      "sha256": "26b9badee15b7b13a1ef3f750f5df544f4995ba704fd1b0d0e5dc8842ed03a94"
     }
   }
 }

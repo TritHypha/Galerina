@@ -10,6 +10,9 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
   "ext_bridge_cpp_contract_policy",
+  "ext_bridge_cpp_addon_policy",
+  "ext_bridge_cpp_hardware_policy",
+  "ext_bridge_cpp_bridge_policy",
 ];
 
 function sha256(buf) {
