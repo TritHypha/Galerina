@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.db-opensearch.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "db_opensearch_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "dbopensearchContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/db_opensearch_contract_policy.fungi": {
+      "bytes": 1250,
+      "sha256": "ba626a557ce8400180b99d7b43cb8b3b0eca7fbb8392c9f046c0673cacc727d3"
+    },
+    "wasm/db_opensearch_contract_policy.wat": {
+      "bytes": 1260,
+      "sha256": "6135462b0a3df954be27b5e65416e72dc83befe2af22a59cc15cfa4876882686"
+    },
+    "wasm/db_opensearch_contract_policy.wasm": {
+      "bytes": 197,
+      "sha256": "99f3b7eabec1497149b323bb043f829e3e9c9049f8d49bd1bddd84f3c3e6bd59"
+    }
+  }
+}

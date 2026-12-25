@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.db-firestore.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "db_firestore_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "dbfirestoreContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/db_firestore_contract_policy.fungi": {
+      "bytes": 1246,
+      "sha256": "63584b26d7668383d0c82a9b067615570d7a4f62254e6fbb906f5f69d0519278"
+    },
+    "wasm/db_firestore_contract_policy.wat": {
+      "bytes": 1256,
+      "sha256": "e452c5949ba15bad6ca64211f5e62201c850a91391fa45f6ecb2099d4c147c63"
+    },
+    "wasm/db_firestore_contract_policy.wasm": {
+      "bytes": 196,
+      "sha256": "30367671af716d0f35401f07766cf3abb00ad19daf93b134c6d43c3937257a21"
+    }
+  }
+}

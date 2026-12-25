@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.db-mysql.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "db_mysql_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "dbmysqlContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/db_mysql_contract_policy.fungi": {
+      "bytes": 1230,
+      "sha256": "0228a6df6ae1c894481600cdb13cabca82e5602c32bde44faa4bd5fe8ca39b26"
+    },
+    "wasm/db_mysql_contract_policy.wat": {
+      "bytes": 1240,
+      "sha256": "7de23b69ed43a71e4c0bf5e8a579d4211ffdd76bd8790ab7dc09a379727a31fb"
+    },
+    "wasm/db_mysql_contract_policy.wasm": {
+      "bytes": 192,
+      "sha256": "64bed7cfe871f1bbb79a3ac6d6beff4e3d9133c8478cc601e094a0963b694b4b"
+    }
+  }
+}

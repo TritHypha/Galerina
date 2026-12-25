@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.db-sqlite.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "db_sqlite_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "dbsqliteContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/db_sqlite_contract_policy.fungi": {
+      "bytes": 1234,
+      "sha256": "1b865d0d00b7b784f58a48fc6a2a702d3041a80558c2c8223d0d36342b4b4c92"
+    },
+    "wasm/db_sqlite_contract_policy.wat": {
+      "bytes": 1244,
+      "sha256": "6b8434c6abfaf67fd4aeea9a12a5783edcc1c753cd07a45e6c626cab803f4529"
+    },
+    "wasm/db_sqlite_contract_policy.wasm": {
+      "bytes": 193,
+      "sha256": "d69834ae9850c6dab60383085b2c895afa4b134302aa03beb7eca91320f6d91d"
+    }
+  }
+}

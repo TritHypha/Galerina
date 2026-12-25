@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.web-events.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "web_events_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "webeventsContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/web_events_contract_policy.fungi": {
+      "bytes": 1238,
+      "sha256": "fac4388a76f15a93264172e1e18bd346b11b73d24f3e21bb6848a522b4ca87c4"
+    },
+    "wasm/web_events_contract_policy.wat": {
+      "bytes": 1248,
+      "sha256": "b90b9c2310e4986d668a37034c4701905af8bd1340fe6aa866127d839b5853f1"
+    },
+    "wasm/web_events_contract_policy.wasm": {
+      "bytes": 194,
+      "sha256": "163d368f46637e07f4a19ca5df78f2e79dd5242bf22cebdf9dfe698770f4401b"
+    }
+  }
+}
