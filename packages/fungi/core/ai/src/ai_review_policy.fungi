@@ -1,10 +1,14 @@
 @version 1
 
-/// Pure local AI report-explanation admission policy for Galerina AI (@galerina/ai, Product Batch 1).
-/// Host adapters pass binary observation flags (0 or 1) or K3 codes
-/// (-1 DENY, 0 NEUTRAL, +1 ALLOW, 2 UNKNOWN); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Pure local AI report-explanation admission policies for Galerina AI (@galerina/ai).
+/// A local model may explain a report; it can never change a verdict, cite text that is
+/// not in the report, or reach the network.
+/// Host adapters pass binary observation flags (0 or 1), K3 verdicts from
+/// ai_token_validators (report token, sha256 digest, local source, literals), and K3
+/// non-blank verdicts from @galerina/std-helpers. Any out-of-domain input is UNKNOWN (0)
+/// and fails closed. Zero imports.
+/// A returned +1 means the legacy diagnostic condition holds (emit the diagnostic).
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -16,7 +20,18 @@ contract {
   return 0
 }
 
-// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
 pure flow conditionVerdictK3(conditionHolds: Int) -> Int
 contract {
   intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
@@ -38,4 +53,259 @@ contract {
   if diagnosticCount < 0 { return 0 }
   if diagnosticCount > 0 { return -1 }
   return 1
+}
+
+// Legacy: !AI_LOCAL_SOURCES.has(model.source) || model.format === "remote".
+// localSourceK3: +1 local source, -1 not local, 0 UNKNOWN.
+// remoteFormatK3: literal verdict for model.format === "remote", observed only when the source is local; otherwise pass -1.
+// +1 not local, -1 local, 0 UNKNOWN.
+pure flow reviewModelNotLocalK3(localSourceK3: Int, remoteFormatK3: Int) -> Int
+contract {
+  intent { "Decide whether a review model is not local (source not local, or format remote) in legacy short-circuit order: +1 not local, -1 local, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(localSourceK3) == 0 { return 0 }
+  if localSourceK3 == 0 { return 0 }
+  if localSourceK3 == -1 { return 1 }
+  if isK3Verdict(remoteFormatK3) == 0 { return 0 }
+  if remoteFormatK3 == 0 { return 0 }
+  if remoteFormatK3 == 1 { return 1 }
+  return -1
+}
+
+// Legacy: model.safetyPolicy.outputTrust !== "untrusted" || model.safetyPolicy.allowSecurityDecisions !== false.
+// allowSecurityFalseFlag is observed only when outputTrust !== "untrusted" is false; otherwise pass 0.
+// +1 too weak, -1 ok, 0 UNKNOWN.
+pure flow reviewPolicyTooWeakK3(untrustedK3: Int, allowSecurityFalseFlag: Int) -> Int
+contract {
+  intent { "Decide whether a review model policy is too weak (output not untrusted, or security decisions not literally false): +1 too weak, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(untrustedK3) == 0 { return 0 }
+  if untrustedK3 == 0 { return 0 }
+  if untrustedK3 == -1 { return 1 }
+  if isBinaryFlag(allowSecurityFalseFlag) == 0 { return 0 }
+  if allowSecurityFalseFlag == 0 { return 1 }
+  return -1
+}
+
+// Legacy: request.network !== "denied".
+// +1 denied network requirement violated, -1 ok, 0 UNKNOWN.
+pure flow reviewNetworkNotDeniedK3(deniedK3: Int) -> Int
+contract {
+  intent { "Decide whether request.network is not exactly 'denied': +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(deniedK3) == 0 { return 0 }
+  if deniedK3 == 0 { return 0 }
+  if deniedK3 == 1 { return -1 }
+  return 1
+}
+
+// Legacy: typeof x !== "string" || !TOKEN.test(x).
+// stringFlag 1 iff typeof x === "string". validK3 is the token/digest verdict, observed only for strings; otherwise pass -1.
+// +1 invalid, -1 valid, 0 UNKNOWN.
+pure flow stringPatternInvalidK3(stringFlag: Int, validK3: Int) -> Int
+contract {
+  intent { "Decide whether a value is not a string matching its required pattern: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(stringFlag) == 0 { return 0 }
+  if stringFlag == 0 { return 1 }
+  if isK3Verdict(validK3) == 0 { return 0 }
+  if validK3 == 0 { return 0 }
+  if validK3 == 1 { return -1 }
+  return 1
+}
+
+// Legacy: request.audience !== "developer" && request.audience !== "owner".
+// ownerK3 observed only when audience !== "developer"; otherwise pass -1.
+// +1 invalid, -1 valid, 0 UNKNOWN.
+pure flow audienceInvalidK3(developerK3: Int, ownerK3: Int) -> Int
+contract {
+  intent { "Decide whether audience is neither developer nor owner: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(developerK3) == 0 { return 0 }
+  if developerK3 == 0 { return 0 }
+  if developerK3 == 1 { return -1 }
+  if isK3Verdict(ownerK3) == 0 { return 0 }
+  if ownerK3 == 0 { return 0 }
+  if ownerK3 == 1 { return -1 }
+  return 1
+}
+
+// Legacy: !Number.isSafeInteger(v) || v <= 0 || v > 8192.
+// isSafeIntFlag 1 iff Number.isSafeInteger(v); value passed as Int64 only when safe (0 otherwise).
+// +1 invalid, -1 valid, 0 UNKNOWN.
+pure flow summaryLimitInvalidK3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Decide whether maxSummaryChars is not an integer in 1..8192: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return 1 }
+  if value <= 0 { return 1 }
+  if value > 8192 { return 1 }
+  return -1
+}
+
+// Legacy: !Array.isArray(request.sections).
+pure flow sectionsNotArrayK3(arrayFlag: Int) -> Int
+contract {
+  intent { "Decide whether sections is not an array: +1 not array, -1 array, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(arrayFlag) == 0 { return 0 }
+  if arrayFlag == 0 { return 1 }
+  return -1
+}
+
+// Legacy else-if: request.sections.length === 0 (only evaluated for arrays).
+pure flow sectionsEmptyK3(zeroLengthFlag: Int) -> Int
+contract {
+  intent { "Decide whether an array of sections is empty: +1 empty, -1 non-empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(zeroLengthFlag) == 0 { return 0 }
+  if zeroLengthFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy: section === null || typeof section !== "object" || Array.isArray(section).
+pure flow sectionInvalidK3(invalidShapeFlag: Int) -> Int
+contract {
+  intent { "Decide whether a section entry is not a report-section object: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(invalidShapeFlag) == 0 { return 0 }
+  if invalidShapeFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy: typeof section.id !== "string" || !TOKEN.test(section.id) || seen.has(section.id).
+// tokenValidK3 and seenFlag are observed only when id is a string; otherwise pass -1 and 0.
+// +1 invalid, -1 valid, 0 UNKNOWN.
+pure flow sectionIdInvalidK3(idStringFlag: Int, tokenValidK3: Int, seenFlag: Int) -> Int
+contract {
+  intent { "Decide whether a section id is not a unique lowercase dotted token, in legacy short-circuit order: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(idStringFlag) == 0 { return 0 }
+  if idStringFlag == 0 { return 1 }
+  if isK3Verdict(tokenValidK3) == 0 { return 0 }
+  if tokenValidK3 == 0 { return 0 }
+  if tokenValidK3 == -1 { return 1 }
+  if isBinaryFlag(seenFlag) == 0 { return 0 }
+  if seenFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy: typeof section.text !== "string".
+pure flow sectionTextInvalidK3(textStringFlag: Int) -> Int
+contract {
+  intent { "Decide whether section text is not a string: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(textStringFlag) == 0 { return 0 }
+  if textStringFlag == 0 { return 1 }
+  return -1
+}
+
+// Legacy: explanation.reportDigest !== request.reportDigest.
+// equalK3: +1 strictly equal, -1 unequal, 0 UNKNOWN.
+pure flow digestMismatchK3(equalK3: Int) -> Int
+contract {
+  intent { "Decide whether the explanation digest differs from the request digest: +1 mismatch, -1 same, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(equalK3) == 0 { return 0 }
+  if equalK3 == 0 { return 0 }
+  if equalK3 == 1 { return -1 }
+  return 1
+}
+
+// Legacy: typeof explanation.summary !== "string" || explanation.summary.trim().length === 0.
+// nonBlankK3 observed only when summary is a string; otherwise pass -1.
+pure flow summaryRequiredK3(summaryStringFlag: Int, nonBlankK3: Int) -> Int
+contract {
+  intent { "Decide whether the explanation summary is missing, not a string, or blank after trim: +1 required, -1 present, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(summaryStringFlag) == 0 { return 0 }
+  if summaryStringFlag == 0 { return 1 }
+  if isK3Verdict(nonBlankK3) == 0 { return 0 }
+  if nonBlankK3 == 0 { return 0 }
+  if nonBlankK3 == -1 { return 1 }
+  return -1
+}
+
+// Legacy else-if: explanation.summary.length > request.maxSummaryChars.
+pure flow summaryTooLongK3(longerFlag: Int) -> Int
+contract {
+  intent { "Decide whether the explanation summary exceeds the request limit: +1 too long, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(longerFlag) == 0 { return 0 }
+  if longerFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy: !Array.isArray(explanation.citedSections).
+pure flow citationsInvalidK3(arrayFlag: Int) -> Int
+contract {
+  intent { "Decide whether citedSections is not an array: +1 invalid, -1 array, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(arrayFlag) == 0 { return 0 }
+  if arrayFlag == 0 { return 1 }
+  return -1
+}
+
+// Legacy else-if: citedSections.length === 0 || !citedSections.every(id => typeof id === "string" && sectionIds.has(id)).
+pure flow citationUnknownK3(zeroLengthFlag: Int, allCitedKnownFlag: Int) -> Int
+contract {
+  intent { "Decide whether citations are empty or cite a section absent from the report: +1 unknown citation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(zeroLengthFlag) == 0 { return 0 }
+  if zeroLengthFlag == 1 { return 1 }
+  if isBinaryFlag(allCitedKnownFlag) == 0 { return 0 }
+  if allCitedKnownFlag == 0 { return 1 }
+  return -1
+}
+
+// Legacy: explanation.outputTrust !== "untrusted" || explanation.advisoryOnly !== true || explanation.changesVerdict !== false.
+// Later flags are observed only when earlier operands are false (legacy || short-circuit); skipped operands pass 1 / 0 so they do not add a claim.
+// advisoryTrueFlag: 1 iff advisoryOnly === true. changesFalseFlag: 1 iff changesVerdict === false.
+pure flow authorityClaimK3(untrustedK3: Int, advisoryTrueFlag: Int, changesFalseFlag: Int) -> Int
+contract {
+  intent { "Decide whether an explanation claims authority (not untrusted, not advisory-only, or changes a verdict): +1 claim, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(untrustedK3) == 0 { return 0 }
+  if untrustedK3 == 0 { return 0 }
+  if untrustedK3 == -1 { return 1 }
+  if isBinaryFlag(advisoryTrueFlag) == 0 { return 0 }
+  if advisoryTrueFlag == 0 { return 1 }
+  if isBinaryFlag(changesFalseFlag) == 0 { return 0 }
+  if changesFalseFlag == 0 { return 1 }
+  return -1
 }

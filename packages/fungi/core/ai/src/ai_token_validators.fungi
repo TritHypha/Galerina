@@ -1,0 +1,483 @@
+@version 1
+
+/// Pure zero-trust linear-memory token, digest, and closed-vocabulary validators
+/// for @galerina/ai (AI inference contracts and local AI report-explanation contracts).
+/// Replaces the host JS regexes /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+){0,7}$/u and
+/// /^sha256:[0-9a-f]{64}$/u, and the AI_LOCAL_SOURCES Set, plus the literal
+/// comparisons against "remote", "untrusted", "denied", "developer", and "owner".
+/// Byte matching is immune to JS Object.prototype keys. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve 1 iff both acc and item are 1, else 0." }
+  effects {}
+}
+{
+  if acc != 1 { return 0 }
+  if item != 1 { return 0 }
+  return 1
+}
+
+pure flow incBounded(i: Int, len: Int) -> Int
+contract {
+  intent { "Increment loop index i within bounded 0..65536 range." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  return i + 1
+}
+
+pure flow isAsciiLowerByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII [a-z], else 0." }
+  effects {}
+}
+{
+  if b >= 97 && b <= 122 { return 1 }
+  return 0
+}
+
+pure flow isAsciiLowerOrDigitByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII [a-z0-9], else 0." }
+  effects {}
+}
+{
+  if b >= 97 && b <= 122 { return 1 }
+  if b >= 48 && b <= 57 { return 1 }
+  return 0
+}
+
+pure flow isTokenSeparatorByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is '.' (46) or '-' (45), else 0." }
+  effects {}
+}
+{
+  if b == 46 { return 1 }
+  if b == 45 { return 1 }
+  return 0
+}
+
+pure flow isLowerHexByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is lowercase ASCII hex [0-9a-f], else 0." }
+  effects {}
+}
+{
+  if b >= 48 && b <= 57 { return 1 }
+  if b >= 97 && b <= 102 { return 1 }
+  return 0
+}
+
+// --- Report token grammar: ^[a-z][a-z0-9]*(?:[.-][a-z0-9]+){0,7}$ ---
+// Packed scan state: phase + 16 * groups.
+//   phase 0 = at start, 1 = inside a segment (last byte was [a-z0-9]),
+//   phase 2 = just after a separator (segment must continue with [a-z0-9]),
+//   phase 3 = rejected.
+// groups counts separators consumed so far (at most 7).
+
+pure flow tokenPhase(state: Int) -> Int
+contract {
+  intent { "Extract the phase (0..3) from a packed report-token scan state; rejected (3) for negative states." }
+  effects {}
+}
+{
+  if state < 0 { return 3 }
+  if state > 127 { return 3 }
+  let groups: Int = state / 16
+  return state - groups * 16
+}
+
+pure flow tokenGroups(state: Int) -> Int
+contract {
+  intent { "Extract the separator count from a packed report-token scan state; 8 (over limit) for negative states." }
+  effects {}
+}
+{
+  if state < 0 { return 8 }
+  if state > 127 { return 8 }
+  return state / 16
+}
+
+pure flow packTokenState(phase: Int, groups: Int) -> Int
+contract {
+  intent { "Pack a report-token phase and separator count into one scan state." }
+  effects {}
+}
+{
+  if phase < 0 { return 3 }
+  if phase > 3 { return 3 }
+  if groups < 0 { return 3 }
+  if groups > 7 { return 3 }
+  return phase + groups * 16
+}
+
+// Advance the scan by one byte.
+pure flow stepReportToken(state: Int, b: Int, first: Int) -> Int
+contract {
+  intent { "Advance the report-token scan state by one byte; first is 1 iff this is the first byte of the token." }
+  effects {}
+}
+{
+  let phase: Int = tokenPhase(state)
+  let groups: Int = tokenGroups(state)
+  if phase == 3 { return 3 }
+  if first == 1 {
+    if isAsciiLowerByte(b) == 1 { return 1 }
+    return 3
+  }
+  if phase == 0 { return 3 }
+  if isAsciiLowerOrDigitByte(b) == 1 { return packTokenState(1, groups) }
+  if isTokenSeparatorByte(b) == 0 { return 3 }
+  if phase == 2 { return 3 }
+  if groups >= 7 { return 3 }
+  return packTokenState(2, groups + 1)
+}
+
+// Scan one chunk of a report token starting from packed state.
+// Returns the packed state after the chunk, or 0 when bounds are UNKNOWN.
+pure flow scanAiReportTokenChunk(base: Int, len: Int, state: Int, atStart: Int) -> Int
+contract {
+  intent { "Scan a chunk of a report token from a packed state and return the resulting packed state, or 0 on UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if isBinaryFlag(atStart) == 0 { return 0 }
+  if state < 0 { return 0 }
+  if state > 127 { return 0 }
+  if len == 0 { return state }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut s: Int = state
+  mut i: Int = 0
+  mut first: Int = atStart
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    s = stepReportToken(s, b, first)
+    first = 0
+    i = incBounded(i, len)
+  }
+  return s
+}
+
+// Final verdict for a packed scan state: +1 valid, -1 invalid.
+pure flow finishAiReportTokenK3(state: Int) -> Int
+contract {
+  intent { "Decide whether a completed report-token scan ended inside a segment: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if state < 0 { return 0 }
+  if state > 127 { return 0 }
+  if tokenPhase(state) == 1 { return 1 }
+  return -1
+}
+
+// Whole-token check for inputs that fit one slice: +1 valid, -1 invalid, 0 UNKNOWN.
+pure flow isAiReportTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate a lowercase dotted report token ^[a-z][a-z0-9]*(?:[.-][a-z0-9]+){0,7}$: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let s: Int = scanAiReportTokenChunk(base, len, 0, 1)
+  return finishAiReportTokenK3(s)
+}
+
+// --- Report digest: ^sha256:[0-9a-f]{64}$ (length 71) ---
+
+pure flow isSha256PrefixAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the first seven bytes are 'sha256:', else 0." }
+  effects {}
+}
+{
+  if len < 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 104 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 50 { return 0 }
+  if Slice.readU8(base, len, 4) != 53 { return 0 }
+  if Slice.readU8(base, len, 5) != 54 { return 0 }
+  if Slice.readU8(base, len, 6) != 58 { return 0 }
+  return 1
+}
+
+pure flow isAiReportDigestK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate a report digest 'sha256:' followed by exactly 64 lowercase hex digits: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != 71 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isSha256PrefixAt(base, len) == 0 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 7
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isLowerHexByte(b))
+    i = incBounded(i, len)
+  }
+  if ok == 1 { return 1 }
+  return -1
+}
+
+// --- Closed vocabularies and literals ---
+
+pure flow isLocalFileAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'local-file', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if Slice.readU8(base, len, 0) != 108 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 108 { return 0 }
+  if Slice.readU8(base, len, 5) != 45 { return 0 }
+  if Slice.readU8(base, len, 6) != 102 { return 0 }
+  if Slice.readU8(base, len, 7) != 105 { return 0 }
+  if Slice.readU8(base, len, 8) != 108 { return 0 }
+  if Slice.readU8(base, len, 9) != 101 { return 0 }
+  return 1
+}
+
+pure flow isLocalDirectoryAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'local-directory', else 0." }
+  effects {}
+}
+{
+  if len != 15 { return 0 }
+  if Slice.readU8(base, len, 0) != 108 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 108 { return 0 }
+  if Slice.readU8(base, len, 5) != 45 { return 0 }
+  if Slice.readU8(base, len, 6) != 100 { return 0 }
+  if Slice.readU8(base, len, 7) != 105 { return 0 }
+  if Slice.readU8(base, len, 8) != 114 { return 0 }
+  if Slice.readU8(base, len, 9) != 101 { return 0 }
+  if Slice.readU8(base, len, 10) != 99 { return 0 }
+  if Slice.readU8(base, len, 11) != 116 { return 0 }
+  if Slice.readU8(base, len, 12) != 111 { return 0 }
+  if Slice.readU8(base, len, 13) != 114 { return 0 }
+  if Slice.readU8(base, len, 14) != 121 { return 0 }
+  return 1
+}
+
+pure flow isLocalModelSourceK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a model source is in {local-file, local-directory}: +1 local, -1 not local, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isLocalFileAt(base, len) == 1 { return 1 }
+  if isLocalDirectoryAt(base, len) == 1 { return 1 }
+  return -1
+}
+
+pure flow literalEqK3(matched: Int) -> Int
+contract {
+  intent { "Convert a literal byte match flag to K3: +1 equal, -1 unequal." }
+  effects {}
+}
+{
+  if matched == 1 { return 1 }
+  return -1
+}
+
+pure flow isRemoteLiteralAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'remote', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 109 { return 0 }
+  if Slice.readU8(base, len, 3) != 111 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow isUntrustedLiteralAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'untrusted', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if Slice.readU8(base, len, 0) != 117 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 114 { return 0 }
+  if Slice.readU8(base, len, 4) != 117 { return 0 }
+  if Slice.readU8(base, len, 5) != 115 { return 0 }
+  if Slice.readU8(base, len, 6) != 116 { return 0 }
+  if Slice.readU8(base, len, 7) != 101 { return 0 }
+  if Slice.readU8(base, len, 8) != 100 { return 0 }
+  return 1
+}
+
+pure flow isDeniedLiteralAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'denied', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 110 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 100 { return 0 }
+  return 1
+}
+
+pure flow isDeveloperLiteralAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'developer', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 118 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 108 { return 0 }
+  if Slice.readU8(base, len, 5) != 111 { return 0 }
+  if Slice.readU8(base, len, 6) != 112 { return 0 }
+  if Slice.readU8(base, len, 7) != 101 { return 0 }
+  if Slice.readU8(base, len, 8) != 114 { return 0 }
+  return 1
+}
+
+pure flow isOwnerLiteralAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'owner', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.readU8(base, len, 0) != 111 { return 0 }
+  if Slice.readU8(base, len, 1) != 119 { return 0 }
+  if Slice.readU8(base, len, 2) != 110 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  return 1
+}
+
+pure flow literalBoundsK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check literal slice bounds: +1 readable, -1 empty (never equal to a literal), 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  return 1
+}
+
+pure flow isRemoteLiteralK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether bytes equal 'remote': +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let bounds: Int = literalBoundsK3(base, len)
+  if bounds != 1 { return bounds }
+  return literalEqK3(isRemoteLiteralAt(base, len))
+}
+
+pure flow isUntrustedLiteralK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether bytes equal 'untrusted': +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let bounds: Int = literalBoundsK3(base, len)
+  if bounds != 1 { return bounds }
+  return literalEqK3(isUntrustedLiteralAt(base, len))
+}
+
+pure flow isDeniedLiteralK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether bytes equal 'denied': +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let bounds: Int = literalBoundsK3(base, len)
+  if bounds != 1 { return bounds }
+  return literalEqK3(isDeniedLiteralAt(base, len))
+}
+
+pure flow isDeveloperLiteralK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether bytes equal 'developer': +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let bounds: Int = literalBoundsK3(base, len)
+  if bounds != 1 { return bounds }
+  return literalEqK3(isDeveloperLiteralAt(base, len))
+}
+
+pure flow isOwnerLiteralK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether bytes equal 'owner': +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let bounds: Int = literalBoundsK3(base, len)
+  if bounds != 1 { return bounds }
+  return literalEqK3(isOwnerLiteralAt(base, len))
+}

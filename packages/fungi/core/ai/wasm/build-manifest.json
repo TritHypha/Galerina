@@ -9,38 +9,118 @@
   "modules": {
     "ai_inference_policy": [
       "isBinaryFlag",
-      "conditionVerdictK3"
+      "isK3Verdict",
+      "conditionVerdictK3",
+      "positiveLimitMissingK3",
+      "securityDecisionAllowedK3",
+      "outputTrustReviewConflictK3",
+      "promptLoggingWithoutRedactionK3",
+      "capabilityLimitExceededK3",
+      "requiredTextBlankK3",
+      "onDeviceNetworkConflictK3",
+      "remoteTargetDeniedK3",
+      "capabilityMissingK3",
+      "targetSupportedK3",
+      "fallbackUsedK3",
+      "memoryEstimatePresentK3",
+      "aiInferenceAdmissionK3"
     ],
     "ai_review_policy": [
       "isBinaryFlag",
+      "isK3Verdict",
       "conditionVerdictK3",
-      "aiReviewAdmissionK3"
+      "aiReviewAdmissionK3",
+      "reviewModelNotLocalK3",
+      "reviewPolicyTooWeakK3",
+      "reviewNetworkNotDeniedK3",
+      "stringPatternInvalidK3",
+      "audienceInvalidK3",
+      "summaryLimitInvalidK3",
+      "sectionsNotArrayK3",
+      "sectionsEmptyK3",
+      "sectionInvalidK3",
+      "sectionIdInvalidK3",
+      "sectionTextInvalidK3",
+      "digestMismatchK3",
+      "summaryRequiredK3",
+      "summaryTooLongK3",
+      "citationsInvalidK3",
+      "citationUnknownK3",
+      "authorityClaimK3"
+    ],
+    "ai_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "combineAllOk",
+      "incBounded",
+      "isAsciiLowerByte",
+      "isAsciiLowerOrDigitByte",
+      "isTokenSeparatorByte",
+      "isLowerHexByte",
+      "tokenPhase",
+      "tokenGroups",
+      "packTokenState",
+      "stepReportToken",
+      "scanAiReportTokenChunk",
+      "finishAiReportTokenK3",
+      "isAiReportTokenK3",
+      "isSha256PrefixAt",
+      "isAiReportDigestK3",
+      "isLocalFileAt",
+      "isLocalDirectoryAt",
+      "isLocalModelSourceK3",
+      "literalEqK3",
+      "isRemoteLiteralAt",
+      "isUntrustedLiteralAt",
+      "isDeniedLiteralAt",
+      "isDeveloperLiteralAt",
+      "isOwnerLiteralAt",
+      "literalBoundsK3",
+      "isRemoteLiteralK3",
+      "isUntrustedLiteralK3",
+      "isDeniedLiteralK3",
+      "isDeveloperLiteralK3",
+      "isOwnerLiteralK3"
     ]
   },
   "artifacts": {
     "src/ai_inference_policy.fungi": {
-      "bytes": 955,
-      "sha256": "46d2cffd0ec2587f7ac635bafb068f86af765aa649faaa711d0d0693699398ac"
+      "bytes": 8113,
+      "sha256": "29a53fba84bafefe4860f1a32db8353795f7c7adce3128b843593ab10487c36d"
     },
     "wasm/ai_inference_policy.wat": {
-      "bytes": 821,
-      "sha256": "994564e02c9bf44b7b6dd2289fb750a322d086fe7ce5df8e02039c266c8bf5b2"
+      "bytes": 8275,
+      "sha256": "0016ad3203dc03751db32a529c27986a25618c910b46cb07c3c8e6a7a3d7ef5e"
     },
     "wasm/ai_inference_policy.wasm": {
-      "bytes": 135,
-      "sha256": "f4afd7274b31247e4747f97bd848ba63c084eaaf39b6216a06c10bd533a8f9c1"
+      "bytes": 1065,
+      "sha256": "5b2e26cd951420e9194229fe36451c848b1550af2465099ff98ed96f0727f06e"
     },
     "src/ai_review_policy.fungi": {
-      "bytes": 1278,
-      "sha256": "fc34d0d1e287dffc8c4c1b435b8f433a666a543c6bb79494611fd2826e627995"
+      "bytes": 10965,
+      "sha256": "cbc1f6c56fdfd3cc7dbb2d50fea357fc01bb84ae1b97fc3aeb2446c52e18027f"
     },
     "wasm/ai_review_policy.wat": {
-      "bytes": 1212,
-      "sha256": "5463af6031a38fd9e787d059ab375e14c9c909426ee7a02f1338bafb9cb04a1f"
+      "bytes": 12387,
+      "sha256": "558f65e83442ea1ee95055eeb8331c6f727c4a7b435164d890b2155b29136505"
     },
     "wasm/ai_review_policy.wasm": {
-      "bytes": 185,
-      "sha256": "9ec19cfcd31672b36f91b1a272ff50bf5a50e63e1bfc1d7df1b97c4ad415019c"
+      "bytes": 1518,
+      "sha256": "3e74ab36230aa3c42abe46a9feefb8f4993865d3e75973b19169cc77db7fd976"
+    },
+    "src/ai_token_validators.fungi": {
+      "bytes": 14215,
+      "sha256": "7a69bfc2abc689ec42a4b4f6f7e65ae77e6b6a0d1a611da47b26ea600947b769"
+    },
+    "wasm/ai_token_validators.wat": {
+      "bytes": 37757,
+      "sha256": "629cb0bbd87a5ec44779d86f4576d329c3e9249e57f8de767f1c487dbd4e1342"
+    },
+    "wasm/ai_token_validators.wasm": {
+      "bytes": 3891,
+      "sha256": "40945fb9ed66b2b884d023a044193a7bcc27bdf4957e60c686683ad34752c997"
     }
   }
 }

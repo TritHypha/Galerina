@@ -1,10 +1,13 @@
 @version 1
 
-/// Pure AI inference request, safety-policy, and target-selection condition policies for Galerina AI (@galerina/ai, Product Batch 1).
-/// Host adapters pass binary observation flags (0 or 1) or K3 codes
-/// (-1 DENY, 0 NEUTRAL, +1 ALLOW, 2 UNKNOWN); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Pure AI inference request, safety-policy, and target-selection decision policies
+/// for Galerina AI (@galerina/ai).
+/// Host adapters pass binary observation flags (0 or 1) computed from the legacy
+/// JavaScript comparisons (which coerce), K3 literal verdicts from
+/// ai_token_validators, and K3 non-blank verdicts from @galerina/std-helpers.
+/// Any out-of-domain input is UNKNOWN (0) and fails closed. Zero imports.
+/// A returned +1 means the legacy diagnostic condition holds (emit the diagnostic).
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -16,7 +19,18 @@ contract {
   return 0
 }
 
-// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
 pure flow conditionVerdictK3(conditionHolds: Int) -> Int
 contract {
   intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
@@ -26,4 +40,191 @@ contract {
   if isBinaryFlag(conditionHolds) == 0 { return 0 }
   if conditionHolds == 1 { return 1 }
   return -1
+}
+
+// Positive limit required. Legacy: options.maxOutputTokens <= 0, options.contextTokens <= 0,
+// options.timeoutMs <= 0 (host observes the coercing comparison as a flag).
+// +1 violation, -1 ok, 0 UNKNOWN.
+pure flow positiveLimitMissingK3(lessOrEqualZeroFlag: Int) -> Int
+contract {
+  intent { "Decide whether a required positive AI limit is missing or non-positive: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(lessOrEqualZeroFlag) == 0 { return 0 }
+  if lessOrEqualZeroFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy: request.model.safetyPolicy.allowSecurityDecisions (truthiness).
+// +1 violation, -1 ok, 0 UNKNOWN.
+pure flow securityDecisionAllowedK3(truthyFlag: Int) -> Int
+contract {
+  intent { "Decide whether a model safety policy allows AI security decisions: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(truthyFlag) == 0 { return 0 }
+  if truthyFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy: outputTrust !== "untrusted" && requireHumanReviewForHighImpact.
+// untrustedK3 is the literal verdict (+1 untrusted, -1 otherwise, 0 UNKNOWN).
+// reviewTruthyFlag is observed only when outputTrust !== "untrusted"; otherwise pass 0.
+// +1 conflict warning, -1 no conflict, 0 UNKNOWN.
+pure flow outputTrustReviewConflictK3(untrustedK3: Int, reviewTruthyFlag: Int) -> Int
+contract {
+  intent { "Decide the trusted-output versus human-review conflict warning in legacy short-circuit order: +1 conflict, -1 none, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(untrustedK3) == 0 { return 0 }
+  if untrustedK3 == 0 { return 0 }
+  if untrustedK3 == 1 { return -1 }
+  if isBinaryFlag(reviewTruthyFlag) == 0 { return 0 }
+  if reviewTruthyFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy: logPrompts && !redactSecretsFromPrompts.
+// redactTruthyFlag is observed only when logPrompts is truthy; otherwise pass 1.
+// +1 violation, -1 ok, 0 UNKNOWN.
+pure flow promptLoggingWithoutRedactionK3(logTruthyFlag: Int, redactTruthyFlag: Int) -> Int
+contract {
+  intent { "Decide whether prompt logging is enabled without secret redaction, in legacy short-circuit order: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(logTruthyFlag) == 0 { return 0 }
+  if logTruthyFlag == 0 { return -1 }
+  if isBinaryFlag(redactTruthyFlag) == 0 { return 0 }
+  if redactTruthyFlag == 0 { return 1 }
+  return -1
+}
+
+// Legacy: capability !== undefined && options.X > capability.maxX.
+// exceedsFlag is observed only when the capability is present; otherwise pass 0.
+// +1 exceeded, -1 ok, 0 UNKNOWN.
+pure flow capabilityLimitExceededK3(capabilityPresentFlag: Int, exceedsFlag: Int) -> Int
+contract {
+  intent { "Decide whether a requested token limit exceeds the declared model capability, in legacy short-circuit order: +1 exceeded, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(capabilityPresentFlag) == 0 { return 0 }
+  if capabilityPresentFlag == 0 { return -1 }
+  if isBinaryFlag(exceedsFlag) == 0 { return 0 }
+  if exceedsFlag == 1 { return 1 }
+  return -1
+}
+
+// Blank required prompt. Legacy: request.prompt.input.trim().length === 0.
+// +1 blank, -1 non-blank, 0 UNKNOWN.
+pure flow requiredTextBlankK3(nonBlankK3: Int) -> Int
+contract {
+  intent { "Decide whether required prompt text is blank after trim: +1 blank, -1 non-blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(nonBlankK3) == 0 { return 0 }
+  if nonBlankK3 == 0 { return 0 }
+  if nonBlankK3 == -1 { return 1 }
+  return -1
+}
+
+// Legacy: request.requireOnDevice === true && request.allowNetwork === true.
+// +1 violation, -1 ok, 0 UNKNOWN.
+pure flow onDeviceNetworkConflictK3(requireOnDeviceTrueFlag: Int, allowNetworkTrueFlag: Int) -> Int
+contract {
+  intent { "Decide whether on-device inference also allows network execution: +1 violation, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(requireOnDeviceTrueFlag) == 0 { return 0 }
+  if isBinaryFlag(allowNetworkTrueFlag) == 0 { return 0 }
+  if requireOnDeviceTrueFlag == 0 { return -1 }
+  if allowNetworkTrueFlag == 1 { return 1 }
+  return -1
+}
+
+// Legacy: request.targetPreference.includes("remote") && request.allowNetwork === false.
+// allowNetworkFalseFlag is observed only when "remote" is included; otherwise pass 0.
+// +1 denied, -1 ok, 0 UNKNOWN.
+pure flow remoteTargetDeniedK3(includesRemoteFlag: Int, allowNetworkFalseFlag: Int) -> Int
+contract {
+  intent { "Decide whether a remote target is requested while network execution is denied: +1 denied, -1 ok, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(includesRemoteFlag) == 0 { return 0 }
+  if includesRemoteFlag == 0 { return -1 }
+  if isBinaryFlag(allowNetworkFalseFlag) == 0 { return 0 }
+  if allowNetworkFalseFlag == 1 { return 1 }
+  return -1
+}
+
+// Target selection.
+// capabilityMissingK3: +1 when the model declares no capability for the task.
+pure flow capabilityMissingK3(capabilityPresentFlag: Int) -> Int
+contract {
+  intent { "Decide whether the model lacks a capability for the requested task: +1 missing, -1 present, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(capabilityPresentFlag) == 0 { return 0 }
+  if capabilityPresentFlag == 0 { return 1 }
+  return -1
+}
+
+// A preferred target is selectable when the capability lists it.
+pure flow targetSupportedK3(supportedFlag: Int) -> Int
+contract {
+  intent { "Decide whether a preferred inference target is supported by the model capability: +1 supported, -1 unsupported, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(supportedFlag) == 0 { return 0 }
+  if supportedFlag == 1 { return 1 }
+  return -1
+}
+
+// fallbackUsed = target !== request.targetPreference[0].
+// sameAsFirstK3: +1 when the selected target strictly equals the first preference.
+// +1 fallback used, -1 first preference selected, 0 UNKNOWN.
+pure flow fallbackUsedK3(sameAsFirstK3: Int) -> Int
+contract {
+  intent { "Decide whether selecting a target used a fallback (selected target differs from the first preference): +1 fallback, -1 first preference, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(sameAsFirstK3) == 0 { return 0 }
+  if sameAsFirstK3 == 0 { return 0 }
+  if sameAsFirstK3 == 1 { return -1 }
+  return 1
+}
+
+// Report memory estimate inclusion. Legacy spread: request.model.memoryEstimate === undefined omits it.
+// +1 include, -1 omit, 0 UNKNOWN.
+pure flow memoryEstimatePresentK3(undefinedFlag: Int) -> Int
+contract {
+  intent { "Decide whether a model memory estimate is present (not undefined): +1 present, -1 absent, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(undefinedFlag) == 0 { return 0 }
+  if undefinedFlag == 1 { return -1 }
+  return 1
+}
+
+// Inference admission: +1 admitted when zero error diagnostics, -1 refused, 0 UNKNOWN.
+pure flow aiInferenceAdmissionK3(errorCount: Int) -> Int
+contract {
+  intent { "Admit an AI inference request only when validation produced zero error diagnostics." }
+  effects {}
+}
+{
+  if errorCount < 0 { return 0 }
+  if errorCount > 0 { return -1 }
+  return 1
 }

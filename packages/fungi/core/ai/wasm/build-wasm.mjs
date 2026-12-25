@@ -11,6 +11,7 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 const MODULES = [
   "ai_inference_policy",
   "ai_review_policy",
+  "ai_token_validators",
 ];
 
 function sha256(buf) {
