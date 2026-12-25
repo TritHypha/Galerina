@@ -9,22 +9,74 @@
   "modules": {
     "data_pipeline_contract_policy": [
       "isBinaryFlag",
+      "isK3Verdict",
       "conditionVerdictK3",
-      "datapipelineContractAdmissionK3"
+      "datapipelineContractAdmissionK3",
+      "isPositiveSafeI64K3",
+      "isNonNegativeSafeI64K3",
+      "isZeroLengthK3",
+      "isPositiveFiniteK3",
+      "maxBackoffBelowK3",
+      "blockTimeoutUnexpectedK3",
+      "quarantineInvalidK3",
+      "batchBoundInvalidK3",
+      "stageTypeMismatchK3",
+      "failuresNotQuarantinedK3",
+      "unquarantinedFailureCount"
+    ],
+    "data_pipeline_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "bytesEqualK3",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "isNonBlankTrimmedK3",
+      "isPipelineSourceKindFileAt",
+      "isPipelineSourceKindQueueAt",
+      "isPipelineSourceKindDatabaseAt",
+      "isPipelineSourceKindHttpAt",
+      "isPipelineSourceKindMemoryAt",
+      "classifyPipelineSourceKind",
+      "isKnownPipelineSourceKindK3",
+      "isSaturationBehaviourBlockAt",
+      "isSaturationBehaviourShedOldestAt",
+      "isSaturationBehaviourFailAt",
+      "classifySaturationBehaviour",
+      "isKnownSaturationBehaviourK3",
+      "isBlockSaturationK3",
+      "isNonBlockingSaturationK3",
+      "isWarningSeverityAt",
+      "isWarningSeverityK3"
     ]
   },
   "artifacts": {
     "src/data_pipeline_contract_policy.fungi": {
-      "bytes": 1250,
-      "sha256": "b3bb1ccd7d524c02dad719d25e0be6b22cfa16bf5279ae5d500ad94c71f10603"
+      "bytes": 9126,
+      "sha256": "d000d7fe9839187e5ed5f4fc8afdf1afca78c2714edc663ac81ec6d0c9160b4b"
     },
     "wasm/data_pipeline_contract_policy.wat": {
-      "bytes": 1260,
-      "sha256": "50de13718602f042966cb30dc55774c9d656df120c4e410bb02b488df38fc66f"
+      "bytes": 10065,
+      "sha256": "83893fc9584b27507df301c1c7c2239d051b49a3e403df7639afee41c431bdb5"
     },
     "wasm/data_pipeline_contract_policy.wasm": {
-      "bytes": 197,
-      "sha256": "e010f00c0049476a281de435b24a67240a78005dbf2eae5bc626da56febebe93"
+      "bytes": 1227,
+      "sha256": "81e81ae1ec943a6e18c98b77d7e8170b510107834f3e3d1cdf3027bf1da24324"
+    },
+    "src/data_pipeline_token_validators.fungi": {
+      "bytes": 12962,
+      "sha256": "302e3d622ac0c771d132d71eca7cc78fdba718126f04a2b4ccac4cc92d7c13c4"
+    },
+    "wasm/data_pipeline_token_validators.wat": {
+      "bytes": 35848,
+      "sha256": "b177786c01502a8a666e276b7aadbc6361f45e4e07352cdcb1782318a30b11ee"
+    },
+    "wasm/data_pipeline_token_validators.wasm": {
+      "bytes": 3809,
+      "sha256": "2329bc5697f3c73099907cddfbb9eba2eeea9287fbd00121afdd1eb40e1d173b"
     }
   }
 }

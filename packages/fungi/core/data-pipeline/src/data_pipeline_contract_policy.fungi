@@ -1,9 +1,15 @@
 @version 1
 
 /// Pure data-pipeline contract validation decision policies for Galerina (@galerina/data-pipeline, Product Batch 2).
-/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Covers binary observation flags, contract admission, positive/non-negative safe Int64 bounds
+/// (backpressure, block timeout, checkpoint interval, retry attempts, quarantine and batch bounds,
+/// memory budget, report counts), empty stage lists, positive finite numeric bounds (retry backoff,
+/// batch delay, timeout budget), the retry maxBackoff ordering, non-blocking block-timeout refusal,
+/// quarantine validity, batch-window validity, typed stage flow, and the unquarantined-failure
+/// warning with its exact Int64 difference. Host adapters pass binary observation flags (0 or 1),
+/// K3 verdicts and safe Int64 values; any out-of-domain input is UNKNOWN (0)
+/// and fails closed.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -12,6 +18,18 @@ contract {
 {
   if flag == 0 { return 1 }
   if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
   return 0
 }
 
@@ -37,4 +55,180 @@ contract {
   if errorCount < 0 { return 0 }
   if errorCount > 0 { return -1 }
   return 1
+}
+
+// Positive safe integer admission (Number.isSafeInteger(v) && v > 0): +1 valid, -1 invalid, 0 UNKNOWN flag.
+pure flow isPositiveSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a pipeline bound is a positive safe integer: +1 valid, -1 invalid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value > 0 { return 1 }
+  return -1
+}
+
+// Non-negative safe integer admission (report counts): +1 valid, -1 invalid, 0 UNKNOWN flag.
+pure flow isNonNegativeSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a pipeline report count is a non-negative safe integer: +1 valid, -1 invalid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value >= 0 { return 1 }
+  return -1
+}
+
+// Empty collection check (pipeline stages). A non-integer length is never === 0.
+// +1 empty, -1 non-empty, 0 UNKNOWN flag.
+pure flow isZeroLengthK3(isSafeIntFlag: Int, length: Int64) -> Int
+contract {
+  intent { "Decide whether a collection length is exactly zero: +1 empty, -1 non-empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if length == 0 { return 1 }
+  return -1
+}
+
+// Positive finite bound. Legacy: !(v > 0) || !Number.isFinite(v) is invalid.
+// greaterThanZeroFlag is 1 iff the host observed v > 0 (never true for NaN or -Infinity).
+// finiteFlag is 1 iff the host observed Number.isFinite(v) (false for every non-number, NaN, and +/-Infinity).
+// The Float value itself is not passed: a +Infinity argument traps (unreachable) on Float arithmetic in WASM.
+// +1 valid positive finite, -1 invalid, 0 UNKNOWN flag.
+pure flow isPositiveFiniteK3(greaterThanZeroFlag: Int, finiteFlag: Int) -> Int
+contract {
+  intent { "Verify a backoff, batch delay, or timeout budget is a positive finite number: +1 valid, -1 invalid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(greaterThanZeroFlag) == 0 { return 0 }
+  if isBinaryFlag(finiteFlag) == 0 { return 0 }
+  if greaterThanZeroFlag == 0 { return -1 }
+  if finiteFlag == 0 { return -1 }
+  return 1
+}
+
+// Retry maxBackoff ordering. Legacy else-if: maxBackoffMs !== undefined && maxBackoffMs < backoffMs.
+// lessThanFlag is 1 iff the host observed maxBackoffMs < backoffMs (evaluated only when present).
+// +1 invalid (present and below backoffMs), -1 valid, 0 UNKNOWN flag.
+pure flow maxBackoffBelowK3(presentFlag: Int, lessThanFlag: Int) -> Int
+contract {
+  intent { "Decide whether a declared retry maxBackoffMs is below backoffMs: +1 invalid, -1 valid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(presentFlag) == 0 { return 0 }
+  if isBinaryFlag(lessThanFlag) == 0 { return 0 }
+  if presentFlag == 0 { return -1 }
+  if lessThanFlag == 1 { return 1 }
+  return -1
+}
+
+// Non-blocking saturation must not declare blockTimeoutMs.
+// Legacy else-if: (onSaturation === "fail" || onSaturation === "shed_oldest") && Object.hasOwn(policy, "blockTimeoutMs").
+// +1 unexpected, -1 none, 0 UNKNOWN.
+pure flow blockTimeoutUnexpectedK3(nonBlockingK3: Int, hasTimeoutFieldFlag: Int) -> Int
+contract {
+  intent { "Decide whether a known non-blocking saturation arm declares an unused blockTimeoutMs: +1 unexpected, -1 none, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(nonBlockingK3) == 0 { return 0 }
+  if isBinaryFlag(hasTimeoutFieldFlag) == 0 { return 0 }
+  if nonBlockingK3 == 0 { return 0 }
+  if nonBlockingK3 == -1 { return -1 }
+  if hasTimeoutFieldFlag == 1 { return 1 }
+  return -1
+}
+
+// Quarantine validity. Legacy: destination.trim().length === 0 || !isPositiveSafeInteger(maxItems).
+// destinationBlankFlag is 1 iff the destination is blank after trim.
+// +1 invalid, -1 valid, 0 UNKNOWN.
+pure flow quarantineInvalidK3(destinationBlankFlag: Int, maxItemsPositiveK3: Int) -> Int
+contract {
+  intent { "Decide whether a quarantine policy lacks a destination or a positive maxItems bound: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(destinationBlankFlag) == 0 { return 0 }
+  if isK3Verdict(maxItemsPositiveK3) == 0 { return 0 }
+  if destinationBlankFlag == 1 { return 1 }
+  if maxItemsPositiveK3 == 0 { return 0 }
+  if maxItemsPositiveK3 == 1 { return -1 }
+  return 1
+}
+
+// Batch window validity. Legacy: !isPositiveSafeInteger(maxItems) || !(maxDelayMs > 0) || !Number.isFinite(maxDelayMs).
+// +1 invalid, -1 valid, 0 UNKNOWN.
+pure flow batchBoundInvalidK3(maxItemsPositiveK3: Int, maxDelayPositiveFiniteK3: Int) -> Int
+contract {
+  intent { "Decide whether a batch window lacks a positive maxItems or positive finite maxDelayMs bound: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(maxItemsPositiveK3) == 0 { return 0 }
+  if isK3Verdict(maxDelayPositiveFiniteK3) == 0 { return 0 }
+  if maxItemsPositiveK3 == 0 { return 0 }
+  if maxItemsPositiveK3 == -1 { return 1 }
+  if maxDelayPositiveFiniteK3 == 0 { return 0 }
+  if maxDelayPositiveFiniteK3 == 1 { return -1 }
+  return 1
+}
+
+// Typed stage flow. Legacy: index > 0 && previous !== undefined && previous.transform.outputType !== stage.transform.inputType.
+// typesEqualK3: +1 equal, -1 unequal, 0 UNKNOWN.
+// +1 mismatch, -1 no mismatch, 0 UNKNOWN.
+pure flow stageTypeMismatchK3(indexPositiveFlag: Int, previousPresentFlag: Int, typesEqualK3: Int) -> Int
+contract {
+  intent { "Decide whether a stage consumes a type different from the previous stage output: +1 mismatch, -1 none, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(indexPositiveFlag) == 0 { return 0 }
+  if isBinaryFlag(previousPresentFlag) == 0 { return 0 }
+  if isK3Verdict(typesEqualK3) == 0 { return 0 }
+  if indexPositiveFlag == 0 { return -1 }
+  if previousPresentFlag == 0 { return -1 }
+  if typesEqualK3 == 0 { return 0 }
+  if typesEqualK3 == 1 { return -1 }
+  return 1
+}
+
+// Unquarantined failures warning. Legacy: failed and quarantined are non-negative safe integers,
+// failedCount > 0, and quarantinedCount < failedCount.
+// +1 warning, -1 none, 0 UNKNOWN.
+pure flow failuresNotQuarantinedK3(failedSafeFlag: Int, failedCount: Int64, quarantinedSafeFlag: Int, quarantinedCount: Int64) -> Int
+contract {
+  intent { "Decide whether a pipeline report has failed items that were not quarantined: +1 warning, -1 none, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(failedSafeFlag) == 0 { return 0 }
+  if isBinaryFlag(quarantinedSafeFlag) == 0 { return 0 }
+  if failedSafeFlag == 0 { return -1 }
+  if quarantinedSafeFlag == 0 { return -1 }
+  if failedCount < 0 { return -1 }
+  if quarantinedCount < 0 { return -1 }
+  if failedCount <= 0 { return -1 }
+  if quarantinedCount < failedCount { return 1 }
+  return -1
+}
+
+// Exact Int64 difference of two host-verified non-negative safe integers (< 2^53).
+pure flow unquarantinedFailureCount(failedCount: Int64, quarantinedCount: Int64) -> Int64
+contract {
+  intent { "Return failedCount - quarantinedCount exactly in Int64; negative inputs return 0." }
+  effects {}
+}
+{
+  if failedCount < 0 { return 0 }
+  if quarantinedCount < 0 { return 0 }
+  return failedCount - quarantinedCount
 }
