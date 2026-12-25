@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.data-response.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "data_response_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "dataresponseContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/data_response_contract_policy.fungi": {
+      "bytes": 1250,
+      "sha256": "27afae442d5981d14fac2d494f2e5a85f41c7381b499730067cdf859263e0eb7"
+    },
+    "wasm/data_response_contract_policy.wat": {
+      "bytes": 1260,
+      "sha256": "6bbcaf7711a242e9626dda5abb530ec5fe3b361b66c674e5b7f2065ff0286ab3"
+    },
+    "wasm/data_response_contract_policy.wasm": {
+      "bytes": 197,
+      "sha256": "ed564848bdae8b8b700b887c877d278a81d54c444a7628d540673f92a9067c05"
+    }
+  }
+}

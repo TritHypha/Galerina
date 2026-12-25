@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.data-pipeline.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "data_pipeline_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "datapipelineContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/data_pipeline_contract_policy.fungi": {
+      "bytes": 1250,
+      "sha256": "b3bb1ccd7d524c02dad719d25e0be6b22cfa16bf5279ae5d500ad94c71f10603"
+    },
+    "wasm/data_pipeline_contract_policy.wat": {
+      "bytes": 1260,
+      "sha256": "50de13718602f042966cb30dc55774c9d656df120c4e410bb02b488df38fc66f"
+    },
+    "wasm/data_pipeline_contract_policy.wasm": {
+      "bytes": 197,
+      "sha256": "e010f00c0049476a281de435b24a67240a78005dbf2eae5bc626da56febebe93"
+    }
+  }
+}

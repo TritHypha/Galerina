@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.data-search.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "data_search_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "datasearchContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/data_search_contract_policy.fungi": {
+      "bytes": 1242,
+      "sha256": "f7a61793e1d179024c80c96d302c44ce42daf876831a3f44fe50234cd16ae5b0"
+    },
+    "wasm/data_search_contract_policy.wat": {
+      "bytes": 1252,
+      "sha256": "6eb03f4a587ee7d607b2126d0e5e101bea2e9f06f2579abb97e839cef50bcace"
+    },
+    "wasm/data_search_contract_policy.wasm": {
+      "bytes": 195,
+      "sha256": "b83738007af0fa6c8ac2eaabd8a2e1bc9b3828f054fea0100e07e190d1cc5bc0"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema": "galerina.data-json.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "data_json_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "datajsonContractAdmissionK3"
+    ],
+    "json_value_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "jsonTaintJoinK3",
+      "jsonValueAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/data_json_contract_policy.fungi": {
+      "bytes": 1234,
+      "sha256": "f68b874ab442555f053013cff874fe0ef7ae9544b1c8747ff3fd3ccf7be96ec7"
+    },
+    "wasm/data_json_contract_policy.wat": {
+      "bytes": 1244,
+      "sha256": "9c6fbb22be68a254a8a86b91577ea86b353ea2ef910fc25cd9c69f2a123d284d"
+    },
+    "wasm/data_json_contract_policy.wasm": {
+      "bytes": 193,
+      "sha256": "08568ddefe75ddae076d2c7f04241748169224060df7f27b45be7a9641ac8372"
+    },
+    "src/json_value_policy.fungi": {
+      "bytes": 1700,
+      "sha256": "2ca4adc4790aaddcd624deaf01a2d5dfba905dc1f3ba28d9c34da7d7a1a43c12"
+    },
+    "wasm/json_value_policy.wat": {
+      "bytes": 1853,
+      "sha256": "9fbd877390a7df4c7a97536c61fb1b87589c1be7929c11880d934dca020e4012"
+    },
+    "wasm/json_value_policy.wasm": {
+      "bytes": 265,
+      "sha256": "2e88948c4c6191e34d6ddb9249c77c631d1ff3bbbb6850f0df621c483fb5c86b"
+    }
+  }
+}
