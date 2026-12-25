@@ -1,0 +1,195 @@
+@version 1
+
+/// Pure build contract validation and compute-plan target/suitability policies
+/// for Galerina Core CLI (@galerina/core-cli, Stage 4 Batch 9).
+/// Host adapters pass binary observation flags (0 or 1) or non-negative counts;
+/// any out-of-domain input is UNKNOWN (0 in K3) and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Build target admission K3: +1 closed 7-target domain, -1 unknown target, 0 UNKNOWN.
+pure flow buildTargetAdmissionK3(targetKnown: Int) -> Int
+contract {
+  intent { "Decide whether a build runtime target is inside the closed target vocabulary." }
+  effects {}
+}
+{
+  if isBinaryFlag(targetKnown) == 0 { return 0 }
+  if targetKnown == 1 { return 1 }
+  return -1
+}
+
+// Path token safety K3: +1 safe relative token, -1 refuse (FUNGI-BUILD-003), 0 UNKNOWN.
+pure flow buildPathTokenVerdictK3(nonEmpty: Int, isRelative: Int, hasTraversal: Int, hasControlChar: Int) -> Int
+contract {
+  intent { "Decide whether a workspace or outDir path token is safe and relative without traversal." }
+  effects {}
+}
+{
+  if isBinaryFlag(nonEmpty) == 0 { return 0 }
+  if isBinaryFlag(isRelative) == 0 { return 0 }
+  if isBinaryFlag(hasTraversal) == 0 { return 0 }
+  if isBinaryFlag(hasControlChar) == 0 { return 0 }
+  if nonEmpty == 0 { return -1 }
+  if isRelative == 0 { return -1 }
+  if hasTraversal == 1 { return -1 }
+  if hasControlChar == 1 { return -1 }
+  return 1
+}
+
+// Build result consistency K3: +1 consistent, -1 inconsistent (FUNGI-BUILD-004/005), 0 UNKNOWN.
+pure flow buildResultConsistencyK3(success: Int, diagnosticCount: Int, artefactCount: Int, hasDuplicatePath: Int) -> Int
+contract {
+  intent { "Verify BuildResult consistency between success flag, diagnostics, and artefact set." }
+  effects {}
+}
+{
+  if isBinaryFlag(success) == 0 { return 0 }
+  if diagnosticCount < 0 { return 0 }
+  if artefactCount < 0 { return 0 }
+  if isBinaryFlag(hasDuplicatePath) == 0 { return 0 }
+  if hasDuplicatePath == 1 { return -1 }
+  if success == 1 {
+    if diagnosticCount > 0 { return -1 }
+    return 1
+  }
+  if diagnosticCount == 0 { return -1 }
+  return 1
+}
+
+// Build workspace input admission K3: +1 valid closed input, -1 refuse, 0 UNKNOWN.
+pure flow buildWorkspaceAdmissionK3(
+  closedRecord: Int,
+  workspaceValid: Int,
+  outDirValid: Int,
+  targetKnown: Int,
+  strictBool: Int,
+  profileValid: Int
+) -> Int
+contract {
+  intent { "Decide whether a BuildWorkspaceInput record passes closed-shape and domain validation." }
+  effects {}
+}
+{
+  if isBinaryFlag(closedRecord) == 0 { return 0 }
+  if isBinaryFlag(workspaceValid) == 0 { return 0 }
+  if isBinaryFlag(outDirValid) == 0 { return 0 }
+  if isBinaryFlag(targetKnown) == 0 { return 0 }
+  if isBinaryFlag(strictBool) == 0 { return 0 }
+  if isBinaryFlag(profileValid) == 0 { return 0 }
+  if closedRecord == 0 { return -1 }
+  if workspaceValid == 0 { return -1 }
+  if outDirValid == 0 { return -1 }
+  if targetKnown == 0 { return -1 }
+  if strictBool == 0 { return -1 }
+  if profileValid == 0 { return -1 }
+  return 1
+}
+
+// Live build pipeline admission K3: +1 only when explicitly admitted, -1 refuse FUNGI-BUILD-005, 0 UNKNOWN.
+pure flow buildPipelineAdmissionK3(livePipelineAdmitted: Int) -> Int
+contract {
+  intent { "Fail closed when live build pipeline execution is not admitted." }
+  effects {}
+}
+{
+  if isBinaryFlag(livePipelineAdmitted) == 0 { return 0 }
+  if livePipelineAdmitted == 1 { return 1 }
+  return -1
+}
+
+// Compute plan target estimate code: 7 photonic, 6 gpu, 2 wasm, 3 native, 5 edge, 4 serverless, 1 node, 0 UNKNOWN.
+pure flow planTargetEstimateCode(
+  hasOptical: Int,
+  hasGpu: Int,
+  preferWasm: Int,
+  preferNative: Int,
+  preferEdge: Int,
+  preferServerless: Int
+) -> Int
+contract {
+  intent { "Select the recommended compute runtime target code from capability and preference flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasOptical) == 0 { return 0 }
+  if isBinaryFlag(hasGpu) == 0 { return 0 }
+  if isBinaryFlag(preferWasm) == 0 { return 0 }
+  if isBinaryFlag(preferNative) == 0 { return 0 }
+  if isBinaryFlag(preferEdge) == 0 { return 0 }
+  if isBinaryFlag(preferServerless) == 0 { return 0 }
+  if hasOptical == 1 { return 7 }
+  if hasGpu == 1 { return 6 }
+  if preferWasm == 1 { return 2 }
+  if preferNative == 1 { return 3 }
+  if preferEdge == 1 { return 5 }
+  if preferServerless == 1 { return 4 }
+  return 1
+}
+
+// GPU suitability code: 1 high, 2 medium, 3 low, 4 none, 0 UNKNOWN.
+pure flow planGpuSuitabilityCode(parallelOps: Int, matrixHeavy: Int, memoryBound: Int) -> Int
+contract {
+  intent { "Classify GPU suitability from workload characteristics." }
+  effects {}
+}
+{
+  if isBinaryFlag(parallelOps) == 0 { return 0 }
+  if isBinaryFlag(matrixHeavy) == 0 { return 0 }
+  if isBinaryFlag(memoryBound) == 0 { return 0 }
+  if parallelOps == 0 { return 4 }
+  if matrixHeavy == 1 { return 1 }
+  if memoryBound == 0 { return 2 }
+  return 3
+}
+
+// Optical need code: 1 required, 2 recommended, 3 optional, 4 none, 0 UNKNOWN.
+pure flow planOpticalNeedCode(requiresOptical: Int, highBandwidth: Int, fallbackAvailable: Int) -> Int
+contract {
+  intent { "Classify optical interconnect need from workload requirements." }
+  effects {}
+}
+{
+  if isBinaryFlag(requiresOptical) == 0 { return 0 }
+  if isBinaryFlag(highBandwidth) == 0 { return 0 }
+  if isBinaryFlag(fallbackAvailable) == 0 { return 0 }
+  if requiresOptical == 1 { return 1 }
+  if highBandwidth == 1 {
+    if fallbackAvailable == 0 { return 2 }
+    return 3
+  }
+  return 4
+}
+
+// Plan compatibility K3: +1 target compatible with selected subsystems, -1 incompatible, 0 UNKNOWN.
+pure flow planCompatibilityVerdictK3(
+  targetKnown: Int,
+  wasmCompatible: Int,
+  gpuCompatible: Int,
+  opticalCompatible: Int
+) -> Int
+contract {
+  intent { "Decide whether a compute plan target is compatible with wasm, gpu, and optical checks." }
+  effects {}
+}
+{
+  if isBinaryFlag(targetKnown) == 0 { return 0 }
+  if isBinaryFlag(wasmCompatible) == 0 { return 0 }
+  if isBinaryFlag(gpuCompatible) == 0 { return 0 }
+  if isBinaryFlag(opticalCompatible) == 0 { return 0 }
+  if targetKnown == 0 { return -1 }
+  if wasmCompatible == 0 { return -1 }
+  if gpuCompatible == 0 { return -1 }
+  if opticalCompatible == 0 { return -1 }
+  return 1
+}

@@ -1,0 +1,136 @@
+@version 1
+
+/// Pure explain-denial, explain-runtime, explain-trace, and explain-dependency-tree
+/// admission policies for Galerina Core CLI (@galerina/core-cli, Stage 4 Batch 9).
+/// Host adapters pass binary observation flags (0 or 1) or non-negative counts;
+/// any out-of-domain input is UNKNOWN (0 in K3) and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Explain denial record K3: +1 valid closed denial, -1 refuse (FUNGI-EXPLAIN-005/006), 0 UNKNOWN.
+pure flow explainDenialSchemaVerdictK3(schemaMatches: Int, closedRecord: Int, reasonCodeKnown: Int) -> Int
+contract {
+  intent { "Decide whether a deployment denial record passes schema, shape, and reason-code checks." }
+  effects {}
+}
+{
+  if isBinaryFlag(schemaMatches) == 0 { return 0 }
+  if isBinaryFlag(closedRecord) == 0 { return 0 }
+  if isBinaryFlag(reasonCodeKnown) == 0 { return 0 }
+  if closedRecord == 0 { return -1 }
+  if schemaMatches == 0 { return -1 }
+  if reasonCodeKnown == 0 { return -1 }
+  return 1
+}
+
+// Explain runtime profile K3: +1 valid closed profile, -1 refuse (FUNGI-EXPLAIN-009/010), 0 UNKNOWN.
+pure flow explainRuntimeProfileVerdictK3(schemaMatches: Int, closedRecord: Int, targetKnown: Int) -> Int
+contract {
+  intent { "Decide whether an explain runtime profile passes schema, shape, and target checks." }
+  effects {}
+}
+{
+  if isBinaryFlag(schemaMatches) == 0 { return 0 }
+  if isBinaryFlag(closedRecord) == 0 { return 0 }
+  if isBinaryFlag(targetKnown) == 0 { return 0 }
+  if closedRecord == 0 { return -1 }
+  if schemaMatches == 0 { return -1 }
+  if targetKnown == 0 { return -1 }
+  return 1
+}
+
+// Explain trace label and depth K3: +1 valid, -1 refuse (FUNGI-EXPLAIN-001..004), 0 UNKNOWN.
+pure flow explainTraceLabelVerdictK3(labelKnown: Int, depth: Int, maxDepth: Int) -> Int
+contract {
+  intent { "Decide whether an explain trace entry has a known label and valid bounded depth." }
+  effects {}
+}
+{
+  if isBinaryFlag(labelKnown) == 0 { return 0 }
+  if depth < 0 { return 0 }
+  if maxDepth < 0 { return 0 }
+  if labelKnown == 0 { return -1 }
+  if depth > maxDepth { return -1 }
+  return 1
+}
+
+// Explain dependency tree K3: +1 valid reachable acyclic tree, -1 refuse (FUNGI-EXPLAIN-007/008), 0 UNKNOWN.
+pure flow explainDependencyTreeVerdictK3(
+  schemaMatches: Int,
+  closedRecord: Int,
+  hasCycle: Int,
+  danglingEdgeCount: Int,
+  duplicateEdgeCount: Int
+) -> Int
+contract {
+  intent { "Decide whether a declared dependency tree is closed, acyclic, reachable, and duplicate-free." }
+  effects {}
+}
+{
+  if isBinaryFlag(schemaMatches) == 0 { return 0 }
+  if isBinaryFlag(closedRecord) == 0 { return 0 }
+  if isBinaryFlag(hasCycle) == 0 { return 0 }
+  if danglingEdgeCount < 0 { return 0 }
+  if duplicateEdgeCount < 0 { return 0 }
+  if closedRecord == 0 { return -1 }
+  if schemaMatches == 0 { return -1 }
+  if hasCycle == 1 { return -1 }
+  if danglingEdgeCount > 0 { return -1 }
+  if duplicateEdgeCount > 0 { return -1 }
+  return 1
+}
+
+// Explain dependency edge count bound K3: +1 within maxEdges, -1 exceeds bound, 0 UNKNOWN.
+pure flow explainEdgeBoundVerdictK3(edgeCount: Int, maxEdges: Int) -> Int
+contract {
+  intent { "Verify dependency edge count is within the closed upper bound." }
+  effects {}
+}
+{
+  if edgeCount < 0 { return 0 }
+  if maxEdges < 0 { return 0 }
+  if edgeCount > maxEdges { return -1 }
+  return 1
+}
+
+// Explain result consistency K3: +1 valid result, -1 inconsistent, 0 UNKNOWN.
+pure flow explainResultConsistencyK3(hasSummary: Int, traceValid: Int, diagnosticCount: Int) -> Int
+contract {
+  intent { "Decide whether an ExplainResult has a valid summary and consistent trace/diagnostic state." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasSummary) == 0 { return 0 }
+  if isBinaryFlag(traceValid) == 0 { return 0 }
+  if diagnosticCount < 0 { return 0 }
+  if hasSummary == 0 { return -1 }
+  if traceValid == 0 { return -1 }
+  if diagnosticCount > 0 { return -1 }
+  return 1
+}
+
+// Explain manifest admission K3: +1 closed manifest & options with valid target, -1 refuse, 0 UNKNOWN.
+pure flow explainManifestAdmissionK3(closedRecord: Int, optionsClosed: Int, targetKnown: Int) -> Int
+contract {
+  intent { "Decide whether explainManifest inputs pass closed-shape and target checks." }
+  effects {}
+}
+{
+  if isBinaryFlag(closedRecord) == 0 { return 0 }
+  if isBinaryFlag(optionsClosed) == 0 { return 0 }
+  if isBinaryFlag(targetKnown) == 0 { return 0 }
+  if closedRecord == 0 { return -1 }
+  if optionsClosed == 0 { return -1 }
+  if targetKnown == 0 { return -1 }
+  return 1
+}

@@ -1,0 +1,174 @@
+@version 1
+
+/// Pure CLI routing, environment resolution, exit-code, flag validation, and
+/// redaction tripwire policies for Galerina Core CLI (@galerina/core-cli, Stage 4 Batch 9).
+/// Host adapters pass binary observation flags (0 or 1) or non-negative counts;
+/// any out-of-domain input is UNKNOWN (0 in K3) and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Resolve closed CLI environment code: 1 development, 2 test, 3 staging, 4 production, -1 none, 0 UNKNOWN/ambiguous.
+pure flow cliEnvironmentCode(isDev: Int, isTest: Int, isStaging: Int, isProd: Int) -> Int
+contract {
+  intent { "Map mutually exclusive environment flags to a closed environment code, failing closed on ambiguity." }
+  effects {}
+}
+{
+  if isBinaryFlag(isDev) == 0 { return 0 }
+  if isBinaryFlag(isTest) == 0 { return 0 }
+  if isBinaryFlag(isStaging) == 0 { return 0 }
+  if isBinaryFlag(isProd) == 0 { return 0 }
+  if isDev == 1 {
+    if isTest == 1 { return 0 }
+    if isStaging == 1 { return 0 }
+    if isProd == 1 { return 0 }
+    return 1
+  }
+  if isTest == 1 {
+    if isStaging == 1 { return 0 }
+    if isProd == 1 { return 0 }
+    return 2
+  }
+  if isStaging == 1 {
+    if isProd == 1 { return 0 }
+    return 3
+  }
+  if isProd == 1 { return 4 }
+  return -1
+}
+
+// Environment resolution K3 verdict: +1 valid (absent default or single known), -1 refuse, 0 UNKNOWN.
+pure flow cliEnvironmentVerdictK3(flagCount: Int, valuePresent: Int, valueKnown: Int) -> Int
+contract {
+  intent { "Decide whether CLI --env resolution succeeds or fails closed." }
+  effects {}
+}
+{
+  if flagCount < 0 { return 0 }
+  if isBinaryFlag(valuePresent) == 0 { return 0 }
+  if isBinaryFlag(valueKnown) == 0 { return 0 }
+  if flagCount == 0 { return 1 }
+  if flagCount > 1 { return -1 }
+  if valuePresent == 0 { return -1 }
+  if valueKnown == 0 { return -1 }
+  return 1
+}
+
+// Environment error code: 0 ok, 1 FUNGI-CLI-ENV-001 unknown, 2 FUNGI-CLI-ENV-002 missing, 3 FUNGI-CLI-ENV-003 duplicate, -1 UNKNOWN.
+pure flow cliEnvironmentErrorCode(flagCount: Int, valuePresent: Int, valueKnown: Int) -> Int
+contract {
+  intent { "Select the exact CLI environment error code for --env parsing." }
+  effects {}
+}
+{
+  if flagCount < 0 { return -1 }
+  if isBinaryFlag(valuePresent) == 0 { return -1 }
+  if isBinaryFlag(valueKnown) == 0 { return -1 }
+  if flagCount == 0 { return 0 }
+  if flagCount > 1 { return 3 }
+  if valuePresent == 0 { return 2 }
+  if valueKnown == 0 { return 1 }
+  return 0
+}
+
+// Command dispatch code: 1 help, 2 run command, 3 unknown command (FUNGI-CLI-001), 4 env error, 0 UNKNOWN.
+pure flow cliCommandDispatchCode(isHelp: Int, commandKnown: Int, envValid: Int) -> Int
+contract {
+  intent { "Select CLI top-level dispatch branch from help, command registry, and environment validity." }
+  effects {}
+}
+{
+  if isBinaryFlag(isHelp) == 0 { return 0 }
+  if isBinaryFlag(commandKnown) == 0 { return 0 }
+  if isBinaryFlag(envValid) == 0 { return 0 }
+  if isHelp == 1 { return 1 }
+  if commandKnown == 0 { return 3 }
+  if envValid == 0 { return 4 }
+  return 2
+}
+
+// Standard CLI exit code: 0 ok, 2 usage, 4 validation, 1 runtime failure, -1 UNKNOWN.
+pure flow cliExitCodeFromOutcome(ok: Int, isUsageError: Int, isValidationError: Int, isRuntimeFailure: Int) -> Int
+contract {
+  intent { "Derive the deterministic CLI exit code from outcome flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(ok) == 0 { return -1 }
+  if isBinaryFlag(isUsageError) == 0 { return -1 }
+  if isBinaryFlag(isValidationError) == 0 { return -1 }
+  if isBinaryFlag(isRuntimeFailure) == 0 { return -1 }
+  if ok == 1 { return 0 }
+  if isUsageError == 1 { return 2 }
+  if isValidationError == 1 { return 4 }
+  if isRuntimeFailure == 1 { return 1 }
+  return 1
+}
+
+// Redaction tripwire K3: +1 no bare credential leak, -1 bare token leak (FUNGI-CLI-REDACT-001), 0 UNKNOWN.
+pure flow cliRedactionTripwireK3(redactionCount: Int, bareMarkerCount: Int) -> Int
+contract {
+  intent { "Decide whether CLI output redaction tripped the bare-credential fail-closed wire." }
+  effects {}
+}
+{
+  if redactionCount < 0 { return 0 }
+  if bareMarkerCount < 0 { return 0 }
+  if bareMarkerCount > redactionCount { return 0 }
+  if bareMarkerCount > 0 { return -1 }
+  return 1
+}
+
+// Structured failure K3: +1 structured error provided, -1 fallback FUNGI-CLI-002/003 required, 0 UNKNOWN.
+pure flow cliFailureStructureVerdictK3(hasStructuredError: Int, threwException: Int) -> Int
+contract {
+  intent { "Decide whether a failed command returned a structured CliError or needs a fail-closed wrapper." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasStructuredError) == 0 { return 0 }
+  if isBinaryFlag(threwException) == 0 { return 0 }
+  if threwException == 1 { return -1 }
+  if hasStructuredError == 0 { return -1 }
+  return 1
+}
+
+// Flag parsing K3: +1 all flags valid, -1 unknown/missing/duplicate flag refusal, 0 UNKNOWN.
+pure flow cliFlagParseVerdictK3(unknownFlagCount: Int, missingValueCount: Int, duplicateFlagCount: Int) -> Int
+contract {
+  intent { "Decide whether parsed CLI flags are free of unknown, missing-value, and duplicate errors." }
+  effects {}
+}
+{
+  if unknownFlagCount < 0 { return 0 }
+  if missingValueCount < 0 { return 0 }
+  if duplicateFlagCount < 0 { return 0 }
+  if unknownFlagCount > 0 { return -1 }
+  if missingValueCount > 0 { return -1 }
+  if duplicateFlagCount > 0 { return -1 }
+  return 1
+}
+
+// Output formatting K3: +1 clean emit, -1 emit with tripwire/failure notice, 0 UNKNOWN.
+pure flow cliOutputFormatVerdictK3(resultOk: Int, tripwireTriggered: Int) -> Int
+contract {
+  intent { "Decide whether formatted CLI output is clean or must surface a failure/tripwire notice." }
+  effects {}
+}
+{
+  if isBinaryFlag(resultOk) == 0 { return 0 }
+  if isBinaryFlag(tripwireTriggered) == 0 { return 0 }
+  if tripwireTriggered == 1 { return -1 }
+  if resultOk == 0 { return -1 }
+  return 1
+}

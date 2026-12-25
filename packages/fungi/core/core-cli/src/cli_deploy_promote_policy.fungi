@@ -1,0 +1,171 @@
+@version 1
+
+/// Pure deployment policy, runtime consistency, module-hash gate, and
+/// promotion transition policies for Galerina Core CLI (@galerina/core-cli, Stage 4 Batch 9).
+/// Host adapters pass binary observation flags (0 or 1) or closed codes;
+/// any out-of-domain input is UNKNOWN (0 in K3) and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Deploy target admission K3: +1 in closed target vocabulary, -1 unknown target, 0 UNKNOWN.
+pure flow deployTargetAdmissionK3(targetKnown: Int) -> Int
+contract {
+  intent { "Decide whether a deployment target is in the closed vocabulary." }
+  effects {}
+}
+{
+  if isBinaryFlag(targetKnown) == 0 { return 0 }
+  if targetKnown == 1 { return 1 }
+  return -1
+}
+
+// Deploy environment admission K3: +1 known and allowed by policy, -1 denied, 0 UNKNOWN.
+pure flow deployEnvironmentAdmissionK3(envKnown: Int, envAllowedByPolicy: Int) -> Int
+contract {
+  intent { "Decide whether a deployment environment is known and permitted by deploy policy." }
+  effects {}
+}
+{
+  if isBinaryFlag(envKnown) == 0 { return 0 }
+  if isBinaryFlag(envAllowedByPolicy) == 0 { return 0 }
+  if envKnown == 0 { return -1 }
+  if envAllowedByPolicy == 0 { return -1 }
+  return 1
+}
+
+// Deploy effects validation K3: +1 all effects declared and none forbidden, -1 deny, 0 UNKNOWN.
+pure flow deployEffectsAdmissionK3(allEffectsDeclared: Int, anyForbiddenEffect: Int, strictPolicy: Int) -> Int
+contract {
+  intent { "Decide whether manifest effects are admitted under the deployment effects policy." }
+  effects {}
+}
+{
+  if isBinaryFlag(allEffectsDeclared) == 0 { return 0 }
+  if isBinaryFlag(anyForbiddenEffect) == 0 { return 0 }
+  if isBinaryFlag(strictPolicy) == 0 { return 0 }
+  if anyForbiddenEffect == 1 { return -1 }
+  if strictPolicy == 1 {
+    if allEffectsDeclared == 0 { return -1 }
+    return 1
+  }
+  if allEffectsDeclared == 0 { return -1 }
+  return 1
+}
+
+// Deploy runtime consistency K3: +1 consistent profile and capabilities, -1 mismatch, 0 UNKNOWN.
+pure flow deployRuntimeConsistencyK3(
+  targetMatches: Int,
+  profileSchemaValid: Int,
+  capabilitiesCompatible: Int
+) -> Int
+contract {
+  intent { "Decide whether deploy target and runtime profile are consistent." }
+  effects {}
+}
+{
+  if isBinaryFlag(targetMatches) == 0 { return 0 }
+  if isBinaryFlag(profileSchemaValid) == 0 { return 0 }
+  if isBinaryFlag(capabilitiesCompatible) == 0 { return 0 }
+  if profileSchemaValid == 0 { return -1 }
+  if targetMatches == 0 { return -1 }
+  if capabilitiesCompatible == 0 { return -1 }
+  return 1
+}
+
+// Deploy module hash gate K3: +1 non-empty set with 0 mismatches and 0 missing, -1 deny, 0 UNKNOWN.
+pure flow deployModuleHashVerdictK3(artefactCount: Int, mismatchCount: Int, missingCount: Int) -> Int
+contract {
+  intent { "Decide whether deployment module-hash verification passes." }
+  effects {}
+}
+{
+  if artefactCount < 0 { return 0 }
+  if mismatchCount < 0 { return 0 }
+  if missingCount < 0 { return 0 }
+  if artefactCount == 0 { return -1 }
+  if mismatchCount > 0 { return -1 }
+  if missingCount > 0 { return -1 }
+  return 1
+}
+
+// Validate environment order code: 1 dev, 2 test, 3 staging, 4 production, 0 UNKNOWN.
+pure flow promoteEnvironmentOrderCode(envCode: Int) -> Int
+contract {
+  intent { "Validate that an environment order code is in 1..4, else return 0." }
+  effects {}
+}
+{
+  if envCode == 1 { return 1 }
+  if envCode == 2 { return 2 }
+  if envCode == 3 { return 3 }
+  if envCode == 4 { return 4 }
+  return 0
+}
+
+// Promote same-environment check K3: +1 distinct valid envs, -1 same-env (FUNGI-PROMOTE-003), 0 UNKNOWN.
+pure flow promoteSameEnvVerdictK3(fromEnvCode: Int, toEnvCode: Int) -> Int
+contract {
+  intent { "Refuse same-environment promotion and fail closed on unknown environment codes." }
+  effects {}
+}
+{
+  if promoteEnvironmentOrderCode(fromEnvCode) == 0 { return 0 }
+  if promoteEnvironmentOrderCode(toEnvCode) == 0 { return 0 }
+  if fromEnvCode == toEnvCode { return -1 }
+  return 1
+}
+
+// Promote request admission K3: +1 closed valid plan request, -1 refuse, 0 UNKNOWN.
+pure flow promoteRequestAdmissionK3(
+  closedRecord: Int,
+  schemaValid: Int,
+  envsDistinct: Int,
+  targetKnown: Int,
+  buildHashValid: Int,
+  moduleHashValid: Int
+) -> Int
+contract {
+  intent { "Decide whether a PromoteRequest passes closed-shape, environment, target, and hash checks." }
+  effects {}
+}
+{
+  if isBinaryFlag(closedRecord) == 0 { return 0 }
+  if isBinaryFlag(schemaValid) == 0 { return 0 }
+  if isBinaryFlag(envsDistinct) == 0 { return 0 }
+  if isBinaryFlag(targetKnown) == 0 { return 0 }
+  if isBinaryFlag(buildHashValid) == 0 { return 0 }
+  if isBinaryFlag(moduleHashValid) == 0 { return 0 }
+  if closedRecord == 0 { return -1 }
+  if schemaValid == 0 { return -1 }
+  if envsDistinct == 0 { return -1 }
+  if targetKnown == 0 { return -1 }
+  if buildHashValid == 0 { return -1 }
+  if moduleHashValid == 0 { return -1 }
+  return 1
+}
+
+// Promote exit code: 0 OK, 2 usage, 4 validation, -1 UNKNOWN.
+pure flow promoteExitCode(ok: Int, isUsageError: Int, isValidationError: Int) -> Int
+contract {
+  intent { "Map promote command outcome flags to PROMOTE_EXIT_OK (0), USAGE (2), or VALIDATION (4)." }
+  effects {}
+}
+{
+  if isBinaryFlag(ok) == 0 { return -1 }
+  if isBinaryFlag(isUsageError) == 0 { return -1 }
+  if isBinaryFlag(isValidationError) == 0 { return -1 }
+  if ok == 1 { return 0 }
+  if isUsageError == 1 { return 2 }
+  if isValidationError == 1 { return 4 }
+  return 4
+}

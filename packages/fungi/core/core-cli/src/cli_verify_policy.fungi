@@ -1,0 +1,226 @@
+@version 1
+
+/// Pure verification policies for artefact integrity, runtime manifests,
+/// file containers, deploy receipts, and runtime compatibility reports
+/// (@galerina/core-cli, Stage 4 Batch 9).
+/// Host adapters pass binary observation flags (0 or 1) or non-negative counts;
+/// any out-of-domain input is UNKNOWN (0 in K3) and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Artefact integrity K3: +1 verified artefact, -1 invalid/mismatch, 0 UNKNOWN.
+pure flow verifyArtefactIntegrityK3(
+  kindKnown: Int,
+  hashFormatValid: Int,
+  hashMatches: Int,
+  pathSafe: Int
+) -> Int
+contract {
+  intent { "Decide whether a build artefact passes kind, path safety, and hash integrity verification." }
+  effects {}
+}
+{
+  if isBinaryFlag(kindKnown) == 0 { return 0 }
+  if isBinaryFlag(hashFormatValid) == 0 { return 0 }
+  if isBinaryFlag(hashMatches) == 0 { return 0 }
+  if isBinaryFlag(pathSafe) == 0 { return 0 }
+  if kindKnown == 0 { return -1 }
+  if pathSafe == 0 { return -1 }
+  if hashFormatValid == 0 { return -1 }
+  if hashMatches == 0 { return -1 }
+  return 1
+}
+
+// Runtime manifest schema & domain K3: +1 valid, -1 refuse (FUNGI-VERIFY-006/007/008), 0 UNKNOWN.
+pure flow verifyRuntimeManifestSchemaK3(
+  closedRecord: Int,
+  schemaMatches: Int,
+  qualifierKnown: Int,
+  targetKnown: Int
+) -> Int
+contract {
+  intent { "Decide whether a runtime manifest passes closed-shape, schemaVersion, qualifier, and target checks." }
+  effects {}
+}
+{
+  if isBinaryFlag(closedRecord) == 0 { return 0 }
+  if isBinaryFlag(schemaMatches) == 0 { return 0 }
+  if isBinaryFlag(qualifierKnown) == 0 { return 0 }
+  if isBinaryFlag(targetKnown) == 0 { return 0 }
+  if closedRecord == 0 { return -1 }
+  if schemaMatches == 0 { return -1 }
+  if qualifierKnown == 0 { return -1 }
+  if targetKnown == 0 { return -1 }
+  return 1
+}
+
+// Runtime manifest governance K3: +1 verified & consistent, -1 refuse (FUNGI-VERIFY-009/010/011), 0 UNKNOWN.
+pure flow verifyRuntimeManifestGovernanceK3(
+  flagsConsistent: Int,
+  verifiedFlag: Int,
+  obligationsBound: Int,
+  setSizeWithinMax: Int
+) -> Int
+contract {
+  intent { "Decide whether a runtime manifest satisfies governance consistency, verified=true, and set bounds." }
+  effects {}
+}
+{
+  if isBinaryFlag(flagsConsistent) == 0 { return 0 }
+  if isBinaryFlag(verifiedFlag) == 0 { return 0 }
+  if isBinaryFlag(obligationsBound) == 0 { return 0 }
+  if isBinaryFlag(setSizeWithinMax) == 0 { return 0 }
+  if setSizeWithinMax == 0 { return -1 }
+  if flagsConsistent == 0 { return -1 }
+  if obligationsBound == 0 { return -1 }
+  if verifiedFlag == 0 { return -1 }
+  return 1
+}
+
+// File container K3: +1 signed & non-zero operational pin, -1 refuse (FUNGI-VERIFY-017/018), 0 UNKNOWN.
+pure flow verifyFileContainerK3(
+  schemaMatches: Int,
+  closedRecord: Int,
+  hasSignature: Int,
+  operationalPinAllZero: Int
+) -> Int
+contract {
+  intent { "Refuse unsigned galerina.manifest.v1 containers and all-zero operational pins (zero-trust)." }
+  effects {}
+}
+{
+  if isBinaryFlag(schemaMatches) == 0 { return 0 }
+  if isBinaryFlag(closedRecord) == 0 { return 0 }
+  if isBinaryFlag(hasSignature) == 0 { return 0 }
+  if isBinaryFlag(operationalPinAllZero) == 0 { return 0 }
+  if closedRecord == 0 { return -1 }
+  if schemaMatches == 0 { return -1 }
+  if operationalPinAllZero == 1 { return -1 }
+  if hasSignature == 0 { return -1 }
+  return 1
+}
+
+// File container error code: 0 ok, 6 FUNGI-VERIFY-006, 17 FUNGI-VERIFY-017 unsigned, 18 FUNGI-VERIFY-018 all-zero pin, -1 UNKNOWN.
+pure flow verifyFileContainerErrorCode(
+  schemaMatches: Int,
+  closedRecord: Int,
+  hasSignature: Int,
+  operationalPinAllZero: Int
+) -> Int
+contract {
+  intent { "Select the exact FUNGI-VERIFY error code for file-container verification." }
+  effects {}
+}
+{
+  if isBinaryFlag(schemaMatches) == 0 { return -1 }
+  if isBinaryFlag(closedRecord) == 0 { return -1 }
+  if isBinaryFlag(hasSignature) == 0 { return -1 }
+  if isBinaryFlag(operationalPinAllZero) == 0 { return -1 }
+  if closedRecord == 0 { return 6 }
+  if schemaMatches == 0 { return 6 }
+  if operationalPinAllZero == 1 { return 18 }
+  if hasSignature == 0 { return 17 }
+  return 0
+}
+
+// Verify deploy receipt vs build manifest slice K3: +1 matched, -1 mismatch (FUNGI-VDEPLOY-001..003), 0 UNKNOWN.
+pure flow verifyDeployReceiptMatchK3(
+  receiptValid: Int,
+  manifestValid: Int,
+  targetMatches: Int,
+  buildHashMatches: Int,
+  moduleHashMatches: Int
+) -> Int
+contract {
+  intent { "Decide whether a running-version receipt matches its declared build-manifest slice." }
+  effects {}
+}
+{
+  if isBinaryFlag(receiptValid) == 0 { return 0 }
+  if isBinaryFlag(manifestValid) == 0 { return 0 }
+  if isBinaryFlag(targetMatches) == 0 { return 0 }
+  if isBinaryFlag(buildHashMatches) == 0 { return 0 }
+  if isBinaryFlag(moduleHashMatches) == 0 { return 0 }
+  if receiptValid == 0 { return -1 }
+  if manifestValid == 0 { return -1 }
+  if targetMatches == 0 { return -1 }
+  if buildHashMatches == 0 { return -1 }
+  if moduleHashMatches == 0 { return -1 }
+  return 1
+}
+
+// Verify audit report K3: +1 valid closed audit report, -1 refuse (FUNGI-VERIFY-012..014), 0 UNKNOWN.
+pure flow verifyAuditReportK3(
+  schemaMatches: Int,
+  closedRecord: Int,
+  categoryKnown: Int,
+  statusKnown: Int
+) -> Int
+contract {
+  intent { "Decide whether an audit report passes schema, closed-shape, category, and status validation." }
+  effects {}
+}
+{
+  if isBinaryFlag(schemaMatches) == 0 { return 0 }
+  if isBinaryFlag(closedRecord) == 0 { return 0 }
+  if isBinaryFlag(categoryKnown) == 0 { return 0 }
+  if isBinaryFlag(statusKnown) == 0 { return 0 }
+  if closedRecord == 0 { return -1 }
+  if schemaMatches == 0 { return -1 }
+  if categoryKnown == 0 { return -1 }
+  if statusKnown == 0 { return -1 }
+  return 1
+}
+
+// Verify capability report K3: +1 closed report with zero denied rows, -1 refuse, 0 UNKNOWN.
+pure flow verifyCapabilityReportK3(
+  schemaMatches: Int,
+  closedRecord: Int,
+  allRowsClosed: Int,
+  deniedCount: Int
+) -> Int
+contract {
+  intent { "Decide whether a capability report is closed and has zero denied capabilities." }
+  effects {}
+}
+{
+  if isBinaryFlag(schemaMatches) == 0 { return 0 }
+  if isBinaryFlag(closedRecord) == 0 { return 0 }
+  if isBinaryFlag(allRowsClosed) == 0 { return 0 }
+  if deniedCount < 0 { return 0 }
+  if closedRecord == 0 { return -1 }
+  if schemaMatches == 0 { return -1 }
+  if allRowsClosed == 0 { return -1 }
+  if deniedCount > 0 { return -1 }
+  return 1
+}
+
+// Verify runtime compatibility K3: +1 audit and capability reports agree with runtime target, -1 refuse, 0 UNKNOWN.
+pure flow verifyRuntimeCompatibilityK3(
+  auditValid: Int,
+  capabilityValid: Int,
+  runtimeTargetMatches: Int
+) -> Int
+contract {
+  intent { "Decide whether audit report, capability report, and runtime target are mutually compatible." }
+  effects {}
+}
+{
+  if isBinaryFlag(auditValid) == 0 { return 0 }
+  if isBinaryFlag(capabilityValid) == 0 { return 0 }
+  if isBinaryFlag(runtimeTargetMatches) == 0 { return 0 }
+  if auditValid == 0 { return -1 }
+  if capabilityValid == 0 { return -1 }
+  if runtimeTargetMatches == 0 { return -1 }
+  return 1
+}

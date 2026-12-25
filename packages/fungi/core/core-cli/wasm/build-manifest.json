@@ -1,0 +1,131 @@
+{
+  "schema": "galerina.core-cli.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "cli_routing_policy": [
+      "isBinaryFlag",
+      "cliEnvironmentCode",
+      "cliEnvironmentVerdictK3",
+      "cliEnvironmentErrorCode",
+      "cliCommandDispatchCode",
+      "cliExitCodeFromOutcome",
+      "cliRedactionTripwireK3",
+      "cliFailureStructureVerdictK3",
+      "cliFlagParseVerdictK3",
+      "cliOutputFormatVerdictK3"
+    ],
+    "cli_build_plan_policy": [
+      "isBinaryFlag",
+      "buildTargetAdmissionK3",
+      "buildPathTokenVerdictK3",
+      "buildResultConsistencyK3",
+      "buildWorkspaceAdmissionK3",
+      "buildPipelineAdmissionK3",
+      "planTargetEstimateCode",
+      "planGpuSuitabilityCode",
+      "planOpticalNeedCode",
+      "planCompatibilityVerdictK3"
+    ],
+    "cli_deploy_promote_policy": [
+      "isBinaryFlag",
+      "deployTargetAdmissionK3",
+      "deployEnvironmentAdmissionK3",
+      "deployEffectsAdmissionK3",
+      "deployRuntimeConsistencyK3",
+      "deployModuleHashVerdictK3",
+      "promoteEnvironmentOrderCode",
+      "promoteSameEnvVerdictK3",
+      "promoteRequestAdmissionK3",
+      "promoteExitCode"
+    ],
+    "cli_explain_policy": [
+      "isBinaryFlag",
+      "explainDenialSchemaVerdictK3",
+      "explainRuntimeProfileVerdictK3",
+      "explainTraceLabelVerdictK3",
+      "explainDependencyTreeVerdictK3",
+      "explainEdgeBoundVerdictK3",
+      "explainResultConsistencyK3",
+      "explainManifestAdmissionK3"
+    ],
+    "cli_verify_policy": [
+      "isBinaryFlag",
+      "verifyArtefactIntegrityK3",
+      "verifyRuntimeManifestSchemaK3",
+      "verifyRuntimeManifestGovernanceK3",
+      "verifyFileContainerK3",
+      "verifyFileContainerErrorCode",
+      "verifyDeployReceiptMatchK3",
+      "verifyAuditReportK3",
+      "verifyCapabilityReportK3",
+      "verifyRuntimeCompatibilityK3"
+    ]
+  },
+  "artifacts": {
+    "src/cli_routing_policy.fungi": {
+      "bytes": 6027,
+      "sha256": "e369be1ec3ec8e06f258a54d1c7ca26cae2b1491e2609207232eb153550c1629"
+    },
+    "wasm/cli_routing_policy.wat": {
+      "bytes": 9227,
+      "sha256": "5c667b4e751a86c7655a829860bb891ce0adb4a46a9a196900bb5003010b2e0b"
+    },
+    "wasm/cli_routing_policy.wasm": {
+      "bytes": 1090,
+      "sha256": "b1d05da29544ae080e92880668d5633c083d7c60465f77d7782dacc4acc1697b"
+    },
+    "src/cli_build_plan_policy.fungi": {
+      "bytes": 6394,
+      "sha256": "4000707f0933adc16219a2fc7a72760c8fdb204ba51c41677c8a3592adce6fac"
+    },
+    "wasm/cli_build_plan_policy.wat": {
+      "bytes": 9882,
+      "sha256": "63281f3c6c6eb06f7c104e9645fd380134f5fc22796d8cb1ec3a96e35ba79e3d"
+    },
+    "wasm/cli_build_plan_policy.wasm": {
+      "bytes": 1165,
+      "sha256": "506987d2e60b9f5bdac18bde77c50c9f2338e7e82b6e508a78d14ba2f4b398a5"
+    },
+    "src/cli_deploy_promote_policy.fungi": {
+      "bytes": 5638,
+      "sha256": "80e83f24a23c9efdce3202b78e1ae81644671d818c6b72d36eb439b520158e16"
+    },
+    "wasm/cli_deploy_promote_policy.wat": {
+      "bytes": 8143,
+      "sha256": "f5b1e4b750c7d3248e54d7ec59004d4f75371ebacace5cf49197a6377456f075"
+    },
+    "wasm/cli_deploy_promote_policy.wasm": {
+      "bytes": 997,
+      "sha256": "e71ae19f8dbb6950df988a1df4953248e2b8b7c7274b01f401ad5764c85e932d"
+    },
+    "src/cli_explain_policy.fungi": {
+      "bytes": 4702,
+      "sha256": "8cd64ad94cf464e679fc21479ee595ffcce95221169695b795f23f0fcf42d7cd"
+    },
+    "wasm/cli_explain_policy.wat": {
+      "bytes": 6866,
+      "sha256": "4470a7e9f399185faf741a969347f1a283bb349966968d3afe4b760d4c5b3187"
+    },
+    "wasm/cli_explain_policy.wasm": {
+      "bytes": 854,
+      "sha256": "65c1f6757bf66a40d24db8d7a230795199ce0bca57f39c11b536df310729b42b"
+    },
+    "src/cli_verify_policy.fungi": {
+      "bytes": 7305,
+      "sha256": "01862cc4e547305542bcf10afd24317b2b14ce98411baa9df618633f020c3790"
+    },
+    "wasm/cli_verify_policy.wat": {
+      "bytes": 10964,
+      "sha256": "91eda1073a8a02be1aeb2b283c2c27534952d93592d4fd1526d6e91ea7abfad5"
+    },
+    "wasm/cli_verify_policy.wasm": {
+      "bytes": 1286,
+      "sha256": "0181b8c75543795ac2f13549a3a8c07397d89330a136e6e047c3df98a1a9fab1"
+    }
+  }
+}
