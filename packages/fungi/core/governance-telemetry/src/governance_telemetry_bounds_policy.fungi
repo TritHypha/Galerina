@@ -1,0 +1,99 @@
+@version 1
+
+/// Pure zero-trust numeric, presence, and mask-bit policies for @galerina/governance-telemetry.
+/// Legacy checks decided here:
+///   typeof n === "number" && Number.isFinite(n)           (finite, emittable number)
+///   x !== undefined / x === undefined                     (optional fields, allow-listed counts)
+///   truthiness of snapshot fields, series lengths, opts.ready and ready()
+///   keys.length === 0                                     (renderSeries without labels)
+///   ((mask >>> i) & 1) === 1                              (governanceFlagsMask bit decode, i in 0..7)
+/// IEEE-754 finiteness and JS truthiness are host observations passed as binary flags (0 or 1).
+/// The mask is passed as Int64 after ToUint32 (0..4294967295) and its bits are decided here.
+/// K3: +1 condition holds, -1 does not hold, 0 UNKNOWN (fail closed). Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Legacy: x !== undefined. undefinedFlag is 1 iff x === undefined.
+pure flow definedK3(undefinedFlag: Int) -> Int
+contract {
+  intent { "Decide whether a value is not undefined: +1 defined, -1 undefined, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(undefinedFlag) == 0 { return 0 }
+  if undefinedFlag == 1 { return -1 }
+  return 1
+}
+
+// Legacy: keys.length === 0 (strict).
+pure flow zeroLengthK3(lengthSafeFlag: Int, length: Int64, observedZeroFlag: Int) -> Int
+contract {
+  intent { "Decide whether a length is exactly zero: +1 zero, -1 not zero, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(lengthSafeFlag) == 0 { return 0 }
+  if lengthSafeFlag == 1 {
+    if length == 0 { return 1 }
+    return -1
+  }
+  return conditionVerdictK3(observedZeroFlag)
+}
+
+pure flow powerOfTwo(bitIndex: Int) -> Int64
+contract {
+  intent { "Return 2^bitIndex for bitIndex in 0..7, else 0." }
+  effects {}
+}
+{
+  if bitIndex == 0 { return 1 }
+  if bitIndex == 1 { return 2 }
+  if bitIndex == 2 { return 4 }
+  if bitIndex == 3 { return 8 }
+  if bitIndex == 4 { return 16 }
+  if bitIndex == 5 { return 32 }
+  if bitIndex == 6 { return 64 }
+  if bitIndex == 7 { return 128 }
+  return 0
+}
+
+// Legacy: ((mask >>> i) & 1) === 1 where mask = governanceFlagsMask >>> 0.
+// Returns 1 when bit i is set, 0 when clear, -1 UNKNOWN (mask outside 0..4294967295 or bit outside 0..7).
+pure flow governanceFlagBit(mask: Int64, bitIndex: Int) -> Int
+contract {
+  intent { "Decode bit bitIndex of a ToUint32 governance flags mask: 1 set, 0 clear, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if mask < 0 { return -1 }
+  let u16max: Int64 = 65535
+  let u32max: Int64 = u16max * 65536 + u16max
+  if mask > u32max { return -1 }
+  if bitIndex < 0 { return -1 }
+  if bitIndex > 7 { return -1 }
+  let p: Int64 = powerOfTwo(bitIndex)
+  let shifted: Int64 = mask / p
+  let odd: Int64 = shifted % 2
+  if odd == 1 { return 1 }
+  return 0
+}

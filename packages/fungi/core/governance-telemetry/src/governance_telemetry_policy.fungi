@@ -1,0 +1,226 @@
+@version 1
+
+/// Pure zero-trust exposition and exporter-route policies for @galerina/governance-telemetry.
+/// Combines host observation flags and token-validator verdicts into the branch decisions of
+/// buildGovernanceSnapshot, allowListCounts, renderPrometheus, renderSeries, keep, and startExporter.
+/// K3: +1 condition holds (take the legacy branch), -1 does not hold, 0 UNKNOWN (branch not taken, fail closed).
+/// Route codes: 1 method not allowed (405), 2 /metrics, 3 /healthz, 4 /readyz, 5 not found (404), 0 UNKNOWN (500).
+/// Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+pure flow negateK3(v: Int) -> Int
+contract {
+  intent { "Negate a K3 verdict: +1 becomes -1, -1 becomes +1, 0 stays 0." }
+  effects {}
+}
+{
+  if v == 1 { return -1 }
+  if v == -1 { return 1 }
+  return 0
+}
+
+pure flow andK3(a: Int, c: Int) -> Int
+contract {
+  intent { "K3 conjunction: +1 only when both are +1, -1 when either is -1, else 0." }
+  effects {}
+}
+{
+  if a == -1 { return -1 }
+  if c == -1 { return -1 }
+  if a != 1 { return 0 }
+  if c != 1 { return 0 }
+  return 1
+}
+
+// Legacy: isFiniteNum(n) = typeof n === "number" && Number.isFinite(n). finiteFlag observed by host.
+pure flow finiteIncludeK3(finiteFlag: Int) -> Int
+contract {
+  intent { "Include a count or gauge only when it is a finite number: +1 include, -1 drop, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return conditionVerdictK3(finiteFlag)
+}
+
+// Legacy: !isFiniteNum(v) (skip this entry).
+pure flow finiteSkipK3(finiteFlag: Int) -> Int
+contract {
+  intent { "Skip an entry whose count is not a finite number: +1 skip, -1 keep, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return negateK3(conditionVerdictK3(finiteFlag))
+}
+
+// Legacy: src === undefined (allowListCounts returns undefined).
+pure flow undefinedSourceK3(undefinedFlag: Int) -> Int
+contract {
+  intent { "Decide whether an allow-listed source is undefined: +1 undefined, -1 present, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return conditionVerdictK3(undefinedFlag)
+}
+
+// Legacy: x !== undefined for effectsObserved, surface, declared, build, and flag entries.
+pure flow presentK3(undefinedFlag: Int) -> Int
+contract {
+  intent { "Decide whether an optional field is present (not undefined): +1 present, -1 absent, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(undefinedFlag) == 0 { return 0 }
+  if undefinedFlag == 1 { return -1 }
+  return 1
+}
+
+// Legacy: truthiness of snapshot.governanceFlags, snapshot.effectsObserved, snapshot.executionTiers,
+// snapshot.auditEvents, snapshot.surface, snapshot.declared, series.length. truthyFlag observed by host.
+pure flow truthyK3(truthyFlag: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed value is truthy: +1 truthy, -1 falsy, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return conditionVerdictK3(truthyFlag)
+}
+
+// Legacy: on ? 1 : 0 for a governance flag gauge.
+pure flow flagGaugeValue(onTruthyFlag: Int) -> Int
+contract {
+  intent { "Render a governance flag as 1 when truthy, 0 when falsy, -1 when UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(onTruthyFlag) == 0 { return -1 }
+  if onTruthyFlag == 1 { return 1 }
+  return 0
+}
+
+// Legacy: typeof x === "string" && isSafeLabel(x) for behavioralFingerprint and build.
+pure flow stringSafeLabelK3(stringFlag: Int, safeLabelK3: Int) -> Int
+contract {
+  intent { "Admit a fingerprint or build label only when it is a string and a safe label: +1 admit, -1 drop, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(stringFlag) == 0 { return 0 }
+  if stringFlag == 0 { return -1 }
+  if safeLabelK3 == 1 { return 1 }
+  if safeLabelK3 == -1 { return -1 }
+  return 0
+}
+
+// Legacy: !isSafeLabel(f) (skip this effect family in buildGovernanceSnapshot).
+pure flow unsafeLabelSkipK3(safeLabelK3: Int) -> Int
+contract {
+  intent { "Skip an effect family whose label is not safe: +1 skip, -1 keep, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return negateK3(safeLabelK3)
+}
+
+// Legacy keep(): a series is dropped when any label value fails isSafeLabel.
+pure flow labelDropK3(safeLabelK3: Int) -> Int
+contract {
+  intent { "Drop a series whose label value is not safe: +1 drop, -1 keep, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return negateK3(safeLabelK3)
+}
+
+// Legacy keep(): a series is kept when every label value passed isSafeLabel.
+pure flow labelsKeptK3(droppedFlag: Int) -> Int
+contract {
+  intent { "Keep a series unless a label value was dropped: +1 keep, -1 dropped, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return negateK3(conditionVerdictK3(droppedFlag))
+}
+
+// Legacy renderSeries: keys.length === 0 renders "name value" without a label block.
+pure flow seriesWithoutLabelsK3(zeroKeysK3: Int) -> Int
+contract {
+  intent { "Render a series without a label block when it has zero label keys: +1 no labels, -1 labels, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if zeroKeysK3 == 1 { return 1 }
+  if zeroKeysK3 == -1 { return -1 }
+  return 0
+}
+
+// Exporter routing. Legacy:
+//   if ((req.method ?? "GET") !== "GET") -> 405
+//   if (path === "/metrics") -> metrics; else if (path === "/healthz") -> healthz;
+//   else if (path === "/readyz") -> readyz; else -> 404
+// methodGetK3, metricsK3, healthzK3, readyzK3 are strict-equality verdicts (+1 equal, -1 unequal).
+// A non-string operand is never strictly equal to a string literal, so the host passes -1 for it.
+pure flow exporterRouteCode(methodGetK3: Int, metricsK3: Int, healthzK3: Int, readyzK3: Int) -> Int
+contract {
+  intent { "Classify an exporter request: 1 = 405, 2 = /metrics, 3 = /healthz, 4 = /readyz, 5 = 404, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if methodGetK3 == -1 { return 1 }
+  if methodGetK3 != 1 { return 0 }
+  if metricsK3 == 1 { return 2 }
+  if metricsK3 != -1 { return 0 }
+  if healthzK3 == 1 { return 3 }
+  if healthzK3 != -1 { return 0 }
+  if readyzK3 == 1 { return 4 }
+  if readyzK3 != -1 { return 0 }
+  return 5
+}
+
+// Legacy: const ready = opts.ready ? opts.ready() : true; res.statusCode = ready ? 200 : 503;
+// readyProvidedTruthyFlag is 1 iff opts.ready is truthy; readyResultTruthyFlag is 1 iff ready() is truthy
+// (observed as 1 when ready() is not called).
+pure flow readinessStatusCode(readyProvidedTruthyFlag: Int, readyResultTruthyFlag: Int) -> Int
+contract {
+  intent { "Decide /readyz status: 200 ready, 503 not ready, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(readyProvidedTruthyFlag) == 0 { return 0 }
+  if readyProvidedTruthyFlag == 0 { return 200 }
+  if isBinaryFlag(readyResultTruthyFlag) == 0 { return 0 }
+  if readyResultTruthyFlag == 1 { return 200 }
+  return 503
+}
+
+// Readiness body: 1 -> "ready\n", 0 -> "not ready\n", -1 UNKNOWN.
+pure flow readinessBodyCode(statusCode: Int) -> Int
+contract {
+  intent { "Map a /readyz status to its body: 1 ready, 0 not ready, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if statusCode == 200 { return 1 }
+  if statusCode == 503 { return 0 }
+  return -1
+}

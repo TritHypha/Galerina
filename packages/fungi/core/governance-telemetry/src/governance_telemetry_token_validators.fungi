@@ -1,0 +1,320 @@
+@version 1
+
+/// Pure zero-trust label, effect-family, literal, and label-escape byte policies
+/// for @galerina/governance-telemetry (blind-observability Prometheus exposition).
+/// Replaces the host regexes of the legacy TypeScript package:
+///   SAFE_LABEL = /^[A-Za-z0-9_.:\-]{1,80}$/   (RegExp.prototype.test, ToString coercion)
+///   effect.search(/[.(]/)                       (first '.' or '(' before family reduction)
+///   label.replace(/["\\\n]/g, "")              (defensive label-value escaping)
+/// and the strict route/method comparisons req path === "/metrics" | "/healthz" | "/readyz"
+/// and (req.method ?? "GET") === "GET".
+/// Byte matching is immune to JS Object.prototype keys. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+pure flow incBounded(i: Int, len: Int) -> Int
+contract {
+  intent { "Increment loop index i within bounded 0..65536 range." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  return i + 1
+}
+
+// Slice bounds: +1 readable, -1 empty, 0 UNKNOWN.
+pure flow sliceBoundsK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check slice bounds: +1 readable, -1 empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  return 1
+}
+
+// ---- Safe label charset: [A-Za-z0-9_.:-] ----
+
+pure flow isSafeLabelByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is in the safe label charset [A-Za-z0-9_.:-], else 0." }
+  effects {}
+}
+{
+  if b >= 65 && b <= 90 { return 1 }
+  if b >= 97 && b <= 122 { return 1 }
+  if b >= 48 && b <= 57 { return 1 }
+  if b == 95 { return 1 }
+  if b == 46 { return 1 }
+  if b == 58 { return 1 }
+  if b == 45 { return 1 }
+  return 0
+}
+
+pure flow safeLabelStep(ok: Int, b: Int) -> Int
+contract {
+  intent { "Keep 1 while every byte is a safe label byte, else -1." }
+  effects {}
+}
+{
+  if ok != 1 { return -1 }
+  if isSafeLabelByte(b) == 0 { return -1 }
+  return 1
+}
+
+// Legacy: /^[A-Za-z0-9_.:\-]{1,80}$/.test(String(value)).
+// Every accepted character is ASCII, so UTF-8 byte length equals UTF-16 length for any
+// accepted label; any non-ASCII code point contributes a byte >= 128 and is rejected.
+// +1 safe, -1 unsafe, 0 UNKNOWN.
+pure flow safeLabelK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether the UTF-8 bytes are a safe egress label (1..80 safe-charset bytes): +1 safe, -1 unsafe, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if len < 0 { return 0 }
+  if len == 0 { return -1 }
+  if len > 80 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    ok = safeLabelStep(ok, Slice.readU8(base, len, i))
+    i = incBounded(i, len)
+  }
+  return ok
+}
+
+// ---- Effect family separator: first '.' (46) or '(' (40) ----
+
+pure flow isFamilySeparatorByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is '.' or '(', else 0." }
+  effects {}
+}
+{
+  if b == 46 { return 1 }
+  if b == 40 { return 1 }
+  return 0
+}
+
+pure flow markCut(found: Int, b: Int, i: Int) -> Int
+contract {
+  intent { "Keep the first separator index, else record i when byte b is a family separator." }
+  effects {}
+}
+{
+  if found >= 0 { return found }
+  if isFamilySeparatorByte(b) == 1 { return i }
+  return -1
+}
+
+// Legacy: effect.search(/[.(]/) on the ToString of the receiver.
+// Returns the byte index of the first '.' or '(' (-1 when none, which equals the
+// legacy -1 result), or -2 when the slice bounds are UNKNOWN.
+// Both separators are ASCII, so they never occur inside a multi-byte UTF-8 sequence
+// and a chunk boundary never splits them.
+pure flow familyCutByte(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the byte index of the first family separator '.' or '(', -1 when absent, -2 UNKNOWN." }
+  effects {}
+}
+{
+  if base < 0 { return -2 }
+  if len < 0 { return -2 }
+  if len > 65536 { return -2 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -2 }
+  mut found: Int = -1
+  mut i: Int = 0
+  while i < len {
+    found = markCut(found, Slice.readU8(base, len, i), i)
+    i = incBounded(i, len)
+  }
+  return found
+}
+
+// ---- Defensive label escaping: drop '"' (34), '\\' (92), '\n' (10) ----
+
+pure flow isLabelEscapeDropByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is removed by the defensive label escape (quote, backslash, LF), else 0." }
+  effects {}
+}
+{
+  if b == 34 { return 1 }
+  if b == 92 { return 1 }
+  if b == 10 { return 1 }
+  return 0
+}
+
+// ---- Closed route and method literals ----
+
+pure flow literalEqK3(matched: Int) -> Int
+contract {
+  intent { "Convert a literal byte match flag to K3: +1 equal, -1 unequal." }
+  effects {}
+}
+{
+  if matched == 1 { return 1 }
+  return -1
+}
+
+// Literal ids: 1 /metrics   2 /healthz   3 /readyz   4 GET
+pure flow literalLength(id: Int) -> Int
+contract {
+  intent { "Return the byte length of governance-telemetry literal id, or -1 for an unknown id." }
+  effects {}
+}
+{
+  if id == 1 { return 8 }
+  if id == 2 { return 8 }
+  if id == 3 { return 7 }
+  if id == 4 { return 3 }
+  return -1
+}
+
+pure flow litMetrics(i: Int) -> Int
+contract {
+  intent { "Return byte i of '/metrics'." }
+  effects {}
+}
+{
+  if i == 0 { return 47 }
+  if i == 1 { return 109 }
+  if i == 2 { return 101 }
+  if i == 3 { return 116 }
+  if i == 4 { return 114 }
+  if i == 5 { return 105 }
+  if i == 6 { return 99 }
+  if i == 7 { return 115 }
+  return -1
+}
+
+pure flow litHealthz(i: Int) -> Int
+contract {
+  intent { "Return byte i of '/healthz'." }
+  effects {}
+}
+{
+  if i == 0 { return 47 }
+  if i == 1 { return 104 }
+  if i == 2 { return 101 }
+  if i == 3 { return 97 }
+  if i == 4 { return 108 }
+  if i == 5 { return 116 }
+  if i == 6 { return 104 }
+  if i == 7 { return 122 }
+  return -1
+}
+
+pure flow litReadyz(i: Int) -> Int
+contract {
+  intent { "Return byte i of '/readyz'." }
+  effects {}
+}
+{
+  if i == 0 { return 47 }
+  if i == 1 { return 114 }
+  if i == 2 { return 101 }
+  if i == 3 { return 97 }
+  if i == 4 { return 100 }
+  if i == 5 { return 121 }
+  if i == 6 { return 122 }
+  return -1
+}
+
+pure flow litGet(i: Int) -> Int
+contract {
+  intent { "Return byte i of 'GET'." }
+  effects {}
+}
+{
+  if i == 0 { return 71 }
+  if i == 1 { return 69 }
+  if i == 2 { return 84 }
+  return -1
+}
+
+pure flow literalByteAt(id: Int, i: Int) -> Int
+contract {
+  intent { "Return byte i of governance-telemetry literal id, or -1 when out of range." }
+  effects {}
+}
+{
+  if i < 0 { return -1 }
+  if id == 1 { return litMetrics(i) }
+  if id == 2 { return litHealthz(i) }
+  if id == 3 { return litReadyz(i) }
+  if id == 4 { return litGet(i) }
+  return -1
+}
+
+pure flow literalByteStep(ok: Int, actual: Int, expected: Int) -> Int
+contract {
+  intent { "Keep 1 while bytes match, else -1." }
+  effects {}
+}
+{
+  if ok != 1 { return -1 }
+  if actual != expected { return -1 }
+  return 1
+}
+
+pure flow scanLiteralMatch(base: Int, len: Int, id: Int) -> Int
+contract {
+  intent { "Return 1 iff the slice bytes equal governance-telemetry literal id, else -1." }
+  effects {}
+}
+{
+  if len != literalLength(id) { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    ok = literalByteStep(ok, Slice.readU8(base, len, i), literalByteAt(id, i))
+    i = incBounded(i, len)
+  }
+  return ok
+}
+
+// Strict equality with a closed literal: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow literalEqualsK3(base: Int, len: Int, id: Int) -> Int
+contract {
+  intent { "Decide whether bytes equal a closed governance-telemetry literal: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if literalLength(id) < 0 { return 0 }
+  let bounds: Int = sliceBoundsK3(base, len)
+  if bounds == 0 { return 0 }
+  if bounds == -1 { return -1 }
+  return literalEqK3(scanLiteralMatch(base, len, id))
+}

@@ -9,7 +9,10 @@ const ROOT = path.resolve(HERE, "..");
 const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
+  "governance_telemetry_bounds_policy",
   "governance_telemetry_contract_policy",
+  "governance_telemetry_policy",
+  "governance_telemetry_token_validators",
 ];
 
 function sha256(buf) {

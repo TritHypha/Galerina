@@ -7,13 +7,78 @@
     "target": "wasm-standalone"
   },
   "modules": {
+    "governance_telemetry_bounds_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "definedK3",
+      "zeroLengthK3",
+      "powerOfTwo",
+      "governanceFlagBit"
+    ],
     "governance_telemetry_contract_policy": [
       "isBinaryFlag",
       "conditionVerdictK3",
       "governancetelemetryContractAdmissionK3"
+    ],
+    "governance_telemetry_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "negateK3",
+      "andK3",
+      "finiteIncludeK3",
+      "finiteSkipK3",
+      "undefinedSourceK3",
+      "presentK3",
+      "truthyK3",
+      "flagGaugeValue",
+      "stringSafeLabelK3",
+      "unsafeLabelSkipK3",
+      "labelDropK3",
+      "labelsKeptK3",
+      "seriesWithoutLabelsK3",
+      "exporterRouteCode",
+      "readinessStatusCode",
+      "readinessBodyCode"
+    ],
+    "governance_telemetry_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "incBounded",
+      "sliceBoundsK3",
+      "isSafeLabelByte",
+      "safeLabelStep",
+      "safeLabelK3",
+      "isFamilySeparatorByte",
+      "markCut",
+      "familyCutByte",
+      "isLabelEscapeDropByte",
+      "literalEqK3",
+      "literalLength",
+      "litMetrics",
+      "litHealthz",
+      "litReadyz",
+      "litGet",
+      "literalByteAt",
+      "literalByteStep",
+      "scanLiteralMatch",
+      "literalEqualsK3"
     ]
   },
   "artifacts": {
+    "src/governance_telemetry_bounds_policy.fungi": {
+      "bytes": 3240,
+      "sha256": "bf43aae0175f9be55fcfd9123f50b4517790cbcd051549302652949a4475c3e1"
+    },
+    "wasm/governance_telemetry_bounds_policy.wat": {
+      "bytes": 4925,
+      "sha256": "61df421e067b3c319c7739237c9f41344dba3f736a7aa9e615ffd37e920efa3d"
+    },
+    "wasm/governance_telemetry_bounds_policy.wasm": {
+      "bytes": 560,
+      "sha256": "b50d0bf31c91348f3d20a59b5d07b468fa215a6932f629b17f22828c0a6d40db"
+    },
     "src/governance_telemetry_contract_policy.fungi": {
       "bytes": 1278,
       "sha256": "21ebcd7eaa3b9606d7d580a6835fa63f17b8a4de21ea063e8511cd6aa885a6c6"
@@ -25,6 +90,30 @@
     "wasm/governance_telemetry_contract_policy.wasm": {
       "bytes": 204,
       "sha256": "08ab762f076a704b345dce109c1dbeb34918e99d2c5ce03878cda645cb553ff6"
+    },
+    "src/governance_telemetry_policy.fungi": {
+      "bytes": 7177,
+      "sha256": "d61352056dff95cf5fddf46a469bf36c7e3289f5642167849255788483bdd23b"
+    },
+    "wasm/governance_telemetry_policy.wat": {
+      "bytes": 6895,
+      "sha256": "3a521e22b7a1336e1211d1dcffd01f338cca56fad7fc9a70c25faa69801e3747"
+    },
+    "wasm/governance_telemetry_policy.wasm": {
+      "bytes": 877,
+      "sha256": "8ba8ceb621ad01a05314230ce88466b72be88549db96d36166b4d25e485f64b1"
+    },
+    "src/governance_telemetry_token_validators.fungi": {
+      "bytes": 8296,
+      "sha256": "ec2efb3b83e5ad4fedc0d53a2fa46c6a8821c5d04ed4ef4b5d1aa66c8d889eca"
+    },
+    "wasm/governance_telemetry_token_validators.wat": {
+      "bytes": 21003,
+      "sha256": "51ff8b3599206396b45bd20bc32a37284faae8727f1c95d39979d8b364ba73f4"
+    },
+    "wasm/governance_telemetry_token_validators.wasm": {
+      "bytes": 2140,
+      "sha256": "6fca72a87544b7cfb28ed674e3dbf994a30663b2020221ce3d8cf6f7b03dec48"
     }
   }
 }
