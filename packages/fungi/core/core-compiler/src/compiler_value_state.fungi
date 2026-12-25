@@ -1,0 +1,1560 @@
+@version 1
+
+/// ValueStateFlags bitset lattice, governed sink requirement matcher (exact + pattern,
+/// zero regexes), affine PassportStage typestate verifier, secret-lease refusal, and
+/// declassifier-shadow K3 verdict kernels for @galerina/core-compiler-fungi (Stage 2 Slice 4).
+/// Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-16 code unit at index i in staged slice (len <= 128), or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 128 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow toLowerAscii(cu: Int) -> Int
+contract {
+  intent { "Convert ASCII uppercase A..Z to lowercase a..z; leave all other code units unchanged." }
+  effects {}
+}
+{
+  if cu < 65 { return cu }
+  if cu > 90 { return cu }
+  return cu + 32
+}
+
+pure flow isWordChar(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu matches JS regex \w ([A-Za-z0-9_]), else 0." }
+  effects {}
+}
+{
+  if cu >= 65 && cu <= 90 { return 1 }
+  if cu >= 97 && cu <= 122 { return 1 }
+  if cu >= 48 && cu <= 57 { return 1 }
+  if cu == 95 { return 1 }
+  return 0
+}
+
+pure flow eqInt(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == b, else 0." }
+  effects {}
+}
+{
+  if a == b { return 1 }
+  return 0
+}
+
+pure flow notBit(a: Int) -> Int
+contract {
+  intent { "Return 1 iff a != 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 { return 0 }
+  return 1
+}
+
+pure flow andBit(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == 1 and b == 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 && b == 1 { return 1 }
+  return 0
+}
+
+pure flow orBit(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == 1 or b == 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 || b == 1 { return 1 }
+  return 0
+}
+
+pure flow keepUnless(cur: Int, cand: Int, take: Int) -> Int
+contract {
+  intent { "Return cand when take == 1, else cur." }
+  effects {}
+}
+{
+  if take == 1 { return cand }
+  return cur
+}
+
+pure flow addSmall(a: Int, delta: Int) -> Int
+contract {
+  intent { "Safely add bounded small integers in 0..1024." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 1024 { return 1024 }
+  if delta < 0 { return a }
+  if delta > 1024 { return 1024 }
+  return a + delta
+}
+
+pure flow subSmall(a: Int, delta: Int) -> Int
+contract {
+  intent { "Safely subtract delta in 0..1024 from a in 0..1024, clamping at 0." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 1024 { return 1024 }
+  if delta < 0 { return a }
+  if delta > 1024 { return 0 }
+  if a < delta { return 0 }
+  return a - delta
+}
+
+pure flow stepWhile(i: Int, limit: Int, cont: Int) -> Int
+contract {
+  intent { "Advance i by 1 while cont == 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 129 }
+  if limit > 128 { return 129 }
+  if cont != 1 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return i + 1
+}
+
+pure flow stepDownWhile(j: Int, floor: Int, cont: Int) -> Int
+contract {
+  intent { "Decrement j by 1 while cont == 1 and j > floor, else jump to floor." }
+  effects {}
+}
+{
+  if floor < 0 { return 0 }
+  if floor > 128 { return 128 }
+  if cont != 1 { return floor }
+  if j <= floor { return floor }
+  if j > 128 { return floor }
+  return j - 1
+}
+
+pure flow allWordChars(base: Int, totalLen: Int, start: Int, endExclusive: Int) -> Int
+contract {
+  intent { "Return 1 iff every code unit in [start, endExclusive) is a word char [A-Za-z0-9_]." }
+  effects {}
+}
+{
+  if totalLen < 0 { return 0 }
+  if totalLen > 128 { return 0 }
+  if start < 0 { return 0 }
+  if endExclusive > totalLen { return 0 }
+  if start > endExclusive { return 0 }
+  mut i: Int = start
+  mut bad: Int = 0
+  while i < endExclusive {
+    let w: Int = isWordChar(unitAt(base, totalLen, i))
+    bad = orBit(bad, notBit(w))
+    i = stepWhile(i, endExclusive, w)
+  }
+  if bad == 1 { return 0 }
+  return 1
+}
+
+pure flow findLastDot(base: Int, len: Int) -> Int
+contract {
+  intent { "Return index of last '.' in [0, len), or -1 if absent." }
+  effects {}
+}
+{
+  if len <= 0 { return -1 }
+  if len > 128 { return -1 }
+  mut i: Int = 0
+  mut last: Int = -1
+  while i < len {
+    let isDot: Int = eqInt(unitAt(base, len, i), 46)
+    last = keepUnless(last, i, isDot)
+    i = addSmall(i, 1)
+  }
+  return last
+}
+
+pure flow matchExactSink0(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'AuditLog.write' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 14 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 97 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 117 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 100 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 108 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 103 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 8)) != 46 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 9)) != 119 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 10)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 11)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 12)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 13)) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchExactSink1(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'database.write' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 14 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 100 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 97 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 97 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 98 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 97 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 8)) != 46 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 9)) != 119 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 10)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 11)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 12)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 13)) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchExactSink2(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'network.outbound' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 16 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 110 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 119 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 107 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 46 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 8)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 9)) != 117 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 10)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 11)) != 98 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 12)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 13)) != 117 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 14)) != 110 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 15)) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchExactSink3(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'response.body' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 13 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 112 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 110 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 8)) != 46 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 9)) != 98 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 10)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 11)) != 100 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 12)) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchExactSink4(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'log.write' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 9 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 108 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 103 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 46 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 119 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 8)) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchExactSink5(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'ai.remoteInference' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 18 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 97 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 46 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 109 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 8)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 9)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 10)) != 110 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 11)) != 102 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 12)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 13)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 14)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 15)) != 110 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 16)) != 99 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 17)) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchExactSink6(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'shell.exec' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 10 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 104 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 108 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 108 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 46 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 120 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 8)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 9)) != 99 { return 0 }
+  return 1
+}
+
+pure flow matchExactSink7(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'FileSystem.write' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 16 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 102 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 108 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 121 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 8)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 9)) != 109 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 10)) != 46 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 11)) != 119 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 12)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 13)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 14)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 15)) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchW_DB(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'DB', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 2 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 68 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 66 { return 0 }
+  return 1
+}
+
+pure flow matchW_database(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'database', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 8 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchW_Database(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Database', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 8 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 68 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchW_insert(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'insert', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchW_update(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'update', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchW_delete(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'delete', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchW_write(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'write', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 119 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchW_query(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'query', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 113 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchW_find(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'find', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchW_select(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'select', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchW_http(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'http', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 104 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 112 { return 0 }
+  return 1
+}
+
+pure flow matchW_https(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'https', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 104 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 115 { return 0 }
+  return 1
+}
+
+pure flow matchW_post(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'post', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchW_put(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'put', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 3 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchW_patch(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'patch', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 104 { return 0 }
+  return 1
+}
+
+pure flow matchW_EmailService(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'EmailService', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 12 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 69 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 83 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 118 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchW_send(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'send', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchW_deliver(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'deliver', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 7 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 118 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchW_Payment(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Payment', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 7 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 80 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 121 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchW_charge(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'charge', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 104 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 103 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchW_process(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'process', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 7 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 115 { return 0 }
+  return 1
+}
+
+pure flow matchW_submit(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'submit', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchW_fs(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'fs', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 2 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 115 { return 0 }
+  return 1
+}
+
+pure flow matchW_File(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'File', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 70 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchW_audit(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'audit', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchW_log(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'log', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 3 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 103 { return 0 }
+  return 1
+}
+
+pure flow matchW_response_body(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'response.body', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 13 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchW_database_write(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'database.write', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 14 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 119 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchW_AuditLog_write(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'AuditLog.write', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 14 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 65 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 76 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 103 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 119 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchCI_model(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'model' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 109 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 100 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 108 { return 0 }
+  return 1
+}
+
+pure flow matchCI_run(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'run' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 3 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 117 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchCI_infer(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'infer' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 110 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 102 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchCI_predict(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'predict' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 7 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 112 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 100 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 99 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchCI_generate(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'generate' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 8 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 103 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 110 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 97 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchCI_complete(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'complete' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 8 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 99 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 109 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 112 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 108 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchCI_classify(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'classify' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 8 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 99 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 108 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 97 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 102 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchCI_classifyWithKey(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'classifywithkey' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 15 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 99 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 108 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 97 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 102 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 121 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 8)) != 119 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 9)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 10)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 11)) != 104 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 12)) != 107 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 13)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 14)) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchCI_embed(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'embed' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 109 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 98 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchCI_score(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'score' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 99 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchCI_verify(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'verify' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 118 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 102 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchCI_authorize(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'authorize' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 9 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 97 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 117 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 116 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 104 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 4)) != 111 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 5)) != 114 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 6)) != 105 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 7)) != 122 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 8)) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchCI_seal(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'seal' (case-insensitive), else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 0)) != 115 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 1)) != 101 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 2)) != 97 { return 0 }
+  if toLowerAscii(unitAt(base, totalLen, start + 3)) != 108 { return 0 }
+  return 1
+}
+
+pure flow isDbMethod(base: Int, len: Int, mStart: Int, mLen: Int) -> Int
+contract {
+  intent { "Match DB sink method: insert|update\w*|delete|write|query|find|select\w*." }
+  effects {}
+}
+{
+  if mStart < 0 { return 0 }
+  if mLen <= 0 { return 0 }
+  if mStart > 128 { return 0 }
+  if mLen > 128 { return 0 }
+  if mStart + mLen > len { return 0 }
+  if matchW_insert(base, len, mStart, mLen) == 1 { return 1 }
+  if matchW_delete(base, len, mStart, mLen) == 1 { return 1 }
+  if matchW_write(base, len, mStart, mLen) == 1 { return 1 }
+  if matchW_query(base, len, mStart, mLen) == 1 { return 1 }
+  if matchW_find(base, len, mStart, mLen) == 1 { return 1 }
+  if mLen >= 6 && matchW_update(base, len, mStart, 6) == 1 && allWordChars(base, len, mStart + 6, mStart + mLen) == 1 { return 1 }
+  if mLen >= 6 && matchW_select(base, len, mStart, 6) == 1 && allWordChars(base, len, mStart + 6, mStart + mLen) == 1 { return 1 }
+  return 0
+}
+
+pure flow isModelMethodCI(base: Int, len: Int, mStart: Int, mLen: Int) -> Int
+contract {
+  intent { "Match AI model sink method (case-insensitive)." }
+  effects {}
+}
+{
+  if mStart < 0 { return 0 }
+  if mLen <= 0 { return 0 }
+  if mStart > 128 { return 0 }
+  if mLen > 128 { return 0 }
+  if mStart + mLen > len { return 0 }
+  if matchCI_run(base, len, mStart, mLen) == 1 { return 1 }
+  if matchCI_infer(base, len, mStart, mLen) == 1 { return 1 }
+  if matchCI_predict(base, len, mStart, mLen) == 1 { return 1 }
+  if matchCI_generate(base, len, mStart, mLen) == 1 { return 1 }
+  if matchCI_complete(base, len, mStart, mLen) == 1 { return 1 }
+  if matchCI_classify(base, len, mStart, mLen) == 1 { return 1 }
+  if matchCI_classifyWithKey(base, len, mStart, mLen) == 1 { return 1 }
+  if matchCI_embed(base, len, mStart, mLen) == 1 { return 1 }
+  if matchCI_score(base, len, mStart, mLen) == 1 { return 1 }
+  return 0
+}
+
+pure flow classifyPatternSink(base: Int, len: Int, dot: Int) -> Int
+contract {
+  intent { "Classify pattern-matched governed sink given last dot index; returns 11..18 or 0." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 128 { return 0 }
+  if dot <= 0 { return 0 }
+  if dot >= 127 { return 0 }
+  if dot >= len - 1 { return 0 }
+  let mStart: Int = dot + 1
+  let mLen: Int = len - mStart
+  if dot >= 2 && matchW_DB(base, len, dot - 2, 2) == 1 && isDbMethod(base, len, mStart, mLen) == 1 { return 11 }
+  if dot >= 8 && matchW_database(base, len, dot - 8, 8) == 1 && isDbMethod(base, len, mStart, mLen) == 1 { return 11 }
+  if dot >= 8 && matchW_Database(base, len, dot - 8, 8) == 1 && isDbMethod(base, len, mStart, mLen) == 1 { return 11 }
+  if (matchW_http(base, len, 0, dot) == 1 || matchW_https(base, len, 0, dot) == 1) && (matchW_post(base, len, mStart, mLen) == 1 || matchW_put(base, len, mStart, mLen) == 1 || matchW_patch(base, len, mStart, mLen) == 1 || matchW_delete(base, len, mStart, mLen) == 1) { return 12 }
+  if matchW_EmailService(base, len, 0, dot) == 1 && (matchW_deliver(base, len, mStart, mLen) == 1 || (mLen >= 4 && matchW_send(base, len, mStart, 4) == 1 && allWordChars(base, len, mStart + 4, len) == 1)) { return 13 }
+  if dot >= 8 && matchW_Payment(base, len, dot - 7, 7) == 1 && isWordChar(unitAt(base, len, dot - 8)) == 1 && (matchW_charge(base, len, mStart, mLen) == 1 || matchW_process(base, len, mStart, mLen) == 1 || matchW_submit(base, len, mStart, mLen) == 1) { return 14 }
+  if dot >= 5 && matchCI_model(base, len, dot - 5, 5) == 1 && isModelMethodCI(base, len, mStart, mLen) == 1 { return 15 }
+  if matchW_fs(base, len, 0, dot) == 1 && mLen >= 5 && matchW_write(base, len, mStart, 5) == 1 && allWordChars(base, len, mStart + 5, len) == 1 { return 16 }
+  if matchW_File(base, len, 0, dot) == 1 && mLen >= 5 && matchW_write(base, len, mStart, 5) == 1 && allWordChars(base, len, mStart + 5, len) == 1 { return 17 }
+  if matchW_audit(base, len, 0, dot) == 1 && (matchW_write(base, len, mStart, mLen) == 1 || matchW_log(base, len, mStart, mLen) == 1) { return 18 }
+  return 0
+}
+
+pure flow classifySinkRequirement(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify fullCallName against SINK_REQUIREMENTS (1..8 exact CI) and pattern sinks (11..18), else 0." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 128 { return 0 }
+  if matchExactSink0(base, len, 0, len) == 1 { return 1 }
+  if matchExactSink1(base, len, 0, len) == 1 { return 2 }
+  if matchExactSink2(base, len, 0, len) == 1 { return 3 }
+  if matchExactSink3(base, len, 0, len) == 1 { return 4 }
+  if matchExactSink4(base, len, 0, len) == 1 { return 5 }
+  if matchExactSink5(base, len, 0, len) == 1 { return 6 }
+  if matchExactSink6(base, len, 0, len) == 1 { return 7 }
+  if matchExactSink7(base, len, 0, len) == 1 { return 8 }
+  let dot: Int = findLastDot(base, len)
+  if dot <= 0 { return 0 }
+  return classifyPatternSink(base, len, dot)
+}
+
+pure flow classifyPassportGateStage(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify passport gate prefix (case-insensitive): verify->1, authorize->2, seal->3, else 0." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 128 { return 0 }
+  if len >= 6 && matchCI_verify(base, len, 0, 6) == 1 && (len == 6 || unitAt(base, len, 6) == 46) { return 1 }
+  if len >= 9 && matchCI_authorize(base, len, 0, 9) == 1 && (len == 9 || unitAt(base, len, 9) == 46) { return 2 }
+  if len >= 4 && matchCI_seal(base, len, 0, 4) == 1 && (len == 4 || unitAt(base, len, 4) == 46) { return 3 }
+  return 0
+}
+
+pure flow requiredPassportStage(base: Int, len: Int) -> Int
+contract {
+  intent { "Return required PassportStage for authority sink: response.body->2, database.write->2, AuditLog.write->3, else 0." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 128 { return 0 }
+  if matchW_response_body(base, len, 0, len) == 1 { return 2 }
+  if matchW_database_write(base, len, 0, len) == 1 { return 2 }
+  if matchW_AuditLog_write(base, len, 0, len) == 1 { return 3 }
+  return 0
+}
+
+pure flow passportTransitionK3(currentStage: Int, gateStage: Int, alreadyConsumed: Int) -> Int
+contract {
+  intent { "K3 verdict for monotone affine PassportStage transition: +1 ALLOW (unconsumed and gate == current + 1), -1 DENY." }
+  effects {}
+}
+{
+  if alreadyConsumed != 0 { return -1 }
+  if currentStage < 0 { return -1 }
+  if currentStage > 2 { return -1 }
+  if gateStage < 1 { return -1 }
+  if gateStage > 3 { return -1 }
+  let expected: Int = currentStage + 1
+  if gateStage == expected { return 1 }
+  return -1
+}
+
+pure flow passportSinkCheckK3(currentStage: Int, requiredStage: Int, alreadyConsumed: Int) -> Int
+contract {
+  intent { "K3 verdict for PassportStage sink admission: +1 ALLOW (unconsumed and currentStage >= requiredStage), -1 DENY." }
+  effects {}
+}
+{
+  if alreadyConsumed != 0 { return -1 }
+  if requiredStage <= 0 { return 1 }
+  if requiredStage > 3 { return -1 }
+  if currentStage < 0 { return -1 }
+  if currentStage > 3 { return -1 }
+  if currentStage >= requiredStage { return 1 }
+  return -1
+}
+
+pure flow hasFlagBit(flags: Int, bitIdx: Int) -> Int
+contract {
+  intent { "Return 1 iff bit bitIdx (0..7) is set in ValueStateFlags mask (0..255), else 0." }
+  effects {}
+}
+{
+  if flags < 0 { return 0 }
+  if flags > 255 { return 0 }
+  match bitIdx {
+    0 => return flags % 2
+    1 => return (flags / 2) % 2
+    2 => return (flags / 4) % 2
+    3 => return (flags / 8) % 2
+    4 => return (flags / 16) % 2
+    5 => return (flags / 32) % 2
+    6 => return (flags / 64) % 2
+    7 => return (flags / 128) % 2
+    _ => return 0
+  }
+}
+
+pure flow bitWeight(bitIdx: Int, active: Int) -> Int
+contract {
+  intent { "Return 2^bitIdx when active == 1, else 0 (for bitIdx in 0..7)." }
+  effects {}
+}
+{
+  if active != 1 { return 0 }
+  match bitIdx {
+    0 => return 1
+    1 => return 2
+    2 => return 4
+    3 => return 8
+    4 => return 16
+    5 => return 32
+    6 => return 64
+    7 => return 128
+    _ => return 0
+  }
+}
+
+pure flow mergeValueStateFlags(a: Int, b: Int) -> Int
+contract {
+  intent { "Bitwise OR of two ValueStateFlags masks (0..255) using pure arithmetic; returns -1 on invalid input." }
+  effects {}
+}
+{
+  if a < 0 { return -1 }
+  if a > 255 { return -1 }
+  if b < 0 { return -1 }
+  if b > 255 { return -1 }
+  let w0: Int = bitWeight(0, orBit(hasFlagBit(a, 0), hasFlagBit(b, 0)))
+  let w1: Int = bitWeight(1, orBit(hasFlagBit(a, 1), hasFlagBit(b, 1)))
+  let w2: Int = bitWeight(2, orBit(hasFlagBit(a, 2), hasFlagBit(b, 2)))
+  let w3: Int = bitWeight(3, orBit(hasFlagBit(a, 3), hasFlagBit(b, 3)))
+  let w4: Int = bitWeight(4, orBit(hasFlagBit(a, 4), hasFlagBit(b, 4)))
+  let w5: Int = bitWeight(5, orBit(hasFlagBit(a, 5), hasFlagBit(b, 5)))
+  let w6: Int = bitWeight(6, orBit(hasFlagBit(a, 6), hasFlagBit(b, 6)))
+  let w7: Int = bitWeight(7, orBit(hasFlagBit(a, 7), hasFlagBit(b, 7)))
+  let s01: Int = addSmall(w0, w1)
+  let s23: Int = addSmall(w2, w3)
+  let s45: Int = addSmall(w4, w5)
+  let s67: Int = addSmall(w6, w7)
+  let lo: Int = addSmall(s01, s23)
+  let hi: Int = addSmall(s45, s67)
+  return addSmall(lo, hi)
+}
+
+pure flow isUnsafeUngatedK3(flags: Int) -> Int
+contract {
+  intent { "K3 verdict for ungated unsafe/tainted value: -1 DENY if (Unsafe|Tainted) without (Safe|Validated), +1 ALLOW." }
+  effects {}
+}
+{
+  if flags < 0 { return -1 }
+  if flags > 255 { return -1 }
+  let isUnsafe: Int = orBit(hasFlagBit(flags, 0), hasFlagBit(flags, 3))
+  let isGated: Int = orBit(hasFlagBit(flags, 1), hasFlagBit(flags, 2))
+  if isUnsafe == 1 && isGated == 0 { return -1 }
+  return 1
+}
+
+pure flow satisfiesSinkStateK3(flags: Int, reqKind: Int) -> Int
+contract {
+  intent { "K3 verdict for ValueStateFlags against sink requirement (1:safe, 2:validated, 3:redacted, 4:nonPII): +1 ALLOW, -1 DENY." }
+  effects {}
+}
+{
+  if flags < 0 { return -1 }
+  if flags > 255 { return -1 }
+  if isUnsafeUngatedK3(flags) != 1 { return -1 }
+  let isSafe: Int = hasFlagBit(flags, 1)
+  let isValidated: Int = hasFlagBit(flags, 2)
+  let isProtected: Int = hasFlagBit(flags, 4)
+  let isRedacted: Int = hasFlagBit(flags, 5)
+  let isSecret: Int = hasFlagBit(flags, 6)
+  if reqKind == 1 {
+    if isSafe == 1 || isValidated == 1 { return 1 }
+    return -1
+  }
+  if reqKind == 2 {
+    if isValidated == 1 { return 1 }
+    return -1
+  }
+  if reqKind == 3 {
+    if isSecret == 1 { return -1 }
+    if isProtected == 1 && isRedacted == 0 { return -1 }
+    return 1
+  }
+  if reqKind == 4 {
+    if isSecret == 1 { return -1 }
+    if isProtected == 1 && isRedacted == 0 { return -1 }
+    return 1
+  }
+  return -1
+}
+
+pure flow affineSecretLeaseVerdictK3() -> Int
+contract {
+  intent { "FUNGI-AFFINE-005 fail-closed verdict: secret leases remain refused (-1) until runtime cleanup is wired." }
+  effects {}
+}
+{
+  return -1
+}
+
+pure flow declassifierShadowVerdictK3(isShadowing: Int, isFloorProtected: Int) -> Int
+contract {
+  intent { "K3 verdict for declassifier shadow check: -1 DENY if shadowing or floor-protected, +1 ALLOW." }
+  effects {}
+}
+{
+  if isShadowing != 0 { return -1 }
+  if isFloorProtected != 0 { return -1 }
+  return 1
+}

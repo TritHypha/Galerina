@@ -21,6 +21,9 @@ export const effectPolicy = loadZeroImportWasm(new URL("../wasm/compiler_effect_
 export const governancePolicy = loadZeroImportWasm(new URL("../wasm/compiler_governance_policy.wasm", import.meta.url));
 export const parserPolicy = loadZeroImportWasm(new URL("../wasm/compiler_parser_policy.wasm", import.meta.url));
 export const syntaxSafety = loadZeroImportWasm(new URL("../wasm/compiler_syntax_safety.wasm", import.meta.url));
+export const i32Range = loadZeroImportWasm(new URL("../wasm/compiler_i32_range.wasm", import.meta.url));
+export const typePolicy = loadZeroImportWasm(new URL("../wasm/compiler_type_policy.wasm", import.meta.url));
+export const valueState = loadZeroImportWasm(new URL("../wasm/compiler_value_state.wasm", import.meta.url));
 
 export const wasmModules = Object.freeze({
   pipeline,
@@ -33,6 +36,9 @@ export const wasmModules = Object.freeze({
   governancePolicy,
   parserPolicy,
   syntaxSafety,
+  i32Range,
+  typePolicy,
+  valueState,
 });
 
 // Route a host-observed condition through the WASM K3 policy. Only +1 takes the branch.

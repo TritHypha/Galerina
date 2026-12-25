@@ -1,0 +1,2459 @@
+@version 1
+
+/// TypeId resolution, governance/type qualifier stripping, numeric/orderable/widening
+/// type-lattice predicates, tensor compatibility, and EffectFlags bitset kernels for
+/// @galerina/core-compiler-fungi (Stage 2 Slice 4: type-registry.ts + type-checker.ts).
+/// Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-16 code unit at index i in staged slice (len <= 128), or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 128 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow isSpaceUnit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is an ASCII/NBSP whitespace code unit, else 0." }
+  effects {}
+}
+{
+  if cu == 32 { return 1 }
+  if cu == 9 { return 1 }
+  if cu == 10 { return 1 }
+  if cu == 13 { return 1 }
+  if cu == 11 { return 1 }
+  if cu == 12 { return 1 }
+  if cu == 160 { return 1 }
+  return 0
+}
+
+
+pure flow eqInt(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == b, else 0." }
+  effects {}
+}
+{
+  if a == b { return 1 }
+  return 0
+}
+
+pure flow notBit(a: Int) -> Int
+contract {
+  intent { "Return 1 iff a != 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 { return 0 }
+  return 1
+}
+
+pure flow andBit(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == 1 and b == 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 && b == 1 { return 1 }
+  return 0
+}
+
+pure flow orBit(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == 1 or b == 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 || b == 1 { return 1 }
+  return 0
+}
+
+pure flow keepUnless(cur: Int, cand: Int, take: Int) -> Int
+contract {
+  intent { "Return cand when take == 1, else cur." }
+  effects {}
+}
+{
+  if take == 1 { return cand }
+  return cur
+}
+
+pure flow addSmall(a: Int, delta: Int) -> Int
+contract {
+  intent { "Safely add bounded small integers in 0..1024." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 1024 { return 1024 }
+  if delta < 0 { return a }
+  if delta > 1024 { return 1024 }
+  return a + delta
+}
+
+pure flow subSmall(a: Int, delta: Int) -> Int
+contract {
+  intent { "Safely subtract delta in 0..1024 from a in 0..1024, clamping at 0." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 1024 { return 1024 }
+  if delta < 0 { return a }
+  if delta > 1024 { return 0 }
+  if a < delta { return 0 }
+  return a - delta
+}
+
+pure flow stepWhile(i: Int, limit: Int, cont: Int) -> Int
+contract {
+  intent { "Advance i by 1 while cont == 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 129 }
+  if limit > 128 { return 129 }
+  if cont != 1 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return i + 1
+}
+
+pure flow stepDownWhile(j: Int, floor: Int, cont: Int) -> Int
+contract {
+  intent { "Decrement j by 1 while cont == 1 and j > floor, else jump to floor." }
+  effects {}
+}
+{
+  if floor < 0 { return 0 }
+  if floor > 128 { return 128 }
+  if cont != 1 { return floor }
+  if j <= floor { return floor }
+  if j > 128 { return floor }
+  return j - 1
+}
+
+pure flow skipSpaces(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Advance start past leading whitespace within [0, len]." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 128 { return 0 }
+  if start < 0 { return 0 }
+  if start >= len { return len }
+  mut i: Int = start
+  mut found: Int = len
+  while i < len {
+    let sp: Int = isSpaceUnit(unitAt(base, len, i))
+    found = keepUnless(found, i, andBit(eqInt(found, len), notBit(sp)))
+    i = stepWhile(i, len, sp)
+  }
+  return found
+}
+
+pure flow trimEndIndex(base: Int, len: Int, start: Int, endExclusive: Int) -> Int
+contract {
+  intent { "Retreat endExclusive past trailing whitespace within [start, len]." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 128 { return 0 }
+  if start < 0 { return 0 }
+  if endExclusive > len { return start }
+  if endExclusive <= start { return start }
+  mut j: Int = endExclusive
+  mut ans: Int = start
+  mut done: Int = 0
+  while j > start {
+    let prev: Int = subSmall(j, 1)
+    let sp: Int = isSpaceUnit(unitAt(base, len, prev))
+    ans = keepUnless(ans, j, andBit(notBit(done), notBit(sp)))
+    done = orBit(done, notBit(sp))
+    j = stepDownWhile(j, start, sp)
+  }
+  return ans
+}
+
+pure flow findLtIndex(base: Int, len: Int, start: Int, endExclusive: Int) -> Int
+contract {
+  intent { "Find first '<' in [start, endExclusive), or return endExclusive if absent." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 128 { return 0 }
+  if start < 0 { return 0 }
+  if endExclusive > len { return start }
+  if start >= endExclusive { return endExclusive }
+  mut i: Int = start
+  mut found: Int = endExclusive
+  while i < endExclusive {
+    let isLt: Int = eqInt(unitAt(base, len, i), 60)
+    found = keepUnless(found, i, andBit(eqInt(found, endExclusive), isLt))
+    i = stepWhile(i, endExclusive, notBit(isLt))
+  }
+  return found
+}
+
+pure flow matchQualProtected(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'protected', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 9 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchQualRedacted(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'redacted', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 8 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchQualUnsafe(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'unsafe', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchQualSafe(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'safe', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchQualSecret(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'secret', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow stripTypeQualifierStart(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Strip one leading TYPE_QUALIFIERS prefix + whitespace from start (matching QUALIFIER_STRIP)." }
+  effects {}
+}
+{
+  if len < 0 { return start }
+  if len > 128 { return start }
+  if start < 0 { return start }
+  if start >= len { return start }
+  let rem: Int = len - start
+  if rem > 9 && matchQualProtected(base, len, start, 9) == 1 && isSpaceUnit(unitAt(base, len, start + 9)) == 1 {
+    return skipSpaces(base, len, start + 9)
+  }
+  if rem > 8 && matchQualRedacted(base, len, start, 8) == 1 && isSpaceUnit(unitAt(base, len, start + 8)) == 1 {
+    return skipSpaces(base, len, start + 8)
+  }
+  if rem > 6 && matchQualUnsafe(base, len, start, 6) == 1 && isSpaceUnit(unitAt(base, len, start + 6)) == 1 {
+    return skipSpaces(base, len, start + 6)
+  }
+  if rem > 6 && matchQualSecret(base, len, start, 6) == 1 && isSpaceUnit(unitAt(base, len, start + 6)) == 1 {
+    return skipSpaces(base, len, start + 6)
+  }
+  if rem > 4 && matchQualSafe(base, len, start, 4) == 1 && isSpaceUnit(unitAt(base, len, start + 4)) == 1 {
+    return skipSpaces(base, len, start + 4)
+  }
+  return start
+}
+
+pure flow classifyGovernanceQualifier(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 for leading 'protected ', 2 for 'redacted ', 0 otherwise (after trim)." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 128 { return 0 }
+  let s: Int = skipSpaces(base, len, 0)
+  if s >= len { return 0 }
+  if s < 0 { return 0 }
+  let rem: Int = len - s
+  if rem >= 10 && matchQualProtected(base, len, s, 9) == 1 && unitAt(base, len, addSmall(s, 9)) == 32 { return 1 }
+  if rem >= 9 && matchQualRedacted(base, len, s, 8) == 1 && unitAt(base, len, addSmall(s, 8)) == 32 { return 2 }
+  return 0
+}
+
+pure flow matchTypeVoid(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Void', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 86 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchTypeUnit(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Unit', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 85 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchTypeBool(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Bool', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 66 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 108 { return 0 }
+  return 1
+}
+
+pure flow matchTypeTri(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Tri', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 3 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 84 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 105 { return 0 }
+  return 1
+}
+
+pure flow matchTypeInt(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Int', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 3 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 73 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchTypeInt8(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Int8', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 73 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 56 { return 0 }
+  return 1
+}
+
+pure flow matchTypeInt16(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Int16', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 73 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 49 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 54 { return 0 }
+  return 1
+}
+
+pure flow matchTypeInt32(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Int32', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 73 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 51 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 50 { return 0 }
+  return 1
+}
+
+pure flow matchTypeInt64(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Int64', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 73 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 54 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 52 { return 0 }
+  return 1
+}
+
+pure flow matchTypeUInt8(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'UInt8', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 85 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 73 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 56 { return 0 }
+  return 1
+}
+
+pure flow matchTypeUInt16(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'UInt16', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 85 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 73 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 49 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 54 { return 0 }
+  return 1
+}
+
+pure flow matchTypeUInt32(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'UInt32', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 85 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 73 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 51 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 50 { return 0 }
+  return 1
+}
+
+pure flow matchTypeUInt64(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'UInt64', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 85 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 73 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 54 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 52 { return 0 }
+  return 1
+}
+
+pure flow matchTypeFloat16(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Float16', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 7 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 70 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 49 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 54 { return 0 }
+  return 1
+}
+
+pure flow matchTypeFloat32(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Float32', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 7 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 70 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 51 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 50 { return 0 }
+  return 1
+}
+
+pure flow matchTypeFloat64(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Float64', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 7 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 70 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 54 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 52 { return 0 }
+  return 1
+}
+
+pure flow matchTypeDouble(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Double', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 68 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchTypeDecimal(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Decimal', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 7 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 68 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 108 { return 0 }
+  return 1
+}
+
+pure flow matchTypeString(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'String', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 83 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 103 { return 0 }
+  return 1
+}
+
+pure flow matchTypeChar(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Char', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 67 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 104 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchTypeSecureString(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'SecureString', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 12 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 83 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 83 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 103 { return 0 }
+  return 1
+}
+
+pure flow matchTypeByte(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Byte', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 66 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 121 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchTypeBytes(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Bytes', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 66 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 121 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 115 { return 0 }
+  return 1
+}
+
+pure flow matchTypeTimestamp(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Timestamp', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 9 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 84 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 112 { return 0 }
+  return 1
+}
+
+pure flow matchTypeDuration(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Duration', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 8 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 68 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchTypeDate(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Date', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 68 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchTypeTime(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Time', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 84 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchTypeDateTime(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'DateTime', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 8 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 68 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 84 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchTypeJson(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Json', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 74 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchTypeArray(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Array', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 65 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchTypeList(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'List', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 76 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchTypeSet(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Set', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 3 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 83 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchTypeMap(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Map', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 3 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 77 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 112 { return 0 }
+  return 1
+}
+
+pure flow matchTypeOption(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Option', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 79 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchTypeResult(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Result', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 82 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchTypeTensor(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Tensor', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 84 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchTypeAnyTensor(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'AnyTensor', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 9 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 65 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 121 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 84 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchTypeVector(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Vector', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 86 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 114 { return 0 }
+  return 1
+}
+
+pure flow matchTypeMatrix(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Matrix', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 77 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 120 { return 0 }
+  return 1
+}
+
+pure flow matchTypeHash(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Hash', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 4 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 72 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 104 { return 0 }
+  return 1
+}
+
+pure flow matchTypeSignature(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Signature', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 9 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 83 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 103 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchTypeSecret(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Secret', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 83 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchTypeRequest(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Request', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 7 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 82 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 113 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchTypeResponse(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Response', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 8 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 82 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchTypeContext(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Context', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 7 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 67 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 120 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchTypeMoney(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Money', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 77 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchTypeBrand(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Brand', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 5 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 66 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchTypePrompt(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Prompt', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 6 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 80 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchTypeEmbedding(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Embedding', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 9 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 69 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 103 { return 0 }
+  return 1
+}
+
+pure flow matchTypeClassification(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'Classification', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 14 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 67 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchTypeModelOutput(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'ModelOutput', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 11 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 77 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 79 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 116 { return 0 }
+  return 1
+}
+
+pure flow matchTypeAuditRecord(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'AuditRecord', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 11 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 65 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 82 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchTypeAuditProof(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'AuditProof', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 10 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 65 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 80 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 102 { return 0 }
+  return 1
+}
+
+pure flow matchTypeExecutionPlan(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'ExecutionPlan', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 13 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 69 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 120 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 80 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchTypeRuntimeReport(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'RuntimeReport', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 13 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 82 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 82 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 116 { return 0 }
+  return 1
+}
+
+pure flow resolveTypeIdLen3(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 3." }
+  effects {}
+}
+{
+  if matchTypeTri(base, totalLen, start, 3) == 1 { return 4 }
+  if matchTypeInt(base, totalLen, start, 3) == 1 { return 5 }
+  if matchTypeSet(base, totalLen, start, 3) == 1 { return 32 }
+  if matchTypeMap(base, totalLen, start, 3) == 1 { return 33 }
+  return 0
+}
+
+pure flow resolveTypeIdLen4(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 4." }
+  effects {}
+}
+{
+  if matchTypeVoid(base, totalLen, start, 4) == 1 { return 1 }
+  if matchTypeUnit(base, totalLen, start, 4) == 1 { return 2 }
+  if matchTypeBool(base, totalLen, start, 4) == 1 { return 3 }
+  if matchTypeInt8(base, totalLen, start, 4) == 1 { return 6 }
+  if matchTypeChar(base, totalLen, start, 4) == 1 { return 20 }
+  if matchTypeByte(base, totalLen, start, 4) == 1 { return 22 }
+  if matchTypeDate(base, totalLen, start, 4) == 1 { return 26 }
+  if matchTypeTime(base, totalLen, start, 4) == 1 { return 27 }
+  if matchTypeJson(base, totalLen, start, 4) == 1 { return 29 }
+  if matchTypeList(base, totalLen, start, 4) == 1 { return 31 }
+  if matchTypeHash(base, totalLen, start, 4) == 1 { return 40 }
+  return 0
+}
+
+pure flow resolveTypeIdLen5(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 5." }
+  effects {}
+}
+{
+  if matchTypeInt16(base, totalLen, start, 5) == 1 { return 7 }
+  if matchTypeInt32(base, totalLen, start, 5) == 1 { return 8 }
+  if matchTypeInt64(base, totalLen, start, 5) == 1 { return 9 }
+  if matchTypeUInt8(base, totalLen, start, 5) == 1 { return 10 }
+  if matchTypeBytes(base, totalLen, start, 5) == 1 { return 23 }
+  if matchTypeArray(base, totalLen, start, 5) == 1 { return 30 }
+  if matchTypeMoney(base, totalLen, start, 5) == 1 { return 46 }
+  if matchTypeBrand(base, totalLen, start, 5) == 1 { return 47 }
+  return 0
+}
+
+pure flow resolveTypeIdLen6(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 6." }
+  effects {}
+}
+{
+  if matchTypeUInt16(base, totalLen, start, 6) == 1 { return 11 }
+  if matchTypeUInt32(base, totalLen, start, 6) == 1 { return 12 }
+  if matchTypeUInt64(base, totalLen, start, 6) == 1 { return 13 }
+  if matchTypeDouble(base, totalLen, start, 6) == 1 { return 17 }
+  if matchTypeString(base, totalLen, start, 6) == 1 { return 19 }
+  if matchTypeOption(base, totalLen, start, 6) == 1 { return 34 }
+  if matchTypeResult(base, totalLen, start, 6) == 1 { return 35 }
+  if matchTypeTensor(base, totalLen, start, 6) == 1 { return 36 }
+  if matchTypeVector(base, totalLen, start, 6) == 1 { return 38 }
+  if matchTypeMatrix(base, totalLen, start, 6) == 1 { return 39 }
+  if matchTypeSecret(base, totalLen, start, 6) == 1 { return 42 }
+  if matchTypePrompt(base, totalLen, start, 6) == 1 { return 48 }
+  return 0
+}
+
+pure flow resolveTypeIdLen7(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 7." }
+  effects {}
+}
+{
+  if matchTypeFloat16(base, totalLen, start, 7) == 1 { return 14 }
+  if matchTypeFloat32(base, totalLen, start, 7) == 1 { return 15 }
+  if matchTypeFloat64(base, totalLen, start, 7) == 1 { return 16 }
+  if matchTypeDecimal(base, totalLen, start, 7) == 1 { return 18 }
+  if matchTypeRequest(base, totalLen, start, 7) == 1 { return 43 }
+  if matchTypeContext(base, totalLen, start, 7) == 1 { return 45 }
+  return 0
+}
+
+pure flow resolveTypeIdLen8(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 8." }
+  effects {}
+}
+{
+  if matchTypeDuration(base, totalLen, start, 8) == 1 { return 25 }
+  if matchTypeDateTime(base, totalLen, start, 8) == 1 { return 28 }
+  if matchTypeResponse(base, totalLen, start, 8) == 1 { return 44 }
+  return 0
+}
+
+pure flow resolveTypeIdLen9(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 9." }
+  effects {}
+}
+{
+  if matchTypeTimestamp(base, totalLen, start, 9) == 1 { return 24 }
+  if matchTypeAnyTensor(base, totalLen, start, 9) == 1 { return 37 }
+  if matchTypeSignature(base, totalLen, start, 9) == 1 { return 41 }
+  if matchTypeEmbedding(base, totalLen, start, 9) == 1 { return 49 }
+  return 0
+}
+
+pure flow resolveTypeIdLen10(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 10." }
+  effects {}
+}
+{
+  if matchTypeAuditProof(base, totalLen, start, 10) == 1 { return 53 }
+  return 0
+}
+
+pure flow resolveTypeIdLen11(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 11." }
+  effects {}
+}
+{
+  if matchTypeModelOutput(base, totalLen, start, 11) == 1 { return 51 }
+  if matchTypeAuditRecord(base, totalLen, start, 11) == 1 { return 52 }
+  return 0
+}
+
+pure flow resolveTypeIdLen12(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 12." }
+  effects {}
+}
+{
+  if matchTypeSecureString(base, totalLen, start, 12) == 1 { return 21 }
+  return 0
+}
+
+pure flow resolveTypeIdLen13(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 13." }
+  effects {}
+}
+{
+  if matchTypeExecutionPlan(base, totalLen, start, 13) == 1 { return 54 }
+  if matchTypeRuntimeReport(base, totalLen, start, 13) == 1 { return 55 }
+  return 0
+}
+
+pure flow resolveTypeIdLen14(base: Int, totalLen: Int, start: Int) -> Int
+contract {
+  intent { "Resolve TypeId for a staged type name of exact length 14." }
+  effects {}
+}
+{
+  if matchTypeClassification(base, totalLen, start, 14) == 1 { return 50 }
+  return 0
+}
+
+pure flow resolveTypeIdSlice(base: Int, len: Int) -> Int
+contract {
+  intent { "Resolve TypeId (0..55) for staged UTF-16 typeName after qualifier and generic-arg stripping." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 128 { return 0 }
+  let s0: Int = stripTypeQualifierStart(base, len, 0)
+  let s: Int = skipSpaces(base, len, s0)
+  let e0: Int = trimEndIndex(base, len, s, len)
+  let lt: Int = findLtIndex(base, len, s, e0)
+  let e: Int = trimEndIndex(base, len, s, lt)
+  if e <= s { return 0 }
+  if s < 0 { return 0 }
+  if e > 128 { return 0 }
+  let segLen: Int = subSmall(e, s)
+  match segLen {
+    3 => return resolveTypeIdLen3(base, len, s)
+    4 => return resolveTypeIdLen4(base, len, s)
+    5 => return resolveTypeIdLen5(base, len, s)
+    6 => return resolveTypeIdLen6(base, len, s)
+    7 => return resolveTypeIdLen7(base, len, s)
+    8 => return resolveTypeIdLen8(base, len, s)
+    9 => return resolveTypeIdLen9(base, len, s)
+    10 => return resolveTypeIdLen10(base, len, s)
+    11 => return resolveTypeIdLen11(base, len, s)
+    12 => return resolveTypeIdLen12(base, len, s)
+    13 => return resolveTypeIdLen13(base, len, s)
+    14 => return resolveTypeIdLen14(base, len, s)
+    _ => return 0
+  }
+}
+
+pure flow isNumericTypeId(typeId: Int) -> Int
+contract {
+  intent { "Return 1 iff typeId is a numeric TypeId (Int..Decimal, Byte), else 0." }
+  effects {}
+}
+{
+  if typeId >= 5 && typeId <= 18 { return 1 }
+  if typeId == 22 { return 1 }
+  return 0
+}
+
+pure flow isOrderableTypeId(typeId: Int) -> Int
+contract {
+  intent { "Return 1 iff typeId supports ordering operators (<, <=, >, >=), else 0." }
+  effects {}
+}
+{
+  if isNumericTypeId(typeId) == 1 { return 1 }
+  if typeId == 19 { return 1 }
+  if typeId == 24 { return 1 }
+  if typeId == 25 { return 1 }
+  return 0
+}
+
+pure flow isBinaryFloatTypeId(typeId: Int) -> Int
+contract {
+  intent { "Return 1 iff typeId is Float64 (16) or Double (17), else 0." }
+  effects {}
+}
+{
+  if typeId == 16 { return 1 }
+  if typeId == 17 { return 1 }
+  return 0
+}
+
+pure flow isWideningSourceTypeId(typeId: Int) -> Int
+contract {
+  intent { "Return 1 iff typeId participates in numeric widening (Int, Float32, Float64, Decimal, Byte)." }
+  effects {}
+}
+{
+  if typeId == 5 { return 1 }
+  if typeId == 15 { return 1 }
+  if typeId == 16 { return 1 }
+  if typeId == 18 { return 1 }
+  if typeId == 22 { return 1 }
+  return 0
+}
+
+pure flow typeAssignmentFastPathK3(
+  declaredId: Int,
+  inferredId: Int,
+  inferredIsWidening: Int
+) -> Int
+contract {
+  intent { "K3 fast-path type compatibility: +1 ALLOW (same known ID), -1 DENY (distinct non-widening), 0 UNKNOWN." }
+  effects {}
+}
+{
+  if declaredId <= 0 { return 0 }
+  if inferredId <= 0 { return 0 }
+  if declaredId == inferredId { return 1 }
+  if inferredIsWidening == 1 { return 0 }
+  return -1
+}
+
+pure flow tensorDimensionCountsCompatibleK3(expectedLen: Int, actualLen: Int) -> Int
+contract {
+  intent { "K3 verdict for tensor dimension count compatibility: +1 ALLOW, -1 DENY." }
+  effects {}
+}
+{
+  if expectedLen < 0 { return -1 }
+  if actualLen < 0 { return -1 }
+  if expectedLen == actualLen { return 1 }
+  return -1
+}
+
+pure flow matchEff0(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'database.read', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 13 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchEff1(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'database.write', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 14 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 119 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchEff2(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'network.outbound', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 16 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 119 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 107 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 14) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 15) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchEff3(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'audit.write', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 11 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 119 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchEff4(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'ai.inference', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 12 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchEff5(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'ai.remoteInference', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 18 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 73 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 14) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 15) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 16) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 17) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchEff6(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'network.inbound', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 15 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 119 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 107 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 14) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchEff7(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'storage.read', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 12 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 103 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchEff8(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'storage.write', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 13 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 103 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 119 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchEff9(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'crypto.verify', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 13 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 121 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 118 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchEff10(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'crypto.password.verify', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 22 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 121 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 119 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 14) != 100 { return 0 }
+  if unitAt(base, totalLen, start + 15) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 16) != 118 { return 0 }
+  if unitAt(base, totalLen, start + 17) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 18) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 19) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 20) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 21) != 121 { return 0 }
+  return 1
+}
+
+pure flow matchEff11(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'secret.access', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 13 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 115 { return 0 }
+  return 1
+}
+
+pure flow matchEff12(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'secret.read', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 11 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchEff13(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'secret.write', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 12 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 119 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchEff14(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'state.read', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 10 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchEff15(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'state.write', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 11 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 119 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchEff16(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'message.publish', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 15 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 103 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 112 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 117 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 98 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 115 { return 0 }
+  if unitAt(base, totalLen, start + 14) != 104 { return 0 }
+  return 1
+}
+
+pure flow matchEff17(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'ai.train', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 8 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 110 { return 0 }
+  return 1
+}
+
+pure flow matchEff18(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'telemetry.read', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 14 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 109 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 116 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 121 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchEff19(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'inference.invoke', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 16 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 118 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 14) != 107 { return 0 }
+  if unitAt(base, totalLen, start + 15) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchEff20(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'inference.load', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 14 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 100 { return 0 }
+  return 1
+}
+
+pure flow matchEff21(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'ai.inference.invoke', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 19 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 14) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 15) != 118 { return 0 }
+  if unitAt(base, totalLen, start + 16) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 17) != 107 { return 0 }
+  if unitAt(base, totalLen, start + 18) != 101 { return 0 }
+  return 1
+}
+
+pure flow matchEff22(base: Int, totalLen: Int, start: Int, segLen: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice matches 'ai.inference.load', else 0." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 0 }
+  if segLen < 0 { return 0 }
+  if segLen > 64 { return 0 }
+  if segLen != 17 { return 0 }
+  if unitAt(base, totalLen, start + 0) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 1) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 2) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 3) != 105 { return 0 }
+  if unitAt(base, totalLen, start + 4) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 5) != 102 { return 0 }
+  if unitAt(base, totalLen, start + 6) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 7) != 114 { return 0 }
+  if unitAt(base, totalLen, start + 8) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 9) != 110 { return 0 }
+  if unitAt(base, totalLen, start + 10) != 99 { return 0 }
+  if unitAt(base, totalLen, start + 11) != 101 { return 0 }
+  if unitAt(base, totalLen, start + 12) != 46 { return 0 }
+  if unitAt(base, totalLen, start + 13) != 108 { return 0 }
+  if unitAt(base, totalLen, start + 14) != 111 { return 0 }
+  if unitAt(base, totalLen, start + 15) != 97 { return 0 }
+  if unitAt(base, totalLen, start + 16) != 100 { return 0 }
+  return 1
+}
+
+pure flow effectNameToFlagBit(base: Int, len: Int) -> Int
+contract {
+  intent { "Map staged UTF-16 effect name to EffectFlags bit index (0..16), or 30 (UnmappedEffect fail-closed BK-1)." }
+  effects {}
+}
+{
+  if len <= 0 { return 30 }
+  if len > 64 { return 30 }
+  if matchEff0(base, len, 0, len) == 1 { return 0 }
+  if matchEff1(base, len, 0, len) == 1 { return 1 }
+  if matchEff2(base, len, 0, len) == 1 { return 2 }
+  if matchEff3(base, len, 0, len) == 1 { return 3 }
+  if matchEff4(base, len, 0, len) == 1 { return 4 }
+  if matchEff5(base, len, 0, len) == 1 { return 4 }
+  if matchEff6(base, len, 0, len) == 1 { return 5 }
+  if matchEff7(base, len, 0, len) == 1 { return 6 }
+  if matchEff8(base, len, 0, len) == 1 { return 7 }
+  if matchEff9(base, len, 0, len) == 1 { return 8 }
+  if matchEff10(base, len, 0, len) == 1 { return 8 }
+  if matchEff11(base, len, 0, len) == 1 { return 9 }
+  if matchEff12(base, len, 0, len) == 1 { return 9 }
+  if matchEff13(base, len, 0, len) == 1 { return 9 }
+  if matchEff14(base, len, 0, len) == 1 { return 10 }
+  if matchEff15(base, len, 0, len) == 1 { return 11 }
+  if matchEff16(base, len, 0, len) == 1 { return 12 }
+  if matchEff17(base, len, 0, len) == 1 { return 13 }
+  if matchEff18(base, len, 0, len) == 1 { return 14 }
+  if matchEff19(base, len, 0, len) == 1 { return 15 }
+  if matchEff20(base, len, 0, len) == 1 { return 16 }
+  if matchEff21(base, len, 0, len) == 1 { return 15 }
+  if matchEff22(base, len, 0, len) == 1 { return 16 }
+  return 30
+}
+
+pure flow effectsSubsetK3(required: Int, declared: Int) -> Int
+contract {
+  intent { "K3 verdict for bitset subset check (required subset of declared) over bits 0..30: +1 ALLOW, -1 DENY." }
+  effects {}
+}
+{
+  if required < 0 { return -1 }
+  if declared < 0 { return -1 }
+  mut r: Int = required
+  mut d: Int = declared
+  mut failed: Int = 0
+  mut steps: Int = 0
+  while steps < 31 {
+    let rBit: Int = r % 2
+    let dBit: Int = d % 2
+    failed = orBit(failed, andBit(eqInt(rBit, 1), eqInt(dBit, 0)))
+    r = r / 2
+    d = d / 2
+    steps = addSmall(steps, 1)
+  }
+  if failed == 1 { return -1 }
+  return 1
+}

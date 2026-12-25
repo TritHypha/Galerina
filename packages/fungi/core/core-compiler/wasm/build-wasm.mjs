@@ -19,6 +19,9 @@ const MODULES = [
   "compiler_governance_policy",
   "compiler_parser_policy",
   "compiler_syntax_safety",
+  "compiler_i32_range",
+  "compiler_type_policy",
+  "compiler_value_state",
 ];
 
 function sha256(buf) {

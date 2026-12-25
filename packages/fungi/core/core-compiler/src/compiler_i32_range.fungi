@@ -1,0 +1,377 @@
+@version 1
+
+/// Checked i32 arithmetic verdicts, K3 interval/range overflow classification,
+/// comparison-op narrowing tables, fix-edit span/overlap/acceptance gates, and
+/// Int/Int32 type-name matching for @galerina/core-compiler-fungi (Stage 2 Slice 4).
+/// Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-16 code unit at index i in a small staged slice, or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 64 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow i32MinValue() -> Int
+contract {
+  intent { "Return signed 32-bit integer minimum (-2147483648)." }
+  effects {}
+}
+{
+  return -2147483647 - 1
+}
+
+pure flow i32MaxValue() -> Int
+contract {
+  intent { "Return signed 32-bit integer maximum (2147483647)." }
+  effects {}
+}
+{
+  return 2147483647
+}
+
+pure flow i32AddVerdictK3(a: Int, b: Int) -> Int
+contract {
+  intent { "K3 verdict for checked i32 addition: +1 ALLOW (in range), -1 DENY (IntegerOverflow)." }
+  effects {}
+}
+{
+  if b == 0 { return 1 }
+  if b > 0 {
+    let hiLim: Int = 2147483647 - b
+    if a > hiLim { return -1 }
+    return 1
+  }
+  let loLim: Int = (-2147483647 - 1) - b
+  if a < loLim { return -1 }
+  return 1
+}
+
+pure flow i32SubVerdictK3(a: Int, b: Int) -> Int
+contract {
+  intent { "K3 verdict for checked i32 subtraction: +1 ALLOW (in range), -1 DENY (IntegerOverflow)." }
+  effects {}
+}
+{
+  if b == 0 { return 1 }
+  if b < 0 {
+    let hiLim: Int = 2147483647 + b
+    if a > hiLim { return -1 }
+    return 1
+  }
+  let loLim: Int = (-2147483647 - 1) + b
+  if a < loLim { return -1 }
+  return 1
+}
+
+pure flow i32MulPosPosK3(a: Int, b: Int) -> Int
+contract {
+  intent { "K3 overflow verdict for a * b with a > 0 and b > 0." }
+  effects {}
+}
+{
+  if a <= 0 { return -1 }
+  if b <= 0 { return -1 }
+  let lim: Int = 2147483647 / b
+  if a > lim { return -1 }
+  return 1
+}
+
+pure flow i32MulPosNegK3(a: Int, b: Int) -> Int
+contract {
+  intent { "K3 overflow verdict for a * b with a > 0 and b < 0." }
+  effects {}
+}
+{
+  if a <= 0 { return -1 }
+  if b >= 0 { return -1 }
+  let lim: Int = (-2147483647 - 1) / a
+  if b < lim { return -1 }
+  return 1
+}
+
+pure flow i32MulNegPosK3(a: Int, b: Int) -> Int
+contract {
+  intent { "K3 overflow verdict for a * b with a < 0 and b > 0." }
+  effects {}
+}
+{
+  if a >= 0 { return -1 }
+  if b <= 0 { return -1 }
+  let lim: Int = (-2147483647 - 1) / b
+  if a < lim { return -1 }
+  return 1
+}
+
+pure flow i32MulNegNegK3(a: Int, b: Int) -> Int
+contract {
+  intent { "K3 overflow verdict for a * b with a <= -2 and b <= -2." }
+  effects {}
+}
+{
+  if a > -2 { return -1 }
+  if b > -2 { return -1 }
+  let lim: Int = 2147483647 / b
+  if a < lim { return -1 }
+  return 1
+}
+
+pure flow i32MulVerdictK3(a: Int, b: Int) -> Int
+contract {
+  intent { "K3 verdict for checked i32 multiplication: +1 ALLOW (in range), -1 DENY (IntegerOverflow)." }
+  effects {}
+}
+{
+  if a == 0 { return 1 }
+  if b == 0 { return 1 }
+  let minVal: Int = -2147483647 - 1
+  if a == -1 && b == minVal { return -1 }
+  if a == -1 { return 1 }
+  if b == -1 && a == minVal { return -1 }
+  if b == -1 { return 1 }
+  if a > 0 && b > 0 { return i32MulPosPosK3(a, b) }
+  if a > 0 && b < 0 { return i32MulPosNegK3(a, b) }
+  if a < 0 && b > 0 { return i32MulNegPosK3(a, b) }
+  return i32MulNegNegK3(a, b)
+}
+
+pure flow i32DivTrapKind(a: Int, b: Int) -> Int
+contract {
+  intent { "Classify checked i32 division trap: 0 = OK, 1 = IntegerOverflow, 2 = DivisionByZero." }
+  effects {}
+}
+{
+  if b == 0 { return 2 }
+  let minVal: Int = -2147483647 - 1
+  if a == minVal && b == -1 { return 1 }
+  return 0
+}
+
+pure flow i32DivVerdictK3(a: Int, b: Int) -> Int
+contract {
+  intent { "K3 verdict for checked i32 division: +1 ALLOW, -1 DENY." }
+  effects {}
+}
+{
+  if i32DivTrapKind(a, b) == 0 { return 1 }
+  return -1
+}
+
+pure flow i32ModTrapKind(a: Int, b: Int) -> Int
+contract {
+  intent { "Classify checked i32 modulo trap: 0 = OK, 2 = DivisionByZero." }
+  effects {}
+}
+{
+  if b == 0 { return 2 }
+  if a == 0 { return 0 }
+  return 0
+}
+
+pure flow i32ModVerdictK3(a: Int, b: Int) -> Int
+contract {
+  intent { "K3 verdict for checked i32 modulo: +1 ALLOW, -1 DENY." }
+  effects {}
+}
+{
+  if b == 0 { return -1 }
+  if a == 0 { return 1 }
+  return 1
+}
+
+pure flow i32NegVerdictK3(a: Int) -> Int
+contract {
+  intent { "K3 verdict for checked i32 unary negation: +1 ALLOW, -1 DENY (INT32_MIN overflow)." }
+  effects {}
+}
+{
+  let minVal: Int = -2147483647 - 1
+  if a == minVal { return -1 }
+  return 1
+}
+
+pure flow i32AbsVerdictK3(a: Int) -> Int
+contract {
+  intent { "K3 verdict for checked i32 absolute value: +1 ALLOW, -1 DENY (INT32_MIN overflow)." }
+  effects {}
+}
+{
+  let minVal: Int = -2147483647 - 1
+  if a == minVal { return -1 }
+  return 1
+}
+
+pure flow intervalClassifyBoundaryK3(
+  minBelowMin: Int,
+  minAboveMax: Int,
+  maxBelowMin: Int,
+  maxAboveMax: Int
+) -> Int
+contract {
+  intent { "Classify an arbitrary-precision interval against [INT32_MIN, INT32_MAX]: +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if minBelowMin == 0 && minAboveMax == 0 && maxBelowMin == 0 && maxAboveMax == 0 { return 1 }
+  if maxBelowMin == 1 { return -1 }
+  if minAboveMax == 1 { return -1 }
+  return 0
+}
+
+pure flow intervalDivOverflowK3(
+  lMinAtMin: Int,
+  lMaxAtMin: Int,
+  lMinLeMin: Int,
+  rMinAtNeg1: Int,
+  rMaxAtNeg1: Int,
+  rContainsNeg1: Int
+) -> Int
+contract {
+  intent { "Classify signed division overflow (INT32_MIN / -1): +1 ALLOW, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lMinAtMin == 1 && lMaxAtMin == 1 && rMinAtNeg1 == 1 && rMaxAtNeg1 == 1 { return -1 }
+  if lMinLeMin == 1 && rContainsNeg1 == 1 { return 0 }
+  return 1
+}
+
+pure flow overflowSeverityCode(verdict: Int, strictUnknownAsError: Int) -> Int
+contract {
+  intent { "Map K3 overflow verdict and strict flag to severity code: 1 = error, 2 = warning, 0 = none." }
+  effects {}
+}
+{
+  if verdict == -1 { return 1 }
+  if verdict == 0 && strictUnknownAsError == 1 { return 1 }
+  if verdict == 0 { return 2 }
+  return 0
+}
+
+pure flow analysisCoverageK3(uncoveredCount: Int) -> Int
+contract {
+  intent { "K3 analysis coverage verdict: +1 COMPLETE (0 uncovered), 0 UNKNOWN (>0), -1 DENY (<0)." }
+  effects {}
+}
+{
+  if uncoveredCount < 0 { return -1 }
+  if uncoveredCount == 0 { return 1 }
+  return 0
+}
+
+pure flow repairProposalRequiresOwnerApproval(kindCode: Int) -> Int
+contract {
+  intent { "Return 0 for guard-insertion (1), 1 for width-widening (2), -1 for unknown proposal kind." }
+  effects {}
+}
+{
+  match kindCode {
+    1 => return 0
+    2 => return 1
+    _ => return -1
+  }
+}
+
+pure flow flipComparisonOp(opCode: Int) -> Int
+contract {
+  intent { "Negate comparison operator code: 1:<, 2:<=, 3:>, 4:>=, 5:==, 6:!=; returns 0 if unknown." }
+  effects {}
+}
+{
+  match opCode {
+    1 => return 4
+    2 => return 3
+    3 => return 2
+    4 => return 1
+    5 => return 6
+    6 => return 5
+    _ => return 0
+  }
+}
+
+pure flow swapComparisonOp(opCode: Int) -> Int
+contract {
+  intent { "Swap operand sides for comparison operator code: 1:<, 2:<=, 3:>, 4:>=, 5:==, 6:!=; returns 0 if unknown." }
+  effects {}
+}
+{
+  match opCode {
+    1 => return 3
+    2 => return 4
+    3 => return 1
+    4 => return 2
+    5 => return 5
+    6 => return 6
+    _ => return 0
+  }
+}
+
+pure flow isInt32TypeName(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16 slice equals 'Int' or 'Int32', else 0." }
+  effects {}
+}
+{
+  if len != 3 && len != 5 { return 0 }
+  if unitAt(base, len, 0) != 73 { return 0 }
+  if unitAt(base, len, 1) != 110 { return 0 }
+  if unitAt(base, len, 2) != 116 { return 0 }
+  if len == 3 { return 1 }
+  if unitAt(base, len, 3) != 51 { return 0 }
+  if unitAt(base, len, 4) != 50 { return 0 }
+  return 1
+}
+
+pure flow fixEditSpanValidK3(line: Int, col: Int, endCol: Int, lineCount: Int, lineLen: Int) -> Int
+contract {
+  intent { "K3 verdict for FixEdit single-line span bounds: +1 ALLOW (valid), -1 DENY (skip)." }
+  effects {}
+}
+{
+  if line < 1 { return -1 }
+  if lineCount < 1 { return -1 }
+  if line > lineCount { return -1 }
+  if col < 1 { return -1 }
+  if endCol < col { return -1 }
+  if lineLen < 0 { return -1 }
+  if lineLen > 1000000000 { return -1 }
+  let maxEnd: Int = lineLen + 1
+  if endCol > maxEnd { return -1 }
+  return 1
+}
+
+pure flow fixEditsOverlapK3(lineA: Int, colA: Int, endA: Int, lineB: Int, colB: Int, endB: Int) -> Int
+contract {
+  intent { "Return -1 if two FixEdits overlap on the same line, +1 if disjoint." }
+  effects {}
+}
+{
+  if lineA != lineB { return 1 }
+  if colA < endB && colB < endA { return -1 }
+  return 1
+}
+
+pure flow autoFixAcceptCountK3(applied: Int, origErrors: Int, candErrors: Int) -> Int
+contract {
+  intent { "K3 acceptance gate for count-based auto-fix re-check: +1 ACCEPT, -1 REJECT." }
+  effects {}
+}
+{
+  if applied <= 0 { return -1 }
+  if candErrors < 0 { return -1 }
+  if origErrors > 0 && candErrors < origErrors { return 1 }
+  if origErrors == 0 && candErrors == 0 { return 1 }
+  return -1
+}

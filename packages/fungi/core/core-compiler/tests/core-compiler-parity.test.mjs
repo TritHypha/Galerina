@@ -20,7 +20,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.equal(manifest.schema, "galerina.core-compiler.wasm-manifest.v1");
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
-    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_governance_policy", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_syntax_safety"],
+    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -667,3 +667,176 @@ test("Slice 3 syntax safety: K3 gates, Tri/Bool/Decision enforcement, content bl
     }
   }
 });
+
+test("Slice 4 i32-range: checked arithmetic, K3 interval overflow checker, fix-edit gate, and scratch zero-scrubbing", () => {
+  const ir = coreCompiler.wasmModules.i32Range;
+
+  assert.equal(coreCompiler.I32_MIN, -2147483648);
+  assert.equal(coreCompiler.I32_MAX, 2147483647);
+  assert.equal(coreCompiler.i32AddChecked(coreCompiler.I32_MAX, 0), coreCompiler.I32_MAX);
+  assert.equal(coreCompiler.i32AddChecked(coreCompiler.I32_MAX, 1), "IntegerOverflow");
+  assert.equal(coreCompiler.i32AddChecked(coreCompiler.I32_MIN, -1), "IntegerOverflow");
+  assert.equal(coreCompiler.i32SubChecked(coreCompiler.I32_MIN, 1), "IntegerOverflow");
+  assert.equal(coreCompiler.i32SubChecked(coreCompiler.I32_MAX, -1), "IntegerOverflow");
+  assert.equal(coreCompiler.i32MulChecked(46340, 46340), 2147395600);
+  assert.equal(coreCompiler.i32MulChecked(46341, 46341), "IntegerOverflow");
+  assert.equal(coreCompiler.i32MulChecked(coreCompiler.I32_MIN, -1), "IntegerOverflow");
+  assert.equal(coreCompiler.i32DivChecked(coreCompiler.I32_MIN, -1), "IntegerOverflow");
+  assert.equal(coreCompiler.i32DivChecked(10, 0), "DivisionByZero");
+  assert.ok(Object.is(coreCompiler.i32DivChecked(-1, 2), 0));
+  assert.equal(coreCompiler.i32ModChecked(10, 0), "DivisionByZero");
+  assert.ok(Object.is(coreCompiler.i32ModChecked(coreCompiler.I32_MIN, -1), 0));
+  assert.equal(coreCompiler.i32NegChecked(coreCompiler.I32_MIN), "IntegerOverflow");
+  assert.equal(coreCompiler.i32AbsChecked(coreCompiler.I32_MIN), "IntegerOverflow");
+  assert.equal(coreCompiler.i32FromIntegralChecked(Number.NaN), "IntegerOverflow");
+  assert.equal(coreCompiler.i32FromIntegralChecked(2147483648), "IntegerOverflow");
+  assert.equal(coreCompiler.i32FromIntegralChecked(-42), -42);
+  assert.equal(coreCompiler.isI32Trap("IntegerOverflow"), true);
+  assert.equal(coreCompiler.isI32Trap(42), false);
+
+  assert.equal(coreCompiler.isInt32TypeName("Int"), true);
+  assert.equal(coreCompiler.isInt32TypeName("Int32"), true);
+  assert.equal(coreCompiler.isInt32TypeName("Int64"), false);
+  assert.equal(coreCompiler.isInt32TypeName("__proto__"), false);
+
+  // K3 interval checker end-to-end using Slice 3 WASM-backed parser
+  const safeProg = coreCompiler.parseProgram(
+    "@version 1\npure flow safeAdd(a: Int, b: Int) -> Int contract { effects {} } { if a < 0 { return 0 } if a > 1000 { return 0 } if b < 0 { return 0 } if b > 1000 { return 0 } return a + b }\n",
+    "safe.fungi",
+  );
+  const safeRes = coreCompiler.checkI32OverflowRanges(safeProg.ast, { strictUnknownAsError: true });
+  assert.equal(safeRes.diagnostics.length, 0);
+  assert.equal(safeRes.analysisCoverage, "COMPLETE");
+
+  const denyProg = coreCompiler.parseProgram(
+    "@version 1\npure flow defOvf() -> Int contract { effects {} } { let x: Int = 2147483647 return x + 1 }\n",
+    "deny.fungi",
+  );
+  const denyRes = coreCompiler.checkI32OverflowRanges(denyProg.ast);
+  assert.equal(denyRes.definiteOverflowCount, 1);
+  assert.equal(denyRes.diagnostics[0].code, coreCompiler.FUNGI_INT_OVF_DEFINITE);
+  assert.equal(denyRes.diagnostics[0].severity, "error");
+  assert.equal(denyRes.diagnostics[0].verdict, "DENY");
+
+  const unkProg = coreCompiler.parseProgram(
+    "@version 1\npure flow unkAdd(a: Int, b: Int) -> Int contract { effects {} } { return a + b }\n",
+    "unk.fungi",
+  );
+  const unkWarn = coreCompiler.checkI32OverflowRanges(unkProg.ast);
+  assert.equal(unkWarn.unprovenOverflowCount, 1);
+  assert.equal(unkWarn.diagnostics[0].severity, "warning");
+  const unkStrict = coreCompiler.checkI32OverflowRanges(unkProg.ast, { strictUnknownAsError: true });
+  assert.equal(unkStrict.diagnostics[0].severity, "error");
+
+  // Re-check-gated proposal applier & owner-approval skip
+  const fixRes = coreCompiler.proposeOverflowAutoFix("let x = 1\n", denyRes.diagnostics, 1, () => 0);
+  assert.equal(fixRes.skippedOwnerApprovalCount, 1);
+  assert.equal(fixRes.outcome.accepted, false);
+
+  assert.equal(ir.analysisCoverageK3(-1), -1);
+  assert.equal(ir.repairProposalRequiresOwnerApproval(99), -1);
+
+  const mem = new Uint8Array(ir.memory.buffer);
+  for (let i = 0; i < mem.length; i++) {
+    assert.equal(mem[i], 0, "i32Range linear memory must be zero-scrubbed at byte " + i);
+  }
+});
+
+test("Slice 4 type-policy: TypeId resolution, qualifiers, EffectFlags BK-1 fail-closed, tensor & assignment checks, and scratch zero-scrubbing", () => {
+  const tp = coreCompiler.wasmModules.typePolicy;
+
+  for (const [name, id] of Object.entries(coreCompiler.TypeId)) {
+    assert.equal(coreCompiler.resolveTypeId(name), id, "resolveTypeId(" + name + ")");
+  }
+  assert.equal(coreCompiler.resolveTypeId("protected String"), coreCompiler.TypeId.String);
+  assert.equal(coreCompiler.resolveTypeId("redacted Array<Int>"), coreCompiler.TypeId.Array);
+  assert.equal(coreCompiler.resolveTypeId("Tensor<Float32, [768]>"), coreCompiler.TypeId.Tensor);
+  assert.equal(coreCompiler.resolveTypeId("__proto__"), coreCompiler.TypeId.Unknown);
+  assert.equal(coreCompiler.resolveTypeId("constructor"), coreCompiler.TypeId.Unknown);
+
+  assert.equal(coreCompiler.classifyGovernanceQualifier("protected Email"), "protected");
+  assert.equal(coreCompiler.classifyGovernanceQualifier("redacted String"), "redacted");
+  assert.equal(coreCompiler.classifyGovernanceQualifier("String"), undefined);
+
+  const knownMask = coreCompiler.effectsToFlags(["database.read", "audit.write", "secret.read"]);
+  assert.equal(coreCompiler.effectsSubset(coreCompiler.EffectFlags.DatabaseRead, knownMask), true);
+  assert.equal(coreCompiler.effectsSubset(coreCompiler.EffectFlags.SecretAccess, knownMask), true);
+  assert.equal(coreCompiler.effectsSubset(coreCompiler.EffectFlags.NetworkOutbound, knownMask), false);
+  // BK-1 fail-closed sentinel for unmapped effect
+  const unmappedMask = coreCompiler.effectsToFlags(["custom.unmapped.effect"]);
+  assert.equal((unmappedMask & coreCompiler.EffectFlags.UnmappedEffect) !== 0, true);
+  assert.equal(coreCompiler.effectsSubset(unmappedMask, knownMask), false);
+
+  const t1 = coreCompiler.parseTensorType("Tensor<Float32, [Batch, 768]>");
+  assert.deepEqual(t1, { elementType: "Float32", dimensions: ["dynamic", 768], valid: true });
+  assert.equal(coreCompiler.tensorElementTypesCompatible("Float32", "Float32"), true);
+  assert.equal(coreCompiler.tensorElementTypesCompatible("Float32", "Int8"), false);
+  assert.equal(coreCompiler.tensorDimensionCountsCompatible([768], ["dynamic", 768]), false);
+  assert.equal(coreCompiler.tensorDimensionCountsCompatible([768], [768]), true);
+
+  assert.equal(coreCompiler.isAssignmentCompatible("Float64", "Int"), true);
+  assert.equal(coreCompiler.isAssignmentCompatible("String", "Int"), false);
+  assert.equal(coreCompiler.isAssignmentCompatible('Authority<"a">', 'Authority<"b">'), false);
+  assert.equal(coreCompiler.isAssignmentCompatible('Authority<"a">', 'Authority<"a">'), true);
+  assert.equal(coreCompiler.isAssignmentCompatible("Email", "protected Email"), true);
+
+  const mem = new Uint8Array(tp.memory.buffer);
+  for (let i = 0; i < mem.length; i++) {
+    assert.equal(mem[i], 0, "typePolicy linear memory must be zero-scrubbed at byte " + i);
+  }
+});
+
+test("Slice 4 value-state: sink matcher, PassportStage affine typestate, ValueStateFlags lattice, and scratch zero-scrubbing", () => {
+  const vs = coreCompiler.wasmModules.valueState;
+
+  // Exact + case-insensitive VD-1 sinks
+  assert.equal(coreCompiler.getSinkRequirement("AuditLog.write")?.requiredState, "redacted");
+  assert.equal(coreCompiler.getSinkRequirement("Shell.exec")?.requiredState, "validated");
+  assert.equal(coreCompiler.getSinkRequirement("Database.write")?.match, "exact");
+  // Pattern sinks (zero JS regexes)
+  assert.equal(coreCompiler.getSinkRequirement("CustomerDB.insert")?.match, "pattern");
+  assert.equal(coreCompiler.getSinkRequirement("database.selectAll")?.requiredState, "validated");
+  assert.equal(coreCompiler.getSinkRequirement("https.post")?.requiredState, "validated");
+  assert.equal(coreCompiler.getSinkRequirement("EmailService.sendReceipt")?.requiredState, "validated");
+  assert.equal(coreCompiler.getSinkRequirement("StripePayment.charge")?.requiredState, "validated");
+  assert.equal(coreCompiler.getSinkRequirement("Payment.charge"), undefined);
+  assert.equal(coreCompiler.getSinkRequirement("classifierModel.classifyWithKey")?.requiredState, "validated");
+  assert.equal(coreCompiler.getSinkRequirement("fs.writeFileSync")?.requiredState, "safe");
+  assert.equal(coreCompiler.getSinkRequirement("File.writeText")?.requiredState, "safe");
+  assert.equal(coreCompiler.getSinkRequirement("audit.log")?.requiredState, "redacted");
+  assert.equal(coreCompiler.getSinkRequirement("SomethingRandom.noop"), undefined);
+  assert.equal(coreCompiler.getSinkRequirement("__proto__"), undefined);
+
+  // PassportStage affine typestate
+  assert.equal(coreCompiler.classifyPassportGateStage("verify.token"), coreCompiler.PassportStage.Verified);
+  assert.equal(coreCompiler.classifyPassportGateStage("Authorize"), coreCompiler.PassportStage.Authorized);
+  assert.equal(coreCompiler.classifyPassportGateStage("seal.record"), coreCompiler.PassportStage.Sealed);
+  assert.equal(coreCompiler.requiredPassportStage("response.body"), coreCompiler.PassportStage.Authorized);
+  assert.equal(coreCompiler.requiredPassportStage("AuditLog.write"), coreCompiler.PassportStage.Sealed);
+  assert.equal(coreCompiler.passportTransitionK3(0, 1, false), 1);
+  assert.equal(coreCompiler.passportTransitionK3(0, 2, false), -1); // stage skip denied
+  assert.equal(coreCompiler.passportTransitionK3(0, 1, true), -1);  // consume-once denied
+  assert.equal(coreCompiler.passportSinkCheckK3(2, 2, false), 1);
+  assert.equal(coreCompiler.passportSinkCheckK3(1, 2, false), -1);
+  assert.equal(coreCompiler.passportSinkCheckK3(3, 2, true), -1);
+
+  // ValueStateFlags lattice
+  const F = coreCompiler.ValueStateFlags;
+  assert.equal(coreCompiler.mergeValueStateFlags(F.Unsafe, F.Safe), F.Unsafe | F.Safe);
+  assert.equal(coreCompiler.isUnsafeUngatedK3(F.Unsafe), -1);
+  assert.equal(coreCompiler.isUnsafeUngatedK3(F.Unsafe | F.Safe), 1);
+  assert.equal(coreCompiler.satisfiesSinkStateK3(F.Validated, "validated"), 1);
+  assert.equal(coreCompiler.satisfiesSinkStateK3(F.Safe, "validated"), -1);
+  assert.equal(coreCompiler.satisfiesSinkStateK3(F.Protected, "redacted"), -1);
+  assert.equal(coreCompiler.satisfiesSinkStateK3(F.Protected | F.Redacted, "redacted"), 1);
+  assert.equal(coreCompiler.satisfiesSinkStateK3(F.Secret, "redacted"), -1);
+  assert.equal(coreCompiler.affineSecretLeaseVerdictK3(), -1);
+  assert.equal(coreCompiler.declassifierShadowVerdictK3(true, false), -1);
+  assert.equal(coreCompiler.declassifierShadowVerdictK3(false, false), 1);
+
+  const mem = new Uint8Array(vs.memory.buffer);
+  for (let i = 0; i < mem.length; i++) {
+    assert.equal(mem[i], 0, "valueState linear memory must be zero-scrubbed at byte " + i);
+  }
+});
+
