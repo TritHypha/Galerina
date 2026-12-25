@@ -1,9 +1,13 @@
 @version 1
 
 /// Pure data-query contract validation decision policies for Galerina (@galerina/data-query, Product Batch 2).
-/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Covers binary observation flags, contract admission, the raw-SQL denial resting state
+/// (rawSqlDenied must be literal true), unreviewed raw-SQL exceptions (blank query name,
+/// reviewer, or justification), unparseable exception expiry timestamps, and the
+/// rawSqlExceptionCount of a query report. Host adapters pass binary observation flags
+/// (0 or 1), K3 verdicts and safe Int64 values; any out-of-domain input is UNKNOWN (0)
+/// and fails closed.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -12,6 +16,18 @@ contract {
 {
   if flag == 0 { return 1 }
   if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
   return 0
 }
 
@@ -38,3 +54,56 @@ contract {
   if errorCount > 0 { return -1 }
   return 1
 }
+
+// Raw SQL denial is the resting state. Legacy: policy.rawSqlDenied !== true.
+// isLiteralTrueFlag is 1 iff the host observed rawSqlDenied === true (strict, no truthiness).
+// +1 denial missing (violation), -1 denial present, 0 UNKNOWN flag.
+pure flow rawSqlDenialMissingK3(isLiteralTrueFlag: Int) -> Int
+contract {
+  intent { "Decide whether a database access policy fails to deny raw SQL with literal true: +1 missing, -1 denied, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isLiteralTrueFlag) == 0 { return 0 }
+  if isLiteralTrueFlag == 1 { return -1 }
+  return 1
+}
+
+// Unreviewed raw SQL exception. Legacy:
+// exception.queryName.trim().length === 0 || exception.reviewedBy.trim().length === 0 || exception.justification.trim().length === 0.
+// Each blank verdict is the K3 result of isNonBlankTrimmedK3 (+1 non-blank, -1 blank, 0 UNKNOWN),
+// or -1 when the host evaluated a non-string receiver natively and found it blank, +1 when non-blank.
+// Short-circuit order: a blank earlier field decides even if a later field is UNKNOWN.
+// +1 unreviewed, -1 reviewed, 0 UNKNOWN.
+pure flow exceptionUnreviewedK3(queryNameNonBlankK3: Int, reviewedByNonBlankK3: Int, justificationNonBlankK3: Int) -> Int
+contract {
+  intent { "Decide whether a raw SQL exception lacks a query name, reviewer, or justification: +1 unreviewed, -1 reviewed, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(queryNameNonBlankK3) == 0 { return 0 }
+  if queryNameNonBlankK3 == 0 { return 0 }
+  if queryNameNonBlankK3 == -1 { return 1 }
+  if isK3Verdict(reviewedByNonBlankK3) == 0 { return 0 }
+  if reviewedByNonBlankK3 == 0 { return 0 }
+  if reviewedByNonBlankK3 == -1 { return 1 }
+  if isK3Verdict(justificationNonBlankK3) == 0 { return 0 }
+  if justificationNonBlankK3 == 0 { return 0 }
+  if justificationNonBlankK3 == -1 { return 1 }
+  return -1
+}
+
+// Exception expiry. Legacy: Number.isNaN(Date.parse(exception.expiresAt)).
+// parseIsNaNFlag is 1 iff the host observed that Date.parse returned NaN.
+// +1 expiry required (violation), -1 parseable, 0 UNKNOWN flag.
+pure flow exceptionExpiryMissingK3(parseIsNaNFlag: Int) -> Int
+contract {
+  intent { "Decide whether a raw SQL exception expiry timestamp is unparseable: +1 missing, -1 parseable, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(parseIsNaNFlag) == 0 { return 0 }
+  if parseIsNaNFlag == 1 { return 1 }
+  return -1
+}
+

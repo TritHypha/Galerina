@@ -9,22 +9,92 @@
   "modules": {
     "data_query_contract_policy": [
       "isBinaryFlag",
+      "isK3Verdict",
       "conditionVerdictK3",
-      "dataqueryContractAdmissionK3"
+      "dataqueryContractAdmissionK3",
+      "rawSqlDenialMissingK3",
+      "exceptionUnreviewedK3",
+      "exceptionExpiryMissingK3"
+    ],
+    "data_query_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "bytesEqualK3",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "isNonBlankTrimmedK3",
+      "isParameterTypeStringAt",
+      "isParameterTypeIntegerAt",
+      "isParameterTypeFloatAt",
+      "isParameterTypeBooleanAt",
+      "isParameterTypeTimestampAt",
+      "isParameterTypeUuidAt",
+      "isParameterTypeJsonAt",
+      "isParameterTypeBinaryAt",
+      "classifyParameterType",
+      "isKnownParameterTypeK3",
+      "isCardinalityOptionAt",
+      "isCardinalityOneAt",
+      "isCardinalityManyAt",
+      "classifyCardinality",
+      "isKnownCardinalityK3",
+      "isCommandEffectInsertAt",
+      "isCommandEffectUpdateAt",
+      "isCommandEffectDeleteAt",
+      "isCommandEffectUpsertAt",
+      "classifyCommandEffect",
+      "isKnownCommandEffectK3",
+      "isSomeKindAt",
+      "isSomeKindK3",
+      "isWarningSeverityAt",
+      "isWarningSeverityK3",
+      "isAsciiLetterByte",
+      "isIdentifierStartByte",
+      "isIdentifierPartByte",
+      "nextScanIndex",
+      "markBadPart",
+      "advanceUnlessBad",
+      "placeholderStartsAt",
+      "recordFoundIndex",
+      "advanceUnlessFound",
+      "markerAt",
+      "markFoundHit",
+      "recordSemiIndex",
+      "isParameterIdentifierK3",
+      "nextPlaceholderColon",
+      "placeholderEnd",
+      "containsInterpolationMarkerK3",
+      "hasStackedStatementK3"
     ]
   },
   "artifacts": {
     "src/data_query_contract_policy.fungi": {
-      "bytes": 1238,
-      "sha256": "5c23259bca194e07bca58dba9665d215d524c35c6cc39b97844332df1d7ecbba"
+      "bytes": 4095,
+      "sha256": "34da6bde2111ba6420accb2c4f22078cd81a9677feff56677a97c244b7d3f909"
     },
     "wasm/data_query_contract_policy.wat": {
-      "bytes": 1248,
-      "sha256": "da244d2299a0adfd21172fc029fdf0562cea17bfed83d0012d963baaaad5a37c"
+      "bytes": 3769,
+      "sha256": "475bfe9b3adb03215426de5b27853c238decf3eb225fe906d3514095bdc94358"
     },
     "wasm/data_query_contract_policy.wasm": {
-      "bytes": 194,
-      "sha256": "353e24466b51ba74741cb7986f438af1eb39105fb6a61578f355c630f2b30f7c"
+      "bytes": 502,
+      "sha256": "b61f4fc78035c96add76945f844b26a0b36fa7cc7b78fdd3fd284e71ae084735"
+    },
+    "src/data_query_token_validators.fungi": {
+      "bytes": 25156,
+      "sha256": "45f6d734c07e1823afe3e12e1e72dab5c4b4ea4a48de934b12ac65f5c86fa776"
+    },
+    "wasm/data_query_token_validators.wat": {
+      "bytes": 66664,
+      "sha256": "d6392c95c38c45abd646ce7eaa1d2a80b93688c231e40bc409eb1e1620755656"
+    },
+    "wasm/data_query_token_validators.wasm": {
+      "bytes": 6920,
+      "sha256": "3d693209d784143464ef3328d8a46f4136d80dc12a117020295b1e4f98e794a7"
     }
   }
 }
