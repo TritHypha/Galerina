@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
 import * as legacy from "../../../../../archive-ts-packages/galerina-core-reports/dist/index.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WASM_DIR = path.resolve(HERE, "..", "wasm");
+const HOST_DIR = path.resolve(HERE, "..", "host");
 const TS = "2026-01-01T00:00:00Z";
 
 // Capture either the value or the error a call produced (sync or async), so
@@ -43,10 +45,15 @@ test("core-reports WASM manifest matches compiled .fungi sources byte-for-byte",
   assert.deepEqual(Object.keys(manifest.modules).sort(), [
     "reports_audit_admission",
     "reports_contract_admission",
+    "reports_numeric_policy",
     "reports_status_policy",
+    "reports_token_validators",
+    "reports_vocab_and_redaction",
   ]);
-  const flows = Object.values(manifest.modules).reduce((n, list) => n + list.length, 0);
-  assert.equal(flows, 40);
+  const wasmExports = Object.values(manifest.modules).reduce((n, list) => n + list.length, 0);
+  assert.equal(wasmExports, 307);
+  const pureFlows = Object.values(manifest.modules).reduce((n, list) => n + list.filter((e) => !e.startsWith("__fungi_")).length, 0);
+  assert.equal(pureFlows, 303);
   for (const name of Object.keys(manifest.modules)) {
     const mod = new WebAssembly.Module(fs.readFileSync(path.join(WASM_DIR, name + ".wasm")));
     assert.equal(WebAssembly.Module.imports(mod).length, 0, name + " imports");
@@ -64,7 +71,7 @@ test("core-reports host exports exactly the legacy public API (plus wasmModules)
       assert.equal(JSON.stringify(fungi[key]), JSON.stringify(legacy[key]), key);
     }
   }
-  assert.deepEqual(Object.keys(fungi.wasmModules).sort(), ["auditAdmission", "contractAdmission", "statusPolicy"]);
+  assert.deepEqual(Object.keys(fungi.wasmModules).sort(), ["auditAdmission", "contractAdmission", "numericPolicy", "statusPolicy", "tokenValidators", "vocabAndRedaction"]);
 });
 
 test("core-reports WASM K3 fail-closed verdicts", () => {
@@ -500,5 +507,230 @@ test("runtime health, scheduler evidence and HOLD pin parity", async () => {
   }
   for (const fn of ["mintFungiAuditCodes", "expandRuntimeAuditCategoriesToTen", "addV1TraceCorrelationKey", "convertSchedulerEvidenceToV1Audit"]) {
     for (const arg of [undefined, {}, { topic: "x" }]) await same(fn, () => fungi[fn](arg), () => legacy[fn](arg));
+  }
+});
+
+test("core-reports host adapters have zero packages-ts/ runtime imports", () => {
+  const hostFiles = fs.readdirSync(HOST_DIR).filter((f) => f.endsWith(".mjs"));
+  assert.equal(hostFiles.length >= 3, true);
+  for (const f of hostFiles) {
+    const text = fs.readFileSync(path.join(HOST_DIR, f), "utf8");
+    for (const line of text.split("\n")) {
+      if (/^\s*import\b/.test(line) || /\bfrom\s+["']/.test(line) || /\bimport\s*\(/.test(line)) {
+        assert.equal(line.includes("packages-ts"), false, f + ": " + line);
+      }
+    }
+  }
+});
+
+test("reports_token_validators direct K3 validators, constant-time equality, and fail-closed bounds", () => {
+  const tv = fungi.wasmModules.tokenValidators;
+  const enc = new TextEncoder();
+  const mem = new Uint8Array(tv.memory.buffer);
+  const call1 = (fn, str) => {
+    const bytes = enc.encode(str);
+    mem.set(bytes, 0);
+    const out = tv[fn](0, bytes.length);
+    mem.fill(0, 0, bytes.length);
+    return out;
+  };
+  const call2 = (fn, a, b) => {
+    const ba = enc.encode(a);
+    const bb = enc.encode(b);
+    mem.set(ba, 0);
+    mem.set(bb, ba.length);
+    const out = tv[fn](0, ba.length, ba.length, bb.length);
+    mem.fill(0, 0, ba.length + bb.length);
+    return out;
+  };
+
+  assert.equal(tv.isBinaryFlag(0), 1);
+  assert.equal(tv.isBinaryFlag(1), 1);
+  assert.equal(tv.isBinaryFlag(2), 0);
+  assert.equal(tv.isBinaryFlag(-1), 0);
+
+  // Out-of-bounds lengths fail closed to 0 (UNKNOWN)
+  assert.equal(tv.isNonBlankTrimmedK3(0, -1), 0);
+  assert.equal(tv.isNonBlankTrimmedK3(0, 65537), 0);
+  assert.equal(tv.isAuditIdK3(0, -1), 0);
+  assert.equal(tv.isHex64LowerK3(0, -1), 0);
+  assert.equal(tv.bytesEqualK3(0, -1, 0, 1), 0);
+  assert.equal(tv.aiSafePathClass(0, -1), -1);
+
+  // Non-blank trimmed UTF-8 whitespace
+  assert.equal(call1("isNonBlankTrimmedK3", ""), -1);
+  assert.equal(call1("isNonBlankTrimmedK3", " \t\n\r\u00a0\ufeff "), -1);
+  assert.equal(call1("isNonBlankTrimmedK3", "  report-1  "), 1);
+
+  // Constant-time bytesEqualK3
+  assert.equal(call2("bytesEqualK3", "a".repeat(64), "a".repeat(64)), 1);
+  assert.equal(call2("bytesEqualK3", "a".repeat(64), "a".repeat(63) + "b"), -1);
+
+  // Token/ID/code validators
+  assert.equal(call1("isAuditIdK3", "evt-01:ok.a_b"), 1);
+  assert.equal(call1("isAuditIdK3", "-bad"), -1);
+  assert.equal(call1("isAuditIdK3", "a".repeat(129)), -1);
+  assert.equal(call1("isIsoUtcFormatK3", "2026-01-01T00:00:00Z"), 1);
+  assert.equal(call1("isIsoUtcFormatK3", "2026-01-01T00:00:00.123Z"), 1);
+  assert.equal(call1("isIsoUtcFormatK3", "2026-01-01T00:00:00+00:00"), -1);
+  assert.equal(call1("isHex64LowerK3", "0123456789abcdef".repeat(4)), 1);
+  assert.equal(call1("isHex64LowerK3", "0123456789ABCDEF".repeat(4)), -1);
+  assert.equal(call1("isProofIdK3", "proof-" + "a".repeat(24)), 1);
+  assert.equal(call1("isProofIdK3", "proof-" + "A".repeat(24)), -1);
+  assert.equal(call1("isDigestNameK3", "@galerina/core-reports:1"), 1);
+  assert.equal(call1("isDigestNameK3", "bad name"), -1);
+  assert.equal(call1("isDigestVersionK3", "1.2.3-beta+4"), 1);
+  assert.equal(call1("isDigestVersionK3", "1.2.3 beta"), -1);
+  assert.equal(call1("isRoutePathAsciiK3", "/api/v1/health"), 1);
+  assert.equal(call1("isRoutePathAsciiK3", "api/v1"), -1);
+  assert.equal(call1("isRoutePathAsciiK3", "/api/v1 bad"), -1);
+  assert.equal(call1("isJsIdentifierK3", "_foo$1"), 1);
+  assert.equal(call1("isJsIdentifierK3", "1foo"), -1);
+  assert.equal(call1("isDiagnosticCodeK3", "FUNGI_REPORT-001"), 1);
+  assert.equal(call1("isDiagnosticCodeK3", "1BAD"), -1);
+  assert.equal(call1("isPolicyIdK3", "pol.alpha_1-a"), 1);
+  assert.equal(call1("isPolicyIdK3", "9bad"), -1);
+  assert.equal(call1("isFungiCodeK3", "FUNGI-REPORT-001"), 1);
+  assert.equal(call1("isFungiCodeK3", "FUNGI-bad"), -1);
+  assert.equal(call1("isFieldNameK3", "field_1"), 1);
+  assert.equal(call1("isFieldNameK3", "field-1"), -1);
+  assert.equal(call1("isAuditPathValidK3", "audit.jsonl"), 1);
+  assert.equal(call1("isAuditPathValidK3", ""), -1);
+  assert.equal(call1("isAuditPathValidK3", "bad\0path"), -1);
+
+  // Path classifier
+  assert.equal(call1("aiSafePathClass", ""), 0);
+  assert.equal(call1("aiSafePathClass", "/etc/passwd"), 1);
+  assert.equal(call1("aiSafePathClass", "C:/Users/secret"), 1);
+  assert.equal(call1("aiSafePathClass", "~/secret"), 1);
+  assert.equal(call1("aiSafePathClass", "file:///etc/passwd"), 1);
+  assert.equal(call1("aiSafePathClass", "src/../secret.txt"), 2);
+  assert.equal(call1("aiSafePathClass", "src/app.fungi"), 3);
+});
+
+test("reports_vocab_and_redaction direct K3 vocabularies, ranks, and secret/field screening", () => {
+  const vr = fungi.wasmModules.vocabAndRedaction;
+  const enc = new TextEncoder();
+  const mem = new Uint8Array(vr.memory.buffer);
+  const call1 = (fn, str, ...extra) => {
+    const bytes = enc.encode(str);
+    mem.set(bytes, 0);
+    const out = vr[fn](0, bytes.length, ...extra);
+    mem.fill(0, 0, bytes.length);
+    return out;
+  };
+
+  assert.equal(vr.isRuntimeTargetK3(0, -1), 0);
+  assert.equal(vr.containsSecretPatternK3(0, -1), 0);
+  assert.equal(vr.isAuditSensitiveFieldNameK3(0, 4, 99), 0);
+
+  assert.equal(call1("isRuntimeAuditStatusK3", "verified"), 1);
+  assert.equal(call1("isRuntimeAuditStatusK3", "bogus"), -1);
+  assert.equal(call1("isRuntimeTargetK3", "optical_io"), 1);
+  assert.equal(call1("isRuntimeTargetK3", "quantum"), -1);
+  assert.equal(call1("isHttpMethodK3", "PATCH"), 1);
+  assert.equal(call1("isHttpMethodK3", "TRACE"), -1);
+  assert.equal(call1("isHoldTopicK3", "scheduler-as-v1"), 1);
+  assert.equal(call1("isHoldTopicK3", "other"), -1);
+  assert.equal(call1("isHoldAuthorityKeyK3", "vokLease"), 1);
+  assert.equal(call1("isHoldAuthorityKeyK3", "topic"), -1);
+
+  assert.equal(call1("sensitivityRankCode", "public"), 0);
+  assert.equal(call1("sensitivityRankCode", "secret"), 4);
+  assert.equal(call1("sensitivityRankCode", "toString"), -1);
+  assert.equal(call1("diagnosticSeverityRankCode", "critical"), 0);
+  assert.equal(call1("diagnosticSeverityRankCode", "info"), 3);
+  assert.equal(call1("diagnosticSeverityRankCode", "unknown"), -1);
+
+  // Secret pattern screening
+  assert.equal(call1("containsSecretPatternK3", "clean audit message"), -1);
+  assert.equal(call1("containsSecretPatternK3", "leaked sk_live_abc123"), 1);
+  assert.equal(call1("containsSecretPatternK3", "leaked sk_test_999"), 1);
+  assert.equal(call1("containsSecretPatternK3", "Authorization: bearer abcdefgh1234"), 1);
+  assert.equal(call1("containsSecretPatternK3", "-----BEGIN RSA PRIVATE KEY-----"), 1);
+  assert.equal(call1("containsSecretPatternK3", "myBearer token12345678"), -1);
+
+  // Sensitive field-name screening
+  assert.equal(call1("isAuditSensitiveFieldNameK3", "apiKey", 1), 1);
+  assert.equal(call1("isAuditSensitiveFieldNameK3", "cookieName", 1), -1);
+  assert.equal(call1("isAuditSensitiveFieldNameK3", "refreshInterval", 2), -1);
+  assert.equal(call1("isAuditSensitiveFieldNameK3", "tokenCount", 2), -1);
+  assert.equal(call1("isAuditSensitiveFieldNameK3", "tokenCount", 1), 1);
+  assert.equal(call1("isConsoleSensitiveNameK3", "connectionString"), 1);
+  assert.equal(call1("isConsoleSensitiveNameK3", "connection_string"), 1);
+  assert.equal(call1("isConsoleSensitiveNameK3", "api_key"), 1);
+  assert.equal(call1("isConsoleSensitiveNameK3", "displayName"), -1);
+});
+
+test("reports_numeric_policy direct K3 Int64 bounds and dump/status limits", () => {
+  const np = fungi.wasmModules.numericPolicy;
+  assert.equal(np.isBinaryFlag(0), 1);
+  assert.equal(np.isBinaryFlag(1), 1);
+  assert.equal(np.isBinaryFlag(2), 0);
+
+  assert.equal(np.nonNegativeInt64VerdictK3(1, 0n), 1);
+  assert.equal(np.nonNegativeInt64VerdictK3(1, 9007199254740991n), 1);
+  assert.equal(np.nonNegativeInt64VerdictK3(1, -1n), -1);
+  assert.equal(np.nonNegativeInt64VerdictK3(0, 5n), -1);
+  assert.equal(np.nonNegativeInt64VerdictK3(2, 5n), 0);
+
+  assert.equal(np.boundedCountInt64VerdictK3(1, 100000n, 100000n), 1);
+  assert.equal(np.boundedCountInt64VerdictK3(1, 100001n, 100000n), -1);
+  assert.equal(np.boundedCountInt64VerdictK3(1, -1n, 100000n), -1);
+  assert.equal(np.boundedCountInt64VerdictK3(1, 0n, -1n), 0);
+
+  assert.equal(np.boundedItemCountI64(75n, 50n), 50n);
+  assert.equal(np.truncatedItemCountI64(75n, 50n), 25n);
+  assert.equal(np.truncatedItemCountI64(10n, 50n), 0n);
+
+  assert.equal(np.consoleDumpDepthVerdictK3(3, 4), 1);
+  assert.equal(np.consoleDumpDepthVerdictK3(4, 4), -1);
+  assert.equal(np.consoleDumpDepthVerdictK3(-1, 4), 0);
+  assert.equal(np.consoleDumpKeysVerdictK3(99, 100), 1);
+  assert.equal(np.consoleDumpKeysVerdictK3(100, 100), -1);
+  assert.equal(np.consoleDumpBytesVerdictK3(4096, 4096), 1);
+  assert.equal(np.consoleDumpBytesVerdictK3(4097, 4096), -1);
+  assert.equal(np.secretScanDepthVerdictK3(15, 16), 1);
+  assert.equal(np.secretScanDepthVerdictK3(16, 16), -1);
+
+  assert.equal(np.reportStatusFromCountsCode(1n, 0n, 0n), 4);
+  assert.equal(np.reportStatusFromCountsCode(0n, 1n, 0n), 3);
+  assert.equal(np.reportStatusFromCountsCode(0n, 0n, 1n), 2);
+  assert.equal(np.reportStatusFromCountsCode(0n, 0n, 0n), 1);
+  assert.equal(np.reportStatusFromCountsCode(-1n, 0n, 0n), 0);
+});
+
+test("WASM scratch memory is scrubbed to zero after secret & token calls", () => {
+  // Exercise both tokenValidators and vocabAndRedaction with sensitive inputs
+  assert.equal(fungi.containsSecretMaterial("sk_live_SUPERSECRET12345"), true);
+  assert.equal(fungi.containsSecretMaterial("Bearer supersecrettoken987654321"), true);
+  assert.equal(fungi.containsSecretMaterial("-----BEGIN RSA PRIVATE KEY-----"), true);
+  assert.equal(fungi.isAuditId("evt-secret-check-001"), true);
+  assert.equal(fungi.isAuditTimestamp("2026-01-01T00:00:00Z"), true);
+  fungi.renderConsoleScope({ apiKey: "secret-val", okField: "safe" });
+
+  const tvMem = new Uint8Array(fungi.wasmModules.tokenValidators.memory.buffer);
+  const vrMem = new Uint8Array(fungi.wasmModules.vocabAndRedaction.memory.buffer);
+  assert.equal(tvMem.every((b) => b === 0), true, "tokenValidators WASM memory must be scrubbed");
+  assert.equal(vrMem.every((b) => b === 0), true, "vocabAndRedaction WASM memory must be scrubbed");
+});
+
+test("all 11 archived legacy core-reports test suites pass against the fungi host via redirect-loader", () => {
+  const legacyTestDir = path.resolve(HERE, "..", "..", "..", "..", "..", "archive-ts-packages", "galerina-core-reports", "tests");
+  const loaderUrl = pathToFileURL(path.join(HERE, "redirect-loader.mjs")).href;
+  const hostEntry = path.join(HOST_DIR, "index.mjs");
+  const testFiles = fs.readdirSync(legacyTestDir).filter((f) => f.endsWith(".test.mjs")).sort();
+  assert.equal(testFiles.length, 11);
+  for (const tf of testFiles) {
+    const full = path.join(legacyTestDir, tf);
+    const res = spawnSync(process.execPath, ["--import", `data:text/javascript,import { register } from "node:module"; register(${JSON.stringify(loaderUrl)});`, "--test", full], {
+      env: {
+        ...process.env,
+        FUNGI_PARITY_PKG: "core-reports",
+        FUNGI_PARITY_HOST: hostEntry,
+      },
+      encoding: "utf8",
+    });
+    assert.equal(res.status, 0, `Legacy suite ${tf} failed:\n${res.stdout}\n${res.stderr}`);
   }
 });

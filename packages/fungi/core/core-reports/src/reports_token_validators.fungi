@@ -1,0 +1,734 @@
+@version 1
+
+/// Zero-import byte-slice validators, identifier/regex replacements, path classifiers,
+/// and constant-time equality checks for Galerina Core Reports (@galerina/core-reports).
+/// Uses Slice.readU8 and Slice.eqBytesK3 with fail-closed K3 verdicts.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 iff both acc and item are +1, else -1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+// Constant-time byte-slice equality via Slice.eqBytesK3: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices in linear memory in constant time: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow isAsciiTrimWsByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII JS trim whitespace (HT, LF, VT, FF, CR, SP), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b >= 9 && b <= 13 { return 1 }
+  return 0
+}
+
+pure flow wsStepAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-8 whitespace sequence width (1, 2, or 3) at index i, or 0 if non-whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  let b0: Int = Slice.readU8(base, len, i)
+  if isAsciiTrimWsByte(b0) == 1 { return 1 }
+  if b0 == 194 && i + 1 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    if b1 == 160 { return 2 }
+    return 0
+  }
+  if b0 == 239 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 187 && b2 == 191 { return 3 }
+    return 0
+  }
+  return 0
+}
+
+pure flow markFoundIfZero(found: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 if already found or step == 0, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow nextWsIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by step when step > 0, or jump to len to terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return len
+}
+
+// Validate non-blank string after trimming ASCII ws, U+00A0, and U+FEFF.
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether UTF-8 bytes contain any non-whitespace character: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    found = markFoundIfZero(found, step)
+    i = nextWsIndex(i, step, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+// Character class helpers (+1 match, -1 no match).
+pure flow isAsciiLetterByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is ASCII A-Z or a-z, else -1." }
+  effects {}
+}
+{
+  if b >= 65 && b <= 90 { return 1 }
+  if b >= 97 && b <= 122 { return 1 }
+  return -1
+}
+
+pure flow isAsciiDigitByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is ASCII 0-9, else -1." }
+  effects {}
+}
+{
+  if b >= 48 && b <= 57 { return 1 }
+  return -1
+}
+
+pure flow isAsciiAlnumByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is ASCII A-Z, a-z, or 0-9, else -1." }
+  effects {}
+}
+{
+  if b >= 65 && b <= 90 { return 1 }
+  if b >= 97 && b <= 122 { return 1 }
+  if b >= 48 && b <= 57 { return 1 }
+  return -1
+}
+
+pure flow isHexLowerByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is lowercase hex [0-9a-f], else -1." }
+  effects {}
+}
+{
+  if b >= 48 && b <= 57 { return 1 }
+  if b >= 97 && b <= 102 { return 1 }
+  return -1
+}
+
+pure flow isAuditIdBodyByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is in [A-Za-z0-9._:-], else -1." }
+  effects {}
+}
+{
+  if isAsciiAlnumByte(b) == 1 { return 1 }
+  if b == 46 { return 1 }
+  if b == 95 { return 1 }
+  if b == 58 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+// Validate ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$
+pure flow isAuditIdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate audit id (^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if len > 128 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let first: Int = Slice.readU8(base, len, 0)
+  if isAsciiAlnumByte(first) != 1 { return -1 }
+  mut acc: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let ch: Int = Slice.readU8(base, len, i)
+    acc = combineAllOk(acc, isAuditIdBodyByte(ch))
+    i = i + 1
+  }
+  return acc
+}
+
+// Validate ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$
+pure flow isIsoUtcFormatK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ISO-8601 UTC timestamp syntax: +1 valid format, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != 20 && len != 22 && len != 23 && len != 24 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 1)) != 1 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 2)) != 1 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 3)) != 1 { return -1 }
+  if Slice.readU8(base, len, 4) != 45 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 5)) != 1 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 6)) != 1 { return -1 }
+  if Slice.readU8(base, len, 7) != 45 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 8)) != 1 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 9)) != 1 { return -1 }
+  if Slice.readU8(base, len, 10) != 84 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 11)) != 1 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 12)) != 1 { return -1 }
+  if Slice.readU8(base, len, 13) != 58 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 14)) != 1 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 15)) != 1 { return -1 }
+  if Slice.readU8(base, len, 16) != 58 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 17)) != 1 { return -1 }
+  if isAsciiDigitByte(Slice.readU8(base, len, 18)) != 1 { return -1 }
+  if len == 20 {
+    if Slice.readU8(base, len, 19) == 90 { return 1 }
+    return -1
+  }
+  if Slice.readU8(base, len, 19) != 46 { return -1 }
+  if Slice.readU8(base, len, len - 1) != 90 { return -1 }
+  mut acc: Int = 1
+  mut i: Int = 20
+  let end: Int = len - 1
+  while i < end {
+    acc = combineAllOk(acc, isAsciiDigitByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+// Validate ^[0-9a-f]{64}$
+pure flow isHex64LowerK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate 64-character lowercase hex digest: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut acc: Int = 1
+  mut i: Int = 0
+  while i < 64 {
+    acc = combineAllOk(acc, isHexLowerByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+// Validate ^proof-[0-9a-f]{24}$
+pure flow isProofIdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate proofId (^proof-[0-9a-f]{24}$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != 30 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return -1 }
+  if Slice.readU8(base, len, 1) != 114 { return -1 }
+  if Slice.readU8(base, len, 2) != 111 { return -1 }
+  if Slice.readU8(base, len, 3) != 111 { return -1 }
+  if Slice.readU8(base, len, 4) != 102 { return -1 }
+  if Slice.readU8(base, len, 5) != 45 { return -1 }
+  mut acc: Int = 1
+  mut i: Int = 6
+  while i < 30 {
+    acc = combineAllOk(acc, isHexLowerByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isDigestNameByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is in [A-Za-z0-9@._/:-], else -1." }
+  effects {}
+}
+{
+  if isAsciiAlnumByte(b) == 1 { return 1 }
+  if b == 64 { return 1 }
+  if b == 46 { return 1 }
+  if b == 95 { return 1 }
+  if b == 47 { return 1 }
+  if b == 58 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+// Validate ^[A-Za-z0-9@._/:-]{1,64}$
+pure flow isDigestNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate AI digest name (^[A-Za-z0-9@._/:-]{1,64}$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut acc: Int = 1
+  mut i: Int = 0
+  while i < len {
+    acc = combineAllOk(acc, isDigestNameByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isDigestVersionByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is in [0-9A-Za-z.+-], else -1." }
+  effects {}
+}
+{
+  if isAsciiAlnumByte(b) == 1 { return 1 }
+  if b == 46 { return 1 }
+  if b == 43 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+// Validate ^[0-9A-Za-z.+-]{1,32}$
+pure flow isDigestVersionK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate AI digest version (^[0-9A-Za-z.+-]{1,32}$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if len > 32 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut acc: Int = 1
+  mut i: Int = 0
+  while i < len {
+    acc = combineAllOk(acc, isDigestVersionByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isPrintableAsciiNoSpaceByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is in 0x21..0x7e, else -1." }
+  effects {}
+}
+{
+  if b >= 33 && b <= 126 { return 1 }
+  return -1
+}
+
+// Validate startsWith("/") && /^[\x21-\x7e]+$/
+pure flow isRoutePathAsciiK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate route path begins with '/' and contains only printable non-space ASCII: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 47 { return -1 }
+  mut acc: Int = 1
+  mut i: Int = 1
+  while i < len {
+    acc = combineAllOk(acc, isPrintableAsciiNoSpaceByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isJsIdentStartByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is in [A-Za-z_$], else -1." }
+  effects {}
+}
+{
+  if isAsciiLetterByte(b) == 1 { return 1 }
+  if b == 95 { return 1 }
+  if b == 36 { return 1 }
+  return -1
+}
+
+pure flow isJsIdentBodyByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is in [A-Za-z0-9_$], else -1." }
+  effects {}
+}
+{
+  if isAsciiAlnumByte(b) == 1 { return 1 }
+  if b == 95 { return 1 }
+  if b == 36 { return 1 }
+  return -1
+}
+
+// Validate ^[A-Za-z_$][\w$]*$
+pure flow isJsIdentifierK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate simple JS identifier (^[A-Za-z_$][A-Za-z0-9_$]*$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isJsIdentStartByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut acc: Int = 1
+  mut i: Int = 1
+  while i < len {
+    acc = combineAllOk(acc, isJsIdentBodyByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isDiagCodeBodyByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is in [A-Za-z0-9_-], else -1." }
+  effects {}
+}
+{
+  if isAsciiAlnumByte(b) == 1 { return 1 }
+  if b == 95 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+// Validate ^[A-Za-z][A-Za-z0-9_-]{0,63}$
+pure flow isDiagnosticCodeK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate diagnostic code (^[A-Za-z][A-Za-z0-9_-]{0,63}$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAsciiLetterByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut acc: Int = 1
+  mut i: Int = 1
+  while i < len {
+    acc = combineAllOk(acc, isDiagCodeBodyByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isPolicyIdBodyByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is in [A-Za-z0-9._-], else -1." }
+  effects {}
+}
+{
+  if isAsciiAlnumByte(b) == 1 { return 1 }
+  if b == 46 { return 1 }
+  if b == 95 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+// Validate ^[A-Za-z][A-Za-z0-9._-]{0,63}$
+pure flow isPolicyIdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate policy/finding/target id (^[A-Za-z][A-Za-z0-9._-]{0,63}$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAsciiLetterByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut acc: Int = 1
+  mut i: Int = 1
+  while i < len {
+    acc = combineAllOk(acc, isPolicyIdBodyByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isFungiCodeBodyByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is in [A-Z0-9-], else -1." }
+  effects {}
+}
+{
+  if b >= 65 && b <= 90 { return 1 }
+  if b >= 48 && b <= 57 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+// Validate ^FUNGI-[A-Z0-9-]{1,48}$
+pure flow isFungiCodeK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate FUNGI diagnostic code (^FUNGI-[A-Z0-9-]{1,48}$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len < 7 { return -1 }
+  if len > 54 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 70 { return -1 }
+  if Slice.readU8(base, len, 1) != 85 { return -1 }
+  if Slice.readU8(base, len, 2) != 78 { return -1 }
+  if Slice.readU8(base, len, 3) != 71 { return -1 }
+  if Slice.readU8(base, len, 4) != 73 { return -1 }
+  if Slice.readU8(base, len, 5) != 45 { return -1 }
+  mut acc: Int = 1
+  mut i: Int = 6
+  while i < len {
+    acc = combineAllOk(acc, isFungiCodeBodyByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isFieldNameBodyByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is in [A-Za-z0-9_], else -1." }
+  effects {}
+}
+{
+  if isAsciiAlnumByte(b) == 1 { return 1 }
+  if b == 95 { return 1 }
+  return -1
+}
+
+// Validate ^[A-Za-z][A-Za-z0-9_]{0,63}$
+pure flow isFieldNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate policy field name (^[A-Za-z][A-Za-z0-9_]{0,63}$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAsciiLetterByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut acc: Int = 1
+  mut i: Int = 1
+  while i < len {
+    acc = combineAllOk(acc, isFieldNameBodyByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isNonZeroByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is non-NUL, else -1." }
+  effects {}
+}
+{
+  if b == 0 { return -1 }
+  return 1
+}
+
+// Validate audit JSONL file path is non-empty and contains no NUL byte.
+pure flow isAuditPathValidK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate audit file path is non-empty and NUL-free: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut acc: Int = 1
+  mut i: Int = 0
+  while i < len {
+    acc = combineAllOk(acc, isNonZeroByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isUriSchemeCharByte(b: Int) -> Int
+contract {
+  intent { "Return +1 iff byte b is in [A-Za-z0-9+.-], else -1." }
+  effects {}
+}
+{
+  if isAsciiAlnumByte(b) == 1 { return 1 }
+  if b == 43 { return 1 }
+  if b == 46 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+pure flow nextSchemeState(state: Int, b: Int) -> Int
+contract {
+  intent { "Advance URI scheme prefix scanner: 0=scanning, 1=found colon, -1=not scheme." }
+  effects {}
+}
+{
+  if state != 0 { return state }
+  if b == 58 { return 1 }
+  if isUriSchemeCharByte(b) == 1 { return 0 }
+  return -1
+}
+
+pure flow hasUriSchemePrefix(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice starts with ^[A-Za-z][A-Za-z0-9+.-]*:, else 0." }
+  effects {}
+}
+{
+  if len < 2 { return 0 }
+  if len > 65536 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAsciiLetterByte(Slice.readU8(base, len, 0)) != 1 { return 0 }
+  mut state: Int = 0
+  mut i: Int = 1
+  while i < len {
+    state = nextSchemeState(state, Slice.readU8(base, len, i))
+    i = i + 1
+  }
+  if state == 1 { return 1 }
+  return 0
+}
+
+pure flow isSlashByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is '/' or '\\', else 0." }
+  effects {}
+}
+{
+  if b == 47 { return 1 }
+  if b == 92 { return 1 }
+  return 0
+}
+
+pure flow nextDotDotState(state: Int, b: Int) -> Int
+contract {
+  intent { "Advance segment scanner for '..': 0=seg start, 1=one dot, 2=two dots, 3=other seg chars, 4=found '..' segment." }
+  effects {}
+}
+{
+  if state == 4 { return 4 }
+  if isSlashByte(b) == 1 {
+    if state == 2 { return 4 }
+    return 0
+  }
+  if state == 0 && b == 46 { return 1 }
+  if state == 1 && b == 46 { return 2 }
+  return 3
+}
+
+pure flow hasDotDotSegment(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slash-delimited path contains a '..' segment, else 0." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 65536 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut state: Int = 0
+  mut i: Int = 0
+  while i < len {
+    state = nextDotDotState(state, Slice.readU8(base, len, i))
+    i = i + 1
+  }
+  if state == 2 { return 1 }
+  if state == 4 { return 1 }
+  return 0
+}
+
+// Classify aiSafePath: 0=empty (<unknown>), 1=absolute/scheme/tilde (<absolute>), 2=escaping (<outside>), 3=safe relative, -1=UNKNOWN.
+pure flow aiSafePathClass(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a path for AI digest safety: 0 empty, 1 absolute/scheme, 2 escaping '..', 3 safe relative, -1 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 65536 { return -1 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -1 }
+  let b0: Int = Slice.readU8(base, len, 0)
+  if isSlashByte(b0) == 1 { return 1 }
+  if b0 == 126 { return 1 }
+  if len >= 3 && isAsciiLetterByte(b0) == 1 && Slice.readU8(base, len, 1) == 58 && isSlashByte(Slice.readU8(base, len, 2)) == 1 {
+    return 1
+  }
+  if hasUriSchemePrefix(base, len) == 1 { return 1 }
+  if hasDotDotSegment(base, len) == 1 { return 2 }
+  return 3
+}

@@ -8,33 +8,26 @@
 // Hostile getters that throw are contained exactly as the TypeScript oracle
 // contains them.
 
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import {
+    wasmModules,
+    bit,
+    isSafeI64,
+    toI64,
+    callByteValidator,
+    callByteClassifier,
+    callTwoStringEqualK3,
+    isNonBlankWasmK3,
+    containsSecretPatternWasmK3,
+} from "./_k3.mjs";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const WASM_DIR = path.resolve(HERE, "..", "wasm");
+export { wasmModules };
 
-function loadWasm(name) {
-    const bytes = fs.readFileSync(path.join(WASM_DIR, name + ".wasm"));
-    const mod = new WebAssembly.Module(bytes);
-    if (WebAssembly.Module.imports(mod).length !== 0) {
-        throw new Error(name + ".wasm must have 0 imports");
-    }
-    return new WebAssembly.Instance(mod).exports;
-}
-
-const statusWasm = loadWasm("reports_status_policy");
-const auditWasm = loadWasm("reports_audit_admission");
-const contractWasm = loadWasm("reports_contract_admission");
-
-export const wasmModules = Object.freeze({
-    statusPolicy: statusWasm,
-    auditAdmission: auditWasm,
-    contractAdmission: contractWasm,
-});
-
-const bit = (value) => (value ? 1 : 0);
+const statusWasm = wasmModules.statusPolicy;
+const auditWasm = wasmModules.auditAdmission;
+const contractWasm = wasmModules.contractAdmission;
+const tokenWasm = wasmModules.tokenValidators;
+const vocabWasm = wasmModules.vocabAndRedaction;
+const numericWasm = wasmModules.numericPolicy;
 
 
 // ---- shared/audit-status.ts ----
@@ -49,17 +42,15 @@ function isRuntimeAuditReference(value) {
     if (typeof value !== "object" || value === null || Array.isArray(value))
         return false;
     const r = value;
-    return Object.keys(r).length === 2 && typeof r.type === "string" && RUNTIME_AUDIT_REFERENCE_TYPES.includes(r.type) && isAuditId(r.id);
+    return Object.keys(r).length === 2 && callByteValidator(vocabWasm, "isRuntimeAuditRefTypeK3", r.type) === 1 && isAuditId(r.id);
 }
-const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
-const ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 /** Ids: 1..128 chars of [A-Za-z0-9._:-], starting alphanumeric. */
 function isAuditId(value) {
-    return typeof value === "string" && ID.test(value);
+    return callByteValidator(tokenWasm, "isAuditIdK3", value) === 1;
 }
 /** ISO-8601 UTC timestamps only ("...Z"), and they must parse. */
 function isAuditTimestamp(value) {
-    return typeof value === "string" && ISO_UTC.test(value) && Number.isFinite(Date.parse(value));
+    return callByteValidator(tokenWasm, "isIsoUtcFormatK3", value) === 1 && Number.isFinite(Date.parse(value));
 }
 
 // ---- shared/report-codes.ts ----
@@ -100,65 +91,18 @@ const REPORT_RUNTIME_TARGETS = Object.freeze(["cpu", "node", "wasm", "browser-wa
 // ---- audit/audit-redaction.ts ----
 // Conservative secret-material screening for audit artefacts; acceptance is not proof that data is secret-free.
 // Audit logs store hashes, status flags, presence checks and capability names only.
-const SECRET_PATTERNS = Object.freeze([
-    /sk_(?:live|test)_[A-Za-z0-9]/,
-    /\bBearer\s+[A-Za-z0-9._~+/-]{8,}/i,
-    /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-]);
 const MAX_DEPTH = 16;
-const SENSITIVE_FIELD_PARTS = new Set([
-    "password",
-    "passwd",
-    "passphrase",
-    "secret",
-    "token",
-    "credential",
-    "credentials",
-    "authorization",
-    "bearer",
-    "cookie",
-    "session",
-    "refresh",
-    "jwt",
-    "otp",
-    "pin",
-    "nonce",
-    "csrf",
-    "seed",
-]);
-const NON_SECRET_FIELD_SUFFIXES = new Set([
-    "count",
-    "length",
-    "present",
-    "configured",
-    "exists",
-    "status",
-]);
 function isSensitiveFieldName(name, value) {
-    const parts = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-    if (parts.length === 0)
-        return false;
-    if (parts.length === 2 && parts[0] === "cookie" && parts[1] === "name" && typeof value === "string")
-        return false;
-    if (parts.length === 2 && parts[0] === "refresh" && parts[1] === "interval" &&
-        (typeof value === "string" || typeof value === "number"))
-        return false;
-    const suffix = parts[parts.length - 1];
-    if ((typeof value === "boolean" || typeof value === "number") && NON_SECRET_FIELD_SUFFIXES.has(suffix))
-        return false;
-    return parts.some((part) => SENSITIVE_FIELD_PARTS.has(part)) ||
-        (parts.includes("connection") && parts.includes("string")) ||
-        ((parts.includes("api") || parts.includes("access") || parts.includes("private") || parts.includes("client") ||
-            parts.includes("signing") || parts.includes("encryption") || parts.includes("master")) &&
-            parts.some((part) => part === "key" || part === "keys"));
+    const valueTypeCode = typeof value === "string" ? 1 : typeof value === "number" ? 2 : typeof value === "boolean" ? 3 : 0;
+    return callByteValidator(vocabWasm, "isAuditSensitiveFieldNameK3", name, valueTypeCode) !== -1;
 }
 /** True when any string reachable in `value` (keys included) looks like secret material. Over-deep or cyclic input counts as unsafe. */
 function containsSecretMaterial(value, depth = 0, seen = new WeakSet()) {
     if (typeof value === "string")
-        return SECRET_PATTERNS.some((p) => p.test(value));
+        return containsSecretPatternWasmK3(value) !== -1;
     if (typeof value !== "object" || value === null)
         return false;
-    if (depth >= MAX_DEPTH || seen.has(value))
+    if (numericWasm.secretScanDepthVerdictK3(depth, MAX_DEPTH) !== 1 || seen.has(value))
         return true;
     seen.add(value);
     try {
@@ -216,9 +160,9 @@ function validateRuntimeAuditEvent(event) {
         add("FUNGI-REPORT-002", "eventId is invalid.", "eventId");
     if (auditWasm.scalarValidityVerdictK3(bit(isAuditTimestamp(event.timestamp))) !== 1)
         add("FUNGI-REPORT-003", "timestamp must be ISO-8601 UTC.", "timestamp");
-    if (auditWasm.closedSetVerdictK3(bit(typeof event.category === "string"), bit(typeof event.category === "string" && RUNTIME_AUDIT_CATEGORIES.includes(event.category))) !== 1)
+    if (auditWasm.closedSetVerdictK3(bit(typeof event.category === "string"), bit(typeof event.category === "string" && callByteValidator(vocabWasm, "isRuntimeAuditCategoryK3", event.category) === 1)) !== 1)
         add("FUNGI-REPORT-002", "category is invalid.", "category");
-    if (auditWasm.closedSetVerdictK3(bit(typeof event.status === "string"), bit(typeof event.status === "string" && RUNTIME_AUDIT_STATUSES.includes(event.status))) !== 1)
+    if (auditWasm.closedSetVerdictK3(bit(typeof event.status === "string"), bit(typeof event.status === "string" && callByteValidator(vocabWasm, "isRuntimeAuditStatusK3", event.status) === 1)) !== 1)
         add("FUNGI-REPORT-002", "status must be a v0.2 RuntimeAuditStatus.", "status");
     if (!shortText(event.message, AUDIT_MESSAGE_MAX))
         add("FUNGI-REPORT-002", `message must be 1..${AUDIT_MESSAGE_MAX} characters.`, "message");
@@ -233,7 +177,7 @@ function validateRuntimeAuditEvent(event) {
             add("FUNGI-REPORT-002", "runtime.runtimeId is invalid.", "runtime.runtimeId");
         if (!shortText(rt.environment))
             add("FUNGI-REPORT-002", "runtime.environment is required.", "runtime.environment");
-        if (auditWasm.closedSetVerdictK3(bit(typeof rt.target === "string"), bit(typeof rt.target === "string" && REPORT_RUNTIME_TARGETS.includes(rt.target))) !== 1)
+        if (auditWasm.closedSetVerdictK3(bit(typeof rt.target === "string"), bit(typeof rt.target === "string" && callByteValidator(vocabWasm, "isRuntimeTargetK3", rt.target) === 1)) !== 1)
             add("FUNGI-REPORT-002", "runtime.target is invalid.", "runtime.target");
         if (!shortText(rt.processId))
             add("FUNGI-REPORT-002", "runtime.processId is required.", "runtime.processId");
@@ -295,7 +239,7 @@ function serializeAuditEvent(event) {
 }
 /** Validates and serialises first, then appends exactly one "\n"-terminated line. Nothing is written for a refused event. */
 async function appendAuditEvent(event, filePath, append) {
-    if (auditWasm.auditPathVerdictK3(bit(typeof filePath === "string"), bit(typeof filePath === "string" && filePath.length > 0), bit(typeof filePath === "string" && filePath.includes("\0"))) !== 1)
+    if (callByteValidator(tokenWasm, "isAuditPathValidK3", filePath) !== 1)
         throw new Error("FUNGI-REPORT-005: audit file path is invalid.");
     const line = serializeAuditEvent(event);
     await append(filePath, `${line}\n`);
@@ -323,7 +267,7 @@ function validateDenialReport(report) {
             add("FUNGI-DENIAL-003", `Unknown denial field ${key}.`, key);
     if (d.schemaVersion !== "galerina.denial.v1")
         add("FUNGI-DENIAL-001", "schemaVersion must be galerina.denial.v1.", "schemaVersion");
-    if (auditWasm.closedSetVerdictK3(bit(typeof d.category === "string"), bit(typeof d.category === "string" && DENIAL_CATEGORIES.includes(d.category))) !== 1)
+    if (auditWasm.closedSetVerdictK3(bit(typeof d.category === "string"), bit(typeof d.category === "string" && callByteValidator(vocabWasm, "isDenialCategoryK3", d.category) === 1)) !== 1)
         add("FUNGI-DENIAL-002", "category is invalid.", "category");
     if (auditWasm.scalarValidityVerdictK3(bit(isAuditId(d.denialId))) !== 1)
         add("FUNGI-DENIAL-003", "denialId is invalid.", "denialId");
@@ -460,7 +404,7 @@ function validateEffectEvidence(value, path = "effectEvidence") {
 async function buildRuntimeEvidence(params) {
     if (auditWasm.scalarValidityVerdictK3(bit(isAuditId(params.runtimeId))) !== 1)
         throw new Error("FUNGI-EVIDENCE-002: runtimeId is invalid.");
-    if (auditWasm.closedSetVerdictK3(bit(typeof params.target === "string"), bit(REPORT_RUNTIME_TARGETS.includes(params.target))) !== 1)
+    if (auditWasm.closedSetVerdictK3(bit(typeof params.target === "string"), bit(callByteValidator(vocabWasm, "isRuntimeTargetK3", params.target) === 1)) !== 1)
         throw new Error("FUNGI-EVIDENCE-002: target is invalid.");
     if (typeof params.environment !== "string" || params.environment.length === 0)
         throw new Error("FUNGI-EVIDENCE-002: environment is required.");
@@ -641,7 +585,6 @@ async function buildExecutionProof(paths, io) {
 
 // ---- proofs/proof-validator.ts ----
 // validateExecutionProof (TODO pass, Grok 2026-10-05; owner may revisit).
-const HEX64 = /^[0-9a-f]{64}$/;
 function validateExecutionProofShape(proof) {
     const out = [];
     const add = (code, message, path) => { out.push(Object.freeze({ code, severity: "error", message, path })); };
@@ -652,7 +595,7 @@ function validateExecutionProofShape(proof) {
     const p = proof;
     if (p.schemaVersion !== "galerina.proof.v1")
         add("FUNGI-PROOF-001", "schemaVersion must be galerina.proof.v1.", "schemaVersion");
-    if (typeof p.proofId !== "string" || !/^proof-[0-9a-f]{24}$/.test(p.proofId))
+    if (callByteValidator(tokenWasm, "isProofIdK3", p.proofId) !== 1)
         add("FUNGI-PROOF-002", "proofId is invalid.", "proofId");
     if (!isAuditTimestamp(p.generatedAt))
         add("FUNGI-PROOF-002", "generatedAt must be ISO-8601 UTC.", "generatedAt");
@@ -664,7 +607,7 @@ function validateExecutionProofShape(proof) {
         if (keys.length !== PROOF_HASH_FIELDS.length || !PROOF_HASH_FIELDS.every((f) => keys.includes(f)))
             add("FUNGI-PROOF-003", "hashes must have exactly the five hash fields.", "hashes");
         for (const f of PROOF_HASH_FIELDS)
-            if (!HEX64.test(String(h[f])))
+            if (callByteValidator(tokenWasm, "isHex64LowerK3", String(h[f])) !== 1)
                 add("FUNGI-PROOF-003", `${f} must be 64 lowercase hex characters.`, `hashes.${f}`);
     }
     for (const key of Object.keys(p))
@@ -676,7 +619,7 @@ function validateExecutionProofShape(proof) {
 async function validateExecutionProof(proof, paths, io) {
     if (auditWasm.problemFreeVerdictK3(bit(validateExecutionProofShape(proof).length > 0)) !== 1)
         return false;
-    if (auditWasm.scalarValidityVerdictK3(bit(proof.proofId === proofIdFor(proof.hashes))) !== 1)
+    if (callTwoStringEqualK3(proof.proofId, proofIdFor(proof.hashes)) !== 1)
         return false;
     let actual;
     try {
@@ -685,14 +628,13 @@ async function validateExecutionProof(proof, paths, io) {
     catch {
         return false;
     }
-    let diff = 0;
+    let allEqual = 1;
     for (const f of PROOF_HASH_FIELDS) {
-        const a = actual[f];
-        const b = proof.hashes[f];
-        for (let i = 0; i < 64; i += 1)
-            diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+        const eq = callTwoStringEqualK3(actual[f], proof.hashes[f]);
+        if (eq !== 1)
+            allEqual = 0;
     }
-    return auditWasm.proofVerifiedVerdictK3(1, 1, bit(diff === 0)) === 1;
+    return auditWasm.proofVerifiedVerdictK3(1, 1, allEqual) === 1;
 }
 
 // ---- proofs/proof-report.ts ----
@@ -725,21 +667,15 @@ function createProofReport(proof, verified) {
 const AI_DIGEST_MAX_TEXT = 200;
 const AI_DIGEST_MAX_ITEMS = 50;
 const AI_DIGEST_MAX_INPUT = 4096;
-const SEVERITY_RANK = {
-    critical: 0,
-    error: 1,
-    warning: 2,
-    info: 3,
-};
 const SEVERITY_LETTER = {
     critical: "C",
     error: "E",
     warning: "W",
     info: "I",
 };
-const HTTP_METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
-const AUTH_VALUES = new Set(["required", "optional", "none"]);
-const NAME_RE = /^[A-Za-z0-9@._/:-]{1,64}$/;
+function severityRank(severity) {
+    return callByteClassifier(vocabWasm, "diagnosticSeverityRankCode", severity, -1);
+}
 /** Redact and bound one free-text string. */
 function aiSafeText(input, max = AI_DIGEST_MAX_TEXT) {
     // Bound the work before any regex runs (owner may revisit).
@@ -765,23 +701,28 @@ function aiSafeText(input, max = AI_DIGEST_MAX_TEXT) {
 /** Repository-relative path or a placeholder; absolute and escaping paths are refused. */
 function aiSafePath(path) {
     const p = String(path).replace(/\\/g, "/");
-    if (p === "")
+    const cls = callByteClassifier(tokenWasm, "aiSafePathClass", p, -1);
+    if (cls === 0)
         return "<unknown>";
-    if (/^[A-Za-z]:\//.test(p) || p.startsWith("/") || p.startsWith("//"))
+    if (cls === 1)
         return "<absolute>";
-    if (p.startsWith("~") || /^[A-Za-z][A-Za-z0-9+.-]*:/.test(p))
-        return "<absolute>";
-    if (p.split("/").includes(".."))
+    if (cls === 2)
         return "<outside>";
+    if (cls !== 3)
+        return "<unknown>";
     return aiSafeText(p.replace(/^\.\//, ""), 120);
 }
 function safeName(name) {
-    return NAME_RE.test(name) ? name : "<invalid-name>";
+    return callByteValidator(tokenWasm, "isDigestNameK3", name) === 1 ? name : "<invalid-name>";
 }
 function bounded(items) {
+    const lenI64 = toI64(items.length);
+    const maxI64 = BigInt(AI_DIGEST_MAX_ITEMS);
+    const take = Number(numericWasm.boundedItemCountI64(lenI64, maxI64));
+    const truncated = Number(numericWasm.truncatedItemCountI64(lenI64, maxI64));
     return {
-        items: items.slice(0, AI_DIGEST_MAX_ITEMS),
-        truncated: Math.max(0, items.length - AI_DIGEST_MAX_ITEMS),
+        items: items.slice(0, take),
+        truncated,
     };
 }
 function render(list, line, header) {
@@ -801,13 +742,13 @@ function aiErrorDigest(diagnostics) {
         const line = d.source?.line;
         const location = path === "" ? "-" : `${aiSafePath(path)}${line === undefined ? "" : `:${line}`}`;
         return {
-            severity: SEVERITY_RANK[d.severity] === undefined ? "error" : d.severity,
+            severity: severityRank(d.severity) < 0 ? "error" : d.severity,
             code: safeName(d.code),
             location,
             message: d.redacted === true ? "<redacted>" : aiSafeText(d.message),
         };
     })
-        .sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] ||
+        .sort((a, b) => severityRank(a.severity) - severityRank(b.severity) ||
         compareText(a.location, b.location) ||
         compareText(a.code, b.code) ||
         compareText(a.message, b.message));
@@ -818,6 +759,9 @@ function aiErrorDigest(diagnostics) {
     };
 }
 function count(n) {
+    if (isSafeI64(n)) {
+        return numericWasm.nonNegativeInt64VerdictK3(1, toI64(n)) === 1 ? n : 0;
+    }
     const isInteger = typeof n === "number" && Number.isInteger(n);
     return statusWasm.digestCountVerdictK3(bit(isInteger), bit(isInteger && n >= 0)) === 1 ? n : 0;
 }
@@ -826,7 +770,7 @@ function aiProjectDigest(input) {
     const names = (xs) => bounded([...new Set((xs ?? []).map(safeName))].sort(compareText));
     const json = {
         name: safeName(input.name),
-        version: input.version !== undefined && /^[0-9A-Za-z.+-]{1,32}$/.test(input.version) ? input.version : "<unknown>",
+        version: input.version !== undefined && callByteValidator(tokenWasm, "isDigestVersionK3", input.version) === 1 ? input.version : "<unknown>",
         packages: names(input.packages),
         targets: names(input.targets),
         flowCount: count(input.flowCount),
@@ -849,12 +793,12 @@ function aiRouteDigest(routes) {
         .map((r) => {
         const method = String(r.method).toUpperCase();
         const rawPath = String(r.path).split(/[?#]/)[0] ?? "";
-        const path = rawPath.startsWith("/") && /^[\x21-\x7e]+$/.test(rawPath) ? aiSafeText(rawPath, 120) : "<invalid-path>";
+        const path = callByteValidator(tokenWasm, "isRoutePathAsciiK3", rawPath) === 1 ? aiSafeText(rawPath, 120) : "<invalid-path>";
         return {
-            method: HTTP_METHODS.has(method) ? method : "INVALID",
+            method: callByteValidator(vocabWasm, "isHttpMethodK3", method) === 1 ? method : "INVALID",
             path,
             // Zero-trust: an undeclared auth requirement is reported as unknown, never as "none".
-            auth: statusWasm.routeAuthVerdictK3(bit(r.auth !== undefined), bit(r.auth !== undefined && AUTH_VALUES.has(r.auth))) === 1 ? r.auth : "unknown",
+            auth: statusWasm.routeAuthVerdictK3(bit(r.auth !== undefined), bit(r.auth !== undefined && callByteValidator(vocabWasm, "isAuthValueK3", r.auth) === 1)) === 1 ? r.auth : "unknown",
         };
     })
         .sort((a, b) => compareText(a.path, b.path) || compareText(a.method, b.method));
@@ -896,18 +840,8 @@ const CONSOLE_DUMP_LIMITS = { maxBytes: 4096, maxDepth: 4, maxKeys: 100 };
 const CONSOLE_REDACTED = "[REDACTED]";
 const CONSOLE_REPORT_SCHEMA = "galerina.console-report.v1";
 const INSPECTION_REFUSED = "[inspection refused]";
-const SECRET_TERMS = new Set([
-    "secret", "password", "passwd", "passphrase", "token", "credential", "credentials",
-    "authorization", "bearer", "cookie", "session", "refresh", "jwt", "otp", "pin",
-    "nonce", "csrf", "seed", "connectionstring",
-]);
-const KEY_PREFIX_TERMS = new Set(["api", "access", "private", "client", "signing", "encryption", "master"]);
 function isSensitiveName(name) {
-    const words = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-    if (words.some((word) => SECRET_TERMS.has(word)))
-        return true;
-    return words.some((word, index) => (KEY_PREFIX_TERMS.has(word) && words[index + 1] === "key") ||
-        (word === "connection" && words[index + 1] === "string"));
+    return callByteValidator(vocabWasm, "isConsoleSensitiveNameK3", name) !== -1;
 }
 /** L835: production console policy. Unknown modes fail closed to production. */
 function consolePolicy(mode) {
@@ -1046,7 +980,7 @@ function utf8Prefix(text, maxBytes) {
 function capBytes(text) {
     const max = CONSOLE_DUMP_LIMITS.maxBytes;
     const bytes = utf8Length(text);
-    if (bytes <= max)
+    if (numericWasm.consoleDumpBytesVerdictK3(bytes, max) === 1)
         return text;
     let prefix = utf8Prefix(text, max - 32);
     while (true) {
@@ -1072,7 +1006,7 @@ function summarizeLargeJson(value) {
     let total = 0;
     let truncated = 0;
     const walk = (v, path, depth, seen) => {
-        if (total >= CONSOLE_DUMP_LIMITS.maxKeys) {
+        if (numericWasm.consoleDumpKeysVerdictK3(total, CONSOLE_DUMP_LIMITS.maxKeys) !== 1) {
             truncated++;
             return;
         }
@@ -1084,17 +1018,17 @@ function summarizeLargeJson(value) {
         const size = inspection?.array ? `[${inspection.total}]` : inspection !== null ? `{${inspection.total}}` : "";
         if (lines.length < CONSOLE_DUMP_LIMITS.maxKeys - 1)
             lines.push(`${path || "$"}: ${tag}${size}`);
-        if (typeof v !== "object" || v === null || isSecureString(v) || depth >= CONSOLE_DUMP_LIMITS.maxDepth || seen.has(v))
+        if (typeof v !== "object" || v === null || isSecureString(v) || numericWasm.consoleDumpDepthVerdictK3(depth, CONSOLE_DUMP_LIMITS.maxDepth) !== 1 || seen.has(v))
             return;
         seen.add(v);
         const children = inspection?.entries ?? [];
         for (let i = 0; i < children.length; i++) {
-            if (total >= CONSOLE_DUMP_LIMITS.maxKeys) {
+            if (numericWasm.consoleDumpKeysVerdictK3(total, CONSOLE_DUMP_LIMITS.maxKeys) !== 1) {
                 truncated += children.length - i;
                 break;
             }
             const [k, child] = children[i];
-            walk(child, `${path}.${/^[A-Za-z_$][\w$]*$/.test(k) ? k : JSON.stringify(k)}`, depth + 1, seen);
+            walk(child, `${path}.${callByteValidator(tokenWasm, "isJsIdentifierK3", k) === 1 ? k : JSON.stringify(k)}`, depth + 1, seen);
         }
         seen.delete(v);
     };
@@ -1139,7 +1073,7 @@ function createConsoleRecorder(mode) {
             const c = counts.get(level);
             if (c === undefined)
                 throw new Error("unknown console level");
-            if (statusWasm.consoleLevelAdmissionK3(1, bit(policy.allowed.includes(level))) !== 1) {
+            if (statusWasm.consoleLevelAdmissionK3(bit(callByteValidator(vocabWasm, "isConsoleLevelK3", level) === 1), bit(policy.allowed.includes(level))) !== 1) {
                 c.dropped++;
                 return "";
             }
@@ -1428,17 +1362,17 @@ function createCustomReport(input) {
 }
 function validateLoReport(report) {
     const diagnostics = [];
-    if (statusWasm.blankTextVerdictK3(bit(report.metadata.name.trim().length === 0)) !== -1) {
+    if (isNonBlankWasmK3(report.metadata.name) !== 1) {
         diagnostics.push(createReportDiagnostic("Galerina_REPORT_NAME_REQUIRED", "error", "Report metadata requires a non-empty name.", { path: "metadata.name" }));
     }
-    if (statusWasm.blankTextVerdictK3(bit(report.metadata.projectName.trim().length === 0)) !== -1) {
+    if (isNonBlankWasmK3(report.metadata.projectName) !== 1) {
         diagnostics.push(createReportDiagnostic("Galerina_REPORT_PROJECT_NAME_REQUIRED", "error", "Report metadata requires a non-empty project name.", { path: "metadata.projectName" }));
     }
     if (statusWasm.kindMismatchVerdictK3(bit(report.metadata.kind !== report.kind)) !== -1) {
         diagnostics.push(createReportDiagnostic("Galerina_REPORT_KIND_MISMATCH", "error", "Report metadata kind must match the report kind.", { path: "metadata.kind" }));
     }
     for (const [index, diagnostic] of report.diagnostics.entries()) {
-        if (statusWasm.blankTextVerdictK3(bit(diagnostic.code.trim().length === 0)) !== -1) {
+        if (isNonBlankWasmK3(diagnostic.code) !== 1) {
             diagnostics.push(createReportDiagnostic("Galerina_REPORT_DIAGNOSTIC_CODE_REQUIRED", "error", "Report diagnostic requires a non-empty code.", { path: `diagnostics.${index}.code` }));
         }
     }
@@ -1467,7 +1401,9 @@ function countSeverity(diagnostics, severity) {
         .length;
 }
 function selectReportStatus(input) {
-    const code = statusWasm.reportStatusCode(bit(input.critical > 0), bit(input.errors > 0), bit(input.warnings > 0));
+    const code = (isSafeI64(input.critical) && isSafeI64(input.errors) && isSafeI64(input.warnings) && input.critical >= 0 && input.errors >= 0 && input.warnings >= 0)
+        ? numericWasm.reportStatusFromCountsCode(toI64(input.critical), toI64(input.errors), toI64(input.warnings))
+        : statusWasm.reportStatusCode(bit(input.critical > 0), bit(input.errors > 0), bit(input.warnings > 0));
     if (code === 4) {
         return "critical";
     }
@@ -1719,7 +1655,6 @@ function createEffectReport(evidence, generatedAt) {
         complete: read.complete,
     });
 }
-const DIAGNOSTIC_CODE = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const validateDenialAt = (value) => validateDenialReport(value);
 function createDenialReportSummary(denials, generatedAt) {
     requireTimestamp(generatedAt, "FUNGI-DENIAL-003");
@@ -1736,7 +1671,7 @@ function createDenialReportSummary(denials, generatedAt) {
         policyIds: frozenSorted(read.kept.flatMap((d) => (d.policyId === undefined ? [] : [d.policyId]))),
         runtimeIds: frozenSorted(read.kept.map((d) => d.runtimeId)),
         // Only code-shaped entries are listed; other diagnostic text is not copied.
-        diagnosticCodes: frozenSorted(read.kept.flatMap((d) => d.diagnostics).filter((c) => DIAGNOSTIC_CODE.test(c))),
+        diagnosticCodes: frozenSorted(read.kept.flatMap((d) => d.diagnostics).filter((c) => callByteValidator(tokenWasm, "isDiagnosticCodeK3", c) === 1)),
         rejectedIndices: read.rejectedIndices,
         rejectedCodes: read.rejectedCodes,
         truncated: read.truncated,
@@ -1751,8 +1686,6 @@ function createDenialReportSummary(denials, generatedAt) {
 // reasons, policy bodies, model prompts, payloads, or secret material.
 /** Upper bound on items one of these reports will accept. */
 const MAX_CONTRACT_ITEMS = 100_000;
-const POLICY_ID = /^[A-Za-z][A-Za-z0-9._-]{0,63}$/;
-const CODE = /^FUNGI-[A-Z0-9-]{1,48}$/;
 function requirePolicyTimestamp(value, code) {
     if (auditWasm.scalarValidityVerdictK3(bit(isAuditTimestamp(value))) !== 1)
         throw new Error(code + ": generatedAt must be ISO-8601 UTC.");
@@ -1793,19 +1726,19 @@ function readClosed(value, label, allowed) {
     return readOwn(value, label);
 }
 function requireId(value, label) {
-    if (typeof value !== "string" || !POLICY_ID.test(value))
+    if (callByteValidator(tokenWasm, "isPolicyIdK3", value) !== 1)
         throw new Error("FUNGI-REPORT-002: " + label + " id refused.");
     return value;
 }
 function requireCode(value, label) {
-    if (typeof value !== "string" || !CODE.test(value))
+    if (callByteValidator(tokenWasm, "isFungiCodeK3", value) !== 1)
         throw new Error("FUNGI-REPORT-002: " + label + " code refused.");
     return value;
 }
 function freezeCodes(values, label) {
     if (!Array.isArray(values))
         throw new Error("FUNGI-REPORT-002: " + label + " must be an array.");
-    if (values.length > 64)
+    if (numericWasm.boundedCountInt64VerdictK3(bit(isSafeI64(values.length)), toI64(values.length), 64n) !== 1)
         throw new Error("FUNGI-REPORT-005: " + label + " too long.");
     const out = [];
     for (const v of values)
@@ -1862,18 +1795,17 @@ const POLICY_AI_SUMMARY_TOKENS = Object.freeze([
     "empty",
 ]);
 function isPolicyKind(v) {
-    return typeof v === "string" && POLICY_KINDS.includes(v);
+    return callByteValidator(vocabWasm, "isPolicyKindK3", v) === 1;
 }
 function isDecision(v) {
-    return typeof v === "string" && POLICY_EFFECTIVE_DECISIONS.includes(v);
+    return callByteValidator(vocabWasm, "isPolicyDecisionK3", v) === 1;
 }
 function isConflictKind(v) {
-    return typeof v === "string" && POLICY_CONFLICT_KINDS.includes(v);
+    return callByteValidator(vocabWasm, "isPolicyConflictKindK3", v) === 1;
 }
 function isAiToken(v) {
-    return typeof v === "string" && POLICY_AI_SUMMARY_TOKENS.includes(v);
+    return callByteValidator(vocabWasm, "isPolicyAiTokenK3", v) === 1;
 }
-const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 // Closed input shapes (C15 NB-1): an entry with any other key is rejected, not trimmed.
 const POLICY_INDEX_KEYS = Object.freeze(["policyId", "kind"]);
 const POLICY_DEFINITION_KEYS = Object.freeze(["policyId", "kind", "fieldNames"]);
@@ -1920,7 +1852,7 @@ function createPolicyDefinitionsReport(items, generatedAt) {
             return null;
         const fieldNames = [];
         for (const n of o.fieldNames) {
-            if (typeof n !== "string" || !FIELD_NAME.test(n))
+            if (callByteValidator(tokenWasm, "isFieldNameK3", n) !== 1)
                 return null;
             fieldNames.push(n);
         }
@@ -2009,8 +1941,7 @@ function createPolicyAiSummaryReport(input, generatedAt) {
         tokens.push(t);
     }
     const asCount = (v) => {
-        const isInteger = typeof v === "number" && Number.isInteger(v);
-        if (contractWasm.contractCountVerdictK3(bit(isInteger), bit(isInteger && v >= 0), bit(isInteger && v <= MAX_CONTRACT_ITEMS)) !== 1) {
+        if (numericWasm.boundedCountInt64VerdictK3(bit(isSafeI64(v)), toI64(v), BigInt(MAX_CONTRACT_ITEMS)) !== 1) {
             throw new Error("FUNGI-REPORT-002: count refused.");
         }
         return v;
@@ -2038,7 +1969,7 @@ const RISK_KINDS = Object.freeze([
 // Payload-family keys (payload/sample/raw/message/reason) are outside this shape, so they still refuse the finding.
 const RISK_FINDING_KEYS = Object.freeze(["findingId", "kind", "severity", "diagnosticCodes"]);
 function isSeverity(v) {
-    return typeof v === "string" && RISK_SEVERITIES.includes(v);
+    return callByteValidator(vocabWasm, "isRiskSeverityK3", v) === 1;
 }
 function createRiskReport(kind, items, generatedAt) {
     requirePolicyTimestamp(generatedAt, "FUNGI-REPORT-003");
@@ -2110,32 +2041,25 @@ const SPECIALIST_PRECISIONS = Object.freeze([
 ]);
 const FALLBACK_TARGETS = Object.freeze(["cpu", "wasm", "none"]);
 function isHw(v) {
-    return typeof v === "string" && SPECIALIST_HARDWARE_CLASSES.includes(v);
+    return callByteValidator(vocabWasm, "isSpecialistHardwareClassK3", v) === 1;
 }
 function isAvail(v) {
-    return typeof v === "string" && SPECIALIST_AVAILABILITIES.includes(v);
+    return callByteValidator(vocabWasm, "isSpecialistAvailabilityK3", v) === 1;
 }
 function isSens(v) {
-    return typeof v === "string" && SPECIALIST_SENSITIVITIES.includes(v);
+    return callByteClassifier(vocabWasm, "sensitivityRankCode", v, -1) >= 0;
 }
 function isPrec(v) {
-    return typeof v === "string" && SPECIALIST_PRECISIONS.includes(v);
+    return callByteValidator(vocabWasm, "isSpecialistPrecisionK3", v) === 1;
 }
 function isFallback(v) {
-    return typeof v === "string" && FALLBACK_TARGETS.includes(v);
+    return callByteValidator(vocabWasm, "isFallbackTargetK3", v) === 1;
 }
 const SPECIALIST_HARDWARE_KEYS = Object.freeze(["targetId", "hardwareClass", "availability"]);
 const ACCELERATOR_CAPABILITY_KEYS = Object.freeze(["targetId", "hardwareClass", "capabilityIds", "admitted"]);
 const ACCELERATOR_FALLBACK_KEYS = Object.freeze(["fromClass", "toTarget", "diagnosticCodes"]);
 const DATA_SENSITIVITY_KEYS = Object.freeze(["targetId", "maxSensitivity", "requestedSensitivity", "allowed"]);
 const PRECISION_COMPATIBILITY_KEYS = Object.freeze(["targetId", "requested", "supported", "compatible"]);
-const SENS_RANK = Object.freeze({
-    public: 0,
-    internal: 1,
-    confidential: 2,
-    restricted: 3,
-    secret: 4,
-});
 function createSpecialistHardwareReport(items, generatedAt) {
     requirePolicyTimestamp(generatedAt, "FUNGI-REPORT-003");
     const seen = new Set();
@@ -2235,7 +2159,7 @@ function createDataSensitivityReport(items, generatedAt) {
         seen.add(targetId);
         if (!isSens(o.maxSensitivity) || !isSens(o.requestedSensitivity))
             return null;
-        const allowed = contractWasm.sensitivityAllowedK3(SENS_RANK[o.requestedSensitivity], SENS_RANK[o.maxSensitivity]) === 1;
+        const allowed = contractWasm.sensitivityAllowedK3(callByteClassifier(vocabWasm, "sensitivityRankCode", o.requestedSensitivity, -1), callByteClassifier(vocabWasm, "sensitivityRankCode", o.maxSensitivity, -1)) === 1;
         // Caller cannot force allowed=true when the ranks forbid it.
         if (o.allowed === true && !allowed)
             return null;
@@ -2402,8 +2326,7 @@ function validateRuntimeHealth(input) {
         }
         for (const field of COUNT_FIELDS) {
             const v = snap.get(field);
-            const vIsNumber = typeof v === "number";
-            if (contractWasm.healthCountVerdictK3(bit(vIsNumber), bit(vIsNumber && Number.isSafeInteger(v)), bit(vIsNumber && v >= 0)) !== 1) {
+            if (numericWasm.nonNegativeInt64VerdictK3(bit(isSafeI64(v)), toI64(v)) !== 1) {
                 diagnostics.push(diag("FUNGI-REPORT-002", "Runtime health count must be a non-negative safe integer.", field));
             }
         }
@@ -2535,7 +2458,7 @@ function validateSchedulerEvidence(input) {
             return refuseScheduler(schedulerDiag("FUNGI-REPORT-002", "Scheduler evidence category must be \"scheduler\".", "category"));
         }
         const event = snap.get("event");
-        if (typeof event !== "string" || !SCHEDULER_EVIDENCE_EVENTS.includes(event)) {
+        if (callByteValidator(vocabWasm, "isSchedulerEventK3", event) !== 1) {
             return refuseScheduler(schedulerDiag("FUNGI-REPORT-002", "Scheduler evidence event is not a documented scheduler event.", "event"));
         }
         const fields = SCHEDULER_EVIDENCE_FIELDS[event];
@@ -2569,7 +2492,7 @@ function validateSchedulerEvidence(input) {
         for (const field of ["traceId", "scheduler", "task"])
             checkToken(snap, field, diagnostics);
         const target = snap.get("target");
-        if (auditWasm.closedSetVerdictK3(bit(typeof target === "string"), bit(typeof target === "string" && REPORT_RUNTIME_TARGETS.includes(target))) !== 1) {
+        if (auditWasm.closedSetVerdictK3(bit(typeof target === "string"), bit(typeof target === "string" && callByteValidator(vocabWasm, "isRuntimeTargetK3", target) === 1)) !== 1) {
             diagnostics.push(schedulerDiag("FUNGI-REPORT-002", "Scheduler evidence target is not a known runtime target.", "target"));
         }
         if (diagnostics.length > 0)
@@ -2622,12 +2545,6 @@ const CORE_REPORTS_HOLD_TOPICS = Object.freeze([
     "v1-trace-correlation",
     "scheduler-as-v1",
 ]);
-const AUTHORITY_KEYS = new Set([
-    "lease", "vokLease", "vokDecision", "decision", "grant", "receipt", "admission",
-    "admissionToken", "capabilityToken", "executor", "dispatch", "allow", "authority",
-    "kernel", "traceId", "FUNGI_AUDIT", "categoryTen",
-]);
-const TOPIC_SET = new Set(CORE_REPORTS_HOLD_TOPICS);
 function isPlainDataObject(value) {
     if (value === null || typeof value !== "object" || Array.isArray(value))
         return false;
@@ -2635,10 +2552,10 @@ function isPlainDataObject(value) {
     return proto === Object.prototype || proto === null;
 }
 function hasAuthorityField(value, depth) {
-    if (depth > 8 || value === null || typeof value !== "object")
+    if (numericWasm.secretScanDepthVerdictK3(depth, 9) !== 1 || value === null || typeof value !== "object")
         return false;
     for (const key of Reflect.ownKeys(value)) {
-        if (typeof key === "string" && AUTHORITY_KEYS.has(key))
+        if (callByteValidator(vocabWasm, "isHoldAuthorityKeyK3", key) === 1)
             return true;
         const descriptor = Object.getOwnPropertyDescriptor(value, key);
         if (descriptor === undefined || !("value" in descriptor))
@@ -2672,7 +2589,7 @@ function prepareCoreReportsHoldRequest(input) {
         return refusal("REPORT_HOLD_REQUEST_MALFORMED");
     }
     const topic = input.topic;
-    const topicKnown = typeof topic === "string" && TOPIC_SET.has(topic);
+    const topicKnown = callByteValidator(vocabWasm, "isHoldTopicK3", topic) === 1;
     if (contractWasm.holdRequestCode(0, 1, bit(topicKnown)) !== 3) {
         return refusal("REPORT_HOLD_REQUEST_MALFORMED");
     }

@@ -12,6 +12,9 @@ const MODULES = [
   "reports_status_policy",
   "reports_audit_admission",
   "reports_contract_admission",
+  "reports_token_validators",
+  "reports_vocab_and_redaction",
+  "reports_numeric_policy",
 ];
 
 function sha256(buf) {

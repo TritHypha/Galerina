@@ -1,0 +1,138 @@
+@version 1
+
+/// Pure zero-trust Int64 numeric bounds, count/budget limits, dump depth/key/byte guards,
+/// and status count policies for Galerina Core Reports (@galerina/core-reports).
+/// All functions fail closed: invalid flags return 0 (UNKNOWN), exceeded bounds return -1 (DENY).
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Non-negative safe integer verdict in Int64: +1 valid (>= 0), -1 invalid, 0 UNKNOWN.
+pure flow nonNegativeInt64VerdictK3(validI64: Int, value: Int64) -> Int
+contract {
+  intent { "Verify value is a non-negative safe integer in Int64: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(validI64) == 0 { return 0 }
+  if validI64 == 0 { return -1 }
+  if value < 0 { return -1 }
+  return 1
+}
+
+// Bounded non-negative safe integer verdict in Int64: +1 iff 0 <= value <= maxValue, -1 invalid, 0 UNKNOWN.
+pure flow boundedCountInt64VerdictK3(validI64: Int, value: Int64, maxValue: Int64) -> Int
+contract {
+  intent { "Verify value is within [0, maxValue] in Int64: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(validI64) == 0 { return 0 }
+  if maxValue < 0 { return 0 }
+  if validI64 == 0 { return -1 }
+  if value < 0 { return -1 }
+  if value > maxValue { return -1 }
+  return 1
+}
+
+// Bounded item count: clamp count to [0, maxItems].
+pure flow boundedItemCountI64(count: Int64, maxItems: Int64) -> Int64
+contract {
+  intent { "Return min(count, maxItems) clamped to non-negative Int64." }
+  effects {}
+}
+{
+  if count <= 0 { return 0 }
+  if maxItems <= 0 { return 0 }
+  if count > maxItems { return maxItems }
+  return count
+}
+
+// Truncated item count: max(0, count - maxItems).
+pure flow truncatedItemCountI64(count: Int64, maxItems: Int64) -> Int64
+contract {
+  intent { "Return max(0, count - maxItems) in Int64." }
+  effects {}
+}
+{
+  if count <= 0 { return 0 }
+  if maxItems <= 0 { return count }
+  if count > maxItems { return count - maxItems }
+  return 0
+}
+
+// Console dump depth guard: +1 within depth (depth <= maxDepth), -1 exceeded, 0 UNKNOWN.
+pure flow consoleDumpDepthVerdictK3(depth: Int, maxDepth: Int) -> Int
+contract {
+  intent { "Verify console dump recursion depth is within maxDepth: +1 within, -1 exceeded, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if depth < 0 { return 0 }
+  if maxDepth < 0 { return 0 }
+  if depth >= maxDepth { return -1 }
+  return 1
+}
+
+// Console dump keys guard: +1 within budget (keysSeen < maxKeys), -1 exceeded, 0 UNKNOWN.
+pure flow consoleDumpKeysVerdictK3(keysSeen: Int, maxKeys: Int) -> Int
+contract {
+  intent { "Verify console dump key budget has remaining capacity: +1 within, -1 exceeded, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if keysSeen < 0 { return 0 }
+  if maxKeys < 0 { return 0 }
+  if keysSeen >= maxKeys { return -1 }
+  return 1
+}
+
+// Console dump byte budget guard: +1 within budget (byteLen <= maxBytes), -1 exceeded, 0 UNKNOWN.
+pure flow consoleDumpBytesVerdictK3(byteLen: Int, maxBytes: Int) -> Int
+contract {
+  intent { "Verify console dump byte length is within maxBytes: +1 within, -1 exceeded, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if byteLen < 0 { return 0 }
+  if maxBytes < 0 { return 0 }
+  if byteLen > maxBytes { return -1 }
+  return 1
+}
+
+// Secret/authority scan recursion depth guard: +1 safe to descend (depth < maxDepth), -1 too deep (unsafe), 0 UNKNOWN.
+pure flow secretScanDepthVerdictK3(depth: Int, maxDepth: Int) -> Int
+contract {
+  intent { "Verify recursive secret/authority scan depth is below maxDepth: +1 descend, -1 refuse, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if depth < 0 { return 0 }
+  if maxDepth <= 0 { return 0 }
+  if depth >= maxDepth { return -1 }
+  return 1
+}
+
+// Report status directly from Int64 severity counts: 4 critical, 3 error, 2 warning, 1 ok, 0 UNKNOWN (negative).
+pure flow reportStatusFromCountsCode(critical: Int64, errors: Int64, warnings: Int64) -> Int
+contract {
+  intent { "Derive report status code from Int64 critical, error, and warning counts." }
+  effects {}
+}
+{
+  if critical < 0 { return 0 }
+  if errors < 0 { return 0 }
+  if warnings < 0 { return 0 }
+  if critical > 0 { return 4 }
+  if errors > 0 { return 3 }
+  if warnings > 0 { return 2 }
+  return 1
+}
