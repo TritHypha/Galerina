@@ -80,8 +80,18 @@ export function triToBool(value, policy) {
   throw new Error("Cannot convert Tri unknown to Bool without a non-error policy.");
 }
 
+const UTF8_ENCODER = new TextEncoder();
+
 function isSafeGalerinaName(name) {
-  return /^[A-Za-z_][A-Za-z0-9_]*$/.test(name);
+  if (typeof name !== "string" || name.length === 0) return false;
+  const bytes = UTF8_ENCODER.encode(name);
+  if (bytes.length === 0 || bytes.length > 4096) return false;
+  const mem = new Uint8Array(defWasm.memory.buffer);
+  if (bytes.length > mem.length) return false;
+  mem.set(bytes, 0);
+  const verdict = defWasm.isSafeGalerinaNameK3(0, bytes.length);
+  mem.fill(0, 0, bytes.length);
+  return verdict === 1;
 }
 
 export function validateLogicDefinition(definition) {

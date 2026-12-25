@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, authBoundaryPolicy, evalSliceK3 } from "./_k3.mjs";
 export const FUNGI_APPK_APB_001 = "FUNGI-APPK-APB-001";
 export const FUNGI_APPK_APB_002 = "FUNGI-APPK-APB-002";
 export const FUNGI_APPK_APB_003 = "FUNGI-APPK-APB-003";
@@ -53,12 +53,36 @@ export const AUTH_PROVIDER_DESCRIPTOR_FIELDS = Object.freeze([
     "emitScopes",
     "allowHeaderPresenceFallback",
 ]);
-const TYPE_NAME = /^[A-Z][A-Za-z0-9_]{0,63}$/;
-const ID_TOKEN = /^[a-zA-Z_][A-Za-z0-9_]{0,63}$/;
-const HEADER_TOKEN = /^[A-Za-z0-9-]{1,64}$/;
-const PREFIX_TOKEN = /^[A-Za-z0-9._+-]{0,32}$/;
-const ISSUER_TOKEN = /^[A-Za-z0-9][A-Za-z0-9._:/~-]{0,255}$/;
-const AUDIENCE_TOKEN = /^[A-Za-z0-9][A-Za-z0-9._:/~-]{0,255}$/;
+const isTypeName = (s) => evalSliceK3(authBoundaryPolicy, "isTypeNameK3", s, 64) === 1;
+const isIdToken = (s) => evalSliceK3(authBoundaryPolicy, "isIdTokenK3", s, 64) === 1;
+const isHeaderToken = (s) => evalSliceK3(authBoundaryPolicy, "isHeaderTokenK3", s, 64) === 1;
+const isPrefixToken = (s) => evalSliceK3(authBoundaryPolicy, "isPrefixTokenK3", s, 32) === 1;
+const isIssuerAudienceToken = (s) => evalSliceK3(authBoundaryPolicy, "isIssuerAudienceTokenK3", s, 256) === 1;
+const KIND_CODES = Object.freeze({
+    bearer: 1, jwt: 2, oauth2: 3, oidc: 4, dpop: 5, mtls: 6, apiKey: 7, webhookSignature: 8, capabilityToken: 9,
+});
+const LOCATION_CODES = Object.freeze({
+    authorizationHeader: 1, customHeader: 2, clientCertificate: 3,
+});
+const CROSS_FIELD_VIOLATIONS = Object.freeze({
+    [-1]: [FUNGI_APPK_APB_002, "Header-presence authentication fallback is refused.", "allowHeaderPresenceFallback"],
+    [-2]: [FUNGI_APPK_APB_003, "mTLS providers must use client-certificate location.", "credentialLocation"],
+    [-3]: [FUNGI_APPK_APB_003, "mTLS providers must use an empty credential header.", "credentialHeader"],
+    [-4]: [FUNGI_APPK_APB_003, "mTLS providers must use an empty token prefix.", "tokenPrefix"],
+    [-5]: [FUNGI_APPK_APB_003, "Non-mTLS providers must not use client-certificate location.", "credentialLocation"],
+    [-6]: [FUNGI_APPK_APB_002, "Credential header is outside the closed domain.", "credentialHeader"],
+    [-7]: [FUNGI_APPK_APB_003, "Provider kind requires a non-empty issuer.", "issuer"],
+    [-8]: [FUNGI_APPK_APB_003, "Provider kind must not declare an issuer.", "issuer"],
+    [-9]: [FUNGI_APPK_APB_003, "Provider kind requires a non-empty audience.", "audience"],
+    [-10]: [FUNGI_APPK_APB_003, "Provider kind must not declare an audience.", "audience"],
+    [-11]: [FUNGI_APPK_APB_003, "Provider kind requires a non-empty algorithm set.", "allowedAlgorithms"],
+    [-12]: [FUNGI_APPK_APB_003, "Provider kind must not declare algorithms.", "allowedAlgorithms"],
+    [-13]: [FUNGI_APPK_APB_003, "Provider kind requires proof-of-possession.", "requireProofOfPossession"],
+    [-14]: [FUNGI_APPK_APB_003, "Provider kind must not require proof-of-possession.", "requireProofOfPossession"],
+    [-15]: [FUNGI_APPK_APB_003, "Bearer providers require a non-empty token prefix.", "tokenPrefix"],
+    [-16]: [FUNGI_APPK_APB_003, "Provider kind must use an empty token prefix.", "tokenPrefix"],
+    [-17]: [FUNGI_APPK_APB_003, "Auth providers must emit a principal id.", "emitPrincipalId"],
+});
 const MAX_PROVIDERS = 64;
 const MAX_ALGS = 16;
 const MAX_LIST = 4096;
@@ -250,7 +274,7 @@ function readProvider(value, out) {
         return undefined;
     }
     const id = snap.values.get("id");
-    if (k3if(typeof id !== "string" || !ID_TOKEN.test(id))) {
+    if (k3if(typeof id !== "string" || !isIdToken(id))) {
         out.push(diag(FUNGI_APPK_APB_002, "Provider id is outside the closed domain.", "id"));
         return undefined;
     }
@@ -270,17 +294,17 @@ function readProvider(value, out) {
         return undefined;
     }
     const tokenPrefix = snap.values.get("tokenPrefix");
-    if (k3if(typeof tokenPrefix !== "string" || !PREFIX_TOKEN.test(tokenPrefix))) {
+    if (k3if(typeof tokenPrefix !== "string" || !isPrefixToken(tokenPrefix))) {
         out.push(diag(FUNGI_APPK_APB_002, "Token prefix is outside the closed domain.", "tokenPrefix"));
         return undefined;
     }
     const audience = snap.values.get("audience");
-    if (k3if(typeof audience !== "string" || (audience.length > 0 && !AUDIENCE_TOKEN.test(audience)))) {
+    if (k3if(typeof audience !== "string" || (audience.length > 0 && !isIssuerAudienceToken(audience)))) {
         out.push(diag(FUNGI_APPK_APB_002, "Audience is outside the closed domain.", "audience"));
         return undefined;
     }
     const issuer = snap.values.get("issuer");
-    if (k3if(typeof issuer !== "string" || (issuer.length > 0 && !ISSUER_TOKEN.test(issuer)))) {
+    if (k3if(typeof issuer !== "string" || (issuer.length > 0 && !isIssuerAudienceToken(issuer)))) {
         out.push(diag(FUNGI_APPK_APB_002, "Issuer is outside the closed domain.", "issuer"));
         return undefined;
     }
@@ -300,82 +324,23 @@ function readProvider(value, out) {
     if (k3if(emitScopes === undefined))
         return undefined;
     const allowHeaderPresenceFallback = snap.values.get("allowHeaderPresenceFallback");
-    if (k3if(allowHeaderPresenceFallback !== false)) {
-        out.push(diag(FUNGI_APPK_APB_002, "Header-presence authentication fallback is refused.", "allowHeaderPresenceFallback"));
-        return undefined;
-    }
-    if (k3if(KINDS_MTLS.has(kind))) {
-        if (k3if(credentialLocation !== "clientCertificate")) {
-            out.push(diag(FUNGI_APPK_APB_003, "mTLS providers must use client-certificate location.", "credentialLocation"));
-            return undefined;
-        }
-        if (k3if(credentialHeader.length !== 0)) {
-            out.push(diag(FUNGI_APPK_APB_003, "mTLS providers must use an empty credential header.", "credentialHeader"));
-            return undefined;
-        }
-        if (k3if(tokenPrefix.length !== 0)) {
-            out.push(diag(FUNGI_APPK_APB_003, "mTLS providers must use an empty token prefix.", "tokenPrefix"));
-            return undefined;
-        }
-    }
-    else {
-        if (k3if(credentialLocation === "clientCertificate")) {
-            out.push(diag(FUNGI_APPK_APB_003, "Non-mTLS providers must not use client-certificate location.", "credentialLocation"));
-            return undefined;
-        }
-        if (k3if(!HEADER_TOKEN.test(credentialHeader))) {
-            out.push(diag(FUNGI_APPK_APB_002, "Credential header is outside the closed domain.", "credentialHeader"));
-            return undefined;
-        }
-    }
-    if (k3if(KINDS_NEED_ISSUER.has(kind) && issuer.length === 0)) {
-        out.push(diag(FUNGI_APPK_APB_003, "Provider kind requires a non-empty issuer.", "issuer"));
-        return undefined;
-    }
-    if (k3if(!KINDS_NEED_ISSUER.has(kind) && issuer.length !== 0)) {
-        out.push(diag(FUNGI_APPK_APB_003, "Provider kind must not declare an issuer.", "issuer"));
-        return undefined;
-    }
-    if (k3if(KINDS_NEED_AUDIENCE.has(kind) && audience.length === 0)) {
-        out.push(diag(FUNGI_APPK_APB_003, "Provider kind requires a non-empty audience.", "audience"));
-        return undefined;
-    }
-    if (k3if(!KINDS_NEED_AUDIENCE.has(kind) && audience.length !== 0)) {
-        out.push(diag(FUNGI_APPK_APB_003, "Provider kind must not declare an audience.", "audience"));
-        return undefined;
-    }
-    if (k3if(KINDS_NEED_ALGS.has(kind) && allowedAlgorithms.length === 0)) {
-        out.push(diag(FUNGI_APPK_APB_003, "Provider kind requires a non-empty algorithm set.", "allowedAlgorithms"));
-        return undefined;
-    }
-    if (k3if(!KINDS_NEED_ALGS.has(kind) && allowedAlgorithms.length !== 0)) {
-        out.push(diag(FUNGI_APPK_APB_003, "Provider kind must not declare algorithms.", "allowedAlgorithms"));
-        return undefined;
-    }
-    if (k3if(KINDS_NEED_POP.has(kind) && requireProofOfPossession !== true)) {
-        out.push(diag(FUNGI_APPK_APB_003, "Provider kind requires proof-of-possession.", "requireProofOfPossession"));
-        return undefined;
-    }
-    if (k3if(!KINDS_NEED_POP.has(kind) && requireProofOfPossession !== false)) {
-        out.push(diag(FUNGI_APPK_APB_003, "Provider kind must not require proof-of-possession.", "requireProofOfPossession"));
-        return undefined;
-    }
-    if (k3if(kind === "bearer" && tokenPrefix.length === 0)) {
-        out.push(diag(FUNGI_APPK_APB_003, "Bearer providers require a non-empty token prefix.", "tokenPrefix"));
-        return undefined;
-    }
-    if (k3if(kind !== "bearer" && kind !== "apiKey" && tokenPrefix.length !== 0 && !KINDS_MTLS.has(kind))) {
-        if (k3if(kind !== "jwt" && kind !== "oauth2" && kind !== "oidc" && kind !== "dpop" && kind !== "capabilityToken")) {
-            out.push(diag(FUNGI_APPK_APB_003, "Provider kind must use an empty token prefix.", "tokenPrefix"));
-            return undefined;
-        }
-    }
-    if (k3if((kind === "webhookSignature" || kind === "apiKey") && tokenPrefix.length !== 0)) {
-        out.push(diag(FUNGI_APPK_APB_003, "Provider kind must use an empty token prefix.", "tokenPrefix"));
-        return undefined;
-    }
-    if (k3if(emitPrincipalId !== true)) {
-        out.push(diag(FUNGI_APPK_APB_003, "Auth providers must emit a principal id.", "emitPrincipalId"));
+    const allowFallbackFlag = allowHeaderPresenceFallback === false ? 0 : 1;
+    const crossVerdict = authBoundaryPolicy.providerCrossFieldVerdictK3(
+        KIND_CODES[kind] ?? 0,
+        LOCATION_CODES[credentialLocation] ?? 0,
+        credentialHeader.length,
+        isHeaderToken(credentialHeader) ? 1 : 0,
+        tokenPrefix.length,
+        issuer.length,
+        audience.length,
+        allowedAlgorithms.length,
+        requireProofOfPossession ? 1 : 0,
+        emitPrincipalId ? 1 : 0,
+        allowFallbackFlag
+    );
+    if (k3if(crossVerdict !== 1)) {
+        const spec = CROSS_FIELD_VIOLATIONS[crossVerdict] ?? [FUNGI_APPK_APB_003, "Auth provider invariant failed closed.", "providers"];
+        out.push(diag(spec[0], spec[1], spec[2]));
         return undefined;
     }
     return Object.freeze({
@@ -419,7 +384,7 @@ export function createAuthProviderBoundary(input) {
             return refusedBoundary(out);
         }
         const name = snap.values.get("name");
-        if (k3if(typeof name !== "string" || !TYPE_NAME.test(name))) {
+        if (k3if(typeof name !== "string" || !isTypeName(name))) {
             out.push(diag(FUNGI_APPK_APB_002, "Boundary name is outside the closed domain.", "name"));
             return refusedBoundary(out);
         }

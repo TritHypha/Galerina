@@ -10,6 +10,9 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
   "framework_app_kernel_policy",
+  "idempotency_replay_policy",
+  "rate_limit_workload_policy",
+  "auth_provider_boundary",
 ];
 
 function sha256(buf) {

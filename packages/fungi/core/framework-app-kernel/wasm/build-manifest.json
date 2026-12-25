@@ -12,6 +12,62 @@
       "conditionVerdictK3",
       "kernelGateAdmissionK3",
       "kernelSecretGateK3"
+    ],
+    "idempotency_replay_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isUpperByte",
+      "isIdentContinueByte",
+      "isHttpTokenByte",
+      "isTypeNameK3",
+      "isHttpHeaderTokenK3",
+      "ttlSecondsVerdictK3",
+      "maxKeyBytesVerdictK3",
+      "duplicateModeVerdictK3"
+    ],
+    "rate_limit_workload_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "combineAllOk",
+      "isUpperByte",
+      "isLowerByte",
+      "isIdentContinueByte",
+      "isLowerIdentContinueByte",
+      "isTypeNameK3",
+      "isRuleIdK3",
+      "windowMsVerdictK3",
+      "maxRequestsVerdictK3",
+      "maxConcurrentVerdictK3",
+      "maxQueueDepthVerdictK3",
+      "maxRequestDurationMsVerdictK3",
+      "ruleCountVerdictK3",
+      "keyKindAdmittedK3"
+    ],
+    "auth_provider_boundary": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "combineAllOk",
+      "isUpperByte",
+      "isAlphaNumByte",
+      "isIdentStartByte",
+      "isIdentContinueByte",
+      "isHeaderByte",
+      "isPrefixByte",
+      "isIssuerAudienceContinueByte",
+      "isTypeNameK3",
+      "isIdTokenK3",
+      "isHeaderTokenK3",
+      "isPrefixTokenK3",
+      "isIssuerAudienceTokenK3",
+      "clockSkewVerdictK3",
+      "kindNeedsTokenClaims",
+      "checkLocationHeaderPrefix",
+      "checkTokenClaims",
+      "checkPopAndPrefix",
+      "providerCrossFieldVerdictK3"
     ]
   },
   "artifacts": {
@@ -26,6 +82,42 @@
     "wasm/framework_app_kernel_policy.wasm": {
       "bytes": 342,
       "sha256": "40f3af25faa87c2562826a9378dac6df7dd159b4e14f567df1e5b40541e8403f"
+    },
+    "src/idempotency_replay_policy.fungi": {
+      "bytes": 3882,
+      "sha256": "6d5737b945f6c1f8640d79a0ff8c92ab7c1ca5cdb4c4a748a5476a32d4981194"
+    },
+    "wasm/idempotency_replay_policy.wat": {
+      "bytes": 12655,
+      "sha256": "ac3ce4cde7580e03e11cd25579d5d6adb651bf3f7702c5b301321522c2775069"
+    },
+    "wasm/idempotency_replay_policy.wasm": {
+      "bytes": 1330,
+      "sha256": "e8df69378c843728873ee84b22a27389e4eff7dad40074fa457e2ad955690e09"
+    },
+    "src/rate_limit_workload_policy.fungi": {
+      "bytes": 5154,
+      "sha256": "6d40d1de21c39348b7dfc5ea67c28d9c5c23d8fa28023befc934901d8bc0ce2c"
+    },
+    "wasm/rate_limit_workload_policy.wat": {
+      "bytes": 15253,
+      "sha256": "d750040f9006685ab00765456d0fe5f7f8b4fbb550d3b325858c082817d69520"
+    },
+    "wasm/rate_limit_workload_policy.wasm": {
+      "bytes": 1582,
+      "sha256": "b6b7f4eeeb48ea3ab86675a7399050e6babc66f1c7e571a1a1484929d8920c1b"
+    },
+    "src/auth_provider_boundary.fungi": {
+      "bytes": 9452,
+      "sha256": "2ac8fd6d36b3880cc5dfedbe86701b981c3bebbb21cd0e32b1ef953575e9c107"
+    },
+    "wasm/auth_provider_boundary.wat": {
+      "bytes": 25383,
+      "sha256": "263fe45b5d8238cb36dba53e805ce37cac403cb7c0337bb8a879b00f87077e77"
+    },
+    "wasm/auth_provider_boundary.wasm": {
+      "bytes": 2552,
+      "sha256": "d56de23c2b91c1ae3cee834f88d9aeead158819647d68151a0288fde281aaeb6"
     }
   }
 }

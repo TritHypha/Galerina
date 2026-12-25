@@ -177,3 +177,28 @@ test("core-logic Omni, traceOmniDecision, LogicDefinition, TruthTable & HOLD-pin
   assert.deepEqual(fungiLogic.driveRuntimeFromOmni({}), legacyRoot.driveRuntimeFromOmni({}));
   assert.deepEqual(fungiLogic.overrideCompilerFromOmni({}), legacyRoot.overrideCompilerFromOmni({}));
 });
+
+test("core-logic logic_definitions.wasm isSafeGalerinaNameK3 zero-import Slice.readU8 verdicts", () => {
+  const def = fungiLogic.wasmModules.definitions;
+  const enc = new TextEncoder();
+  const check = (s) => {
+    const bytes = enc.encode(s);
+    const mem = new Uint8Array(def.memory.buffer);
+    mem.set(bytes, 0);
+    const v = def.isSafeGalerinaNameK3(0, bytes.length);
+    mem.fill(0, 0, bytes.length);
+    return v;
+  };
+  assert.equal(check("Tri"), 1);
+  assert.equal(check("_valid_Name_99"), 1);
+  assert.equal(check(""), -1);
+  assert.equal(check("9startsWithDigit"), -1);
+  assert.equal(check("has-hyphen"), -1);
+  assert.equal(check("has space"), -1);
+  assert.equal(def.isSafeGalerinaNameK3(0, -1), 0);
+  assert.equal(def.isSafeGalerinaNameK3(-1, 3), 0);
+  assert.equal(def.isSafeGalerinaNameK3(0, 4097), -1);
+  // Verify differential parity on validateLogicDefinition invalid names
+  const badDef = { name: "1Bad-Name", width: 2, states: ["A", "B"] };
+  assert.deepEqual(fungiLogic.validateLogicDefinition(badDef), legacyRoot.validateLogicDefinition(badDef));
+});

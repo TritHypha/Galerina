@@ -88,3 +88,62 @@ test("differential parity: legacy framework-app-kernel test suite passes unchang
   assert.equal(run.status, 0, out.slice(-4000));
   assert.equal(Number(pass[1]) > 0, true, out.slice(-3000));
 });
+
+test("framework-app-kernel zero-import policy WASM modules K3 verdicts and scratch scrubbing", async () => {
+  const { evalSliceK3 } = await import("../host/_k3.mjs");
+  const { idempotencyPolicy, rateLimitPolicy, authBoundaryPolicy } = fungi.wasmModules;
+
+  // Idempotency replay policy
+  assert.equal(evalSliceK3(idempotencyPolicy, "isTypeNameK3", "OrderIdempotency", 64), 1);
+  assert.equal(evalSliceK3(idempotencyPolicy, "isTypeNameK3", "lowercase", 64), -1);
+  assert.equal(evalSliceK3(idempotencyPolicy, "isHttpHeaderTokenK3", "Idempotency-Key", 64), 1);
+  assert.equal(evalSliceK3(idempotencyPolicy, "isHttpHeaderTokenK3", "Bad Header", 64), -1);
+  assert.equal(idempotencyPolicy.ttlSecondsVerdictK3(1), 1);
+  assert.equal(idempotencyPolicy.ttlSecondsVerdictK3(604800), 1);
+  assert.equal(idempotencyPolicy.ttlSecondsVerdictK3(0), -1);
+  assert.equal(idempotencyPolicy.ttlSecondsVerdictK3(604801), -1);
+  assert.equal(idempotencyPolicy.maxKeyBytesVerdictK3(1024), 1);
+  assert.equal(idempotencyPolicy.maxKeyBytesVerdictK3(1025), -1);
+  assert.equal(idempotencyPolicy.duplicateModeVerdictK3(1), 1);
+  assert.equal(idempotencyPolicy.duplicateModeVerdictK3(2), -1);
+  assert.equal(idempotencyPolicy.duplicateModeVerdictK3(9), 0);
+  // Scratch memory scrubbed to 0
+  assert.equal(new Uint8Array(idempotencyPolicy.memory.buffer, 0, 32).every((b) => b === 0), true);
+
+  // Rate-limit workload policy
+  assert.equal(evalSliceK3(rateLimitPolicy, "isTypeNameK3", "ApiRateLimit", 64), 1);
+  assert.equal(evalSliceK3(rateLimitPolicy, "isRuleIdK3", "per_user_burst", 64), 1);
+  assert.equal(evalSliceK3(rateLimitPolicy, "isRuleIdK3", "BadUpper", 64), -1);
+  assert.equal(rateLimitPolicy.windowMsVerdictK3(60000), 1);
+  assert.equal(rateLimitPolicy.windowMsVerdictK3(86400001), -1);
+  assert.equal(rateLimitPolicy.maxRequestsVerdictK3(1000000), 1);
+  assert.equal(rateLimitPolicy.maxRequestsVerdictK3(0), -1);
+  assert.equal(rateLimitPolicy.maxConcurrentVerdictK3(100000), 1);
+  assert.equal(rateLimitPolicy.maxQueueDepthVerdictK3(1000000), 1);
+  assert.equal(rateLimitPolicy.maxRequestDurationMsVerdictK3(3600000), 1);
+  assert.equal(rateLimitPolicy.ruleCountVerdictK3(1), 1);
+  assert.equal(rateLimitPolicy.ruleCountVerdictK3(0), -1);
+  assert.equal(rateLimitPolicy.ruleCountVerdictK3(-1), 0);
+  assert.equal(rateLimitPolicy.keyKindAdmittedK3(1, 0, 1, 1), 1);
+  assert.equal(rateLimitPolicy.keyKindAdmittedK3(1, 0, 1, 2), -1);
+  assert.equal(rateLimitPolicy.keyKindAdmittedK3(2, 0, 1, 1), 0);
+  assert.equal(new Uint8Array(rateLimitPolicy.memory.buffer, 0, 32).every((b) => b === 0), true);
+
+  // Auth provider boundary
+  assert.equal(evalSliceK3(authBoundaryPolicy, "isTypeNameK3", "ApiAuthBoundary", 64), 1);
+  assert.equal(evalSliceK3(authBoundaryPolicy, "isIdTokenK3", "_oidc_main", 64), 1);
+  assert.equal(evalSliceK3(authBoundaryPolicy, "isHeaderTokenK3", "Authorization", 64), 1);
+  assert.equal(evalSliceK3(authBoundaryPolicy, "isPrefixTokenK3", "Bearer", 32), 1);
+  assert.equal(evalSliceK3(authBoundaryPolicy, "isIssuerAudienceTokenK3", "https://auth.example.com", 256), 1);
+  assert.equal(authBoundaryPolicy.clockSkewVerdictK3(0), 1);
+  assert.equal(authBoundaryPolicy.clockSkewVerdictK3(300), 1);
+  assert.equal(authBoundaryPolicy.clockSkewVerdictK3(301), -1);
+  // Valid jwt provider (kind=2, loc=1, headerLen=13, headerValid=1, prefixLen=6, issuerLen=10, audienceLen=5, algCount=1, reqPop=0, emitPrincipal=1, allowFallback=0)
+  assert.equal(authBoundaryPolicy.providerCrossFieldVerdictK3(2, 1, 13, 1, 6, 10, 5, 1, 0, 1, 0), 1);
+  // Refused fallback (-1), mTLS wrong location (-2), dpop missing PoP (-13), out-of-domain kind (0)
+  assert.equal(authBoundaryPolicy.providerCrossFieldVerdictK3(2, 1, 13, 1, 6, 10, 5, 1, 0, 1, 1), -1);
+  assert.equal(authBoundaryPolicy.providerCrossFieldVerdictK3(6, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0), -2);
+  assert.equal(authBoundaryPolicy.providerCrossFieldVerdictK3(5, 1, 13, 1, 4, 10, 5, 1, 0, 1, 0), -13);
+  assert.equal(authBoundaryPolicy.providerCrossFieldVerdictK3(99, 1, 13, 1, 6, 10, 5, 1, 0, 1, 0), 0);
+  assert.equal(new Uint8Array(authBoundaryPolicy.memory.buffer, 0, 32).every((b) => b === 0), true);
+});

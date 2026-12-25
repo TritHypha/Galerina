@@ -1,0 +1,363 @@
+@version 1
+
+/// Pure zero-trust auth-provider-boundary validators and cross-field invariants
+/// for @galerina/framework-app-kernel.
+/// Uses zero-import linear-memory Slice.readU8 for ASCII token validation.
+/// Provider kind codes: 1=bearer, 2=jwt, 3=oauth2, 4=oidc, 5=dpop, 6=mtls,
+///   7=apiKey, 8=webhookSignature, 9=capabilityToken.
+/// Credential location codes: 1=authorizationHeader, 2=customHeader, 3=clientCertificate.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 only when both accumulated verdict and current byte verdict are +1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+pure flow isUpperByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Z], else -1." }
+  effects {}
+}
+{
+  if b < 65 { return -1 }
+  if b <= 90 { return 1 }
+  return -1
+}
+
+pure flow isAlphaNumByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  if b < 65 { return -1 }
+  if b <= 90 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 122 { return 1 }
+  return -1
+}
+
+pure flow isIdentStartByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z_], else -1." }
+  effects {}
+}
+{
+  if b == 95 { return 1 }
+  if b < 65 { return -1 }
+  if b <= 90 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 122 { return 1 }
+  return -1
+}
+
+pure flow isIdentContinueByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9_], else -1." }
+  effects {}
+}
+{
+  if b == 95 { return 1 }
+  return isAlphaNumByte(b)
+}
+
+pure flow isHeaderByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9-], else -1." }
+  effects {}
+}
+{
+  if b == 45 { return 1 }
+  return isAlphaNumByte(b)
+}
+
+pure flow isPrefixByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9._+-], else -1." }
+  effects {}
+}
+{
+  if b == 43 { return 1 }
+  if b == 45 { return 1 }
+  if b == 46 { return 1 }
+  if b == 95 { return 1 }
+  return isAlphaNumByte(b)
+}
+
+pure flow isIssuerAudienceContinueByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9._:/~-], else -1." }
+  effects {}
+}
+{
+  if b == 45 { return 1 }
+  if b == 46 { return 1 }
+  if b == 47 { return 1 }
+  if b == 58 { return 1 }
+  if b == 95 { return 1 }
+  if b == 126 { return 1 }
+  return isAlphaNumByte(b)
+}
+
+// Validate boundary TypeName: ^[A-Z][A-Za-z0-9_]{0,63}$
+pure flow isTypeNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate auth-provider-boundary type name ^[A-Z][A-Za-z0-9_]{0,63}$ in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let first: Int = Slice.readU8(base, len, 0)
+  mut ok: Int = isUpperByte(first)
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isIdentContinueByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+// Validate provider ID token: ^[a-zA-Z_][A-Za-z0-9_]{0,63}$
+pure flow isIdTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate auth provider id ^[a-zA-Z_][A-Za-z0-9_]{0,63}$ in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let first: Int = Slice.readU8(base, len, 0)
+  mut ok: Int = isIdentStartByte(first)
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isIdentContinueByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+// Validate credential header token: ^[A-Za-z0-9-]{1,64}$
+pure flow isHeaderTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate auth credential header ^[A-Za-z0-9-]{1,64}$ in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isHeaderByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+// Validate token prefix: ^[A-Za-z0-9._+-]{0,32}$
+pure flow isPrefixTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate auth token prefix ^[A-Za-z0-9._+-]{0,32}$ in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len == 0 { return 1 }
+  if len > 32 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isPrefixByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+// Validate non-empty issuer or audience token: ^[A-Za-z0-9][A-Za-z0-9._:/~-]{0,255}$
+pure flow isIssuerAudienceTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate non-empty auth issuer or audience token ^[A-Za-z0-9][A-Za-z0-9._:/~-]{0,255}$ in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 256 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let first: Int = Slice.readU8(base, len, 0)
+  mut ok: Int = isAlphaNumByte(first)
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isIssuerAudienceContinueByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+// Validate maxClockSkewSeconds in [0, 300].
+pure flow clockSkewVerdictK3(seconds: Int) -> Int
+contract {
+  intent { "Validate auth maxClockSkewSeconds is within [0, 300]." }
+  effects {}
+}
+{
+  if seconds < 0 { return -1 }
+  if seconds > 300 { return -1 }
+  return 1
+}
+
+// Check whether provider kind requires issuer, audience, and allowedAlgorithms (jwt=2, oauth2=3, oidc=4, dpop=5, capabilityToken=9).
+pure flow kindNeedsTokenClaims(kindCode: Int) -> Int
+contract {
+  intent { "Return 1 when provider kind requires issuer, audience, and algorithms, else 0." }
+  effects {}
+}
+{
+  if kindCode == 2 { return 1 }
+  if kindCode == 3 { return 1 }
+  if kindCode == 4 { return 1 }
+  if kindCode == 5 { return 1 }
+  if kindCode == 9 { return 1 }
+  return 0
+}
+
+pure flow checkLocationHeaderPrefix(kindCode: Int, locCode: Int, headerLen: Int, headerValid: Int, prefixLen: Int) -> Int
+contract {
+  intent { "Check mTLS vs non-mTLS credential location, header, and prefix invariants." }
+  effects {}
+}
+{
+  if kindCode == 6 {
+    if locCode != 3 { return -2 }
+    if headerLen != 0 { return -3 }
+    if prefixLen != 0 { return -4 }
+    return 1
+  }
+  if locCode == 3 { return -5 }
+  if headerValid != 1 { return -6 }
+  return 1
+}
+
+pure flow checkTokenClaims(needsClaims: Int, issuerLen: Int, audienceLen: Int, algCount: Int) -> Int
+contract {
+  intent { "Check issuer, audience, and allowedAlgorithms presence invariants." }
+  effects {}
+}
+{
+  if needsClaims == 1 {
+    if issuerLen == 0 { return -7 }
+    if audienceLen == 0 { return -9 }
+    if algCount == 0 { return -11 }
+    return 1
+  }
+  if issuerLen != 0 { return -8 }
+  if audienceLen != 0 { return -10 }
+  if algCount != 0 { return -12 }
+  return 1
+}
+
+pure flow checkPopAndPrefix(kindCode: Int, prefixLen: Int, reqPop: Int) -> Int
+contract {
+  intent { "Check proof-of-possession and kind-specific token prefix invariants." }
+  effects {}
+}
+{
+  if kindCode == 5 {
+    if reqPop != 1 { return -13 }
+    return 1
+  }
+  if reqPop != 0 { return -14 }
+  if kindCode == 1 {
+    if prefixLen == 0 { return -15 }
+    return 1
+  }
+  if kindCode == 7 {
+    if prefixLen != 0 { return -16 }
+    return 1
+  }
+  if kindCode == 8 {
+    if prefixLen != 0 { return -16 }
+    return 1
+  }
+  return 1
+}
+
+// Evaluate all provider cross-field zero-trust invariants.
+// Returns +1 ALLOW, 0 UNKNOWN (invalid domain input), or negative violation code (-1..-17) matching exact diagnostic order.
+pure flow providerCrossFieldVerdictK3(
+  kindCode: Int,
+  locCode: Int,
+  headerLen: Int,
+  headerValid: Int,
+  prefixLen: Int,
+  issuerLen: Int,
+  audienceLen: Int,
+  algCount: Int,
+  reqPop: Int,
+  emitPrincipal: Int,
+  allowFallback: Int
+) -> Int
+contract {
+  intent { "Enforce all zero-trust cross-field auth provider invariants in exact diagnostic order." }
+  effects {}
+}
+{
+  if kindCode < 1 { return 0 }
+  if kindCode > 9 { return 0 }
+  if locCode < 1 { return 0 }
+  if locCode > 3 { return 0 }
+  if headerLen < 0 { return 0 }
+  if isBinaryFlag(headerValid) == 0 { return 0 }
+  if prefixLen < 0 { return 0 }
+  if issuerLen < 0 { return 0 }
+  if audienceLen < 0 { return 0 }
+  if algCount < 0 { return 0 }
+  if isBinaryFlag(reqPop) == 0 { return 0 }
+  if isBinaryFlag(emitPrincipal) == 0 { return 0 }
+  if isBinaryFlag(allowFallback) == 0 { return 0 }
+
+  if allowFallback != 0 { return -1 }
+
+  let locVerdict: Int = checkLocationHeaderPrefix(kindCode, locCode, headerLen, headerValid, prefixLen)
+  if locVerdict != 1 { return locVerdict }
+
+  let claimsVerdict: Int = checkTokenClaims(kindNeedsTokenClaims(kindCode), issuerLen, audienceLen, algCount)
+  if claimsVerdict != 1 { return claimsVerdict }
+
+  let popPrefixVerdict: Int = checkPopAndPrefix(kindCode, prefixLen, reqPop)
+  if popPrefixVerdict != 1 { return popPrefixVerdict }
+
+  if emitPrincipal != 1 { return -17 }
+  return 1
+}

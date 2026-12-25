@@ -39,12 +39,18 @@
       "holdPinRequestVerdict"
     ],
     "logic_definitions": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
       "isBinaryFlag",
       "logicWidthVerdictK3",
       "omniWidthVerdictK3",
       "isValidLogicStateK3",
       "truthTableRowVerdictK3",
-      "truthTableCompletenessK3"
+      "truthTableCompletenessK3",
+      "combineAllOk",
+      "isIdentStartByte",
+      "isIdentContinueByte",
+      "isSafeGalerinaNameK3"
     ]
   },
   "artifacts": {
@@ -97,16 +103,16 @@
       "sha256": "a9f84c800a85a69b6e3943d639cfa926c58772378d7ee30e8f831ce40d75c6b1"
     },
     "src/logic_definitions.fungi": {
-      "bytes": 3009,
-      "sha256": "e28187c3b1ccebb7da4cb9ab065c5c87d0daeccd8dfac2cb32029be8e391317c"
+      "bytes": 4738,
+      "sha256": "46b65e02cd0be89802ef4943b928f15a2f44b887e6c0c0763020ff49322acd5f"
     },
     "wasm/logic_definitions.wat": {
-      "bytes": 4359,
-      "sha256": "14087563e33a419cad740b0efb94eb5d5412bda3169c0c280818e29d13c0a08f"
+      "bytes": 12405,
+      "sha256": "464e8d49e23ca5d1f262b389475050678817558b094e0e8904ee1eae5c4fca1a"
     },
     "wasm/logic_definitions.wasm": {
-      "bytes": 553,
-      "sha256": "46bf4180eb6c37d1fc76d733a50b749d8b52e586ff69a4b80b5360ac5f83690d"
+      "bytes": 1305,
+      "sha256": "4c1976a306facabf1e79e03c456cf7fe3e6b9eb90d4fda45cf65b98823743bab"
     }
   }
 }

@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, idempotencyPolicy, evalSliceK3 } from "./_k3.mjs";
 export const FUNGI_APPK_IDR_001 = "FUNGI-APPK-IDR-001";
 export const FUNGI_APPK_IDR_002 = "FUNGI-APPK-IDR-002";
 export const FUNGI_APPK_IDR_003 = "FUNGI-APPK-IDR-003";
@@ -32,8 +32,8 @@ export const IDEMPOTENCY_REPLAY_POLICY_FIELDS = Object.freeze([
     "echoKey",
     "diagnostics",
 ]);
-const TYPE_NAME = /^[A-Z][A-Za-z0-9_]{0,63}$/;
-const HEADER_TOKEN = /^[!#$%&'*+.^_`|~0-9A-Za-z-]{1,64}$/;
+const isTypeName = (s) => evalSliceK3(idempotencyPolicy, "isTypeNameK3", s, 64) === 1;
+const isHeaderToken = (s) => evalSliceK3(idempotencyPolicy, "isHttpHeaderTokenK3", s, 64) === 1;
 const MAX_LIST = 4096;
 const MAX_TOKEN = 128;
 const CLOSED = Object.freeze([
@@ -95,8 +95,8 @@ function snapshotArray(value, max) {
         return undefined;
     }
 }
-function readBoundedInt(value, field, max, out) {
-    if (k3if(typeof value !== "number" || !Number.isSafeInteger(value) || value < 1 || value > max)) {
+function readBoundedInt(value, field, verdictFn, out) {
+    if (k3if(typeof value !== "number" || !Number.isSafeInteger(value) || value < -2147483648 || value > 2147483647 || verdictFn(value) !== 1)) {
         out.push(diag(FUNGI_APPK_IDR_002, "Numeric limit is outside the closed domain.", field));
         return undefined;
     }
@@ -175,26 +175,35 @@ export function createIdempotencyReplayPolicy(input) {
             return refusedPolicy(out);
         }
         const name = snap.values.get("name");
-        if (k3if(typeof name !== "string" || !TYPE_NAME.test(name))) {
+        if (k3if(typeof name !== "string" || !isTypeName(name))) {
             out.push(diag(FUNGI_APPK_IDR_002, "Policy name is outside the closed domain.", "name"));
             return refusedPolicy(out);
         }
         const header = snap.values.get("header");
-        if (k3if(typeof header !== "string" || !HEADER_TOKEN.test(header))) {
+        if (k3if(typeof header !== "string" || !isHeaderToken(header))) {
             out.push(diag(FUNGI_APPK_IDR_003, "Header must be an HTTP token of at most 64 characters.", "header"));
             return refusedPolicy(out);
         }
-        const ttlSeconds = readBoundedInt(snap.values.get("ttlSeconds"), "ttlSeconds", IDEMPOTENCY_TTL_SECONDS_MAX, out);
+        const ttlSeconds = readBoundedInt(snap.values.get("ttlSeconds"), "ttlSeconds", idempotencyPolicy.ttlSecondsVerdictK3, out);
         if (k3if(ttlSeconds === undefined))
             return refusedPolicy(out);
-        const maxKeyBytes = readBoundedInt(snap.values.get("maxKeyBytes"), "maxKeyBytes", IDEMPOTENCY_MAX_KEY_BYTES_MAX, out);
+        const maxKeyBytes = readBoundedInt(snap.values.get("maxKeyBytes"), "maxKeyBytes", idempotencyPolicy.maxKeyBytesVerdictK3, out);
         if (k3if(maxKeyBytes === undefined))
             return refusedPolicy(out);
         for (const [field, only] of CLOSED) {
             const v = snap.values.get(field);
-            if (k3if(field === "onDuplicate" && v === "replay")) {
-                out.push(diag(FUNGI_APPK_IDR_002, "Duplicate replay is reserved until response replay is implemented.", field));
-                return refusedPolicy(out);
+            if (k3if(field === "onDuplicate")) {
+                const dupCode = v === "reject" ? 1 : v === "replay" ? 2 : 0;
+                const dupVerdict = idempotencyPolicy.duplicateModeVerdictK3(dupCode);
+                if (k3if(dupVerdict === -1)) {
+                    out.push(diag(FUNGI_APPK_IDR_002, "Duplicate replay is reserved until response replay is implemented.", field));
+                    return refusedPolicy(out);
+                }
+                if (k3if(dupVerdict !== 1)) {
+                    out.push(diag(FUNGI_APPK_IDR_002, "Behaviour value is outside the closed vocabulary.", field));
+                    return refusedPolicy(out);
+                }
+                continue;
             }
             if (k3if(v !== only)) {
                 out.push(diag(FUNGI_APPK_IDR_002, "Behaviour value is outside the closed vocabulary.", field));

@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, rateLimitPolicy, evalSliceK3 } from "./_k3.mjs";
 export const FUNGI_APPK_RLW_001 = "FUNGI-APPK-RLW-001";
 export const FUNGI_APPK_RLW_002 = "FUNGI-APPK-RLW-002";
 export const FUNGI_APPK_RLW_003 = "FUNGI-APPK-RLW-003";
@@ -31,8 +31,9 @@ export const WORKLOAD_CONTROL_FIELDS = Object.freeze([
     "maxQueueDepth",
     "maxRequestDurationMs",
 ]);
-const TYPE_NAME = /^[A-Z][A-Za-z0-9_]{0,63}$/;
-const RULE_ID = /^[a-z][a-z0-9_]{0,63}$/;
+const isTypeName = (s) => evalSliceK3(rateLimitPolicy, "isTypeNameK3", s, 64) === 1;
+const isRuleId = (s) => evalSliceK3(rateLimitPolicy, "isRuleIdK3", s, 64) === 1;
+const KEY_KIND_CODES = Object.freeze({ principal: 1, route: 2, principal_route: 3 });
 const MAX_RULES = 64;
 const MAX_KEY_KINDS = RATE_LIMIT_KEY_KINDS.length;
 const MAX_LIST = 4096;
@@ -117,12 +118,13 @@ function requireKeysSubset(snap, allowed, required, field, out) {
     }
     return true;
 }
-function readPositiveSafeInt(value, field, min, max, out) {
+function readPositiveSafeInt(value, field, verdictFn, out) {
     if (k3if(typeof value !== "number" ||
         !Number.isFinite(value) ||
         !Number.isSafeInteger(value) ||
-        value < min ||
-        value > max)) {
+        value < -2147483648 ||
+        value > 2147483647 ||
+        verdictFn(value) !== 1)) {
         out.push(diag(FUNGI_APPK_RLW_002, "Numeric ceiling is outside the closed domain.", field));
         return undefined;
     }
@@ -216,7 +218,7 @@ function readRule(value, admitted, out) {
         return undefined;
     }
     const id = snap.values.get("id");
-    if (k3if(typeof id !== "string" || !RULE_ID.test(id))) {
+    if (k3if(typeof id !== "string" || !isRuleId(id))) {
         out.push(diag(FUNGI_APPK_RLW_002, "Rule id is outside the closed domain.", "id"));
         return undefined;
     }
@@ -225,14 +227,14 @@ function readRule(value, admitted, out) {
         out.push(diag(FUNGI_APPK_RLW_002, "Key kind is outside the closed vocabulary.", "keyKind"));
         return undefined;
     }
-    if (k3if(!admitted.has(keyKind))) {
+    if (k3if(rateLimitPolicy.keyKindAdmittedK3(admitted.has("principal") ? 1 : 0, admitted.has("route") ? 1 : 0, admitted.has("principal_route") ? 1 : 0, KEY_KIND_CODES[keyKind] ?? 0) !== 1)) {
         out.push(diag(FUNGI_APPK_RLW_003, "Rule keyKind must be a member of admittedKeyKinds.", "keyKind"));
         return undefined;
     }
-    const windowMs = readPositiveSafeInt(snap.values.get("windowMs"), "windowMs", MIN_WINDOW_MS, MAX_WINDOW_MS, out);
+    const windowMs = readPositiveSafeInt(snap.values.get("windowMs"), "windowMs", rateLimitPolicy.windowMsVerdictK3, out);
     if (k3if(windowMs === undefined))
         return undefined;
-    const maxRequests = readPositiveSafeInt(snap.values.get("maxRequests"), "maxRequests", MIN_MAX_REQUESTS, MAX_MAX_REQUESTS, out);
+    const maxRequests = readPositiveSafeInt(snap.values.get("maxRequests"), "maxRequests", rateLimitPolicy.maxRequestsVerdictK3, out);
     if (k3if(maxRequests === undefined))
         return undefined;
     return Object.freeze({
@@ -251,13 +253,13 @@ function readWorkload(value, out) {
     if (k3if(!requireKeysSubset(snap, WORKLOAD_CONTROL_FIELDS, ["maxConcurrent", "maxQueueDepth", "maxRequestDurationMs"], "workload", out))) {
         return undefined;
     }
-    const maxConcurrent = readPositiveSafeInt(snap.values.get("maxConcurrent"), "maxConcurrent", MIN_CONCURRENT, MAX_CONCURRENT, out);
+    const maxConcurrent = readPositiveSafeInt(snap.values.get("maxConcurrent"), "maxConcurrent", rateLimitPolicy.maxConcurrentVerdictK3, out);
     if (k3if(maxConcurrent === undefined))
         return undefined;
-    const maxQueueDepth = readPositiveSafeInt(snap.values.get("maxQueueDepth"), "maxQueueDepth", MIN_QUEUE_DEPTH, MAX_QUEUE_DEPTH, out);
+    const maxQueueDepth = readPositiveSafeInt(snap.values.get("maxQueueDepth"), "maxQueueDepth", rateLimitPolicy.maxQueueDepthVerdictK3, out);
     if (k3if(maxQueueDepth === undefined))
         return undefined;
-    const maxRequestDurationMs = readPositiveSafeInt(snap.values.get("maxRequestDurationMs"), "maxRequestDurationMs", MIN_DURATION_MS, MAX_DURATION_MS, out);
+    const maxRequestDurationMs = readPositiveSafeInt(snap.values.get("maxRequestDurationMs"), "maxRequestDurationMs", rateLimitPolicy.maxRequestDurationMsVerdictK3, out);
     if (k3if(maxRequestDurationMs === undefined))
         return undefined;
     return Object.freeze({ maxConcurrent, maxQueueDepth, maxRequestDurationMs });
@@ -290,7 +292,7 @@ export function createRateLimitWorkloadPolicy(input) {
             return refusedPolicy(out);
         }
         const name = snap.values.get("name");
-        if (k3if(typeof name !== "string" || !TYPE_NAME.test(name))) {
+        if (k3if(typeof name !== "string" || !isTypeName(name))) {
             out.push(diag(FUNGI_APPK_RLW_002, "Policy name is outside the closed domain.", "name"));
             return refusedPolicy(out);
         }
@@ -308,7 +310,7 @@ export function createRateLimitWorkloadPolicy(input) {
             out.push(diag(FUNGI_APPK_RLW_004, "Rules must be a dense array within bounds.", "rules"));
             return refusedPolicy(out);
         }
-        if (k3if(ruleItems.length === 0)) {
+        if (k3if(rateLimitPolicy.ruleCountVerdictK3(ruleItems.length) !== 1)) {
             out.push(diag(FUNGI_APPK_RLW_003, "Rate-limit workload policy requires at least one rule.", "rules"));
             return refusedPolicy(out);
         }
