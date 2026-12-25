@@ -1,9 +1,10 @@
 @version 1
 
 /// Pure data-html contract validation decision policies for Galerina (@galerina/data-html, Product Batch 2).
-/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Covers binary observation flags, contract admission, positive/non-negative safe Int64 bounds
+/// (parse byte/node limits, unsafe finding counts), the empty sanitize allowlist warning, and
+/// overflow-checked unsafe-finding total accumulation. Every out-of-domain flag fails closed to UNKNOWN (0).
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -12,6 +13,18 @@ contract {
 {
   if flag == 0 { return 1 }
   if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
   return 0
 }
 
@@ -37,4 +50,87 @@ contract {
   if errorCount < 0 { return 0 }
   if errorCount > 0 { return -1 }
   return 1
+}
+
+// Positive safe integer admission (Number.isSafeInteger(v) && v > 0): +1 valid, -1 invalid, 0 UNKNOWN flag.
+pure flow isPositiveSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a parse byte/node limit is a positive safe integer: +1 valid, -1 invalid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value > 0 { return 1 }
+  return -1
+}
+
+// Optional positive safe integer: absent is valid; present must be a positive safe integer.
+pure flow optionalPositiveSafeI64K3(presentFlag: Int, isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify an optional limit is absent or a positive safe integer: +1 valid, -1 invalid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(presentFlag) == 0 { return 0 }
+  if presentFlag == 0 { return 1 }
+  return isPositiveSafeI64K3(isSafeIntFlag, value)
+}
+
+// Non-negative safe integer admission (finding counts): +1 valid, -1 invalid, 0 UNKNOWN flag.
+pure flow isNonNegativeSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify an unsafe finding count is a non-negative safe integer: +1 valid, -1 invalid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value >= 0 { return 1 }
+  return -1
+}
+
+// Empty allowlist warning: allowedTags.length === 0 && allowedAttributes.length === 0.
+// Length flags are 1 iff the observed length is a safe integer; a non-integer length is never === 0.
+pure flow allowlistEmptyWarningK3(tagsSafeFlag: Int, tagsLen: Int64, attrsSafeFlag: Int, attrsLen: Int64) -> Int
+contract {
+  intent { "Decide whether a sanitize allowlist is empty in both tags and attributes: +1 warning, -1 none, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(tagsSafeFlag) == 0 { return 0 }
+  if isBinaryFlag(attrsSafeFlag) == 0 { return 0 }
+  if tagsSafeFlag == 0 { return -1 }
+  if attrsSafeFlag == 0 { return -1 }
+  if tagsLen != 0 { return -1 }
+  if attrsLen != 0 { return -1 }
+  return 1
+}
+
+// Empty collection check (extraction targets, search fields).
+pure flow isZeroLengthK3(isSafeIntFlag: Int, length: Int64) -> Int
+contract {
+  intent { "Decide whether a collection length is exactly zero: +1 empty, -1 non-empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if length == 0 { return 1 }
+  return -1
+}
+
+// Exact accumulation of valid unsafe finding counts into unsafeTotal.
+// Both operands are host-verified non-negative safe integers (< 2^53), so the Int64
+// sum is exact and below 2^54. The host converts it back to a JS number, which
+// rounds exactly as the legacy IEEE-754 unsafeTotal addition does.
+pure flow addUnsafeCount(total: Int64, count: Int64) -> Int64
+contract {
+  intent { "Add a non-negative count to a non-negative total exactly in Int64; negative inputs return the unchanged total." }
+  effects {}
+}
+{
+  if total < 0 { return total }
+  if count < 0 { return total }
+  return total + count
 }

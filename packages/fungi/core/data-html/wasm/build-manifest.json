@@ -9,22 +9,92 @@
   "modules": {
     "data_html_contract_policy": [
       "isBinaryFlag",
+      "isK3Verdict",
       "conditionVerdictK3",
-      "datahtmlContractAdmissionK3"
+      "datahtmlContractAdmissionK3",
+      "isPositiveSafeI64K3",
+      "optionalPositiveSafeI64K3",
+      "isNonNegativeSafeI64K3",
+      "allowlistEmptyWarningK3",
+      "isZeroLengthK3",
+      "addUnsafeCount"
+    ],
+    "data_html_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "bytesEqualK3",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "incBounded",
+      "isNonBlankTrimmedK3",
+      "leadingCandidate",
+      "keepStartIfSeen",
+      "keepEndIfWs",
+      "advanceTrimIndex",
+      "trimStartByte",
+      "trimEndByte",
+      "asciiLowerByte",
+      "eqAsciiLowerByte",
+      "combineAllOk",
+      "isDocumentModeAt",
+      "isFragmentModeAt",
+      "classifyHtmlParseMode",
+      "isLinksTargetAt",
+      "isTextTargetAt",
+      "isMetadataTargetAt",
+      "isTitleTargetAt",
+      "classifyHtmlExtractionTarget",
+      "isElementKindAt",
+      "isAttributeKindAt",
+      "isUrlKindAt",
+      "classifyHtmlUnsafeKind",
+      "isRemovedActionAt",
+      "isEscapedActionAt",
+      "classifyHtmlUnsafeAction",
+      "knownFromCodeK3",
+      "isKnownHtmlParseModeK3",
+      "isKnownHtmlExtractionTargetK3",
+      "isKnownHtmlUnsafeKindK3",
+      "isKnownHtmlUnsafeActionK3",
+      "isScriptTagAt",
+      "isIframeTagAt",
+      "isObjectTagAt",
+      "isEmbedTagAt",
+      "isBaseTagAt",
+      "isForbiddenTagSpan",
+      "classifyAllowlistedTag",
+      "classifyAllowlistedAttribute",
+      "isWarningSeverityK3"
     ]
   },
   "artifacts": {
     "src/data_html_contract_policy.fungi": {
-      "bytes": 1234,
-      "sha256": "439264cbc0f486add0471e3807af74b1101fe9cb99c657cef7d58164c6ad864f"
+      "bytes": 4656,
+      "sha256": "8d9c01269996e7b1037f4071b8f3dda0781b7b3ae979f8064bd520d0cab932b7"
     },
     "wasm/data_html_contract_policy.wat": {
-      "bytes": 1244,
-      "sha256": "b6988771f7b8fd37bc8ccd51896fc17eccebf191b7fd2cb3da18d73c2ebe09b2"
+      "bytes": 5601,
+      "sha256": "b3be936dccc7a1ddcc6fe2e246a08dda3f4be2a4dd9b039f50d11ad3091d819d"
     },
     "wasm/data_html_contract_policy.wasm": {
-      "bytes": 193,
-      "sha256": "08bea14a6510b848eac1b4a4a5d2e89b914fb3bcd15a1bd31f842c68d52ad9b6"
+      "bytes": 708,
+      "sha256": "d0a95f5111b33cb587229507e1826472184bca407435c32dcbb1bb6fd0a8d06f"
+    },
+    "src/data_html_token_validators.fungi": {
+      "bytes": 24647,
+      "sha256": "1db1c9d2efcd5016412c9f6c1d191001be123ac035062a6ad82167009afe448a"
+    },
+    "wasm/data_html_token_validators.wat": {
+      "bytes": 64900,
+      "sha256": "9ada8f8a40cb075fe8bf4986ef5105f8950f5d72fd8c6e6ec11071a4b81b9396"
+    },
+    "wasm/data_html_token_validators.wasm": {
+      "bytes": 6696,
+      "sha256": "cd6d1f9bb80aa39afebdd6c38be5855d96b38d53e3d55e81276a9308e31bf391"
     }
   }
 }

@@ -1,0 +1,773 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte, trim, case-folding, vocabulary, and
+/// sanitizer-allowlist validators for @galerina/data-html (HTML parse, sanitize,
+/// render, extraction, search-document, and processing-report contracts).
+/// Replaces the host JS vocabulary Sets (KNOWN_PARSE_MODES, KNOWN_EXTRACTION_TARGETS,
+/// KNOWN_UNSAFE_KINDS, KNOWN_UNSAFE_ACTIONS, FORBIDDEN_TAGS), the JS trim/toLowerCase
+/// allowlist normalisation, and the on* event-handler prefix test using zero-import
+/// Slice.inBoundsK3, Slice.readU8, and Slice.eqBytesK3.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Constant-time byte-slice equality via Slice.eqBytesK3: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices in linear memory in constant time: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow isAsciiTrimWsByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII JS trim whitespace (HT, LF, VT, FF, CR, SP), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b >= 9 && b <= 13 { return 1 }
+  return 0
+}
+
+// Full ECMAScript TrimString whitespace set (WhiteSpace + LineTerminator):
+// U+0009..U+000D, U+0020, U+00A0, U+1680, U+2000..U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF.
+pure flow wsStepAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-8 JS-trim whitespace sequence width (1, 2, or 3) at index i, or 0 if non-whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  let b0: Int = Slice.readU8(base, len, i)
+  if isAsciiTrimWsByte(b0) == 1 { return 1 }
+  if b0 == 194 && i + 1 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    if b1 == 160 { return 2 }
+    return 0
+  }
+  if b0 == 225 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 154 && b2 == 128 { return 3 }
+    return 0
+  }
+  if b0 == 226 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 128 && b2 >= 128 && b2 <= 138 { return 3 }
+    if b1 == 128 && b2 == 168 { return 3 }
+    if b1 == 128 && b2 == 169 { return 3 }
+    if b1 == 128 && b2 == 175 { return 3 }
+    if b1 == 129 && b2 == 159 { return 3 }
+    return 0
+  }
+  if b0 == 227 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 128 && b2 == 128 { return 3 }
+    return 0
+  }
+  if b0 == 239 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 187 && b2 == 191 { return 3 }
+    return 0
+  }
+  return 0
+}
+
+pure flow markFoundIfZero(found: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 if already found or step == 0, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow nextWsIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by step when step > 0, or jump to len to terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return len
+}
+
+pure flow incBounded(i: Int, len: Int) -> Int
+contract {
+  intent { "Increment loop index i within bounded 0..65536 range." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  return i + 1
+}
+
+// Validate non-blank string after JS trim. Returns +1 non-blank, -1 blank/empty, 0 UNKNOWN.
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether UTF-8 bytes in linear memory contain any non-whitespace character: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    found = markFoundIfZero(found, step)
+    i = nextWsIndex(i, step, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+pure flow leadingCandidate(step: Int, i: Int, next: Int) -> Int
+contract {
+  intent { "Candidate trim start: i when the sequence at i is content, otherwise the offset after the whitespace." }
+  effects {}
+}
+{
+  if step == 0 { return i }
+  return next
+}
+
+pure flow keepStartIfSeen(seen: Int, start: Int, candidate: Int) -> Int
+contract {
+  intent { "Keep the recorded trim start once content was seen, otherwise take the candidate offset." }
+  effects {}
+}
+{
+  if seen == 1 { return start }
+  return candidate
+}
+
+pure flow keepEndIfWs(step: Int, end: Int, candidate: Int) -> Int
+contract {
+  intent { "Extend the trim end to candidate when the current byte is non-whitespace, otherwise keep end." }
+  effects {}
+}
+{
+  if step == 0 { return candidate }
+  return end
+}
+
+pure flow advanceTrimIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance a trim scan by the whitespace width, or by one byte for non-whitespace." }
+  effects {}
+}
+{
+  if step == 0 { return incBounded(i, len) }
+  return nextWsIndex(i, step, len)
+}
+
+// Byte offset of the first non-trim-whitespace sequence (len when blank). -1 UNKNOWN.
+pure flow trimStartByte(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the byte offset where JS trim would start the string, len when blank, -1 when UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 65536 { return -1 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -1 }
+  mut i: Int = 0
+  mut seen: Int = 0
+  mut start: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    let next: Int = advanceTrimIndex(i, step, len)
+    start = keepStartIfSeen(seen, start, leadingCandidate(step, i, next))
+    seen = markFoundIfZero(seen, step)
+    i = next
+  }
+  if seen == 1 { return start }
+  return len
+}
+
+// Byte offset one past the last non-trim-whitespace byte (0 when blank). -1 UNKNOWN.
+pure flow trimEndByte(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the byte offset where JS trim would end the string, 0 when blank, -1 when UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 65536 { return -1 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -1 }
+  mut i: Int = 0
+  mut end: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    let next: Int = advanceTrimIndex(i, step, len)
+    end = keepEndIfWs(step, end, next)
+    i = next
+  }
+  return end
+}
+
+// --- ECMAScript default (non-locale) lowercasing, byte level ---
+// Default String.prototype.toLowerCase maps only ASCII A-Z, U+0130 (to "i" + U+0307),
+// and U+212A KELVIN SIGN (to "k") onto ASCII; every other non-ASCII code point stays
+// non-ASCII or unchanged. Decisions over ASCII vocabularies can therefore fold ASCII only.
+
+pure flow asciiLowerByte(b: Int) -> Int
+contract {
+  intent { "Lowercase ASCII A-Z to a-z; leave other bytes unchanged." }
+  effects {}
+}
+{
+  if b < 65 { return b }
+  if b > 90 { return b }
+  return b + 32
+}
+
+pure flow eqAsciiLowerByte(b: Int, lower: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b lowercased equals the ASCII lowercase byte lower, else 0." }
+  effects {}
+}
+{
+  if asciiLowerByte(b) == lower { return 1 }
+  return 0
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve 1 iff both acc and item are 1, else 0." }
+  effects {}
+}
+{
+  if acc != 1 { return 0 }
+  if item != 1 { return 0 }
+  return 1
+}
+
+// --- Closed vocabulary: HTML parse modes (1 document, 2 fragment, -1 unknown, 0 UNKNOWN) ---
+
+pure flow isDocumentModeAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'document', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 117 { return 0 }
+  if Slice.readU8(base, len, 4) != 109 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  if Slice.readU8(base, len, 6) != 110 { return 0 }
+  if Slice.readU8(base, len, 7) != 116 { return 0 }
+  return 1
+}
+
+pure flow isFragmentModeAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'fragment', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.readU8(base, len, 0) != 102 { return 0 }
+  if Slice.readU8(base, len, 1) != 114 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 103 { return 0 }
+  if Slice.readU8(base, len, 4) != 109 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  if Slice.readU8(base, len, 6) != 110 { return 0 }
+  if Slice.readU8(base, len, 7) != 116 { return 0 }
+  return 1
+}
+
+pure flow classifyHtmlParseMode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify an HTML parse mode: 1 document, 2 fragment, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isDocumentModeAt(base, len) == 1 { return 1 }
+  if isFragmentModeAt(base, len) == 1 { return 2 }
+  return -1
+}
+
+// --- Closed vocabulary: extraction targets (1 links, 2 text, 3 metadata, 4 title) ---
+
+pure flow isLinksTargetAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'links', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.readU8(base, len, 0) != 108 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 110 { return 0 }
+  if Slice.readU8(base, len, 3) != 107 { return 0 }
+  if Slice.readU8(base, len, 4) != 115 { return 0 }
+  return 1
+}
+
+pure flow isTextTargetAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'text', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.readU8(base, len, 0) != 116 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 120 { return 0 }
+  if Slice.readU8(base, len, 3) != 116 { return 0 }
+  return 1
+}
+
+pure flow isMetadataTargetAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'metadata', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.readU8(base, len, 0) != 109 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 100 { return 0 }
+  if Slice.readU8(base, len, 5) != 97 { return 0 }
+  if Slice.readU8(base, len, 6) != 116 { return 0 }
+  if Slice.readU8(base, len, 7) != 97 { return 0 }
+  return 1
+}
+
+pure flow isTitleTargetAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'title', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.readU8(base, len, 0) != 116 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  return 1
+}
+
+pure flow classifyHtmlExtractionTarget(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify an HTML extraction target: 1 links, 2 text, 3 metadata, 4 title, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isLinksTargetAt(base, len) == 1 { return 1 }
+  if isTextTargetAt(base, len) == 1 { return 2 }
+  if isMetadataTargetAt(base, len) == 1 { return 3 }
+  if isTitleTargetAt(base, len) == 1 { return 4 }
+  return -1
+}
+
+// --- Closed vocabulary: unsafe finding kinds (1 element, 2 attribute, 3 url) ---
+
+pure flow isElementKindAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'element', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 101 { return 0 }
+  if Slice.readU8(base, len, 1) != 108 { return 0 }
+  if Slice.readU8(base, len, 2) != 101 { return 0 }
+  if Slice.readU8(base, len, 3) != 109 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  if Slice.readU8(base, len, 6) != 116 { return 0 }
+  return 1
+}
+
+pure flow isAttributeKindAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'attribute', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 116 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 114 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 98 { return 0 }
+  if Slice.readU8(base, len, 6) != 117 { return 0 }
+  if Slice.readU8(base, len, 7) != 116 { return 0 }
+  if Slice.readU8(base, len, 8) != 101 { return 0 }
+  return 1
+}
+
+pure flow isUrlKindAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'url', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.readU8(base, len, 0) != 117 { return 0 }
+  if Slice.readU8(base, len, 1) != 114 { return 0 }
+  if Slice.readU8(base, len, 2) != 108 { return 0 }
+  return 1
+}
+
+pure flow classifyHtmlUnsafeKind(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify an unsafe finding kind: 1 element, 2 attribute, 3 url, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isElementKindAt(base, len) == 1 { return 1 }
+  if isAttributeKindAt(base, len) == 1 { return 2 }
+  if isUrlKindAt(base, len) == 1 { return 3 }
+  return -1
+}
+
+// --- Closed vocabulary: unsafe finding actions (1 removed, 2 escaped; "kept" is never valid) ---
+
+pure flow isRemovedActionAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'removed', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 109 { return 0 }
+  if Slice.readU8(base, len, 3) != 111 { return 0 }
+  if Slice.readU8(base, len, 4) != 118 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  if Slice.readU8(base, len, 6) != 100 { return 0 }
+  return 1
+}
+
+pure flow isEscapedActionAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'escaped', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 101 { return 0 }
+  if Slice.readU8(base, len, 1) != 115 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 112 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  if Slice.readU8(base, len, 6) != 100 { return 0 }
+  return 1
+}
+
+pure flow classifyHtmlUnsafeAction(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify an unsafe finding action: 1 removed, 2 escaped, -1 unknown (including kept), 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isRemovedActionAt(base, len) == 1 { return 1 }
+  if isEscapedActionAt(base, len) == 1 { return 2 }
+  return -1
+}
+
+// Known-vocabulary K3 from a classification code: +1 known, -1 unknown, 0 UNKNOWN.
+pure flow knownFromCodeK3(code: Int) -> Int
+contract {
+  intent { "Map a vocabulary classification code to K3: +1 known (> 0), -1 unknown (-1), 0 otherwise." }
+  effects {}
+}
+{
+  if code > 0 { return 1 }
+  if code == -1 { return -1 }
+  return 0
+}
+
+pure flow isKnownHtmlParseModeK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a parse mode is in {document, fragment}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return knownFromCodeK3(classifyHtmlParseMode(base, len))
+}
+
+pure flow isKnownHtmlExtractionTargetK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify an extraction target is in {links, text, metadata, title}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return knownFromCodeK3(classifyHtmlExtractionTarget(base, len))
+}
+
+pure flow isKnownHtmlUnsafeKindK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify an unsafe finding kind is in {element, attribute, url}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return knownFromCodeK3(classifyHtmlUnsafeKind(base, len))
+}
+
+pure flow isKnownHtmlUnsafeActionK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify an unsafe finding action is in {removed, escaped}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return knownFromCodeK3(classifyHtmlUnsafeAction(base, len))
+}
+
+// --- Sanitizer allowlist: forbidden executable tags (case-insensitive after trim) ---
+
+pure flow isScriptTagAt(base: Int, len: Int, s: Int, n: Int) -> Int
+contract {
+  intent { "Return 1 iff the n-byte span at s equals 'script' ignoring ASCII case, else 0." }
+  effects {}
+}
+{
+  if n != 6 { return 0 }
+  if s < 0 { return 0 }
+  if s > 65536 { return 0 }
+  if s + 6 > len { return 0 }
+  mut ok: Int = 1
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 0), 115))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 1), 99))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 2), 114))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 3), 105))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 4), 112))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 5), 116))
+  return ok
+}
+
+pure flow isIframeTagAt(base: Int, len: Int, s: Int, n: Int) -> Int
+contract {
+  intent { "Return 1 iff the n-byte span at s equals 'iframe' ignoring ASCII case, else 0." }
+  effects {}
+}
+{
+  if n != 6 { return 0 }
+  if s < 0 { return 0 }
+  if s > 65536 { return 0 }
+  if s + 6 > len { return 0 }
+  mut ok: Int = 1
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 0), 105))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 1), 102))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 2), 114))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 3), 97))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 4), 109))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 5), 101))
+  return ok
+}
+
+pure flow isObjectTagAt(base: Int, len: Int, s: Int, n: Int) -> Int
+contract {
+  intent { "Return 1 iff the n-byte span at s equals 'object' ignoring ASCII case, else 0." }
+  effects {}
+}
+{
+  if n != 6 { return 0 }
+  if s < 0 { return 0 }
+  if s > 65536 { return 0 }
+  if s + 6 > len { return 0 }
+  mut ok: Int = 1
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 0), 111))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 1), 98))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 2), 106))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 3), 101))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 4), 99))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 5), 116))
+  return ok
+}
+
+pure flow isEmbedTagAt(base: Int, len: Int, s: Int, n: Int) -> Int
+contract {
+  intent { "Return 1 iff the n-byte span at s equals 'embed' ignoring ASCII case, else 0." }
+  effects {}
+}
+{
+  if n != 5 { return 0 }
+  if s < 0 { return 0 }
+  if s > 65536 { return 0 }
+  if s + 5 > len { return 0 }
+  mut ok: Int = 1
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 0), 101))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 1), 109))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 2), 98))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 3), 101))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 4), 100))
+  return ok
+}
+
+pure flow isBaseTagAt(base: Int, len: Int, s: Int, n: Int) -> Int
+contract {
+  intent { "Return 1 iff the n-byte span at s equals 'base' ignoring ASCII case, else 0." }
+  effects {}
+}
+{
+  if n != 4 { return 0 }
+  if s < 0 { return 0 }
+  if s > 65536 { return 0 }
+  if s + 4 > len { return 0 }
+  mut ok: Int = 1
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 0), 98))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 1), 97))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 2), 115))
+  ok = combineAllOk(ok, eqAsciiLowerByte(Slice.readU8(base, len, s + 3), 101))
+  return ok
+}
+
+pure flow isForbiddenTagSpan(base: Int, len: Int, s: Int, n: Int) -> Int
+contract {
+  intent { "Return 1 iff the span is one of script, iframe, object, embed, base ignoring ASCII case, else 0." }
+  effects {}
+}
+{
+  if isScriptTagAt(base, len, s, n) == 1 { return 1 }
+  if isIframeTagAt(base, len, s, n) == 1 { return 1 }
+  if isObjectTagAt(base, len, s, n) == 1 { return 1 }
+  if isEmbedTagAt(base, len, s, n) == 1 { return 1 }
+  if isBaseTagAt(base, len, s, n) == 1 { return 1 }
+  return 0
+}
+
+// Allowlisted tag verdict on tag.trim().toLowerCase():
+// 1 acceptable, 2 blank (TAG_NAME_REQUIRED), 3 forbidden executable tag, 0 UNKNOWN.
+pure flow classifyAllowlistedTag(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a sanitize-allowlist tag after JS trim: 1 acceptable, 2 blank, 3 forbidden executable tag, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 2 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let s: Int = trimStartByte(base, len)
+  let e: Int = trimEndByte(base, len)
+  if s < 0 { return 0 }
+  if s > 65536 { return 0 }
+  if e < 0 { return 0 }
+  if s >= e { return 2 }
+  if isForbiddenTagSpan(base, len, s, e - s) == 1 { return 3 }
+  return 1
+}
+
+// Allowlisted attribute verdict on attribute.trim().toLowerCase():
+// 1 acceptable, 2 blank (ATTRIBUTE_NAME_REQUIRED), 3 on* event handler, 0 UNKNOWN.
+pure flow classifyAllowlistedAttribute(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a sanitize-allowlist attribute after JS trim: 1 acceptable, 2 blank, 3 on* event handler, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 2 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let s: Int = trimStartByte(base, len)
+  let e: Int = trimEndByte(base, len)
+  if s < 0 { return 0 }
+  if s > 65536 { return 0 }
+  if e < 0 { return 0 }
+  if s >= e { return 2 }
+  if e - s < 2 { return 1 }
+  if s > 65536 { return 0 }
+  if eqAsciiLowerByte(Slice.readU8(base, len, s), 111) != 1 { return 1 }
+  if eqAsciiLowerByte(Slice.readU8(base, len, s + 1), 110) != 1 { return 1 }
+  return 3
+}
+
+// Diagnostic severity vocabulary: +1 warning, -1 not a warning, 0 UNKNOWN bounds.
+pure flow isWarningSeverityK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a diagnostic severity equals 'warning': +1 warning, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len != 7 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 119 { return -1 }
+  if Slice.readU8(base, len, 1) != 97 { return -1 }
+  if Slice.readU8(base, len, 2) != 114 { return -1 }
+  if Slice.readU8(base, len, 3) != 110 { return -1 }
+  if Slice.readU8(base, len, 4) != 105 { return -1 }
+  if Slice.readU8(base, len, 5) != 110 { return -1 }
+  if Slice.readU8(base, len, 6) != 103 { return -1 }
+  return 1
+}
