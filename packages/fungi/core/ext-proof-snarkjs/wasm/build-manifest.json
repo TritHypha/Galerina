@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.ext-proof-snarkjs.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "ext_proof_snarkjs_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "extproofsnarkjsContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/ext_proof_snarkjs_contract_policy.fungi": {
+      "bytes": 1265,
+      "sha256": "9eea363a2db1f91c1fe4b0b9869853f570bbcfbcbb788907e8a2236d140d35d1"
+    },
+    "wasm/ext_proof_snarkjs_contract_policy.wat": {
+      "bytes": 1272,
+      "sha256": "a13d3b286c06322ede4b459d77cb9da29a15b83c45e141ca730a8ef04e7a0bef"
+    },
+    "wasm/ext_proof_snarkjs_contract_policy.wasm": {
+      "bytes": 200,
+      "sha256": "3f12b69358f6971d1c247ee9ac932c3294b98df7dff4ca1ab324a6ad2cd0a303"
+    }
+  }
+}

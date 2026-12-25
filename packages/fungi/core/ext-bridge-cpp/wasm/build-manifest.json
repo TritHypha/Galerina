@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.ext-bridge-cpp.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "ext_bridge_cpp_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "extbridgecppContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/ext_bridge_cpp_contract_policy.fungi": {
+      "bytes": 1253,
+      "sha256": "926c4812bd2a8ef87a39da05f56eb0df6210c803f78a0af1a472d6ac759809b4"
+    },
+    "wasm/ext_bridge_cpp_contract_policy.wat": {
+      "bytes": 1260,
+      "sha256": "2f6b5c197acf1bbd4157e4b4bb3d8c361e7d34897d23ddf87aa346b1986277e2"
+    },
+    "wasm/ext_bridge_cpp_contract_policy.wasm": {
+      "bytes": 197,
+      "sha256": "5b1cf4f12215732514eece5f251035b88bed9add0a6d48e0090d8794239837fc"
+    }
+  }
+}

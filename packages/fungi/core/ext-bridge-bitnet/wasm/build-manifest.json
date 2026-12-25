@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.ext-bridge-bitnet.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "ext_bridge_bitnet_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "extbridgebitnetContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/ext_bridge_bitnet_contract_policy.fungi": {
+      "bytes": 1265,
+      "sha256": "d0dc4c6b1bad5534c32a9c005df49b6224b22336b43216cd5a0b6a1ce944d437"
+    },
+    "wasm/ext_bridge_bitnet_contract_policy.wat": {
+      "bytes": 1272,
+      "sha256": "a9ac96624ba9b6334e347df01222d2d40d471e9e1e7690c180ac3efac5d95f0f"
+    },
+    "wasm/ext_bridge_bitnet_contract_policy.wasm": {
+      "bytes": 200,
+      "sha256": "5c404b8d39138a94d12b56b40a88753b6e7998eed55a30a3d9e6f2387627bfb7"
+    }
+  }
+}

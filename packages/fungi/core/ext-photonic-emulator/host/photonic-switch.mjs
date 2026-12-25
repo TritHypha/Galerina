@@ -1,0 +1,48 @@
+import { k3if } from "./_k3.mjs";
+// photonic-switch.ts — the photonic-HARDWARE switch (the owner's "switchable separate package; keep
+// digital, add a photonic-hardware switch").
+//
+// The photonic LANE runs behind the `PhotonicBackend` seam. Today the only backend is the Rung-2 EMULATOR
+// (software, physics-faithful, honest deterministic=false). This switch lets a deployment select a REAL
+// silicon backend WITHOUT changing anything else — but it is FAIL-CLOSED and KEEP-DIGITAL:
+//   • DEFAULT is the emulator (software). Real hardware is never the silent default.
+//   • Real hardware is admitted ONLY when it is present, reports nativeAvailable=true, AND is ATTESTED
+//     (a verified backend-artifact attestation). Any miss → fall back to the emulator. We never run an
+//     unverified PIC.
+//   • KEEP-DIGITAL: the switch only chooses the PHOTONIC compute backend. Crypto, K3 governance, and
+//     control stay on the digital core (the PartitionDecider already keeps crypto-on-core); the switch
+//     never routes them through photonics.
+//
+// This is the runtime seam for the photonic-PPU-virtualisation ladder: Rung 2 = emulator (here today),
+// Rung 3+ = an attested real-hardware backend slotted in behind the same interface.
+import { PhotonicEmulatorBridge } from "./photonic-bridge.mjs";
+/**
+ * Select the photonic backend, fail-closed. The returned `backend` is always usable; on any failure to
+ * admit real hardware the emulator is returned (with a code), so the photonic lane never goes dark and never
+ * runs an unverified PIC.
+ */
+export function selectPhotonicBackend(opts = {}) {
+    const emulator = opts.emulator ?? new PhotonicEmulatorBridge();
+    const mode = opts.mode ?? "emulator";
+    const hw = opts.hardware;
+    if (k3if(mode === "emulator")) {
+        return { backend: emulator, selected: "emulator", reason: "mode=emulator — software backend (default)" };
+    }
+    // mode is "hardware" or "auto": consider the candidate, fail-closed on every miss.
+    if (k3if(hw === undefined)) {
+        return mode === "hardware"
+            ? { backend: emulator, selected: "emulator", reason: "mode=hardware but no hardware backend supplied — fail-closed to emulator", code: "FUNGI_PHOTONIC_NO_HARDWARE" }
+            : { backend: emulator, selected: "emulator", reason: "mode=auto, no hardware backend — emulator" };
+    }
+    if (k3if(hw.nativeAvailable !== true)) {
+        return { backend: emulator, selected: "emulator", reason: `hardware backend '${hw.hardwareIdentity}' reports nativeAvailable=${hw.nativeAvailable} — fail-closed to emulator`, code: "FUNGI_PHOTONIC_HW_UNAVAILABLE" };
+    }
+    if (k3if(hw.attested !== true)) {
+        return { backend: emulator, selected: "emulator", reason: `hardware backend '${hw.hardwareIdentity}' is UNATTESTED — fail-closed to emulator (never run an unverified PIC)`, code: "FUNGI_PHOTONIC_HW_UNATTESTED" };
+    }
+    return { backend: hw, selected: "hardware", reason: `attested hardware backend '${hw.hardwareIdentity}' selected` };
+}
+/** Convenience: just the backend (emulator on any fail-closed path). */
+export function resolvePhotonicBackend(opts = {}) {
+    return selectPhotonicBackend(opts).backend;
+}

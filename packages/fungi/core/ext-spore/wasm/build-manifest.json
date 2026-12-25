@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.ext-spore.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "ext_spore_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "extsporeContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/ext_spore_contract_policy.fungi": {
+      "bytes": 1234,
+      "sha256": "859ea82a61d54414cc527606c5ad54bf9d7ee9485c7af3eb9475e3757db3c836"
+    },
+    "wasm/ext_spore_contract_policy.wat": {
+      "bytes": 1244,
+      "sha256": "983b1dbf1cdadeea3c46b615f3df6a500194507a8e2e62b86e41610a1570fa73"
+    },
+    "wasm/ext_spore_contract_policy.wasm": {
+      "bytes": 193,
+      "sha256": "ca177998c707df11e8d8428df51533f0751f594e5cbca8871e3cd21d6ef1802e"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.ext-photonic-emulator.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "ext_photonic_emulator_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "extphotonicemulatorContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/ext_photonic_emulator_contract_policy.fungi": {
+      "bytes": 1281,
+      "sha256": "f0c5dba0bd905eb0309c405bf0ef949e472051ab4cdb228d4dba373fde78459e"
+    },
+    "wasm/ext_photonic_emulator_contract_policy.wat": {
+      "bytes": 1288,
+      "sha256": "c92303b0539aca19225a84b0229af06bceae52b78d53d7d12b02ba99ebc864d6"
+    },
+    "wasm/ext_photonic_emulator_contract_policy.wasm": {
+      "bytes": 204,
+      "sha256": "43fde671bd45dd1fba00615335578a69ec414099d811f87acfd775161843d8b8"
+    }
+  }
+}

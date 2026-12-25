@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.ext-tritsocket.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "ext_tritsocket_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "exttritsocketContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/ext_tritsocket_contract_policy.fungi": {
+      "bytes": 1254,
+      "sha256": "9c44b6617587ca8cbf4fdfb000b0e2a0e44fba4c593cb26357111058dcb32ecb"
+    },
+    "wasm/ext_tritsocket_contract_policy.wat": {
+      "bytes": 1264,
+      "sha256": "e3786570a5355b1de3429c734865c1f17c60420fab5b04d68473087fde03f84e"
+    },
+    "wasm/ext_tritsocket_contract_policy.wasm": {
+      "bytes": 198,
+      "sha256": "8fd834bb64a90b7ae8a9be75a34934396aa5e378dc5859979c64eb6013a484c8"
+    }
+  }
+}

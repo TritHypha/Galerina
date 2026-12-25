@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.ext-secrets-vault.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "ext_secrets_vault_contract_policy": [
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "extsecretsvaultContractAdmissionK3"
+    ]
+  },
+  "artifacts": {
+    "src/ext_secrets_vault_contract_policy.fungi": {
+      "bytes": 1265,
+      "sha256": "93141e829a19c7bafdd27489363ec6f59184a1972379b7c8c46290a6080329c7"
+    },
+    "wasm/ext_secrets_vault_contract_policy.wat": {
+      "bytes": 1272,
+      "sha256": "166b25ec1381c8cd3c3aa71340301215398b8c860041f453d9da8b106e57b183"
+    },
+    "wasm/ext_secrets_vault_contract_policy.wasm": {
+      "bytes": 200,
+      "sha256": "52f539eb46b4fe487fb1e10992984ebedc92581e32b04931fc8d8b619681d7d1"
+    }
+  }
+}
