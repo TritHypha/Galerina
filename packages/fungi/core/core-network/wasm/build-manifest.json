@@ -65,6 +65,65 @@
       "safeHttpTimeoutVerdictK3",
       "aiPromptLenVerdictK3",
       "auditEventStatus"
+    ],
+    "network_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "combineOrFlag",
+      "isDigitByte",
+      "isNonDigitByteFlag",
+      "isLowerHexByte",
+      "isUpperByte",
+      "isLowerByte",
+      "isAlphaByte",
+      "isAlphaNumByte",
+      "isNonControlByte",
+      "isPlainHostByte",
+      "isEndpointHostByte",
+      "isAuditIdTailByte",
+      "isOpaqueIdByte",
+      "isHttpHeaderTokenByte",
+      "isLowerHex64K3",
+      "isSha256PrefixK3",
+      "isWebhookTimestampDigitsK3",
+      "isAuditIdK3",
+      "isCapabilityIdK3",
+      "isIsoUtcTimestampK3",
+      "isHttpHeaderTokenK3",
+      "isControlFreeK3",
+      "isPlainHostTokenK3",
+      "isEndpointHostTokenK3",
+      "isOpaqueIdTokenK3",
+      "isSafePathByte",
+      "isSafePctTriple",
+      "segStateStep",
+      "segStateFinalizeK3",
+      "isSafeOriginRelativePathK3",
+      "isAdmissionKeyK3",
+      "eqHex64K3"
+    ],
+    "network_egress_classifier": [
+      "isBinaryFlag",
+      "classifyIpv4Octets",
+      "isWord16",
+      "classifyIpv6Words",
+      "egressUrlGateDecision",
+      "resolvedAddressesGateK3"
+    ],
+    "network_runtime_policy": [
+      "isBinaryFlag",
+      "isTlsProtocolCode",
+      "tlsPolicyVerdictK3",
+      "endpointRuleVerdictK3",
+      "destinationTlsVerdictK3",
+      "httpMethodVerdictK3",
+      "httpResponseStatusVerdictK3",
+      "rateLimitWindowDecisionI64",
+      "webhookTimestampAgeDecisionI64",
+      "certNotExpiredVerdictI64",
+      "revocationFreshnessVerdictI64",
+      "atomicStoreClaimVerdictK3"
     ]
   },
   "artifacts": {
@@ -127,6 +186,42 @@
     "wasm/network_governance_policy.wasm": {
       "bytes": 578,
       "sha256": "8ad173eafd827bb35048f46e4ae8a575912bf7429033bc2a074c015544269803"
+    },
+    "src/network_token_validators.fungi": {
+      "bytes": 15200,
+      "sha256": "2712f1e293a7285cd00a744c21e32f2787731d903ea0615cd296b64509df6ef3"
+    },
+    "wasm/network_token_validators.wat": {
+      "bytes": 48450,
+      "sha256": "4147a594682248a6c816950e4bc3417ed3a93e824af19fbdadae490164a2cbca"
+    },
+    "wasm/network_token_validators.wasm": {
+      "bytes": 4860,
+      "sha256": "f6e44e0c05d5b6dbbd3ba143794dc4276a3795cd6ae6b573cd83c58625909a63"
+    },
+    "src/network_egress_classifier.fungi": {
+      "bytes": 4872,
+      "sha256": "99acde4bb1b1bcd825dec29ab4239badfcb162c03e5f377264ae4fe00101b7e7"
+    },
+    "wasm/network_egress_classifier.wat": {
+      "bytes": 14957,
+      "sha256": "0b9737e8e3e8683b20b48c8490f113af3ac8dfa987cede58ea49f54b19c049ce"
+    },
+    "wasm/network_egress_classifier.wasm": {
+      "bytes": 1871,
+      "sha256": "ebcfc5b0f3fda1b8b1b21eaee4c8e4c62414309ee71bcd1c78fe57ab4b58e6e0"
+    },
+    "src/network_runtime_policy.fungi": {
+      "bytes": 5976,
+      "sha256": "5898c799713436ba2c4403cd49acd5c04d6867f94f901b771226d36c96ace9ce"
+    },
+    "wasm/network_runtime_policy.wat": {
+      "bytes": 12197,
+      "sha256": "10b824d8275e81cef0a0b2c99c8022dfe802b2fb5e9f01f44339434696becdeb"
+    },
+    "wasm/network_runtime_policy.wasm": {
+      "bytes": 1458,
+      "sha256": "13f27eab2d689be111f1350bab53e62769dcea3c0a9a399a07cff1b55f996bae"
     }
   }
 }

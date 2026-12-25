@@ -1,0 +1,570 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte/token validators for @galerina/core-network.
+/// Replaces host JS regex and string validators using zero-import Slice.readU8.
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 iff both acc and item are +1, else -1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+pure flow combineOrFlag(acc: Int, flag: Int) -> Int
+contract {
+  intent { "Return 1 iff acc == 1 or flag == 1, else 0." }
+  effects {}
+}
+{
+  if acc == 1 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isDigitByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  return -1
+}
+
+pure flow isNonDigitByteFlag(b: Int) -> Int
+contract {
+  intent { "Return 1 when byte b is NOT ASCII [0-9], else 0." }
+  effects {}
+}
+{
+  if isDigitByte(b) == 1 { return 0 }
+  return 1
+}
+
+pure flow isLowerHexByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9a-f], else -1." }
+  effects {}
+}
+{
+  if isDigitByte(b) == 1 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 102 { return 1 }
+  return -1
+}
+
+pure flow isUpperByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Z], else -1." }
+  effects {}
+}
+{
+  if b < 65 { return -1 }
+  if b <= 90 { return 1 }
+  return -1
+}
+
+pure flow isLowerByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [a-z], else -1." }
+  effects {}
+}
+{
+  if b < 97 { return -1 }
+  if b <= 122 { return 1 }
+  return -1
+}
+
+pure flow isAlphaByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z], else -1." }
+  effects {}
+}
+{
+  if isUpperByte(b) == 1 { return 1 }
+  return isLowerByte(b)
+}
+
+pure flow isAlphaNumByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9], else -1." }
+  effects {}
+}
+{
+  if isDigitByte(b) == 1 { return 1 }
+  return isAlphaByte(b)
+}
+
+pure flow isNonControlByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is NOT an ASCII control character (0x00..0x1f or 0x7f), else -1." }
+  effects {}
+}
+{
+  if b < 0 { return -1 }
+  if b <= 31 { return -1 }
+  if b == 127 { return -1 }
+  return 1
+}
+
+pure flow isPlainHostByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is allowed in a plain host (no control, space, '/', or '@'), else -1." }
+  effects {}
+}
+{
+  if isNonControlByte(b) != 1 { return -1 }
+  if b == 32 { return -1 }
+  if b == 47 { return -1 }
+  if b == 64 { return -1 }
+  return 1
+}
+
+pure flow isEndpointHostByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is allowed in an endpoint host (no '/', '?', or '#'), else -1." }
+  effects {}
+}
+{
+  if b == 47 { return -1 }
+  if b == 63 { return -1 }
+  if b == 35 { return -1 }
+  return 1
+}
+
+pure flow isAuditIdTailByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is in [A-Za-z0-9._:-], else -1." }
+  effects {}
+}
+{
+  if isAlphaNumByte(b) == 1 { return 1 }
+  if b == 46 { return 1 }
+  if b == 95 { return 1 }
+  if b == 58 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+pure flow isOpaqueIdByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is in [A-Za-z0-9_-], else -1." }
+  effects {}
+}
+{
+  if isAlphaNumByte(b) == 1 { return 1 }
+  if b == 95 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+pure flow isHttpHeaderTokenByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is RFC 7230 tchar [!#$%&'*+.^_`|~0-9A-Za-z-], else -1." }
+  effects {}
+}
+{
+  if isAlphaNumByte(b) == 1 { return 1 }
+  if b == 33 { return 1 }
+  if b == 35 { return 1 }
+  if b == 36 { return 1 }
+  if b == 37 { return 1 }
+  if b == 38 { return 1 }
+  if b == 39 { return 1 }
+  if b == 42 { return 1 }
+  if b == 43 { return 1 }
+  if b == 45 { return 1 }
+  if b == 46 { return 1 }
+  if b == 94 { return 1 }
+  if b == 95 { return 1 }
+  if b == 96 { return 1 }
+  if b == 124 { return 1 }
+  if b == 126 { return 1 }
+  return -1
+}
+
+pure flow isLowerHex64K3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[0-9a-f]{64}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len != 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < 64 {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isLowerHexByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isSha256PrefixK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether linear memory starts with ASCII 'sha256=': +1 yes, -1 no, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 7 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return -1 }
+  if Slice.readU8(base, len, 1) != 104 { return -1 }
+  if Slice.readU8(base, len, 2) != 97 { return -1 }
+  if Slice.readU8(base, len, 3) != 50 { return -1 }
+  if Slice.readU8(base, len, 4) != 53 { return -1 }
+  if Slice.readU8(base, len, 5) != 54 { return -1 }
+  if Slice.readU8(base, len, 6) != 61 { return -1 }
+  return 1
+}
+
+pure flow isWebhookTimestampDigitsK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^\d{1,12}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 12 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isDigitByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isAuditIdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 128 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAlphaNumByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isAuditIdTailByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isCapabilityIdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[A-Za-z][A-Za-z0-9_.:-]{0,127}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 128 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAlphaByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isAuditIdTailByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isIsoUtcTimestampK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 20 { return -1 }
+  if len > 24 { return -1 }
+  if len == 21 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isDigitByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 1)) != 1 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 2)) != 1 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 3)) != 1 { return -1 }
+  if Slice.readU8(base, len, 4) != 45 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 5)) != 1 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 6)) != 1 { return -1 }
+  if Slice.readU8(base, len, 7) != 45 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 8)) != 1 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 9)) != 1 { return -1 }
+  if Slice.readU8(base, len, 10) != 84 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 11)) != 1 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 12)) != 1 { return -1 }
+  if Slice.readU8(base, len, 13) != 58 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 14)) != 1 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 15)) != 1 { return -1 }
+  if Slice.readU8(base, len, 16) != 58 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 17)) != 1 { return -1 }
+  if isDigitByte(Slice.readU8(base, len, 18)) != 1 { return -1 }
+  let lastIdx: Int = len - 1
+  if Slice.readU8(base, len, lastIdx) != 90 { return -1 }
+  if len == 20 { return 1 }
+  if Slice.readU8(base, len, 19) != 46 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 20
+  while i < lastIdx {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isDigitByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isHttpHeaderTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate HTTP header token ^[!#$%&'*+.^_`|~0-9A-Za-z-]+$ (1..256 bytes): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 256 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isHttpHeaderTokenByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isControlFreeK3(base: Int, len: Int, maxLen: Int) -> Int
+contract {
+  intent { "Validate UTF-8 byte slice has no ASCII control bytes (0x00..0x1f, 0x7f) and len <= maxLen: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if maxLen < 1 { return 0 }
+  if maxLen > 65536 { return 0 }
+  if len > maxLen { return -1 }
+  if len == 0 { return 1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isNonControlByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isPlainHostTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate plain destination host (1..512 bytes, no control chars, no whitespace, '/', or '@'): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 512 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isPlainHostByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isEndpointHostTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate endpoint rule host (1..512 bytes, no '/', '?', or '#'): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 512 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isEndpointHostByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isOpaqueIdTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate opaque ID (16..512 bytes, [A-Za-z0-9_-]+, not all digits): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 16 { return -1 }
+  if len > 512 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut hasNonDigit: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isOpaqueIdByte(b))
+    hasNonDigit = combineOrFlag(hasNonDigit, isNonDigitByteFlag(b))
+    i = i + 1
+  }
+  if ok != 1 { return -1 }
+  if hasNonDigit != 1 { return -1 }
+  return 1
+}
+
+pure flow isSafePathByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is not a control char, backslash, or '#', else -1." }
+  effects {}
+}
+{
+  if isNonControlByte(b) != 1 { return -1 }
+  if b == 92 { return -1 }
+  if b == 35 { return -1 }
+  return 1
+}
+
+pure flow isSafePctTriple(base: Int, len: Int, i: Int, b: Int) -> Int
+contract {
+  intent { "Return -1 if b == '%' and next two bytes are 2e/2f/5c/00 (case-insensitive), else +1." }
+  effects {}
+}
+{
+  if b != 37 { return 1 }
+  if i < 0 { return -1 }
+  if i > 8192 { return -1 }
+  if len < 0 || len > 8192 { return -1 }
+  if i + 2 >= len { return 1 }
+  let b1: Int = Slice.readU8(base, len, i + 1)
+  let b2: Int = Slice.readU8(base, len, i + 2)
+  if b1 == 48 && b2 == 48 { return -1 }
+  if b1 == 50 && b2 == 101 { return -1 }
+  if b1 == 50 && b2 == 69 { return -1 }
+  if b1 == 50 && b2 == 102 { return -1 }
+  if b1 == 50 && b2 == 70 { return -1 }
+  if b1 == 53 && b2 == 99 { return -1 }
+  if b1 == 53 && b2 == 67 { return -1 }
+  return 1
+}
+
+pure flow segStateStep(state: Int, b: Int) -> Int
+contract {
+  intent { "Advance path dot-segment automaton: 0=start-of-seg, 1=one-dot, 2=two-dots, 3=normal-seg, 4=in-query, -1=bad-dot-segment." }
+  effects {}
+}
+{
+  if state < 0 { return -1 }
+  if state == 4 { return 4 }
+  if b == 47 {
+    if state == 1 { return -1 }
+    if state == 2 { return -1 }
+    return 0
+  }
+  if b == 63 {
+    if state == 1 { return -1 }
+    if state == 2 { return -1 }
+    return 4
+  }
+  if b == 46 {
+    if state == 0 { return 1 }
+    if state == 1 { return 2 }
+    return 3
+  }
+  return 3
+}
+
+pure flow segStateFinalizeK3(state: Int) -> Int
+contract {
+  intent { "Finalize path dot-segment automaton: -1 if ended on '.' or '..' or bad state, else +1." }
+  effects {}
+}
+{
+  if state < 0 { return -1 }
+  if state == 1 { return -1 }
+  if state == 2 { return -1 }
+  return 1
+}
+
+pure flow isSafeOriginRelativePathK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate origin-relative HTTP path (single leading '/', no control/backslash/#, no dot segments, no encoded %2e/%2f/%5c/%00): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 8192 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 47 { return -1 }
+  if len >= 2 && Slice.readU8(base, len, 1) == 47 { return -1 }
+  mut ok: Int = 1
+  mut segState: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isSafePathByte(b))
+    ok = combineAllOk(ok, isSafePctTriple(base, len, i, b))
+    segState = segStateStep(segState, b)
+    i = i + 1
+  }
+  ok = combineAllOk(ok, segStateFinalizeK3(segState))
+  return ok
+}
+
+pure flow isAdmissionKeyK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[A-Za-z0-9._:-]{8,200}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 8 { return -1 }
+  if len > 200 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isAuditIdTailByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow eqHex64K3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Constant-time K3 equality of two 64-byte lowercase hex digests in linear memory via Slice.eqBytesK3." }
+  effects {}
+}
+{
+  if lenA != 64 || lenB != 64 { return -1 }
+  if isLowerHex64K3(baseA, lenA) != 1 { return -1 }
+  if isLowerHex64K3(baseB, lenB) != 1 { return -1 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}

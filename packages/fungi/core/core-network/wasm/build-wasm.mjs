@@ -14,6 +14,9 @@ const MODULES = [
   "egress_defensive_policy",
   "webhook_policy",
   "network_governance_policy",
+  "network_token_validators",
+  "network_egress_classifier",
+  "network_runtime_policy",
 ];
 
 function sha256(buf) {

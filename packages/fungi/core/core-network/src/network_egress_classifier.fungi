@@ -1,0 +1,141 @@
+@version 1
+
+/// Pure zero-trust IPv4/IPv6 SSRF host classification and URL/DNS-rebinding gates
+/// for @galerina/core-network.
+///
+/// HostCategory codes:
+///   0 = public       1 = metadata     2 = loopback     3 = private
+///   4 = linkLocal    5 = uniqueLocal  6 = cgnat        7 = multicast
+///   8 = unspecified  9 = reserved    10 = broadcast   11 = invalid
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  match flag {
+    0 => return 1
+    1 => return 1
+    _ => return 0
+  }
+}
+
+pure flow classifyIpv4Octets(a: Int, b: Int, c: Int, d: Int) -> Int
+contract {
+  intent { "Classify 4 IPv4 octets into SSRF HostCategory code 0..11; out-of-range octet returns 11 (invalid)." }
+  effects {}
+}
+{
+  if a < 0 || a > 255 { return 11 }
+  if b < 0 || b > 255 { return 11 }
+  if c < 0 || c > 255 { return 11 }
+  if d < 0 || d > 255 { return 11 }
+
+  if a == 169 && b == 254 && c == 169 && d == 254 { return 1 }
+  if a == 0 { return 8 }
+  if a == 127 { return 2 }
+  if a == 10 { return 3 }
+  if a == 172 && b >= 16 && b <= 31 { return 3 }
+  if a == 192 && b == 168 { return 3 }
+  if a == 169 && b == 254 { return 4 }
+  if a == 100 && b >= 64 && b <= 127 { return 6 }
+  if a == 192 && b == 0 && c == 0 { return 9 }
+  if a == 198 && b == 18 { return 9 }
+  if a == 198 && b == 19 { return 9 }
+  if a == 192 && b == 0 && c == 2 { return 9 }
+  if a == 198 && b == 51 && c == 100 { return 9 }
+  if a == 203 && b == 0 && c == 113 { return 9 }
+  if a >= 224 && a <= 239 { return 7 }
+  if a == 255 && b == 255 && c == 255 && d == 255 { return 10 }
+  if a >= 240 { return 9 }
+  return 0
+}
+
+pure flow isWord16(w: Int) -> Int
+contract {
+  intent { "Return 1 iff w is in 0..65535, else 0." }
+  effects {}
+}
+{
+  if w < 0 || w > 65535 { return 0 }
+  return 1
+}
+
+pure flow classifyIpv6Words(w0: Int, w1: Int, w2: Int, w3: Int, w4: Int, w5: Int, w6: Int, w7: Int) -> Int
+contract {
+  intent { "Classify 8 IPv6 16-bit hextets into SSRF HostCategory code 0..11; out-of-range word returns 11 (invalid)." }
+  effects {}
+}
+{
+  if isWord16(w0) != 1 || isWord16(w1) != 1 || isWord16(w2) != 1 || isWord16(w3) != 1 { return 11 }
+  if isWord16(w4) != 1 || isWord16(w5) != 1 || isWord16(w6) != 1 || isWord16(w7) != 1 { return 11 }
+
+  let top64Zero: Bool = w0 == 0 && w1 == 0 && w2 == 0 && w3 == 0
+  if top64Zero && w4 == 0 && w5 == 0 && w6 == 0 && w7 == 0 { return 8 }
+  if top64Zero && w4 == 0 && w5 == 0 && w6 == 0 && w7 == 1 { return 2 }
+  if w0 == 64768 && w1 == 3778 && w2 == 0 && w3 == 0 && w4 == 0 && w5 == 0 && w6 == 0 && w7 == 596 { return 1 }
+
+  if top64Zero && w4 == 0 && (w5 == 65535 || w5 == 0) && (w6 != 0 || w7 != 0) {
+    return classifyIpv4Octets(w6 / 256, w6 % 256, w7 / 256, w7 % 256)
+  }
+  if top64Zero && w4 == 65535 && w5 == 0 && (w6 != 0 || w7 != 0) {
+    return classifyIpv4Octets(w6 / 256, w6 % 256, w7 / 256, w7 % 256)
+  }
+  if w0 == 100 && w1 == 65435 && w2 == 0 && w3 == 0 && w4 == 0 && w5 == 0 {
+    return classifyIpv4Octets(w6 / 256, w6 % 256, w7 / 256, w7 % 256)
+  }
+  if w0 == 8194 {
+    return classifyIpv4Octets(w1 / 256, w1 % 256, w2 / 256, w2 % 256)
+  }
+
+  if w0 >= 65152 && w0 <= 65215 { return 4 }
+  if w0 >= 64512 && w0 <= 65023 { return 5 }
+  if w0 >= 65280 { return 7 }
+  if w0 == 8193 && w1 == 3512 { return 9 }
+  if top64Zero { return 9 }
+  return 0
+}
+
+pure flow egressUrlGateDecision(
+  schemeAllowed: Int,
+  hasCredentials: Int,
+  allowUrlCredentials: Int,
+  hostAllowed: Int,
+  isLoopbackDevBypass: Int,
+  requireTls: Int,
+  isHttps: Int,
+  hasPortRestriction: Int,
+  portAllowed: Int
+) -> Int
+contract {
+  intent { "Decide URL-level egress admission: 0 allow, 1 scheme denied, 2 credentials denied, 3 host denied, 4 tls required, 5 port denied, -1 malformed." }
+  effects {}
+}
+{
+  if isBinaryFlag(schemeAllowed) != 1 || isBinaryFlag(hasCredentials) != 1 || isBinaryFlag(allowUrlCredentials) != 1 { return -1 }
+  if isBinaryFlag(hostAllowed) != 1 || isBinaryFlag(isLoopbackDevBypass) != 1 || isBinaryFlag(requireTls) != 1 { return -1 }
+  if isBinaryFlag(isHttps) != 1 || isBinaryFlag(hasPortRestriction) != 1 || isBinaryFlag(portAllowed) != 1 { return -1 }
+
+  if schemeAllowed != 1 { return 1 }
+  if hasCredentials == 1 && allowUrlCredentials != 1 { return 2 }
+  if hostAllowed != 1 { return 3 }
+  if isLoopbackDevBypass == 1 { return 0 }
+  if requireTls == 1 && isHttps != 1 { return 4 }
+  if hasPortRestriction == 1 && portAllowed != 1 { return 5 }
+  return 0
+}
+
+pure flow resolvedAddressesGateK3(count: Int, allowlisted: Int, anyDenied: Int) -> Int
+contract {
+  intent { "DNS-rebinding resolved addresses gate: +1 allow, -1 deny, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if isBinaryFlag(allowlisted) != 1 || isBinaryFlag(anyDenied) != 1 { return 0 }
+  if count == 0 { return -1 }
+  if allowlisted == 1 { return 1 }
+  if anyDenied == 1 { return -1 }
+  return 1
+}

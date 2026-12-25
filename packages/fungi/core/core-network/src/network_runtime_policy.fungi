@@ -1,0 +1,204 @@
+@version 1
+
+/// Pure zero-trust runtime, TLS, HTTP, rate-limit, webhook, and certificate epoch policies
+/// for @galerina/core-network (using Int64 for Unix timestamps and millisecond windows).
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  match flag {
+    0 => return 1
+    1 => return 1
+    _ => return 0
+  }
+}
+
+pure flow isTlsProtocolCode(protocolCode: Int) -> Int
+contract {
+  intent { "Return 1 iff protocolCode is 0 (https) or 2 (tls), else 0." }
+  effects {}
+}
+{
+  if protocolCode == 0 { return 1 }
+  if protocolCode == 2 { return 1 }
+  return 0
+}
+
+pure flow tlsPolicyVerdictK3(
+  requireTls: Int,
+  allowPlaintextFallback: Int,
+  allowDowngrade: Int,
+  production: Int,
+  verifyCerts: Int,
+  verifyHostnames: Int
+) -> Int
+contract {
+  intent { "Validate NetworkPolicy.tls flags: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(requireTls) != 1 || isBinaryFlag(allowPlaintextFallback) != 1 || isBinaryFlag(allowDowngrade) != 1 { return 0 }
+  if isBinaryFlag(production) != 1 || isBinaryFlag(verifyCerts) != 1 || isBinaryFlag(verifyHostnames) != 1 { return 0 }
+  if requireTls != 1 { return -1 }
+  if allowPlaintextFallback == 1 { return -1 }
+  if allowDowngrade == 1 { return -1 }
+  if production == 1 && verifyCerts != 1 { return -1 }
+  if production == 1 && verifyHostnames != 1 { return -1 }
+  return 1
+}
+
+pure flow endpointRuleVerdictK3(protocolCode: Int, effectAllow: Int, denyRawSockets: Int) -> Int
+contract {
+  intent { "Validate endpoint protocol/effect rule (0=https,1=http,2=tls,3=tcp,4=udp,5=ws,6=rawSocket,7=quic): +1 allowed, -1 denied, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(effectAllow) != 1 || isBinaryFlag(denyRawSockets) != 1 { return 0 }
+  if protocolCode < 0 || protocolCode > 7 { return 0 }
+  if effectAllow != 1 { return 1 }
+  if protocolCode == 1 { return -1 }
+  if protocolCode == 6 && denyRawSockets == 1 { return -1 }
+  if protocolCode == 7 { return -1 }
+  return 1
+}
+
+pure flow destinationTlsVerdictK3(protocolCode: Int, policyRequiresTls: Int, destTlsRequired: Int) -> Int
+contract {
+  intent { "Validate runtime destination TLS requirement: +1 valid, -1 denied, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(policyRequiresTls) != 1 || isBinaryFlag(destTlsRequired) != 1 { return 0 }
+  if protocolCode < 0 || protocolCode > 7 { return 0 }
+  if protocolCode == 7 { return -1 }
+  let isTlsProto: Int = isTlsProtocolCode(protocolCode)
+  if policyRequiresTls == 1 && isTlsProto != 1 { return -1 }
+  if policyRequiresTls == 1 && destTlsRequired != 1 { return -1 }
+  if destTlsRequired == 1 && isTlsProto != 1 { return -1 }
+  return 1
+}
+
+pure flow httpMethodVerdictK3(methodCode: Int) -> Int
+contract {
+  intent { "Validate SafeHttpRequest method code (0=GET,1=POST,2=PUT,3=PATCH,4=DELETE): +1 valid, -1 invalid." }
+  effects {}
+}
+{
+  match methodCode {
+    0 => return 1
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    4 => return 1
+    _ => return -1
+  }
+}
+
+pure flow httpResponseStatusVerdictK3(status: Int) -> Int
+contract {
+  intent { "Validate HTTP response status in [100, 599]: +1 valid, -1 invalid." }
+  effects {}
+}
+{
+  if status < 100 || status > 599 { return -1 }
+  return 1
+}
+
+pure flow rateLimitWindowDecisionI64(
+  hasWindow: Int,
+  nowMs: Int64,
+  windowStartMs: Int64,
+  windowMs: Int64,
+  currentCount: Int,
+  maxCount: Int
+) -> Int
+contract {
+  intent { "Fixed-window rate limiter decision: 1 new window, 2 increment window, -1 exceeded, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasWindow) != 1 { return 0 }
+  if windowMs <= 0 { return 0 }
+  if maxCount < 1 { return 0 }
+  if currentCount < 0 { return 0 }
+  if hasWindow == 0 { return 1 }
+  let elapsed: Int64 = nowMs - windowStartMs
+  if elapsed >= windowMs { return 1 }
+  if currentCount >= maxCount { return -1 }
+  return 2
+}
+
+pure flow webhookTimestampAgeDecisionI64(tsSec: Int64, nowSec: Int64, maxAgeSec: Int64) -> Int
+contract {
+  intent { "Webhook timestamp freshness over Int64 Unix seconds: 1 fresh, 2 future, -1 expired, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if tsSec < 0 || nowSec < 0 { return 0 }
+  if maxAgeSec <= 0 || maxAgeSec > 600 { return 0 }
+  if tsSec > nowSec { return 2 }
+  let age: Int64 = nowSec - tsSec
+  if age > maxAgeSec { return -1 }
+  return 1
+}
+
+pure flow certNotExpiredVerdictI64(hasWindow: Int, notBefore: Int64, notAfter: Int64, now: Int64) -> Int
+contract {
+  intent { "Certificate validity window over Int64 epoch ms: +1 inside [notBefore, notAfter], -1 outside, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasWindow) != 1 { return 0 }
+  if hasWindow != 1 { return 0 }
+  if now < notBefore || now > notAfter { return -1 }
+  return 1
+}
+
+pure flow revocationFreshnessVerdictI64(
+  outcomeCode: Int,
+  hasTimestamps: Int,
+  producedAt: Int64,
+  now: Int64,
+  freshnessMs: Int64
+) -> Int
+contract {
+  intent { "Revocation freshness over Int64 epoch ms (outcome 0=unknown,1=good,2=revoked): +1 good & fresh, -1 revoked, 0 UNKNOWN/stale." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasTimestamps) != 1 { return 0 }
+  if outcomeCode == 2 { return -1 }
+  if outcomeCode != 1 { return 0 }
+  if hasTimestamps != 1 { return 0 }
+  if freshnessMs < 0 { return 0 }
+  if now < producedAt { return 0 }
+  let age: Int64 = now - producedAt
+  if age > freshnessMs { return 0 }
+  return 1
+}
+
+pure flow atomicStoreClaimVerdictK3(
+  hasStore: Int,
+  hasClaimFn: Int,
+  isObservationalGetPut: Int,
+  claimResultCode: Int
+) -> Int
+contract {
+  intent { "AtomicAdmissionStore claim gate (claimResult 0=unknown,1=claimed,2=duplicate,3=error): +1 claimed, -1 denied, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasStore) != 1 || isBinaryFlag(hasClaimFn) != 1 || isBinaryFlag(isObservationalGetPut) != 1 { return 0 }
+  if hasStore != 1 { return -1 }
+  if isObservationalGetPut == 1 { return -1 }
+  if hasClaimFn != 1 { return -1 }
+  match claimResultCode {
+    1 => return 1
+    2 => return -1
+    3 => return -1
+    _ => return 0
+  }
+}
