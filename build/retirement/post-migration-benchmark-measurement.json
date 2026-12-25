@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "measuredAt": "2026-12-25T04:11:00.840Z",
-  "resultSha256": "a11a71a72edb7e9d442396fad0e9f19b2b98156e2ab4a7cbaefef80e78415d6b",
-  "galerinaCommit": "5afe7cb2363e465b456c8753e4367b9442edf992",
+  "measuredAt": "2026-12-25T07:54:47.549Z",
+  "resultSha256": "c980f3a9278d14a0d292a20350c4ad8c42bc46cd5764ef9d6e8e42521b2a9cd1",
+  "galerinaCommit": "94a07a45f1620025dad8b58dbafcfa645f5740af",
   "slideCommit": "061b13071efef572f5ce8bbe7565a57bba96e5c8",
   "toolchains": {
     "go": "go version go1.26.5 windows/amd64",

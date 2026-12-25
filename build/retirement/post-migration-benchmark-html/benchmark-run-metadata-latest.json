@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-12-25T07:54:47.549Z",
+  "resultSha256": "c980f3a9278d14a0d292a20350c4ad8c42bc46cd5764ef9d6e8e42521b2a9cd1",
+  "galerinaCommit": "94a07a45f1620025dad8b58dbafcfa645f5740af",
+  "slideCommit": "061b13071efef572f5ce8bbe7565a57bba96e5c8",
+  "toolchains": {
+    "go": "go version go1.26.5 windows/amd64",
+    "node": "v24.22.2",
+    "python": "Python 3.14.6",
+    "rust": "rustc 1.98.1 (48a229cea 2026-09-01)"
+  },
+  "publication": {
+    "generatedAt": "2026-12-25T07:55:58.335Z",
+    "galerinaCommit": "94a07a45f1620025dad8b58dbafcfa645f5740af",
+    "slideCommit": "061b13071efef572f5ce8bbe7565a57bba96e5c8"
+  },
+  "wasmReference": {
+    "archiveDirectory": "2026-08-02_galerina-wasm-before-slide",
+    "archiveResultsSha256": "abc564389dd98e8da68a57afedcc57c6b4733e5b20d34ba3423e73f0acb77567",
+    "measuredGalerinaCommit": "54c15058988ab6a178ce014a2c1fed36f5a7fd63"
+  }
+}

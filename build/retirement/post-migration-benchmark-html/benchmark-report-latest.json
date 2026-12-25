@@ -1,0 +1,1545 @@
+{
+  "generatedAt": "2026-12-25T07:55:58.335Z",
+  "references": {
+    "generatedAt": "2026-12-25T07:54:47.549Z",
+    "resultSha256": "c980f3a9278d14a0d292a20350c4ad8c42bc46cd5764ef9d6e8e42521b2a9cd1",
+    "galerinaCommit": "94a07a45f1620025dad8b58dbafcfa645f5740af",
+    "slideCommit": "061b13071efef572f5ce8bbe7565a57bba96e5c8",
+    "toolchains": {
+      "go": "go version go1.26.5 windows/amd64",
+      "node": "v24.22.2",
+      "python": "Python 3.14.6",
+      "rust": "rustc 1.98.1 (48a229cea 2026-09-01)"
+    },
+    "publication": {
+      "generatedAt": "2026-12-25T07:55:58.335Z",
+      "galerinaCommit": "94a07a45f1620025dad8b58dbafcfa645f5740af",
+      "slideCommit": "061b13071efef572f5ce8bbe7565a57bba96e5c8"
+    },
+    "wasmReference": {
+      "archiveDirectory": "2026-08-02_galerina-wasm-before-slide",
+      "archiveResultsSha256": "abc564389dd98e8da68a57afedcc57c6b4733e5b20d34ba3423e73f0acb77567",
+      "measuredGalerinaCommit": "54c15058988ab6a178ce014a2c1fed36f5a7fd63"
+    }
+  },
+  "baseline": "2026-09-13_pre-migration-baseline",
+  "runtimes": [
+    "Rust AVX2",
+    "Rust",
+    "C++",
+    "Node.js",
+    "Galerina/Wasm legacy lane",
+    "Checked reference - no permission",
+    "SLIDE reference - permission present",
+    "Galerina governed diagnostic",
+    "Python"
+  ],
+  "runtimeCatalog": [
+    {
+      "key": "rustAvx2",
+      "label": "Rust AVX2",
+      "ranked": true,
+      "productionGalerina": false
+    },
+    {
+      "key": "rust",
+      "label": "Rust",
+      "ranked": true,
+      "productionGalerina": false
+    },
+    {
+      "key": "cpp",
+      "label": "C++",
+      "ranked": true,
+      "productionGalerina": false
+    },
+    {
+      "key": "nodejs",
+      "label": "Node.js",
+      "ranked": true,
+      "productionGalerina": false
+    },
+    {
+      "key": "wasm",
+      "label": "Galerina/Wasm legacy lane",
+      "ranked": true,
+      "productionGalerina": false
+    },
+    {
+      "key": "checkedReference",
+      "label": "Checked reference - no permission",
+      "ranked": false,
+      "productionGalerina": false
+    },
+    {
+      "key": "slideReference",
+      "label": "SLIDE reference - permission present",
+      "ranked": false,
+      "productionGalerina": false
+    },
+    {
+      "key": "galerinaGoverned",
+      "label": "Galerina governed diagnostic",
+      "ranked": false,
+      "productionGalerina": false
+    },
+    {
+      "key": "python",
+      "label": "Python",
+      "ranked": true,
+      "productionGalerina": false
+    }
+  ],
+  "diffFromLast": [
+    {
+      "benchmark": "json-parse",
+      "runtime": "Node.js",
+      "pre": 1108000,
+      "post": 3419000,
+      "deltaPct": 208.5740072202166
+    },
+    {
+      "benchmark": "framework-pipeline",
+      "runtime": "Node.js",
+      "pre": 145476,
+      "post": 79431,
+      "deltaPct": -45.39924111193599
+    },
+    {
+      "benchmark": "nbody",
+      "runtime": "Python",
+      "pre": 1885133,
+      "post": 1437527,
+      "deltaPct": -23.744001086395496
+    },
+    {
+      "benchmark": "mandelbrot",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 9146040,
+      "post": 7842529,
+      "deltaPct": -14.252190018849689
+    },
+    {
+      "benchmark": "tower-of-hanoi",
+      "runtime": "Python",
+      "pre": 4413939.79,
+      "post": 5012262.01,
+      "deltaPct": 13.555287304904532
+    },
+    {
+      "benchmark": "matrix-multiply",
+      "runtime": "Python",
+      "pre": 18562809856,
+      "post": 20592617062,
+      "deltaPct": 10.934805785040737
+    },
+    {
+      "benchmark": "json-parse",
+      "runtime": "Python",
+      "pre": 760500,
+      "post": 682000,
+      "deltaPct": -10.322156476002629
+    },
+    {
+      "benchmark": "call-chain",
+      "runtime": "Node.js",
+      "pre": 42398032.73,
+      "post": 46537602.38,
+      "deltaPct": 9.763588976785071
+    },
+    {
+      "benchmark": "binary-trees",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 584673501,
+      "post": 528978795,
+      "deltaPct": -9.52577907237838
+    },
+    {
+      "benchmark": "tri-logic",
+      "runtime": "Python",
+      "pre": 14508222,
+      "post": 13187993,
+      "deltaPct": -9.099867647462245
+    },
+    {
+      "benchmark": "tower-of-hanoi",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 122536032,
+      "post": 112212959,
+      "deltaPct": -8.424520389235388
+    },
+    {
+      "benchmark": "spore-container",
+      "runtime": "Rust AVX2",
+      "pre": 171162,
+      "post": 185506,
+      "deltaPct": 8.380364800598263
+    },
+    {
+      "benchmark": "nbody",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 29396173,
+      "post": 26985431,
+      "deltaPct": -8.200870228924016
+    },
+    {
+      "benchmark": "record-allocation",
+      "runtime": "Python",
+      "pre": 5352387.83,
+      "post": 5740379.84,
+      "deltaPct": 7.248951726280264
+    },
+    {
+      "benchmark": "fibonacci-recursive",
+      "runtime": "Python",
+      "pre": 8.67,
+      "post": 8.05,
+      "deltaPct": -7.151095732410602
+    },
+    {
+      "benchmark": "binary-trees",
+      "runtime": "Node.js",
+      "pre": 73789582,
+      "post": 78646521,
+      "deltaPct": 6.582147328060484
+    },
+    {
+      "benchmark": "low-memory",
+      "runtime": "Rust AVX2",
+      "pre": 6240779200,
+      "post": 5863331600,
+      "deltaPct": -6.048084508421641
+    },
+    {
+      "benchmark": "spore-container",
+      "runtime": "Rust",
+      "pre": 172535,
+      "post": 182731,
+      "deltaPct": 5.9095256035007395
+    },
+    {
+      "benchmark": "call-chain",
+      "runtime": "Python",
+      "pre": 2250832.81,
+      "post": 2364189.15,
+      "deltaPct": 5.036195469356067
+    },
+    {
+      "benchmark": "fibonacci-recursive",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 17324.53,
+      "post": 16522.04,
+      "deltaPct": -4.632102573634021
+    },
+    {
+      "benchmark": "tri-logic",
+      "runtime": "Node.js",
+      "pre": 958915888,
+      "post": 1002359219,
+      "deltaPct": 4.53046315570068
+    },
+    {
+      "benchmark": "compute-mix",
+      "runtime": "Python",
+      "pre": 1080848.22,
+      "post": 1034518.91,
+      "deltaPct": -4.286384447207578
+    },
+    {
+      "benchmark": "call-chain",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 54808500,
+      "post": 52497500,
+      "deltaPct": -4.216499265624858
+    },
+    {
+      "benchmark": "collection-pipeline",
+      "runtime": "Python",
+      "pre": 21990100,
+      "post": 21068500,
+      "deltaPct": -4.190976848672811
+    },
+    {
+      "benchmark": "governance-cost",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 3181474.74,
+      "post": 3048223.31,
+      "deltaPct": -4.188354171876912
+    },
+    {
+      "benchmark": "low-memory",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 474424300,
+      "post": 457200700,
+      "deltaPct": -3.630421123032695
+    },
+    {
+      "benchmark": "matrix-multiply",
+      "runtime": "Rust AVX2",
+      "pre": 1442452603,
+      "post": 1395332219,
+      "deltaPct": -3.2666850821995435
+    },
+    {
+      "benchmark": "record-allocation",
+      "runtime": "Node.js",
+      "pre": 59484861.1,
+      "post": 57547332.68,
+      "deltaPct": -3.2571790270180214
+    },
+    {
+      "benchmark": "six-digit-guess",
+      "runtime": "Python",
+      "pre": 116239.49,
+      "post": 113027.53,
+      "deltaPct": -2.7632261635008946
+    },
+    {
+      "benchmark": "binary-trees",
+      "runtime": "Python",
+      "pre": 5195658,
+      "post": 5335370,
+      "deltaPct": 2.689014557925098
+    },
+    {
+      "benchmark": "spectral-norm",
+      "runtime": "Rust",
+      "pre": 377438251,
+      "post": 367374229,
+      "deltaPct": -2.666402245489422
+    },
+    {
+      "benchmark": "spore-container",
+      "runtime": "Node.js",
+      "pre": 49498,
+      "post": 48203,
+      "deltaPct": -2.6162673239322802
+    },
+    {
+      "benchmark": "record-allocation",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 559834800,
+      "post": 545654600,
+      "deltaPct": -2.5329257845350095
+    },
+    {
+      "benchmark": "framework-pipeline",
+      "runtime": "Python",
+      "pre": 168530,
+      "post": 164501,
+      "deltaPct": -2.3906722838663743
+    },
+    {
+      "benchmark": "hardware-targets",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 49501841.59,
+      "post": 48340545.6,
+      "deltaPct": -2.3459652261393815
+    },
+    {
+      "benchmark": "hardware-targets",
+      "runtime": "Node.js",
+      "pre": 921437.16,
+      "post": 900626.17,
+      "deltaPct": -2.2585360026070567
+    },
+    {
+      "benchmark": "spectral-norm",
+      "runtime": "Python",
+      "pre": 3397069,
+      "post": 3322509,
+      "deltaPct": -2.194833251841514
+    },
+    {
+      "benchmark": "arithmetic-threshold",
+      "runtime": "Node.js",
+      "pre": 992871284.18,
+      "post": 971156744.68,
+      "deltaPct": -2.187044770655621
+    },
+    {
+      "benchmark": "verified-native-operation",
+      "runtime": "Node.js",
+      "pre": 2031281738,
+      "post": 1986886548,
+      "deltaPct": -2.1855752045362014
+    },
+    {
+      "benchmark": "collection-pipeline",
+      "runtime": "Node.js",
+      "pre": 71717000,
+      "post": 70201500,
+      "deltaPct": -2.1131670315266953
+    },
+    {
+      "benchmark": "matrix-multiply",
+      "runtime": "Node.js",
+      "pre": 623247360,
+      "post": 610245018,
+      "deltaPct": -2.086224962108143
+    },
+    {
+      "benchmark": "call-chain",
+      "runtime": "Rust AVX2",
+      "pre": 153233220.962305,
+      "post": 150105073.551486,
+      "deltaPct": -2.04142900030049
+    },
+    {
+      "benchmark": "fibonacci-recursive",
+      "runtime": "Rust AVX2",
+      "pre": 507.29,
+      "post": 497.73,
+      "deltaPct": -1.884523645252223
+    },
+    {
+      "benchmark": "tri-logic",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 474084000,
+      "post": 465585000,
+      "deltaPct": -1.7927202774191915
+    },
+    {
+      "benchmark": "verified-native-operation",
+      "runtime": "Rust",
+      "pre": 2396357536,
+      "post": 2353494939,
+      "deltaPct": -1.7886561732163828
+    },
+    {
+      "benchmark": "tri-logic",
+      "runtime": "Rust",
+      "pre": 1406841093,
+      "post": 1381708483,
+      "deltaPct": -1.7864569157847312
+    },
+    {
+      "benchmark": "fibonacci-recursive",
+      "runtime": "Rust",
+      "pre": 497.44,
+      "post": 488.63,
+      "deltaPct": -1.771067867481506
+    },
+    {
+      "benchmark": "verified-native-operation",
+      "runtime": "Python",
+      "pre": 20155926,
+      "post": 19803352,
+      "deltaPct": -1.7492324589800539
+    },
+    {
+      "benchmark": "gpu-compute",
+      "runtime": "Python",
+      "pre": 12733339,
+      "post": 12514948,
+      "deltaPct": -1.7151118021753757
+    },
+    {
+      "benchmark": "mandelbrot",
+      "runtime": "Python",
+      "pre": 270271,
+      "post": 265831,
+      "deltaPct": -1.642795564451976
+    },
+    {
+      "benchmark": "compute-mix",
+      "runtime": "Rust",
+      "pre": 133119116.09,
+      "post": 130945906.63,
+      "deltaPct": -1.6325299655165466
+    },
+    {
+      "benchmark": "mandelbrot",
+      "runtime": "Rust",
+      "pre": 23760647,
+      "post": 23381264,
+      "deltaPct": -1.5966863191898772
+    },
+    {
+      "benchmark": "compute-mix",
+      "runtime": "Rust AVX2",
+      "pre": 130922796.63,
+      "post": 128953188.69,
+      "deltaPct": -1.504404115019245
+    },
+    {
+      "benchmark": "mandelbrot",
+      "runtime": "Rust AVX2",
+      "pre": 23826854,
+      "post": 23477354,
+      "deltaPct": -1.466832339678583
+    },
+    {
+      "benchmark": "hardware-targets",
+      "runtime": "Rust AVX2",
+      "pre": 1188286.21,
+      "post": 1171155.88,
+      "deltaPct": -1.4415996630980068
+    },
+    {
+      "benchmark": "tower-of-hanoi",
+      "runtime": "Rust AVX2",
+      "pre": 255984044.5,
+      "post": 252432117.1,
+      "deltaPct": -1.387558121810989
+    },
+    {
+      "benchmark": "record-allocation",
+      "runtime": "Rust AVX2",
+      "pre": 1187140889.88,
+      "post": 1170836797.06,
+      "deltaPct": -1.3733915627864726
+    },
+    {
+      "benchmark": "compute-mix",
+      "runtime": "Node.js",
+      "pre": 136320656.58,
+      "post": 134504931.85,
+      "deltaPct": -1.3319512798373723
+    },
+    {
+      "benchmark": "six-digit-guess",
+      "runtime": "Node.js",
+      "pre": 2902920.86,
+      "post": 2865491.5,
+      "deltaPct": -1.2893689427000044
+    },
+    {
+      "benchmark": "tri-logic",
+      "runtime": "Rust AVX2",
+      "pre": 1407630578,
+      "post": 1390358420,
+      "deltaPct": -1.2270377093214866
+    },
+    {
+      "benchmark": "matrix-multiply",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 446084874,
+      "post": 440667668,
+      "deltaPct": -1.2143890805855928
+    },
+    {
+      "benchmark": "arithmetic-threshold",
+      "runtime": "Python",
+      "pre": 5339149.98,
+      "post": 5275537.47,
+      "deltaPct": -1.1914351579987028
+    },
+    {
+      "benchmark": "governance-cost",
+      "runtime": "Rust AVX2",
+      "pre": 907317515.76,
+      "post": 896667981.78,
+      "deltaPct": -1.173738387611707
+    },
+    {
+      "benchmark": "record-allocation",
+      "runtime": "Rust",
+      "pre": 1185395922.24,
+      "post": 1172085609.13,
+      "deltaPct": -1.1228580139577227
+    },
+    {
+      "benchmark": "governance-cost",
+      "runtime": "Python",
+      "pre": 42321.81,
+      "post": 41910.42,
+      "deltaPct": -0.9720519987212253
+    },
+    {
+      "benchmark": "gpu-compute",
+      "runtime": "Node.js",
+      "pre": 999791444,
+      "post": 990421436,
+      "deltaPct": -0.9371962579027633
+    },
+    {
+      "benchmark": "six-digit-guess",
+      "runtime": "Rust",
+      "pre": 77334558.82,
+      "post": 78037469.86,
+      "deltaPct": 0.9089222861360944
+    },
+    {
+      "benchmark": "gpu-compute",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 475138000,
+      "post": 471079000,
+      "deltaPct": -0.8542781255130089
+    },
+    {
+      "benchmark": "compute-mix",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 78280000,
+      "post": 77617500,
+      "deltaPct": -0.846320899335718
+    },
+    {
+      "benchmark": "tower-of-hanoi",
+      "runtime": "Rust",
+      "pre": 255481687.36,
+      "post": 253332441.67,
+      "deltaPct": -0.8412523465807233
+    },
+    {
+      "benchmark": "gpu-compute",
+      "runtime": "Rust",
+      "pre": 1192314683,
+      "post": 1182968397,
+      "deltaPct": -0.7838774556129491
+    },
+    {
+      "benchmark": "hardware-targets",
+      "runtime": "Rust",
+      "pre": 1188093.5,
+      "post": 1179517.21,
+      "deltaPct": -0.7218531201458502
+    },
+    {
+      "benchmark": "spore-container",
+      "runtime": "Python",
+      "pre": 87941,
+      "post": 87312,
+      "deltaPct": -0.7152522714092403
+    },
+    {
+      "benchmark": "arithmetic-threshold",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 497093228.64000005,
+      "post": 500469406.88000005,
+      "deltaPct": 0.6791841138606762
+    },
+    {
+      "benchmark": "collection-pipeline",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 425153000,
+      "post": 422391800,
+      "deltaPct": -0.6494603119347623
+    },
+    {
+      "benchmark": "tower-of-hanoi",
+      "runtime": "Node.js",
+      "pre": 129047185.37,
+      "post": 128209642.87,
+      "deltaPct": -0.6490203545304957
+    },
+    {
+      "benchmark": "six-digit-guess",
+      "runtime": "Rust AVX2",
+      "pre": 74817712.96,
+      "post": 75286327.85,
+      "deltaPct": 0.6263421741460308
+    },
+    {
+      "benchmark": "nbody",
+      "runtime": "Node.js",
+      "pre": 122925482,
+      "post": 122174063,
+      "deltaPct": -0.6112800924384417
+    },
+    {
+      "benchmark": "binary-trees",
+      "runtime": "Rust AVX2",
+      "pre": 20046037,
+      "post": 20164158,
+      "deltaPct": 0.5892486380225678
+    },
+    {
+      "benchmark": "call-chain",
+      "runtime": "Rust",
+      "pre": 154083204.930663,
+      "post": 153186274.509804,
+      "deltaPct": -0.5821078431374759
+    },
+    {
+      "benchmark": "six-digit-guess",
+      "runtime": "Galerina/Wasm legacy lane",
+      "pre": 36849499.169999994,
+      "post": 36636630.03,
+      "deltaPct": -0.5776717317593686
+    },
+    {
+      "benchmark": "verified-native-operation",
+      "runtime": "Rust AVX2",
+      "pre": 3709198813,
+      "post": 3688675765,
+      "deltaPct": -0.5533013740884102
+    },
+    {
+      "benchmark": "spectral-norm",
+      "runtime": "Rust AVX2",
+      "pre": 372749062,
+      "post": 370834600,
+      "deltaPct": -0.5136061214286838
+    },
+    {
+      "benchmark": "arithmetic-threshold",
+      "runtime": "Rust",
+      "pre": 1563587338.07,
+      "post": 1556444613.92,
+      "deltaPct": -0.45681644869396393
+    },
+    {
+      "benchmark": "gpu-compute",
+      "runtime": "Rust AVX2",
+      "pre": 1191263531,
+      "post": 1185980280,
+      "deltaPct": -0.4434997683144889
+    },
+    {
+      "benchmark": "fibonacci-recursive",
+      "runtime": "Node.js",
+      "pre": 126.4,
+      "post": 126.82,
+      "deltaPct": 0.33227848101264834
+    },
+    {
+      "benchmark": "governance-cost",
+      "runtime": "Rust",
+      "pre": 893814801.57,
+      "post": 891217938.43,
+      "deltaPct": -0.2905370481042239
+    },
+    {
+      "benchmark": "mandelbrot",
+      "runtime": "Node.js",
+      "pre": 6328022,
+      "post": 6309842,
+      "deltaPct": -0.2872935650350141
+    },
+    {
+      "benchmark": "collection-pipeline",
+      "runtime": "Rust",
+      "pre": 4322328100,
+      "post": 4334019400,
+      "deltaPct": 0.2704861761882445
+    },
+    {
+      "benchmark": "data-query",
+      "runtime": "Node.js",
+      "pre": 387211189,
+      "post": 388182784,
+      "deltaPct": 0.2509212098207214
+    },
+    {
+      "benchmark": "arithmetic-threshold",
+      "runtime": "Rust AVX2",
+      "pre": 1564590351.17,
+      "post": 1568221715.16,
+      "deltaPct": 0.23209679052951315
+    },
+    {
+      "benchmark": "governance-cost",
+      "runtime": "Node.js",
+      "pre": 2124057.71,
+      "post": 2128252.77,
+      "deltaPct": 0.19750216673727078
+    },
+    {
+      "benchmark": "matrix-multiply",
+      "runtime": "Rust",
+      "pre": 1509561467,
+      "post": 1506612347,
+      "deltaPct": -0.19536269734420825
+    },
+    {
+      "benchmark": "low-memory",
+      "runtime": "Node.js",
+      "pre": 716003100,
+      "post": 714809600,
+      "deltaPct": -0.16668922243493078
+    },
+    {
+      "benchmark": "data-query",
+      "runtime": "Python",
+      "pre": 6995768,
+      "post": 7006168,
+      "deltaPct": 0.14866130494893484
+    },
+    {
+      "benchmark": "binary-trees",
+      "runtime": "Rust",
+      "pre": 20267037,
+      "post": 20287314,
+      "deltaPct": 0.10004915864119655
+    },
+    {
+      "benchmark": "collection-pipeline",
+      "runtime": "Rust AVX2",
+      "pre": 13263004000,
+      "post": 13274641700,
+      "deltaPct": 0.08774558161936767
+    },
+    {
+      "benchmark": "spectral-norm",
+      "runtime": "Node.js",
+      "pre": 240523379,
+      "post": 240348794,
+      "deltaPct": -0.07258545956150067
+    },
+    {
+      "benchmark": "low-memory",
+      "runtime": "Python",
+      "pre": 5781100,
+      "post": 5778100,
+      "deltaPct": -0.05189323831104807
+    },
+    {
+      "benchmark": "low-memory",
+      "runtime": "Rust",
+      "pre": 1361486900,
+      "post": 1361387900,
+      "deltaPct": -0.007271461811347579
+    }
+  ],
+  "crossLanguage": [
+    {
+      "benchmark": "compute-mix",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "mix-ops/s",
+      "scoreUnit": "mix-ops/s",
+      "rustAvx2": 128953188.69,
+      "rust": 130945906.63,
+      "cpp": null,
+      "nodejs": 134504931.85,
+      "wasm": 77617500,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 1034518.91,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Node.js",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "arithmetic-threshold",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "per-call",
+      "scoreUnit": "per-call",
+      "rustAvx2": 1568221715.16,
+      "rust": 1556444613.92,
+      "cpp": null,
+      "nodejs": 971156744.68,
+      "wasm": 500469406.88000005,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 5275537.47,
+      "interpretation": {
+        "direction": "not certified",
+        "winner": "no admitted winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Measurements are visible, but this workload is not work-equivalence certified.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "six-digit-guess",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "per-call",
+      "scoreUnit": "per-call",
+      "rustAvx2": 75286327.85,
+      "rust": 78037469.86,
+      "cpp": null,
+      "nodejs": 2865491.5,
+      "wasm": 36636630.03,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 113027.53,
+      "interpretation": {
+        "direction": "not certified",
+        "winner": "no admitted winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Measurements are visible, but this workload is not work-equivalence certified.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "record-allocation",
+      "metricClass": "memory",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "records/s",
+      "scoreUnit": "heap bytes/op",
+      "rustAvx2": 1170836797.06,
+      "rust": 1172085609.13,
+      "cpp": null,
+      "nodejs": 57547332.68,
+      "wasm": 545654600,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 5740379.84,
+      "interpretation": {
+        "direction": "lower is better (heap bytes/op)",
+        "winner": "Galerina/Wasm legacy lane",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the lowest non-negative heap bytes/op; throughput is secondary.",
+        "memoryBytesPerOp": {
+          "nodejs": 1.7073965122637489,
+          "wasm": 0.00009663996604697117,
+          "python": 0.01
+        }
+      }
+    },
+    {
+      "benchmark": "fibonacci-recursive",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "per-call",
+      "scoreUnit": "per-call",
+      "rustAvx2": 497.73,
+      "rust": 488.63,
+      "cpp": null,
+      "nodejs": 126.82,
+      "wasm": 16522.04,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 8.05,
+      "interpretation": {
+        "direction": "not certified",
+        "winner": "no admitted winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Measurements are visible, but this workload is not work-equivalence certified.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "tower-of-hanoi",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "moves/s",
+      "scoreUnit": "moves/s",
+      "rustAvx2": 252432117.1,
+      "rust": 253332441.67,
+      "cpp": null,
+      "nodejs": 128209642.87,
+      "wasm": 112212959,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 5012262.01,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Rust",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "collection-pipeline",
+      "metricClass": "memory",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "elements/s",
+      "scoreUnit": "heap bytes/op",
+      "rustAvx2": 13274641700,
+      "rust": 4334019400,
+      "cpp": null,
+      "nodejs": 70201500,
+      "wasm": 422391800,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 21068500,
+      "interpretation": {
+        "direction": "lower is better (heap bytes/op)",
+        "winner": "Galerina/Wasm legacy lane",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the lowest non-negative heap bytes/op; throughput is secondary.",
+        "memoryBytesPerOp": {
+          "nodejs": 0.16291707289338564,
+          "wasm": 0.000057897685041941194,
+          "python": 0.04
+        }
+      }
+    },
+    {
+      "benchmark": "governance-cost",
+      "metricClass": "governance",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "gov-factor",
+      "scoreUnit": "gov-factor",
+      "rustAvx2": 896667981.78,
+      "rust": 891217938.43,
+      "cpp": null,
+      "nodejs": 2128252.77,
+      "wasm": 3048223.31,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 41910.42,
+      "interpretation": {
+        "direction": "internal only",
+        "winner": "no cross-runtime winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Governance compares Galerina tiers only; native lanes perform different work.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "hardware-targets",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "per-call",
+      "scoreUnit": "per-call",
+      "rustAvx2": 1171155.88,
+      "rust": 1179517.21,
+      "cpp": null,
+      "nodejs": 900626.17,
+      "wasm": 48340545.6,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": null,
+      "interpretation": {
+        "direction": "not certified",
+        "winner": "no admitted winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Measurements are visible, but this workload is not work-equivalence certified.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "low-memory",
+      "metricClass": "memory",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "items/s",
+      "scoreUnit": "heap bytes/op",
+      "rustAvx2": 5863331600,
+      "rust": 1361387900,
+      "cpp": null,
+      "nodejs": 714809600,
+      "wasm": 457200700,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 5778100,
+      "interpretation": {
+        "direction": "lower is better (heap bytes/op)",
+        "winner": "Rust AVX2 + Rust + Node.js + Galerina/Wasm legacy lane (tie)",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the lowest non-negative heap bytes/op; throughput is secondary.",
+        "memoryBytesPerOp": {
+          "rustAvx2": 0,
+          "rust": 0,
+          "nodejs": 0,
+          "wasm": 0,
+          "python": 0.27
+        }
+      }
+    },
+    {
+      "benchmark": "gpu-compute",
+      "metricClass": "gpu",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "kernel-evals/s",
+      "scoreUnit": "kernel-evals/s",
+      "rustAvx2": 1185980280,
+      "rust": 1182968397,
+      "cpp": null,
+      "nodejs": 990421436,
+      "wasm": 471079000,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 12514948,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Rust AVX2",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "matrix-multiply",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "mul-adds/s",
+      "scoreUnit": "mul-adds/s",
+      "rustAvx2": 1395332219,
+      "rust": 1506612347,
+      "cpp": null,
+      "nodejs": 610245018,
+      "wasm": 440667668,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 20592617062,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Python",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "crypto-ops",
+      "metricClass": "io",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "per-call",
+      "scoreUnit": "per-call",
+      "rustAvx2": null,
+      "rust": null,
+      "cpp": null,
+      "nodejs": null,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": null,
+      "interpretation": {
+        "direction": "not certified",
+        "winner": "no admitted winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Measurements are visible, but this workload is not work-equivalence certified.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "text-html",
+      "metricClass": "io",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "per-call",
+      "scoreUnit": "per-call",
+      "rustAvx2": null,
+      "rust": null,
+      "cpp": null,
+      "nodejs": null,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": null,
+      "interpretation": {
+        "direction": "not certified",
+        "winner": "no admitted winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Measurements are visible, but this workload is not work-equivalence certified.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "tri-logic",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "trit-ops/s",
+      "scoreUnit": "trit-ops/s",
+      "rustAvx2": 1390358420,
+      "rust": 1381708483,
+      "cpp": null,
+      "nodejs": 1002359219,
+      "wasm": 465585000,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 13187993,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Rust AVX2",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "verified-native-operation",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "reference-only",
+      "aligned": true,
+      "unit": "element-reads/s",
+      "scoreUnit": "element-reads/s",
+      "rustAvx2": 3688675765,
+      "rust": 2353494939,
+      "cpp": null,
+      "nodejs": 1986886548,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 19803352,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Rust AVX2",
+        "galerinaPlace": "not applicable - references are unranked",
+        "explanation": "Native controls may be ranked; the checked and SLIDE reference lanes remain visible but unranked.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "data-query",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "record-scans/s",
+      "scoreUnit": "record-scans/s",
+      "rustAvx2": null,
+      "rust": null,
+      "cpp": null,
+      "nodejs": 388182784,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 7006168,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Node.js",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "call-chain",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "chains/s",
+      "scoreUnit": "chains/s",
+      "rustAvx2": 150105073.551486,
+      "rust": 153186274.509804,
+      "cpp": null,
+      "nodejs": 46537602.38,
+      "wasm": 52497500,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 2364189.15,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Rust",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "nbody",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "force-evals/s",
+      "scoreUnit": "force-evals/s",
+      "rustAvx2": null,
+      "rust": null,
+      "cpp": null,
+      "nodejs": 122174063,
+      "wasm": 26985431,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 1437527,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Node.js",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "json-parse",
+      "metricClass": "io",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "records/s",
+      "scoreUnit": "records/s",
+      "rustAvx2": null,
+      "rust": null,
+      "cpp": null,
+      "nodejs": 3419000,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 682000,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Node.js",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "mandelbrot",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "pixels/s",
+      "scoreUnit": "pixels/s",
+      "rustAvx2": 23477354,
+      "rust": 23381264,
+      "cpp": null,
+      "nodejs": 6309842,
+      "wasm": 7842529,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 265831,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Rust AVX2",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "spectral-norm",
+      "metricClass": "cpu-throughput",
+      "comparisonScope": "native-controls-only",
+      "aligned": true,
+      "unit": "A-evals/s",
+      "scoreUnit": "A-evals/s",
+      "rustAvx2": 370834600,
+      "rust": 367374229,
+      "cpp": null,
+      "nodejs": 240348794,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 3322509,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Rust AVX2",
+        "galerinaPlace": "not applicable - native controls only",
+        "explanation": "This workload deliberately excludes a Galerina subject; it ranks only equivalent native controls.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "binary-trees",
+      "metricClass": "memory",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "nodes/s",
+      "scoreUnit": "heap bytes/op",
+      "rustAvx2": 20164158,
+      "rust": 20287314,
+      "cpp": null,
+      "nodejs": 78646521,
+      "wasm": 528978795,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 5335370,
+      "interpretation": {
+        "direction": "lower is better (heap bytes/op)",
+        "winner": "Python",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the lowest non-negative heap bytes/op; throughput is secondary.",
+        "memoryBytesPerOp": {
+          "nodejs": 3.16,
+          "wasm": 0.000002738229952010216,
+          "python": 0
+        }
+      }
+    },
+    {
+      "benchmark": "spore-container",
+      "metricClass": "io",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "containers/s",
+      "scoreUnit": "containers/s",
+      "rustAvx2": 185506,
+      "rust": 182731,
+      "cpp": null,
+      "nodejs": 48203,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 87312,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Rust AVX2",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "framework-pipeline",
+      "metricClass": "io",
+      "comparisonScope": "cross-runtime",
+      "aligned": true,
+      "unit": "requests/s",
+      "scoreUnit": "requests/s",
+      "rustAvx2": null,
+      "rust": null,
+      "cpp": null,
+      "nodejs": 79431,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": 164501,
+      "interpretation": {
+        "direction": "higher is better",
+        "winner": "Python",
+        "galerinaPlace": "not measured",
+        "explanation": "Winner uses the highest admitted same-unit throughput.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "http-throughput",
+      "metricClass": "io",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "per-call",
+      "scoreUnit": "per-call",
+      "rustAvx2": null,
+      "rust": null,
+      "cpp": null,
+      "nodejs": null,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": null,
+      "interpretation": {
+        "direction": "not certified",
+        "winner": "no admitted winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Measurements are visible, but this workload is not work-equivalence certified.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "naming-check",
+      "metricClass": "io",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "per-call",
+      "scoreUnit": "per-call",
+      "rustAvx2": null,
+      "rust": null,
+      "cpp": null,
+      "nodejs": null,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": null,
+      "interpretation": {
+        "direction": "not certified",
+        "winner": "no admitted winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Measurements are visible, but this workload is not work-equivalence certified.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "context-receipt",
+      "metricClass": "io",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "per-call",
+      "scoreUnit": "per-call",
+      "rustAvx2": null,
+      "rust": null,
+      "cpp": null,
+      "nodejs": null,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": null,
+      "interpretation": {
+        "direction": "not certified",
+        "winner": "no admitted winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Measurements are visible, but this workload is not work-equivalence certified.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "intelligence-search",
+      "metricClass": "io",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "per-call",
+      "scoreUnit": "per-call",
+      "rustAvx2": null,
+      "rust": null,
+      "cpp": null,
+      "nodejs": null,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": null,
+      "interpretation": {
+        "direction": "not certified",
+        "winner": "no admitted winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Measurements are visible, but this workload is not work-equivalence certified.",
+        "memoryBytesPerOp": {}
+      }
+    },
+    {
+      "benchmark": "provenance-trace",
+      "metricClass": "io",
+      "comparisonScope": "cross-runtime",
+      "aligned": false,
+      "unit": "per-call",
+      "scoreUnit": "per-call",
+      "rustAvx2": null,
+      "rust": null,
+      "cpp": null,
+      "nodejs": null,
+      "wasm": null,
+      "checkedReference": null,
+      "slideReference": null,
+      "galerinaGoverned": null,
+      "python": null,
+      "interpretation": {
+        "direction": "not certified",
+        "winner": "no admitted winner",
+        "galerinaPlace": "not ranked",
+        "explanation": "Measurements are visible, but this workload is not work-equivalence certified.",
+        "memoryBytesPerOp": {}
+      }
+    }
+  ],
+  "slideTransition": {
+    "schema": "galerina.benchmark.slide-transition.v1",
+    "baselineLabel": "Galerina/Wasm",
+    "candidateLabel": "Galerina/SLIDE",
+    "archiveDirectory": "2026-08-02_galerina-wasm-before-slide",
+    "authorityReleased": false,
+    "status": "DEFERRED_NO_SLIDE_LANE",
+    "rows": [],
+    "exclusions": []
+  }
+}
