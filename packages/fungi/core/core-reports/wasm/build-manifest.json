@@ -1,0 +1,95 @@
+{
+  "schema": "galerina.core-reports.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "reports_status_policy": [
+      "isBinaryFlag",
+      "reportStatusCode",
+      "blankTextVerdictK3",
+      "kindMismatchVerdictK3",
+      "storageUnknownVerdictK3",
+      "consoleModeCode",
+      "consoleLevelAdmissionK3",
+      "digestCountVerdictK3",
+      "routeAuthVerdictK3"
+    ],
+    "reports_audit_admission": [
+      "isBinaryFlag",
+      "recordShapeVerdictK3",
+      "closedSetVerdictK3",
+      "scalarValidityVerdictK3",
+      "optionalFieldCode",
+      "secretMaterialVerdictK3",
+      "auditSafetyVerdictK3",
+      "problemFreeVerdictK3",
+      "auditPathVerdictK3",
+      "duplicateIdentityVerdictK3",
+      "effectAllowedConsistencyK3",
+      "effectTransitiveConsistencyK3",
+      "proofVerifiedVerdictK3",
+      "proofReportVerifiedK3",
+      "proofReportAppendUnverifiedK3",
+      "reportCompleteVerdictK3"
+    ],
+    "reports_contract_admission": [
+      "isBinaryFlag",
+      "specialistV1ExecutableK3",
+      "nonCpuAvailableClaimK3",
+      "acceleratorAdmittedK3",
+      "nonCpuAdmittedClaimK3",
+      "fallbackNoneFromCpuK3",
+      "sensitivityAllowedK3",
+      "claimedBooleanDisagreesK3",
+      "contractCountVerdictK3",
+      "cpuLoadVerdictK3",
+      "healthCountVerdictK3",
+      "tokenCheckCode",
+      "tokenSecretOrIdCode",
+      "holdRequestCode",
+      "holdForbiddenActK3"
+    ]
+  },
+  "artifacts": {
+    "src/reports_status_policy.fungi": {
+      "bytes": 3933,
+      "sha256": "ff8f70d46b4542abdd2cb800f8e20de2973b505d5cc311281c8f87d6f4ac0f7e"
+    },
+    "wasm/reports_status_policy.wat": {
+      "bytes": 4915,
+      "sha256": "d22075503225446eb814eea259814cd258cbff663958edb4119515139fd015cd"
+    },
+    "wasm/reports_status_policy.wasm": {
+      "bytes": 637,
+      "sha256": "3f21c75c1a23abede652edeab4969696051926f6f8325949f5996f74f79be474"
+    },
+    "src/reports_audit_admission.fungi": {
+      "bytes": 7047,
+      "sha256": "5271a142a49dced71022575e65e6d26aa780f37356c9472b82b50c33f17d11fb"
+    },
+    "wasm/reports_audit_admission.wat": {
+      "bytes": 9688,
+      "sha256": "c6b1cb6e2c7798103d10a4191f2e9d98c37d4feb32efcda8e3bff62fc3028d29"
+    },
+    "wasm/reports_audit_admission.wasm": {
+      "bytes": 1217,
+      "sha256": "ff6c76e01a381b9f187eaa94f09da2cb5d0d8fa93134511f082dc3366aa81f29"
+    },
+    "src/reports_contract_admission.fungi": {
+      "bytes": 7198,
+      "sha256": "982c7bb8851a712839dba53a70ee697f4046ee8f5b3fd43c5bce9925be5ff5fa"
+    },
+    "wasm/reports_contract_admission.wat": {
+      "bytes": 10117,
+      "sha256": "cf84c2db548af07bfde71f2c4ac9e4a12b4aa924972ff93b035cbb6caf8325ca"
+    },
+    "wasm/reports_contract_admission.wasm": {
+      "bytes": 1225,
+      "sha256": "4504c287500627546c766b2b8a46117abeb12742f479b0875debe061f171eaed"
+    }
+  }
+}

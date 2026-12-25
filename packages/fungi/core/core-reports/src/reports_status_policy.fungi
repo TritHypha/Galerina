@@ -1,0 +1,124 @@
+@version 1
+
+/// Pure report status, report validation, storage default, and console mode
+/// decision policies for Galerina Core Reports (@galerina/core-reports, Stage 4 Batch 8).
+/// Host adapters pass binary observation flags (0 or 1); any other flag value is UNKNOWN
+/// and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Report status: 4 critical, 3 error, 2 warning, 1 ok, 0 UNKNOWN flags.
+pure flow reportStatusCode(hasCritical: Int, hasErrors: Int, hasWarnings: Int) -> Int
+contract {
+  intent { "Select the report status from critical, error and warning presence." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasCritical) == 0 { return 0 }
+  if isBinaryFlag(hasErrors) == 0 { return 0 }
+  if isBinaryFlag(hasWarnings) == 0 { return 0 }
+  if hasCritical == 1 { return 4 }
+  if hasErrors == 1 { return 3 }
+  if hasWarnings == 1 { return 2 }
+  return 1
+}
+
+// Blank text check: +1 text is blank (refuse), -1 text present, 0 UNKNOWN flag.
+pure flow blankTextVerdictK3(textBlank: Int) -> Int
+contract {
+  intent { "Decide whether a required report text field is blank." }
+  effects {}
+}
+{
+  if isBinaryFlag(textBlank) == 0 { return 0 }
+  if textBlank == 1 { return 1 }
+  return -1
+}
+
+// Kind agreement: +1 metadata kind differs from report kind (refuse), -1 kinds agree, 0 UNKNOWN flag.
+pure flow kindMismatchVerdictK3(kindsDiffer: Int) -> Int
+contract {
+  intent { "Decide whether report metadata kind disagrees with the report kind." }
+  effects {}
+}
+{
+  if isBinaryFlag(kindsDiffer) == 0 { return 0 }
+  if kindsDiffer == 1 { return 1 }
+  return -1
+}
+
+// Storage kind: +1 storage kind is unknown, -1 storage kind is known, 0 UNKNOWN flag.
+pure flow storageUnknownVerdictK3(kindUnknown: Int) -> Int
+contract {
+  intent { "Decide whether detected storage kind is unknown, driving conservative cache defaults." }
+  effects {}
+}
+{
+  if isBinaryFlag(kindUnknown) == 0 { return 0 }
+  if kindUnknown == 1 { return 1 }
+  return -1
+}
+
+// Console mode: 1 debug (explicitly requested), 2 production (default and unknown modes), 0 UNKNOWN flag.
+pure flow consoleModeCode(modeIsDebug: Int) -> Int
+contract {
+  intent { "Resolve the console mode, failing closed to production unless debug is explicit." }
+  effects {}
+}
+{
+  if isBinaryFlag(modeIsDebug) == 0 { return 0 }
+  if modeIsDebug == 1 { return 1 }
+  return 2
+}
+
+// Console level admission: +1 level allowed by policy, -1 level dropped, 0 UNKNOWN flags.
+pure flow consoleLevelAdmissionK3(levelKnown: Int, levelAllowed: Int) -> Int
+contract {
+  intent { "Decide whether a console call at a level is emitted under the active policy." }
+  effects {}
+}
+{
+  if isBinaryFlag(levelKnown) == 0 { return 0 }
+  if isBinaryFlag(levelAllowed) == 0 { return 0 }
+  if levelKnown == 0 { return -1 }
+  if levelAllowed == 1 { return 1 }
+  return -1
+}
+
+// Digest count admission: +1 non-negative integer count, -1 invalid count (reported as 0), 0 UNKNOWN flags.
+pure flow digestCountVerdictK3(isInteger: Int, nonNegative: Int) -> Int
+contract {
+  intent { "Decide whether an AI digest count is a non-negative integer." }
+  effects {}
+}
+{
+  if isBinaryFlag(isInteger) == 0 { return 0 }
+  if isBinaryFlag(nonNegative) == 0 { return 0 }
+  if isInteger == 0 { return -1 }
+  if nonNegative == 0 { return -1 }
+  return 1
+}
+
+// Route auth: +1 declared auth value is in the closed set, -1 undeclared or unknown (report unknown), 0 UNKNOWN flags.
+pure flow routeAuthVerdictK3(authDeclared: Int, authKnown: Int) -> Int
+contract {
+  intent { "Decide whether a route declares a known auth requirement." }
+  effects {}
+}
+{
+  if isBinaryFlag(authDeclared) == 0 { return 0 }
+  if isBinaryFlag(authKnown) == 0 { return 0 }
+  if authDeclared == 0 { return -1 }
+  if authKnown == 1 { return 1 }
+  return -1
+}

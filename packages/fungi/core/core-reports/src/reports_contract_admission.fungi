@@ -1,0 +1,218 @@
+@version 1
+
+/// Pure policy, risk, specialist-hardware, runtime-health, scheduler-evidence and HOLD
+/// decision policies for Galerina Core Reports (@galerina/core-reports, Stage 4 Batch 8).
+/// Host adapters pass binary observation flags (0 or 1); any other flag value is UNKNOWN
+/// and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Specialist v1 executable: +1 cpu and available, -1 otherwise, 0 UNKNOWN flags.
+pure flow specialistV1ExecutableK3(isCpu: Int, isAvailable: Int) -> Int
+contract {
+  intent { "Decide whether a specialist hardware entry is executable under the v1 cpu-only freeze." }
+  effects {}
+}
+{
+  if isBinaryFlag(isCpu) == 0 { return 0 }
+  if isBinaryFlag(isAvailable) == 0 { return 0 }
+  if isCpu == 0 { return -1 }
+  if isAvailable == 1 { return 1 }
+  return -1
+}
+
+// Non-cpu availability claim: +1 claims available while not cpu (reject), -1 acceptable, 0 UNKNOWN flags.
+pure flow nonCpuAvailableClaimK3(isAvailable: Int, isCpu: Int) -> Int
+contract {
+  intent { "Decide whether a non-cpu specialist entry claims availability." }
+  effects {}
+}
+{
+  if isBinaryFlag(isAvailable) == 0 { return 0 }
+  if isBinaryFlag(isCpu) == 0 { return 0 }
+  if isAvailable == 0 { return -1 }
+  if isCpu == 1 { return -1 }
+  return 1
+}
+
+// Accelerator admission: +1 cpu and admitted, -1 not admitted, 0 UNKNOWN flags.
+pure flow acceleratorAdmittedK3(isCpu: Int, admittedTrue: Int) -> Int
+contract {
+  intent { "Decide whether an accelerator capability entry is admitted under the v1 cpu-only rule." }
+  effects {}
+}
+{
+  if isBinaryFlag(isCpu) == 0 { return 0 }
+  if isBinaryFlag(admittedTrue) == 0 { return 0 }
+  if isCpu == 0 { return -1 }
+  if admittedTrue == 1 { return 1 }
+  return -1
+}
+
+// Accelerator admission claim: +1 admitted true while not cpu (reject), -1 acceptable, 0 UNKNOWN flags.
+pure flow nonCpuAdmittedClaimK3(admittedTrue: Int, isCpu: Int) -> Int
+contract {
+  intent { "Decide whether a non-cpu accelerator entry claims admission." }
+  effects {}
+}
+{
+  if isBinaryFlag(admittedTrue) == 0 { return 0 }
+  if isBinaryFlag(isCpu) == 0 { return 0 }
+  if admittedTrue == 0 { return -1 }
+  if isCpu == 1 { return -1 }
+  return 1
+}
+
+// Fallback none from cpu: +1 toTarget none and from cpu (reject), -1 acceptable, 0 UNKNOWN flags.
+pure flow fallbackNoneFromCpuK3(toNone: Int, fromCpu: Int) -> Int
+contract {
+  intent { "Decide whether an accelerator fallback drops a cpu source to none." }
+  effects {}
+}
+{
+  if isBinaryFlag(toNone) == 0 { return 0 }
+  if isBinaryFlag(fromCpu) == 0 { return 0 }
+  if toNone == 0 { return -1 }
+  if fromCpu == 1 { return 1 }
+  return -1
+}
+
+// Sensitivity rank comparison: +1 requested within max (allowed), -1 requested exceeds max, 0 UNKNOWN ranks.
+pure flow sensitivityAllowedK3(requestedRank: Int, maxRank: Int) -> Int
+contract {
+  intent { "Decide whether a requested data sensitivity is within the maximum allowed." }
+  effects {}
+}
+{
+  if requestedRank < 0 { return 0 }
+  if maxRank < 0 { return 0 }
+  if requestedRank > 4 { return 0 }
+  if maxRank > 4 { return 0 }
+  if requestedRank <= maxRank { return 1 }
+  return -1
+}
+
+// Claimed boolean agreement: +1 claimed boolean disagrees with computed value (reject), -1 agrees or not boolean, 0 UNKNOWN flags.
+pure flow claimedBooleanDisagreesK3(claimedIsBoolean: Int, claimedDiffers: Int) -> Int
+contract {
+  intent { "Decide whether a caller-claimed boolean contradicts the computed report value." }
+  effects {}
+}
+{
+  if isBinaryFlag(claimedIsBoolean) == 0 { return 0 }
+  if isBinaryFlag(claimedDiffers) == 0 { return 0 }
+  if claimedIsBoolean == 0 { return -1 }
+  if claimedDiffers == 1 { return 1 }
+  return -1
+}
+
+// Contract count: +1 non-negative integer within bound, -1 refused, 0 UNKNOWN flags.
+pure flow contractCountVerdictK3(isInteger: Int, nonNegative: Int, withinBound: Int) -> Int
+contract {
+  intent { "Decide whether a policy AI summary count is a bounded non-negative integer." }
+  effects {}
+}
+{
+  if isBinaryFlag(isInteger) == 0 { return 0 }
+  if isBinaryFlag(nonNegative) == 0 { return 0 }
+  if isBinaryFlag(withinBound) == 0 { return 0 }
+  if isInteger == 0 { return -1 }
+  if nonNegative == 0 { return -1 }
+  if withinBound == 0 { return -1 }
+  return 1
+}
+
+// Runtime health cpuLoad: +1 finite non-negative number, -1 refused, 0 UNKNOWN flags.
+pure flow cpuLoadVerdictK3(isNumber: Int, finite: Int, nonNegative: Int) -> Int
+contract {
+  intent { "Decide whether a runtime health cpuLoad is a finite non-negative number." }
+  effects {}
+}
+{
+  if isBinaryFlag(isNumber) == 0 { return 0 }
+  if isBinaryFlag(finite) == 0 { return 0 }
+  if isBinaryFlag(nonNegative) == 0 { return 0 }
+  if isNumber == 0 { return -1 }
+  if finite == 0 { return -1 }
+  if nonNegative == 0 { return -1 }
+  return 1
+}
+
+// Runtime health count: +1 non-negative safe integer, -1 refused, 0 UNKNOWN flags.
+pure flow healthCountVerdictK3(isNumber: Int, safeInteger: Int, nonNegative: Int) -> Int
+contract {
+  intent { "Decide whether a runtime health counter is a non-negative safe integer." }
+  effects {}
+}
+{
+  if isBinaryFlag(isNumber) == 0 { return 0 }
+  if isBinaryFlag(safeInteger) == 0 { return 0 }
+  if isBinaryFlag(nonNegative) == 0 { return 0 }
+  if isNumber == 0 { return -1 }
+  if safeInteger == 0 { return -1 }
+  if nonNegative == 0 { return -1 }
+  return 1
+}
+
+// Token check: 1 secret material (FUNGI-REPORT-004), 2 invalid id (FUNGI-REPORT-002), 3 valid, 0 UNKNOWN flags.
+pure flow tokenCheckCode(isString: Int, secretObserved: Int, validId: Int) -> Int
+contract {
+  intent { "Classify a scheduler evidence token as secret, invalid, or valid." }
+  effects {}
+}
+{
+  if isBinaryFlag(isString) == 0 { return 0 }
+  if isBinaryFlag(secretObserved) == 0 { return 0 }
+  if isBinaryFlag(validId) == 0 { return 0 }
+  if isString == 1 { return tokenSecretOrIdCode(secretObserved, validId) }
+  if validId == 1 { return 3 }
+  return 2
+}
+
+// Token secret-or-id step for string tokens: 1 secret material, 3 valid id, 2 invalid id.
+pure flow tokenSecretOrIdCode(secretObserved: Int, validId: Int) -> Int
+contract {
+  intent { "Classify a string scheduler evidence token as secret, valid, or invalid." }
+  effects {}
+}
+{
+  if secretObserved == 1 { return 1 }
+  if validId == 1 { return 3 }
+  return 2
+}
+
+// HOLD request: 1 authority field present (refuse), 2 malformed (refuse), 3 requested not admitted, 0 UNKNOWN flags.
+pure flow holdRequestCode(authorityPresent: Int, plainObject: Int, topicKnown: Int) -> Int
+contract {
+  intent { "Classify a core-reports HOLD request without ever admitting the act." }
+  effects {}
+}
+{
+  if isBinaryFlag(authorityPresent) == 0 { return 0 }
+  if isBinaryFlag(plainObject) == 0 { return 0 }
+  if isBinaryFlag(topicKnown) == 0 { return 0 }
+  if authorityPresent == 1 { return 1 }
+  if plainObject == 0 { return 2 }
+  if topicKnown == 0 { return 2 }
+  return 3
+}
+
+// HOLD forbidden acts: always -1 DENY.
+pure flow holdForbiddenActK3() -> Int
+contract {
+  intent { "Refuse every forbidden core-reports HOLD act." }
+  effects {}
+}
+{
+  return -1
+}

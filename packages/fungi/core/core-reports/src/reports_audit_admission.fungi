@@ -1,0 +1,221 @@
+@version 1
+
+/// Pure runtime audit, denial, evidence and proof admission decision policies for
+/// Galerina Core Reports (@galerina/core-reports, Stage 4 Batch 8). Host adapters pass binary
+/// observation flags (0 or 1); any other flag value is UNKNOWN and fails closed.
+
+// Validate a binary observation flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Record shape: +1 plain record, -1 not a record, 0 UNKNOWN flag.
+pure flow recordShapeVerdictK3(isPlainRecord: Int) -> Int
+contract {
+  intent { "Decide whether an untrusted audit artefact is a plain record." }
+  effects {}
+}
+{
+  if isBinaryFlag(isPlainRecord) == 0 { return 0 }
+  if isPlainRecord == 1 { return 1 }
+  return -1
+}
+
+// Closed vocabulary membership: +1 string member of the closed set, -1 outside, 0 UNKNOWN flags.
+pure flow closedSetVerdictK3(isString: Int, inClosedSet: Int) -> Int
+contract {
+  intent { "Decide whether a value is a string member of a closed report vocabulary." }
+  effects {}
+}
+{
+  if isBinaryFlag(isString) == 0 { return 0 }
+  if isBinaryFlag(inClosedSet) == 0 { return 0 }
+  if isString == 0 { return -1 }
+  if inClosedSet == 1 { return 1 }
+  return -1
+}
+
+// Identifier or timestamp validity: +1 valid, -1 invalid, 0 UNKNOWN flag.
+pure flow scalarValidityVerdictK3(valid: Int) -> Int
+contract {
+  intent { "Decide whether an audit identifier or ISO-8601 UTC timestamp observation is valid." }
+  effects {}
+}
+{
+  if isBinaryFlag(valid) == 0 { return 0 }
+  if valid == 1 { return 1 }
+  return -1
+}
+
+// Optional field: 0 absent (skip), +1 present and valid, -1 present and invalid, 2 UNKNOWN flags.
+pure flow optionalFieldCode(present: Int, valid: Int) -> Int
+contract {
+  intent { "Classify an optional audit field as absent, valid, or invalid." }
+  effects {}
+}
+{
+  if isBinaryFlag(present) == 0 { return 2 }
+  if isBinaryFlag(valid) == 0 { return 2 }
+  if present == 0 { return 0 }
+  if valid == 1 { return 1 }
+  return -1
+}
+
+// Secret screening: +1 secret material observed (refuse), -1 none observed, 0 UNKNOWN flag.
+pure flow secretMaterialVerdictK3(secretObserved: Int) -> Int
+contract {
+  intent { "Decide whether an audit artefact carries screened secret material." }
+  effects {}
+}
+{
+  if isBinaryFlag(secretObserved) == 0 { return 0 }
+  if secretObserved == 1 { return 1 }
+  return -1
+}
+
+// Audit safety: +1 safe to accept, -1 secret material present (reject), 0 UNKNOWN flag.
+pure flow auditSafetyVerdictK3(secretObserved: Int) -> Int
+contract {
+  intent { "Decide whether an audit event passes the secret-material safety check." }
+  effects {}
+}
+{
+  if isBinaryFlag(secretObserved) == 0 { return 0 }
+  if secretObserved == 1 { return -1 }
+  return 1
+}
+
+// Refusal on diagnostics: +1 no problems (proceed), -1 problems present (refuse), 0 UNKNOWN flag.
+pure flow problemFreeVerdictK3(hasProblems: Int) -> Int
+contract {
+  intent { "Decide whether a validated report artefact is free of refusal diagnostics." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasProblems) == 0 { return 0 }
+  if hasProblems == 1 { return -1 }
+  return 1
+}
+
+// Audit file path: +1 valid path, -1 invalid path, 0 UNKNOWN flags.
+pure flow auditPathVerdictK3(isString: Int, nonEmpty: Int, hasNul: Int) -> Int
+contract {
+  intent { "Decide whether an audit JSONL file path is a non-empty string without NUL." }
+  effects {}
+}
+{
+  if isBinaryFlag(isString) == 0 { return 0 }
+  if isBinaryFlag(nonEmpty) == 0 { return 0 }
+  if isBinaryFlag(hasNul) == 0 { return 0 }
+  if isString == 0 { return -1 }
+  if nonEmpty == 0 { return -1 }
+  if hasNul == 1 { return -1 }
+  return 1
+}
+
+// Duplicate identity: +1 identity already seen (reject), -1 new identity, 0 UNKNOWN flag.
+pure flow duplicateIdentityVerdictK3(alreadySeen: Int) -> Int
+contract {
+  intent { "Decide whether a report item repeats an identity already accepted." }
+  effects {}
+}
+{
+  if isBinaryFlag(alreadySeen) == 0 { return 0 }
+  if alreadySeen == 1 { return 1 }
+  return -1
+}
+
+// Effect consistency: +1 allowed effect neither declared nor inferred (refuse), -1 consistent, 0 UNKNOWN flags.
+pure flow effectAllowedConsistencyK3(allowed: Int, declared: Int, inferred: Int) -> Int
+contract {
+  intent { "Decide whether an allowed effect lacks both declaration and inference." }
+  effects {}
+}
+{
+  if isBinaryFlag(allowed) == 0 { return 0 }
+  if isBinaryFlag(declared) == 0 { return 0 }
+  if isBinaryFlag(inferred) == 0 { return 0 }
+  if allowed == 0 { return -1 }
+  if declared == 1 { return -1 }
+  if inferred == 1 { return -1 }
+  return 1
+}
+
+// Transitive consistency: +1 transitive effect not inferred (refuse), -1 consistent, 0 UNKNOWN flags.
+pure flow effectTransitiveConsistencyK3(transitive: Int, inferred: Int) -> Int
+contract {
+  intent { "Decide whether a transitive effect is missing the inferred flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(transitive) == 0 { return 0 }
+  if isBinaryFlag(inferred) == 0 { return 0 }
+  if transitive == 0 { return -1 }
+  if inferred == 1 { return -1 }
+  return 1
+}
+
+// Proof verification: +1 shape valid, id matches and hashes match, -1 not verified, 0 UNKNOWN flags.
+pure flow proofVerifiedVerdictK3(shapeValid: Int, idMatches: Int, hashesMatch: Int) -> Int
+contract {
+  intent { "Decide whether an execution proof is verified against its recomputed inputs." }
+  effects {}
+}
+{
+  if isBinaryFlag(shapeValid) == 0 { return 0 }
+  if isBinaryFlag(idMatches) == 0 { return 0 }
+  if isBinaryFlag(hashesMatch) == 0 { return 0 }
+  if shapeValid == 0 { return -1 }
+  if idMatches == 0 { return -1 }
+  if hashesMatch == 0 { return -1 }
+  return 1
+}
+
+// Proof report verified flag: +1 caller verified and shape clean, -1 otherwise, 0 UNKNOWN flags.
+pure flow proofReportVerifiedK3(callerVerified: Int, shapeClean: Int) -> Int
+contract {
+  intent { "Decide the verified flag of a proof report summary." }
+  effects {}
+}
+{
+  if isBinaryFlag(callerVerified) == 0 { return 0 }
+  if isBinaryFlag(shapeClean) == 0 { return 0 }
+  if callerVerified == 0 { return -1 }
+  if shapeClean == 1 { return 1 }
+  return -1
+}
+
+// Proof report unverified code: +1 append FUNGI-PROOF-005, -1 do not append, 0 UNKNOWN flags.
+pure flow proofReportAppendUnverifiedK3(callerVerified: Int, shapeClean: Int) -> Int
+contract {
+  intent { "Decide whether a proof report lists the unverified-proof code." }
+  effects {}
+}
+{
+  if isBinaryFlag(callerVerified) == 0 { return 0 }
+  if isBinaryFlag(shapeClean) == 0 { return 0 }
+  if callerVerified == 1 { return -1 }
+  if shapeClean == 0 { return -1 }
+  return 1
+}
+
+// Report completeness: +1 complete, -1 incomplete, 0 UNKNOWN flags.
+pure flow reportCompleteVerdictK3(hasRejected: Int, truncated: Int) -> Int
+contract {
+  intent { "Decide whether a report is complete: nothing rejected and not truncated." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasRejected) == 0 { return 0 }
+  if isBinaryFlag(truncated) == 0 { return 0 }
+  if hasRejected == 1 { return -1 }
+  if truncated == 1 { return -1 }
+  return 1
+}
