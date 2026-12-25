@@ -1,0 +1,356 @@
+@version 1
+
+/// Pure zero-trust cost-certificate math, linear-memory range binary search, and streaming K3
+/// state-machine policies for @galerina/tri-regex. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Compute bitset word count: max(1, ceil(slots / 32)). Returns 0 on negative slots.
+pure flow computeWords(slots: Int64) -> Int64
+contract {
+  intent { "Compute bitset word count max(1, ceil(slots / 32)) for non-negative slot count." }
+  effects {}
+}
+{
+  if slots < 0 { return 0 }
+  if slots == 0 { return 1 }
+  let num: Int64 = slots + 31
+  let q: Int64 = num / 32
+  return q
+}
+
+pure flow halfInt(v: Int) -> Int
+contract {
+  intent { "Return v / 2 for positive bounded Int, or 0 otherwise." }
+  effects {}
+}
+{
+  if v <= 0 { return 0 }
+  if v > 2097152 { return 0 }
+  return v / 2
+}
+
+pure flow incBoundedInt(v: Int, cap: Int) -> Int
+contract {
+  intent { "Return v + 1 when 0 <= v < cap <= 64, else cap." }
+  effects {}
+}
+{
+  if cap < 0 { return 0 }
+  if cap > 64 { return 64 }
+  if v < 0 { return 0 }
+  if v >= cap { return cap }
+  return v + 1
+}
+
+// Exact integer floor(log2(rangeCount)) + 1 for rangeCount in 1..1114112, 0 for 0, -1 for out-of-range.
+pure flow rangeSearchComparisons(rangeCount: Int) -> Int
+contract {
+  intent { "Compute maximum binary-search comparisons floor(log2(rangeCount)) + 1 using pure integer division." }
+  effects {}
+}
+{
+  if rangeCount < 0 { return -1 }
+  if rangeCount > 1114112 { return -1 }
+  if rangeCount == 0 { return 0 }
+  mut v: Int = rangeCount
+  mut comps: Int = 0
+  while v > 0 {
+    v = halfInt(v)
+    comps = incBoundedInt(comps, 32)
+  }
+  return comps
+}
+
+// Per-character certified work bound: words + slots + slots + slots * (maxRangeComparisons + words + slots).
+pure flow computePerCharWorkBound(words: Int64, slots: Int64, maxRangeComparisons: Int64) -> Int64
+contract {
+  intent { "Compute certified per-character work bound from automaton dimensions." }
+  effects {}
+}
+{
+  if words < 1 { return -1 }
+  if slots < 0 { return -1 }
+  if maxRangeComparisons < 0 { return -1 }
+  let inner: Int64 = maxRangeComparisons + words + slots
+  let perSlot: Int64 = slots * inner
+  let base: Int64 = words + slots + slots
+  return base + perSlot
+}
+
+// One-off stream initialisation plus end-of-stream work bound: words + 2 * slots.
+pure flow computeBoundaryWorkBound(words: Int64, slots: Int64) -> Int64
+contract {
+  intent { "Compute certified boundary work bound words + 2 * slots." }
+  effects {}
+}
+{
+  if words < 1 { return -1 }
+  if slots < 0 { return -1 }
+  let twoSlots: Int64 = slots * 2
+  return words + twoSlots
+}
+
+// Portable accounting estimate: slots * words * 4 + instructions * 24 + words * 8 + slots * 8.
+pure flow computeMemoryBoundBytes(slots: Int64, words: Int64, instructions: Int64) -> Int64
+contract {
+  intent { "Compute certified memory bound estimate in bytes." }
+  effects {}
+}
+{
+  if slots < 0 { return -1 }
+  if words < 1 { return -1 }
+  if instructions < 0 { return -1 }
+  let a: Int64 = slots * words * 4
+  let b: Int64 = instructions * 24
+  let c: Int64 = words * 8
+  let d: Int64 = slots * 8
+  return a + b + c + d
+}
+
+// Helper: decode a 3-byte little-endian Unicode code point from linear memory.
+pure flow readU24LE(base: Int, byteLen: Int, offset: Int) -> Int
+contract {
+  intent { "Read a 24-bit unsigned little-endian integer at offset within a byte slice." }
+  effects {}
+}
+{
+  if offset < 0 { return 0 }
+  if offset > 65532 { return 0 }
+  let b0: Int = Slice.readU8(base, byteLen, offset)
+  let b1: Int = Slice.readU8(base, byteLen, offset + 1)
+  let b2: Int = Slice.readU8(base, byteLen, offset + 2)
+  if b0 < 0 || b0 > 255 { return 0 }
+  if b1 < 0 || b1 > 255 { return 0 }
+  if b2 < 0 || b2 > 255 { return 0 }
+  return b0 + b1 * 256 + b2 * 65536
+}
+
+pure flow bsMid(lo: Int, hi: Int) -> Int
+contract {
+  intent { "Compute (lo + hi) / 2 for bounded non-negative indices <= 10922." }
+  effects {}
+}
+{
+  if lo < 0 { return 0 }
+  if hi < 0 { return 0 }
+  if lo > 10922 { return 0 }
+  if hi > 10922 { return 0 }
+  let sum: Int = lo + hi
+  return sum / 2
+}
+
+pure flow bsOffset(mid: Int) -> Int
+contract {
+  intent { "Compute byte offset mid * 6 for a range index in 0..10921." }
+  effects {}
+}
+{
+  if mid < 0 { return 0 }
+  if mid > 10921 { return 0 }
+  return mid * 6
+}
+
+pure flow bsHiOffset(mid: Int) -> Int
+contract {
+  intent { "Compute hi-bound byte offset mid * 6 + 3 for a range index in 0..10921." }
+  effects {}
+}
+{
+  if mid < 0 { return 0 }
+  if mid > 10921 { return 0 }
+  return mid * 6 + 3
+}
+
+pure flow bsNextLo(lo: Int, mid: Int, cp: Int, rLo: Int, rHi: Int) -> Int
+contract {
+  intent { "Update binary-search lower bound: mid + 1 if cp >= rLo, lo if cp < rLo." }
+  effects {}
+}
+{
+  if mid < 0 { return lo }
+  if mid > 10922 { return lo }
+  if cp < rLo { return lo }
+  if cp > rHi { return mid + 1 }
+  return mid + 1
+}
+
+pure flow bsNextHi(hi: Int, mid: Int, cp: Int, rLo: Int, rHi: Int) -> Int
+contract {
+  intent { "Update binary-search upper bound: mid - 1 if cp <= rHi, hi if cp > rHi." }
+  effects {}
+}
+{
+  if mid < 0 { return hi }
+  if mid > 10922 { return hi }
+  if cp < rLo { return mid - 1 }
+  if cp > rHi { return hi }
+  return mid - 1
+}
+
+pure flow bsFoundBit(cp: Int, rLo: Int, rHi: Int) -> Int
+contract {
+  intent { "Return 1 iff rLo <= cp <= rHi, else 0." }
+  effects {}
+}
+{
+  if cp < rLo { return 0 }
+  if cp > rHi { return 0 }
+  return 1
+}
+
+pure flow packSearchResult(comparisons: Int, found: Int) -> Int
+contract {
+  intent { "Pack binary-search comparison count (0..32) and match bit (0/1) into comparisons*2 + found." }
+  effects {}
+}
+{
+  if comparisons < 0 { return -1 }
+  if comparisons > 32 { return -1 }
+  if found < 0 { return -1 }
+  if found > 1 { return -1 }
+  return comparisons * 2 + found
+}
+
+// Binary search over rangeCount packed 6-byte [lo(u24le), hi(u24le)] ranges in linear memory.
+// Returns comparisons * 2 + matchedBit (>= 0), or -1 on invalid bounds.
+pure flow binarySearchRangesPack(base: Int, rangeCount: Int, cp: Int) -> Int
+contract {
+  intent { "Binary-search sorted disjoint Unicode ranges in linear memory and return comparisons*2 + matchedBit." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if rangeCount < 0 { return -1 }
+  if rangeCount > 10922 { return -1 }
+  if cp < 0 { return -1 }
+  if cp > 1114111 { return -1 }
+  if rangeCount == 0 { return 0 }
+  let byteLen: Int = rangeCount * 6
+  mut lo: Int = 0
+  mut hi: Int = rangeCount - 1
+  mut comparisons: Int = 0
+  mut found: Int = 0
+  while lo <= hi {
+    comparisons = incBoundedInt(comparisons, 32)
+    let mid: Int = bsMid(lo, hi)
+    let off: Int = bsOffset(mid)
+    let hiOff: Int = bsHiOffset(mid)
+    let rLo: Int = readU24LE(base, byteLen, off)
+    let rHi: Int = readU24LE(base, byteLen, hiOff)
+    found = bsFoundBit(cp, rLo, rHi)
+    lo = bsNextLo(lo, mid, cp, rLo, rHi)
+    hi = bsNextHi(hi, mid, cp, rLo, rHi)
+  }
+  return packSearchResult(comparisons, found)
+}
+
+// Leftmost-longest span latch decision: +1 latch new span, -1 keep existing, 0 UNKNOWN.
+pure flow shouldLatchSpanK3(matched: Int, st: Int64, en: Int64, matchStart: Int64, matchEnd: Int64) -> Int
+contract {
+  intent { "Decide whether (st, en) beats the current latched span under leftmost-longest semantics." }
+  effects {}
+}
+{
+  if isBinaryFlag(matched) == 0 { return 0 }
+  if st < 0 { return 0 }
+  if en < st { return 0 }
+  if matched == 0 { return 1 }
+  if st < matchStart { return 1 }
+  if st == matchStart && en > matchEnd { return 1 }
+  return -1
+}
+
+// Early-exit decision after latched match when uniformScan is disabled.
+pure flow shouldEarlyExitK3(matched: Int, uniformScan: Int, curMinStart: Int64, matchStart: Int64) -> Int
+contract {
+  intent { "Return +1 iff a latched match is final and no active or future thread can beat matchStart." }
+  effects {}
+}
+{
+  if isBinaryFlag(matched) == 0 { return 0 }
+  if isBinaryFlag(uniformScan) == 0 { return 0 }
+  if matched == 1 && uniformScan == 0 && curMinStart > matchStart { return 1 }
+  return -1
+}
+
+// Fresh unanchored start injection decision at pos > 0.
+pure flow shouldInjectFreshStartK3(pos: Int64, anchoredStart: Int, matched: Int) -> Int
+contract {
+  intent { "Return +1 iff a fresh unanchored start should be merged at this stream position." }
+  effects {}
+}
+{
+  if isBinaryFlag(anchoredStart) == 0 { return 0 }
+  if isBinaryFlag(matched) == 0 { return 0 }
+  if pos < 0 { return 0 }
+  if pos > 0 && anchoredStart == 0 && matched == 0 { return 1 }
+  return -1
+}
+
+// Mid-stream impossibility proof for start-anchored patterns.
+pure flow shouldMarkImpossibleK3(matched: Int, anchoredStart: Int, allWordsZero: Int) -> Int
+contract {
+  intent { "Return +1 iff an anchored pattern has proven no match is possible mid-stream." }
+  effects {}
+}
+{
+  if isBinaryFlag(matched) == 0 { return 0 }
+  if isBinaryFlag(anchoredStart) == 0 { return 0 }
+  if isBinaryFlag(allWordsZero) == 0 { return 0 }
+  if matched == 0 && anchoredStart == 1 && allWordsZero == 1 { return 1 }
+  return -1
+}
+
+// Fresh empty match check at end-of-input.
+pure flow shouldEndFreshMatchK3(matched: Int, pos: Int64, anchoredStart: Int, endFreshMatchesAtPos: Int) -> Int
+contract {
+  intent { "Return +1 iff a fresh empty match at end-of-input should be latched." }
+  effects {}
+}
+{
+  if isBinaryFlag(matched) == 0 { return 0 }
+  if isBinaryFlag(anchoredStart) == 0 { return 0 }
+  if isBinaryFlag(endFreshMatchesAtPos) == 0 { return 0 }
+  if pos < 0 { return 0 }
+  if matched == 1 { return -1 }
+  if endFreshMatchesAtPos == 0 { return -1 }
+  if pos == 0 { return 1 }
+  if anchoredStart == 0 { return 1 }
+  return -1
+}
+
+// Streaming feed() K3 verdict: +1 MATCH, -1 IMPOSSIBLE, 0 INDETERMINATE (also fail-closed on invalid flags).
+pure flow streamFeedVerdictK3(matched: Int, impossible: Int) -> Int
+contract {
+  intent { "Compute K3 streaming feed() verdict: +1 matched, -1 impossible, 0 indeterminate." }
+  effects {}
+}
+{
+  if isBinaryFlag(matched) == 0 { return 0 }
+  if isBinaryFlag(impossible) == 0 { return 0 }
+  if matched == 1 { return 1 }
+  if impossible == 1 { return -1 }
+  return 0
+}
+
+// End-of-stream K3 collapse: +1 MATCH, -1 NO_MATCH (indeterminate collapses to -1), 0 UNKNOWN on invalid flag.
+pure flow streamEndCollapseVerdictK3(matched: Int) -> Int
+contract {
+  intent { "Collapse streaming verdict at end-of-input: +1 matched, -1 refuse, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(matched) == 0 { return 0 }
+  if matched == 1 { return 1 }
+  return -1
+}

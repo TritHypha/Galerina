@@ -10,6 +10,8 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
   "tri_regex_policy",
+  "tri_regex_lexer_policy",
+  "tri_regex_engine_policy",
 ];
 
 function sha256(buf) {

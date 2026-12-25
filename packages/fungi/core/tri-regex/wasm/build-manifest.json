@@ -10,21 +10,111 @@
     "tri_regex_policy": [
       "isBinaryFlag",
       "conditionVerdictK3",
-      "triRegexBudgetAdmissionK3"
+      "triRegexBudgetAdmissionK3",
+      "hostNestingCeiling",
+      "defaultMaxInstructions",
+      "defaultMaxPatternLength",
+      "defaultMaxRepetition",
+      "defaultFindAllMaxMatches",
+      "defaultFindAllMaxSubjectCodePoints",
+      "defaultFindAllMaxWorkUnits",
+      "validateBudgetFieldK3",
+      "validateMaxNestingCeilingK3",
+      "validatePatternLengthK3",
+      "validateInstructionCountK3",
+      "isRepetitionOrderValidK3",
+      "isRepetitionWithinCapK3",
+      "validateNestingPushK3",
+      "validateFindAllOptionK3",
+      "validateFindAllSubjectK3",
+      "validateFindAllMatchCountK3",
+      "validateFindAllRuntimeWorkK3",
+      "validateFindAllSpanK3",
+      "shouldContinueFindAllLoopK3",
+      "nextFindAllCursor"
+    ],
+    "tri_regex_lexer_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isAsciiDigitK3",
+      "hexDigitValue",
+      "isAsciiAlphaK3",
+      "isBackrefDigitK3",
+      "isQuantifierModifierK3",
+      "isConcatStopK3",
+      "isValidCodePointK3",
+      "isClassRangeOrderValidK3",
+      "accumHexStep",
+      "nextHexIndex",
+      "parseHexSliceValue",
+      "classifyEscapeKind",
+      "classifyGroupQuestionKind"
+    ],
+    "tri_regex_engine_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "computeWords",
+      "halfInt",
+      "incBoundedInt",
+      "rangeSearchComparisons",
+      "computePerCharWorkBound",
+      "computeBoundaryWorkBound",
+      "computeMemoryBoundBytes",
+      "readU24LE",
+      "bsMid",
+      "bsOffset",
+      "bsHiOffset",
+      "bsNextLo",
+      "bsNextHi",
+      "bsFoundBit",
+      "packSearchResult",
+      "binarySearchRangesPack",
+      "shouldLatchSpanK3",
+      "shouldEarlyExitK3",
+      "shouldInjectFreshStartK3",
+      "shouldMarkImpossibleK3",
+      "shouldEndFreshMatchK3",
+      "streamFeedVerdictK3",
+      "streamEndCollapseVerdictK3"
     ]
   },
   "artifacts": {
     "src/tri_regex_policy.fungi": {
-      "bytes": 1442,
-      "sha256": "bfb18e591d9aac9924444229e8449e7cd31f24595b5be1e107a75f54f0e7c275"
+      "bytes": 8684,
+      "sha256": "3914aca7b5d3a4e4df5a038842b87e4ca2f62afe5bfcf22065851db8be75a5bf"
     },
     "wasm/tri_regex_policy.wat": {
-      "bytes": 1713,
-      "sha256": "5f9f428c2e929d8a0a5c5ff0a3089ebd16c6e8f9b93718260afd0eaee81d932a"
+      "bytes": 13076,
+      "sha256": "d6eaa8740c17a0602ff7739fce534c0e7636526469ae798d18cba6cf3b9242cc"
     },
     "wasm/tri_regex_policy.wasm": {
-      "bytes": 244,
-      "sha256": "9b28443220035995a437019c3dc41084ed876c09d915a621d825ea28b835232a"
+      "bytes": 1696,
+      "sha256": "39e99c2413b695e56caa0ab5bfeb10862f109c0d1420303e4c6303611b8ffef6"
+    },
+    "src/tri_regex_lexer_policy.fungi": {
+      "bytes": 5892,
+      "sha256": "45ec0086b4e81a809e806deec12136ca464aeb977ba119dda2ebb38d0d275664"
+    },
+    "wasm/tri_regex_lexer_policy.wat": {
+      "bytes": 17209,
+      "sha256": "56fcebc7f2bc507993953269b84ae41de536b1d0d0257aadefb5f1d71c5d470f"
+    },
+    "wasm/tri_regex_lexer_policy.wasm": {
+      "bytes": 1840,
+      "sha256": "1bcd7bd42230e87d18bcc23f46f33764559750dd501f966c1d8976845f2edadf"
+    },
+    "src/tri_regex_engine_policy.fungi": {
+      "bytes": 10527,
+      "sha256": "b4be1ad0bdac7091194e03c8f8010aa1595ba58ad4d4489856011f7cba2abca4"
+    },
+    "wasm/tri_regex_engine_policy.wat": {
+      "bytes": 26852,
+      "sha256": "005b41e51ab79253b051cc40331eb6a9cbf4eae4a2d30d9dfe81c813eabea40c"
+    },
+    "wasm/tri_regex_engine_policy.wasm": {
+      "bytes": 2690,
+      "sha256": "54172b3b97c35cbd23cf1bdc16a412840b3926ce296ced4174d2c4181f1b3caf"
     }
   }
 }

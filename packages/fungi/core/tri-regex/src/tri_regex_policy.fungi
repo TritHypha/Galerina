@@ -1,9 +1,9 @@
 @version 1
 
-/// Pure K3 bounded NFA execution policies for Galerina (@galerina/tri-regex, Product Batch 6).
-/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Pure zero-trust K3 budget, capability, and findAll admission policies for @galerina/tri-regex.
+/// Host adapters pass safe-integer Int64 values with binary observation flags (0 or 1);
+/// any out-of-domain input fails closed to UNKNOWN (0). Zero imports.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -15,7 +15,6 @@ contract {
   return 0
 }
 
-// Host-observed Boolean condition K3: +1 condition holds, -1 condition does not hold, 0 UNKNOWN.
 pure flow conditionVerdictK3(conditionHolds: Int) -> Int
 contract {
   intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
@@ -27,7 +26,6 @@ contract {
   return -1
 }
 
-// Bounded regex budget K3: +1 within step and state budgets, -1 budget exceeded, 0 UNKNOWN on invalid bounds.
 pure flow triRegexBudgetAdmissionK3(stepCount: Int, maxSteps: Int, stateCount: Int, maxStates: Int) -> Int
 contract {
   intent { "Admit a tri-regex execution step only while step and state counts remain within positive bounds." }
@@ -41,4 +39,265 @@ contract {
   if stepCount > maxSteps { return -1 }
   if stateCount > maxStates { return -1 }
   return 1
+}
+
+pure flow hostNestingCeiling() -> Int
+contract {
+  intent { "Return the fixed host group-nesting ceiling (32)." }
+  effects {}
+}
+{
+  return 32
+}
+
+pure flow defaultMaxInstructions() -> Int
+contract {
+  intent { "Return DEFAULT_BUDGET.maxInstructions (4096)." }
+  effects {}
+}
+{
+  return 4096
+}
+
+pure flow defaultMaxPatternLength() -> Int
+contract {
+  intent { "Return DEFAULT_BUDGET.maxPatternLength (4096)." }
+  effects {}
+}
+{
+  return 4096
+}
+
+pure flow defaultMaxRepetition() -> Int
+contract {
+  intent { "Return DEFAULT_BUDGET.maxRepetition (1000)." }
+  effects {}
+}
+{
+  return 1000
+}
+
+pure flow defaultFindAllMaxMatches() -> Int
+contract {
+  intent { "Return DEFAULT_FIND_ALL_MAX_MATCHES (128)." }
+  effects {}
+}
+{
+  return 128
+}
+
+pure flow defaultFindAllMaxSubjectCodePoints() -> Int
+contract {
+  intent { "Return DEFAULT_FIND_ALL_MAX_SUBJECT_CODE_POINTS (4096)." }
+  effects {}
+}
+{
+  return 4096
+}
+
+pure flow defaultFindAllMaxWorkUnits() -> Int
+contract {
+  intent { "Return DEFAULT_FIND_ALL_MAX_WORK_UNITS (1000000)." }
+  effects {}
+}
+{
+  return 1000000
+}
+
+// Validate a budget field: +1 valid safe integer >= minimum, -1 invalid, 0 UNKNOWN.
+pure flow validateBudgetFieldK3(isSafeInt: Int, value: Int64, minimum: Int64) -> Int
+contract {
+  intent { "Admit a compile budget field iff it is a finite safe integer >= minimum." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeInt) == 0 { return 0 }
+  if minimum < 0 { return 0 }
+  if isSafeInt == 0 { return -1 }
+  if value < minimum { return -1 }
+  return 1
+}
+
+// Validate maxNesting against host ceiling: +1 within ceiling, -1 exceeds, 0 UNKNOWN.
+pure flow validateMaxNestingCeilingK3(maxNesting: Int64, hostCeiling: Int64) -> Int
+contract {
+  intent { "Admit maxNesting iff it does not exceed the positive host nesting ceiling." }
+  effects {}
+}
+{
+  if hostCeiling <= 0 { return 0 }
+  if maxNesting < 0 { return 0 }
+  if maxNesting > hostCeiling { return -1 }
+  return 1
+}
+
+// Validate pattern length against budget.maxPatternLength: +1 within, -1 exceeds, 0 UNKNOWN.
+pure flow validatePatternLengthK3(patternLen: Int64, maxPatternLen: Int64) -> Int
+contract {
+  intent { "Admit pattern length iff 0 <= patternLen <= maxPatternLen." }
+  effects {}
+}
+{
+  if patternLen < 0 { return 0 }
+  if maxPatternLen < 0 { return 0 }
+  if patternLen > maxPatternLen { return -1 }
+  return 1
+}
+
+// Validate NFA instruction count against budget.maxInstructions: +1 within, -1 exceeds, 0 UNKNOWN.
+pure flow validateInstructionCountK3(count: Int64, maxInstructions: Int64) -> Int
+contract {
+  intent { "Admit emitted instruction count iff 0 <= count <= maxInstructions." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if maxInstructions <= 0 { return 0 }
+  if count > maxInstructions { return -1 }
+  return 1
+}
+
+// Validate quantifier order {min, max}: +1 valid (unbounded or max >= min), -1 max < min, 0 UNKNOWN.
+pure flow isRepetitionOrderValidK3(minVal: Int64, hasMax: Int, maxVal: Int64) -> Int
+contract {
+  intent { "Check whether a parsed quantifier has max >= min when finite: +1 valid, -1 max < min, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasMax) == 0 { return 0 }
+  if minVal < 0 { return 0 }
+  if hasMax == 0 { return 1 }
+  if maxVal < 0 { return 0 }
+  if maxVal < minVal { return -1 }
+  return 1
+}
+
+// Validate quantifier bounds against budget.maxRepetition: +1 within cap, -1 exceeds cap, 0 UNKNOWN.
+pure flow isRepetitionWithinCapK3(minVal: Int64, hasMax: Int, maxVal: Int64, cap: Int64) -> Int
+contract {
+  intent { "Check whether parsed quantifier bounds stay within budget.maxRepetition: +1 ok, -1 exceeds, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasMax) == 0 { return 0 }
+  if minVal < 0 { return 0 }
+  if cap < 0 { return 0 }
+  if minVal > cap { return -1 }
+  if hasMax == 0 { return 1 }
+  if maxVal < 0 { return 0 }
+  if maxVal > cap { return -1 }
+  return 1
+}
+
+// Validate pushing a group nesting level: +1 allowed, -1 exceeds maxNest, 0 UNKNOWN.
+pure flow validateNestingPushK3(currentNest: Int64, maxNest: Int64) -> Int
+contract {
+  intent { "Admit entering a parenthesized group iff currentNest + 1 <= maxNest." }
+  effects {}
+}
+{
+  if currentNest < 0 { return 0 }
+  if maxNest <= 0 { return 0 }
+  let nextNest: Int64 = currentNest + 1
+  if nextNest > maxNest { return -1 }
+  return 1
+}
+
+// Validate a findAll bounded option (must be safe integer >= 1): +1 valid, -1 invalid, 0 UNKNOWN.
+pure flow validateFindAllOptionK3(isSafeInt: Int, value: Int64) -> Int
+contract {
+  intent { "Admit a findAll option iff it is a finite safe integer >= 1." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeInt) == 0 { return 0 }
+  if isSafeInt == 0 { return -1 }
+  if value < 1 { return -1 }
+  return 1
+}
+
+// Validate findAll subject code-point length: +1 within, -1 exceeds, 0 UNKNOWN.
+pure flow validateFindAllSubjectK3(subjectLen: Int64, maxSubject: Int64) -> Int
+contract {
+  intent { "Admit findAll subject length iff 0 <= subjectLen <= maxSubject." }
+  effects {}
+}
+{
+  if subjectLen < 0 { return 0 }
+  if maxSubject <= 0 { return 0 }
+  if subjectLen > maxSubject { return -1 }
+  return 1
+}
+
+// Validate findAll match count before another search: +1 can continue (< maxMatches), -1 would truncate, 0 UNKNOWN.
+pure flow validateFindAllMatchCountK3(matchCount: Int64, maxMatches: Int64) -> Int
+contract {
+  intent { "Admit another findAll search iff matchCount < maxMatches." }
+  effects {}
+}
+{
+  if matchCount < 0 { return 0 }
+  if maxMatches <= 0 { return 0 }
+  if matchCount >= maxMatches { return -1 }
+  return 1
+}
+
+// Validate findAll cumulative runtime work: +1 within, -1 unsafe or exceeds, 0 UNKNOWN.
+pure flow validateFindAllRuntimeWorkK3(isSafeInt: Int, workUnits: Int64, maxWork: Int64) -> Int
+contract {
+  intent { "Admit cumulative findAll runtime work iff safe integer <= maxWork." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeInt) == 0 { return 0 }
+  if maxWork <= 0 { return 0 }
+  if isSafeInt == 0 { return -1 }
+  if workUnits < 0 { return -1 }
+  if workUnits > maxWork { return -1 }
+  return 1
+}
+
+// Validate a match span returned by capability.matcher.test inside findAll.
+pure flow validateFindAllSpanK3(startSafe: Int, start: Int64, endSafe: Int, end: Int64, remaining: Int64) -> Int
+contract {
+  intent { "Admit a findAll match span iff start and end are safe integers with 0 <= start <= end <= remaining." }
+  effects {}
+}
+{
+  if isBinaryFlag(startSafe) == 0 { return 0 }
+  if isBinaryFlag(endSafe) == 0 { return 0 }
+  if remaining < 0 { return 0 }
+  if startSafe == 0 { return -1 }
+  if endSafe == 0 { return -1 }
+  if start < 0 { return -1 }
+  if end < start { return -1 }
+  if end > remaining { return -1 }
+  return 1
+}
+
+// Decide whether the findAll loop should run another iteration.
+pure flow shouldContinueFindAllLoopK3(cursor: Int64, subjectLen: Int64) -> Int
+contract {
+  intent { "Return +1 iff cursor < subjectLen or (subjectLen == 0 and cursor == 0), -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if cursor < 0 { return 0 }
+  if subjectLen < 0 { return 0 }
+  if cursor < subjectLen { return 1 }
+  if subjectLen == 0 && cursor == 0 { return 1 }
+  return -1
+}
+
+// Advance findAll cursor by max(spanEnd, 1). Returns -1 on invalid negative inputs.
+pure flow nextFindAllCursor(cursor: Int64, spanEnd: Int64) -> Int64
+contract {
+  intent { "Return cursor + max(spanEnd, 1) for non-negative inputs, or -1 on invalid bounds." }
+  effects {}
+}
+{
+  if cursor < 0 { return -1 }
+  if spanEnd < 0 { return -1 }
+  if spanEnd > 1 { return cursor + spanEnd }
+  return cursor + 1
 }

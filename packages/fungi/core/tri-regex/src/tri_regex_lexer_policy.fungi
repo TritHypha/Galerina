@@ -1,0 +1,215 @@
+@version 1
+
+/// Pure zero-trust lexer, escape, hex-slice, and character-class policies for @galerina/tri-regex.
+/// Eliminates all host JS regular expressions. Byte reads use Slice.readU8 on linear memory.
+/// K3: +1 verified true, -1 verified false, 0 UNKNOWN. Zero imports.
+
+pure flow isAsciiDigitK3(cp: Int) -> Int
+contract {
+  intent { "Return +1 iff cp is ASCII digit 0..9, -1 for other valid code points, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if cp < 0 { return 0 }
+  if cp > 1114111 { return 0 }
+  if cp >= 48 && cp <= 57 { return 1 }
+  return -1
+}
+
+pure flow hexDigitValue(cp: Int) -> Int
+contract {
+  intent { "Return numeric value 0..15 for an ASCII hex digit, or -1 otherwise." }
+  effects {}
+}
+{
+  if cp < 0 { return -1 }
+  if cp > 127 { return -1 }
+  if cp >= 48 && cp <= 57 { return cp - 48 }
+  if cp >= 65 && cp <= 70 { return cp - 55 }
+  if cp >= 97 && cp <= 102 { return cp - 87 }
+  return -1
+}
+
+pure flow isAsciiAlphaK3(cp: Int) -> Int
+contract {
+  intent { "Return +1 iff cp is ASCII A..Z or a..z, -1 for other valid code points, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if cp < 0 { return 0 }
+  if cp > 1114111 { return 0 }
+  if cp >= 65 && cp <= 90 { return 1 }
+  if cp >= 97 && cp <= 122 { return 1 }
+  return -1
+}
+
+pure flow isBackrefDigitK3(cp: Int) -> Int
+contract {
+  intent { "Return +1 iff cp is ASCII 1..9, -1 for other valid code points, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if cp < 0 { return 0 }
+  if cp > 1114111 { return 0 }
+  if cp >= 49 && cp <= 57 { return 1 }
+  return -1
+}
+
+pure flow isQuantifierModifierK3(cp: Int) -> Int
+contract {
+  intent { "Return +1 iff cp is *, +, ?, or {, -1 for other valid code points, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if cp < 0 { return 0 }
+  if cp > 1114111 { return 0 }
+  if cp == 42 { return 1 }
+  if cp == 43 { return 1 }
+  if cp == 63 { return 1 }
+  if cp == 123 { return 1 }
+  return -1
+}
+
+pure flow isConcatStopK3(cp: Int) -> Int
+contract {
+  intent { "Return +1 iff cp is | or ), -1 for other valid code points, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if cp < 0 { return 0 }
+  if cp > 1114111 { return 0 }
+  if cp == 124 { return 1 }
+  if cp == 41 { return 1 }
+  return -1
+}
+
+pure flow isValidCodePointK3(cp: Int) -> Int
+contract {
+  intent { "Return +1 iff 0 <= cp <= 0x10FFFF, -1 otherwise." }
+  effects {}
+}
+{
+  if cp < 0 { return -1 }
+  if cp > 1114111 { return -1 }
+  return 1
+}
+
+pure flow isClassRangeOrderValidK3(lo: Int, hi: Int) -> Int
+contract {
+  intent { "Return +1 iff 0 <= lo <= hi <= 0x10FFFF, -1 if hi < lo, 0 UNKNOWN on invalid code points." }
+  effects {}
+}
+{
+  if lo < 0 { return 0 }
+  if lo > 1114111 { return 0 }
+  if hi < 0 { return 0 }
+  if hi > 1114111 { return 0 }
+  if hi < lo { return -1 }
+  return 1
+}
+
+pure flow accumHexStep(acc: Int, digit: Int) -> Int
+contract {
+  intent { "Accumulate one hex digit into bounded Int accumulator (<= 0xFFFFFF), propagating -1 on invalid digit." }
+  effects {}
+}
+{
+  if acc < 0 { return -1 }
+  if acc > 1048575 { return -1 }
+  if digit < 0 { return -1 }
+  if digit > 15 { return -1 }
+  return acc * 16 + digit
+}
+
+pure flow nextHexIndex(i: Int, acc: Int, len: Int) -> Int
+contract {
+  intent { "Advance scan index by 1 while acc >= 0, or jump to len to stop on invalid hex." }
+  effects {}
+}
+{
+  if acc < 0 { return len }
+  if i < 0 { return len }
+  if i >= 65536 { return len }
+  if i >= len { return len }
+  return i + 1
+}
+
+// Parse an ASCII hex slice [base, base+len) of length minLen..maxLen (1 <= minLen <= maxLen <= 6).
+// Returns parsed Int value in 0..0xFFFFFF, or -1 if length or any byte is invalid.
+pure flow parseHexSliceValue(base: Int, len: Int, minLen: Int, maxLen: Int) -> Int
+contract {
+  intent { "Parse 1..6 ASCII hex bytes from linear memory into an Int value (0..0xFFFFFF), or -1 on invalid hex/length." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if minLen < 1 { return -1 }
+  if maxLen > 6 { return -1 }
+  if maxLen < minLen { return -1 }
+  if len < minLen { return -1 }
+  if len > maxLen { return -1 }
+  mut i: Int = 0
+  mut acc: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    let d: Int = hexDigitValue(b)
+    acc = accumHexStep(acc, d)
+    i = nextHexIndex(i, acc, len)
+  }
+  return acc
+}
+
+// Classify an escape code point after backslash:
+// 1:d 2:D 3:w 4:W 5:s 6:S 7:n 8:r 9:t 10:f 11:v 12:0 13:x 14:u
+// 20:b/B(refused) 21:k(refused) 22:1..9(refused) 23:other-alpha(refused)
+// 30:identity non-alpha escape, 0:invalid code point.
+pure flow classifyEscapeKind(cp: Int) -> Int
+contract {
+  intent { "Classify a regex escape character deterministically into its parser action code." }
+  effects {}
+}
+{
+  if cp < 0 { return 0 }
+  if cp > 1114111 { return 0 }
+  if cp == 100 { return 1 }
+  if cp == 68 { return 2 }
+  if cp == 119 { return 3 }
+  if cp == 87 { return 4 }
+  if cp == 115 { return 5 }
+  if cp == 83 { return 6 }
+  if cp == 110 { return 7 }
+  if cp == 114 { return 8 }
+  if cp == 116 { return 9 }
+  if cp == 102 { return 10 }
+  if cp == 118 { return 11 }
+  if cp == 48 { return 12 }
+  if cp == 120 { return 13 }
+  if cp == 117 { return 14 }
+  if cp == 98 { return 20 }
+  if cp == 66 { return 20 }
+  if cp == 107 { return 21 }
+  if isBackrefDigitK3(cp) == 1 { return 22 }
+  if isAsciiAlphaK3(cp) == 1 { return 23 }
+  return 30
+}
+
+// Classify group opener after '(?': cp1 and cp2 are the next two code points (or -1 if EOF).
+// 1: (?: non-capturing, 2: (?=, 3: (?!, 4: (?<=, 5: (?<!, 6: (?<, 7: other inline, 0: invalid.
+pure flow classifyGroupQuestionKind(cp1: Int, cp2: Int) -> Int
+contract {
+  intent { "Classify a '(?' group construct by its next two code points." }
+  effects {}
+}
+{
+  if cp1 < -1 { return 0 }
+  if cp1 > 1114111 { return 0 }
+  if cp2 < -1 { return 0 }
+  if cp2 > 1114111 { return 0 }
+  if cp1 == 58 { return 1 }
+  if cp1 == 61 { return 2 }
+  if cp1 == 33 { return 3 }
+  if cp1 == 60 && cp2 == 61 { return 4 }
+  if cp1 == 60 && cp2 == 33 { return 5 }
+  if cp1 == 60 { return 6 }
+  return 7
+}
