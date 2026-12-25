@@ -1,0 +1,154 @@
+{
+  "schema": "galerina.fungi-helpers.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "app_k3_helpers": [
+      "isBinaryFlag",
+      "isValidK3",
+      "notK3",
+      "andK3",
+      "orK3",
+      "impliesK3",
+      "all2K3",
+      "all3K3",
+      "any2K3",
+      "any3K3",
+      "boolToK3",
+      "requireAllowK3",
+      "coalesceUnknownK3"
+    ],
+    "app_bounds_helpers": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "minInt",
+      "maxInt",
+      "clampInt",
+      "inRangeIntK3",
+      "inRangeInt64K3",
+      "minI64",
+      "maxI64",
+      "signedMinimum64",
+      "signedMaximum64",
+      "positiveOrZeroI64",
+      "negativeOrZeroI64",
+      "positiveAddOverflows",
+      "negativeAddOverflows",
+      "positiveSubOverflows",
+      "negativeSubOverflows",
+      "addFitsI64K3",
+      "subFitsI64K3",
+      "checkedAddBoundedK3",
+      "checkedAddBounded",
+      "checkedSubBoundedK3",
+      "checkedSubBounded",
+      "validSliceRangeK3",
+      "windowEnd",
+      "nextWindowStart",
+      "percentToBpsK3"
+    ],
+    "app_text_helpers": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "unitAt",
+      "incUnit",
+      "stagedOk",
+      "isJsWhitespaceUnit",
+      "keepStartIfContent",
+      "markSeenIfContent",
+      "advanceWhileLeading",
+      "trimStartUnit",
+      "extendEndIfContent",
+      "trimEndUnit",
+      "isNonBlankTrimmedK3",
+      "markDiff",
+      "equalsStagedK3",
+      "windowDiffers",
+      "startsWithK3",
+      "endsWithK3",
+      "keepFound",
+      "indexOfBounded",
+      "windowDiffersAt",
+      "searchFoundStep",
+      "searchScannedStep",
+      "nextSearchIndex",
+      "isAsciiLetterUnit",
+      "isDigitUnit",
+      "isIdentStartUnit",
+      "isIdentPartUnit",
+      "markBad",
+      "isAsciiIdentK3",
+      "isSlugUnit",
+      "markSlugEdge",
+      "markDoubleHyphen",
+      "isSlugK3",
+      "isLowerHexUnit",
+      "isAnyHexUnit",
+      "hexModeUnitOk",
+      "isHexK3",
+      "decimalStart",
+      "isDecimalDigitsK3",
+      "isSemverIdentUnit",
+      "numericStep",
+      "numericDone",
+      "preStep",
+      "preNumericPart",
+      "preDone",
+      "buildStep",
+      "isSemverK3",
+      "semverStep",
+      "semverCoreStep",
+      "semverPrePhaseStep",
+      "semverBuildPhaseStep",
+      "semverCoreAfter",
+      "semverPreAfter",
+      "semverBuildAfter",
+      "isSafePathSegmentK3",
+      "isPathSegmentUnitOk",
+      "isSingleLineUnitOk",
+      "isSafeSingleLineK3"
+    ]
+  },
+  "artifacts": {
+    "src/app_k3_helpers.fungi": {
+      "bytes": 4422,
+      "sha256": "caf77bcdca2369da8ee0837318670d866481ad820cc7262e91f3b16a859bab8b"
+    },
+    "wasm/app_k3_helpers.wat": {
+      "bytes": 6137,
+      "sha256": "5ecd208cc15043991a25e7e2767ccb3aa894f710f8acbbdda44271297e3342c5"
+    },
+    "wasm/app_k3_helpers.wasm": {
+      "bytes": 724,
+      "sha256": "0284df5a306adc714f1341a2d66c530b5b6f0fbdbe4b442f17a293616fa433fb"
+    },
+    "src/app_bounds_helpers.fungi": {
+      "bytes": 8602,
+      "sha256": "572ad0e136d7e7dc80cf22e590f5d88c8602da0f09db12c1929953aa574070ea"
+    },
+    "wasm/app_bounds_helpers.wat": {
+      "bytes": 20163,
+      "sha256": "369ac2332f6780b97853498511c505059f9f9f710c9e8d7af2a0c3a6f8aedb6c"
+    },
+    "wasm/app_bounds_helpers.wasm": {
+      "bytes": 1947,
+      "sha256": "f774c3a8381fd659edfa8358d442de59281cb5d080b1a0156d89430ca7a44ac3"
+    },
+    "src/app_text_helpers.fungi": {
+      "bytes": 24137,
+      "sha256": "d0ab1bd7271608feb1cf0a851118536529cb0360868014272a3816df2ba30cab"
+    },
+    "wasm/app_text_helpers.wat": {
+      "bytes": 61079,
+      "sha256": "6b7270bdb41ec71b58bd12104130cd369cf24b766671e3734138bd15c88b696d"
+    },
+    "wasm/app_text_helpers.wasm": {
+      "bytes": 6003,
+      "sha256": "5ad3cf6c523143cbd68868fb7e7cdad9186a8994c75affcfa0e75821cf71a2bf"
+    }
+  }
+}

@@ -1,0 +1,880 @@
+@version 1
+
+/// App-facing pure UTF-16 linear-memory text and token helpers for apps built with .fungi.
+/// Package: @galerina/fungi-helpers (packages/fungi/helpers), the app-tier helper package.
+/// Independent of @galerina/core-helpers (the Galerina core TCB package).
+/// Text is staged as UTF-16 big-endian code units (two bytes per unit). base is a byte
+/// offset and len is a byte length, so len must be even. Lone surrogates are ordinary
+/// code units here, so equality, prefix, suffix, and search are exact for every UTF-16 string.
+/// Whitespace is the full ECMAScript TrimString set (25 code points):
+/// U+0009..U+000D, U+0020, U+00A0, U+1680, U+2000..U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF.
+/// K3 verdicts: +1 yes, -1 no, 0 UNKNOWN.
+/// Zero imports. Pure. Stateless.
+
+pure flow unitAt(base: Int, len: Int, unit: Int) -> Int
+contract {
+  intent { "Read UTF-16 code unit index unit from a big-endian byte layout." }
+  effects {}
+}
+{
+  if unit < 0 { return 0 }
+  if unit > 32767 { return 0 }
+  let hi: Int = Slice.readU8(base, len, unit + unit)
+  let lo: Int = Slice.readU8(base, len, unit + unit + 1)
+  return hi * 256 + lo
+}
+
+pure flow incUnit(i: Int, units: Int) -> Int
+contract {
+  intent { "Advance a code-unit loop index by one, or jump to units when out of range." }
+  effects {}
+}
+{
+  if units < 0 { return 0 }
+  if units > 32768 { return 32768 }
+  if i < 0 { return units }
+  if i >= units { return units }
+  return i + 1
+}
+
+pure flow stagedOk(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff a staged UTF-16 byte range is non-negative, even, at most 65536 bytes, and in bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len % 2 != 0 { return 0 }
+  if len == 0 { return 1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  return 1
+}
+
+// --- Whitespace (25 code points) ---
+
+pure flow isJsWhitespaceUnit(u: Int) -> Int
+contract {
+  intent { "Return 1 iff the UTF-16 code unit is one of the 25 ECMAScript trim whitespace code points." }
+  effects {}
+}
+{
+  if u == 32 { return 1 }
+  if u >= 9 && u <= 13 { return 1 }
+  if u == 160 { return 1 }
+  if u == 5760 { return 1 }
+  if u >= 8192 && u <= 8202 { return 1 }
+  if u == 8232 { return 1 }
+  if u == 8233 { return 1 }
+  if u == 8239 { return 1 }
+  if u == 8287 { return 1 }
+  if u == 12288 { return 1 }
+  if u == 65279 { return 1 }
+  return 0
+}
+
+pure flow keepStartIfContent(start: Int, seen: Int, i: Int, ws: Int) -> Int
+contract {
+  intent { "Record i as the trim start at the first non-whitespace unit; keep it afterwards." }
+  effects {}
+}
+{
+  if seen == 1 { return start }
+  if ws == 0 { return i }
+  return start
+}
+
+pure flow markSeenIfContent(seen: Int, ws: Int) -> Int
+contract {
+  intent { "Return 1 once a non-whitespace unit has been seen, else 0." }
+  effects {}
+}
+{
+  if seen == 1 { return 1 }
+  if ws == 0 { return 1 }
+  return 0
+}
+
+pure flow advanceWhileLeading(i: Int, seen: Int, ws: Int, units: Int) -> Int
+contract {
+  intent { "Advance the leading-trim scan while only whitespace has been seen, else jump to units." }
+  effects {}
+}
+{
+  if units < 0 { return 0 }
+  if units > 32768 { return 32768 }
+  if i < 0 { return units }
+  if i >= units { return units }
+  if seen == 1 { return units }
+  if ws == 0 { return units }
+  return i + 1
+}
+
+// Code-unit index where trim starts. Returns units when blank; -1 on UNKNOWN staging.
+pure flow trimStartUnit(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the code-unit index of the first non-JS-whitespace unit, units if blank, -1 on UNKNOWN staging." }
+  effects {}
+}
+{
+  if stagedOk(base, len) != 1 { return -1 }
+  let units: Int = len / 2
+  mut start: Int = 0
+  mut seen: Int = 0
+  mut i: Int = 0
+  while i < units {
+    let ws: Int = isJsWhitespaceUnit(unitAt(base, len, i))
+    start = keepStartIfContent(start, seen, i, ws)
+    seen = markSeenIfContent(seen, ws)
+    i = advanceWhileLeading(i, seen, ws, units)
+  }
+  if seen == 0 { return units }
+  return start
+}
+
+pure flow extendEndIfContent(end: Int, i: Int, ws: Int) -> Int
+contract {
+  intent { "Extend the trim end to i + 1 when unit i is not whitespace, else keep end." }
+  effects {}
+}
+{
+  if i < 0 { return end }
+  if i >= 32768 { return end }
+  if ws == 0 { return i + 1 }
+  return end
+}
+
+// Exclusive code-unit index where trim ends. Returns 0 when blank; -1 on UNKNOWN staging.
+pure flow trimEndUnit(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the exclusive code-unit index past the last non-JS-whitespace unit, 0 if blank, -1 on UNKNOWN staging." }
+  effects {}
+}
+{
+  if stagedOk(base, len) != 1 { return -1 }
+  let units: Int = len / 2
+  mut end: Int = 0
+  mut i: Int = 0
+  while i < units {
+    end = extendEndIfContent(end, i, isJsWhitespaceUnit(unitAt(base, len, i)))
+    i = incUnit(i, units)
+  }
+  return end
+}
+
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether staged UTF-16 text has any non-whitespace unit: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let e: Int = trimEndUnit(base, len)
+  if e < 0 { return 0 }
+  if e == 0 { return -1 }
+  return 1
+}
+
+// --- Equality, prefix, suffix, search ---
+
+pure flow markDiff(diff: Int, a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 if a difference was already seen or the two units differ, else 0." }
+  effects {}
+}
+{
+  if diff == 1 { return 1 }
+  if a != b { return 1 }
+  return 0
+}
+
+pure flow equalsStagedK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two staged UTF-16 strings code unit by code unit: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if stagedOk(baseA, lenA) != 1 { return 0 }
+  if stagedOk(baseB, lenB) != 1 { return 0 }
+  if lenA != lenB { return -1 }
+  let units: Int = lenA / 2
+  mut diff: Int = 0
+  mut i: Int = 0
+  while i < units {
+    diff = markDiff(diff, unitAt(baseA, lenA, i), unitAt(baseB, lenB, i))
+    i = incUnit(i, units)
+  }
+  if diff == 1 { return -1 }
+  return 1
+}
+
+// Compare text[offset .. offset + units) with part. Caller guarantees bounds.
+pure flow windowDiffers(base: Int, len: Int, offset: Int, partBase: Int, partLen: Int, units: Int) -> Int
+contract {
+  intent { "Return 1 iff the window of text at offset differs from the part over units code units." }
+  effects {}
+}
+{
+  if offset < 0 { return 1 }
+  if offset > 32768 { return 1 }
+  if units < 0 { return 1 }
+  if units > 32768 { return 1 }
+  if offset + units > 32768 { return 1 }
+  mut diff: Int = 0
+  mut i: Int = 0
+  while i < units {
+    diff = markDiff(diff, unitAt(base, len, offset + i), unitAt(partBase, partLen, i))
+    i = incUnit(i, units)
+  }
+  return diff
+}
+
+pure flow startsWithK3(base: Int, len: Int, prefixBase: Int, prefixLen: Int) -> Int
+contract {
+  intent { "Check whether staged text starts with the staged prefix: +1 yes, -1 no, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if stagedOk(base, len) != 1 { return 0 }
+  if stagedOk(prefixBase, prefixLen) != 1 { return 0 }
+  if prefixLen > len { return -1 }
+  let units: Int = prefixLen / 2
+  if windowDiffers(base, len, 0, prefixBase, prefixLen, units) == 1 { return -1 }
+  return 1
+}
+
+pure flow endsWithK3(base: Int, len: Int, suffixBase: Int, suffixLen: Int) -> Int
+contract {
+  intent { "Check whether staged text ends with the staged suffix: +1 yes, -1 no, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if stagedOk(base, len) != 1 { return 0 }
+  if stagedOk(suffixBase, suffixLen) != 1 { return 0 }
+  if suffixLen > len { return -1 }
+  if len > 65536 { return 0 }
+  if suffixLen < 0 { return 0 }
+  let units: Int = suffixLen / 2
+  let span: Int = len - suffixLen
+  let offset: Int = span / 2
+  if windowDiffers(base, len, offset, suffixBase, suffixLen, units) == 1 { return -1 }
+  return 1
+}
+
+pure flow keepFound(found: Int, candidate: Int, differs: Int) -> Int
+contract {
+  intent { "Record candidate as the first match when nothing was found yet and the window matches." }
+  effects {}
+}
+{
+  if found >= 0 { return found }
+  if differs == 0 { return candidate }
+  return found
+}
+
+// First code-unit index of needle in haystack, scanning at most maxScan candidate positions.
+// Empty needle matches at 0. Returns -1 when not found, -2 when the scan budget is exhausted
+// before the search finished, -3 on UNKNOWN staging or negative maxScan.
+pure flow indexOfBounded(hayBase: Int, hayLen: Int, needleBase: Int, needleLen: Int, maxScan: Int) -> Int
+contract {
+  intent { "Find the first code-unit index of a needle within a bounded number of candidate positions." }
+  effects {}
+}
+{
+  if stagedOk(hayBase, hayLen) != 1 { return -3 }
+  if stagedOk(needleBase, needleLen) != 1 { return -3 }
+  if maxScan < 0 { return -3 }
+  if needleLen == 0 { return 0 }
+  if needleLen > hayLen { return -1 }
+  if hayLen > 65536 { return -3 }
+  if needleLen < 0 { return -3 }
+  let needleUnits: Int = needleLen / 2
+  let span: Int = hayLen - needleLen
+  let last: Int = span / 2
+  mut found: Int = -1
+  mut scanned: Int = 0
+  mut i: Int = 0
+  while i <= last {
+    found = searchFoundStep(found, i, scanned, maxScan, windowDiffersAt(hayBase, hayLen, i, needleBase, needleLen, needleUnits, scanned, maxScan))
+    scanned = searchScannedStep(scanned, found, maxScan)
+    i = nextSearchIndex(i, found, last, scanned, maxScan)
+  }
+  if found >= 0 { return found }
+  if scanned <= last { return -2 }
+  return -1
+}
+
+pure flow windowDiffersAt(base: Int, len: Int, offset: Int, partBase: Int, partLen: Int, units: Int, scanned: Int, maxScan: Int) -> Int
+contract {
+  intent { "Compare the window at offset with the part, skipping the comparison once the scan budget is spent." }
+  effects {}
+}
+{
+  if scanned >= maxScan { return 1 }
+  return windowDiffers(base, len, offset, partBase, partLen, units)
+}
+
+pure flow searchFoundStep(found: Int, i: Int, scanned: Int, maxScan: Int, differs: Int) -> Int
+contract {
+  intent { "Record a match found at candidate i while the scan budget remains." }
+  effects {}
+}
+{
+  if scanned >= maxScan { return found }
+  return keepFound(found, i, differs)
+}
+
+pure flow searchScannedStep(scanned: Int, found: Int, maxScan: Int) -> Int
+contract {
+  intent { "Count one scanned candidate position while the budget remains and nothing is found." }
+  effects {}
+}
+{
+  if scanned >= maxScan { return scanned }
+  if found >= 0 { return scanned + 1 }
+  if scanned >= 32768 { return scanned }
+  return scanned + 1
+}
+
+pure flow nextSearchIndex(i: Int, found: Int, last: Int, scanned: Int, maxScan: Int) -> Int
+contract {
+  intent { "Advance the search index by one, or jump past last once a match is found, the budget is spent, or the end is reached." }
+  effects {}
+}
+{
+  if last < 0 { return 1 }
+  if last > 32768 { return 32769 }
+  if scanned >= maxScan { return 32769 }
+  if found >= 0 { return 32769 }
+  if i < 0 { return 32769 }
+  if i >= last { return 32769 }
+  return i + 1
+}
+
+// --- Token validators ---
+
+pure flow isAsciiLetterUnit(u: Int) -> Int
+contract {
+  intent { "Return 1 iff the code unit is an ASCII letter A-Z or a-z." }
+  effects {}
+}
+{
+  if u >= 65 && u <= 90 { return 1 }
+  if u >= 97 && u <= 122 { return 1 }
+  return 0
+}
+
+pure flow isDigitUnit(u: Int) -> Int
+contract {
+  intent { "Return 1 iff the code unit is an ASCII digit 0-9." }
+  effects {}
+}
+{
+  if u >= 48 && u <= 57 { return 1 }
+  return 0
+}
+
+pure flow isIdentStartUnit(u: Int) -> Int
+contract {
+  intent { "Return 1 iff the code unit may start an ASCII identifier (letter or underscore)." }
+  effects {}
+}
+{
+  if isAsciiLetterUnit(u) == 1 { return 1 }
+  if u == 95 { return 1 }
+  return 0
+}
+
+pure flow isIdentPartUnit(u: Int) -> Int
+contract {
+  intent { "Return 1 iff the code unit may continue an ASCII identifier (letter, digit, underscore)." }
+  effects {}
+}
+{
+  if isIdentStartUnit(u) == 1 { return 1 }
+  if isDigitUnit(u) == 1 { return 1 }
+  return 0
+}
+
+pure flow markBad(bad: Int, ok: Int) -> Int
+contract {
+  intent { "Return 1 if a violation was already seen or the unit check failed, else 0." }
+  effects {}
+}
+{
+  if bad == 1 { return 1 }
+  if ok == 0 { return 1 }
+  return 0
+}
+
+pure flow isAsciiIdentK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate an ASCII identifier: +1 valid, -1 invalid, 0 UNKNOWN staging." }
+  effects {}
+}
+{
+  if stagedOk(base, len) != 1 { return 0 }
+  let units: Int = len / 2
+  if units == 0 { return -1 }
+  if isIdentStartUnit(unitAt(base, len, 0)) == 0 { return -1 }
+  mut bad: Int = 0
+  mut i: Int = 1
+  while i < units {
+    bad = markBad(bad, isIdentPartUnit(unitAt(base, len, i)))
+    i = incUnit(i, units)
+  }
+  if bad == 1 { return -1 }
+  return 1
+}
+
+pure flow isSlugUnit(u: Int) -> Int
+contract {
+  intent { "Return 1 iff the code unit is a lowercase ASCII letter, digit, or hyphen." }
+  effects {}
+}
+{
+  if u >= 97 && u <= 122 { return 1 }
+  if isDigitUnit(u) == 1 { return 1 }
+  if u == 45 { return 1 }
+  return 0
+}
+
+pure flow markSlugEdge(bad: Int, i: Int, units: Int, u: Int) -> Int
+contract {
+  intent { "Reject a hyphen at the first or last position of a slug." }
+  effects {}
+}
+{
+  if bad == 1 { return 1 }
+  if u != 45 { return 0 }
+  if i == 0 { return 1 }
+  if units < 1 { return 0 }
+  if units > 32768 { return 0 }
+  let lastUnit: Int = units - 1
+  if i == lastUnit { return 1 }
+  return 0
+}
+
+pure flow markDoubleHyphen(bad: Int, prev: Int, u: Int) -> Int
+contract {
+  intent { "Reject two consecutive hyphens in a slug." }
+  effects {}
+}
+{
+  if bad == 1 { return 1 }
+  if u != 45 { return 0 }
+  if prev == 45 { return 1 }
+  return 0
+}
+
+// kebab-case slug: one or more groups of [a-z0-9] joined by single hyphens.
+pure flow isSlugK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate a lowercase kebab-case slug: +1 valid, -1 invalid, 0 UNKNOWN staging." }
+  effects {}
+}
+{
+  if stagedOk(base, len) != 1 { return 0 }
+  let units: Int = len / 2
+  if units == 0 { return -1 }
+  mut bad: Int = 0
+  mut prev: Int = 0
+  mut i: Int = 0
+  while i < units {
+    let u: Int = unitAt(base, len, i)
+    bad = markBad(bad, isSlugUnit(u))
+    bad = markSlugEdge(bad, i, units, u)
+    bad = markDoubleHyphen(bad, prev, u)
+    prev = u
+    i = incUnit(i, units)
+  }
+  if bad == 1 { return -1 }
+  return 1
+}
+
+pure flow isLowerHexUnit(u: Int) -> Int
+contract {
+  intent { "Return 1 iff the code unit is a lowercase hex digit 0-9 or a-f." }
+  effects {}
+}
+{
+  if isDigitUnit(u) == 1 { return 1 }
+  if u >= 97 && u <= 102 { return 1 }
+  return 0
+}
+
+pure flow isAnyHexUnit(u: Int) -> Int
+contract {
+  intent { "Return 1 iff the code unit is a hex digit of either case." }
+  effects {}
+}
+{
+  if isLowerHexUnit(u) == 1 { return 1 }
+  if u >= 65 && u <= 70 { return 1 }
+  return 0
+}
+
+pure flow hexModeUnitOk(u: Int, lowerOnly: Int) -> Int
+contract {
+  intent { "Check a hex digit under the lowercase-only flag (1) or either-case flag (0)." }
+  effects {}
+}
+{
+  if lowerOnly == 1 { return isLowerHexUnit(u) }
+  return isAnyHexUnit(u)
+}
+
+// lowerOnlyFlag: 1 lowercase hex only, 0 either case. Other flags yield 0 UNKNOWN.
+pure flow isHexK3(base: Int, len: Int, lowerOnlyFlag: Int) -> Int
+contract {
+  intent { "Validate a non-empty hex string, lowercase-only or either case: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lowerOnlyFlag != 0 && lowerOnlyFlag != 1 { return 0 }
+  if stagedOk(base, len) != 1 { return 0 }
+  let units: Int = len / 2
+  if units == 0 { return -1 }
+  mut bad: Int = 0
+  mut i: Int = 0
+  while i < units {
+    bad = markBad(bad, hexModeUnitOk(unitAt(base, len, i), lowerOnlyFlag))
+    i = incUnit(i, units)
+  }
+  if bad == 1 { return -1 }
+  return 1
+}
+
+pure flow decimalStart(first: Int) -> Int
+contract {
+  intent { "Return 1 when the first code unit is a leading minus sign, else 0." }
+  effects {}
+}
+{
+  if first == 45 { return 1 }
+  return 0
+}
+
+pure flow isDecimalDigitsK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate a decimal integer string with an optional leading minus: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if stagedOk(base, len) != 1 { return 0 }
+  let units: Int = len / 2
+  if units == 0 { return -1 }
+  let start: Int = decimalStart(unitAt(base, len, 0))
+  if start == 1 && units == 1 { return -1 }
+  mut bad: Int = 0
+  mut i: Int = start
+  while i < units {
+    bad = markBad(bad, isDigitUnit(unitAt(base, len, i)))
+    i = incUnit(i, units)
+  }
+  if bad == 1 { return -1 }
+  return 1
+}
+
+// --- Semantic version (semver 2.0.0) ---
+
+pure flow isSemverIdentUnit(u: Int) -> Int
+contract {
+  intent { "Return 1 iff the code unit is allowed in a semver identifier: 0-9, A-Z, a-z, hyphen." }
+  effects {}
+}
+{
+  if isDigitUnit(u) == 1 { return 1 }
+  if isAsciiLetterUnit(u) == 1 { return 1 }
+  if u == 45 { return 1 }
+  return 0
+}
+
+// Numeric identifier state: 0 empty, 1 leading zero, 2 non-zero digits, 3 invalid.
+pure flow numericStep(state: Int, u: Int) -> Int
+contract {
+  intent { "Advance numeric identifier validation by one code unit." }
+  effects {}
+}
+{
+  if state == 3 { return 3 }
+  if isDigitUnit(u) == 0 { return 3 }
+  if state == 0 && u == 48 { return 1 }
+  if state == 0 { return 2 }
+  if state == 1 { return 3 }
+  return 2
+}
+
+pure flow numericDone(state: Int) -> Int
+contract {
+  intent { "Return 1 iff a numeric identifier state is complete and valid." }
+  effects {}
+}
+{
+  if state == 1 { return 1 }
+  if state == 2 { return 1 }
+  return 0
+}
+
+// Pre-release identifier state: numeric state plus 4 = contains a non-digit (valid), 5 = invalid.
+pure flow preStep(state: Int, u: Int, numeric: Int) -> Int
+contract {
+  intent { "Advance pre-release identifier validation by one code unit." }
+  effects {}
+}
+{
+  if state == 5 { return 5 }
+  if isSemverIdentUnit(u) == 0 { return 5 }
+  if state == 4 { return 4 }
+  if isDigitUnit(u) == 0 { return 4 }
+  let n: Int = numericStep(numeric, u)
+  if n == 3 { return 5 }
+  return n
+}
+
+pure flow preNumericPart(state: Int) -> Int
+contract {
+  intent { "Return the numeric portion of a pre-release identifier state." }
+  effects {}
+}
+{
+  if state >= 4 { return 0 }
+  return state
+}
+
+pure flow preDone(state: Int) -> Int
+contract {
+  intent { "Return 1 iff a pre-release identifier state is complete and valid." }
+  effects {}
+}
+{
+  if state == 4 { return 1 }
+  return numericDone(preNumericPart(state))
+}
+
+// Build identifier state: 0 empty, 1 non-empty valid, 2 invalid.
+pure flow buildStep(state: Int, u: Int) -> Int
+contract {
+  intent { "Advance build identifier validation by one code unit." }
+  effects {}
+}
+{
+  if state == 2 { return 2 }
+  if isSemverIdentUnit(u) == 0 { return 2 }
+  return 1
+}
+
+// Phases: 0 major, 1 minor, 2 patch, 3 prerelease, 4 build, 9 invalid.
+pure flow isSemverK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate a semantic version 2.0.0 string: +1 valid, -1 invalid, 0 UNKNOWN staging." }
+  effects {}
+}
+{
+  if stagedOk(base, len) != 1 { return 0 }
+  let units: Int = len / 2
+  if units == 0 { return -1 }
+  mut phase: Int = 0
+  mut core: Int = 0
+  mut pre: Int = 0
+  mut bld: Int = 0
+  mut i: Int = 0
+  while i < units {
+    let u: Int = unitAt(base, len, i)
+    let next: Int = semverStep(phase, core, pre, bld, u)
+    core = semverCoreAfter(phase, core, pre, bld, u)
+    pre = semverPreAfter(phase, core, pre, bld, u)
+    bld = semverBuildAfter(phase, core, pre, bld, u)
+    phase = next
+    i = incUnit(i, units)
+  }
+  if phase == 9 { return -1 }
+  if phase <= 1 { return -1 }
+  if phase == 2 && numericDone(core) == 0 { return -1 }
+  if phase == 3 && preDone(pre) == 0 { return -1 }
+  if phase == 4 && bld != 1 { return -1 }
+  return 1
+}
+
+// Compute the next phase. Packed helpers below recompute the identifier states.
+pure flow semverStep(phase: Int, core: Int, pre: Int, bld: Int, u: Int) -> Int
+contract {
+  intent { "Return the semver phase after consuming one code unit." }
+  effects {}
+}
+{
+  if phase == 9 { return 9 }
+  if phase <= 2 {
+    return semverCoreStep(phase, core, u)
+  }
+  if phase == 3 { return semverPrePhaseStep(pre, u) }
+  return semverBuildPhaseStep(bld, u)
+}
+
+pure flow semverCoreStep(phase: Int, core: Int, u: Int) -> Int
+contract {
+  intent { "Return the semver phase after consuming one code unit in the major, minor, or patch part." }
+  effects {}
+}
+{
+  if u == 46 {
+    if numericDone(core) == 0 { return 9 }
+    if phase < 0 { return 9 }
+    if phase >= 2 { return 9 }
+    let nextPhase: Int = phase + 1
+    return nextPhase
+  }
+  if u == 45 {
+    if phase != 2 { return 9 }
+    if numericDone(core) == 0 { return 9 }
+    return 3
+  }
+  if u == 43 {
+    if phase != 2 { return 9 }
+    if numericDone(core) == 0 { return 9 }
+    return 4
+  }
+  if numericStep(core, u) == 3 { return 9 }
+  return phase
+}
+
+pure flow semverPrePhaseStep(pre: Int, u: Int) -> Int
+contract {
+  intent { "Return the semver phase after consuming one code unit in the pre-release part." }
+  effects {}
+}
+{
+  if u == 43 {
+    if preDone(pre) == 0 { return 9 }
+    return 4
+  }
+  if u == 46 {
+    if preDone(pre) == 0 { return 9 }
+    return 3
+  }
+  if preStep(pre, u, preNumericPart(pre)) == 5 { return 9 }
+  return 3
+}
+
+pure flow semverBuildPhaseStep(bld: Int, u: Int) -> Int
+contract {
+  intent { "Return the semver phase after consuming one code unit in the build part." }
+  effects {}
+}
+{
+  if u == 46 {
+    if bld != 1 { return 9 }
+    return 4
+  }
+  if buildStep(bld, u) == 2 { return 9 }
+  return 4
+}
+
+pure flow semverCoreAfter(phase: Int, core: Int, pre: Int, bld: Int, u: Int) -> Int
+contract {
+  intent { "Return the core numeric identifier state after consuming one code unit." }
+  effects {}
+}
+{
+  if phase == 9 { return core }
+  if phase > 2 { return core }
+  if u == 46 { return 0 }
+  if u == 45 { return core }
+  if u == 43 { return core }
+  return numericStep(core, u)
+}
+
+pure flow semverPreAfter(phase: Int, core: Int, pre: Int, bld: Int, u: Int) -> Int
+contract {
+  intent { "Return the pre-release identifier state after consuming one code unit." }
+  effects {}
+}
+{
+  if phase == 9 { return pre }
+  if phase == 2 && u == 45 { return 0 }
+  if phase != 3 { return pre }
+  if u == 43 { return pre }
+  if u == 46 { return 0 }
+  return preStep(pre, u, preNumericPart(pre))
+}
+
+pure flow semverBuildAfter(phase: Int, core: Int, pre: Int, bld: Int, u: Int) -> Int
+contract {
+  intent { "Return the build identifier state after consuming one code unit." }
+  effects {}
+}
+{
+  if phase == 9 { return bld }
+  if phase == 2 && u == 43 { return 0 }
+  if phase == 3 && u == 43 { return 0 }
+  if phase != 4 { return bld }
+  if u == 46 { return 0 }
+  return buildStep(bld, u)
+}
+
+// --- Path segment and single-line text ---
+
+// One safe path segment: non-empty, not . or .., and no NUL, slash, backslash, or colon.
+pure flow isSafePathSegmentK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate one safe relative path segment: +1 safe, -1 unsafe, 0 UNKNOWN staging." }
+  effects {}
+}
+{
+  if stagedOk(base, len) != 1 { return 0 }
+  let units: Int = len / 2
+  if units == 0 { return -1 }
+  if units == 1 && unitAt(base, len, 0) == 46 { return -1 }
+  if units == 2 && unitAt(base, len, 0) == 46 && unitAt(base, len, 1) == 46 { return -1 }
+  mut bad: Int = 0
+  mut i: Int = 0
+  while i < units {
+    bad = markBad(bad, isPathSegmentUnitOk(unitAt(base, len, i)))
+    i = incUnit(i, units)
+  }
+  if bad == 1 { return -1 }
+  return 1
+}
+
+pure flow isPathSegmentUnitOk(u: Int) -> Int
+contract {
+  intent { "Return 0 iff the code unit is NUL, slash, backslash, or colon, else 1." }
+  effects {}
+}
+{
+  if u == 0 { return 0 }
+  if u == 47 { return 0 }
+  if u == 92 { return 0 }
+  if u == 58 { return 0 }
+  return 1
+}
+
+pure flow isSingleLineUnitOk(u: Int) -> Int
+contract {
+  intent { "Return 0 iff the code unit is a C0 control, DEL, C1 control, or line or paragraph separator." }
+  effects {}
+}
+{
+  if u < 32 { return 0 }
+  if u >= 127 && u <= 159 { return 0 }
+  if u == 8232 { return 0 }
+  if u == 8233 { return 0 }
+  return 1
+}
+
+pure flow isSafeSingleLineK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate single-line text with no control characters or line separators: +1 safe, -1 unsafe, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if stagedOk(base, len) != 1 { return 0 }
+  let units: Int = len / 2
+  mut bad: Int = 0
+  mut i: Int = 0
+  while i < units {
+    bad = markBad(bad, isSingleLineUnitOk(unitAt(base, len, i)))
+    i = incUnit(i, units)
+  }
+  if bad == 1 { return -1 }
+  return 1
+}

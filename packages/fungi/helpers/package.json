@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/fungi-helpers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone, strictly pure, zero-capability helper library (.fungi sources compiled to deterministic zero-import WASM) for apps built with .fungi; kept outside the Galerina core TCB, separate from @galerina/core-helpers",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs --verify",
+    "test": "node --test tests/fungi-helpers.test.mjs"
+  }
+}

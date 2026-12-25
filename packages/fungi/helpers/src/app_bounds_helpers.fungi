@@ -1,0 +1,328 @@
+@version 1
+
+/// App-facing safe bounded integer, index, range, window, and basis-point helpers
+/// for apps built with .fungi.
+/// Package: @galerina/fungi-helpers (packages/fungi/helpers), the app-tier helper package.
+/// Independent of @galerina/core-helpers (the Galerina core TCB package).
+/// K3 verdicts: +1 verified, 0 UNKNOWN, -1 rejected.
+/// Int64 arithmetic is only performed after guards prove the result cannot overflow.
+/// Zero imports. Pure. Stateless.
+
+pure flow minInt(a: Int, b: Int) -> Int
+contract {
+  intent { "Return the smaller of two Int values." }
+  effects {}
+}
+{
+  if a <= b { return a }
+  return b
+}
+
+pure flow maxInt(a: Int, b: Int) -> Int
+contract {
+  intent { "Return the larger of two Int values." }
+  effects {}
+}
+{
+  if a >= b { return a }
+  return b
+}
+
+// Clamp value into [lo, hi]. An inverted range (lo > hi) fails closed to lo.
+pure flow clampInt(value: Int, lo: Int, hi: Int) -> Int
+contract {
+  intent { "Clamp value into the inclusive range lo..hi; an inverted range returns lo." }
+  effects {}
+}
+{
+  if lo > hi { return lo }
+  if value < lo { return lo }
+  if value > hi { return hi }
+  return value
+}
+
+pure flow inRangeIntK3(value: Int, lo: Int, hi: Int) -> Int
+contract {
+  intent { "Check lo <= value <= hi for Int values: +1 in range, -1 out of range, 0 UNKNOWN when lo > hi." }
+  effects {}
+}
+{
+  if lo > hi { return 0 }
+  if value < lo { return -1 }
+  if value > hi { return -1 }
+  return 1
+}
+
+pure flow inRangeInt64K3(value: Int64, lo: Int64, hi: Int64) -> Int
+contract {
+  intent { "Check lo <= value <= hi for Int64 values: +1 in range, -1 out of range, 0 UNKNOWN when lo > hi." }
+  effects {}
+}
+{
+  if lo > hi { return 0 }
+  if value < lo { return -1 }
+  if value > hi { return -1 }
+  return 1
+}
+
+pure flow minI64(a: Int64, b: Int64) -> Int64
+contract {
+  intent { "Return the smaller of two Int64 values." }
+  effects {}
+}
+{
+  if a <= b { return a }
+  return b
+}
+
+pure flow maxI64(a: Int64, b: Int64) -> Int64
+contract {
+  intent { "Return the larger of two Int64 values." }
+  effects {}
+}
+{
+  if a >= b { return a }
+  return b
+}
+
+// a + b without Int64 overflow: clamp b into the safe addend interval for a.
+pure flow signedMinimum64() -> Int64
+contract {
+  intent { "Return the signed 64-bit minimum without an overflowing intermediate." }
+  effects {}
+}
+{
+  let limb: Int64 = -1073741824
+  let square: Int64 = limb * limb
+  let zero: Int64 = 0
+  let eight: Int64 = 8
+  return (zero - square) * eight
+}
+
+pure flow signedMaximum64() -> Int64
+contract {
+  intent { "Return the signed 64-bit maximum." }
+  effects {}
+}
+{
+  let minimum: Int64 = signedMinimum64()
+  let one: Int64 = 1
+  let zero: Int64 = 0
+  let next: Int64 = minimum + one
+  return zero - next
+}
+
+pure flow positiveOrZeroI64(b: Int64) -> Int64
+contract {
+  intent { "Return b when b is positive, else 0." }
+  effects {}
+}
+{
+  if b > 0 { return b }
+  return 0
+}
+
+pure flow negativeOrZeroI64(b: Int64) -> Int64
+contract {
+  intent { "Return b when b is negative, else 0." }
+  effects {}
+}
+{
+  if b < 0 { return b }
+  return 0
+}
+
+pure flow positiveAddOverflows(a: Int64, b: Int64) -> Int
+contract {
+  intent { "Return 1 iff b is positive and a + b exceeds the Int64 maximum." }
+  effects {}
+}
+{
+  let positiveB: Int64 = positiveOrZeroI64(b)
+  let mx: Int64 = signedMaximum64()
+  let threshold: Int64 = mx - positiveB
+  if b <= 0 { return 0 }
+  if a > threshold { return 1 }
+  return 0
+}
+
+pure flow negativeAddOverflows(a: Int64, b: Int64) -> Int
+contract {
+  intent { "Return 1 iff b is negative and a + b is below the Int64 minimum." }
+  effects {}
+}
+{
+  let negativeB: Int64 = negativeOrZeroI64(b)
+  let mn: Int64 = signedMinimum64()
+  let threshold: Int64 = mn - negativeB
+  if b >= 0 { return 0 }
+  if a < threshold { return 1 }
+  return 0
+}
+
+pure flow positiveSubOverflows(a: Int64, b: Int64) -> Int
+contract {
+  intent { "Return 1 iff b is positive and a - b is below the Int64 minimum." }
+  effects {}
+}
+{
+  let positiveB: Int64 = positiveOrZeroI64(b)
+  let mn: Int64 = signedMinimum64()
+  let threshold: Int64 = mn + positiveB
+  if b <= 0 { return 0 }
+  if a < threshold { return 1 }
+  return 0
+}
+
+pure flow negativeSubOverflows(a: Int64, b: Int64) -> Int
+contract {
+  intent { "Return 1 iff b is negative and a - b exceeds the Int64 maximum." }
+  effects {}
+}
+{
+  let negativeB: Int64 = negativeOrZeroI64(b)
+  let mx: Int64 = signedMaximum64()
+  let threshold: Int64 = mx + negativeB
+  if b >= 0 { return 0 }
+  if a > threshold { return 1 }
+  return 0
+}
+
+pure flow addFitsI64K3(a: Int64, b: Int64) -> Int
+contract {
+  intent { "Check whether a + b is representable as Int64: +1 fits, -1 overflows." }
+  effects {}
+}
+{
+  if positiveAddOverflows(a, b) == 1 { return -1 }
+  if negativeAddOverflows(a, b) == 1 { return -1 }
+  return 1
+}
+
+pure flow subFitsI64K3(a: Int64, b: Int64) -> Int
+contract {
+  intent { "Check whether a - b is representable as Int64: +1 fits, -1 overflows." }
+  effects {}
+}
+{
+  if positiveSubOverflows(a, b) == 1 { return -1 }
+  if negativeSubOverflows(a, b) == 1 { return -1 }
+  return 1
+}
+
+// Verdict for a + b within [lo, hi]: +1 in range, -1 out of range, overflow, or inverted bounds.
+pure flow checkedAddBoundedK3(a: Int64, b: Int64, lo: Int64, hi: Int64) -> Int
+contract {
+  intent { "Check whether a + b lies within lo..hi without overflow: +1 in range, -1 otherwise." }
+  effects {}
+}
+{
+  if lo > hi { return -1 }
+  if addFitsI64K3(a, b) != 1 { return -1 }
+  let s: Int64 = a + b
+  if s < lo { return -1 }
+  if s > hi { return -1 }
+  return 1
+}
+
+// Sum a + b when it lies within [lo, hi]; otherwise the caller orElse value.
+pure flow checkedAddBounded(a: Int64, b: Int64, lo: Int64, hi: Int64, orElse: Int64) -> Int64
+contract {
+  intent { "Return a + b when it lies within lo..hi, otherwise the caller orElse value." }
+  effects {}
+}
+{
+  if checkedAddBoundedK3(a, b, lo, hi) != 1 { return orElse }
+  let s: Int64 = a + b
+  return s
+}
+
+pure flow checkedSubBoundedK3(a: Int64, b: Int64, lo: Int64, hi: Int64) -> Int
+contract {
+  intent { "Check whether a - b lies within lo..hi without overflow: +1 in range, -1 otherwise." }
+  effects {}
+}
+{
+  if lo > hi { return -1 }
+  if subFitsI64K3(a, b) != 1 { return -1 }
+  let d: Int64 = a - b
+  if d < lo { return -1 }
+  if d > hi { return -1 }
+  return 1
+}
+
+pure flow checkedSubBounded(a: Int64, b: Int64, lo: Int64, hi: Int64, orElse: Int64) -> Int64
+contract {
+  intent { "Return a - b when it lies within lo..hi, otherwise the caller orElse value." }
+  effects {}
+}
+{
+  if checkedSubBoundedK3(a, b, lo, hi) != 1 { return orElse }
+  let d: Int64 = a - b
+  return d
+}
+
+// Slice [start, start + length) inside [0, total): +1 valid, -1 invalid, 0 UNKNOWN for negative inputs.
+pure flow validSliceRangeK3(start: Int64, length: Int64, total: Int64) -> Int
+contract {
+  intent { "Check that a slice start and length lie inside 0..total without overflow: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if length < 0 { return 0 }
+  if total < 0 { return 0 }
+  if start > total { return -1 }
+  let room: Int64 = total - start
+  if length > room { return -1 }
+  return 1
+}
+
+// Exclusive end of a window starting at start with the given width, capped at len.
+// Invalid inputs (negative start, negative width, negative len, start > len) return len.
+pure flow windowEnd(start: Int, width: Int, len: Int) -> Int
+contract {
+  intent { "Return the exclusive end of a window at start with the given width, capped at len." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 1073741823 { return len }
+  if start < 0 { return len }
+  if width < 0 { return len }
+  if start > len { return len }
+  if width > len { return len }
+  let e: Int = start + width
+  if e > len { return len }
+  return e
+}
+
+// Start of the next window. Invalid inputs return len so a scan terminates.
+pure flow nextWindowStart(start: Int, width: Int, len: Int) -> Int
+contract {
+  intent { "Return the start of the next window, capped at len; invalid or zero width returns len." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 1073741823 { return len }
+  if start < 0 { return len }
+  if width <= 0 { return len }
+  if start >= len { return len }
+  if width > len { return len }
+  let n: Int = start + width
+  if n > len { return len }
+  return n
+}
+
+// Whole-number percent 0..100 to basis points 0..10000. Out-of-range returns -1.
+pure flow percentToBpsK3(percent: Int) -> Int
+contract {
+  intent { "Convert a whole-number percent from 0 to 100 into basis points; out-of-range returns -1." }
+  effects {}
+}
+{
+  if percent < 0 { return -1 }
+  if percent > 100 { return -1 }
+  return percent * 100
+}
