@@ -1,27 +1,22 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const WASM_DIR = path.resolve(HERE, "..", "wasm");
-
-function loadWasm(name) {
-  const bytes = fs.readFileSync(path.join(WASM_DIR, `${name}.wasm`));
-  const mod = new WebAssembly.Module(bytes);
-  if (WebAssembly.Module.imports(mod).length !== 0) {
-    throw new Error(`${name}.wasm must have 0 imports`);
-  }
-  return new WebAssembly.Instance(mod).exports;
-}
-
-const permissionsWasm = loadWasm("security_permissions");
-const redactionWasm = loadWasm("security_redaction");
-const cryptoReportWasm = loadWasm("security_crypto_and_report");
+import {
+  authorityCapabilityWasm,
+  cryptoReportWasm,
+  evalSliceK3,
+  holdProviderWasm,
+  permissionsWasm,
+  policyComplianceWasm,
+  redactionWasm,
+  tokenValidators,
+} from "./_k3.mjs";
 
 export const wasmModules = Object.freeze({
   permissions: permissionsWasm,
   redaction: redactionWasm,
   cryptoReport: cryptoReportWasm,
+  tokenValidators,
+  holdProvider: holdProviderWasm,
+  authorityCapability: authorityCapabilityWasm,
+  policyCompliance: policyComplianceWasm,
 });
 
 export const MAX_REDACTION_PATTERN_LENGTH = 512;
@@ -477,8 +472,7 @@ export function createSafeCookieReference(name, options = {}) {
 }
 
 function isSensitiveHeaderName(name) {
-  const code = HEADER_CODES[name.toLowerCase()] ?? 0;
-  return redactionWasm.isSensitiveHeaderK3(code) === 1;
+  return evalSliceK3(tokenValidators, "isSensitiveHeaderNameK3", name, 256) === 1;
 }
 
 export function createSafeHeaderReference(name, value, sensitive = isSensitiveHeaderName(name)) {

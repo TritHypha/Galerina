@@ -1,0 +1,231 @@
+@version 1
+
+/// Pure zero-trust policy contracts, crypto inventory, OWASP/CWE mapping,
+/// and SecureRandom compliance policies for @galerina/core-security.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// PolicyDefinition priority bounds: [1, 1000000].
+pure flow policyPriorityK3(priority: Int) -> Int
+contract {
+  intent { "Return +1 iff 1 <= priority <= 1000000, else -1." }
+  effects {}
+}
+{
+  if priority < 1 { return -1 }
+  if priority > 1000000 { return -1 }
+  return 1
+}
+
+// EffectivePolicy primary policyId must appear in appliedPolicyIds.
+pure flow effectivePolicyConsistencyK3(primaryInApplied: Int) -> Int
+contract {
+  intent { "Return +1 iff primary policyId is in appliedPolicyIds, -1 if not, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if primaryInApplied == 1 { return 1 }
+  if primaryInApplied == 0 { return -1 }
+  return 0
+}
+
+// PolicyConflict consistency:
+//   kindCode: 0=contradictory_decision, 1=duplicate_id, 2=priority_tie, 3=unknown_reference
+//   Non-unknown_reference conflicts require at least 2 policyIds.
+pure flow policyConflictConsistencyK3(kindCode: Int, policyCount: Int) -> Int
+contract {
+  intent { "Return +1 iff conflict has >=2 policyIds (or kind is unknown_reference), -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if kindCode < 0 { return 0 }
+  if kindCode > 3 { return 0 }
+  if policyCount < 0 { return 0 }
+  if kindCode == 3 { return 1 }
+  if policyCount < 2 { return -1 }
+  return 1
+}
+
+// CryptoInventoryUse refusal reason:
+//   baselineCode / statusCode: 0=classical_safe, 1=quantum_vulnerable, 2=post_quantum, 3=legacy_weak, 4=unassessed
+//   decisionCode:              0=approved, 1=review_required, 2=denied
+//   migrationCode:             0=not_applicable, 1=planned, 2=in_progress, 3=unplanned
+//   returns:
+//     0 = valid
+//     1 = Weak algorithm must carry status legacy_weak
+//     2 = Status contradicts algorithm baseline label
+//     3 = Weak algorithm use must be denied
+//     4 = Unassessed use must not collapse into approved
+//     5 = Hard-coded crypto choice must be reviewed or denied, not approved
+//     6 = Post-quantum use must carry migration path not_applicable
+//     7 = Vulnerable or weak use must declare a migration path state
+//    -1 = UNKNOWN
+pure flow cryptoInventoryUseRefusalCode(baselineCode: Int, statusCode: Int, decisionCode: Int, hardCoded: Int, migrationCode: Int) -> Int
+contract {
+  intent { "Evaluate all 7 crypto-inventory use consistency rules and return 0=ok, 1..7=refusal reason, -1=UNKNOWN." }
+  effects {}
+}
+{
+  if baselineCode < 0 { return -1 }
+  if baselineCode > 3 { return -1 }
+  if statusCode < 0 { return -1 }
+  if statusCode > 4 { return -1 }
+  if decisionCode < 0 { return -1 }
+  if decisionCode > 2 { return -1 }
+  if isBinaryFlag(hardCoded) == 0 { return -1 }
+  if migrationCode < 0 { return -1 }
+  if migrationCode > 3 { return -1 }
+  if baselineCode == 3 {
+    if statusCode != 3 { return 1 }
+    if decisionCode != 2 { return 3 }
+    if migrationCode == 0 { return 7 }
+    return 0
+  }
+  if statusCode != baselineCode {
+    if statusCode != 4 { return 2 }
+    if decisionCode == 0 { return 4 }
+    return 0
+  }
+  if hardCoded == 1 {
+    if decisionCode == 0 { return 5 }
+    if statusCode == 2 {
+      if migrationCode != 0 { return 6 }
+      return 0
+    }
+    if statusCode == 1 {
+      if migrationCode == 0 { return 7 }
+      return 0
+    }
+    return 0
+  }
+  if statusCode == 2 {
+    if migrationCode != 0 { return 6 }
+    return 0
+  }
+  if statusCode == 1 {
+    if migrationCode == 0 { return 7 }
+    return 0
+  }
+  return 0
+}
+
+pure flow cryptoInventoryUseK3(baselineCode: Int, statusCode: Int, decisionCode: Int, hardCoded: Int, migrationCode: Int) -> Int
+contract {
+  intent { "K3 verdict for crypto-inventory use consistency." }
+  effects {}
+}
+{
+  let r: Int = cryptoInventoryUseRefusalCode(baselineCode, statusCode, decisionCode, hardCoded, migrationCode)
+  if r == 0 { return 1 }
+  if r > 0 { return -1 }
+  return 0
+}
+
+// CryptoInventory post-quantum readiness consistency:
+//   readinessCode: 0=not_ready, 1=in_progress, 2=ready, 3=unknown
+//   ready requires complete=1, useCount>0, allReadyStatuses=1.
+pure flow cryptoReadinessConsistencyK3(readinessCode: Int, complete: Int, useCount: Int, allReadyStatuses: Int) -> Int
+contract {
+  intent { "Verify postQuantumReadiness='ready' only when complete, non-empty, and all uses are classical_safe or post_quantum." }
+  effects {}
+}
+{
+  if readinessCode < 0 { return 0 }
+  if readinessCode > 3 { return 0 }
+  if isBinaryFlag(complete) == 0 { return 0 }
+  if useCount < 0 { return 0 }
+  if isBinaryFlag(allReadyStatuses) == 0 { return 0 }
+  if readinessCode != 2 { return 1 }
+  if complete != 1 { return -1 }
+  if useCount == 0 { return -1 }
+  if allReadyStatuses != 1 { return -1 }
+  return 1
+}
+
+// OWASP/CWE entry consistency:
+//   statusCode: 0=mapped, 1=unmapped
+//   returns: 0=ok, 1=mapped without CWE, 2=unmapped with non-empty ids, -1=UNKNOWN.
+pure flow owaspCweEntryRefusalCode(statusCode: Int, owaspCount: Int, cweCount: Int) -> Int
+contract {
+  intent { "Check OWASP/CWE entry consistency: 0=ok, 1=mapped-no-cwe, 2=unmapped-has-ids, -1=UNKNOWN." }
+  effects {}
+}
+{
+  if statusCode < 0 { return -1 }
+  if statusCode > 1 { return -1 }
+  if owaspCount < 0 { return -1 }
+  if cweCount < 0 { return -1 }
+  if statusCode == 0 {
+    if cweCount == 0 { return 1 }
+    return 0
+  }
+  if cweCount > 0 { return 2 }
+  if owaspCount > 0 { return 2 }
+  return 0
+}
+
+pure flow owaspCweEntryK3(statusCode: Int, owaspCount: Int, cweCount: Int) -> Int
+contract {
+  intent { "K3 verdict for OWASP/CWE entry consistency." }
+  effects {}
+}
+{
+  let r: Int = owaspCweEntryRefusalCode(statusCode, owaspCount, cweCount)
+  if r == 0 { return 1 }
+  if r > 0 { return -1 }
+  return 0
+}
+
+// SecureRandom vs Random rule consistency:
+//   sourceCode:   0=Random, 1=SecureRandom
+//   verdictCode:  0=allowed, 1=denied
+//   severityCode: 0=error, 1=info
+//   returns: 0=ok, 1=verdict contradicts, 2=severity contradicts, 3=code contradicts, 4=message contradicts, -1=UNKNOWN.
+pure flow secureRandomExampleRefusalCode(sourceCode: Int, verdictCode: Int, severityCode: Int, codeMatchesRule: Int, msgMatchesRule: Int) -> Int
+contract {
+  intent { "Verify SecureRandom vs Random verdict, severity, diagnostic code, and safe message agreement." }
+  effects {}
+}
+{
+  if sourceCode < 0 { return -1 }
+  if sourceCode > 1 { return -1 }
+  if verdictCode < 0 { return -1 }
+  if verdictCode > 1 { return -1 }
+  if severityCode < 0 { return -1 }
+  if severityCode > 1 { return -1 }
+  if isBinaryFlag(codeMatchesRule) == 0 { return -1 }
+  if isBinaryFlag(msgMatchesRule) == 0 { return -1 }
+  if sourceCode == 0 {
+    if verdictCode != 1 { return 1 }
+    if severityCode != 0 { return 2 }
+    if codeMatchesRule != 1 { return 3 }
+    if msgMatchesRule != 1 { return 4 }
+    return 0
+  }
+  if verdictCode != 0 { return 1 }
+  if severityCode != 1 { return 2 }
+  if codeMatchesRule != 1 { return 3 }
+  if msgMatchesRule != 1 { return 4 }
+  return 0
+}
+
+pure flow secureRandomExampleK3(sourceCode: Int, verdictCode: Int, severityCode: Int, codeMatchesRule: Int, msgMatchesRule: Int) -> Int
+contract {
+  intent { "K3 verdict for SecureRandom vs Random example consistency." }
+  effects {}
+}
+{
+  let r: Int = secureRandomExampleRefusalCode(sourceCode, verdictCode, severityCode, codeMatchesRule, msgMatchesRule)
+  if r == 0 { return 1 }
+  if r > 0 { return -1 }
+  return 0
+}

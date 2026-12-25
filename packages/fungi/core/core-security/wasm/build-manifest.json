@@ -30,6 +30,70 @@
       "cryptoPolicyVerdictK3",
       "selectSecurityStatusCode",
       "securityReportVerdictK3"
+    ],
+    "security_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "conditionVerdictK3",
+      "combineAllOk",
+      "isAlphaByte",
+      "isDigitByte",
+      "isNonZeroDigitByte",
+      "isAlphaNumByte",
+      "isIdTokenTailByte",
+      "isFieldNameTailByte",
+      "isUpperOrDigitOrDashByte",
+      "toLowerAsciiByte",
+      "isIdToken64K3",
+      "isCodeToken128K3",
+      "isCweTokenK3",
+      "appendDigitBounded",
+      "parseCweNumber",
+      "isFieldName64K3",
+      "isDiagCodeK3",
+      "hasBcryptHashPrefixK3",
+      "hasArgon2HashPrefixK3",
+      "isCookieHeaderK3",
+      "isXApiKeyHeaderK3",
+      "isSetCookieHeaderK3",
+      "isAuthorizationHeaderK3",
+      "isSensitiveHeaderNameK3"
+    ],
+    "security_hold_and_provider": [
+      "isBinaryFlag",
+      "holdRefusalCode",
+      "holdRequestAdmissionK3",
+      "holdForbiddenActVerdictK3",
+      "isBcryptLengthWithinLimitK3",
+      "cryptoProviderPreCheckCode",
+      "cryptoProviderResultVerdictK3"
+    ],
+    "security_authority_and_capability": [
+      "isBinaryFlag",
+      "aiAuthorityRequestConsistencyK3",
+      "trustRootRefusalReason",
+      "trustRootModificationConsistencyK3",
+      "capabilityGrantRefusalReason",
+      "capabilityGrantReportConsistencyK3",
+      "leaseEpochBoundsK3",
+      "leaseEpochOrderK3",
+      "capabilityLeaseRefusalReason",
+      "capabilityLeaseConsistencyK3",
+      "capabilityAttenuationConsistencyK3",
+      "approverChainConsistencyK3"
+    ],
+    "security_policy_and_compliance": [
+      "isBinaryFlag",
+      "policyPriorityK3",
+      "effectivePolicyConsistencyK3",
+      "policyConflictConsistencyK3",
+      "cryptoInventoryUseRefusalCode",
+      "cryptoInventoryUseK3",
+      "cryptoReadinessConsistencyK3",
+      "owaspCweEntryRefusalCode",
+      "owaspCweEntryK3",
+      "secureRandomExampleRefusalCode",
+      "secureRandomExampleK3"
     ]
   },
   "artifacts": {
@@ -68,6 +132,54 @@
     "wasm/security_crypto_and_report.wasm": {
       "bytes": 424,
       "sha256": "9e7e971ef0d2c867cfb222af2016dd39a78a387d651cad62f7cd43b3a27fa598"
+    },
+    "src/security_token_validators.fungi": {
+      "bytes": 11550,
+      "sha256": "b34bebe46ba0580d23f79eda2f733793965f48240e2275979cf2eda4b1d8fdcf"
+    },
+    "wasm/security_token_validators.wat": {
+      "bytes": 35392,
+      "sha256": "ed908305c8f5991ea311f2553887444dd1896f417c30c1fa145dc199e09e0d45"
+    },
+    "wasm/security_token_validators.wasm": {
+      "bytes": 3600,
+      "sha256": "f2319d7c2af883aea73344824e7add4d08ae623f92ed8ea562746787408888da"
+    },
+    "src/security_hold_and_provider.fungi": {
+      "bytes": 4854,
+      "sha256": "f27d0a9541808b2df984c878d925ebd096674ea11271dc360c0630cb53d2d3ed"
+    },
+    "wasm/security_hold_and_provider.wat": {
+      "bytes": 7755,
+      "sha256": "7abb607674d46fd23873eeeaacaf13946849e0aa60999417baf8c3ef2500cf23"
+    },
+    "wasm/security_hold_and_provider.wasm": {
+      "bytes": 906,
+      "sha256": "65fc0d6a4c2ae9e163dfe5bf0f5c53126da4d58616cf761fc65ef7beeebd9de6"
+    },
+    "src/security_authority_and_capability.fungi": {
+      "bytes": 6822,
+      "sha256": "dc4c16fe80d8fd1b7349fea4e0aef542012cc58fd0d1b9ca4d36456e2648b227"
+    },
+    "wasm/security_authority_and_capability.wat": {
+      "bytes": 10857,
+      "sha256": "59eb40c2aa22dd804ef419d119f06eb0b24d46d6d87f978eb08ef55d1f733544"
+    },
+    "wasm/security_authority_and_capability.wasm": {
+      "bytes": 1291,
+      "sha256": "df717edd7d7214d27aa54f5ce42f88814b544d1be468060b98612766e43ded25"
+    },
+    "src/security_policy_and_compliance.fungi": {
+      "bytes": 7532,
+      "sha256": "cb4cb6908fca57d326690ec380fe720a85467f67e1a8993903592f8d5f299a09"
+    },
+    "wasm/security_policy_and_compliance.wat": {
+      "bytes": 11587,
+      "sha256": "2a5cb2e578c1e6c7f9521240a5ddccf620fce8a8311e5319a09a0fc81e0117cb"
+    },
+    "wasm/security_policy_and_compliance.wasm": {
+      "bytes": 1327,
+      "sha256": "5418eb1f0544eb6209a4db1566cdf998c35ac601c664b9c10457b697b798371a"
     }
   }
 }

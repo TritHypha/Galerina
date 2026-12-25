@@ -12,6 +12,10 @@ const MODULES = [
   "security_permissions",
   "security_redaction",
   "security_crypto_and_report",
+  "security_token_validators",
+  "security_hold_and_provider",
+  "security_authority_and_capability",
+  "security_policy_and_compliance",
 ];
 
 function sha256(buf) {

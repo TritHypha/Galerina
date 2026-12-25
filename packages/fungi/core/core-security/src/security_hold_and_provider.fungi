@@ -1,0 +1,143 @@
+@version 1
+
+/// Pure zero-trust HOLD-pin and CryptoProvider admission policies for @galerina/core-security.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// HOLD-pin request refusal reason code:
+//   0 = REQUESTED_NOT_ADMITTED (valid request),
+//   1 = SEC_HOLD_REQUEST_AUTHORITY_FIELD_PRESENT,
+//   2 = SEC_HOLD_REQUEST_MALFORMED,
+//  -1 = UNKNOWN (invalid binary flags).
+pure flow holdRefusalCode(hasAuthorityField: Int, isPlainObject: Int, isValidTopic: Int) -> Int
+contract {
+  intent { "Classify HOLD-pin request into 0=valid-request, 1=authority-field-present, 2=malformed, -1=UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasAuthorityField) == 0 { return -1 }
+  if isBinaryFlag(isPlainObject) == 0 { return -1 }
+  if isBinaryFlag(isValidTopic) == 0 { return -1 }
+  if hasAuthorityField == 1 { return 1 }
+  if isPlainObject == 0 { return 2 }
+  if isValidTopic == 0 { return 2 }
+  return 0
+}
+
+// K3 verdict for HOLD-pin request packaging: +1 valid request (still REQUESTED_NOT_ADMITTED), -1 REFUSED, 0 UNKNOWN.
+pure flow holdRequestAdmissionK3(hasAuthorityField: Int, isPlainObject: Int, isValidTopic: Int) -> Int
+contract {
+  intent { "K3 verdict for HOLD-pin request packaging." }
+  effects {}
+}
+{
+  let code: Int = holdRefusalCode(hasAuthorityField, isPlainObject, isValidTopic)
+  if code == 0 { return 1 }
+  if code == 1 { return -1 }
+  if code == 2 { return -1 }
+  return 0
+}
+
+// All 12 forbidden HOLD-pin acts (1..12) unconditionally refuse (-1); out-of-range returns 0 (UNKNOWN).
+pure flow holdForbiddenActVerdictK3(actCode: Int) -> Int
+contract {
+  intent { "Unconditionally refuse (-1) every known core-security HOLD forbidden act (1..12); 0 UNKNOWN otherwise." }
+  effects {}
+}
+{
+  if actCode < 1 { return 0 }
+  if actCode > 12 { return 0 }
+  return -1
+}
+
+// Check whether bcrypt password byte length is within the 72-byte limit: +1 within limit, -1 exceeds, 0 UNKNOWN.
+pure flow isBcryptLengthWithinLimitK3(byteLen: Int) -> Int
+contract {
+  intent { "Return +1 iff 0 <= byteLen <= 72, -1 if byteLen > 72, 0 if byteLen < 0." }
+  effects {}
+}
+{
+  if byteLen < 0 { return 0 }
+  if byteLen <= 72 { return 1 }
+  return -1
+}
+
+// CryptoProvider pre-invocation guard:
+//   algCode: 0=bcrypt, 1=argon2id
+//   returns: 0=proceed, 1=BCRYPT_INPUT_TOO_LONG, 2=PROVIDER_REQUIRED, 3=PROVIDER_SCHEMA, -1=UNKNOWN.
+pure flow cryptoProviderPreCheckCode(algCode: Int, bcryptOk: Int, hasProvider: Int, isObjectProvider: Int, schemaOk: Int, invokeIsFn: Int) -> Int
+contract {
+  intent { "Evaluate CryptoProvider pre-invocation guard fail-closed." }
+  effects {}
+}
+{
+  if algCode < 0 { return -1 }
+  if algCode > 1 { return -1 }
+  if isBinaryFlag(bcryptOk) == 0 { return -1 }
+  if isBinaryFlag(hasProvider) == 0 { return -1 }
+  if isBinaryFlag(isObjectProvider) == 0 { return -1 }
+  if isBinaryFlag(schemaOk) == 0 { return -1 }
+  if isBinaryFlag(invokeIsFn) == 0 { return -1 }
+  if algCode == 0 {
+    if bcryptOk == 0 { return 1 }
+    if hasProvider == 0 { return 2 }
+    if isObjectProvider == 0 { return 3 }
+    if schemaOk == 0 { return 3 }
+    if invokeIsFn == 0 { return 3 }
+    return 0
+  }
+  if hasProvider == 0 { return 2 }
+  if isObjectProvider == 0 { return 3 }
+  if schemaOk == 0 { return 3 }
+  if invokeIsFn == 0 { return 3 }
+  return 0
+}
+
+// CryptoProvider closed-result guard:
+//   reqAlgCode: 0=bcrypt, 1=argon2id
+//   reqOpCode:  0=password-hash, 1=password-verify, 2=password-verify-bytes
+//   resOk:      0=false, 1=true, -1=invalid
+//   resKindCode: 0=hash, 1=verify, -1=other
+//   resAlgCode:  0=bcrypt, 1=argon2id, -1=other
+//   returns: +1 valid closed result, -1 MALFORMED, 0 UNKNOWN.
+pure flow cryptoProviderResultVerdictK3(reqAlgCode: Int, reqOpCode: Int, resOk: Int, resKindCode: Int, resAlgCode: Int, prefixOk: Int, hasCode: Int, hasMsg: Int, hasHash: Int, isBoolMatch: Int) -> Int
+contract {
+  intent { "Validate CryptoProvider closed result against request algorithm, operation, and prefix rules." }
+  effects {}
+}
+{
+  if reqAlgCode < 0 { return 0 }
+  if reqAlgCode > 1 { return 0 }
+  if reqOpCode < 0 { return 0 }
+  if reqOpCode > 2 { return 0 }
+  if isBinaryFlag(prefixOk) == 0 { return 0 }
+  if isBinaryFlag(hasCode) == 0 { return 0 }
+  if isBinaryFlag(hasMsg) == 0 { return 0 }
+  if isBinaryFlag(hasHash) == 0 { return 0 }
+  if isBinaryFlag(isBoolMatch) == 0 { return 0 }
+  if resOk == 0 {
+    if hasCode == 0 { return -1 }
+    if hasMsg == 0 { return -1 }
+    return 1
+  }
+  if resOk != 1 { return -1 }
+  if reqOpCode == 0 {
+    if resKindCode != 0 { return -1 }
+    if resAlgCode != reqAlgCode { return -1 }
+    if hasHash == 0 { return -1 }
+    if prefixOk == 0 { return -1 }
+    return 1
+  }
+  if resKindCode != 1 { return -1 }
+  if isBoolMatch == 0 { return -1 }
+  return 1
+}

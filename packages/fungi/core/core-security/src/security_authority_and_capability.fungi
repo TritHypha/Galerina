@@ -1,0 +1,212 @@
+@version 1
+
+/// Pure zero-trust AI authority, capability boundary, lease, attenuation, and approver-chain
+/// policies for @galerina/core-security.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// AI authority request consistency:
+//   decisionCode: 0=abstain, 1=allow, 2=deny
+//   returns: +1 consistent, -1 refused (self-grant not deny, or allow with empty caps), 0 UNKNOWN.
+pure flow aiAuthorityRequestConsistencyK3(decisionCode: Int, selfGrantAttempt: Int, hasRequestedCaps: Int) -> Int
+contract {
+  intent { "Enforce AI authority request invariants: self-grant must be deny; allow requires non-empty caps." }
+  effects {}
+}
+{
+  if decisionCode < 0 { return 0 }
+  if decisionCode > 2 { return 0 }
+  if isBinaryFlag(selfGrantAttempt) == 0 { return 0 }
+  if isBinaryFlag(hasRequestedCaps) == 0 { return 0 }
+  if selfGrantAttempt == 1 {
+    if decisionCode != 2 { return -1 }
+    return 1
+  }
+  if decisionCode == 1 {
+    if hasRequestedCaps == 0 { return -1 }
+    return 1
+  }
+  return 1
+}
+
+// Trust-root modification refusal reason:
+//   actorCode: 0=human, 1=service, 2=ai_agent, 3=tool
+//   decisionCode: 0=abstain, 1=allow, 2=deny
+//   returns: 0=valid, 1=missing externalGovernance, 2=actor not human/service, -1=UNKNOWN.
+pure flow trustRootRefusalReason(actorCode: Int, decisionCode: Int, externalGovernance: Int) -> Int
+contract {
+  intent { "Return trust-root modification refusal reason: 0=ok, 1=no externalGovernance, 2=non-human/service allow, -1=UNKNOWN." }
+  effects {}
+}
+{
+  if actorCode < 0 { return -1 }
+  if actorCode > 3 { return -1 }
+  if decisionCode < 0 { return -1 }
+  if decisionCode > 2 { return -1 }
+  if isBinaryFlag(externalGovernance) == 0 { return -1 }
+  if decisionCode != 1 { return 0 }
+  if externalGovernance != 1 { return 1 }
+  if actorCode >= 2 { return 2 }
+  return 0
+}
+
+pure flow trustRootModificationConsistencyK3(actorCode: Int, decisionCode: Int, externalGovernance: Int) -> Int
+contract {
+  intent { "K3 verdict for trust-root modification consistency." }
+  effects {}
+}
+{
+  let r: Int = trustRootRefusalReason(actorCode, decisionCode, externalGovernance)
+  if r == 0 { return 1 }
+  if r > 0 { return -1 }
+  return 0
+}
+
+// Capability grant report refusal reason:
+//   decisionCode: 0=abstain, 1=allow, 2=deny
+//   returns: 0=ok, 1=allow requires granted, 2=deny with grants requires refused, -1=UNKNOWN.
+pure flow capabilityGrantRefusalReason(decisionCode: Int, grantedCount: Int, refusedCount: Int) -> Int
+contract {
+  intent { "Classify capability grant report consistency: 0=ok, 1=allow-empty, 2=deny-without-refused, -1=UNKNOWN." }
+  effects {}
+}
+{
+  if decisionCode < 0 { return -1 }
+  if decisionCode > 2 { return -1 }
+  if grantedCount < 0 { return -1 }
+  if refusedCount < 0 { return -1 }
+  if decisionCode == 1 {
+    if grantedCount == 0 { return 1 }
+    return 0
+  }
+  if decisionCode == 2 {
+    if refusedCount == 0 {
+      if grantedCount > 0 { return 2 }
+      return 0
+    }
+    return 0
+  }
+  return 0
+}
+
+pure flow capabilityGrantReportConsistencyK3(decisionCode: Int, grantedCount: Int, refusedCount: Int) -> Int
+contract {
+  intent { "K3 verdict for capability grant report consistency." }
+  effects {}
+}
+{
+  let r: Int = capabilityGrantRefusalReason(decisionCode, grantedCount, refusedCount)
+  if r == 0 { return 1 }
+  if r > 0 { return -1 }
+  return 0
+}
+
+// Validate epoch seconds in [0, 4102444800] (2100-01-01T00:00:00Z) using Int64.
+pure flow leaseEpochBoundsK3(epochSec: Int64) -> Int
+contract {
+  intent { "Return +1 iff 0 <= epochSec <= 4102444800, else -1." }
+  effects {}
+}
+{
+  if epochSec < 0 { return -1 }
+  let halfMax: Int64 = 2051222400
+  let maxEpoch: Int64 = halfMax + halfMax
+  if epochSec > maxEpoch { return -1 }
+  return 1
+}
+
+// Validate lease issue/expiry ordering using Int64: +1 iff both in bounds and expiresAt >= issuedAt, else -1.
+pure flow leaseEpochOrderK3(issuedAt: Int64, expiresAt: Int64) -> Int
+contract {
+  intent { "Return +1 iff issuedAt and expiresAt are within [0, 4102444800] and expiresAt >= issuedAt, else -1." }
+  effects {}
+}
+{
+  if leaseEpochBoundsK3(issuedAt) != 1 { return -1 }
+  if leaseEpochBoundsK3(expiresAt) != 1 { return -1 }
+  if expiresAt < issuedAt { return -1 }
+  return 1
+}
+
+// Capability lease refusal reason:
+//   statusCode: 0=active, 1=denied, 2=expired, 3=revoked
+//   returns: 0=ok, 1=active-empty-caps, 2=denied-nonempty-caps, 3=expiry-before-issue, 4=self-parent, -1=UNKNOWN.
+pure flow capabilityLeaseRefusalReason(statusCode: Int, capCount: Int, expiryOrderOk: Int, parentEqualsSelf: Int) -> Int
+contract {
+  intent { "Classify capability lease consistency refusal reason." }
+  effects {}
+}
+{
+  if statusCode < 0 { return -1 }
+  if statusCode > 3 { return -1 }
+  if capCount < 0 { return -1 }
+  if isBinaryFlag(expiryOrderOk) == 0 { return -1 }
+  if isBinaryFlag(parentEqualsSelf) == 0 { return -1 }
+  if statusCode == 0 {
+    if capCount == 0 { return 1 }
+    if expiryOrderOk == 0 { return 3 }
+    if parentEqualsSelf == 1 { return 4 }
+    return 0
+  }
+  if statusCode == 1 {
+    if capCount > 0 { return 2 }
+    if expiryOrderOk == 0 { return 3 }
+    if parentEqualsSelf == 1 { return 4 }
+    return 0
+  }
+  if expiryOrderOk == 0 { return 3 }
+  if parentEqualsSelf == 1 { return 4 }
+  return 0
+}
+
+pure flow capabilityLeaseConsistencyK3(statusCode: Int, capCount: Int, expiryOrderOk: Int, parentEqualsSelf: Int) -> Int
+contract {
+  intent { "K3 verdict for capability lease consistency." }
+  effects {}
+}
+{
+  let r: Int = capabilityLeaseRefusalReason(statusCode, capCount, expiryOrderOk, parentEqualsSelf)
+  if r == 0 { return 1 }
+  if r > 0 { return -1 }
+  return 0
+}
+
+// Capability attenuation consistency: parent != child and child caps subset of parent caps.
+pure flow capabilityAttenuationConsistencyK3(parentEqualsChild: Int, isSubset: Int) -> Int
+contract {
+  intent { "Return +1 iff parent != child and child capabilities are a subset of parent capabilities, -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(parentEqualsChild) == 0 { return 0 }
+  if isBinaryFlag(isSubset) == 0 { return 0 }
+  if parentEqualsChild == 1 { return -1 }
+  if isSubset == 0 { return -1 }
+  return 1
+}
+
+// Approver chain consistency: decisionCode 0=abstain, 1=allow, 2=deny. Allow requires approverCount >= 1.
+pure flow approverChainConsistencyK3(decisionCode: Int, approverCount: Int) -> Int
+contract {
+  intent { "Return +1 iff approver chain satisfies decision requirement (allow requires >=1 approver), -1 refused, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if decisionCode < 0 { return 0 }
+  if decisionCode > 2 { return 0 }
+  if approverCount < 0 { return 0 }
+  if decisionCode == 1 {
+    if approverCount == 0 { return -1 }
+    return 1
+  }
+  return 1
+}

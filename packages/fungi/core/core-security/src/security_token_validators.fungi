@@ -1,0 +1,386 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte/token validators for @galerina/core-security.
+/// Replaces host JS regex and prefix validators using zero-import Slice.readU8.
+
+pure flow conditionVerdictK3(cond: Int) -> Int
+contract {
+  intent { "Map binary host condition to K3 verdict: 1 -> +1, 0 -> -1, otherwise 0 (UNKNOWN)." }
+  effects {}
+}
+{
+  if cond == 1 { return 1 }
+  if cond == 0 { return -1 }
+  return 0
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 iff both acc and item are +1, else -1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+pure flow isAlphaByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z], else -1." }
+  effects {}
+}
+{
+  if b < 65 { return -1 }
+  if b <= 90 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 122 { return 1 }
+  return -1
+}
+
+pure flow isDigitByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  return -1
+}
+
+pure flow isNonZeroDigitByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [1-9], else -1." }
+  effects {}
+}
+{
+  if b < 49 { return -1 }
+  if b <= 57 { return 1 }
+  return -1
+}
+
+pure flow isAlphaNumByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9], else -1." }
+  effects {}
+}
+{
+  if isDigitByte(b) == 1 { return 1 }
+  return isAlphaByte(b)
+}
+
+pure flow isIdTokenTailByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9._-], else -1." }
+  effects {}
+}
+{
+  if b == 45 { return 1 }
+  if b == 46 { return 1 }
+  if b == 95 { return 1 }
+  return isAlphaNumByte(b)
+}
+
+pure flow isFieldNameTailByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9_], else -1." }
+  effects {}
+}
+{
+  if b == 95 { return 1 }
+  return isAlphaNumByte(b)
+}
+
+pure flow isUpperOrDigitOrDashByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Z0-9-], else -1." }
+  effects {}
+}
+{
+  if b == 45 { return 1 }
+  if isDigitByte(b) == 1 { return 1 }
+  if b < 65 { return -1 }
+  if b <= 90 { return 1 }
+  return -1
+}
+
+pure flow toLowerAsciiByte(b: Int) -> Int
+contract {
+  intent { "Lowercase ASCII A-Z (65..90) to a-z (97..122), leaving other bytes unchanged." }
+  effects {}
+}
+{
+  if b < 65 { return b }
+  if b <= 90 { return b + 32 }
+  return b
+}
+
+pure flow isIdToken64K3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[A-Za-z][A-Za-z0-9._-]{0,63}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAlphaByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isIdTokenTailByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isCodeToken128K3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[A-Za-z][A-Za-z0-9_.-]{0,127}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 128 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAlphaByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isIdTokenTailByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isCweTokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^CWE-[1-9][0-9]{0,5}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 5 { return -1 }
+  if len > 10 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 67 { return -1 }
+  if Slice.readU8(base, len, 1) != 87 { return -1 }
+  if Slice.readU8(base, len, 2) != 69 { return -1 }
+  if Slice.readU8(base, len, 3) != 45 { return -1 }
+  if isNonZeroDigitByte(Slice.readU8(base, len, 4)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 5
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isDigitByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow appendDigitBounded(acc: Int, b: Int) -> Int
+contract {
+  intent { "Append one ASCII digit to acc in [0, 99999] with statically proven i32 safety, or return -1." }
+  effects {}
+}
+{
+  if acc < 0 { return -1 }
+  if acc > 99999 { return -1 }
+  if b < 48 { return -1 }
+  if b > 57 { return -1 }
+  return acc * 10 + (b - 48)
+}
+
+pure flow parseCweNumber(base: Int, len: Int) -> Int
+contract {
+  intent { "Parse validated ^CWE-[1-9][0-9]{0,5}$ to integer 1..999999, or -1 on invalid." }
+  effects {}
+}
+{
+  if isCweTokenK3(base, len) != 1 { return -1 }
+  mut acc: Int = appendDigitBounded(0, Slice.readU8(base, len, 4))
+  mut i: Int = 5
+  while i < len {
+    acc = appendDigitBounded(acc, Slice.readU8(base, len, i))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isFieldName64K3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[A-Za-z][A-Za-z0-9_]{0,63}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAlphaByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isFieldNameTailByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isDiagCodeK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^FUNGI-[A-Z0-9-]{1,64}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 7 { return -1 }
+  if len > 70 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 70 { return -1 }
+  if Slice.readU8(base, len, 1) != 85 { return -1 }
+  if Slice.readU8(base, len, 2) != 78 { return -1 }
+  if Slice.readU8(base, len, 3) != 71 { return -1 }
+  if Slice.readU8(base, len, 4) != 73 { return -1 }
+  if Slice.readU8(base, len, 5) != 45 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 6
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isUpperOrDigitOrDashByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow hasBcryptHashPrefixK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff linear memory bytes start with '$2', -1 if not, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 2 { return -1 }
+  if len > 4096 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 36 { return -1 }
+  if Slice.readU8(base, len, 1) != 50 { return -1 }
+  return 1
+}
+
+pure flow hasArgon2HashPrefixK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff linear memory bytes start with '$argon2', -1 if not, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 7 { return -1 }
+  if len > 4096 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 36 { return -1 }
+  if Slice.readU8(base, len, 1) != 97 { return -1 }
+  if Slice.readU8(base, len, 2) != 114 { return -1 }
+  if Slice.readU8(base, len, 3) != 103 { return -1 }
+  if Slice.readU8(base, len, 4) != 111 { return -1 }
+  if Slice.readU8(base, len, 5) != 110 { return -1 }
+  if Slice.readU8(base, len, 6) != 50 { return -1 }
+  return 1
+}
+
+pure flow isCookieHeaderK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Case-insensitive check for 'cookie' (len 6)." }
+  effects {}
+}
+{
+  if toLowerAsciiByte(Slice.readU8(base, len, 0)) != 99 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 1)) != 111 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 2)) != 111 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 3)) != 107 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 4)) != 105 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 5)) != 101 { return -1 }
+  return 1
+}
+
+pure flow isXApiKeyHeaderK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Case-insensitive check for 'x-api-key' (len 9)." }
+  effects {}
+}
+{
+  if toLowerAsciiByte(Slice.readU8(base, len, 0)) != 120 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 1)) != 45 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 2)) != 97 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 3)) != 112 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 4)) != 105 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 5)) != 45 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 6)) != 107 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 7)) != 101 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 8)) != 121 { return -1 }
+  return 1
+}
+
+pure flow isSetCookieHeaderK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Case-insensitive check for 'set-cookie' (len 10)." }
+  effects {}
+}
+{
+  if toLowerAsciiByte(Slice.readU8(base, len, 0)) != 115 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 1)) != 101 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 2)) != 116 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 3)) != 45 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 4)) != 99 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 5)) != 111 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 6)) != 111 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 7)) != 107 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 8)) != 105 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 9)) != 101 { return -1 }
+  return 1
+}
+
+pure flow isAuthorizationHeaderK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Case-insensitive check for 'authorization' (len 13)." }
+  effects {}
+}
+{
+  if toLowerAsciiByte(Slice.readU8(base, len, 0)) != 97 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 1)) != 117 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 2)) != 116 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 3)) != 104 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 4)) != 111 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 5)) != 114 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 6)) != 105 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 7)) != 122 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 8)) != 97 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 9)) != 116 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 10)) != 105 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 11)) != 111 { return -1 }
+  if toLowerAsciiByte(Slice.readU8(base, len, 12)) != 110 { return -1 }
+  return 1
+}
+
+pure flow isSensitiveHeaderNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff header name is sensitive (authorization/cookie/set-cookie/x-api-key), -1 if not, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 256 { return -1 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if len == 6 { return isCookieHeaderK3(base, len) }
+  if len == 9 { return isXApiKeyHeaderK3(base, len) }
+  if len == 10 { return isSetCookieHeaderK3(base, len) }
+  if len == 13 { return isAuthorizationHeaderK3(base, len) }
+  return -1
+}
