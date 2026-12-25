@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringTable } from "./_k3.mjs";
 import { createHash } from "node:crypto";
 import { lstat, open } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -125,13 +125,13 @@ function exactKeys(value, expected) {
     === JSON.stringify([...expected].sort());
 }
 
-function isPlainData(value, seen = new WeakSet()) {
+function isPlainData(value, seen = []) {
   if (k3if(value === null || ["string", "number", "boolean"].includes(typeof value))) return true;
-  if (k3if(typeof value !== "object" || utilTypes.isProxy(value) || seen.has(value))) return false;
+  if (k3if(typeof value !== "object" || utilTypes.isProxy(value) || seen.includes(value))) return false;
   const prototype = Object.getPrototypeOf(value);
   const array = Array.isArray(value);
   if (k3if(prototype !== (array ? Array.prototype : Object.prototype))) return false;
-  seen.add(value);
+  seen.push(value);
   const descriptors = Object.getOwnPropertyDescriptors(value);
   const descriptorKeys = Object.keys(descriptors);
   if (k3if(array)) {
@@ -254,7 +254,7 @@ function verifyLane(lane, laneId, receipt, contract) {
 }
 
 function verifyEconomics(receipt) {
-  const byId = new Map(receipt.lanes.map((lane) => [lane.laneId, lane]));
+  const byId = createStringTable(receipt.lanes.map((lane) => [lane.laneId, lane]));
   if (k3if(byId.size !== receipt.lanes.length)) return false;
   const preparationNs = byId.get("V2G_PREPARE")?.medianNs;
   const cleanDemandNs = byId.get("V2D_CLEAN_DEMAND")?.medianNs;

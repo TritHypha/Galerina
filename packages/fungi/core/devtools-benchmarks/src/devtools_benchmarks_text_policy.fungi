@@ -1,0 +1,1578 @@
+@version 1
+
+/// Pure zero-trust text, pattern, and character-class policies for @galerina/devtools-benchmarks.
+/// Replaces every host JS regular expression. Strings are staged by the host as UTF-16
+/// code units (little-endian u16 pairs) in exported linear memory (page 0: string A at byte
+/// offset 0, up to 32768 code units; page 1: string B at byte offset 65536, up to 32768
+/// code units). Lone surrogates and astral characters are observed identically to UTF-16
+/// JS regular expressions. K3: +1 verified true, -1 verified false, 0 UNKNOWN. Zero imports.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Read UTF-16 code unit i of a staged slice [base, base + len*2). Out-of-slice reads return -1.
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at index i, or -1 when i is outside 0..len-1." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 32768 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow isDigitCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is an ASCII digit (0..9)." }
+  effects {}
+}
+{
+  if c >= 48 && c <= 57 { return 1 }
+  return 0
+}
+
+pure flow isLowerHexCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is [0-9a-f]." }
+  effects {}
+}
+{
+  if c >= 48 && c <= 57 { return 1 }
+  if c >= 97 && c <= 102 { return 1 }
+  return 0
+}
+
+pure flow isWordCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is an ASCII word character [A-Za-z0-9_]." }
+  effects {}
+}
+{
+  if c >= 48 && c <= 57 { return 1 }
+  if c >= 65 && c <= 90 { return 1 }
+  if c >= 97 && c <= 122 { return 1 }
+  if c == 95 { return 1 }
+  return 0
+}
+
+pure flow isSpaceCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is ECMAScript whitespace or line terminator." }
+  effects {}
+}
+{
+  if c >= 9 && c <= 13 { return 1 }
+  if c == 32 { return 1 }
+  if c == 160 { return 1 }
+  if c == 5760 { return 1 }
+  if c >= 8192 && c <= 8202 { return 1 }
+  if c == 8232 { return 1 }
+  if c == 8233 { return 1 }
+  if c == 8239 { return 1 }
+  if c == 8287 { return 1 }
+  if c == 12288 { return 1 }
+  if c == 65279 { return 1 }
+  return 0
+}
+
+pure flow isLineTerminatorCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is LF, CR, LS, or PS." }
+  effects {}
+}
+{
+  if c == 10 { return 1 }
+  if c == 13 { return 1 }
+  if c == 8232 { return 1 }
+  if c == 8233 { return 1 }
+  return 0
+}
+
+pure flow lowerAscii(c: Int) -> Int
+contract {
+  intent { "Return the ASCII lowercase of code unit c." }
+  effects {}
+}
+{
+  if c < 65 { return c }
+  if c > 90 { return c }
+  return c + 32
+}
+
+pure flow isAsciiLetterCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is A..Z or a..z." }
+  effects {}
+}
+{
+  if c >= 65 && c <= 90 { return 1 }
+  if c >= 97 && c <= 122 { return 1 }
+  return 0
+}
+
+pure flow isLowerAlnumFirst(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is [a-z0-9]." }
+  effects {}
+}
+{
+  if c >= 97 && c <= 122 { return 1 }
+  if c >= 48 && c <= 57 { return 1 }
+  return 0
+}
+
+pure flow isLowerAlnumDashCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is [a-z0-9-]." }
+  effects {}
+}
+{
+  if c >= 97 && c <= 122 { return 1 }
+  if c >= 48 && c <= 57 { return 1 }
+  if c == 45 { return 1 }
+  return 0
+}
+
+pure flow isTokenTailCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is [A-Za-z0-9-]." }
+  effects {}
+}
+{
+  if isAsciiLetterCu(c) == 1 { return 1 }
+  if c >= 48 && c <= 57 { return 1 }
+  if c == 45 { return 1 }
+  return 0
+}
+
+pure flow isSuitePathTailCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is [a-z0-9./-]." }
+  effects {}
+}
+{
+  if isLowerAlnumDashCu(c) == 1 { return 1 }
+  if c == 46 { return 1 }
+  if c == 47 { return 1 }
+  return 0
+}
+
+pure flow isSourcePathTailCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is [a-zA-Z0-9._/-]." }
+  effects {}
+}
+{
+  if isTokenTailCu(c) == 1 { return 1 }
+  if c == 46 { return 1 }
+  if c == 47 { return 1 }
+  if c == 95 { return 1 }
+  return 0
+}
+
+pure flow isPathSepCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is backslash or slash." }
+  effects {}
+}
+{
+  if c == 92 { return 1 }
+  if c == 47 { return 1 }
+  return 0
+}
+
+pure flow isDashCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is em dash, en dash, or hyphen." }
+  effects {}
+}
+{
+  if c == 8212 { return 1 }
+  if c == 8211 { return 1 }
+  if c == 45 { return 1 }
+  return 0
+}
+
+pure flow isCrCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is CR." }
+  effects {}
+}
+{
+  if c == 13 { return 1 }
+  return 0
+}
+
+pure flow isLfCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is LF." }
+  effects {}
+}
+{
+  if c == 10 { return 1 }
+  return 0
+}
+
+pure flow isSpaceOrTabCu(c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c is space or tab." }
+  effects {}
+}
+{
+  if c == 32 { return 1 }
+  if c == 9 { return 1 }
+  return 0
+}
+
+// HTML escape classification: 0 none, 1 amp, 2 lt, 3 gt, 4 quot
+pure flow htmlEscapeKind(c: Int) -> Int
+contract {
+  intent { "Classify a code unit for HTML escaping." }
+  effects {}
+}
+{
+  if c == 38 { return 1 }
+  if c == 60 { return 2 }
+  if c == 62 { return 3 }
+  if c == 34 { return 4 }
+  return 0
+}
+
+pure flow isSpaceK3(c: Int) -> Int
+contract {
+  intent { "Return +1 iff c is ECMAScript whitespace, -1 otherwise." }
+  effects {}
+}
+{
+  if isSpaceCu(c) == 1 { return 1 }
+  return -1
+}
+
+// Bounded index helpers (indices stay in 0..32768).
+pure flow advanceOrStop(i: Int, limit: Int, stop: Int) -> Int
+contract {
+  intent { "Advance a bounded scan index by one, or jump to limit to terminate the loop." }
+  effects {}
+}
+{
+  if stop == 1 { return limit }
+  if i < 0 { return limit }
+  if i > 32768 { return limit }
+  if i >= limit { return limit }
+  return i + 1
+}
+
+pure flow nextSearchIndex(i: Int, limit: Int, hit: Int) -> Int
+contract {
+  intent { "Advance a bounded search index by one, or jump past limit when a hit was found." }
+  effects {}
+}
+{
+  if limit < 0 { return 32769 }
+  if limit > 32768 { return 32769 }
+  if hit == 1 { return limit + 1 }
+  if i < 0 { return limit + 1 }
+  if i > 32768 { return limit + 1 }
+  return i + 1
+}
+
+pure flow nextCountIndex(i: Int, lenB: Int, m: Int) -> Int
+contract {
+  intent { "Advance by lenB on a match, else by one, within bounded slice indices." }
+  effects {}
+}
+{
+  if i < 0 { return 32769 }
+  if i > 32768 { return 32769 }
+  if lenB < 1 { return 32769 }
+  if lenB > 32768 { return 32769 }
+  if m == 1 { return i + lenB }
+  return i + 1
+}
+
+pure flow stopWhenBadClass(inClass: Int) -> Int
+contract {
+  intent { "Return 1 iff the code unit is not in the class." }
+  effects {}
+}
+{
+  if inClass == 0 { return 1 }
+  return 0
+}
+
+pure flow markLatch(flag: Int, trig: Int) -> Int
+contract {
+  intent { "Latch a binary flag to 1 when trig is 1." }
+  effects {}
+}
+{
+  if trig == 1 { return 1 }
+  return flag
+}
+
+pure flow hitIndex(hit: Int, val: Int, m: Int) -> Int
+contract {
+  intent { "Record val when m is 1, else keep hit." }
+  effects {}
+}
+{
+  if m == 1 { return val }
+  return hit
+}
+
+pure flow nonNegativeBit(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v >= 0." }
+  effects {}
+}
+{
+  if v >= 0 { return 1 }
+  return 0
+}
+
+pure flow foldMaybe(c: Int, foldCase: Int) -> Int
+contract {
+  intent { "Lowercase ASCII c when foldCase is 1." }
+  effects {}
+}
+{
+  if foldCase == 1 { return lowerAscii(c) }
+  return c
+}
+
+pure flow differsBit(a: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff a differs from c." }
+  effects {}
+}
+{
+  if a != c { return 1 }
+  return 0
+}
+
+pure flow unitEqualsBit(c: Int, code: Int) -> Int
+contract {
+  intent { "Return 1 iff c equals code." }
+  effects {}
+}
+{
+  if c == code { return 1 }
+  return 0
+}
+
+pure flow lc(base: Int, len: Int, at: Int) -> Int
+contract {
+  intent { "Return ASCII-lowercased code unit at index 'at'." }
+  effects {}
+}
+{
+  return lowerAscii(unitAt(base, len, at))
+}
+
+pure flow literalEq(base: Int, len: Int, at: Int, k: Int, code: Int) -> Int
+contract {
+  intent { "Return 1 iff unit at+k equals code." }
+  effects {}
+}
+{
+  if at < 0 { return 0 }
+  if at > 32768 { return 0 }
+  if k < 0 { return 0 }
+  if k > 32768 { return 0 }
+  if unitAt(base, len, at + k) == code { return 1 }
+  return 0
+}
+
+// classId: 1 lowerhex, 2 digit, 3 token tail, 4 lower-alnum-dash, 5 suite path tail, 6 source path tail
+pure flow classAt(classId: Int, c: Int) -> Int
+contract {
+  intent { "Return 1 iff code unit c belongs to the selected character class." }
+  effects {}
+}
+{
+  if classId == 1 { return isLowerHexCu(c) }
+  if classId == 2 { return isDigitCu(c) }
+  if classId == 3 { return isTokenTailCu(c) }
+  if classId == 4 { return isLowerAlnumDashCu(c) }
+  if classId == 5 { return isSuitePathTailCu(c) }
+  if classId == 6 { return isSourcePathTailCu(c) }
+  return 0
+}
+
+pure flow rangeAllClassK3(base: Int, len: Int, from: Int, to: Int, classId: Int) -> Int
+contract {
+  intent { "Return +1 iff every code unit in [from, to) is in the class, -1 otherwise." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 32768 { return -1 }
+  if from < 0 { return -1 }
+  if to < from { return -1 }
+  if to > len { return -1 }
+  mut i: Int = from
+  mut bad: Int = 0
+  while i < to {
+    let c: Int = unitAt(base, len, i)
+    let stop: Int = stopWhenBadClass(classAt(classId, c))
+    bad = markLatch(bad, stop)
+    i = advanceOrStop(i, to, stop)
+  }
+  if bad == 1 { return -1 }
+  return 1
+}
+
+// ^[0-9a-f]{n}$
+pure flow lowerHexExactK3(base: Int, len: Int, n: Int) -> Int
+contract {
+  intent { "Return +1 iff the string is exactly n lowercase hex digits." }
+  effects {}
+}
+{
+  if n < 0 { return -1 }
+  if n > 32768 { return -1 }
+  if len != n { return -1 }
+  return rangeAllClassK3(base, len, 0, len, 1)
+}
+
+// ^sha256:[0-9a-f]{n}$
+pure flow sha256PrefixedHexK3(base: Int, len: Int, n: Int) -> Int
+contract {
+  intent { "Return +1 iff the string is 'sha256:' followed by exactly n lowercase hex digits." }
+  effects {}
+}
+{
+  if n < 0 { return -1 }
+  if n > 32760 { return -1 }
+  let want: Int = n + 7
+  if len != want { return -1 }
+  if unitAt(base, len, 0) != 115 { return -1 }
+  if unitAt(base, len, 1) != 104 { return -1 }
+  if unitAt(base, len, 2) != 97 { return -1 }
+  if unitAt(base, len, 3) != 50 { return -1 }
+  if unitAt(base, len, 4) != 53 { return -1 }
+  if unitAt(base, len, 5) != 54 { return -1 }
+  if unitAt(base, len, 6) != 58 { return -1 }
+  return rangeAllClassK3(base, len, 7, len, 1)
+}
+
+// ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$
+pure flow utcStampK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the string is a UTC ISO timestamp YYYY-MM-DDTHH:MM:SS.sssZ." }
+  effects {}
+}
+{
+  if len != 24 { return -1 }
+  if unitAt(base, len, 4) != 45 { return -1 }
+  if unitAt(base, len, 7) != 45 { return -1 }
+  if unitAt(base, len, 10) != 84 { return -1 }
+  if unitAt(base, len, 13) != 58 { return -1 }
+  if unitAt(base, len, 16) != 58 { return -1 }
+  if unitAt(base, len, 19) != 46 { return -1 }
+  if unitAt(base, len, 23) != 90 { return -1 }
+  if rangeAllClassK3(base, len, 0, 4, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 5, 7, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 8, 10, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 11, 13, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 14, 16, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 17, 19, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 20, 23, 2) != 1 { return -1 }
+  return 1
+}
+
+// ^run-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.json$
+pure flow runFileNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the string is a run-YYYY-MM-DDTHH-MM-SS.json snapshot name." }
+  effects {}
+}
+{
+  if len != 28 { return -1 }
+  if unitAt(base, len, 0) != 114 { return -1 }
+  if unitAt(base, len, 1) != 117 { return -1 }
+  if unitAt(base, len, 2) != 110 { return -1 }
+  if unitAt(base, len, 3) != 45 { return -1 }
+  if unitAt(base, len, 8) != 45 { return -1 }
+  if unitAt(base, len, 11) != 45 { return -1 }
+  if unitAt(base, len, 14) != 84 { return -1 }
+  if unitAt(base, len, 17) != 45 { return -1 }
+  if unitAt(base, len, 20) != 45 { return -1 }
+  if unitAt(base, len, 23) != 46 { return -1 }
+  if unitAt(base, len, 24) != 106 { return -1 }
+  if unitAt(base, len, 25) != 115 { return -1 }
+  if unitAt(base, len, 26) != 111 { return -1 }
+  if unitAt(base, len, 27) != 110 { return -1 }
+  if rangeAllClassK3(base, len, 4, 8, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 9, 11, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 12, 14, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 15, 17, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 18, 20, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 21, 23, 2) != 1 { return -1 }
+  return 1
+}
+
+// ^full-suite-.*\.json$
+pure flow fullSuiteFileNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the string starts with full-suite-, ends with .json, and the middle has no line terminator." }
+  effects {}
+}
+{
+  if len < 16 { return -1 }
+  if len > 32768 { return -1 }
+  if unitAt(base, len, 0) != 102 { return -1 }
+  if unitAt(base, len, 1) != 117 { return -1 }
+  if unitAt(base, len, 2) != 108 { return -1 }
+  if unitAt(base, len, 3) != 108 { return -1 }
+  if unitAt(base, len, 4) != 45 { return -1 }
+  if unitAt(base, len, 5) != 115 { return -1 }
+  if unitAt(base, len, 6) != 117 { return -1 }
+  if unitAt(base, len, 7) != 105 { return -1 }
+  if unitAt(base, len, 8) != 116 { return -1 }
+  if unitAt(base, len, 9) != 101 { return -1 }
+  if unitAt(base, len, 10) != 45 { return -1 }
+  let end: Int = len - 5
+  if unitAt(base, len, end) != 46 { return -1 }
+  if unitAt(base, len, len - 4) != 106 { return -1 }
+  if unitAt(base, len, len - 3) != 115 { return -1 }
+  if unitAt(base, len, len - 2) != 111 { return -1 }
+  if unitAt(base, len, len - 1) != 110 { return -1 }
+  mut i: Int = 11
+  mut bad: Int = 0
+  while i < end {
+    let c: Int = unitAt(base, len, i)
+    let stop: Int = isLineTerminatorCu(c)
+    bad = markLatch(bad, stop)
+    i = advanceOrStop(i, end, stop)
+  }
+  if bad == 1 { return -1 }
+  return 1
+}
+
+// ^2026-[0-9]{2}-[0-9]{2}_[a-z0-9-]+$
+pure flow archiveNameK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the string is a 2026-MM-DD_ archive name with a lowercase tail." }
+  effects {}
+}
+{
+  if len < 12 { return -1 }
+  if len > 32768 { return -1 }
+  if unitAt(base, len, 0) != 50 { return -1 }
+  if unitAt(base, len, 1) != 48 { return -1 }
+  if unitAt(base, len, 2) != 50 { return -1 }
+  if unitAt(base, len, 3) != 54 { return -1 }
+  if unitAt(base, len, 4) != 45 { return -1 }
+  if unitAt(base, len, 7) != 45 { return -1 }
+  if unitAt(base, len, 10) != 95 { return -1 }
+  if rangeAllClassK3(base, len, 5, 7, 2) != 1 { return -1 }
+  if rangeAllClassK3(base, len, 8, 10, 2) != 1 { return -1 }
+  return rangeAllClassK3(base, len, 11, len, 4)
+}
+
+// ^[A-Za-z][A-Za-z0-9-]*$
+pure flow tokenK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the string is an ASCII letter followed by letters, digits, or dashes." }
+  effects {}
+}
+{
+  if len < 1 { return -1 }
+  if len > 32768 { return -1 }
+  if isAsciiLetterCu(unitAt(base, len, 0)) == 0 { return -1 }
+  return rangeAllClassK3(base, len, 1, len, 3)
+}
+
+pure flow prefixBenchmarks(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 11 iff the string starts with 'benchmarks/'." }
+  effects {}
+}
+{
+  if len < 11 { return 0 }
+  if unitAt(base, len, 0) != 98 { return 0 }
+  if unitAt(base, len, 1) != 101 { return 0 }
+  if unitAt(base, len, 2) != 110 { return 0 }
+  if unitAt(base, len, 3) != 99 { return 0 }
+  if unitAt(base, len, 4) != 104 { return 0 }
+  if unitAt(base, len, 5) != 109 { return 0 }
+  if unitAt(base, len, 6) != 97 { return 0 }
+  if unitAt(base, len, 7) != 114 { return 0 }
+  if unitAt(base, len, 8) != 107 { return 0 }
+  if unitAt(base, len, 9) != 115 { return 0 }
+  if unitAt(base, len, 10) != 47 { return 0 }
+  return 11
+}
+
+pure flow prefixEvidence(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 9 iff the string starts with 'evidence/'." }
+  effects {}
+}
+{
+  if len < 9 { return 0 }
+  if unitAt(base, len, 0) != 101 { return 0 }
+  if unitAt(base, len, 1) != 118 { return 0 }
+  if unitAt(base, len, 2) != 105 { return 0 }
+  if unitAt(base, len, 3) != 100 { return 0 }
+  if unitAt(base, len, 4) != 101 { return 0 }
+  if unitAt(base, len, 5) != 110 { return 0 }
+  if unitAt(base, len, 6) != 99 { return 0 }
+  if unitAt(base, len, 7) != 101 { return 0 }
+  if unitAt(base, len, 8) != 47 { return 0 }
+  return 9
+}
+
+pure flow suitePrefixFromBenchmarks(bench: Int, base: Int, len: Int) -> Int
+contract {
+  intent { "Return the benchmarks prefix length when present, else try evidence." }
+  effects {}
+}
+{
+  if bench != 0 { return bench }
+  if len >= 9 { return prefixEvidence(base, len) }
+  return 0
+}
+
+pure flow suitePrefixLen(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the length of a 'benchmarks/' or 'evidence/' prefix, or 0." }
+  effects {}
+}
+{
+  if len >= 11 { return suitePrefixFromBenchmarks(prefixBenchmarks(base, len), base, len) }
+  if len >= 9 { return prefixEvidence(base, len) }
+  return 0
+}
+
+// ^(?:benchmarks|evidence)\/[a-z0-9][a-z0-9./-]*$
+pure flow suitePathK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the string is a benchmarks/ or evidence/ relative suite path." }
+  effects {}
+}
+{
+  if len < 10 { return -1 }
+  if len > 32768 { return -1 }
+  let prefix: Int = suitePrefixLen(base, len)
+  if prefix < 9 { return -1 }
+  if prefix > 11 { return -1 }
+  if len <= prefix { return -1 }
+  if isLowerAlnumFirst(unitAt(base, len, prefix)) == 0 { return -1 }
+  return rangeAllClassK3(base, len, prefix + 1, len, 5)
+}
+
+// ^results\/[a-zA-Z0-9._/-]+$
+pure flow sourcePathK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the string is a results/ path of admitted characters." }
+  effects {}
+}
+{
+  if len < 9 { return -1 }
+  if len > 32768 { return -1 }
+  if unitAt(base, len, 0) != 114 { return -1 }
+  if unitAt(base, len, 1) != 101 { return -1 }
+  if unitAt(base, len, 2) != 115 { return -1 }
+  if unitAt(base, len, 3) != 117 { return -1 }
+  if unitAt(base, len, 4) != 108 { return -1 }
+  if unitAt(base, len, 5) != 116 { return -1 }
+  if unitAt(base, len, 6) != 115 { return -1 }
+  if unitAt(base, len, 7) != 47 { return -1 }
+  return rangeAllClassK3(base, len, 8, len, 6)
+}
+
+pure flow endsWithExeLower(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff the string ends with '.exe' exactly (lowercase)." }
+  effects {}
+}
+{
+  if len < 4 { return 0 }
+  if len > 32768 { return 0 }
+  if unitAt(base, len, len - 4) != 46 { return 0 }
+  if unitAt(base, len, len - 3) != 101 { return 0 }
+  if unitAt(base, len, len - 2) != 120 { return 0 }
+  if unitAt(base, len, len - 1) != 101 { return 0 }
+  return 1
+}
+
+pure flow pythonBodyEnd(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the length excluding an optional lowercase '.exe' suffix." }
+  effects {}
+}
+{
+  if len < 10 { return len }
+  if len > 32768 { return len }
+  if endsWithExeLower(base, len) == 1 { return len - 4 }
+  return len
+}
+
+// ^(?:python|python3(?:\.\d+)?)(?:\.exe)?$
+pure flow pythonCommandK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the lowercase command name is python, python3, python3.<digits>, optionally with .exe." }
+  effects {}
+}
+{
+  if len < 6 { return -1 }
+  if len > 32768 { return -1 }
+  if unitAt(base, len, 0) != 112 { return -1 }
+  if unitAt(base, len, 1) != 121 { return -1 }
+  if unitAt(base, len, 2) != 116 { return -1 }
+  if unitAt(base, len, 3) != 104 { return -1 }
+  if unitAt(base, len, 4) != 111 { return -1 }
+  if unitAt(base, len, 5) != 110 { return -1 }
+  let end: Int = pythonBodyEnd(base, len)
+  if end == 6 { return 1 }
+  if unitAt(base, len, 6) != 51 { return -1 }
+  if end == 7 { return 1 }
+  if unitAt(base, len, 7) != 46 { return -1 }
+  if end < 9 { return -1 }
+  return rangeAllClassK3(base, len, 8, end, 2)
+}
+
+// /\.exe$/i
+pure flow endsWithExeIgnoreCaseK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the string ends with '.exe' ignoring ASCII case." }
+  effects {}
+}
+{
+  if len < 4 { return -1 }
+  if len > 32768 { return -1 }
+  if unitAt(base, len, len - 4) != 46 { return -1 }
+  if lowerAscii(unitAt(base, len, len - 3)) != 101 { return -1 }
+  if lowerAscii(unitAt(base, len, len - 2)) != 120 { return -1 }
+  if lowerAscii(unitAt(base, len, len - 1)) != 101 { return -1 }
+  return 1
+}
+
+pure flow leftBoundaryOk(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff index i is the start or follows a path separator." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i > 32768 { return 0 }
+  if i == 0 { return 1 }
+  if isPathSepCu(unitAt(base, len, i - 1)) == 1 { return 1 }
+  return 0
+}
+
+pure flow windowsAppsAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff a delimited WindowsApps segment (ASCII case-insensitive) starts at i." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i > 32768 { return 0 }
+  if len < 11 { return 0 }
+  if len > 32768 { return 0 }
+  if leftBoundaryOk(base, len, i) == 0 { return 0 }
+  if lowerAscii(unitAt(base, len, i)) != 119 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 1)) != 105 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 2)) != 110 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 3)) != 100 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 4)) != 111 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 5)) != 119 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 6)) != 115 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 7)) != 97 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 8)) != 112 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 9)) != 112 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 10)) != 115 { return 0 }
+  let after: Int = i + 11
+  if after >= len { return 1 }
+  if isPathSepCu(unitAt(base, len, after)) == 1 { return 1 }
+  return 0
+}
+
+// /(?:^|[\\/])WindowsApps(?:[\\/]|$)/iu
+pure flow windowsAppsSegmentK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the path contains a WindowsApps segment delimited by separators or ends." }
+  effects {}
+}
+{
+  if len < 11 { return -1 }
+  if len > 32768 { return -1 }
+  mut i: Int = 0
+  mut found: Int = 0
+  let last: Int = len - 11
+  while i <= last {
+    let hit: Int = windowsAppsAt(base, len, i)
+    found = markLatch(found, hit)
+    i = nextSearchIndex(i, last, hit)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+// /^#{2,3}\s/
+pure flow headingLineK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the line starts with two or three '#' followed by whitespace." }
+  effects {}
+}
+{
+  if len < 3 { return -1 }
+  if len > 32768 { return -1 }
+  if unitAt(base, len, 0) != 35 { return -1 }
+  if unitAt(base, len, 1) != 35 { return -1 }
+  if unitAt(base, len, 2) == 35 {
+    if len < 4 { return -1 }
+    if isSpaceCu(unitAt(base, len, 3)) == 1 { return 1 }
+    return -1
+  }
+  if isSpaceCu(unitAt(base, len, 2)) == 1 { return 1 }
+  return -1
+}
+
+// Compare staged units [at, at+n) of A (at baseA) against [0, n) of B (at baseB = 65536).
+pure flow unitsEqualAtK3(baseA: Int, lenA: Int, at: Int, lenB: Int, n: Int, foldCase: Int) -> Int
+contract {
+  intent { "Return 1 iff n code units of A starting at 'at' equal the first n units of B (at byte offset 65536)." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenA > 32768 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenB > 32768 { return 0 }
+  if at < 0 { return 0 }
+  if at > 32768 { return 0 }
+  if n < 0 { return 0 }
+  if n > lenB { return 0 }
+  if at + n > lenA { return 0 }
+  mut i: Int = 0
+  mut bad: Int = 0
+  while i < n {
+    let ca: Int = foldMaybe(unitAt(baseA, lenA, at + i), foldCase)
+    let cb: Int = foldMaybe(unitAt(65536, lenB, i), foldCase)
+    let stop: Int = differsBit(ca, cb)
+    bad = markLatch(bad, stop)
+    i = advanceOrStop(i, n, stop)
+  }
+  if bad == 1 { return 0 }
+  return 1
+}
+
+pure flow indexOfUnits(baseA: Int, lenA: Int, lenB: Int, from: Int, foldCase: Int) -> Int
+contract {
+  intent { "Return the first index >= from at which B (at byte offset 65536) occurs in A, or -1." }
+  effects {}
+}
+{
+  if lenA < 0 { return -1 }
+  if lenA > 32768 { return -1 }
+  if lenB <= 0 { return -1 }
+  if lenB > lenA { return -1 }
+  if from < 0 { return -1 }
+  if from > lenA { return -1 }
+  mut i: Int = from
+  mut hit: Int = -1
+  let last: Int = lenA - lenB
+  while i <= last {
+    let m: Int = unitsEqualAtK3(baseA, lenA, i, lenB, lenB, foldCase)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIndex(i, last, m)
+  }
+  return hit
+}
+
+pure flow countUnits(baseA: Int, lenA: Int, lenB: Int, foldCase: Int) -> Int
+contract {
+  intent { "Count non-overlapping occurrences of B (at byte offset 65536) in A." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenA > 32768 { return 0 }
+  if lenB <= 0 { return 0 }
+  if lenB > lenA { return 0 }
+  mut i: Int = 0
+  mut count: Int = 0
+  let last: Int = lenA - lenB
+  while i <= last {
+    let m: Int = unitsEqualAtK3(baseA, lenA, i, lenB, lenB, foldCase)
+    count = incCountBounded(count, m)
+    i = nextCountIndex(i, lenB, m)
+  }
+  return count
+}
+
+pure flow incCountBounded(count: Int, m: Int) -> Int
+contract {
+  intent { "Increment count by m (0 or 1), capped within bounded slice size." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if count > 32768 { return 32768 }
+  if m == 1 { return count + 1 }
+  return count
+}
+
+pure flow wordBitAt(base: Int, len: Int, i: Int, inRange: Bool) -> Int
+contract {
+  intent { "Return 1 iff index i is in range and holds a word character." }
+  effects {}
+}
+{
+  if inRange == false { return 0 }
+  return isWordCu(unitAt(base, len, i))
+}
+
+pure flow wordBoundaryBefore(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff a regex word boundary exists before index i." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i > 32768 { return 0 }
+  if len < 0 { return 0 }
+  if len > 32768 { return 0 }
+  let prev: Int = wordBitAt(base, len, i - 1, i > 0)
+  let cur: Int = wordBitAt(base, len, i, i < len)
+  if prev != cur { return 1 }
+  return 0
+}
+
+pure flow wordBoundedAt(baseA: Int, lenA: Int, i: Int, lenB: Int) -> Int
+contract {
+  intent { "Return 1 iff B occurs at i and both ends are word boundaries." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i > 32768 { return 0 }
+  if lenB <= 0 { return 0 }
+  if lenB > 32768 { return 0 }
+  if unitsEqualAtK3(baseA, lenA, i, lenB, lenB, 0) == 0 { return 0 }
+  if wordBoundaryBefore(baseA, lenA, i) == 0 { return 0 }
+  if wordBoundaryBefore(baseA, lenA, i + lenB) == 0 { return 0 }
+  return 1
+}
+
+pure flow countWordBoundedUnits(baseA: Int, lenA: Int, lenB: Int) -> Int
+contract {
+  intent { "Count non-overlapping word-bounded occurrences of B (at byte offset 65536) in A." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenA > 32768 { return 0 }
+  if lenB <= 0 { return 0 }
+  if lenB > lenA { return 0 }
+  mut i: Int = 0
+  mut count: Int = 0
+  let last: Int = lenA - lenB
+  while i <= last {
+    let m: Int = wordBoundedAt(baseA, lenA, i, lenB)
+    count = incCountBounded(count, m)
+    i = nextCountIndex(i, lenB, m)
+  }
+  return count
+}
+
+pure flow headingTextStart(baseA: Int, lenA: Int) -> Int
+contract {
+  intent { "Return the index after the leading ## or ### marker." }
+  effects {}
+}
+{
+  if unitAt(baseA, lenA, 2) == 35 { return 3 }
+  return 2
+}
+
+pure flow advanceWhile(i: Int, cont: Int) -> Int
+contract {
+  intent { "Advance by one while cont is 1; otherwise return a terminal index." }
+  effects {}
+}
+{
+  if i < 0 { return 32769 }
+  if i > 32768 { return 32769 }
+  if cont == 1 { return i + 1 }
+  return 32769
+}
+
+pure flow skipSpaces(base: Int, len: Int, from: Int) -> Int
+contract {
+  intent { "Return the first index >= from whose code unit is not whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 32768 { return 0 }
+  if from < 0 { return 0 }
+  if from > len { return len }
+  mut i: Int = from
+  mut out: Int = len
+  while i < len {
+    let s: Int = isSpaceCu(unitAt(base, len, i))
+    out = hitIndex(out, i, stopWhenBadClass(s))
+    i = advanceWhile(i, s)
+  }
+  return out
+}
+
+// Section heading: /^#{2,3}\s+NAME\b/ where NAME is staged at base 65536 (lenB).
+pure flow sectionHeadingK3(baseA: Int, lenA: Int, lenB: Int) -> Int
+contract {
+  intent { "Return +1 iff the line is a level 2-3 heading whose text begins with B followed by a word boundary." }
+  effects {}
+}
+{
+  if lenA < 3 { return -1 }
+  if lenA > 32768 { return -1 }
+  if lenB < 0 { return -1 }
+  if lenB > 32768 { return -1 }
+  if unitAt(baseA, lenA, 0) != 35 { return -1 }
+  if unitAt(baseA, lenA, 1) != 35 { return -1 }
+  let start: Int = headingTextStart(baseA, lenA)
+  if isSpaceCu(unitAt(baseA, lenA, start)) == 0 { return -1 }
+  let textStart: Int = skipSpaces(baseA, lenA, start)
+  if textStart < 0 { return -1 }
+  if textStart > 32768 { return -1 }
+  if unitsEqualAtK3(baseA, lenA, textStart, lenB, lenB, 0) == 0 { return -1 }
+  if wordBoundaryBefore(baseA, lenA, textStart + lenB) == 0 { return -1 }
+  return 1
+}
+
+pure flow rustEnd(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return end of 'Rust' at i or -1." }
+  effects {}
+}
+{
+  if i < 0 { return -1 }
+  if i > 32768 { return -1 }
+  if literalEq(base, len, i, 2, 115) == 0 { return -1 }
+  if literalEq(base, len, i, 3, 116) == 0 { return -1 }
+  return i + 4
+}
+
+pure flow nodeEnd(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return end of 'Node.js' at i or -1." }
+  effects {}
+}
+{
+  if i < 0 { return -1 }
+  if i > 32768 { return -1 }
+  if literalEq(base, len, i, 1, 111) == 0 { return -1 }
+  if literalEq(base, len, i, 2, 100) == 0 { return -1 }
+  if literalEq(base, len, i, 3, 101) == 0 { return -1 }
+  if literalEq(base, len, i, 4, 46) == 0 { return -1 }
+  if literalEq(base, len, i, 5, 106) == 0 { return -1 }
+  if literalEq(base, len, i, 6, 115) == 0 { return -1 }
+  return i + 7
+}
+
+pure flow pythonEnd(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return end of 'Python' at i or -1." }
+  effects {}
+}
+{
+  if i < 0 { return -1 }
+  if i > 32768 { return -1 }
+  if literalEq(base, len, i, 1, 121) == 0 { return -1 }
+  if literalEq(base, len, i, 2, 116) == 0 { return -1 }
+  if literalEq(base, len, i, 3, 104) == 0 { return -1 }
+  if literalEq(base, len, i, 4, 111) == 0 { return -1 }
+  if literalEq(base, len, i, 5, 110) == 0 { return -1 }
+  return i + 6
+}
+
+pure flow cppEnd(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return end of 'C++' at i or -1." }
+  effects {}
+}
+{
+  if i < 0 { return -1 }
+  if i > 32768 { return -1 }
+  if literalEq(base, len, i, 1, 43) == 0 { return -1 }
+  if literalEq(base, len, i, 2, 43) == 0 { return -1 }
+  return i + 3
+}
+
+pure flow avxDigitEnd(base: Int, len: Int, at: Int) -> Int
+contract {
+  intent { "Return at+1 when a digit is at 'at', else -1." }
+  effects {}
+}
+{
+  if at < 0 { return -1 }
+  if at > 32768 { return -1 }
+  if isDigitCu(unitAt(base, len, at)) == 1 { return at + 1 }
+  return -1
+}
+
+pure flow avxEnd(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return end of 'AVX-?digit' at i or -1." }
+  effects {}
+}
+{
+  if i < 0 { return -1 }
+  if i > 32768 { return -1 }
+  if literalEq(base, len, i, 1, 86) == 0 { return -1 }
+  if literalEq(base, len, i, 2, 88) == 0 { return -1 }
+  if literalEq(base, len, i, 3, 45) == 1 { return avxDigitEnd(base, len, i + 4) }
+  return avxDigitEnd(base, len, i + 3)
+}
+
+pure flow nativeColumnEnd(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the end index of a native column token at i, or -1." }
+  effects {}
+}
+{
+  if literalEq(base, len, i, 0, 82) == 1 {
+    if literalEq(base, len, i, 1, 117) == 1 { return rustEnd(base, len, i) }
+    return -1
+  }
+  if literalEq(base, len, i, 0, 78) == 1 { return nodeEnd(base, len, i) }
+  if literalEq(base, len, i, 0, 80) == 1 { return pythonEnd(base, len, i) }
+  if literalEq(base, len, i, 0, 67) == 1 { return cppEnd(base, len, i) }
+  if literalEq(base, len, i, 0, 65) == 1 { return avxEnd(base, len, i) }
+  return -1
+}
+
+pure flow nativeColumnAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff a word-bounded native column name starts at i." }
+  effects {}
+}
+{
+  if wordBoundaryBefore(base, len, i) == 0 { return 0 }
+  let e: Int = nativeColumnEnd(base, len, i)
+  if e < 0 { return 0 }
+  if wordBoundaryBefore(base, len, e) == 0 { return 0 }
+  return 1
+}
+
+// /\b(Rust|Node\.js|Python|C\+\+|AVX-?\d)\b/
+pure flow nativeColumnHeaderK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the header row names a native runtime column." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 32768 { return -1 }
+  mut i: Int = 0
+  mut found: Int = 0
+  while i < len {
+    let m: Int = nativeColumnAt(base, len, i)
+    found = markLatch(found, m)
+    i = nextSearchIndex(i, len, m)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+pure flow bSlashOpAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff 'B/op' (case-insensitive) starts at i." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i > 32768 { return 0 }
+  if lowerAscii(unitAt(base, len, i)) != 98 { return 0 }
+  if unitAt(base, len, i + 1) != 47 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 2)) != 111 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 3)) != 112 { return 0 }
+  return 1
+}
+
+pure flow skipOptionalS(base: Int, len: Int, at: Int) -> Int
+contract {
+  intent { "Skip one optional ASCII s/S at 'at'." }
+  effects {}
+}
+{
+  if at < 0 { return 0 }
+  if at > 32768 { return 32768 }
+  if lowerAscii(unitAt(base, len, at)) == 115 { return at + 1 }
+  return at
+}
+
+pure flow bytesFormAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff 'bytes?' whitespace* '/' whitespace* 'op' starts at i." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i > 32768 { return 0 }
+  if lowerAscii(unitAt(base, len, i)) != 98 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 1)) != 121 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 2)) != 116 { return 0 }
+  if lowerAscii(unitAt(base, len, i + 3)) != 101 { return 0 }
+  let afterByte: Int = skipOptionalS(base, len, i + 4)
+  let slash: Int = skipSpaces(base, len, afterByte)
+  if slash < 0 { return 0 }
+  if slash > 32768 { return 0 }
+  if unitAt(base, len, slash) != 47 { return 0 }
+  let afterSlash: Int = skipSpaces(base, len, slash + 1)
+  if afterSlash < 0 { return 0 }
+  if afterSlash > 32768 { return 0 }
+  if lowerAscii(unitAt(base, len, afterSlash)) != 111 { return 0 }
+  if lowerAscii(unitAt(base, len, afterSlash + 1)) != 112 { return 0 }
+  return 1
+}
+
+pure flow bytesPerOpAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff a bytes/op or B/op mention starts at i." }
+  effects {}
+}
+{
+  if bytesFormAt(base, len, i) == 1 { return 1 }
+  if bSlashOpAt(base, len, i) == 1 { return 1 }
+  return 0
+}
+
+// /bytes?\s*\/\s*op|B\/op/i
+pure flow bytesPerOpK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the text mentions bytes/op or B/op (ASCII case-insensitive)." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 32768 { return -1 }
+  mut i: Int = 0
+  mut found: Int = 0
+  while i < len {
+    let m: Int = bytesPerOpAt(base, len, i)
+    found = markLatch(found, m)
+    i = nextSearchIndex(i, len, m)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+pure flow extDotAt(base: Int, len: Int, at: Int) -> Int
+contract {
+  intent { "Return 1 iff a dot is at index at." }
+  effects {}
+}
+{
+  if at < 0 { return 0 }
+  if unitAt(base, len, at) == 46 { return 1 }
+  return 0
+}
+
+pure flow extOne(base: Int, len: Int, at: Int) -> Int
+contract {
+  intent { "Return +1 iff the one-letter extension is c." }
+  effects {}
+}
+{
+  if lc(base, len, at) == 99 { return 1 }
+  return -1
+}
+
+pure flow extTwo(base: Int, len: Int, at: Int) -> Int
+contract {
+  intent { "Return +1 iff the two-letter extension is go, js, py, rs, or ts." }
+  effects {}
+}
+{
+  if at < 0 { return -1 }
+  if at > 32768 { return -1 }
+  let a: Int = lc(base, len, at)
+  let c: Int = lc(base, len, at + 1)
+  if a == 103 && c == 111 { return 1 }
+  if a == 106 && c == 115 { return 1 }
+  if a == 112 && c == 121 { return 1 }
+  if a == 114 && c == 115 { return 1 }
+  if a == 116 && c == 115 { return 1 }
+  return -1
+}
+
+pure flow extThree(base: Int, len: Int, at: Int) -> Int
+contract {
+  intent { "Return +1 iff the three-letter extension is cpp, mjs, or wat." }
+  effects {}
+}
+{
+  if at < 0 { return -1 }
+  if at > 32768 { return -1 }
+  let a: Int = lc(base, len, at)
+  let c: Int = lc(base, len, at + 1)
+  let d: Int = lc(base, len, at + 2)
+  if a == 99 && c == 112 && d == 112 { return 1 }
+  if a == 109 && c == 106 && d == 115 { return 1 }
+  if a == 119 && c == 97 && d == 116 { return 1 }
+  return -1
+}
+
+pure flow extFive(base: Int, len: Int, at: Int) -> Int
+contract {
+  intent { "Return +1 iff the five-letter extension is fungi." }
+  effects {}
+}
+{
+  if at < 0 { return -1 }
+  if at > 32768 { return -1 }
+  if lc(base, len, at) != 102 { return -1 }
+  if lc(base, len, at + 1) != 117 { return -1 }
+  if lc(base, len, at + 2) != 110 { return -1 }
+  if lc(base, len, at + 3) != 103 { return -1 }
+  if lc(base, len, at + 4) != 105 { return -1 }
+  return 1
+}
+
+// /\.(?:c|cpp|fungi|go|js|mjs|py|rs|ts|wat)$/i
+pure flow sourceExtensionK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the file name ends with an admitted source extension (case-insensitive)." }
+  effects {}
+}
+{
+  if len < 2 { return -1 }
+  if len > 32768 { return -1 }
+  if extDotAt(base, len, len - 2) == 1 { return extOne(base, len, len - 1) }
+  if len < 3 { return -1 }
+  if extDotAt(base, len, len - 3) == 1 { return extTwo(base, len, len - 2) }
+  if len < 4 { return -1 }
+  if extDotAt(base, len, len - 4) == 1 { return extThree(base, len, len - 3) }
+  if len < 6 { return -1 }
+  if extDotAt(base, len, len - 6) == 1 { return extFive(base, len, len - 5) }
+  return -1
+}
+
+pure flow indexOfUnit(base: Int, len: Int, from: Int, code: Int) -> Int
+contract {
+  intent { "Return the first index >= from holding code, or -1." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 32768 { return -1 }
+  if from < 0 { return -1 }
+  if from >= len { return -1 }
+  mut i: Int = from
+  mut hit: Int = -1
+  while i < len {
+    let m: Int = unitEqualsBit(unitAt(base, len, i), code)
+    hit = hitIndex(hit, i, m)
+    i = nextSearchIndex(i, len, m)
+  }
+  return hit
+}
+
+pure flow titleOpenAt(base: Int, len: Int, at: Int) -> Int
+contract {
+  intent { "Return 1 iff '<title>' (case-insensitive) starts at 'at'." }
+  effects {}
+}
+{
+  if at < 0 { return 0 }
+  if at > 32768 { return 0 }
+  if unitAt(base, len, at) != 60 { return 0 }
+  if lc(base, len, at + 1) != 116 { return 0 }
+  if lc(base, len, at + 2) != 105 { return 0 }
+  if lc(base, len, at + 3) != 116 { return 0 }
+  if lc(base, len, at + 4) != 108 { return 0 }
+  if lc(base, len, at + 5) != 101 { return 0 }
+  if unitAt(base, len, at + 6) != 62 { return 0 }
+  return 1
+}
+
+pure flow titleCloseAt(base: Int, len: Int, at: Int) -> Int
+contract {
+  intent { "Return 1 iff '</title>' (case-insensitive) starts at 'at'." }
+  effects {}
+}
+{
+  if at < 0 { return 0 }
+  if at > 32768 { return 0 }
+  if unitAt(base, len, at) != 60 { return 0 }
+  if unitAt(base, len, at + 1) != 47 { return 0 }
+  if lc(base, len, at + 2) != 116 { return 0 }
+  if lc(base, len, at + 3) != 105 { return 0 }
+  if lc(base, len, at + 4) != 116 { return 0 }
+  if lc(base, len, at + 5) != 108 { return 0 }
+  if lc(base, len, at + 6) != 101 { return 0 }
+  if unitAt(base, len, at + 7) != 62 { return 0 }
+  return 1
+}
+
+// /^<!doctype html><meta[^>]*><title>[^<]*<\/title>/i : returns the matched prefix length, or -1.
+pure flow doctypePrefixLength(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the length of the leading doctype/meta/title prefix, or -1 when absent." }
+  effects {}
+}
+{
+  if len < 36 { return -1 }
+  if len > 32768 { return -1 }
+  if lc(base, len, 0) != 60 { return -1 }
+  if lc(base, len, 1) != 33 { return -1 }
+  if lc(base, len, 2) != 100 { return -1 }
+  if lc(base, len, 3) != 111 { return -1 }
+  if lc(base, len, 4) != 99 { return -1 }
+  if lc(base, len, 5) != 116 { return -1 }
+  if lc(base, len, 6) != 121 { return -1 }
+  if lc(base, len, 7) != 112 { return -1 }
+  if lc(base, len, 8) != 101 { return -1 }
+  if unitAt(base, len, 9) != 32 { return -1 }
+  if lc(base, len, 10) != 104 { return -1 }
+  if lc(base, len, 11) != 116 { return -1 }
+  if lc(base, len, 12) != 109 { return -1 }
+  if lc(base, len, 13) != 108 { return -1 }
+  if unitAt(base, len, 14) != 62 { return -1 }
+  if lc(base, len, 15) != 60 { return -1 }
+  if lc(base, len, 16) != 109 { return -1 }
+  if lc(base, len, 17) != 101 { return -1 }
+  if lc(base, len, 18) != 116 { return -1 }
+  if lc(base, len, 19) != 97 { return -1 }
+  let gt: Int = indexOfUnit(base, len, 20, 62)
+  if gt < 20 { return -1 }
+  if gt > 32768 { return -1 }
+  if titleOpenAt(base, len, gt + 1) == 0 { return -1 }
+  let lt: Int = indexOfUnit(base, len, gt + 8, 60)
+  if lt < 28 { return -1 }
+  if lt > 32768 { return -1 }
+  if titleCloseAt(base, len, lt) == 0 { return -1 }
+  return lt + 8
+}
+
+pure flow webGpuLiteralAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return 1 iff 'WebGPU' starts at i." }
+  effects {}
+}
+{
+  if i < 0 { return 0 }
+  if i > 32768 { return 0 }
+  if unitAt(base, len, i) != 87 { return 0 }
+  if unitAt(base, len, i + 1) != 101 { return 0 }
+  if unitAt(base, len, i + 2) != 98 { return 0 }
+  if unitAt(base, len, i + 3) != 71 { return 0 }
+  if unitAt(base, len, i + 4) != 80 { return 0 }
+  if unitAt(base, len, i + 5) != 85 { return 0 }
+  return 1
+}
+
+pure flow webGpuCaptureStart(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the capture start for a WebGPU match at i, or -1." }
+  effects {}
+}
+{
+  if i < 0 { return -1 }
+  if i > 32768 { return -1 }
+  if webGpuLiteralAt(base, len, i) == 0 { return -1 }
+  let a: Int = skipSpaces(base, len, i + 6)
+  if a < 0 { return -1 }
+  if a > 32768 { return -1 }
+  if isDashCu(unitAt(base, len, a)) == 0 { return -1 }
+  return skipSpaces(base, len, a + 1)
+}
+
+pure flow webGpuCaptureEnd(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the capture end (exclusive) for a WebGPU match at i, or -1." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 32768 { return -1 }
+  let s: Int = webGpuCaptureStart(base, len, i)
+  if s < 0 { return -1 }
+  if s >= len { return -1 }
+  let close: Int = indexOfUnit(base, len, s, 41)
+  if close < 0 { return len }
+  if close <= s { return -1 }
+  return close
+}
+
+pure flow webGpuPackAt(base: Int, len: Int, i: Int, e: Int) -> Int
+contract {
+  intent { "Pack capture start and end as start * 40000 + end for a WebGPU match at i." }
+  effects {}
+}
+{
+  if e < 0 { return -1 }
+  if e > 32768 { return -1 }
+  let s: Int = webGpuCaptureStart(base, len, i)
+  if s < 0 { return -1 }
+  if s > 32768 { return -1 }
+  return s * 40000 + e
+}
+
+// /WebGPU\s*[em-dash en-dash hyphen]\s*([^)]+)/ : returns packed start*40000 + end, or -1.
+pure flow webGpuNamePack(base: Int, len: Int) -> Int
+contract {
+  intent { "Locate the WebGPU device name capture; returns start * 40000 + end, or -1." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 32768 { return -1 }
+  mut i: Int = 0
+  mut hit: Int = -1
+  while i < len {
+    let e: Int = webGpuCaptureEnd(base, len, i)
+    let m: Int = nonNegativeBit(e)
+    hit = hitIndex(hit, webGpuPackAt(base, len, i, e), m)
+    i = nextSearchIndex(i, len, m)
+  }
+  return hit
+}
+
+// /\/s$/u
+pure flow endsWithSlashSK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff the string ends with '/s'." }
+  effects {}
+}
+{
+  if len < 2 { return -1 }
+  if len > 32768 { return -1 }
+  if unitAt(base, len, len - 2) != 47 { return -1 }
+  if unitAt(base, len, len - 1) != 115 { return -1 }
+  return 1
+}

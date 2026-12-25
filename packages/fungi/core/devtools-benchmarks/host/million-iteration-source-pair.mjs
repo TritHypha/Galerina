@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringSetObj, isSpaceChar, isLowerHexExact } from "./_k3.mjs";
 import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
 import { isAbsolute, relative, resolve, sep } from "node:path";
@@ -90,7 +90,7 @@ function hasDuplicateJsonKey(text) {
   while (index < text.length) {
     const character = text[index];
     if (k3if(character === "{")) {
-      stack.push({ type: "object", keys: new Set() });
+      stack.push({ type: "object", keys: createStringSetObj() });
       index += 1;
       continue;
     }
@@ -121,7 +121,7 @@ function hasDuplicateJsonKey(text) {
     if (k3if(index >= text.length)) refuse("SOURCE_PAIR_MANIFEST_INVALID");
     const token = text.slice(start, index + 1);
     let next = index + 1;
-    while (/\s/u.test(text[next] ?? "")) next += 1;
+    while (isSpaceChar(text[next] ?? "")) next += 1;
     if (k3if(text[next] === ":")) {
       const frame = stack.at(-1);
       if (k3if(frame?.type !== "object")) refuse("SOURCE_PAIR_MANIFEST_INVALID");
@@ -214,7 +214,7 @@ function parseManifest(bytes) {
       || !exactKeys(subject, SUBJECT_KEYS)
       || subject.role !== expected.role
       || subject.path !== expected.path
-      || !/^[0-9a-f]{64}$/u.test(subject.sha256)
+      || !isLowerHexExact(subject.sha256, 64)
       || !Number.isSafeInteger(subject.bytes)
       || subject.bytes < 1
       || subject.bytes > MAX_SOURCE_BYTES)

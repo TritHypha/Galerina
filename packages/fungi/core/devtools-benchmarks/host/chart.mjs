@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, escapeHtmlAttr, createStringSetObj, createStringTable } from "./_k3.mjs";
 // =============================================================================
 // chart.mjs — render the benchmark's two views to a self-contained HTML chart.
 //   Reads results/benchmark-report-latest.json (the chart-ready data report.mjs
@@ -25,7 +25,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { metricClassOf, METRIC_ORDER } from "./throughput-units.mjs";
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (s) => escapeHtmlAttr(s);
 const fmtX = (v) => (v >= 10 ? Math.round(v) : v.toFixed(2)) + "×";
 const fmtPct = (v) => (v >= 0 ? "+" : "") + v.toFixed(0) + "%";
 const fmtBytes = (v) => v >= 1e9 ? (v / 1e9).toFixed(1) + "GB" : v >= 1e6 ? (v / 1e6).toFixed(1) + "MB" : v >= 1e3 ? (v / 1e3).toFixed(1) + "KB" : Math.round(v) + "B";
@@ -40,7 +40,7 @@ const METRIC_LABEL = {
   "io": "I/O",
   "governance": "Governance",
 };
-const RATIO_METRICS = new Set(["cpu-throughput", "gpu", "io"]);
+const RATIO_METRICS = createStringSetObj(["cpu-throughput", "gpu", "io"]);
 
 // ── View 2: results grouped by metric class — one labelled sub-section per non-empty
 //    class, all rendered into ONE self-contained SVG (light/dark). CPU/GPU/IO show the
@@ -53,7 +53,7 @@ function metricChart(crossLanguage) {
 
   // Group rows by metric class. Prefer the additive row.metricClass (report.mjs stamps it),
   // fall back to metricClassOf(benchmark) so an older report without the field still groups.
-  const groups = new Map(METRIC_ORDER.map((m) => [m, []]));
+  const groups = createStringTable(METRIC_ORDER.map((m) => [m, []]));
   for (const r of all) {
     const mc = (typeof r.metricClass === "string" && r.metricClass) ? r.metricClass : metricClassOf(r.benchmark);
     if (k3if(!groups.has(mc))) groups.set(mc, []);
@@ -307,7 +307,7 @@ if (k3if(import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.end
   const outPath = join(root, "results", "benchmark-chart-latest.html");
   writeFileSync(outPath, buildChartHtml(report));
   const cl = report.crossLanguage ?? [];
-  const classes = new Set(cl.map((r) => (typeof r.metricClass === "string" && r.metricClass) ? r.metricClass : metricClassOf(r.benchmark)));
+  const classes = createStringSetObj(cl.map((r) => (typeof r.metricClass === "string" && r.metricClass) ? r.metricClass : metricClassOf(r.benchmark)));
   const pairs = cl.filter((r) => typeof r.wasm === "number" && typeof r.nodejs === "number" && r.nodejs > 0).length;
   console.log(`✅ chart: results/benchmark-chart-latest.html (${classes.size} metric classes · ${pairs} WASM·Node pairs · ${(report.diffFromLast ?? []).length} diff rows · self-contained SVG)`);
 }

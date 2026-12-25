@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, policy, b, setSnapshot } from "./_k3.mjs";
 // noise-gate.mjs — the fail-closed NOISE PREFLIGHT for the benchmark runner (RD-0394 / task #63, item 1).
 //
 // Why: on a shared/policy-locked dev box the native controls swing 20–47% run-to-run with ZERO code change
@@ -58,7 +58,8 @@ export function spreadStats(samples) {
 
 // Pure verdict — separated from measurement so the self-test can exercise it on synthetic samples.
 export function noiseGateVerdict({ spreadPct, thresholdPct = DEFAULT_THRESHOLD_PCT }) {
-  const measurable = Number.isFinite(spreadPct) && spreadPct <= thresholdPct;
+  const spreadFinite = Number.isFinite(spreadPct);
+  const measurable = policy.noiseGateVerdictK3(b(spreadFinite), b(spreadFinite && spreadPct <= thresholdPct), 1) === 1;
   return {
     verdict: measurable ? "PASSED" : "REFUSED",
     spreadPct: Number.isFinite(spreadPct) ? Math.round(spreadPct * 10) / 10 : null,
@@ -75,13 +76,13 @@ export function measureNoise({ reps = DEFAULT_REPS, iterations = DEFAULT_ITERS, 
   runControl(iterations); // warmup, discarded
   const runs = Array.from({ length: reps }, () => runControl(iterations));
   const samples = runs.map((r) => r.ms);
-  const checksums = new Set(runs.map((r) => r.checksum));
-  const checksumStable = checksums.size === 1;
+  const checksums = setSnapshot(runs.map((r) => r.checksum));
+  const checksumStable = checksums.length === 1;
   const stats = spreadStats(samples);
   const gate = noiseGateVerdict({ spreadPct: stats.spreadPct, thresholdPct });
   // Fail closed if the probe itself is unsound (a drifting checksum means the control is non-deterministic → refuse).
   if (k3if(!checksumStable)) return { ...gate, verdict: "REFUSED", reason: "control checksum unstable — probe unsound, refuse", ...stats, samples: samples.map((s) => Math.round(s * 100) / 100), reps, checksumStable };
-  return { ...gate, ...stats, spreadPct: gate.spreadPct, samples: samples.map((s) => Math.round(s * 100) / 100), reps, checksumStable, checksum: [...checksums][0] };
+  return { ...gate, ...stats, spreadPct: gate.spreadPct, samples: samples.map((s) => Math.round(s * 100) / 100), reps, checksumStable, checksum: checksums[0] };
 }
 
 function selfTest() {

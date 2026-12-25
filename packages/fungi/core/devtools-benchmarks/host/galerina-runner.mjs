@@ -38,7 +38,7 @@ export async function runGalerinaPassiveBenchmark(fungiPath, callCount = 1000) {
 
   // ── Warmup call ──────────────────────────────────────────────────────────
   const runtimeOpts = { pureFastPath: true, sourceTag: fungiPath };
-  await m.executeFlow(mainFlow.name, new Map(), parsed.ast, parsed.flows,
+  await m.executeFlow(mainFlow.name, {}, parsed.ast, parsed.flows,
     undefined, undefined, runtimeOpts, undefined, undefined);
 
   // ── Cold-loop: different results each call (no arg variation possible for
@@ -49,7 +49,7 @@ export async function runGalerinaPassiveBenchmark(fungiPath, callCount = 1000) {
   const tWarm = performance.now();
   let result;
   for (let i = 0; i < callCount; i++) {
-    result = await m.executeFlow(mainFlow.name, new Map(), parsed.ast, parsed.flows,
+    result = await m.executeFlow(mainFlow.name, {}, parsed.ast, parsed.flows,
       undefined, undefined, runtimeOpts, undefined, undefined);
   }
   const warmMs = performance.now() - tWarm;
@@ -65,7 +65,7 @@ export async function runGalerinaPassiveBenchmark(fungiPath, callCount = 1000) {
   const coldCalls = callCount <= 5 ? 1 : Math.min(callCount, 20);
   for (let i = 0; i < coldCalls; i++) {
     m.clearPureFlowCache?.();
-    await m.executeFlow(mainFlow.name, new Map(), parsed.ast, parsed.flows,
+    await m.executeFlow(mainFlow.name, {}, parsed.ast, parsed.flows,
       undefined, undefined, runtimeOpts, undefined, undefined);
   }
   const coldMs = performance.now() - tCold;
@@ -165,7 +165,7 @@ export async function runGalerinaBenchmark(fungiPath, mode = "governed") {
     // arithmetic-threshold doesn't collide with "main()" in compute-mix.
     const runtimeOpts = { pureFastPath: true, sourceTag: fungiPath };
     result = await m.executeFlow(
-      mainFlow.name, new Map(), parsed.ast, parsed.flows,
+      mainFlow.name, {}, parsed.ast, parsed.flows,
       undefined, undefined, runtimeOpts, undefined, manifest,
     );
   } catch (e) {

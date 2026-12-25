@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringSetObj, countTrapOrInv, countWordBounded } from "./_k3.mjs";
 /**
  * Galerina Diagnostic Benchmark Runner
  *
@@ -22,7 +22,7 @@ const ROOT = join(__dir, "../../..");
 const RESULTS_DIR = join(__dir, "../results");
 
 // Track which fungi files have been built in this session (avoid redundant rebuilds per benchmark)
-const _builtFiles = new Set();
+const _builtFiles = createStringSetObj();
 
 // Build a .fungi file to register a fresh manifest before running
 function buildFile(fungiFile) {
@@ -46,7 +46,7 @@ function runGovernanceCheck(fungiFile) {
   const output = (result.stdout ?? "") + (result.stderr ?? "");
   const hasViolation = output.includes("❌") || result.status !== 0;
   // Count trap declarations in the source as a proxy for trap-coverage completeness
-  const trapCount = (output.match(/FUNGI-INV|trap/g) ?? []).length;
+  const trapCount = countTrapOrInv(output);
   return {
     success: result.status === 0,
     stdout: output,
@@ -111,8 +111,8 @@ async function runDiagnostic(benchId, fungiFile, scenarios) {
 
     // Count trap declarations in source as trap-coverage metric
     const src = readFileSync(join(ROOT, targetFile), "utf-8");
-    const trapDeclarations = (src.match(/\btrap\b/g) ?? []).length;
-    const invariantClauses = (src.match(/\bensure\b/g) ?? []).length;
+    const trapDeclarations = countWordBounded(src, "trap");
+    const invariantClauses = countWordBounded(src, "ensure");
 
     const scenario = {
       mode: "gov-check",

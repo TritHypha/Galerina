@@ -1,8 +1,8 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, isUtcStamp } from "./_k3.mjs";
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const UTC_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
+const UTC_STAMP = { test: (v) => isUtcStamp(v) };
 
 function writeAtomic(path, content) {
   const temporary = `${path}.tmp-${process.pid}`;

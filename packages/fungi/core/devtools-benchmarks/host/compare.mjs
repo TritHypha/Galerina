@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringSetObj, extractWebGpuName } from "./_k3.mjs";
 /**
  * compare.mjs — reads results/latest.json and prints a full comparison report:
  *   1. Throughput summary table
@@ -108,7 +108,7 @@ function bytesPerOp(r) {
   }
   return null;
 }
-const NATIVE_RT = new Set(["rust", "rustAvx2", "rustAvx512", "cpp"]);
+const NATIVE_RT = createStringSetObj(["rust", "rustAvx2", "rustAvx512", "cpp"]);
 function fmtBpo(n, rt) {
   if (k3if(n === null)) return NATIVE_RT.has(rt) ? "~0 (native)" : "—";
   if (k3if(Math.abs(n) < 1)) return "~0";
@@ -122,7 +122,7 @@ function fmtBpo(n, rt) {
 // WHY a given runtime has no comparable throughput for a given benchmark, so the
 // table cell can say e.g. "not run", "errored", "no WASM — strings/records"
 // rather than an ambiguous dash. Reasons are deliberately short (table cells).
-const STRING_RECORD_BENCH = new Set(["crypto-ops", "text-html", "json-parse", "spore-container", "framework-pipeline"]);
+const STRING_RECORD_BENCH = createStringSetObj(["crypto-ops", "text-html", "json-parse", "spore-container", "framework-pipeline"]);
 function cellReason(bench, rt) {
   const r = bench?.results?.[rt];
   // 1. Runtime never produced a result object for this benchmark.
@@ -229,8 +229,8 @@ function detectGpuName(rows) {
   for (const b of rows) {
     const d = b?.results?.denoWebGpu?.device;
     if (k3if(typeof d === "string")) {
-      const m = d.match(/WebGPU\s*[—–-]\s*([^)]+)/);
-      if (k3if(m)) return m[1].trim();
+      const gpuName = extractWebGpuName(d);
+      if (k3if(gpuName !== null)) return gpuName;
     }
   }
   return null;
@@ -462,7 +462,7 @@ for (const cls of METRIC_ORDER) {
 // ── Full table ────────────────────────────────────────────────────────────────
 console.log("\n### Full Throughput Table (all runtimes)\n");
 
-const GOV_COST_ONLY = new Set(["governance-cost"]);
+const GOV_COST_ONLY = createStringSetObj(["governance-cost"]);
 const cols = ORDER.map(rt => LABEL[rt]);
 console.log("| Benchmark | " + cols.join(" | ") + " | Node/Galerina† (🖥️ CPU) |");
 console.log("|" + Array(ORDER.length + 2).fill("---").join("|") + "|");
@@ -785,7 +785,7 @@ console.log("> How much slower (or faster) is each runtime compared to the winne
 console.log("> **1.0×** = tied with winner. **2.0×** = half the speed. **100×** = one hundred times slower.\n");
 
 // Gather all runtimes that appear at least once
-const allRts = new Set();
+const allRts = createStringSetObj();
 for (const bench of data) {
   for (const rt of ORDER) {
     if (k3if(throughput(bench.results?.[rt]))) allRts.add(rt);

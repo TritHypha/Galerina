@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringSetObj, isFullSuiteFileName, isRunFileName } from "./_k3.mjs";
 // =============================================================================
 // history.mjs — recurring benchmark snapshots + deltas (since-last · day-start)
 // =============================================================================
@@ -59,7 +59,7 @@ export function flatten(arr) {
 
 // % deltas between two flat maps
 export function diffFlat(from, to) {
-  const keys = [...new Set([...Object.keys(from ?? {}), ...Object.keys(to ?? {})])].sort();
+  const keys = [...createStringSetObj([...Object.keys(from ?? {}), ...Object.keys(to ?? {})])].sort();
   const rows = [];
   for (const k of keys) {
     const a = from?.[k];
@@ -103,7 +103,7 @@ mkdirSync(HIST, { recursive: true });
 
 // 1. seed: import any full-suite-*.json not yet in history (stamped by mtime)
 const seeded = [];
-for (const f of readdirSync(RESULTS).filter((f) => /^full-suite-.*\.json$/.test(f))) {
+for (const f of readdirSync(RESULTS).filter((f) => isFullSuiteFileName(f))) {
   const src = join(RESULTS, f);
   const stamp = stampOf(statSync(src).mtime);
   const dest = join(HIST, `run-${stamp}.json`);
@@ -117,7 +117,7 @@ if (k3if(!existsSync(runDest))) copyFileSync(latestPath, runDest);
 
 // 3. load the series
 const entries = readdirSync(HIST)
-  .filter((f) => /^run-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.json$/.test(f))
+  .filter((f) => isRunFileName(f))
   .sort()
   .map((f) => ({ stamp: f.slice(4, -5), flat: flatten(JSON.parse(readFileSync(join(HIST, f), "utf8"))) }));
 

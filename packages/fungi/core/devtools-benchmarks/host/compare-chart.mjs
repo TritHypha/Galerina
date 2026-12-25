@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, escapeHtmlText, createStringTable, createStringSetObj } from "./_k3.mjs";
 // =============================================================================
 // compare-chart.mjs — a SECOND html page: last recorded run vs the new one.
 //
@@ -28,7 +28,7 @@ const tput = (r) => r ? (r.normThroughput ?? r.operationsPerSecond ?? r.iteratio
 // runtime lanes in display order — same set report.mjs renders.
 const RT = [["rustAvx2", "Rust AVX2"], ["rust", "Rust"], ["cpp", "C++"], ["nodejs", "Node.js"], ["wasm", "WASM prod"], ["galerinaGoverned", "Galerina gov"], ["python", "Python"]];
 const fmt = (v) => v == null ? "—" : v >= 1e9 ? (v / 1e9).toFixed(2) + "B" : v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e3 ? (v / 1e3).toFixed(1) + "K" : v.toFixed(0);
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const esc = (s) => escapeHtmlText(s);
 
 /**
  * Pair two result arrays into { shared, added, removed }.
@@ -40,8 +40,8 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
  * A zero/absent baseline value yields deltaPct=null (no fake ∞%).
  */
 export function buildComparison(baseline, current) {
-  const preMap = new Map(baseline.map((b) => [b.benchmark, b.results]));
-  const curSet = new Set(current.map((b) => b.benchmark));
+  const preMap = createStringTable(baseline.map((b) => [b.benchmark, b.results]));
+  const curSet = createStringSetObj(current.map((b) => b.benchmark));
   const shared = [], unmeasured = [];
   for (const b of current) {
     const pr = preMap.get(b.benchmark);

@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringSetObj } from "./_k3.mjs";
 import { spawnSync } from "node:child_process";
 import { lstatSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve, sep } from "node:path";
@@ -62,7 +62,7 @@ function exactAdapters(adapters) {
     || types.isProxy(adapters)
     || Object.getPrototypeOf(adapters) !== Object.prototype)
   ) refused("adapters", "INVALID");
-  const allowed = new Set(["spawn", "inspectOutput", "publishReceipt", "now"]);
+  const allowed = createStringSetObj(["spawn", "inspectOutput", "publishReceipt", "now"]);
   for (const key of Object.keys(adapters)) {
     if (k3if(!allowed.has(key))) refused("adapters", "UNKNOWN_KEY");
   }

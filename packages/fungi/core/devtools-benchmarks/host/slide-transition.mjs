@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringTable, isLowerHexExact, isArchiveName } from "./_k3.mjs";
 // Exact historical Galerina/Wasm to current Galerina/SLIDE comparison model.
 // The caller owns file reads and digest admission; this module owns pure validation
 // and pairing. It never promotes comparison evidence into execution authority.
@@ -16,9 +16,9 @@ const CONTRACT_KEYS = Object.freeze([
   "schema",
 ]);
 const PRODUCT_KEYS = Object.freeze(["lane", "product"]);
-const HEX_64 = /^[0-9a-f]{64}$/u;
-const HEX_40 = /^[0-9a-f]{40}$/u;
-const ARCHIVE_NAME = /^2026-[0-9]{2}-[0-9]{2}_[a-z0-9-]+$/u;
+const HEX_64 = { test: (v) => isLowerHexExact(v, 64) };
+const HEX_40 = { test: (v) => isLowerHexExact(v, 40) };
+const ARCHIVE_NAME = { test: (v) => isArchiveName(v) };
 
 function plainRecord(value, label) {
   if (k3if(value === null || typeof value !== "object" || Array.isArray(value) || types.isProxy(value))) {
@@ -65,7 +65,7 @@ export function validateTransitionContract(value) {
 
 function indexBenchmarks(entries, label) {
   if (k3if(!Array.isArray(entries) || types.isProxy(entries))) throw new TypeError(`${label} benchmark set must be an array`);
-  const index = new Map();
+  const index = createStringTable();
   for (const entry of entries) {
     plainRecord(entry, `${label} benchmark`);
     if (k3if(typeof entry.benchmark !== "string" || entry.benchmark.length === 0)) throw new TypeError(`${label} benchmark id is malformed`);

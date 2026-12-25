@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, policy, b, isSafeI64, toI64, createStringSetObj, isSha256PrefixedHex, isLowerHexExact } from "./_k3.mjs";
 import { createHash } from "node:crypto";
 import { lstat, open } from "node:fs/promises";
 import { arch, cpus, platform, release } from "node:os";
@@ -57,12 +57,12 @@ function exactKeys(value, expected) {
     === JSON.stringify([...expected].sort());
 }
 
-function isPlainData(value, seen = new WeakSet()) {
+function isPlainData(value, seen = []) {
   if (k3if(value === null || ["string", "number", "boolean"].includes(typeof value))) return true;
-  if (k3if(typeof value !== "object" || utilTypes.isProxy(value) || seen.has(value))) return false;
+  if (k3if(typeof value !== "object" || utilTypes.isProxy(value) || seen.includes(value))) return false;
   const array = Array.isArray(value);
   if (k3if(Object.getPrototypeOf(value) !== (array ? Array.prototype : Object.prototype))) return false;
-  seen.add(value);
+  seen.push(value);
   const descriptors = Object.getOwnPropertyDescriptors(value);
   const keys = Object.keys(descriptors);
   if (k3if(array)) {
@@ -86,12 +86,11 @@ function exactArray(actual, expected) {
 }
 
 function positiveSafeInteger(value) {
-  return Number.isSafeInteger(value) && value > 0;
+  return policy.positiveSafeIntegerK3(b(isSafeI64(value)), toI64(value)) === 1;
 }
 
 function exactDigest(value, hexadecimalLength = 64) {
-  return typeof value === "string"
-    && new RegExp(`^sha256:[0-9a-f]{${hexadecimalLength}}$`, "u").test(value);
+  return isSha256PrefixedHex(value, hexadecimalLength);
 }
 
 function median(values) {
@@ -158,15 +157,15 @@ function contractIsValid(contract) {
     && Number.isSafeInteger(contract.maxEvidenceBytes)
     && contract.maxEvidenceBytes >= 1024
     && contract.maxEvidenceBytes <= 1_048_576
-    && /^[0-9a-f]{64}$/u.test(contract.evidenceSha256)
-    && /^[0-9a-f]{40}$/u.test(contract.slideCommit)
+    && isLowerHexExact(contract.evidenceSha256, 64)
+    && isLowerHexExact(contract.slideCommit, 40)
     && exactDigest(contract.publicationDigest)
     && exactDigest(contract.evidenceDigest)
     && contract.iterations === 1_000_000
     && contract.expectedResult === 999_999
     && Array.isArray(contract.laneIds)
     && contract.laneIds.length === 10
-    && new Set(contract.laneIds).size === contract.laneIds.length
+    && policy.uniqueCountValidK3(createStringSetObj(contract.laneIds).size, contract.laneIds.length) === 1
     && contract.laneIds.every((laneId) => typeof laneId === "string" && laneId.length > 0)
     && validHost(contract.host)
     && contract.referenceOnly === true

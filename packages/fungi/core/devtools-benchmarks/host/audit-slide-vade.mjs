@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, isLowerHexExact } from "./_k3.mjs";
 import { join, resolve } from "node:path";
 import { types as utilTypes } from "node:util";
 import { fileURLToPath } from "node:url";
@@ -62,8 +62,8 @@ export function classifySlideVadeObservation(observation) {
       || observation.status !== "ADMITTED_NON_AUTHORIZING"
       || observation.failureId !== "NONE"
       || observation.benchmark !== "slide-v2g-verified-ahead-of-demand"
-      || !/^[0-9a-f]{64}$/u.test(observation.receiptDigest)
-      || !/^[0-9a-f]{40}$/u.test(observation.slideCommit)
+      || !isLowerHexExact(observation.receiptDigest, 64)
+      || !isLowerHexExact(observation.slideCommit, 40)
       || observation.authorityReleased !== false)
     ) return auditResult(-1);
     return auditResult(1);

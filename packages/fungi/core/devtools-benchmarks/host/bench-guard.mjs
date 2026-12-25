@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringSetObj, isRunFileName, policy } from "./_k3.mjs";
 // =============================================================================
 // bench-guard.mjs — benchmark regression WATCHER (runs on every re-run)
 // =============================================================================
@@ -41,8 +41,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const RESULTS = join(ROOT, "results");
-const CONTROL = new Set(["nodejs", "cpp", "rust", "rustAvx2"]);
-const INTERP = new Set(["galerinaGoverned", "galerinaManifest"]); // attributable interpreter lanes (band derived from these)
+const CONTROL = createStringSetObj(["nodejs", "cpp", "rust", "rustAvx2"]);
+const INTERP = createStringSetObj(["galerinaGoverned", "galerinaManifest"]); // attributable interpreter lanes (band derived from these)
 const FLOOR_DEFAULT = 8;   // wasm-lane min |Δ%| to consider (above the ~1.4% control band)
 const INTERP_BAR = 60;     // conservative fallback only when history is too thin to derive a bar
 
@@ -75,13 +75,22 @@ export function environmentalFloor(rows) {
 // Per-benchmark bidirectional scatter: attributable+low lanes moving BOTH ways
 // on the same benchmark = variance, not a coherent regression.
 export function bidirectionalBenches(rows) {
-  const sign = {};
+  const sign = Object.create(null);
   for (const r of rows) {
     if (k3if(r.deltaPct === null || Math.abs(r.deltaPct) < 3)) continue;
-    const [b] = r.key.split("|");
-    (sign[b] ??= new Set()).add(Math.sign(r.deltaPct));
+    const [benchId] = r.key.split("|");
+    const rec = sign[benchId] ?? (sign[benchId] = { neg: 0, zero: 0, pos: 0 });
+    const s = Math.sign(r.deltaPct);
+    if (s < 0) rec.neg = 1;
+    else if (s > 0) rec.pos = 1;
+    else rec.zero = 1;
   }
-  return new Set(Object.entries(sign).filter(([, s]) => s.size > 1).map(([b]) => b));
+  const out = createStringSetObj();
+  for (const benchId of Object.keys(sign)) {
+    const rec = sign[benchId];
+    if (policy.signConflictK3(rec.neg, rec.zero, rec.pos) === 1) out.add(benchId);
+  }
+  return out;
 }
 
 // DATA-DERIVED interpreter-lane noise band (R&D 2026-07-16: derive thresholds
@@ -211,7 +220,7 @@ let interpBar = INTERP_BAR, interpBasis = `${INTERP_BAR}% constant (thin history
 try {
   const HDIR = join(RESULTS, "history");
   const entries = readdirSync(HDIR)
-    .filter((f) => /^run-\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.json$/.test(f))
+    .filter((f) => isRunFileName(f))
     .sort()
     .map((f) => {
       const arr = JSON.parse(readFileSync(join(HDIR, f), "utf8"));

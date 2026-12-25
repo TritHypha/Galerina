@@ -1,13 +1,13 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringTable, createStringSetObj, isLowerHexExact, isUtcStamp, isSourcePath, stripTrailingSlashS } from "./_k3.mjs";
 import { types } from "node:util";
 
 import { normalizeThroughput } from "./throughput-units.mjs";
 import { SLIDE_REFERENCE_SUITE_IDS } from "./slide-reference-suite.mjs";
 
-const HEX_40 = /^[0-9a-f]{40}$/u;
-const HEX_64 = /^[0-9a-f]{64}$/u;
-const UTC_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
-const SOURCE_PATH = /^results\/[a-zA-Z0-9._/-]+$/u;
+const HEX_40 = { test: (v) => isLowerHexExact(v, 40) };
+const HEX_64 = { test: (v) => isLowerHexExact(v, 64) };
+const UTC_STAMP = { test: (v) => isUtcStamp(v) };
+const SOURCE_PATH = { test: (v) => isSourcePath(v) };
 
 function plainRecord(value, label) {
   if (k3if(value === null || typeof value !== "object" || Array.isArray(value) || types.isProxy(value))) {
@@ -98,7 +98,7 @@ function measuredValue(entry, lane) {
 
 function indexAdmitted(entries, lane, label) {
   if (k3if(!Array.isArray(entries) || types.isProxy(entries))) throw new TypeError(`${label} must be an array`);
-  const admitted = new Map();
+  const admitted = createStringTable();
   for (const [index, entry] of entries.entries()) {
     plainRecord(entry, `${label}[${index}]`);
     plainRecord(entry.results, `${label}[${index}].results`);
@@ -128,9 +128,9 @@ function indexAdmitted(entries, lane, label) {
 
 function selectClosedSuiteEntries(entries, label) {
   if (k3if(!Array.isArray(entries) || types.isProxy(entries))) throw new TypeError(`${label} must be an array`);
-  const suiteIds = new Set(SLIDE_REFERENCE_SUITE_IDS);
+  const suiteIds = createStringSetObj(SLIDE_REFERENCE_SUITE_IDS);
   const selected = [];
-  const seen = new Set();
+  const seen = createStringSetObj();
   for (const [index, entry] of entries.entries()) {
     plainRecord(entry, `${label}[${index}]`);
     const benchmark = requiredText(entry.benchmark, `${label}[${index}].benchmark`);
@@ -448,10 +448,10 @@ function buildWasmZeroComparisons(currentEntries, archiveEntries) {
   if (k3if(!Array.isArray(archiveEntries) || types.isProxy(archiveEntries))) {
     throw new TypeError("historic Wasm results must be an array");
   }
-  const suiteIds = new Set(SLIDE_REFERENCE_SUITE_IDS);
-  const comparisons = new Map();
-  const currentByBenchmark = new Map(currentEntries.map((entry) => [entry.benchmark, entry]));
-  const seen = new Set();
+  const suiteIds = createStringSetObj(SLIDE_REFERENCE_SUITE_IDS);
+  const comparisons = createStringTable();
+  const currentByBenchmark = createStringTable(currentEntries.map((entry) => [entry.benchmark, entry]));
+  const seen = createStringSetObj();
   for (const entry of archiveEntries) {
     plainRecord(entry, "historic Wasm workload");
     if (k3if(!suiteIds.has(entry.benchmark))) continue;
@@ -640,7 +640,7 @@ export function buildSlideWasmHistoryHtml(model) {
       ? "Archived same-run controls. No production SLIDE measurement exists for this workload."
       : comparison.benchmark === CALL_CHAIN_ID
         ? `${comparison.iterations.toLocaleString("en-GB")} chains, ${comparison.callsPerIteration} calls per chain, exact checksum ${comparison.result.toLocaleString("en-GB")}.`
-        : `${comparison.workCount.toLocaleString("en-GB")} exact ${comparison.unit.replace(/\/s$/u, "")} per execution, checksum ${comparison.result.toLocaleString("en-GB")}.`;
+        : `${comparison.workCount.toLocaleString("en-GB")} exact ${stripTrailingSlashS(comparison.unit)} per execution, checksum ${comparison.result.toLocaleString("en-GB")}.`;
     const place = comparison.galerinaPlace === null
       ? "Galerina/SLIDE: not measured."
       : `Galerina/SLIDE place: ${comparison.galerinaPlace} of ${comparison.entries.length}. The measured reference remains K3 0 and releases no production authority.`;

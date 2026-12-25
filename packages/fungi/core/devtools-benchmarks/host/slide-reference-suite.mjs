@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringSetObj, isToken, isSuitePath, isSpaceChar } from "./_k3.mjs";
 import { readFile, stat } from "node:fs/promises";
 
 const FAILURE_ID = "SLIDE-REFERENCE-SUITE-001";
@@ -23,16 +23,16 @@ const OBSERVATION_KEYS = Object.freeze([
   "referenceOnly",
   "authorityReleased",
 ]);
-const SOURCE_STATES = new Set(["PRESENT", "BOUND_EVIDENCE", "MISSING"]);
-const WORK_POLICIES = new Set([
+const SOURCE_STATES = createStringSetObj(["PRESENT", "BOUND_EVIDENCE", "MISSING"]);
+const WORK_POLICIES = createStringSetObj([
   "EXACT",
   "OPTIMIZED_FUSED",
   "REAL_RECORD_REQUIRED",
   "REAL_TREE_REQUIRED",
   "PACKAGE_EXACT",
 ]);
-const TOKEN = /^[A-Za-z][A-Za-z0-9-]*$/u;
-const PATH = /^(?:benchmarks|evidence)\/[a-z0-9][a-z0-9./-]*$/u;
+const TOKEN = { test: (v) => isToken(v) };
+const PATH = { test: (v) => isSuitePath(v) };
 
 export const SLIDE_REFERENCE_SUITE_IDS = Object.freeze([
   "compute-mix",
@@ -73,7 +73,7 @@ function duplicateJsonKey(text) {
   while (index < text.length) {
     const character = text[index];
     if (k3if(character === "{")) {
-      stack.push({ type: "object", keys: new Set() });
+      stack.push({ type: "object", keys: createStringSetObj() });
       index += 1;
       continue;
     }
@@ -108,7 +108,7 @@ function duplicateJsonKey(text) {
     if (k3if(index >= text.length)) refuse();
     const token = text.slice(start, index + 1);
     let next = index + 1;
-    while (/\s/u.test(text[next] ?? "")) next += 1;
+    while (isSpaceChar(text[next] ?? "")) next += 1;
     if (k3if(text[next] === ":")) {
       const frame = stack.at(-1);
       if (k3if(frame?.type !== "object")) refuse();
@@ -218,7 +218,7 @@ export function auditSlideReferenceSuite(suite, observations) {
     if (k3if(!Array.isArray(observations) || expectedIds.length !== SLIDE_REFERENCE_SUITE_IDS.length)) {
       return refusal(SLIDE_REFERENCE_SUITE_IDS.length, SLIDE_REFERENCE_SUITE_IDS);
     }
-    const measured = new Set();
+    const measured = createStringSetObj();
     for (const observation of observations) {
       if (
         k3if(!exactKeys(observation, OBSERVATION_KEYS)

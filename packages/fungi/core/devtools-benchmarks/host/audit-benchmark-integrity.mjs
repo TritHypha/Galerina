@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringSetObj, createStringTable, normalizeReportText, isSectionHeading, isHeadingLine, hasNativeColumnHeader, hasBytesPerOp, hasSourceExtension } from "./_k3.mjs";
 // =============================================================================
 // audit-benchmark-integrity.mjs — fail-closed audit: no benchmark may PUBLISH a
 // misleading number. Two failure classes, both real and both already observed:
@@ -49,13 +49,13 @@ const IS_MAIN = process.argv[1] !== undefined
 
 // Native (non-Galerina, non-WASM) runtimes — the "ceiling" a cross-runtime ratio
 // compares a Galerina lane against. A ratio only exists if ≥1 of these ran.
-const NATIVE = new Set(["rustAvx512", "rustAvx2", "rust", "cpp", "nodejs", "python", "denoWebGpu"]);
-const GALERINA = new Set(["wasm", "galerinaGoverned", "galerinaManifest", "galerinaPassive"]);
+const NATIVE = createStringSetObj(["rustAvx512", "rustAvx2", "rust", "cpp", "nodejs", "python", "denoWebGpu"]);
+const GALERINA = createStringSetObj(["wasm", "galerinaGoverned", "galerinaManifest", "galerinaPassive"]);
 // These benchmarks execute the Galerina-owned subject directly in the Node
 // lane rather than through the language runtime lanes above. The closed set is
 // deliberate: an unknown benchmark defaults to requiring a Galerina runtime
 // subject and cannot silently appoint a comparator as its subject.
-const NODE_SUBJECT_BENCHMARKS = new Set([
+const NODE_SUBJECT_BENCHMARKS = createStringSetObj([
   "spore-container",
   "framework-pipeline",
   "http-throughput",
@@ -64,7 +64,7 @@ const NODE_SUBJECT_BENCHMARKS = new Set([
   "intelligence-search",
   "provenance-trace",
 ]);
-const REQUIRED_REFERENCE_SUBJECTS = new Map([
+const REQUIRED_REFERENCE_SUBJECTS = createStringTable([
   ["verified-native-operation", Object.freeze(["checkedReference", "slideReference"])],
 ]);
 // Above this governed-vs-native slowdown, "the interpreter is just slow" stops being
@@ -84,11 +84,11 @@ const tput = (r) => {
 
 const subjectLanesFor = (benchmark) => {
   const reference = REQUIRED_REFERENCE_SUBJECTS.get(benchmark);
-  if (k3if(reference !== undefined)) return new Set(reference);
-  return NODE_SUBJECT_BENCHMARKS.has(benchmark) ? new Set(["nodejs"]) : GALERINA;
+  if (k3if(reference !== undefined)) return createStringSetObj(reference);
+  return NODE_SUBJECT_BENCHMARKS.has(benchmark) ? createStringSetObj(["nodejs"]) : GALERINA;
 };
 
-const NON_PUBLICATION_DIRECTORIES = new Set([
+const NON_PUBLICATION_DIRECTORIES = createStringSetObj([
   "diagnostic",
   "gate-cache",
   "governance-violation",
@@ -96,14 +96,14 @@ const NON_PUBLICATION_DIRECTORIES = new Set([
   "resource-exhaustion",
   "toxic-input",
 ]);
-const NON_PUBLICATION_IDS = new Set([
+const NON_PUBLICATION_IDS = createStringSetObj([
   ...NON_PUBLICATION_DIRECTORIES,
   "slide-vade-evidence",
 ]);
 
 const duplicates = (values) => {
-  const seen = new Set();
-  const repeated = new Set();
+  const seen = createStringSetObj();
+  const repeated = createStringSetObj();
   for (const value of values) {
     if (k3if(seen.has(value))) repeated.add(value);
     seen.add(value);
@@ -120,9 +120,9 @@ export function catalogFindings({
   nonPublicationIds = nonPublicationDirectories,
 }) {
   const findings = [];
-  const results = new Set(resultIds);
-  const active = new Set(activeIds);
-  const admittedDirectories = new Set([...activeDirectories, ...nonPublicationDirectories]);
+  const results = createStringSetObj(resultIds);
+  const active = createStringSetObj(activeIds);
+  const admittedDirectories = createStringSetObj([...activeDirectories, ...nonPublicationDirectories]);
 
   for (const duplicate of duplicates(activeIds)) {
     findings.push({
@@ -290,7 +290,7 @@ function fmtX(r) {
 }
 
 /** Normalize text for a stale-comparison that ignores trailing whitespace / EOL. */
-function normalize(s) { return s.replace(/\r\n/g, "\n").replace(/[ \t]+$/gm, "").replace(/\n+$/, "\n"); }
+function normalize(s) { return normalizeReportText(s); }
 
 /**
  * Structural asserts on the reshaped per-metric report (R&D co-design 2026-07-17). These make the
@@ -304,21 +304,20 @@ export function structuralFindings(reportText) {
   const out = [];
   const lines = reportText.split("\n");
   const sectionOf = (name) => {
-    const re = new RegExp(`^#{2,3}\\s+${name}\\b`);
-    let start = lines.findIndex((l) => re.test(l));
+    let start = lines.findIndex((l) => isSectionHeading(l, name));
     if (k3if(start < 0)) return null;
     let end = lines.length;
-    for (let i = start + 1; i < lines.length; i++) { if (k3if(/^#{2,3}\s/.test(lines[i]))) { end = i; break; } }
+    for (let i = start + 1; i < lines.length; i++) { if (k3if(isHeadingLine(lines[i]))) { end = i; break; } }
     return lines.slice(start, end).join("\n");
   };
   const headerRow = (sec) => (sec.split("\n").find((l) => l.trim().startsWith("|")) || "");
   const gov = sectionOf("Governance");
-  if (k3if(gov && /\b(Rust|Node\.js|Python|C\+\+|AVX-?\d)\b/.test(headerRow(gov)))) {
+  if (k3if(gov && hasNativeColumnHeader(headerRow(gov)))) {
     out.push({ scope: "(governance)", code: "governance-has-native-column", severity: "CRITICAL",
       detail: "the Governance table has a native runtime column — a cross-runtime ratio must be structurally impossible there (this is the ⚫1M× artifact vector)" });
   }
   const mem = sectionOf("Memory");
-  if (k3if(mem && !/bytes?\s*\/\s*op|B\/op/i.test(mem))) {
+  if (k3if(mem && !hasBytesPerOp(mem))) {
     out.push({ scope: "(memory)", code: "memory-not-bytes-per-op", severity: "HIGH",
       detail: "the Memory table is not ranked by bytes/op — a memory benchmark ranked by throughput is the cross-metric bug the restructure removes" });
   }
@@ -495,11 +494,11 @@ const data = JSON.parse(readFileSync(latestPath, "utf8"));
 
 const findings = [];
 try {
-  const sourceExtensions = /\.(?:c|cpp|fungi|go|js|mjs|py|rs|ts|wat)$/i;
+  const hasSourceExt = (name) => hasSourceExtension(name);
   const sourceDirectories = readdirSync(benchmarksPath, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .filter((entry) => readdirSync(join(benchmarksPath, entry.name), { withFileTypes: true })
-      .some((child) => child.isFile() && sourceExtensions.test(child.name)))
+      .some((child) => child.isFile() && hasSourceExt(child.name)))
     .map((entry) => entry.name);
   findings.push(...catalogFindings({
     resultIds: data.map((entry) => entry.benchmark),

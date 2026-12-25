@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringSetObj } from "./_k3.mjs";
 /**
  * throughput-units.mjs — single source of truth for cross-language throughput
  * UNIT normalization, plus a per-benchmark assertion that every runtime reports
@@ -40,7 +40,7 @@ const scale = (rate, factor) => {
 };
 
 // Native (non-Galerina, non-WASM) runtime keys handled by each spec's `native()`.
-const GALERINA_INTERP = new Set(["galerinaGoverned", "galerinaManifest"]);
+const GALERINA_INTERP = createStringSetObj(["galerinaGoverned", "galerinaManifest"]);
 
 // The flat per-second rate fields a runner might report at the TOP level.
 // Used only for (a) display of non-comparable rows and (b) dropout detection.
@@ -341,7 +341,7 @@ export function assertBenchmarkUnits(benchId, resultsByRt) {
   }
 
   const problems = [];
-  const units = new Set();
+  const units = createStringSetObj();
   let normalized = 0;
   for (const rt of Object.keys(resultsByRt)) {
     const r = resultsByRt[rt];

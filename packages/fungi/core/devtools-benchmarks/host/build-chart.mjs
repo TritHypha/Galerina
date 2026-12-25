@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { k3if } from "./_k3.mjs";
+import { k3if, stripDoctypeTitlePrefix } from "./_k3.mjs";
 // =============================================================================
 // build-chart.mjs — the ONE-SHOT benchmark UI builder (owner 2026-07-19: "collect data,
 // put it into the builder tool and boom chart, no messing around thinking each time").
@@ -36,7 +36,7 @@ writeFileSync(join(ROOT, "report.md"), run(["src/compare.mjs"]));
 run(["src/report.mjs"]);
 // 3. artifact-ready standalone: the same self-contained chart, doctype stripped so it publishes/embeds directly.
 const full = readFileSync(join(ROOT, "results/benchmark-chart-latest.html"), "utf8");
-const frag = full.replace(/^<!doctype html><meta[^>]*><title>[^<]*<\/title>/i, "<title>Galerina historic runtime control archive</title>");
+const frag = stripDoctypeTitlePrefix(full, "<title>Galerina historic runtime control archive</title>");
 writeFileSync(join(ROOT, "results/benchmark-chart-standalone.html"), frag);
 
 console.log("✅ benchmark UI built:");

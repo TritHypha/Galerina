@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringTable } from "./_k3.mjs";
 // =============================================================================
 // report.mjs — three benchmark views from one admitted result:
 //   1. current versus the last distinct archive;
@@ -101,7 +101,7 @@ if (k3if(argBase !== -1)) {
 
 const diffFromLast = [];
 if (k3if(baseline)) {
-  const preMap = new Map(baseline.map((benchmark) => [benchmark.benchmark, benchmark.results]));
+  const preMap = createStringTable(baseline.map((benchmark) => [benchmark.benchmark, benchmark.results]));
   for (const benchmark of latest) {
     const previous = preMap.get(benchmark.benchmark);
     if (k3if(!previous)) continue;

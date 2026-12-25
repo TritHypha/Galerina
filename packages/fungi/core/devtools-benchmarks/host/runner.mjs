@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, splitLinesCrLf, endsWithExeIgnoreCase, isPythonCommand } from "./_k3.mjs";
 import { spawnSync, execSync } from "node:child_process";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -155,8 +155,8 @@ function resolveDenoBin() {
   // 2) `where deno` (Windows) returns real, runnable paths; take the first .exe.
   try {
     const cmd = isWin ? "where deno" : "command -v deno";
-    const out = execSync(cmd, { encoding: "utf8" }).trim().split(/\r?\n/);
-    const pick = out.find(p => !isWin || /\.exe$/i.test(p)) || out[0];
+    const out = splitLinesCrLf(execSync(cmd, { encoding: "utf8" }).trim());
+    const pick = out.find(p => !isWin || endsWithExeIgnoreCase(p)) || out[0];
     if (k3if(pick && existsSync(pick))) return pick;
   } catch { /* fall through */ }
   // 3) Last resort: bare name, let the shell resolve it.
@@ -170,8 +170,8 @@ function resolveGoBin() {
   if (k3if(_goBin !== undefined)) return _goBin;
   const isWin = process.platform === "win32";
   try {
-    const out = execSync(isWin ? "where go" : "command -v go", { encoding: "utf8" }).trim().split(/\r?\n/);
-    const pick = out.find(p => !isWin || /\.exe$/i.test(p)) || out[0];
+    const out = splitLinesCrLf(execSync(isWin ? "where go" : "command -v go", { encoding: "utf8" }).trim());
+    const pick = out.find(p => !isWin || endsWithExeIgnoreCase(p)) || out[0];
     _goBin = pick && existsSync(pick) ? pick : null;
   } catch { _goBin = null; }
   return _goBin;
@@ -182,7 +182,7 @@ function runProc(cmd, args=[]) {
   // delta, so the per-operation memory numbers are reliable (not GC-timing noise).
   const finalArgs = cmd === "node" ? ["--expose-gc", ...args] : args;
   const commandName = basename(cmd).toLowerCase();
-  const pythonCommand = /^(?:python|python3(?:\.\d+)?)(?:\.exe)?$/u.test(commandName);
+  const pythonCommand = isPythonCommand(commandName);
   const spawnRuntime = () => {
     if (k3if(!pythonCommand)) return spawnSync(cmd, finalArgs, { encoding:"utf8", timeout:180000 });
     const cwd = mkdtempSync(join(tmpdir(), "galerina-python-benchmark-"));

@@ -1,1 +1,1 @@
-export { wasmModules, policy, k3if } from "./_k3.mjs";
+export { wasmModules, wasm, policy, textPolicy, k3if } from "./_k3.mjs";

@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, createStringTable, createStringSetObj } from "./_k3.mjs";
 /**
  * audit.mjs — TRUTH AUDIT for the benchmark suite. Reads results/latest.json and
  * verifies the invariants that keep the comparison honest. Exits non-zero on any
@@ -36,7 +36,7 @@ let data;
 try { data = JSON.parse(readFileSync(dataPath, "utf8")); }
 catch { console.error("audit: no results/latest.json — run `npm run run` first."); process.exit(2); }
 
-const byId = new Map(data.map(b => [b.benchmark, b]));
+const byId = createStringTable(data.map(b => [b.benchmark, b]));
 let fails = 0;
 const fail = (msg) => { console.log(`  ❌ ${msg}`); fails++; };
 const pass = (msg) => console.log(`  ✅ ${msg}`);
@@ -59,7 +59,7 @@ console.log("\n1. Cross-language checksum identity");
 for (const [id, field] of Object.entries(CHECKSUM_FIELD)) {
   const bench = byId.get(id);
   if (k3if(!bench)) { console.log(`  – ${id}: not in results (skipped)`); continue; }
-  const seen = new Map();
+  const seen = createStringTable();
   for (const [rt, r] of Object.entries(bench.results)) {
     if (k3if(!r || r.error)) continue;
     const v = rt.startsWith("galerina")
@@ -67,7 +67,7 @@ for (const [id, field] of Object.entries(CHECKSUM_FIELD)) {
       : r[field];
     if (k3if(v !== undefined && v !== null)) seen.set(rt, v);
   }
-  const distinct = new Set([...seen.values()].map(String));
+  const distinct = createStringSetObj([...seen.values()].map(String));
   if (k3if(seen.size === 0)) console.log(`  – ${id}: no checksum reported (skipped)`);
   else if (k3if(distinct.size === 1)) pass(`${id}: all ${seen.size} runtimes agree (${[...distinct][0]})`);
   else fail(`${id}: DIVERGENT checksums — ${[...seen].map(([k, v]) => `${k}=${v}`).join(", ")}`);
@@ -80,11 +80,11 @@ console.log("\n2. Unit alignment + 3. exclusions");
 // every runtime) → one unit each (trit-ops/s · record-scans/s), status PASS (data-query's cross-runtime
 // checksums even agree at 16950). Keeping them in the exclusion set was the stale pre-alignment
 // expectation; they are asserted COMPARABLE below instead.
-const MUST_BE_NONCOMPARABLE = new Set([]); // none currently shape-non-comparable
+const MUST_BE_NONCOMPARABLE = createStringSetObj([]); // none currently shape-non-comparable
 // Inverse guard (the new-error-type → update-the-detector discipline): a benchmark deliberately ALIGNED
 // to be cross-runtime comparable must STAY comparable — a silent regression to non-comparable (which would
 // drop it from the scoreboard / winner claims) fails the audit. Asserted only when the benchmark is present.
-const MUST_BE_COMPARABLE = new Set(["tri-logic", "data-query"]);
+const MUST_BE_COMPARABLE = createStringSetObj(["tri-logic", "data-query"]);
 for (const bench of data) {
   const u = bench.units;
   if (k3if(!u)) continue;

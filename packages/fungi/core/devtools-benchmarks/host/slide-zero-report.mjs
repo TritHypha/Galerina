@@ -1,9 +1,9 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, isLowerHexExact, isUtcStamp } from "./_k3.mjs";
 import { bytesPerOperation } from "./benchmark-interpretation.mjs";
 
-const HEX_40 = /^[0-9a-f]{40}$/u;
-const HEX_64 = /^[0-9a-f]{64}$/u;
-const UTC_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
+const HEX_40 = { test: (v) => isLowerHexExact(v, 40) };
+const HEX_64 = { test: (v) => isLowerHexExact(v, 64) };
+const UTC_STAMP = { test: (v) => isUtcStamp(v) };
 const LANES = Object.freeze([
   Object.freeze({ key: "slide", label: "Galerina/SLIDE" }),
   Object.freeze({ key: "rust", label: "Rust" }),

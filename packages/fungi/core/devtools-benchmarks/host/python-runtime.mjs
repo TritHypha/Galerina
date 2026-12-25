@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, hasWindowsAppsSegment } from "./_k3.mjs";
 import {
   accessSync,
   constants,
@@ -11,7 +11,7 @@ import {
   join,
 } from "node:path";
 
-const WINDOWS_APPS = /(?:^|[\\/])WindowsApps(?:[\\/]|$)/iu;
+const WINDOWS_APPS = { test: (v) => hasWindowsAppsSegment(v) };
 
 function unquotePathEntry(value) {
   const trimmed = value.trim();

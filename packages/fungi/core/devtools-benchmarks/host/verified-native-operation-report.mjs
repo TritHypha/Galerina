@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, isLowerHexExact } from "./_k3.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -136,7 +136,7 @@ function verifiedRecord(value) {
       || phases.slideDemandVsChecked
         !== phases.slideDemandMedianNs / entry.results.checkedReference.medianNs
       || typeof entry.results.slideReference.provenance?.slideCommit !== "string"
-      || !/^[0-9a-f]{40}$/u.test(entry.results.slideReference.provenance.slideCommit))
+      || !isLowerHexExact(entry.results.slideReference.provenance.slideCommit, 40))
     ) return refusal();
     return Object.freeze({
       verdict: 1,

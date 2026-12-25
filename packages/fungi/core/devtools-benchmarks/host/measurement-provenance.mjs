@@ -1,10 +1,10 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, policy, b, isSafeI64, toI64, isUtcStamp, isLowerHexExact } from "./_k3.mjs";
 import { createHash } from "node:crypto";
 import { types as utilTypes } from "node:util";
 
-const UTC_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
-const HEX_40 = /^[0-9a-f]{40}$/u;
-const HEX_64 = /^[0-9a-f]{64}$/u;
+const UTC_STAMP = { test: (v) => isUtcStamp(v) };
+const HEX_40 = { test: (v) => isLowerHexExact(v, 40) };
+const HEX_64 = { test: (v) => isLowerHexExact(v, 64) };
 const RECORD_KEYS = Object.freeze([
   "galerinaCommit",
   "measuredAt",
@@ -16,10 +16,10 @@ const RECORD_KEYS = Object.freeze([
 const TOOLCHAIN_KEYS = Object.freeze(["go", "node", "python", "rust"]);
 
 function plainRecord(value, label) {
-  if (k3if(value === null || typeof value !== "object" || Array.isArray(value) || utilTypes.isProxy(value))) {
+  if (policy.plainRecordInvalidK3(b(typeof value === "object"), b(value === null), b(Array.isArray(value)), b(typeof value === "object" && value !== null && utilTypes.isProxy(value)), 1) === 1) {
     throw new TypeError(`${label} must be a plain non-proxy object`);
   }
-  if (k3if(Object.getPrototypeOf(value) !== Object.prototype)) {
+  if (policy.plainRecordInvalidK3(1, 0, 0, 0, b(Object.getPrototypeOf(value) === Object.prototype)) === 1) {
     throw new TypeError(`${label} must be a plain object`);
   }
   return value;
@@ -47,7 +47,7 @@ function resultDigest(resultRaw) {
 export function validateMeasurementRecord(value, resultRaw) {
   const record = plainRecord(value, "measurement provenance");
   exactKeys(record, RECORD_KEYS, "measurement provenance");
-  if (k3if(record.schemaVersion !== 1)) throw new TypeError("schemaVersion must be 1");
+  if (policy.schemaVersionValidK3(b(isSafeI64(record.schemaVersion)), toI64(record.schemaVersion), 1n) !== 1) throw new TypeError("schemaVersion must be 1");
   if (k3if(!UTC_STAMP.test(record.measuredAt))) throw new TypeError("measuredAt must be a UTC ISO timestamp");
   if (k3if(!HEX_64.test(record.resultSha256))) throw new TypeError("resultSha256 must be a lowercase SHA-256 digest");
   if (k3if(record.resultSha256 !== resultDigest(resultRaw))) throw new TypeError("resultSha256 does not match resultRaw");
