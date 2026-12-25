@@ -1,0 +1,710 @@
+@version 1
+
+/// Zero-import byte-slice validators and token classifiers for Galerina Auth (@galerina/auth).
+/// Replaces host JS regexes, string-equality policy checks, case-insensitive header/pin matching,
+/// Bearer scheme parsing, compact JWS structure checks, base64url validation, PEM marker detection,
+/// and JWT algorithm / key-type / cert-outcome classification using Slice.readU8 and Slice.eqBytesK3.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 iff both acc and item are +1, else -1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+pure flow orFound(acc: Int, item: Int) -> Int
+contract {
+  intent { "Return 1 if either acc or item is 1, else 0." }
+  effects {}
+}
+{
+  if acc == 1 { return 1 }
+  if item == 1 { return 1 }
+  return 0
+}
+
+pure flow toAsciiLower(b: Int) -> Int
+contract {
+  intent { "Fold ASCII uppercase A-Z to lowercase a-z; leave other bytes unchanged." }
+  effects {}
+}
+{
+  if b < 65 { return b }
+  if b > 90 { return b }
+  return b + 32
+}
+
+// Constant-time byte-slice equality via Slice.eqBytesK3: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices in linear memory in constant time: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow asciiCaseEqByte(a: Int, b: Int) -> Int
+contract {
+  intent { "Return +1 when bytes a and b match ASCII case-insensitively, else -1." }
+  effects {}
+}
+{
+  if toAsciiLower(a) == toAsciiLower(b) { return 1 }
+  return -1
+}
+
+// ASCII case-insensitive byte-slice equality: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow asciiCaseInsensitiveEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices ASCII case-insensitively in linear memory: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  if lenA != lenB { return -1 }
+  if lenA == 0 { return 1 }
+  if Slice.inBoundsK3(baseA, lenA, 0, 1) != 1 { return 0 }
+  if Slice.inBoundsK3(baseB, lenB, 0, 1) != 1 { return 0 }
+  mut acc: Int = 1
+  mut i: Int = 0
+  while i < lenA {
+    let ba: Int = Slice.readU8(baseA, lenA, i)
+    let bb: Int = Slice.readU8(baseB, lenB, i)
+    acc = combineAllOk(acc, asciiCaseEqByte(ba, bb))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isAsciiTrimWsByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII JS trim whitespace (HT, LF, VT, FF, CR, SP), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b >= 9 && b <= 13 { return 1 }
+  return 0
+}
+
+pure flow wsStepAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-8 whitespace sequence width (1, 2, or 3) at index i, or 0 if non-whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  let b0: Int = Slice.readU8(base, len, i)
+  if isAsciiTrimWsByte(b0) == 1 { return 1 }
+  if b0 == 194 && i + 1 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    if b1 == 160 { return 2 }
+    return 0
+  }
+  if b0 == 239 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 187 && b2 == 191 { return 3 }
+    return 0
+  }
+  return 0
+}
+
+pure flow markFoundIfZero(found: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 if already found or step == 0, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow nextWsIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by step when step > 0, or jump to len to terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return len
+}
+
+// Validate non-blank string after trimming ASCII ws, U+00A0 (C2 A0), and U+FEFF (EF BB BF).
+// Returns +1 non-blank, -1 blank/empty, 0 UNKNOWN.
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether UTF-8 bytes in linear memory contain any non-whitespace character: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    found = markFoundIfZero(found, step)
+    i = nextWsIndex(i, step, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+pure flow isBase64UrlByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is in [A-Za-z0-9_-], else -1." }
+  effects {}
+}
+{
+  if b >= 65 && b <= 90 { return 1 }
+  if b >= 97 && b <= 122 { return 1 }
+  if b >= 48 && b <= 57 { return 1 }
+  if b == 95 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+// Strict base64url validator (^[A-Za-z0-9_-]*$): +1 valid, -1 invalid, 0 UNKNOWN.
+pure flow isStrictBase64UrlK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate that a byte slice contains only strict unpadded base64url characters: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut acc: Int = 1
+  mut i: Int = 0
+  while i < len {
+    acc = combineAllOk(acc, isBase64UrlByte(Slice.readU8(base, len, i)))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isSpaceOrTab(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII space (0x20) or horizontal tab (0x09), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b == 9 { return 1 }
+  return 0
+}
+
+pure flow nextSpaceTabStep(i: Int, isSpTab: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by 1 while byte is space/tab, else terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if isSpTab == 1 { return i + 1 }
+  return len
+}
+
+pure flow recordFirstNonSpTab(cur: Int, isSpTab: Int, i: Int) -> Int
+contract {
+  intent { "Record the first index where byte is not space/tab." }
+  effects {}
+}
+{
+  if cur >= 0 { return cur }
+  if isSpTab == 0 { return i }
+  return -1
+}
+
+// Parse trimmed Authorization header for ^Bearer[ \t]+(\S.*)$ (case-insensitive Bearer).
+// Returns byte offset >= 7 of the token start, -1 if not a Bearer scheme, or 0 on invalid bounds.
+pure flow bearerSchemeTokenOffset(base: Int, len: Int) -> Int
+contract {
+  intent { "Return the starting byte offset of the Bearer token in a trimmed Authorization header, -1 if non-Bearer, 0 on invalid bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len < 8 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if toAsciiLower(Slice.readU8(base, len, 0)) != 98 { return -1 }
+  if toAsciiLower(Slice.readU8(base, len, 1)) != 101 { return -1 }
+  if toAsciiLower(Slice.readU8(base, len, 2)) != 97 { return -1 }
+  if toAsciiLower(Slice.readU8(base, len, 3)) != 114 { return -1 }
+  if toAsciiLower(Slice.readU8(base, len, 4)) != 101 { return -1 }
+  if toAsciiLower(Slice.readU8(base, len, 5)) != 114 { return -1 }
+  if isSpaceOrTab(Slice.readU8(base, len, 6)) != 1 { return -1 }
+  mut tokStart: Int = -1
+  mut i: Int = 6
+  while i < len {
+    let sp: Int = isSpaceOrTab(Slice.readU8(base, len, i))
+    tokStart = recordFirstNonSpTab(tokStart, sp, i)
+    i = nextSpaceTabStep(i, sp, len)
+  }
+  if tokStart < 7 { return -1 }
+  if tokStart >= len { return -1 }
+  if isAsciiTrimWsByte(Slice.readU8(base, len, tokStart)) == 1 { return -1 }
+  return tokStart
+}
+
+pure flow countDotsUpdate(count: Int, b: Int) -> Int
+contract {
+  intent { "Increment dot count iff byte b is ASCII '.' (0x2E)." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if count > 65536 { return 65536 }
+  if b == 46 { return count + 1 }
+  return count
+}
+
+pure flow recordDotPos(cur: Int, b: Int, countAfter: Int, wantDot: Int, idx: Int) -> Int
+contract {
+  intent { "Record index idx when byte is '.' and dot count reaches target." }
+  effects {}
+}
+{
+  if cur >= 0 { return cur }
+  if b != 46 { return -1 }
+  if countAfter == wantDot { return idx }
+  return -1
+}
+
+// Validate compact JWS structure (exact 2 '.' separators -> 3 segments): +1 valid, -1 malformed, 0 UNKNOWN.
+pure flow validateCompactJwsK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify that a token byte slice has exactly two '.' separators (3 compact JWS segments): +1 valid, -1 malformed, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut dots: Int = 0
+  mut i: Int = 0
+  while i < len {
+    dots = countDotsUpdate(dots, Slice.readU8(base, len, i))
+    i = i + 1
+  }
+  if dots == 2 { return 1 }
+  return -1
+}
+
+// Return byte index of the 1st (dotIndex == 1) or 2nd (dotIndex == 2) '.' in a valid 3-segment compact JWS, else -1.
+pure flow compactJwsDotPos(base: Int, len: Int, dotIndex: Int) -> Int
+contract {
+  intent { "Return the byte position of the requested dot (1 or 2) in a 3-segment compact JWS, or -1 if malformed." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 65536 { return -1 }
+  if dotIndex != 1 && dotIndex != 2 { return -1 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -1 }
+  mut dots: Int = 0
+  mut pos: Int = -1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    dots = countDotsUpdate(dots, b)
+    pos = recordDotPos(pos, b, dots, dotIndex, i)
+    i = i + 1
+  }
+  if dots != 2 { return -1 }
+  return pos
+}
+
+pure flow isPemLabelChar(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is in [A-Z0-9 ], else 0." }
+  effects {}
+}
+{
+  if b >= 65 && b <= 90 { return 1 }
+  if b >= 48 && b <= 57 { return 1 }
+  if b == 32 { return 1 }
+  return 0
+}
+
+pure flow matchBeginPrefixAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes at pos match '-----BEGIN ', else 0." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if pos < 0 { return 0 }
+  if pos > 65536 { return 0 }
+  if pos + 11 > len { return 0 }
+  if Slice.readU8(base, len, pos + 0) != 45 { return 0 }
+  if Slice.readU8(base, len, pos + 1) != 45 { return 0 }
+  if Slice.readU8(base, len, pos + 2) != 45 { return 0 }
+  if Slice.readU8(base, len, pos + 3) != 45 { return 0 }
+  if Slice.readU8(base, len, pos + 4) != 45 { return 0 }
+  if Slice.readU8(base, len, pos + 5) != 66 { return 0 }
+  if Slice.readU8(base, len, pos + 6) != 69 { return 0 }
+  if Slice.readU8(base, len, pos + 7) != 71 { return 0 }
+  if Slice.readU8(base, len, pos + 8) != 73 { return 0 }
+  if Slice.readU8(base, len, pos + 9) != 78 { return 0 }
+  if Slice.readU8(base, len, pos + 10) != 32 { return 0 }
+  return 1
+}
+
+pure flow matchFiveDashesAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes at pos match '-----', else 0." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if pos < 0 { return 0 }
+  if pos > 65536 { return 0 }
+  if pos + 5 > len { return 0 }
+  if Slice.readU8(base, len, pos + 0) != 45 { return 0 }
+  if Slice.readU8(base, len, pos + 1) != 45 { return 0 }
+  if Slice.readU8(base, len, pos + 2) != 45 { return 0 }
+  if Slice.readU8(base, len, pos + 3) != 45 { return 0 }
+  if Slice.readU8(base, len, pos + 4) != 45 { return 0 }
+  return 1
+}
+
+pure flow matchPublicKeySuffix(base: Int, len: Int, minStart: Int, endPos: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes immediately before endPos match 'PUBLIC KEY', else 0." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if endPos < 10 { return 0 }
+  if endPos > 65536 { return 0 }
+  let s: Int = endPos - 10
+  if s < minStart { return 0 }
+  if Slice.readU8(base, len, s + 0) != 80 { return 0 }
+  if Slice.readU8(base, len, s + 1) != 85 { return 0 }
+  if Slice.readU8(base, len, s + 2) != 66 { return 0 }
+  if Slice.readU8(base, len, s + 3) != 76 { return 0 }
+  if Slice.readU8(base, len, s + 4) != 73 { return 0 }
+  if Slice.readU8(base, len, s + 5) != 67 { return 0 }
+  if Slice.readU8(base, len, s + 6) != 32 { return 0 }
+  if Slice.readU8(base, len, s + 7) != 75 { return 0 }
+  if Slice.readU8(base, len, s + 8) != 69 { return 0 }
+  if Slice.readU8(base, len, s + 9) != 89 { return 0 }
+  return 1
+}
+
+pure flow matchPrivateKeySuffix(base: Int, len: Int, minStart: Int, endPos: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes immediately before endPos match 'PRIVATE KEY', else 0." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if endPos < 11 { return 0 }
+  if endPos > 65536 { return 0 }
+  let s: Int = endPos - 11
+  if s < minStart { return 0 }
+  if Slice.readU8(base, len, s + 0) != 80 { return 0 }
+  if Slice.readU8(base, len, s + 1) != 82 { return 0 }
+  if Slice.readU8(base, len, s + 2) != 73 { return 0 }
+  if Slice.readU8(base, len, s + 3) != 86 { return 0 }
+  if Slice.readU8(base, len, s + 4) != 65 { return 0 }
+  if Slice.readU8(base, len, s + 5) != 84 { return 0 }
+  if Slice.readU8(base, len, s + 6) != 69 { return 0 }
+  if Slice.readU8(base, len, s + 7) != 32 { return 0 }
+  if Slice.readU8(base, len, s + 8) != 75 { return 0 }
+  if Slice.readU8(base, len, s + 9) != 69 { return 0 }
+  if Slice.readU8(base, len, s + 10) != 89 { return 0 }
+  return 1
+}
+
+pure flow matchCertificateSuffix(base: Int, len: Int, minStart: Int, endPos: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes immediately before endPos match 'CERTIFICATE', else 0." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if endPos < 11 { return 0 }
+  if endPos > 65536 { return 0 }
+  let s: Int = endPos - 11
+  if s < minStart { return 0 }
+  if Slice.readU8(base, len, s + 0) != 67 { return 0 }
+  if Slice.readU8(base, len, s + 1) != 69 { return 0 }
+  if Slice.readU8(base, len, s + 2) != 82 { return 0 }
+  if Slice.readU8(base, len, s + 3) != 84 { return 0 }
+  if Slice.readU8(base, len, s + 4) != 73 { return 0 }
+  if Slice.readU8(base, len, s + 5) != 70 { return 0 }
+  if Slice.readU8(base, len, s + 6) != 73 { return 0 }
+  if Slice.readU8(base, len, s + 7) != 67 { return 0 }
+  if Slice.readU8(base, len, s + 8) != 65 { return 0 }
+  if Slice.readU8(base, len, s + 9) != 84 { return 0 }
+  if Slice.readU8(base, len, s + 10) != 69 { return 0 }
+  return 1
+}
+
+pure flow recordLabelEnd(cur: Int, isLbl: Int, j: Int) -> Int
+contract {
+  intent { "Record the first index where a PEM label character ends." }
+  effects {}
+}
+{
+  if cur >= 0 { return cur }
+  if isLbl == 0 { return j }
+  return -1
+}
+
+pure flow nextLabelStep(j: Int, isLbl: Int, len: Int) -> Int
+contract {
+  intent { "Advance PEM label scan index by 1 while label char, else terminate." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if j < 0 { return len }
+  if j >= len { return len }
+  if isLbl == 1 { return j + 1 }
+  return len
+}
+
+pure flow checkPemAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff a PEM asymmetric key/certificate BEGIN marker starts at pos, else 0." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if pos < 0 { return 0 }
+  if pos > 65536 { return 0 }
+  if matchBeginPrefixAt(base, len, pos) != 1 { return 0 }
+  let labelStart: Int = pos + 11
+  mut endPos: Int = -1
+  mut j: Int = labelStart
+  while j < len {
+    let isLbl: Int = isPemLabelChar(Slice.readU8(base, len, j))
+    endPos = recordLabelEnd(endPos, isLbl, j)
+    j = nextLabelStep(j, isLbl, len)
+  }
+  if endPos < labelStart + 10 { return 0 }
+  if matchFiveDashesAt(base, len, endPos) != 1 { return 0 }
+  if matchPublicKeySuffix(base, len, labelStart, endPos) == 1 { return 1 }
+  if matchPrivateKeySuffix(base, len, labelStart, endPos) == 1 { return 1 }
+  if matchCertificateSuffix(base, len, labelStart, endPos) == 1 { return 1 }
+  return 0
+}
+
+// Detect /-----BEGIN [A-Z0-9 ]*(PUBLIC KEY|PRIVATE KEY|CERTIFICATE|RSA PUBLIC KEY)-----/.
+// Returns +1 detected, -1 absent, 0 UNKNOWN.
+pure flow hasPemAsymmetricMarkerK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Detect PEM asymmetric key or certificate BEGIN header in linear memory: +1 detected, -1 absent, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len < 26 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let limit: Int = len - 25
+  mut found: Int = 0
+  mut pos: Int = 0
+  while pos < limit {
+    found = orFound(found, checkPemAt(base, len, pos))
+    pos = pos + 1
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+// Classify JWT alg byte slice:
+// 1=HS256, 2=HS384, 3=HS512, 11=RS256, 12=RS384, 13=RS512, 21=EdDSA, -2=none, -1=other, 0=invalid bounds.
+pure flow classifyJwtAlgCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a JWT header alg byte slice into its canonical algorithm code." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  // "none" (4): 110 111 110 101
+  if len == 4 {
+    if Slice.readU8(base, len, 0) == 110 && Slice.readU8(base, len, 1) == 111 && Slice.readU8(base, len, 2) == 110 && Slice.readU8(base, len, 3) == 101 { return -2 }
+    return -1
+  }
+  if len != 5 { return -1 }
+  let b0: Int = Slice.readU8(base, len, 0)
+  let b1: Int = Slice.readU8(base, len, 1)
+  let b2: Int = Slice.readU8(base, len, 2)
+  let b3: Int = Slice.readU8(base, len, 3)
+  let b4: Int = Slice.readU8(base, len, 4)
+  // "EdDSA": 69 100 68 83 65
+  if b0 == 69 && b1 == 100 && b2 == 68 && b3 == 83 && b4 == 65 { return 21 }
+  // "HS256" / "HS384" / "HS512"
+  if b0 == 72 && b1 == 83 {
+    if b2 == 50 && b3 == 53 && b4 == 54 { return 1 }
+    if b2 == 51 && b3 == 56 && b4 == 52 { return 2 }
+    if b2 == 53 && b3 == 49 && b4 == 50 { return 3 }
+    return -1
+  }
+  // "RS256" / "RS384" / "RS512"
+  if b0 == 82 && b1 == 83 {
+    if b2 == 50 && b3 == 53 && b4 == 54 { return 11 }
+    if b2 == 51 && b3 == 56 && b4 == 52 { return 12 }
+    if b2 == 53 && b3 == 49 && b4 == 50 { return 13 }
+    return -1
+  }
+  return -1
+}
+
+// Classify Node KeyObject asymmetricKeyType: 1=rsa, 2=rsa-pss, 3=ed25519, 4=ed448, -1=other, 0=invalid bounds.
+pure flow classifyAsymmetricKeyTypeCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify an asymmetric key type byte slice into its canonical code." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  // "rsa" (3): 114 115 97
+  if len == 3 {
+    if Slice.readU8(base, len, 0) == 114 && Slice.readU8(base, len, 1) == 115 && Slice.readU8(base, len, 2) == 97 { return 1 }
+    return -1
+  }
+  // "ed448" (5): 101 100 52 52 56
+  if len == 5 {
+    if Slice.readU8(base, len, 0) == 101 && Slice.readU8(base, len, 1) == 100 && Slice.readU8(base, len, 2) == 52 && Slice.readU8(base, len, 3) == 52 && Slice.readU8(base, len, 4) == 56 { return 4 }
+    return -1
+  }
+  // "rsa-pss" (7) or "ed25519" (7)
+  if len == 7 {
+    let b0: Int = Slice.readU8(base, len, 0)
+    let b1: Int = Slice.readU8(base, len, 1)
+    let b2: Int = Slice.readU8(base, len, 2)
+    let b3: Int = Slice.readU8(base, len, 3)
+    let b4: Int = Slice.readU8(base, len, 4)
+    let b5: Int = Slice.readU8(base, len, 5)
+    let b6: Int = Slice.readU8(base, len, 6)
+    if b0 == 114 && b1 == 115 && b2 == 97 && b3 == 45 && b4 == 112 && b5 == 115 && b6 == 115 { return 2 }
+    if b0 == 101 && b1 == 100 && b2 == 50 && b3 == 53 && b4 == 53 && b5 == 49 && b6 == 57 { return 3 }
+    return -1
+  }
+  return -1
+}
+
+// Classify JWK kty: +1 iff "oct", -1 iff non-oct, 0 on invalid bounds.
+pure flow classifyJwkKtyOctK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether a JWK kty byte slice equals 'oct': +1 oct, -1 non-oct, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if len != 3 { return -1 }
+  if Slice.readU8(base, len, 0) == 111 && Slice.readU8(base, len, 1) == 99 && Slice.readU8(base, len, 2) == 116 { return 1 }
+  return -1
+}
+
+// Classify cert chain outcome: 1="valid", -1="invalid", 0=other/unknown.
+pure flow classifyCertChainOutcomeCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a certificate chain outcome byte slice: 1 valid, -1 invalid, 0 unknown." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  // "valid" (5): 118 97 108 105 100
+  if len == 5 {
+    if Slice.readU8(base, len, 0) == 118 && Slice.readU8(base, len, 1) == 97 && Slice.readU8(base, len, 2) == 108 && Slice.readU8(base, len, 3) == 105 && Slice.readU8(base, len, 4) == 100 { return 1 }
+    return 0
+  }
+  // "invalid" (7): 105 110 118 97 108 105 100
+  if len == 7 {
+    if Slice.readU8(base, len, 0) == 105 && Slice.readU8(base, len, 1) == 110 && Slice.readU8(base, len, 2) == 118 && Slice.readU8(base, len, 3) == 97 && Slice.readU8(base, len, 4) == 108 && Slice.readU8(base, len, 5) == 105 && Slice.readU8(base, len, 6) == 100 { return -1 }
+    return 0
+  }
+  return 0
+}
+
+// Classify revocation outcome: 1="good", -1="revoked", 0=other/unknown.
+pure flow classifyRevocationOutcomeCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a certificate revocation outcome byte slice: 1 good, -1 revoked, 0 unknown." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  // "good" (4): 103 111 111 100
+  if len == 4 {
+    if Slice.readU8(base, len, 0) == 103 && Slice.readU8(base, len, 1) == 111 && Slice.readU8(base, len, 2) == 111 && Slice.readU8(base, len, 3) == 100 { return 1 }
+    return 0
+  }
+  // "revoked" (7): 114 101 118 111 107 101 100
+  if len == 7 {
+    if Slice.readU8(base, len, 0) == 114 && Slice.readU8(base, len, 1) == 101 && Slice.readU8(base, len, 2) == 118 && Slice.readU8(base, len, 3) == 111 && Slice.readU8(base, len, 4) == 107 && Slice.readU8(base, len, 5) == 101 && Slice.readU8(base, len, 6) == 100 { return -1 }
+    return 0
+  }
+  return 0
+}

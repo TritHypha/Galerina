@@ -22,6 +22,61 @@
       "certChainCode",
       "certNotExpiredCode",
       "certRevocationCode"
+    ],
+    "auth_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "combineAllOk",
+      "orFound",
+      "toAsciiLower",
+      "bytesEqualK3",
+      "asciiCaseEqByte",
+      "asciiCaseInsensitiveEqualK3",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "isNonBlankTrimmedK3",
+      "isBase64UrlByte",
+      "isStrictBase64UrlK3",
+      "isSpaceOrTab",
+      "nextSpaceTabStep",
+      "recordFirstNonSpTab",
+      "bearerSchemeTokenOffset",
+      "countDotsUpdate",
+      "recordDotPos",
+      "validateCompactJwsK3",
+      "compactJwsDotPos",
+      "isPemLabelChar",
+      "matchBeginPrefixAt",
+      "matchFiveDashesAt",
+      "matchPublicKeySuffix",
+      "matchPrivateKeySuffix",
+      "matchCertificateSuffix",
+      "recordLabelEnd",
+      "nextLabelStep",
+      "checkPemAt",
+      "hasPemAsymmetricMarkerK3",
+      "classifyJwtAlgCode",
+      "classifyAsymmetricKeyTypeCode",
+      "classifyJwkKtyOctK3",
+      "classifyCertChainOutcomeCode",
+      "classifyRevocationOutcomeCode"
+    ],
+    "auth_bearer_policy": [
+      "isBinaryFlag",
+      "bearerConfigGuardK3",
+      "bearerAlgFamilyCode",
+      "bearerAlgAllowedK3",
+      "bearerKeyTypeMatchK3",
+      "bearerClockGuardK3",
+      "bearerExpVerdictK3",
+      "bearerNbfVerdictK3",
+      "bearerClaimMatchVerdictK3",
+      "bearerClaimsFoldK3",
+      "certValidityWindowState",
+      "certRevocationFreshnessState"
     ]
   },
   "artifacts": {
@@ -36,6 +91,30 @@
     "wasm/auth_k3_policy.wasm": {
       "bytes": 906,
       "sha256": "fbf36bbf23e44aa86b22e9935424252cbbdeca1ef4b01173dccb7ceee163b1fb"
+    },
+    "src/auth_token_validators.fungi": {
+      "bytes": 22837,
+      "sha256": "f92ab1855e050c08cfbd986fc0e039c4edabe3892dff08057b0b04164d5b4b3d"
+    },
+    "wasm/auth_token_validators.wat": {
+      "bytes": 68340,
+      "sha256": "1df554de2bc8c25a76f6f5faee3ae1bf1dbf86784ad33a665b3b7dbc08eb5002"
+    },
+    "wasm/auth_token_validators.wasm": {
+      "bytes": 7095,
+      "sha256": "5b0be36715ed93bec6b0a1fa59e8f747f454fa9ef1dd40c0f4b129863ae716cc"
+    },
+    "src/auth_bearer_policy.fungi": {
+      "bytes": 7636,
+      "sha256": "e1c95c5f68c6ff833f9a0fc34994fadbc084180efabc5710e74b576d41d61089"
+    },
+    "wasm/auth_bearer_policy.wat": {
+      "bytes": 14301,
+      "sha256": "b78991e17f536dc9d19d6ae6f5ad1284603e88e2aa0346a249234aa2a7e9e025"
+    },
+    "wasm/auth_bearer_policy.wasm": {
+      "bytes": 1574,
+      "sha256": "2b7fba543dc728116ed0c7d5fdc407c16e6f62fd0a41baa64b7e1d6e32194af9"
     }
   }
 }

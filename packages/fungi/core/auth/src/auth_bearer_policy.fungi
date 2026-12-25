@@ -1,0 +1,234 @@
+@version 1
+
+/// Pure zero-trust bearer/JWT policy, key-type guard, claim validation, and Int64 temporal window
+/// checks for Galerina Auth (@galerina/auth).
+/// All functions fail closed: out-of-domain flags return 0 (UNKNOWN), and bearer policy violations
+/// return -1 (DENY).
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Config guard: algorithms must be a non-empty array (+1 valid, -1 DENY, 0 UNKNOWN).
+pure flow bearerConfigGuardK3(isArray: Int, algCount: Int) -> Int
+contract {
+  intent { "Guard that the caller pinned a non-empty algorithm list before bearer verification." }
+  effects {}
+}
+{
+  if isBinaryFlag(isArray) == 0 { return 0 }
+  if isArray == 0 { return -1 }
+  if algCount <= 0 { return -1 }
+  return 1
+}
+
+// Map canonical alg code to family: 1=HMAC, 2=RSA, 3=EdDSA, -1=unsupported.
+pure flow bearerAlgFamilyCode(algCode: Int) -> Int
+contract {
+  intent { "Map canonical JWT algorithm code to its cryptographic family code." }
+  effects {}
+}
+{
+  match algCode {
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    11 => return 2
+    12 => return 2
+    13 => return 2
+    21 => return 3
+    _ => return -1
+  }
+}
+
+// Footguns #1, #2, #6: token alg must not be "none" (-2), must be pinned by caller, and must be supported.
+pure flow bearerAlgAllowedK3(algCode: Int, isPinned: Int) -> Int
+contract {
+  intent { "Admit a JWT alg iff it is not 'none', is pinned by the caller, and belongs to a supported family." }
+  effects {}
+}
+{
+  if isBinaryFlag(isPinned) == 0 { return 0 }
+  if algCode == -2 { return -1 }
+  if isPinned == 0 { return -1 }
+  if bearerAlgFamilyCode(algCode) <= 0 { return -1 }
+  return 1
+}
+
+// Footgun #3: key type must match the algorithm family.
+// algFamily: 1=HMAC, 2=RSA, 3=EdDSA.
+// asymKeyTypeCode: 1=rsa, 2=rsa-pss, 3=ed25519, 4=ed448.
+pure flow bearerKeyTypeMatchK3(algFamily: Int, keyIsNonUint8Object: Int, isSerializedAsym: Int, asymKeyTypeCode: Int) -> Int
+contract {
+  intent { "Verify that the verification key type matches the pinned JWT algorithm family." }
+  effects {}
+}
+{
+  if isBinaryFlag(keyIsNonUint8Object) == 0 { return 0 }
+  if isBinaryFlag(isSerializedAsym) == 0 { return 0 }
+  if algFamily == 1 {
+    if keyIsNonUint8Object == 1 { return -1 }
+    if isSerializedAsym == 1 { return -1 }
+    return 1
+  }
+  if algFamily == 2 {
+    if asymKeyTypeCode == 1 { return 1 }
+    if asymKeyTypeCode == 2 { return 1 }
+    return -1
+  }
+  if algFamily == 3 {
+    if asymKeyTypeCode == 3 { return 1 }
+    if asymKeyTypeCode == 4 { return 1 }
+    return -1
+  }
+  return -1
+}
+
+// Guard that clock (now) and skew (clockToleranceSec) are finite and non-negative.
+pure flow bearerClockGuardK3(nowFinite: Int, nowNonNeg: Int, skewFinite: Int, skewNonNeg: Int) -> Int
+contract {
+  intent { "Verify that the injected clock and tolerance are finite and non-negative." }
+  effects {}
+}
+{
+  if isBinaryFlag(nowFinite) == 0 { return 0 }
+  if isBinaryFlag(nowNonNeg) == 0 { return 0 }
+  if isBinaryFlag(skewFinite) == 0 { return 0 }
+  if isBinaryFlag(skewNonNeg) == 0 { return 0 }
+  if nowFinite == 0 { return -1 }
+  if nowNonNeg == 0 { return -1 }
+  if skewFinite == 0 { return -1 }
+  if skewNonNeg == 0 { return -1 }
+  return 1
+}
+
+// Footgun #4: exp claim check using Int64 microsecond timestamps when in safe range.
+pure flow bearerExpVerdictK3(hasExp: Int, requireExp: Int, expFinite: Int, useI64: Int, nowUs: Int64, expUs: Int64, skewUs: Int64, fallbackExpired: Int) -> Int
+contract {
+  intent { "Evaluate JWT exp claim fail-closed using Int64 microsecond arithmetic." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasExp) == 0 { return 0 }
+  if isBinaryFlag(requireExp) == 0 { return 0 }
+  if isBinaryFlag(expFinite) == 0 { return 0 }
+  if isBinaryFlag(useI64) == 0 { return 0 }
+  if isBinaryFlag(fallbackExpired) == 0 { return 0 }
+  if hasExp == 0 {
+    if requireExp == 1 { return -1 }
+    return 1
+  }
+  if expFinite == 0 { return -1 }
+  if useI64 == 1 {
+    if nowUs > expUs + skewUs { return -1 }
+    return 1
+  }
+  if fallbackExpired == 1 { return -1 }
+  return 1
+}
+
+// nbf claim check using Int64 microsecond timestamps when in safe range.
+pure flow bearerNbfVerdictK3(hasNbf: Int, nbfFinite: Int, useI64: Int, nowUs: Int64, nbfUs: Int64, skewUs: Int64, fallbackNotYetValid: Int) -> Int
+contract {
+  intent { "Evaluate JWT nbf claim fail-closed using Int64 microsecond arithmetic." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasNbf) == 0 { return 0 }
+  if isBinaryFlag(nbfFinite) == 0 { return 0 }
+  if isBinaryFlag(useI64) == 0 { return 0 }
+  if isBinaryFlag(fallbackNotYetValid) == 0 { return 0 }
+  if hasNbf == 0 { return 1 }
+  if nbfFinite == 0 { return -1 }
+  if useI64 == 1 {
+    if nowUs + skewUs < nbfUs { return -1 }
+    return 1
+  }
+  if fallbackNotYetValid == 1 { return -1 }
+  return 1
+}
+
+// Exact claim match policy (used for iss and aud): +1 allowed, -1 denied, 0 UNKNOWN.
+pure flow bearerClaimMatchVerdictK3(required: Int, matched: Int) -> Int
+contract {
+  intent { "Evaluate an optional required identity claim (iss or aud) fail-closed." }
+  effects {}
+}
+{
+  if isBinaryFlag(required) == 0 { return 0 }
+  if isBinaryFlag(matched) == 0 { return 0 }
+  if required == 0 { return 1 }
+  if matched == 1 { return 1 }
+  return -1
+}
+
+// Conjunctive fold of all bearer post-signature claim checks: +1 iff every check is +1, else -1.
+pure flow bearerClaimsFoldK3(clockV: Int, expV: Int, nbfV: Int, issV: Int, audV: Int) -> Int
+contract {
+  intent { "Conjoin all bearer temporal and identity claim verdicts fail-closed." }
+  effects {}
+}
+{
+  if clockV != 1 { return -1 }
+  if expV != 1 { return -1 }
+  if nbfV != 1 { return -1 }
+  if issV != 1 { return -1 }
+  if audV != 1 { return -1 }
+  return 1
+}
+
+// Cert validity window state: 0 unprovable, 1 inside [notBefore, notAfter], -1 outside.
+pure flow certValidityWindowState(allPresent: Int, allFinite: Int, useI64: Int, nowMs: Int64, notBeforeMs: Int64, notAfterMs: Int64, fallbackOutside: Int) -> Int
+contract {
+  intent { "Compute TLSTP S1 certificate validity window state using Int64 timestamps." }
+  effects {}
+}
+{
+  if isBinaryFlag(allPresent) == 0 { return 0 }
+  if isBinaryFlag(allFinite) == 0 { return 0 }
+  if isBinaryFlag(useI64) == 0 { return 0 }
+  if isBinaryFlag(fallbackOutside) == 0 { return 0 }
+  if allPresent == 0 { return 0 }
+  if allFinite == 0 { return 0 }
+  if useI64 == 1 {
+    if nowMs < notBeforeMs { return -1 }
+    if nowMs > notAfterMs { return -1 }
+    return 1
+  }
+  if fallbackOutside == 1 { return -1 }
+  return 1
+}
+
+// Cert revocation freshness state: -1 revoked, 1 good & fresh, 0 unknown/stale/threw.
+pure flow certRevocationFreshnessState(threw: Int, outcomeCode: Int, hasFreshnessData: Int, allFinite: Int, useI64: Int, nowMs: Int64, producedAtMs: Int64, freshnessMs: Int64, fallbackStale: Int) -> Int
+contract {
+  intent { "Compute TLSTP S1 revocation freshness state using Int64 timestamps, keeping stale/unknown fail-closed." }
+  effects {}
+}
+{
+  if isBinaryFlag(threw) == 0 { return 0 }
+  if isBinaryFlag(hasFreshnessData) == 0 { return 0 }
+  if isBinaryFlag(allFinite) == 0 { return 0 }
+  if isBinaryFlag(useI64) == 0 { return 0 }
+  if isBinaryFlag(fallbackStale) == 0 { return 0 }
+  if threw == 1 { return 0 }
+  if outcomeCode == -1 { return -1 }
+  if outcomeCode != 1 { return 0 }
+  if hasFreshnessData == 0 { return 0 }
+  if allFinite == 0 { return 0 }
+  if useI64 == 1 {
+    let age: Int64 = nowMs - producedAtMs
+    if age < 0 { return 0 }
+    if age > freshnessMs { return 0 }
+    return 1
+  }
+  if fallbackStale == 1 { return 0 }
+  return 1
+}

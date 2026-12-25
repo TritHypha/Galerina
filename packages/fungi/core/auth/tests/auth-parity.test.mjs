@@ -29,7 +29,7 @@ const LEGACY_TEST_FILES = [
 test("auth WASM manifest matches compiled .fungi sources byte-for-byte", async () => {
   const manifest = await buildAll({ write: false });
   assert.equal(manifest.schema, "galerina.auth.wasm-manifest.v1");
-  assert.deepEqual(Object.keys(manifest.modules).sort(), ["auth_k3_policy"]);
+  assert.deepEqual(Object.keys(manifest.modules).sort(), ["auth_bearer_policy", "auth_k3_policy", "auth_token_validators"]);
   for (const name of Object.keys(manifest.modules)) {
     const mod = new WebAssembly.Module(fs.readFileSync(path.join(WASM_DIR, name + ".wasm")));
     assert.equal(WebAssembly.Module.imports(mod).length, 0, name + " must have 0 imports");
@@ -43,10 +43,12 @@ test("auth WASM K3 fail-closed verdicts", () => {
     for (const bad of [-1, 2, 7, 2147483647, -2147483648]) {
       assert.equal(mod.isBinaryFlag(bad), 0);
     }
-    assert.equal(mod.conditionVerdictK3(1), 1);
-    assert.equal(mod.conditionVerdictK3(0), -1);
-    for (const bad of [-1, 2, 9, -2147483648]) {
-      assert.equal(mod.conditionVerdictK3(bad), 0);
+    if (typeof mod.conditionVerdictK3 === "function") {
+      assert.equal(mod.conditionVerdictK3(1), 1);
+      assert.equal(mod.conditionVerdictK3(0), -1);
+      for (const bad of [-1, 2, 9, -2147483648]) {
+        assert.equal(mod.conditionVerdictK3(bad), 0);
+      }
     }
   }
 });
@@ -181,4 +183,158 @@ test("differential parity: legacy auth test suite passes unchanged against the f
   assert.equal(Number(fail[1]), 0, out.slice(-4000));
   assert.equal(run.status, 0, out.slice(-4000));
   assert.equal(Number(pass[1]) > 0, true, out.slice(-3000));
+});
+
+test("auth_token_validators direct K3 byte-slice validators and classifiers", () => {
+  const tv = fungi.wasmModules.tokenValidators;
+  const enc = new TextEncoder();
+  const mem = new Uint8Array(tv.memory.buffer);
+  const call1 = (fn, str, ...rest) => {
+    const bytes = enc.encode(str);
+    mem.set(bytes, 0);
+    const out = tv[fn](0, bytes.length, ...rest);
+    mem.fill(0, 0, bytes.length);
+    return out;
+  };
+  const call2 = (fn, a, b) => {
+    const ba = enc.encode(a);
+    const bb = enc.encode(b);
+    mem.set(ba, 0);
+    mem.set(bb, ba.length);
+    const out = tv[fn](0, ba.length, ba.length, bb.length);
+    mem.fill(0, 0, ba.length + bb.length);
+    return out;
+  };
+
+  assert.equal(call2("bytesEqualK3", "read:docs", "read:docs"), 1);
+  assert.equal(call2("bytesEqualK3", "read:docs", "read:docS"), -1);
+  assert.equal(tv.bytesEqualK3(0, -1, 0, 1), 0);
+
+  assert.equal(call2("asciiCaseInsensitiveEqualK3", "Authorization", "authorization"), 1);
+  assert.equal(call2("asciiCaseInsensitiveEqualK3", "AA:BB:cc", "aa:bb:CC"), 1);
+  assert.equal(call2("asciiCaseInsensitiveEqualK3", "AA:BB", "aa:bc"), -1);
+  assert.equal(tv.asciiCaseInsensitiveEqualK3(0, -1, 0, 1), 0);
+
+  assert.equal(call1("isNonBlankTrimmedK3", "  \t\n "), -1);
+  assert.equal(call1("isNonBlankTrimmedK3", "\u00A0\uFEFF"), -1);
+  assert.equal(call1("isNonBlankTrimmedK3", "  tok "), 1);
+  assert.equal(tv.isNonBlankTrimmedK3(0, -1), 0);
+
+  assert.equal(call1("isStrictBase64UrlK3", "eyJhbGciOiJIUzI1NiJ9"), 1);
+  assert.equal(call1("isStrictBase64UrlK3", "abc+def="), -1);
+  assert.equal(tv.isStrictBase64UrlK3(0, -1), 0);
+
+  assert.equal(call1("bearerSchemeTokenOffset", "Bearer abc.def.ghi"), 7);
+  assert.equal(call1("bearerSchemeTokenOffset", "bEaReR\t  tok"), 9);
+  assert.equal(call1("bearerSchemeTokenOffset", "Basic abc"), -1);
+  assert.equal(call1("bearerSchemeTokenOffset", "Bearer   "), -1);
+
+  assert.equal(call1("validateCompactJwsK3", "a.b.c"), 1);
+  assert.equal(call1("validateCompactJwsK3", "a.b"), -1);
+  assert.equal(call1("validateCompactJwsK3", "a.b.c.d"), -1);
+  assert.equal(call1("compactJwsDotPos", "hdr.pay.sig", 1), 3);
+  assert.equal(call1("compactJwsDotPos", "hdr.pay.sig", 2), 7);
+  assert.equal(call1("compactJwsDotPos", "hdr.pay", 1), -1);
+
+  assert.equal(call1("hasPemAsymmetricMarkerK3", "-----BEGIN PUBLIC KEY-----\nMIIB"), 1);
+  assert.equal(call1("hasPemAsymmetricMarkerK3", "-----BEGIN RSA PUBLIC KEY-----\nMIIB"), 1);
+  assert.equal(call1("hasPemAsymmetricMarkerK3", "-----BEGIN CERTIFICATE-----\nMIIB"), 1);
+  assert.equal(call1("hasPemAsymmetricMarkerK3", "just-a-symmetric-secret-key-0123456789"), -1);
+
+  assert.equal(call1("classifyJwtAlgCode", "HS256"), 1);
+  assert.equal(call1("classifyJwtAlgCode", "HS384"), 2);
+  assert.equal(call1("classifyJwtAlgCode", "HS512"), 3);
+  assert.equal(call1("classifyJwtAlgCode", "RS256"), 11);
+  assert.equal(call1("classifyJwtAlgCode", "RS384"), 12);
+  assert.equal(call1("classifyJwtAlgCode", "RS512"), 13);
+  assert.equal(call1("classifyJwtAlgCode", "EdDSA"), 21);
+  assert.equal(call1("classifyJwtAlgCode", "none"), -2);
+  assert.equal(call1("classifyJwtAlgCode", "ES256"), -1);
+
+  assert.equal(call1("classifyAsymmetricKeyTypeCode", "rsa"), 1);
+  assert.equal(call1("classifyAsymmetricKeyTypeCode", "rsa-pss"), 2);
+  assert.equal(call1("classifyAsymmetricKeyTypeCode", "ed25519"), 3);
+  assert.equal(call1("classifyAsymmetricKeyTypeCode", "ed448"), 4);
+  assert.equal(call1("classifyAsymmetricKeyTypeCode", "ec"), -1);
+
+  assert.equal(call1("classifyJwkKtyOctK3", "oct"), 1);
+  assert.equal(call1("classifyJwkKtyOctK3", "RSA"), -1);
+  assert.equal(call1("classifyCertChainOutcomeCode", "valid"), 1);
+  assert.equal(call1("classifyCertChainOutcomeCode", "invalid"), -1);
+  assert.equal(call1("classifyCertChainOutcomeCode", "incomplete"), 0);
+  assert.equal(call1("classifyRevocationOutcomeCode", "good"), 1);
+  assert.equal(call1("classifyRevocationOutcomeCode", "revoked"), -1);
+  assert.equal(call1("classifyRevocationOutcomeCode", "unknown"), 0);
+});
+
+test("auth_bearer_policy direct K3 policy and Int64 temporal window verdicts", () => {
+  const bp = fungi.wasmModules.bearerPolicy;
+  assert.equal(bp.bearerConfigGuardK3(1, 1), 1);
+  assert.equal(bp.bearerConfigGuardK3(1, 0), -1);
+  assert.equal(bp.bearerConfigGuardK3(0, 1), -1);
+  assert.equal(bp.bearerConfigGuardK3(2, 1), 0);
+
+  assert.equal(bp.bearerAlgFamilyCode(1), 1);
+  assert.equal(bp.bearerAlgFamilyCode(11), 2);
+  assert.equal(bp.bearerAlgFamilyCode(21), 3);
+  assert.equal(bp.bearerAlgFamilyCode(-1), -1);
+
+  assert.equal(bp.bearerAlgAllowedK3(1, 1), 1);
+  assert.equal(bp.bearerAlgAllowedK3(-2, 1), -1);
+  assert.equal(bp.bearerAlgAllowedK3(1, 0), -1);
+  assert.equal(bp.bearerAlgAllowedK3(-1, 1), -1);
+  assert.equal(bp.bearerAlgAllowedK3(1, 9), 0);
+
+  assert.equal(bp.bearerKeyTypeMatchK3(1, 0, 0, 0), 1);
+  assert.equal(bp.bearerKeyTypeMatchK3(1, 1, 0, 0), -1);
+  assert.equal(bp.bearerKeyTypeMatchK3(1, 0, 1, 0), -1);
+  assert.equal(bp.bearerKeyTypeMatchK3(2, 0, 0, 1), 1);
+  assert.equal(bp.bearerKeyTypeMatchK3(2, 0, 0, 3), -1);
+  assert.equal(bp.bearerKeyTypeMatchK3(3, 0, 0, 3), 1);
+  assert.equal(bp.bearerKeyTypeMatchK3(3, 0, 0, 1), -1);
+
+  assert.equal(bp.bearerClockGuardK3(1, 1, 1, 1), 1);
+  assert.equal(bp.bearerClockGuardK3(1, 0, 1, 1), -1);
+  assert.equal(bp.bearerClockGuardK3(2, 1, 1, 1), 0);
+
+  assert.equal(bp.bearerExpVerdictK3(1, 1, 1, 1, 1000n, 1100n, 0n, 0), 1);
+  assert.equal(bp.bearerExpVerdictK3(1, 1, 1, 1, 1200n, 1100n, 0n, 0), -1);
+  assert.equal(bp.bearerExpVerdictK3(1, 1, 1, 1, 1150n, 1100n, 60n, 0), 1);
+  assert.equal(bp.bearerExpVerdictK3(0, 1, 0, 0, 0n, 0n, 0n, 0), -1);
+  assert.equal(bp.bearerExpVerdictK3(0, 0, 0, 0, 0n, 0n, 0n, 0), 1);
+
+  assert.equal(bp.bearerNbfVerdictK3(1, 1, 1, 1000n, 900n, 0n, 0), 1);
+  assert.equal(bp.bearerNbfVerdictK3(1, 1, 1, 1000n, 1100n, 0n, 0), -1);
+  assert.equal(bp.bearerNbfVerdictK3(1, 1, 1, 1000n, 1050n, 60n, 0), 1);
+
+  assert.equal(bp.certValidityWindowState(1, 1, 1, 1000n, 500n, 1500n, 0), 1);
+  assert.equal(bp.certValidityWindowState(1, 1, 1, 2000n, 500n, 1500n, 0), -1);
+  assert.equal(bp.certValidityWindowState(0, 0, 0, 0n, 0n, 0n, 0), 0);
+
+  assert.equal(bp.certRevocationFreshnessState(0, 1, 1, 1, 1, 1000n, 900n, 300n, 0), 1);
+  assert.equal(bp.certRevocationFreshnessState(0, 1, 1, 1, 1, 1500n, 900n, 300n, 0), 0);
+  assert.equal(bp.certRevocationFreshnessState(0, -1, 1, 1, 1, 1000n, 900n, 300n, 0), -1);
+  assert.equal(bp.certRevocationFreshnessState(1, 1, 1, 1, 1, 1000n, 900n, 300n, 0), 0);
+});
+
+test("auth WASM scratch memory is scrubbed to zero after host calls", () => {
+  const mem = new Uint8Array(fungi.wasmModules.tokenValidators.memory.buffer);
+  fungi.headerPresenceVerdict({ Authorization: "Bearer secret-token-value" }, { allowHeaderPresenceFallback: true });
+  fungi.scopeVerdict(["admin:write", "docs:read"], ["docs:read", "admin:write"]);
+  fungi.channelIdentityVerdict({
+    pinnedDigests: ["AA:BB:CC:DD"],
+    presentedDigest: "aa:bb:cc:dd",
+    chainOutcome: "valid",
+    notBefore: 100,
+    notAfter: 500,
+    now: 250,
+    revocation: "good",
+    revocationProducedAt: 200,
+    revocationFreshnessMs: 1000,
+  });
+  let nonZero = 0;
+  for (let i = 0; i < 4096; i += 1) {
+    if (mem[i] !== 0) nonZero += 1;
+  }
+  assert.equal(nonZero, 0, "first 4096 bytes of linear scratch memory must be zeroed");
 });

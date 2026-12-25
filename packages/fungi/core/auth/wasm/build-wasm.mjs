@@ -10,6 +10,8 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
   "auth_k3_policy",
+  "auth_token_validators",
+  "auth_bearer_policy",
 ];
 
 function sha256(buf) {
