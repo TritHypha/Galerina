@@ -1,0 +1,408 @@
+@version 1
+
+/// Pure zero-trust Int64 numeric bounds, budget math, GPU/optical thresholds,
+/// sensitivity rank comparisons, and RD-0855 tier/width/budget policies
+/// for Galerina Core Compute (@galerina/core-compute).
+/// All functions fail closed: out-of-domain flags return 0 (UNKNOWN), and
+/// invalid/exceeded bounds return -1 (DENY).
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Budget positivity check (memoryBytes, timeoutMs):
+// +1 = valid (undeclared or positive), -1 = invalid (declared and <= 0), 0 = UNKNOWN.
+pure flow positiveBudgetVerdictK3(declared: Int, validI64: Int, value: Int64, fallbackNonPositive: Int) -> Int
+contract {
+  intent { "Verify that a declared compute budget is strictly positive using Int64 arithmetic." }
+  effects {}
+}
+{
+  if isBinaryFlag(declared) == 0 { return 0 }
+  if isBinaryFlag(validI64) == 0 { return 0 }
+  if isBinaryFlag(fallbackNonPositive) == 0 { return 0 }
+  if declared == 0 { return 1 }
+  if validI64 == 1 {
+    if value <= 0 { return -1 }
+    return 1
+  }
+  if fallbackNonPositive == 1 { return -1 }
+  return 1
+}
+
+// Data movement bytes non-negative check: +1 valid (>= 0), -1 negative, 0 UNKNOWN.
+pure flow nonNegativeBytesVerdictK3(validI64: Int, value: Int64, fallbackNegative: Int) -> Int
+contract {
+  intent { "Verify that offload data movement bytes is non-negative using Int64 arithmetic." }
+  effects {}
+}
+{
+  if isBinaryFlag(validI64) == 0 { return 0 }
+  if isBinaryFlag(fallbackNegative) == 0 { return 0 }
+  if validI64 == 1 {
+    if value < 0 { return -1 }
+    return 1
+  }
+  if fallbackNegative == 1 { return -1 }
+  return 1
+}
+
+// Safe Int64 accumulation check for data movement bytes.
+pure flow canAccumulateBytesK3(validAcc: Int, validAdd: Int, acc: Int64, add: Int64, maxAbs: Int64) -> Int
+contract {
+  intent { "Return +1 iff acc + add stays within [-maxAbs, maxAbs] in Int64, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(validAcc) == 0 { return 0 }
+  if isBinaryFlag(validAdd) == 0 { return 0 }
+  if validAcc == 0 { return -1 }
+  if validAdd == 0 { return -1 }
+  if maxAbs <= 0 { return 0 }
+  let sum: Int64 = acc + add
+  if sum > maxAbs { return -1 }
+  if sum < 0 - maxAbs { return -1 }
+  return 1
+}
+
+pure flow accumulateBytesI64(acc: Int64, add: Int64) -> Int64
+contract {
+  intent { "Add two Int64 byte counts." }
+  effects {}
+}
+{
+  return acc + add
+}
+
+// Non-negative safe integer check: +1 iff validI64 == 1 and value >= 0, -1 otherwise, 0 UNKNOWN.
+pure flow nonNegativeInt64VerdictK3(validI64: Int, value: Int64) -> Int
+contract {
+  intent { "Verify value is a non-negative safe integer in Int64." }
+  effects {}
+}
+{
+  if isBinaryFlag(validI64) == 0 { return 0 }
+  if validI64 == 0 { return -1 }
+  if value < 0 { return -1 }
+  return 1
+}
+
+// Positive safe integer check: +1 iff validI64 == 1 and value > 0, -1 otherwise, 0 UNKNOWN.
+pure flow positiveInt64VerdictK3(validI64: Int, value: Int64) -> Int
+contract {
+  intent { "Verify value is a positive safe integer in Int64." }
+  effects {}
+}
+{
+  if isBinaryFlag(validI64) == 0 { return 0 }
+  if validI64 == 0 { return -1 }
+  if value <= 0 { return -1 }
+  return 1
+}
+
+// Dimensions length vs rank match: +1 valid, -1 invalid, 0 UNKNOWN.
+pure flow dimensionsRankMatchK3(dimsValid: Int, dimsLen: Int64, rankValid: Int, rank: Int64) -> Int
+contract {
+  intent { "Verify dimensions array length equals workload rank in Int64." }
+  effects {}
+}
+{
+  if isBinaryFlag(dimsValid) == 0 { return 0 }
+  if isBinaryFlag(rankValid) == 0 { return 0 }
+  if dimsValid == 0 { return -1 }
+  if dimsLen < 0 { return -1 }
+  if rankValid == 0 { return -1 }
+  if rank < 0 { return -1 }
+  if dimsLen != rank { return -1 }
+  return 1
+}
+
+// Memory limit compatibility code:
+// 0 = undeclared (warning), 1 = within limit (ok), -1 = invalid or exceeded (blocker), -2 = UNKNOWN.
+pure flow memoryLimitNumericCode(declared: Int, limitFiniteNonNeg: Int, exactI64: Int, workloadMb: Int64, limitMb: Int64, fallbackExceeds: Int) -> Int
+contract {
+  intent { "Evaluate target profile memory limit against workload memoryMb in Int64." }
+  effects {}
+}
+{
+  if isBinaryFlag(declared) == 0 { return -2 }
+  if isBinaryFlag(limitFiniteNonNeg) == 0 { return -2 }
+  if isBinaryFlag(exactI64) == 0 { return -2 }
+  if isBinaryFlag(fallbackExceeds) == 0 { return -2 }
+  if declared == 0 { return 0 }
+  if limitFiniteNonNeg == 0 { return -1 }
+  if exactI64 == 1 {
+    if workloadMb > limitMb { return -1 }
+    return 1
+  }
+  if fallbackExceeds == 1 { return -1 }
+  return 1
+}
+
+// GPU interest workload kind check: codes 2..7 (vector..batch) -> +1, valid 1/8/9 -> -1, else 0.
+pure flow gpuKindInterestK3(kindCode: Int) -> Int
+contract {
+  intent { "Return +1 if workload kind code is a GPU-interesting kind, -1 for other valid kinds, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if kindCode < 1 { return 0 }
+  if kindCode > 9 { return 0 }
+  if kindCode >= 2 && kindCode <= 7 { return 1 }
+  return -1
+}
+
+// GPU mixed precision kind check: tensor (4) or ai_inference (6) -> +1, other valid -> -1, else 0.
+pure flow gpuKindMixedPrecisionK3(kindCode: Int) -> Int
+contract {
+  intent { "Return +1 if workload kind code defaults to mixed GPU precision, -1 for other valid kinds, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if kindCode < 1 { return 0 }
+  if kindCode > 9 { return 0 }
+  if kindCode == 4 { return 1 }
+  if kindCode == 6 { return 1 }
+  return -1
+}
+
+// GPU operation count threshold (>= 10000): +1 meets threshold, -1 below, 0 UNKNOWN.
+pure flow gpuOpThresholdK3(validI64: Int, opCount: Int64) -> Int
+contract {
+  intent { "Return +1 iff workload operationCount >= 10000 in Int64." }
+  effects {}
+}
+{
+  if isBinaryFlag(validI64) == 0 { return 0 }
+  if validI64 == 0 { return 0 }
+  if opCount >= 10000 { return 1 }
+  return -1
+}
+
+// GPU memory threshold (>= 512 MB): +1 meets threshold, -1 below, 0 UNKNOWN.
+pure flow gpuMemoryThresholdK3(validI64: Int, memoryMb: Int64) -> Int
+contract {
+  intent { "Return +1 iff workload memoryMb >= 512 in Int64." }
+  effects {}
+}
+{
+  if isBinaryFlag(validI64) == 0 { return 0 }
+  if validI64 == 0 { return 0 }
+  if memoryMb >= 512 { return 1 }
+  return -1
+}
+
+// Clamp memoryMb to >= 0 for GPU requirements.
+pure flow gpuMinMemoryMbI64(memoryMb: Int64) -> Int64
+contract {
+  intent { "Return max(0, memoryMb) in Int64." }
+  effects {}
+}
+{
+  if memoryMb < 0 { return 0 }
+  return memoryMb
+}
+
+// Optical topology-aware trigger: route (9) or streamable == 1.
+pure flow opticalTopologyTriggerK3(kindCode: Int, streamable: Int) -> Int
+contract {
+  intent { "Return +1 if workload triggers optical topology_aware need, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(streamable) == 0 { return 0 }
+  if kindCode < 1 { return 0 }
+  if kindCode > 9 { return 0 }
+  if kindCode == 9 { return 1 }
+  if streamable == 1 { return 1 }
+  return -1
+}
+
+// Optical high-bandwidth trigger: stream (8) or memoryMb >= 1024 or byteSize >= 64 MiB.
+pure flow opticalHighBandwidthTriggerK3(kindCode: Int, validMem: Int, memoryMb: Int64, validBytes: Int, byteSize: Int64) -> Int
+contract {
+  intent { "Return +1 if workload triggers optical high_bandwidth need, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(validMem) == 0 { return 0 }
+  if isBinaryFlag(validBytes) == 0 { return 0 }
+  if kindCode < 1 { return 0 }
+  if kindCode > 9 { return 0 }
+  if kindCode == 8 { return 1 }
+  if validMem == 1 && memoryMb >= 1024 { return 1 }
+  if validBytes == 1 && byteSize >= 67108864 { return 1 }
+  return -1
+}
+
+// Optical data-movement trigger: prefersOptical or networkAllowed or batch (7) or opCount >= 10000.
+pure flow opticalDataMovementTriggerK3(prefersOptical: Int, networkAllowed: Int, kindCode: Int, validOps: Int, opCount: Int64) -> Int
+contract {
+  intent { "Return +1 if workload triggers optical data_movement need, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(prefersOptical) == 0 { return 0 }
+  if isBinaryFlag(networkAllowed) == 0 { return 0 }
+  if isBinaryFlag(validOps) == 0 { return 0 }
+  if kindCode < 1 { return 0 }
+  if kindCode > 9 { return 0 }
+  if prefersOptical == 1 { return 1 }
+  if networkAllowed == 1 { return 1 }
+  if kindCode == 7 { return 1 }
+  if validOps == 1 && opCount >= 10000 { return 1 }
+  return -1
+}
+
+// Specialist hardware sensitivity cap check: +1 allowed iff targetValid, maxDeclared, ranks 0..4, reqRank <= maxRank.
+pure flow specialistSensitivityAllowRankK3(targetValid: Int, maxDeclared: Int, reqRank: Int, maxRank: Int) -> Int
+contract {
+  intent { "Allow data sensitivity on a specialist target iff valid, capped, and reqRank <= maxRank." }
+  effects {}
+}
+{
+  if isBinaryFlag(targetValid) == 0 { return 0 }
+  if isBinaryFlag(maxDeclared) == 0 { return 0 }
+  if targetValid == 0 { return -1 }
+  if maxDeclared == 0 { return -1 }
+  if reqRank < 0 { return -1 }
+  if reqRank > 4 { return -1 }
+  if maxRank < 0 { return -1 }
+  if maxRank > 4 { return -1 }
+  if reqRank <= maxRank { return 1 }
+  return -1
+}
+
+// HOLD pin authority scan depth bound (> 8 stops recursion): +1 exceeded, -1 within bound, 0 UNKNOWN.
+pure flow holdDepthExceededK3(depth: Int) -> Int
+contract {
+  intent { "Return +1 if authority-field scan depth exceeds 8, -1 if within 0..8, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if depth < 0 { return 0 }
+  if depth > 8 { return 1 }
+  return -1
+}
+
+// RD-0855 admitted v1 trit widths: 1, 32, 64, 256.
+pure flow isAdmittedTritWidthV1K3(validI64: Int, width: Int64) -> Int
+contract {
+  intent { "Return +1 iff width is an admitted v1 trit width (1, 32, 64, or 256), -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(validI64) == 0 { return 0 }
+  if validI64 == 0 { return -1 }
+  if width == 1 { return 1 }
+  if width == 32 { return 1 }
+  if width == 64 { return 1 }
+  if width == 256 { return 1 }
+  return -1
+}
+
+// RD-0855 attempt/deadline exhaustion: +1 exhausted (used >= maxVal), -1 remaining, 0 UNKNOWN.
+pure flow rd0855BudgetExhaustedK3(validUsed: Int, used: Int64, validMax: Int, maxVal: Int64) -> Int
+contract {
+  intent { "Return +1 if shared attempt or deadline budget is exhausted (used >= maxVal), -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(validUsed) == 0 { return 0 }
+  if isBinaryFlag(validMax) == 0 { return 0 }
+  if validUsed == 0 { return 0 }
+  if validMax == 0 { return 0 }
+  if used >= maxVal { return 1 }
+  return -1
+}
+
+// RD-0855 resource limit check: +1 exceeded (used > limitVal), -1 within limit, 0 UNKNOWN.
+pure flow rd0855ResourceLimitExceededK3(validUsed: Int, used: Int64, validLimit: Int, limitVal: Int64) -> Int
+contract {
+  intent { "Return +1 if shared resource usage exceeds its budget limit (used > limitVal), -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(validUsed) == 0 { return 0 }
+  if isBinaryFlag(validLimit) == 0 { return 0 }
+  if validUsed == 0 { return 0 }
+  if validLimit == 0 { return 0 }
+  if used > limitVal { return 1 }
+  return -1
+}
+
+// RD-0855 proposed tier + width admission gate:
+// 1 = unregistered_width (non-binary tier with unadmitted width),
+// 2 = not_alternative (proposedTier == requested-width),
+// 3 = k3-trit ready for tier checks,
+// 4 = binary-same-semantics ready for tier checks,
+// 0 = UNKNOWN/invalid.
+pure flow rd0855ProposedTierGateCode(proposedTierCode: Int, proposedWidthValid: Int, proposedWidth: Int64) -> Int
+contract {
+  intent { "Gate RD-0855 proposed tier and v1 trit width before tier-specific rules." }
+  effects {}
+}
+{
+  if isBinaryFlag(proposedWidthValid) == 0 { return 0 }
+  if proposedTierCode == 3 { return 4 }
+  if proposedTierCode == 1 {
+    if isAdmittedTritWidthV1K3(proposedWidthValid, proposedWidth) != 1 { return 1 }
+    return 2
+  }
+  if proposedTierCode == 2 {
+    if isAdmittedTritWidthV1K3(proposedWidthValid, proposedWidth) != 1 { return 1 }
+    return 3
+  }
+  return 0
+}
+
+// RD-0855 k3-trit tier decision:
+// 1 = tier_order, 2 = k3_not_runnable, 3 = k3_width (must be 1), 4 = propose, 0 = UNKNOWN.
+pure flow rd0855K3TierDecisionCode(requestedTierCode: Int, k3Runnable: Int, k3Unprocessable: Int, widthValid: Int, proposedWidth: Int64) -> Int
+contract {
+  intent { "Evaluate all RD-0855 k3-trit tier preconditions in Int64." }
+  effects {}
+}
+{
+  if isBinaryFlag(k3Runnable) == 0 { return 0 }
+  if isBinaryFlag(k3Unprocessable) == 0 { return 0 }
+  if isBinaryFlag(widthValid) == 0 { return 0 }
+  if requestedTierCode < 1 { return 0 }
+  if requestedTierCode > 3 { return 0 }
+  if requestedTierCode != 1 { return 1 }
+  if k3Runnable == 0 { return 2 }
+  if k3Unprocessable == 1 { return 2 }
+  if widthValid == 0 { return 3 }
+  if proposedWidth != 1 { return 3 }
+  return 4
+}
+
+// RD-0855 binary-same-semantics tier decision:
+// 1 = binary_while_k3_runnable, 2 = k3_still_processable, 3 = degraded_semantics,
+// 4 = different_two_valued_algorithm, 5 = tier_order, 6 = propose, 0 = UNKNOWN.
+pure flow rd0855BinaryTierDecisionCode(requestedTierCode: Int, k3Runnable: Int, k3Unprocessable: Int, binarySemanticsCode: Int) -> Int
+contract {
+  intent { "Evaluate all RD-0855 binary-same-semantics tier preconditions fail-closed." }
+  effects {}
+}
+{
+  if isBinaryFlag(k3Runnable) == 0 { return 0 }
+  if isBinaryFlag(k3Unprocessable) == 0 { return 0 }
+  if requestedTierCode < 1 { return 0 }
+  if requestedTierCode > 3 { return 0 }
+  if binarySemanticsCode < 1 { return 0 }
+  if binarySemanticsCode > 3 { return 0 }
+  if k3Runnable == 1 { return 1 }
+  if k3Unprocessable == 0 { return 2 }
+  if binarySemanticsCode == 2 { return 3 }
+  if binarySemanticsCode == 3 { return 4 }
+  if requestedTierCode != 2 { return 5 }
+  return 6
+}

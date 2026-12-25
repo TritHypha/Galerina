@@ -8,35 +8,26 @@
 // Hostile getters that throw are contained exactly as the TypeScript oracle
 // contains them.
 
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import {
+  I64_SAFE_HALF_BIGINT,
+  bit,
+  callByteClassifier,
+  callByteValidator,
+  callTwoStringEqualK3,
+  isNonBlankWasmK3,
+  isSafeI64,
+  toI64,
+  wasmModules,
+} from "./_k3.mjs";
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
-const WASM_DIR = path.resolve(HERE, "..", "wasm");
+export { wasmModules };
 
-function loadWasm(name) {
-  const bytes = fs.readFileSync(path.join(WASM_DIR, `${name}.wasm`));
-  const mod = new WebAssembly.Module(bytes);
-  if (WebAssembly.Module.imports(mod).length !== 0) {
-    throw new Error(`${name}.wasm must have 0 imports`);
-  }
-  return new WebAssembly.Instance(mod).exports;
-}
-
-const planWasm = loadWasm("compute_plan_selection");
-const compatWasm = loadWasm("compute_workload_compatibility");
-const gpuOpticalWasm = loadWasm("compute_gpu_optical");
-const governanceWasm = loadWasm("compute_governance_admission");
-
-export const wasmModules = Object.freeze({
-  planSelection: planWasm,
-  workloadCompatibility: compatWasm,
-  gpuOptical: gpuOpticalWasm,
-  governanceAdmission: governanceWasm,
-});
-
-const bit = (value) => (value ? 1 : 0);
+const planWasm = wasmModules.planSelection;
+const compatWasm = wasmModules.workloadCompatibility;
+const gpuOpticalWasm = wasmModules.gpuOptical;
+const governanceWasm = wasmModules.governanceAdmission;
+const tokenWasm = wasmModules.tokenValidators;
+const numericWasm = wasmModules.numericPolicy;
 
 // ---------------------------------------------------------------------------
 // Compute plan validation, target selection, offload and compute reports
@@ -44,7 +35,7 @@ const bit = (value) => (value ? 1 : 0);
 
 export function validateComputePlan(plan) {
   const diagnostics = [];
-  if (planWasm.planNameVerdictK3(bit(plan.name.trim().length === 0)) !== 1) {
+  if (planWasm.planNameVerdictK3(bit(isNonBlankWasmK3(plan.name) !== 1)) !== 1) {
     diagnostics.push({
       code: "Galerina_COMPUTE_PLAN_NAME_REQUIRED",
       severity: "error",
@@ -61,7 +52,9 @@ export function validateComputePlan(plan) {
     });
   }
   const memoryDeclared = plan.budget?.memoryBytes !== undefined;
-  if (planWasm.budgetVerdictCode(bit(memoryDeclared), bit(memoryDeclared && plan.budget.memoryBytes <= 0)) === -1) {
+  const memVal = memoryDeclared ? plan.budget.memoryBytes : 0;
+  const memI64 = memoryDeclared && isSafeI64(memVal);
+  if (numericWasm.positiveBudgetVerdictK3(bit(memoryDeclared), bit(memI64), toI64(memVal), bit(memoryDeclared && memVal <= 0)) !== 1) {
     diagnostics.push({
       code: "Galerina_COMPUTE_MEMORY_BUDGET_INVALID",
       severity: "error",
@@ -70,7 +63,9 @@ export function validateComputePlan(plan) {
     });
   }
   const timeoutDeclared = plan.budget?.timeoutMs !== undefined;
-  if (planWasm.budgetVerdictCode(bit(timeoutDeclared), bit(timeoutDeclared && plan.budget.timeoutMs <= 0)) === -1) {
+  const toVal = timeoutDeclared ? plan.budget.timeoutMs : 0;
+  const toI64Ok = timeoutDeclared && isSafeI64(toVal);
+  if (numericWasm.positiveBudgetVerdictK3(bit(timeoutDeclared), bit(toI64Ok), toI64(toVal), bit(timeoutDeclared && toVal <= 0)) !== 1) {
     diagnostics.push({
       code: "Galerina_COMPUTE_TIMEOUT_BUDGET_INVALID",
       severity: "error",
@@ -123,7 +118,7 @@ export function selectComputeTarget(policy, capabilities) {
 export function selectPreferredComputeTarget(preference, capabilities) {
   const orderedTargets = [preference.prefer, ...preference.fallback];
   const kindCode = planWasm.preferredWorkloadKindCode(
-    bit(preference.prefer === "npu" || preference.prefer === "ai_accelerator"),
+    bit(callByteValidator(tokenWasm, "isPreferredAiTargetK3", preference.prefer) === 1),
   );
   const autoSelection = selectComputeTarget(
     {
@@ -202,7 +197,7 @@ export function createComputeReport(input) {
 function validateComputeOffloadPlan(plan) {
   const diagnostics = [];
 
-  if (planWasm.offloadFlowVerdictK3(bit(plan.flow.trim().length === 0)) !== 1) {
+  if (planWasm.offloadFlowVerdictK3(bit(isNonBlankWasmK3(plan.flow) !== 1)) !== 1) {
     diagnostics.push({
       code: "Galerina_COMPUTE_OFFLOAD_FLOW_REQUIRED",
       severity: "error",
@@ -221,7 +216,7 @@ function validateComputeOffloadPlan(plan) {
   }
 
   plan.stages.forEach((stage, index) => {
-    if (planWasm.offloadStageNameVerdictK3(bit(stage.name.trim().length === 0)) !== 1) {
+    if (planWasm.offloadStageNameVerdictK3(bit(isNonBlankWasmK3(stage.name) !== 1)) !== 1) {
       diagnostics.push({
         code: "Galerina_COMPUTE_OFFLOAD_STAGE_NAME_REQUIRED",
         severity: "error",
@@ -240,7 +235,8 @@ function validateComputeOffloadPlan(plan) {
     }
 
     for (const [movementIndex, movement] of stage.dataMovement.entries()) {
-      if (planWasm.dataMovementBytesVerdictK3(bit(movement.bytes < 0)) !== 1) {
+      const mI64 = isSafeI64(movement.bytes);
+      if (numericWasm.nonNegativeBytesVerdictK3(bit(mI64), toI64(movement.bytes), bit(movement.bytes < 0)) !== 1) {
         diagnostics.push({
           code: "Galerina_COMPUTE_DATA_MOVEMENT_BYTES_INVALID",
           severity: "error",
@@ -255,13 +251,19 @@ function validateComputeOffloadPlan(plan) {
 }
 
 function sumDataMovementBytes(plan) {
-  return plan.stages.reduce((stageTotal, stage) => {
-    const stageBytes = stage.dataMovement.reduce(
-      (movementTotal, movement) => movementTotal + movement.bytes,
-      0,
-    );
-    return stageTotal + stageBytes;
-  }, 0);
+  let total = 0;
+  for (const stage of plan.stages) {
+    for (const movement of stage.dataMovement) {
+      const accOk = isSafeI64(total);
+      const addOk = isSafeI64(movement.bytes);
+      if (numericWasm.canAccumulateBytesK3(bit(accOk), bit(addOk), toI64(total), toI64(movement.bytes), I64_SAFE_HALF_BIGINT) === 1) {
+        total = Number(numericWasm.accumulateBytesI64(toI64(total), toI64(movement.bytes)));
+      } else {
+        total += movement.bytes;
+      }
+    }
+  }
+  return total;
 }
 
 // ---------------------------------------------------------------------------
@@ -273,14 +275,15 @@ export const RUNTIME_TARGETS = Object.freeze([
 ]);
 
 export function isRuntimeTarget(value) {
-  return typeof value === "string" && RUNTIME_TARGETS.includes(value);
+  return callByteValidator(tokenWasm, "isRuntimeTargetK3", value) === 1;
 }
 
-const WORKLOAD_KINDS = ["scalar", "vector", "matrix", "tensor", "image", "ai_inference", "batch", "stream", "route"];
-const ENVIRONMENTS = ["development", "test", "staging", "production"];
-
 function isNonNegativeSafeInteger(value) {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) return false;
+  if (isSafeI64(value)) {
+    return numericWasm.nonNegativeInt64VerdictK3(1, BigInt(value)) === 1;
+  }
+  return value >= 0;
 }
 
 function isStringList(value) {
@@ -301,8 +304,8 @@ export function validateComputeWorkload(workload) {
       return out;
     }
     const w = workload;
-    if (fieldInvalid(typeof w.id === "string" && w.id.trim().length > 0)) bad("id", "Workload id must be a non-empty string.");
-    if (fieldInvalid(typeof w.kind === "string" && WORKLOAD_KINDS.includes(w.kind))) bad("kind", "Workload kind is not in the closed vocabulary.");
+    if (fieldInvalid(isNonBlankWasmK3(w.id) === 1)) bad("id", "Workload id must be a non-empty string.");
+    if (fieldInvalid(callByteClassifier(tokenWasm, "classifyWorkloadKindCode", w.kind, 0) > 0)) bad("kind", "Workload kind is not in the closed vocabulary.");
     if (fieldInvalid(isNonNegativeSafeInteger(w.operationCount))) bad("operationCount", "operationCount must be a non-negative safe integer.");
     if (fieldInvalid(isNonNegativeSafeInteger(w.memoryMb))) bad("memoryMb", "memoryMb must be a non-negative safe integer.");
     if (fieldInvalid(typeof w.deterministic === "boolean")) bad("deterministic", "deterministic must be Boolean.");
@@ -320,7 +323,12 @@ export function validateComputeWorkload(workload) {
       const s = shape;
       if (fieldInvalid(isNonNegativeSafeInteger(s.rank))) bad("dataShape.rank", "rank must be a non-negative safe integer.");
       const dimsValid = Array.isArray(s.dimensions) && s.dimensions.every(isNonNegativeSafeInteger);
-      if (compatWasm.dimensionsVerdictK3(bit(dimsValid), bit(dimsValid && s.dimensions.length === s.rank)) !== 1) {
+      const rankOk = isSafeI64(s.rank);
+      const dimsLenOk = dimsValid && isSafeI64(s.dimensions.length);
+      const rankMatch = dimsLenOk && rankOk
+        ? numericWasm.dimensionsRankMatchK3(bit(dimsValid), toI64(s.dimensions.length), bit(rankOk), toI64(s.rank)) === 1
+        : (dimsValid && s.dimensions.length === s.rank);
+      if (compatWasm.dimensionsVerdictK3(bit(dimsValid), bit(rankMatch)) !== 1) {
         bad("dataShape.dimensions", "dimensions must be rank non-negative safe integers.");
       }
       if (fieldInvalid(typeof s.elementType === "string" && s.elementType.length > 0)) bad("dataShape.elementType", "elementType must be a non-empty string.");
@@ -334,7 +342,7 @@ export function validateComputeWorkload(workload) {
       bad("deployment", "deployment must be a plain record.");
     } else {
       const d = dep;
-      if (fieldInvalid(typeof d.environment === "string" && ENVIRONMENTS.includes(d.environment))) bad("deployment.environment", "environment is not in the closed vocabulary.");
+      if (fieldInvalid(callByteValidator(tokenWasm, "isDeploymentEnvironmentK3", d.environment) === 1)) bad("deployment.environment", "environment is not in the closed vocabulary.");
       if (fieldInvalid(typeof d.onDevice === "boolean")) bad("deployment.onDevice", "onDevice must be Boolean.");
       if (fieldInvalid(typeof d.networkAllowed === "boolean")) bad("deployment.networkAllowed", "networkAllowed must be Boolean.");
     }
@@ -382,9 +390,14 @@ export function validateTarget(workload, profile) {
     }
   }
   const limitDeclared = profile.memoryLimitMb !== undefined;
-  const memoryCode = compatWasm.memoryLimitCode(
+  const limitFiniteNonNeg = limitDeclared && typeof profile.memoryLimitMb === "number" && Number.isFinite(profile.memoryLimitMb) && profile.memoryLimitMb >= 0;
+  const exactI64 = limitFiniteNonNeg && isSafeI64(workload.memoryMb) && isSafeI64(profile.memoryLimitMb);
+  const memoryCode = numericWasm.memoryLimitNumericCode(
     bit(limitDeclared),
-    bit(limitDeclared && Number.isFinite(profile.memoryLimitMb) && profile.memoryLimitMb >= 0),
+    bit(limitFiniteNonNeg),
+    bit(exactI64),
+    toI64(workload.memoryMb),
+    toI64(profile.memoryLimitMb),
     bit(limitDeclared && workload.memoryMb > profile.memoryLimitMb),
   );
   if (memoryCode === 0) {
@@ -479,11 +492,12 @@ function diag(code, message, path) {
 }
 
 export function isComputeEffectName(value) {
-  return typeof value === "string" && COMPUTE_EFFECTS.includes(value);
+  return callByteClassifier(tokenWasm, "classifyComputeEffectCode", value, 0) > 0;
 }
 
 export function isV1ActiveComputeEffect(value) {
-  return V1_ACTIVE_COMPUTE_EFFECTS.includes(value);
+  const code = callByteClassifier(tokenWasm, "classifyComputeEffectCode", value, 0);
+  return code === 1 || code === 2;
 }
 
 export function validateComputeEffectNames(value, path = "effects") {
@@ -531,11 +545,11 @@ export const COMPUTE_RUNTIME_CAPABILITIES = Object.freeze([
 export const V1_ACTIVE_COMPUTE_CAPABILITIES = Object.freeze(["ComputeRuntime"]);
 
 export function isComputeRuntimeCapabilityName(value) {
-  return typeof value === "string" && COMPUTE_RUNTIME_CAPABILITIES.includes(value);
+  return callByteClassifier(tokenWasm, "classifyComputeCapabilityCode", value, 0) > 0;
 }
 
 export function isV1ActiveComputeCapability(value) {
-  return V1_ACTIVE_COMPUTE_CAPABILITIES.includes(value);
+  return callByteClassifier(tokenWasm, "classifyComputeCapabilityCode", value, 0) === 1;
 }
 
 export function validateComputeRuntimeCapabilityClaim(value, path = "capability") {
@@ -554,16 +568,13 @@ export function validateComputeRuntimeCapabilityClaim(value, path = "capability"
   if (!isComputeRuntimeCapabilityName(c.name)) {
     out.push(diag("Galerina_COMPUTE_CAPABILITY_NAME_INVALID", "Capability name is not in the closed vocabulary.", `${path}.name`));
   }
-  const availabilityOk = c.availability === "available" ||
-    c.availability === "planning_only" ||
-    c.availability === "unavailable" ||
-    c.availability === "unknown";
-  if (!availabilityOk) {
+  const availCode = callByteClassifier(tokenWasm, "classifyAvailabilityCode", c.availability, 0);
+  if (availCode === 0) {
     out.push(diag("Galerina_COMPUTE_CAPABILITY_AVAILABILITY_INVALID", "availability must be available|planning_only|unavailable|unknown.", `${path}.availability`));
   }
   const freeze = governanceWasm.capabilityFreezeVerdictK3(
     bit(isComputeRuntimeCapabilityName(c.name)),
-    bit(c.availability === "available"),
+    bit(availCode === 1),
     bit(isComputeRuntimeCapabilityName(c.name) && isV1ActiveComputeCapability(c.name)),
   );
   if (freeze !== -1) {
@@ -617,7 +628,7 @@ export const GPU_VENDOR_ADAPTERS = Object.freeze(["cuda", "rocm", "metal", "vulk
 export const V1_ADMITTED_GPU_VENDOR_ADAPTERS = Object.freeze([]);
 
 export function isGpuVendorAdapter(value) {
-  return typeof value === "string" && GPU_VENDOR_ADAPTERS.includes(value);
+  return callByteValidator(tokenWasm, "isGpuVendorAdapterK3", value) === 1;
 }
 
 export function isGpuVendorAdapterAdmitted(value) {
@@ -628,15 +639,25 @@ export function cpuGpuFallback(reason) {
   return Object.freeze({ target: "cpu", reason });
 }
 
-const GPU_INTEREST_KINDS = new Set(["vector", "matrix", "tensor", "image", "ai_inference", "batch"]);
-
 function gpuInterest(workload) {
+  const kindCode = callByteClassifier(tokenWasm, "classifyWorkloadKindCode", workload.kind, 0);
+  const opI64 = isSafeI64(workload.operationCount);
+  const memI64 = isSafeI64(workload.memoryMb);
+  const opHigh = opI64
+    ? numericWasm.gpuOpThresholdK3(1, toI64(workload.operationCount)) === 1
+    : workload.operationCount >= 10_000;
+  const memHigh = memI64
+    ? numericWasm.gpuMemoryThresholdK3(1, toI64(workload.memoryMb)) === 1
+    : workload.memoryMb >= 512;
   return gpuOpticalWasm.gpuInterestVerdictK3(
-    bit(GPU_INTEREST_KINDS.has(workload.kind)),
+    bit(numericWasm.gpuKindInterestK3(kindCode) === 1),
     bit(workload.preferredTargets.includes("gpu")),
-    bit(workload.effects.some((e) => e === "accelerator" || e === "parallel_compute")),
-    bit(workload.operationCount >= 10_000),
-    bit(workload.memoryMb >= 512),
+    bit(workload.effects.some((e) => {
+      const ec = callByteClassifier(tokenWasm, "classifyComputeEffectCode", e, 0);
+      return ec === 2 || ec === 3;
+    })),
+    bit(opHigh),
+    bit(memHigh),
   );
 }
 
@@ -662,25 +683,21 @@ function fungi(code, path) {
   });
 }
 
-const ELEMENT_PRECISION = Object.freeze({
-  f32: "fp32",
-  fp32: "fp32",
-  float32: "fp32",
-  f16: "fp16",
-  fp16: "fp16",
-  float16: "fp16",
-  bf16: "bf16",
-  i8: "int8",
-  int8: "int8",
-  i4: "int4",
-  int4: "int4",
+const ELEMENT_PRECISION_BY_CODE = Object.freeze({
+  1: "fp32",
+  2: "fp16",
+  3: "bf16",
+  4: "int8",
+  5: "int4",
 });
 
 function deriveRequirements(workload) {
-  const fromElement = ELEMENT_PRECISION[workload.dataShape.elementType];
+  const elemCode = callByteClassifier(tokenWasm, "classifyElementPrecisionCode", workload.dataShape.elementType, 0);
+  const fromElement = ELEMENT_PRECISION_BY_CODE[elemCode];
+  const kindCode = callByteClassifier(tokenWasm, "classifyWorkloadKindCode", workload.kind, 0);
   const precisionCode = gpuOpticalWasm.gpuPrecisionCode(
-    bit(fromElement !== undefined),
-    bit(workload.kind === "ai_inference" || workload.kind === "tensor"),
+    bit(elemCode > 0),
+    bit(numericWasm.gpuKindMixedPrecisionK3(kindCode) === 1),
   );
   let precision;
   if (precisionCode === 2) {
@@ -690,9 +707,16 @@ function deriveRequirements(workload) {
   } else {
     precision = "unknown";
   }
+  const opI64 = isSafeI64(workload.operationCount);
+  const opHigh = opI64
+    ? numericWasm.gpuOpThresholdK3(1, toI64(workload.operationCount)) === 1
+    : workload.operationCount >= 10_000;
+  const minMemoryMb = isSafeI64(workload.memoryMb)
+    ? Number(numericWasm.gpuMinMemoryMbI64(toI64(workload.memoryMb)))
+    : Math.max(0, workload.memoryMb);
   return Object.freeze({
-    minMemoryMb: Math.max(0, workload.memoryMb),
-    minParallelism: gpuOpticalWasm.gpuMinParallelism(bit(workload.operationCount >= 10_000)),
+    minMemoryMb,
+    minParallelism: gpuOpticalWasm.gpuMinParallelism(bit(opHigh)),
     precision,
   });
 }
@@ -875,11 +899,18 @@ export function estimateOpticalNeed(workload) {
       workload.effects.includes("optical_io") ||
       workload.requiredCapabilities.includes("OpticalTransport");
 
-    const code = gpuOpticalWasm.opticalNeedCode(
-      bit(workload.kind === "route" || workload.dataShape.streamable),
-      bit(workload.kind === "stream" || workload.memoryMb >= 1024 || workload.dataShape.byteSize >= 64 * 1024 * 1024),
-      bit(prefersOptical || workload.deployment.networkAllowed || workload.kind === "batch" || workload.operationCount >= 10_000),
-    );
+    const kindCode = callByteClassifier(tokenWasm, "classifyWorkloadKindCode", workload.kind, 0);
+    const memI64 = isSafeI64(workload.memoryMb);
+    const bytesI64 = isSafeI64(workload.dataShape.byteSize);
+    const opsI64 = isSafeI64(workload.operationCount);
+    const topo = numericWasm.opticalTopologyTriggerK3(kindCode, bit(workload.dataShape.streamable)) === 1;
+    const highBw = (memI64 && bytesI64)
+      ? numericWasm.opticalHighBandwidthTriggerK3(kindCode, 1, toI64(workload.memoryMb), 1, toI64(workload.dataShape.byteSize)) === 1
+      : (workload.kind === "stream" || workload.memoryMb >= 1024 || workload.dataShape.byteSize >= 64 * 1024 * 1024);
+    const dataMov = opsI64
+      ? numericWasm.opticalDataMovementTriggerK3(bit(prefersOptical), bit(workload.deployment.networkAllowed), kindCode, 1, toI64(workload.operationCount)) === 1
+      : (prefersOptical || workload.deployment.networkAllowed || workload.kind === "batch" || workload.operationCount >= 10_000);
+    const code = gpuOpticalWasm.opticalNeedCode(bit(topo), bit(highBw), bit(dataMov));
     return OPTICAL_NEED_BY_CODE[code] ?? "unknown";
   } catch {
     return "unknown";
@@ -1068,7 +1099,7 @@ export function validateSchedulerResponsibilityClaim(input) {
   if (!isSchedulerResponsibility(v.name)) {
     out.push(auditDiag("Galerina_COMPUTE_SCHEDULER_UNKNOWN", "Scheduler responsibility name is not admitted.", "name"));
   }
-  if (governanceWasm.responsibilityAvailabilityVerdictK3(bit(v.availability === "planning_only" || v.availability === "refused")) !== 1) {
+  if (governanceWasm.responsibilityAvailabilityVerdictK3(bit(callByteClassifier(tokenWasm, "classifyResponsibilityAvailabilityCode", v.availability, 0) > 0)) !== 1) {
     out.push(auditDiag("Galerina_COMPUTE_SCHEDULER_AVAILABILITY", "Scheduler responsibility availability is not admitted.", "availability"));
   }
   return Object.freeze(out);
@@ -1083,7 +1114,7 @@ export function validatePlannerResponsibilityClaim(input) {
   if (!isPlannerResponsibility(v.name)) {
     out.push(auditDiag("Galerina_COMPUTE_PLANNER_UNKNOWN", "Planner responsibility name is not admitted.", "name"));
   }
-  if (governanceWasm.responsibilityAvailabilityVerdictK3(bit(v.availability === "planning_only" || v.availability === "refused")) !== 1) {
+  if (governanceWasm.responsibilityAvailabilityVerdictK3(bit(callByteClassifier(tokenWasm, "classifyResponsibilityAvailabilityCode", v.availability, 0) > 0)) !== 1) {
     out.push(auditDiag("Galerina_COMPUTE_PLANNER_AVAILABILITY", "Planner responsibility availability is not admitted.", "availability"));
   }
   return Object.freeze(out);
@@ -1102,7 +1133,7 @@ export function validateComputeAuditEventShape(input) {
     return [auditDiag("Galerina_COMPUTE_AUDIT_SHAPE", "Compute audit event is not the exact closed contract.")];
   }
   const out = [];
-  if (v.schemaVersion !== COMPUTE_AUDIT_SCHEMA_VERSION) {
+  if (callTwoStringEqualK3(v.schemaVersion, COMPUTE_AUDIT_SCHEMA_VERSION) !== 1) {
     out.push(auditDiag("Galerina_COMPUTE_AUDIT_VERSION", "Compute audit event schemaVersion is not admitted.", "schemaVersion"));
   }
   if (!isComputeAuditEventKind(v.kind)) {
@@ -1165,24 +1196,12 @@ export const SPECIALIST_HARDWARE_CLASSES = Object.freeze([
 
 export const V1_ACTIVE_SPECIALIST_CLASSES = Object.freeze(["cpu"]);
 
-const SENSITIVITY_RANK = Object.freeze({
-  public: 0,
-  internal: 1,
-  confidential: 2,
-  restricted: 3,
-  secret: 4,
-});
-
-const SPECIALIST_ID = /^[A-Za-z][A-Za-z0-9._-]{0,63}$/;
-const SPECIALIST_VENDOR = /^[A-Za-z][A-Za-z0-9._-]{0,31}$/;
-const SPECIALIST_FEATURE = /^[A-Za-z][A-Za-z0-9._-]{0,63}$/;
-
 export function isSpecialistHardwareClass(value) {
-  return typeof value === "string" && SPECIALIST_HARDWARE_CLASSES.includes(value);
+  return callByteClassifier(tokenWasm, "classifySpecialistHardwareClassCode", value, 0) > 0;
 }
 
 export function isV1ActiveSpecialistClass(value) {
-  return V1_ACTIVE_SPECIALIST_CLASSES.includes(value);
+  return callByteClassifier(tokenWasm, "classifySpecialistHardwareClassCode", value, 0) === 1;
 }
 
 export function validateSpecialistHardwareTarget(value, path = "target") {
@@ -1197,40 +1216,41 @@ export function validateSpecialistHardwareTarget(value, path = "target") {
       break;
     }
   }
-  if (t.schema !== "galerina.compute.specialist-hardware.v1") {
+  if (callTwoStringEqualK3(t.schema, "galerina.compute.specialist-hardware.v1") !== 1) {
     out.push(auditDiag("Galerina_COMPUTE_SPECIALIST_SCHEMA_INVALID", "schema must be galerina.compute.specialist-hardware.v1.", `${path}.schema`));
   }
-  if (typeof t.id !== "string" || !SPECIALIST_ID.test(t.id)) {
+  if (callByteValidator(tokenWasm, "isSpecialistIdK3", t.id) !== 1) {
     out.push(auditDiag("Galerina_COMPUTE_SPECIALIST_ID_INVALID", "id must be a short dotted identifier.", `${path}.id`));
   }
-  if (!isSpecialistHardwareClass(t.hardwareClass)) {
+  const classCode = callByteClassifier(tokenWasm, "classifySpecialistHardwareClassCode", t.hardwareClass, 0);
+  if (classCode === 0) {
     out.push(auditDiag("Galerina_COMPUTE_SPECIALIST_CLASS_INVALID", `hardwareClass must be one of: ${SPECIALIST_HARDWARE_CLASSES.join(", ")}.`, `${path}.hardwareClass`));
   }
-  if (typeof t.vendor !== "string" || !SPECIALIST_VENDOR.test(t.vendor)) {
+  if (callByteValidator(tokenWasm, "isSpecialistVendorK3", t.vendor) !== 1) {
     out.push(auditDiag("Galerina_COMPUTE_SPECIALIST_VENDOR_INVALID", "vendor must be a short identifier.", `${path}.vendor`));
   }
-  const availabilityOk = t.availability === "available" || t.availability === "planning_only" || t.availability === "unavailable" || t.availability === "unknown";
-  if (!availabilityOk) {
+  const availCode = callByteClassifier(tokenWasm, "classifyAvailabilityCode", t.availability, 0);
+  if (availCode === 0) {
     out.push(auditDiag("Galerina_COMPUTE_SPECIALIST_AVAILABILITY_INVALID", "availability must be available|planning_only|unavailable|unknown.", `${path}.availability`));
   }
   if (t.auditRequired !== true) {
     out.push(auditDiag("Galerina_COMPUTE_SPECIALIST_AUDIT_REQUIRED", "auditRequired must be true.", `${path}.auditRequired`));
   }
   if (t.maxDataSensitivity !== undefined) {
-    if (typeof t.maxDataSensitivity !== "string" || !(t.maxDataSensitivity in SENSITIVITY_RANK)) {
+    if (callByteClassifier(tokenWasm, "classifySensitivityRankK3", t.maxDataSensitivity, -1) < 0) {
       out.push(auditDiag("Galerina_COMPUTE_SPECIALIST_SENSITIVITY_INVALID", "maxDataSensitivity is not a known sensitivity.", `${path}.maxDataSensitivity`));
     }
   }
-  if (!Array.isArray(t.features) || t.features.some((f) => typeof f !== "string" || !SPECIALIST_FEATURE.test(f))) {
+  if (!Array.isArray(t.features) || t.features.some((f) => callByteValidator(tokenWasm, "isSpecialistFeatureK3", f) !== 1)) {
     out.push(auditDiag("Galerina_COMPUTE_SPECIALIST_FEATURES_INVALID", "features must be an array of short identifiers.", `${path}.features`));
   } else if (new Set(t.features).size !== t.features.length) {
     out.push(auditDiag("Galerina_COMPUTE_SPECIALIST_FEATURES_INVALID", "features must be unique.", `${path}.features`));
   }
-  const classKnown = isSpecialistHardwareClass(t.hardwareClass);
+  const classKnown = classCode > 0;
   const freeze = governanceWasm.specialistFreezeVerdictK3(
-    bit(t.availability === "available"),
+    bit(availCode === 1),
     bit(classKnown),
-    bit(classKnown && isV1ActiveSpecialistClass(t.hardwareClass)),
+    bit(classCode === 1),
   );
   if (freeze !== -1) {
     out.push(auditDiag("Galerina_COMPUTE_SPECIALIST_V1_FREEZE", "Non-CPU specialist hardware may not claim availability \"available\" under the v1 freeze.", `${path}.availability`));
@@ -1241,8 +1261,11 @@ export function validateSpecialistHardwareTarget(value, path = "target") {
 export function specialistTargetAllowsSensitivity(target, sensitivity) {
   const targetValid = validateSpecialistHardwareTarget(target).length === 0;
   const maxDeclared = targetValid && target.maxDataSensitivity !== undefined;
-  const within = maxDeclared && SENSITIVITY_RANK[sensitivity] <= SENSITIVITY_RANK[target.maxDataSensitivity];
-  return governanceWasm.specialistSensitivityVerdictK3(bit(targetValid), bit(maxDeclared), bit(within)) === 1;
+  const reqRank = callByteClassifier(tokenWasm, "classifySensitivityRankK3", sensitivity, -1);
+  const maxRank = maxDeclared
+    ? callByteClassifier(tokenWasm, "classifySensitivityRankK3", target.maxDataSensitivity, -1)
+    : -1;
+  return numericWasm.specialistSensitivityAllowRankK3(bit(targetValid), bit(maxDeclared), reqRank, maxRank) === 1;
 }
 
 export function freezeSpecialistHardwareTarget(input) {
@@ -1270,14 +1293,6 @@ export const CORE_COMPUTE_HOLD_TOPICS = Object.freeze([
   "quantum-execution",
 ]);
 
-const AUTHORITY_KEYS = new Set([
-  "lease", "vokLease", "vokDecision", "decision", "grant", "receipt", "admission",
-  "admissionToken", "capabilityToken", "executor", "dispatch", "allow", "authority",
-  "kernel", "quantum", "qubit", "qpu",
-]);
-
-const TOPIC_SET = new Set(CORE_COMPUTE_HOLD_TOPICS);
-
 function isPlainDataObject(value) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
   const proto = Object.getPrototypeOf(value);
@@ -1285,9 +1300,9 @@ function isPlainDataObject(value) {
 }
 
 function hasAuthorityField(value, depth) {
-  if (depth > 8 || value === null || typeof value !== "object") return false;
+  if (numericWasm.holdDepthExceededK3(depth) === 1 || value === null || typeof value !== "object") return false;
   for (const key of Reflect.ownKeys(value)) {
-    if (typeof key === "string" && AUTHORITY_KEYS.has(key)) return true;
+    if (typeof key === "string" && callByteValidator(tokenWasm, "isAuthorityKeyK3", key) === 1) return true;
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (descriptor === undefined || !("value" in descriptor)) return true;
     if (hasAuthorityField(descriptor.value, depth + 1)) return true;
@@ -1308,7 +1323,7 @@ export function prepareCoreComputeHoldRequest(input) {
   const authority = hasAuthorityField(input, 0);
   const plain = authority ? false : isPlainDataObject(input);
   const topic = plain ? input.topic : undefined;
-  const topicKnown = typeof topic === "string" && TOPIC_SET.has(topic);
+  const topicKnown = callByteValidator(tokenWasm, "isHoldTopicK3", topic) === 1;
   const decision = governanceWasm.holdRequestDecisionCode(bit(authority), bit(plain), bit(topicKnown));
   if (decision === 3) {
     return Object.freeze({
@@ -1381,10 +1396,15 @@ export const COORDINATOR_PACKAGE = "OWNER-REVISIT";
 export const ALTERNATIVE_ATTEMPT_BUDGET_OWNER = "OWNER-REVISIT";
 
 const refuse = (code, message, path) => Object.freeze({ code, severity: "error", message, path });
-const isPositiveInt = (value) => Number.isSafeInteger(value) && value > 0;
-const isNonNegativeInt = (value) => Number.isSafeInteger(value) && value >= 0;
-const isNonEmptyString = (value) => typeof value === "string" && value.trim().length > 0;
-const isFallbackTier = (value) => value === "requested-width" || value === "k3-trit" || value === "binary-same-semantics";
+const isPositiveInt = (value) => {
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) return false;
+  return isSafeI64(value) ? numericWasm.positiveInt64VerdictK3(1, BigInt(value)) === 1 : value > 0;
+};
+const isNonNegativeInt = (value) => {
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) return false;
+  return isSafeI64(value) ? numericWasm.nonNegativeInt64VerdictK3(1, BigInt(value)) === 1 : value >= 0;
+};
+const isNonEmptyString = (value) => isNonBlankWasmK3(value) === 1;
 const PLAN_SKIP_CLASSES = Object.freeze([
   "unavailable",
   "incompatible",
@@ -1408,7 +1428,7 @@ const PLAN_SKIP_CLASSES = Object.freeze([
   "cyclic_chain",
   "skip_class_required",
 ]);
-const isPlanSkipClass = (value) => typeof value === "string" && PLAN_SKIP_CLASSES.includes(value);
+const isPlanSkipClass = (value) => callByteClassifier(tokenWasm, "classifyPlanSkipClassCode", value, 0) > 0;
 
 export const DEFAULT_TASK_ATTEMPT_BUDGET = Object.freeze({
   maxAttempts: 2,
@@ -1481,9 +1501,10 @@ export function validateTaskAttemptBudget(budget) {
 }
 
 export function classifyPlanSkip(request) {
+  const policyMismatch = callTwoStringEqualK3(request.proposedTaskPolicyId, request.admittedTaskPolicyId) !== 1;
   const code = governanceWasm.rd0855SkipClassCode(
     bit(request.effectOccurred),
-    bit(request.proposedTaskPolicyId !== request.admittedTaskPolicyId),
+    bit(policyMismatch),
     bit(isPlanSkipClass(request.skipClass)),
   );
   if (code === 1) return "effect_occurred";
@@ -1505,7 +1526,7 @@ export function proposeAlternativePlan(request) {
       refuse("Galerina_COMPUTE_REPLAN_TASK_POLICY", "Admitted and proposed task-policy ids must be non-empty strings.", "admittedTaskPolicyId"),
     ]);
   }
-  if (request.proposedTaskPolicyId !== request.admittedTaskPolicyId) {
+  if (callTwoStringEqualK3(request.proposedTaskPolicyId, request.admittedTaskPolicyId) !== 1) {
     return decisionRefuse(linked, planId, "task_policy_substitution", [
       refuse("Galerina_COMPUTE_REPLAN_POLICY_SUBSTITUTION", "An alternative plan must reuse the unchanged admitted task policy.", "proposedTaskPolicyId"),
     ]);
@@ -1520,12 +1541,15 @@ export function proposeAlternativePlan(request) {
       refuse("Galerina_COMPUTE_REPLAN_PRIOR_ATTEMPTS", "priorAttemptIds must be a list of non-empty strings.", "priorAttemptIds"),
     ]);
   }
-  if (!isFallbackTier(request.requestedTier) || !isFallbackTier(request.proposedTier)) {
+  const requestedTierCode = callByteClassifier(tokenWasm, "classifyFallbackTierCode", request.requestedTier, 0);
+  const proposedTierCode = callByteClassifier(tokenWasm, "classifyFallbackTierCode", request.proposedTier, 0);
+  if (requestedTierCode === 0 || proposedTierCode === 0) {
     return decisionRefuse(linked, planId, "tier", [
       refuse("Galerina_COMPUTE_REPLAN_TIER", "Fallback tier must be requested-width, k3-trit or binary-same-semantics.", "proposedTier"),
     ]);
   }
-  if (request.binarySemantics !== "same" && request.binarySemantics !== "degraded" && request.binarySemantics !== "different-two-valued") {
+  const binarySemanticsCode = callByteClassifier(tokenWasm, "classifyBinarySemanticsCode", request.binarySemantics, 0);
+  if (binarySemanticsCode === 0) {
     return decisionRefuse(linked, planId, "binary-semantics", [
       refuse("Galerina_COMPUTE_REPLAN_BINARY_SEMANTICS", "binarySemantics must be same, degraded or different-two-valued.", "binarySemantics"),
     ]);
@@ -1554,28 +1578,39 @@ export function proposeAlternativePlan(request) {
       refuse("Galerina_COMPUTE_REPLAN_USAGE_INVALID", "Attempt usage must use non-negative safe integers.", "usage"),
     ]);
   }
-  if (usage.attemptsAlready >= request.budget.maxAttempts) {
+  const attemptsExhausted = (isSafeI64(usage.attemptsAlready) && isSafeI64(request.budget.maxAttempts))
+    ? numericWasm.rd0855BudgetExhaustedK3(1, toI64(usage.attemptsAlready), 1, toI64(request.budget.maxAttempts)) === 1
+    : usage.attemptsAlready >= request.budget.maxAttempts;
+  if (attemptsExhausted) {
     return decisionRefuse(linked, planId, "budget_exhausted", [
       refuse("Galerina_COMPUTE_REPLAN_BUDGET_EXHAUSTED", "No remaining alternative attempts for this task.", "maxAttempts"),
     ]);
   }
-  if (usage.elapsedMs >= request.budget.deadlineMs) {
+  const deadlineExceeded = (isSafeI64(usage.elapsedMs) && isSafeI64(request.budget.deadlineMs))
+    ? numericWasm.rd0855BudgetExhaustedK3(1, toI64(usage.elapsedMs), 1, toI64(request.budget.deadlineMs)) === 1
+    : usage.elapsedMs >= request.budget.deadlineMs;
+  if (deadlineExceeded) {
     return decisionRefuse(linked, planId, "deadline_exceeded", [
       refuse("Galerina_COMPUTE_REPLAN_DEADLINE", "The shared task deadline has already elapsed.", "deadlineMs"),
     ]);
   }
-  if (governanceWasm.rd0855ResourceExhaustedK3(
-    bit(usage.cpuMs > request.budget.cpuMs),
-    bit(usage.memoryBytes > request.budget.memoryBytes),
-    bit(usage.acceleratorMs > request.budget.acceleratorMs),
-  ) !== -1) {
+  const cpuExceeded = (isSafeI64(usage.cpuMs) && isSafeI64(request.budget.cpuMs))
+    ? numericWasm.rd0855ResourceLimitExceededK3(1, toI64(usage.cpuMs), 1, toI64(request.budget.cpuMs)) === 1
+    : usage.cpuMs > request.budget.cpuMs;
+  const memExceeded = (isSafeI64(usage.memoryBytes) && isSafeI64(request.budget.memoryBytes))
+    ? numericWasm.rd0855ResourceLimitExceededK3(1, toI64(usage.memoryBytes), 1, toI64(request.budget.memoryBytes)) === 1
+    : usage.memoryBytes > request.budget.memoryBytes;
+  const accExceeded = (isSafeI64(usage.acceleratorMs) && isSafeI64(request.budget.acceleratorMs))
+    ? numericWasm.rd0855ResourceLimitExceededK3(1, toI64(usage.acceleratorMs), 1, toI64(request.budget.acceleratorMs)) === 1
+    : usage.acceleratorMs > request.budget.acceleratorMs;
+  if (governanceWasm.rd0855ResourceExhaustedK3(bit(cpuExceeded), bit(memExceeded), bit(accExceeded)) !== -1) {
     return decisionRefuse(linked, planId, "resource_exhausted", [
       refuse("Galerina_COMPUTE_REPLAN_RESOURCE_EXHAUSTED", "Shared CPU, memory or accelerator budget is exhausted.", "usage"),
     ]);
   }
   if (governanceWasm.rd0855CyclicChainK3(
-    bit(request.proposedPlanId === request.refusedAttemptId),
-    bit(request.priorAttemptIds.includes(request.proposedPlanId)),
+    bit(callTwoStringEqualK3(request.proposedPlanId, request.refusedAttemptId) === 1),
+    bit(request.priorAttemptIds.some((id) => callTwoStringEqualK3(id, request.proposedPlanId) === 1)),
   ) !== -1) {
     return decisionRefuse(linked, planId, "cyclic_chain", [
       refuse("Galerina_COMPUTE_REPLAN_CYCLIC", "A cyclic alternative-plan chain refuses.", "proposedPlanId"),
@@ -1591,15 +1626,18 @@ export function proposeAlternativePlan(request) {
       refuse("Galerina_COMPUTE_REPLAN_WIDTH_INVALID", "Proposed trit-width must be a positive safe integer.", "proposedTritWidth"),
     ]);
   }
-  if (request.proposedTier !== "binary-same-semantics" && !ADMITTED_TRIT_WIDTHS_V1.includes(request.proposedTritWidth)) {
+  const propWidthI64 = isSafeI64(request.proposedTritWidth);
+  const tierGate = numericWasm.rd0855ProposedTierGateCode(proposedTierCode, bit(propWidthI64), toI64(request.proposedTritWidth));
+  if (tierGate === 1) {
     return decisionRefuse(linked, planId, "unregistered_width", [
       refuse("Galerina_COMPUTE_REPLAN_WIDTH_UNREGISTERED", "Proposed trit-width is not an admitted v1 execution profile.", "proposedTritWidth"),
     ]);
   }
   const skip = classifyPlanSkip(request);
+  const skipCode = callByteClassifier(tokenWasm, "classifyPlanSkipClassCode", skip, 0);
   const eligibility = governanceWasm.rd0855SkipEligibilityCode(
-    bit(TERMINAL_PLAN_SKIP_CLASSES.includes(skip)),
-    bit(ELIGIBLE_PLAN_SKIP_CLASSES.includes(skip)),
+    bit(skipCode === 1),
+    bit(skipCode === 2),
   );
   if (eligibility !== 2) {
     if (eligibility === 1) {
@@ -1611,51 +1649,63 @@ export function proposeAlternativePlan(request) {
       refuse("Galerina_COMPUTE_REPLAN_NOT_ELIGIBLE", "Only authenticated pre-effect unavailability, incompatibility or an unregistered requested width may propose an alternative.", "skipClass"),
     ]);
   }
-  if (request.proposedTier === "requested-width") {
+  if (tierGate === 2) {
     return decisionRefuse(linked, planId, "tier", [
       refuse("Galerina_COMPUTE_REPLAN_NOT_ALTERNATIVE", "The requested-width tier is the original attempt, not an alternative plan.", "proposedTier"),
     ]);
   }
-  if (request.proposedTier === "k3-trit") {
-    if (request.requestedTier !== "requested-width") {
+  if (tierGate === 3) {
+    const k3Decision = numericWasm.rd0855K3TierDecisionCode(
+      requestedTierCode,
+      bit(request.k3TritRunnable),
+      bit(request.k3TritUnprocessable),
+      bit(propWidthI64),
+      toI64(request.proposedTritWidth),
+    );
+    if (k3Decision === 1) {
       return decisionRefuse(linked, planId, "tier", [
         refuse("Galerina_COMPUTE_REPLAN_TIER_ORDER", "K3 Trit is the second tier and follows only a requested-width attempt.", "proposedTier"),
       ]);
     }
-    if (governanceWasm.rd0855K3TierReadyK3(bit(request.k3TritRunnable), bit(request.k3TritUnprocessable)) !== 1) {
+    if (k3Decision === 2) {
       return decisionRefuse(linked, planId, "skip_class_required", [
         refuse("Galerina_COMPUTE_REPLAN_K3_NOT_RUNNABLE", "A K3 Trit alternative is proposed only when that logic can run.", "k3TritRunnable"),
       ]);
     }
-    if (request.proposedTritWidth !== 1) {
+    if (k3Decision === 3) {
       return decisionRefuse(linked, planId, "unregistered_width", [
         refuse("Galerina_COMPUTE_REPLAN_K3_WIDTH", "Standard Galerina Trit (K3) uses admitted trit-width 1.", "proposedTritWidth"),
       ]);
     }
     return decisionPropose("k3-trit", request.proposedPlanId, request.refusedAttemptId);
   }
-  const gate = governanceWasm.rd0855BinaryGateCode(bit(request.k3TritRunnable), bit(request.k3TritUnprocessable));
-  if (gate === 1) {
+  const binDecision = numericWasm.rd0855BinaryTierDecisionCode(
+    requestedTierCode,
+    bit(request.k3TritRunnable),
+    bit(request.k3TritUnprocessable),
+    binarySemanticsCode,
+  );
+  if (binDecision === 1) {
     return decisionRefuse(linked, planId, "binary_while_k3_runnable", [
       refuse("Galerina_COMPUTE_REPLAN_BINARY_WHILE_K3_RUNNABLE", "Binary is proposed only after K3 Trit is authenticated as unprocessable.", "proposedTier"),
     ]);
   }
-  if (gate !== 3) {
+  if (binDecision === 2) {
     return decisionRefuse(linked, planId, "skip_class_required", [
       refuse("Galerina_COMPUTE_REPLAN_K3_STILL_PROCESSABLE", "Binary is proposed only after K3 Trit is authenticated as unprocessable.", "k3TritUnprocessable"),
     ]);
   }
-  if (request.binarySemantics === "degraded") {
+  if (binDecision === 3) {
     return decisionRefuse(linked, planId, "degraded_semantics", [
       refuse("Galerina_COMPUTE_REPLAN_DEGRADED", "Degraded semantics refuse; an alternative must implement the same task semantics.", "binarySemantics"),
     ]);
   }
-  if (request.binarySemantics === "different-two-valued") {
+  if (binDecision === 4) {
     return decisionRefuse(linked, planId, "different_two_valued_algorithm", [
       refuse("Galerina_COMPUTE_REPLAN_DIFFERENT_ALGORITHM", "A different two-valued algorithm refuses; K3 still decides permission.", "binarySemantics"),
     ]);
   }
-  if (request.requestedTier !== "k3-trit") {
+  if (binDecision === 5) {
     return decisionRefuse(linked, planId, "tier", [
       refuse("Galerina_COMPUTE_REPLAN_TIER_ORDER", "Binary same-semantics is the third tier and follows only an unprocessable K3 Trit attempt.", "proposedTier"),
     ]);

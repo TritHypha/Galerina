@@ -13,6 +13,8 @@ const MODULES = [
   "compute_workload_compatibility",
   "compute_gpu_optical",
   "compute_governance_admission",
+  "compute_token_validators",
+  "compute_numeric_policy",
 ];
 
 function sha256(buf) {

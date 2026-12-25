@@ -1,0 +1,2931 @@
+@version 1
+
+/// Zero-import byte-slice validators, identifier checks, and closed-vocabulary classifiers
+/// for Galerina Core Compute (@galerina/core-compute).
+/// Replaces host JS regexes, trimmed non-blank checks, string-equality policy checks,
+/// sensitivity rank lookups, authority-key scans, and closed-vocabulary classifiers
+/// using Slice.readU8 and Slice.eqBytesK3.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 iff both acc and item are +1, else -1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+// Constant-time byte-slice equality via Slice.eqBytesK3: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices in linear memory in constant time: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow isAsciiTrimWsByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII JS trim whitespace (HT, LF, VT, FF, CR, SP), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b >= 9 && b <= 13 { return 1 }
+  return 0
+}
+
+pure flow wsStepAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-8 whitespace sequence width (1, 2, or 3) at index i, or 0 if non-whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  let b0: Int = Slice.readU8(base, len, i)
+  if isAsciiTrimWsByte(b0) == 1 { return 1 }
+  if b0 == 194 && i + 1 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    if b1 == 160 { return 2 }
+    return 0
+  }
+  if b0 == 239 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 187 && b2 == 191 { return 3 }
+    return 0
+  }
+  return 0
+}
+
+pure flow markFoundIfZero(found: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 if already found or step == 0, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow nextWsIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by step when step > 0, or jump to len to terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return len
+}
+
+// Validate non-blank string after trimming ASCII ws, U+00A0 (C2 A0), and U+FEFF (EF BB BF).
+// Returns +1 non-blank, -1 blank/empty, 0 UNKNOWN.
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether UTF-8 bytes in linear memory contain any non-whitespace character: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    found = markFoundIfZero(found, step)
+    i = nextWsIndex(i, step, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+pure flow isAsciiLetterByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII A-Z or a-z, else -1." }
+  effects {}
+}
+{
+  if b >= 65 && b <= 90 { return 1 }
+  if b >= 97 && b <= 122 { return 1 }
+  return -1
+}
+
+pure flow isSpecialistIdentCharByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is in [A-Za-z0-9._-], else -1." }
+  effects {}
+}
+{
+  if b >= 65 && b <= 90 { return 1 }
+  if b >= 97 && b <= 122 { return 1 }
+  if b >= 48 && b <= 57 { return 1 }
+  if b == 46 { return 1 }
+  if b == 95 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+// Validate ^[A-Za-z][A-Za-z0-9._-]{0,maxLen-1}$ for maxLen in 1..64.
+pure flow isSpecialistIdentBoundedK3(base: Int, len: Int, maxLen: Int) -> Int
+contract {
+  intent { "Validate specialist hardware identifier slice against [A-Za-z][A-Za-z0-9._-]* within maxLen." }
+  effects {}
+}
+{
+  if maxLen < 1 { return 0 }
+  if maxLen > 64 { return 0 }
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if len > maxLen { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let first: Int = Slice.readU8(base, len, 0)
+  if isAsciiLetterByte(first) != 1 { return -1 }
+  mut acc: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let ch: Int = Slice.readU8(base, len, i)
+    acc = combineAllOk(acc, isSpecialistIdentCharByte(ch))
+    i = i + 1
+  }
+  return acc
+}
+
+pure flow isSpecialistIdK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate specialist hardware id (^[A-Za-z][A-Za-z0-9._-]{0,63}$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return isSpecialistIdentBoundedK3(base, len, 64)
+}
+
+pure flow isSpecialistVendorK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate specialist hardware vendor (^[A-Za-z][A-Za-z0-9._-]{0,31}$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return isSpecialistIdentBoundedK3(base, len, 32)
+}
+
+pure flow isSpecialistFeatureK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate specialist hardware feature (^[A-Za-z][A-Za-z0-9._-]{0,63}$): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return isSpecialistIdentBoundedK3(base, len, 64)
+}
+
+pure flow eqSens_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'public', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 98 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 99 { return 0 }
+  return 1
+}
+
+pure flow eqSens_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'internal', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  if Slice.readU8(base, len, 6) != 97 { return 0 }
+  if Slice.readU8(base, len, 7) != 108 { return 0 }
+  return 1
+}
+
+pure flow eqSens_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'confidential', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 99 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 110 { return 0 }
+  if Slice.readU8(base, len, 3) != 102 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 100 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  if Slice.readU8(base, len, 7) != 110 { return 0 }
+  if Slice.readU8(base, len, 8) != 116 { return 0 }
+  if Slice.readU8(base, len, 9) != 105 { return 0 }
+  if Slice.readU8(base, len, 10) != 97 { return 0 }
+  if Slice.readU8(base, len, 11) != 108 { return 0 }
+  return 1
+}
+
+pure flow eqSens_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'restricted', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 115 { return 0 }
+  if Slice.readU8(base, len, 3) != 116 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 99 { return 0 }
+  if Slice.readU8(base, len, 7) != 116 { return 0 }
+  if Slice.readU8(base, len, 8) != 101 { return 0 }
+  if Slice.readU8(base, len, 9) != 100 { return 0 }
+  return 1
+}
+
+pure flow eqSens_4(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'secret', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 114 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow classifySensitivityRankK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify data sensitivity level to rank 0..4 (public..secret), or -1 if unknown." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 65536 { return -1 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return -1 }
+  if eqSens_0(base, len) == 1 { return 0 }
+  if eqSens_1(base, len) == 1 { return 1 }
+  if eqSens_2(base, len) == 1 { return 2 }
+  if eqSens_3(base, len) == 1 { return 3 }
+  if eqSens_4(base, len) == 1 { return 4 }
+  return -1
+}
+
+pure flow eqPrec_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'f32', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 102 { return 0 }
+  if Slice.readU8(base, len, 1) != 51 { return 0 }
+  if Slice.readU8(base, len, 2) != 50 { return 0 }
+  return 1
+}
+
+pure flow eqPrec_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'fp32', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 102 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 51 { return 0 }
+  if Slice.readU8(base, len, 3) != 50 { return 0 }
+  return 1
+}
+
+pure flow eqPrec_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'float32', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 102 { return 0 }
+  if Slice.readU8(base, len, 1) != 108 { return 0 }
+  if Slice.readU8(base, len, 2) != 111 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  if Slice.readU8(base, len, 5) != 51 { return 0 }
+  if Slice.readU8(base, len, 6) != 50 { return 0 }
+  return 1
+}
+
+pure flow eqPrec_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'f16', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 102 { return 0 }
+  if Slice.readU8(base, len, 1) != 49 { return 0 }
+  if Slice.readU8(base, len, 2) != 54 { return 0 }
+  return 1
+}
+
+pure flow eqPrec_4(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'fp16', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 102 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 49 { return 0 }
+  if Slice.readU8(base, len, 3) != 54 { return 0 }
+  return 1
+}
+
+pure flow eqPrec_5(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'float16', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 102 { return 0 }
+  if Slice.readU8(base, len, 1) != 108 { return 0 }
+  if Slice.readU8(base, len, 2) != 111 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  if Slice.readU8(base, len, 5) != 49 { return 0 }
+  if Slice.readU8(base, len, 6) != 54 { return 0 }
+  return 1
+}
+
+pure flow eqPrec_6(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'bf16', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 102 { return 0 }
+  if Slice.readU8(base, len, 2) != 49 { return 0 }
+  if Slice.readU8(base, len, 3) != 54 { return 0 }
+  return 1
+}
+
+pure flow eqPrec_7(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'i8', else 0." }
+  effects {}
+}
+{
+  if len != 2 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 56 { return 0 }
+  return 1
+}
+
+pure flow eqPrec_8(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'int8', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 56 { return 0 }
+  return 1
+}
+
+pure flow eqPrec_9(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'i4', else 0." }
+  effects {}
+}
+{
+  if len != 2 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 52 { return 0 }
+  return 1
+}
+
+pure flow eqPrec_10(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'int4', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 52 { return 0 }
+  return 1
+}
+
+pure flow classifyElementPrecisionCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify workload elementType to GPU precision code (1=fp32,2=fp16,3=bf16,4=int8,5=int4,0=unknown)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqPrec_0(base, len) == 1 { return 1 }
+  if eqPrec_1(base, len) == 1 { return 1 }
+  if eqPrec_2(base, len) == 1 { return 1 }
+  if eqPrec_3(base, len) == 1 { return 2 }
+  if eqPrec_4(base, len) == 1 { return 2 }
+  if eqPrec_5(base, len) == 1 { return 2 }
+  if eqPrec_6(base, len) == 1 { return 3 }
+  if eqPrec_7(base, len) == 1 { return 4 }
+  if eqPrec_8(base, len) == 1 { return 4 }
+  if eqPrec_9(base, len) == 1 { return 5 }
+  if eqPrec_10(base, len) == 1 { return 5 }
+  return 0
+}
+
+pure flow eqTier_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'requested-width', else 0." }
+  effects {}
+}
+{
+  if len != 15 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 113 { return 0 }
+  if Slice.readU8(base, len, 3) != 117 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 115 { return 0 }
+  if Slice.readU8(base, len, 6) != 116 { return 0 }
+  if Slice.readU8(base, len, 7) != 101 { return 0 }
+  if Slice.readU8(base, len, 8) != 100 { return 0 }
+  if Slice.readU8(base, len, 9) != 45 { return 0 }
+  if Slice.readU8(base, len, 10) != 119 { return 0 }
+  if Slice.readU8(base, len, 11) != 105 { return 0 }
+  if Slice.readU8(base, len, 12) != 100 { return 0 }
+  if Slice.readU8(base, len, 13) != 116 { return 0 }
+  if Slice.readU8(base, len, 14) != 104 { return 0 }
+  return 1
+}
+
+pure flow eqTier_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'k3-trit', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 107 { return 0 }
+  if Slice.readU8(base, len, 1) != 51 { return 0 }
+  if Slice.readU8(base, len, 2) != 45 { return 0 }
+  if Slice.readU8(base, len, 3) != 116 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 116 { return 0 }
+  return 1
+}
+
+pure flow eqTier_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'binary-same-semantics', else 0." }
+  effects {}
+}
+{
+  if len != 21 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 110 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 121 { return 0 }
+  if Slice.readU8(base, len, 6) != 45 { return 0 }
+  if Slice.readU8(base, len, 7) != 115 { return 0 }
+  if Slice.readU8(base, len, 8) != 97 { return 0 }
+  if Slice.readU8(base, len, 9) != 109 { return 0 }
+  if Slice.readU8(base, len, 10) != 101 { return 0 }
+  if Slice.readU8(base, len, 11) != 45 { return 0 }
+  if Slice.readU8(base, len, 12) != 115 { return 0 }
+  if Slice.readU8(base, len, 13) != 101 { return 0 }
+  if Slice.readU8(base, len, 14) != 109 { return 0 }
+  if Slice.readU8(base, len, 15) != 97 { return 0 }
+  if Slice.readU8(base, len, 16) != 110 { return 0 }
+  if Slice.readU8(base, len, 17) != 116 { return 0 }
+  if Slice.readU8(base, len, 18) != 105 { return 0 }
+  if Slice.readU8(base, len, 19) != 99 { return 0 }
+  if Slice.readU8(base, len, 20) != 115 { return 0 }
+  return 1
+}
+
+pure flow classifyFallbackTierCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify RD-0855 fallback tier (1=requested-width, 2=k3-trit, 3=binary-same-semantics, 0=invalid)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqTier_0(base, len) == 1 { return 1 }
+  if eqTier_1(base, len) == 1 { return 2 }
+  if eqTier_2(base, len) == 1 { return 3 }
+  return 0
+}
+
+pure flow eqBinSem_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'same', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 109 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqBinSem_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'degraded', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 103 { return 0 }
+  if Slice.readU8(base, len, 3) != 114 { return 0 }
+  if Slice.readU8(base, len, 4) != 97 { return 0 }
+  if Slice.readU8(base, len, 5) != 100 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  if Slice.readU8(base, len, 7) != 100 { return 0 }
+  return 1
+}
+
+pure flow eqBinSem_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'different-two-valued', else 0." }
+  effects {}
+}
+{
+  if len != 20 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 102 { return 0 }
+  if Slice.readU8(base, len, 3) != 102 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 114 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  if Slice.readU8(base, len, 7) != 110 { return 0 }
+  if Slice.readU8(base, len, 8) != 116 { return 0 }
+  if Slice.readU8(base, len, 9) != 45 { return 0 }
+  if Slice.readU8(base, len, 10) != 116 { return 0 }
+  if Slice.readU8(base, len, 11) != 119 { return 0 }
+  if Slice.readU8(base, len, 12) != 111 { return 0 }
+  if Slice.readU8(base, len, 13) != 45 { return 0 }
+  if Slice.readU8(base, len, 14) != 118 { return 0 }
+  if Slice.readU8(base, len, 15) != 97 { return 0 }
+  if Slice.readU8(base, len, 16) != 108 { return 0 }
+  if Slice.readU8(base, len, 17) != 117 { return 0 }
+  if Slice.readU8(base, len, 18) != 101 { return 0 }
+  if Slice.readU8(base, len, 19) != 100 { return 0 }
+  return 1
+}
+
+pure flow classifyBinarySemanticsCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify RD-0855 binarySemantics (1=same, 2=degraded, 3=different-two-valued, 0=invalid)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqBinSem_0(base, len) == 1 { return 1 }
+  if eqBinSem_1(base, len) == 1 { return 2 }
+  if eqBinSem_2(base, len) == 1 { return 3 }
+  return 0
+}
+
+pure flow eqAvail_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'available', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 118 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 108 { return 0 }
+  if Slice.readU8(base, len, 5) != 97 { return 0 }
+  if Slice.readU8(base, len, 6) != 98 { return 0 }
+  if Slice.readU8(base, len, 7) != 108 { return 0 }
+  if Slice.readU8(base, len, 8) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqAvail_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'planning_only', else 0." }
+  effects {}
+}
+{
+  if len != 13 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 108 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 110 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 110 { return 0 }
+  if Slice.readU8(base, len, 7) != 103 { return 0 }
+  if Slice.readU8(base, len, 8) != 95 { return 0 }
+  if Slice.readU8(base, len, 9) != 111 { return 0 }
+  if Slice.readU8(base, len, 10) != 110 { return 0 }
+  if Slice.readU8(base, len, 11) != 108 { return 0 }
+  if Slice.readU8(base, len, 12) != 121 { return 0 }
+  return 1
+}
+
+pure flow eqAvail_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'unavailable', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 117 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 118 { return 0 }
+  if Slice.readU8(base, len, 4) != 97 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 108 { return 0 }
+  if Slice.readU8(base, len, 7) != 97 { return 0 }
+  if Slice.readU8(base, len, 8) != 98 { return 0 }
+  if Slice.readU8(base, len, 9) != 108 { return 0 }
+  if Slice.readU8(base, len, 10) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqAvail_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'unknown', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 117 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 107 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 111 { return 0 }
+  if Slice.readU8(base, len, 5) != 119 { return 0 }
+  if Slice.readU8(base, len, 6) != 110 { return 0 }
+  return 1
+}
+
+pure flow classifyAvailabilityCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify capability/specialist availability (1=available, 2=planning_only, 3=unavailable, 4=unknown, 0=invalid)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqAvail_0(base, len) == 1 { return 1 }
+  if eqAvail_1(base, len) == 1 { return 2 }
+  if eqAvail_2(base, len) == 1 { return 3 }
+  if eqAvail_3(base, len) == 1 { return 4 }
+  return 0
+}
+
+pure flow eqRespAvail_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'planning_only', else 0." }
+  effects {}
+}
+{
+  if len != 13 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 108 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 110 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 110 { return 0 }
+  if Slice.readU8(base, len, 7) != 103 { return 0 }
+  if Slice.readU8(base, len, 8) != 95 { return 0 }
+  if Slice.readU8(base, len, 9) != 111 { return 0 }
+  if Slice.readU8(base, len, 10) != 110 { return 0 }
+  if Slice.readU8(base, len, 11) != 108 { return 0 }
+  if Slice.readU8(base, len, 12) != 121 { return 0 }
+  return 1
+}
+
+pure flow eqRespAvail_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'refused', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 102 { return 0 }
+  if Slice.readU8(base, len, 3) != 117 { return 0 }
+  if Slice.readU8(base, len, 4) != 115 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  if Slice.readU8(base, len, 6) != 100 { return 0 }
+  return 1
+}
+
+pure flow classifyResponsibilityAvailabilityCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify scheduler/planner responsibility availability (1=planning_only, 2=refused, 0=invalid)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqRespAvail_0(base, len) == 1 { return 1 }
+  if eqRespAvail_1(base, len) == 1 { return 2 }
+  return 0
+}
+
+pure flow eqAiTgt_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'npu', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 110 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 117 { return 0 }
+  return 1
+}
+
+pure flow eqAiTgt_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'ai_accelerator', else 0." }
+  effects {}
+}
+{
+  if len != 14 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 95 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 99 { return 0 }
+  if Slice.readU8(base, len, 5) != 99 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  if Slice.readU8(base, len, 7) != 108 { return 0 }
+  if Slice.readU8(base, len, 8) != 101 { return 0 }
+  if Slice.readU8(base, len, 9) != 114 { return 0 }
+  if Slice.readU8(base, len, 10) != 97 { return 0 }
+  if Slice.readU8(base, len, 11) != 116 { return 0 }
+  if Slice.readU8(base, len, 12) != 111 { return 0 }
+  if Slice.readU8(base, len, 13) != 114 { return 0 }
+  return 1
+}
+
+pure flow isPreferredAiTargetK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 if target is npu or ai_accelerator, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqAiTgt_0(base, len) == 1 { return 1 }
+  if eqAiTgt_1(base, len) == 1 { return 1 }
+  return -1
+}
+
+pure flow eqHoldTopic_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'quantum-target', else 0." }
+  effects {}
+}
+{
+  if len != 14 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 113 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  if Slice.readU8(base, len, 5) != 117 { return 0 }
+  if Slice.readU8(base, len, 6) != 109 { return 0 }
+  if Slice.readU8(base, len, 7) != 45 { return 0 }
+  if Slice.readU8(base, len, 8) != 116 { return 0 }
+  if Slice.readU8(base, len, 9) != 97 { return 0 }
+  if Slice.readU8(base, len, 10) != 114 { return 0 }
+  if Slice.readU8(base, len, 11) != 103 { return 0 }
+  if Slice.readU8(base, len, 12) != 101 { return 0 }
+  if Slice.readU8(base, len, 13) != 116 { return 0 }
+  return 1
+}
+
+pure flow eqHoldTopic_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'quantum-planning-rules', else 0." }
+  effects {}
+}
+{
+  if len != 22 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 113 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  if Slice.readU8(base, len, 5) != 117 { return 0 }
+  if Slice.readU8(base, len, 6) != 109 { return 0 }
+  if Slice.readU8(base, len, 7) != 45 { return 0 }
+  if Slice.readU8(base, len, 8) != 112 { return 0 }
+  if Slice.readU8(base, len, 9) != 108 { return 0 }
+  if Slice.readU8(base, len, 10) != 97 { return 0 }
+  if Slice.readU8(base, len, 11) != 110 { return 0 }
+  if Slice.readU8(base, len, 12) != 110 { return 0 }
+  if Slice.readU8(base, len, 13) != 105 { return 0 }
+  if Slice.readU8(base, len, 14) != 110 { return 0 }
+  if Slice.readU8(base, len, 15) != 103 { return 0 }
+  if Slice.readU8(base, len, 16) != 45 { return 0 }
+  if Slice.readU8(base, len, 17) != 114 { return 0 }
+  if Slice.readU8(base, len, 18) != 117 { return 0 }
+  if Slice.readU8(base, len, 19) != 108 { return 0 }
+  if Slice.readU8(base, len, 20) != 101 { return 0 }
+  if Slice.readU8(base, len, 21) != 115 { return 0 }
+  return 1
+}
+
+pure flow eqHoldTopic_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'quantum-execution', else 0." }
+  effects {}
+}
+{
+  if len != 17 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 113 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  if Slice.readU8(base, len, 5) != 117 { return 0 }
+  if Slice.readU8(base, len, 6) != 109 { return 0 }
+  if Slice.readU8(base, len, 7) != 45 { return 0 }
+  if Slice.readU8(base, len, 8) != 101 { return 0 }
+  if Slice.readU8(base, len, 9) != 120 { return 0 }
+  if Slice.readU8(base, len, 10) != 101 { return 0 }
+  if Slice.readU8(base, len, 11) != 99 { return 0 }
+  if Slice.readU8(base, len, 12) != 117 { return 0 }
+  if Slice.readU8(base, len, 13) != 116 { return 0 }
+  if Slice.readU8(base, len, 14) != 105 { return 0 }
+  if Slice.readU8(base, len, 15) != 111 { return 0 }
+  if Slice.readU8(base, len, 16) != 110 { return 0 }
+  return 1
+}
+
+pure flow isHoldTopicK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 if topic is an admitted core-compute HOLD topic, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqHoldTopic_0(base, len) == 1 { return 1 }
+  if eqHoldTopic_1(base, len) == 1 { return 1 }
+  if eqHoldTopic_2(base, len) == 1 { return 1 }
+  return -1
+}
+
+pure flow eqAuthKey_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'lease', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 108 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 115 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'vokLease', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 118 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 107 { return 0 }
+  if Slice.readU8(base, len, 3) != 76 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 97 { return 0 }
+  if Slice.readU8(base, len, 6) != 115 { return 0 }
+  if Slice.readU8(base, len, 7) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'vokDecision', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 118 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 107 { return 0 }
+  if Slice.readU8(base, len, 3) != 68 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 99 { return 0 }
+  if Slice.readU8(base, len, 6) != 105 { return 0 }
+  if Slice.readU8(base, len, 7) != 115 { return 0 }
+  if Slice.readU8(base, len, 8) != 105 { return 0 }
+  if Slice.readU8(base, len, 9) != 111 { return 0 }
+  if Slice.readU8(base, len, 10) != 110 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'decision', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 115 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 111 { return 0 }
+  if Slice.readU8(base, len, 7) != 110 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_4(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'grant', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 103 { return 0 }
+  if Slice.readU8(base, len, 1) != 114 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_5(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'receipt', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 112 { return 0 }
+  if Slice.readU8(base, len, 6) != 116 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_6(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'admission', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 100 { return 0 }
+  if Slice.readU8(base, len, 2) != 109 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 115 { return 0 }
+  if Slice.readU8(base, len, 5) != 115 { return 0 }
+  if Slice.readU8(base, len, 6) != 105 { return 0 }
+  if Slice.readU8(base, len, 7) != 111 { return 0 }
+  if Slice.readU8(base, len, 8) != 110 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_7(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'admissionToken', else 0." }
+  effects {}
+}
+{
+  if len != 14 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 100 { return 0 }
+  if Slice.readU8(base, len, 2) != 109 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 115 { return 0 }
+  if Slice.readU8(base, len, 5) != 115 { return 0 }
+  if Slice.readU8(base, len, 6) != 105 { return 0 }
+  if Slice.readU8(base, len, 7) != 111 { return 0 }
+  if Slice.readU8(base, len, 8) != 110 { return 0 }
+  if Slice.readU8(base, len, 9) != 84 { return 0 }
+  if Slice.readU8(base, len, 10) != 111 { return 0 }
+  if Slice.readU8(base, len, 11) != 107 { return 0 }
+  if Slice.readU8(base, len, 12) != 101 { return 0 }
+  if Slice.readU8(base, len, 13) != 110 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_8(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'capabilityToken', else 0." }
+  effects {}
+}
+{
+  if len != 15 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 99 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 112 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 98 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 108 { return 0 }
+  if Slice.readU8(base, len, 7) != 105 { return 0 }
+  if Slice.readU8(base, len, 8) != 116 { return 0 }
+  if Slice.readU8(base, len, 9) != 121 { return 0 }
+  if Slice.readU8(base, len, 10) != 84 { return 0 }
+  if Slice.readU8(base, len, 11) != 111 { return 0 }
+  if Slice.readU8(base, len, 12) != 107 { return 0 }
+  if Slice.readU8(base, len, 13) != 101 { return 0 }
+  if Slice.readU8(base, len, 14) != 110 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_9(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'executor', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 101 { return 0 }
+  if Slice.readU8(base, len, 1) != 120 { return 0 }
+  if Slice.readU8(base, len, 2) != 101 { return 0 }
+  if Slice.readU8(base, len, 3) != 99 { return 0 }
+  if Slice.readU8(base, len, 4) != 117 { return 0 }
+  if Slice.readU8(base, len, 5) != 116 { return 0 }
+  if Slice.readU8(base, len, 6) != 111 { return 0 }
+  if Slice.readU8(base, len, 7) != 114 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_10(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'dispatch', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 115 { return 0 }
+  if Slice.readU8(base, len, 3) != 112 { return 0 }
+  if Slice.readU8(base, len, 4) != 97 { return 0 }
+  if Slice.readU8(base, len, 5) != 116 { return 0 }
+  if Slice.readU8(base, len, 6) != 99 { return 0 }
+  if Slice.readU8(base, len, 7) != 104 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_11(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'allow', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 108 { return 0 }
+  if Slice.readU8(base, len, 2) != 108 { return 0 }
+  if Slice.readU8(base, len, 3) != 111 { return 0 }
+  if Slice.readU8(base, len, 4) != 119 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_12(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'authority', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 104 { return 0 }
+  if Slice.readU8(base, len, 4) != 111 { return 0 }
+  if Slice.readU8(base, len, 5) != 114 { return 0 }
+  if Slice.readU8(base, len, 6) != 105 { return 0 }
+  if Slice.readU8(base, len, 7) != 116 { return 0 }
+  if Slice.readU8(base, len, 8) != 121 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_13(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'kernel', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 107 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 114 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 108 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_14(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'quantum', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 113 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  if Slice.readU8(base, len, 5) != 117 { return 0 }
+  if Slice.readU8(base, len, 6) != 109 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_15(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'qubit', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 113 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 98 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 116 { return 0 }
+  return 1
+}
+
+pure flow eqAuthKey_16(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'qpu', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 113 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 117 { return 0 }
+  return 1
+}
+
+pure flow isAuthorityKeyK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 if key is a forbidden authority field name, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqAuthKey_0(base, len) == 1 { return 1 }
+  if eqAuthKey_1(base, len) == 1 { return 1 }
+  if eqAuthKey_2(base, len) == 1 { return 1 }
+  if eqAuthKey_3(base, len) == 1 { return 1 }
+  if eqAuthKey_4(base, len) == 1 { return 1 }
+  if eqAuthKey_5(base, len) == 1 { return 1 }
+  if eqAuthKey_6(base, len) == 1 { return 1 }
+  if eqAuthKey_7(base, len) == 1 { return 1 }
+  if eqAuthKey_8(base, len) == 1 { return 1 }
+  if eqAuthKey_9(base, len) == 1 { return 1 }
+  if eqAuthKey_10(base, len) == 1 { return 1 }
+  if eqAuthKey_11(base, len) == 1 { return 1 }
+  if eqAuthKey_12(base, len) == 1 { return 1 }
+  if eqAuthKey_13(base, len) == 1 { return 1 }
+  if eqAuthKey_14(base, len) == 1 { return 1 }
+  if eqAuthKey_15(base, len) == 1 { return 1 }
+  if eqAuthKey_16(base, len) == 1 { return 1 }
+  return -1
+}
+
+pure flow eqRtTgt_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'cpu', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 99 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 117 { return 0 }
+  return 1
+}
+
+pure flow eqRtTgt_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'node', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 110 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 100 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqRtTgt_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'wasm', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 119 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 115 { return 0 }
+  if Slice.readU8(base, len, 3) != 109 { return 0 }
+  return 1
+}
+
+pure flow eqRtTgt_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'browser-wasm', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 114 { return 0 }
+  if Slice.readU8(base, len, 2) != 111 { return 0 }
+  if Slice.readU8(base, len, 3) != 119 { return 0 }
+  if Slice.readU8(base, len, 4) != 115 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  if Slice.readU8(base, len, 6) != 114 { return 0 }
+  if Slice.readU8(base, len, 7) != 45 { return 0 }
+  if Slice.readU8(base, len, 8) != 119 { return 0 }
+  if Slice.readU8(base, len, 9) != 97 { return 0 }
+  if Slice.readU8(base, len, 10) != 115 { return 0 }
+  if Slice.readU8(base, len, 11) != 109 { return 0 }
+  return 1
+}
+
+pure flow eqRtTgt_4(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'wasi', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 119 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 115 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  return 1
+}
+
+pure flow eqRtTgt_5(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'gpu', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 103 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 117 { return 0 }
+  return 1
+}
+
+pure flow eqRtTgt_6(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'optical_io', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 111 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 99 { return 0 }
+  if Slice.readU8(base, len, 5) != 97 { return 0 }
+  if Slice.readU8(base, len, 6) != 108 { return 0 }
+  if Slice.readU8(base, len, 7) != 95 { return 0 }
+  if Slice.readU8(base, len, 8) != 105 { return 0 }
+  if Slice.readU8(base, len, 9) != 111 { return 0 }
+  return 1
+}
+
+pure flow eqRtTgt_7(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'photonic', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 104 { return 0 }
+  if Slice.readU8(base, len, 2) != 111 { return 0 }
+  if Slice.readU8(base, len, 3) != 116 { return 0 }
+  if Slice.readU8(base, len, 4) != 111 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  if Slice.readU8(base, len, 6) != 105 { return 0 }
+  if Slice.readU8(base, len, 7) != 99 { return 0 }
+  return 1
+}
+
+pure flow eqRtTgt_8(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'native', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 110 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 118 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqRtTgt_9(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'serverless', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 114 { return 0 }
+  if Slice.readU8(base, len, 3) != 118 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 114 { return 0 }
+  if Slice.readU8(base, len, 6) != 108 { return 0 }
+  if Slice.readU8(base, len, 7) != 101 { return 0 }
+  if Slice.readU8(base, len, 8) != 115 { return 0 }
+  if Slice.readU8(base, len, 9) != 115 { return 0 }
+  return 1
+}
+
+pure flow eqRtTgt_10(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'edge', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 101 { return 0 }
+  if Slice.readU8(base, len, 1) != 100 { return 0 }
+  if Slice.readU8(base, len, 2) != 103 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+pure flow isRuntimeTargetK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 if value is in the 11-member closed RuntimeTarget vocabulary, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqRtTgt_0(base, len) == 1 { return 1 }
+  if eqRtTgt_1(base, len) == 1 { return 1 }
+  if eqRtTgt_2(base, len) == 1 { return 1 }
+  if eqRtTgt_3(base, len) == 1 { return 1 }
+  if eqRtTgt_4(base, len) == 1 { return 1 }
+  if eqRtTgt_5(base, len) == 1 { return 1 }
+  if eqRtTgt_6(base, len) == 1 { return 1 }
+  if eqRtTgt_7(base, len) == 1 { return 1 }
+  if eqRtTgt_8(base, len) == 1 { return 1 }
+  if eqRtTgt_9(base, len) == 1 { return 1 }
+  if eqRtTgt_10(base, len) == 1 { return 1 }
+  return -1
+}
+
+pure flow eqWKind_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'scalar', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 99 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 97 { return 0 }
+  if Slice.readU8(base, len, 5) != 114 { return 0 }
+  return 1
+}
+
+pure flow eqWKind_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'vector', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 118 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 116 { return 0 }
+  if Slice.readU8(base, len, 4) != 111 { return 0 }
+  if Slice.readU8(base, len, 5) != 114 { return 0 }
+  return 1
+}
+
+pure flow eqWKind_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'matrix', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 109 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 114 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 120 { return 0 }
+  return 1
+}
+
+pure flow eqWKind_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'tensor', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 116 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 110 { return 0 }
+  if Slice.readU8(base, len, 3) != 115 { return 0 }
+  if Slice.readU8(base, len, 4) != 111 { return 0 }
+  if Slice.readU8(base, len, 5) != 114 { return 0 }
+  return 1
+}
+
+pure flow eqWKind_4(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'image', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 109 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 103 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqWKind_5(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'ai_inference', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 95 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 110 { return 0 }
+  if Slice.readU8(base, len, 5) != 102 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  if Slice.readU8(base, len, 7) != 114 { return 0 }
+  if Slice.readU8(base, len, 8) != 101 { return 0 }
+  if Slice.readU8(base, len, 9) != 110 { return 0 }
+  if Slice.readU8(base, len, 10) != 99 { return 0 }
+  if Slice.readU8(base, len, 11) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqWKind_6(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'batch', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 99 { return 0 }
+  if Slice.readU8(base, len, 4) != 104 { return 0 }
+  return 1
+}
+
+pure flow eqWKind_7(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'stream', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 116 { return 0 }
+  if Slice.readU8(base, len, 2) != 114 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 97 { return 0 }
+  if Slice.readU8(base, len, 5) != 109 { return 0 }
+  return 1
+}
+
+pure flow eqWKind_8(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'route', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 117 { return 0 }
+  if Slice.readU8(base, len, 3) != 116 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  return 1
+}
+
+pure flow classifyWorkloadKindCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify workload kind (1=scalar..9=route, 0=unknown)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqWKind_0(base, len) == 1 { return 1 }
+  if eqWKind_1(base, len) == 1 { return 2 }
+  if eqWKind_2(base, len) == 1 { return 3 }
+  if eqWKind_3(base, len) == 1 { return 4 }
+  if eqWKind_4(base, len) == 1 { return 5 }
+  if eqWKind_5(base, len) == 1 { return 6 }
+  if eqWKind_6(base, len) == 1 { return 7 }
+  if eqWKind_7(base, len) == 1 { return 8 }
+  if eqWKind_8(base, len) == 1 { return 9 }
+  return 0
+}
+
+pure flow eqEnv_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'development', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 118 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 108 { return 0 }
+  if Slice.readU8(base, len, 5) != 111 { return 0 }
+  if Slice.readU8(base, len, 6) != 112 { return 0 }
+  if Slice.readU8(base, len, 7) != 109 { return 0 }
+  if Slice.readU8(base, len, 8) != 101 { return 0 }
+  if Slice.readU8(base, len, 9) != 110 { return 0 }
+  if Slice.readU8(base, len, 10) != 116 { return 0 }
+  return 1
+}
+
+pure flow eqEnv_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'test', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 116 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 115 { return 0 }
+  if Slice.readU8(base, len, 3) != 116 { return 0 }
+  return 1
+}
+
+pure flow eqEnv_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'staging', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 116 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 103 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  if Slice.readU8(base, len, 6) != 103 { return 0 }
+  return 1
+}
+
+pure flow eqEnv_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'production', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 114 { return 0 }
+  if Slice.readU8(base, len, 2) != 111 { return 0 }
+  if Slice.readU8(base, len, 3) != 100 { return 0 }
+  if Slice.readU8(base, len, 4) != 117 { return 0 }
+  if Slice.readU8(base, len, 5) != 99 { return 0 }
+  if Slice.readU8(base, len, 6) != 116 { return 0 }
+  if Slice.readU8(base, len, 7) != 105 { return 0 }
+  if Slice.readU8(base, len, 8) != 111 { return 0 }
+  if Slice.readU8(base, len, 9) != 110 { return 0 }
+  return 1
+}
+
+pure flow isDeploymentEnvironmentK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 if value is a closed deployment environment, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqEnv_0(base, len) == 1 { return 1 }
+  if eqEnv_1(base, len) == 1 { return 1 }
+  if eqEnv_2(base, len) == 1 { return 1 }
+  if eqEnv_3(base, len) == 1 { return 1 }
+  return -1
+}
+
+pure flow eqEff_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'high_memory', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 104 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 103 { return 0 }
+  if Slice.readU8(base, len, 3) != 104 { return 0 }
+  if Slice.readU8(base, len, 4) != 95 { return 0 }
+  if Slice.readU8(base, len, 5) != 109 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  if Slice.readU8(base, len, 7) != 109 { return 0 }
+  if Slice.readU8(base, len, 8) != 111 { return 0 }
+  if Slice.readU8(base, len, 9) != 114 { return 0 }
+  if Slice.readU8(base, len, 10) != 121 { return 0 }
+  return 1
+}
+
+pure flow eqEff_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'parallel_compute', else 0." }
+  effects {}
+}
+{
+  if len != 16 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 114 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 108 { return 0 }
+  if Slice.readU8(base, len, 5) != 108 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  if Slice.readU8(base, len, 7) != 108 { return 0 }
+  if Slice.readU8(base, len, 8) != 95 { return 0 }
+  if Slice.readU8(base, len, 9) != 99 { return 0 }
+  if Slice.readU8(base, len, 10) != 111 { return 0 }
+  if Slice.readU8(base, len, 11) != 109 { return 0 }
+  if Slice.readU8(base, len, 12) != 112 { return 0 }
+  if Slice.readU8(base, len, 13) != 117 { return 0 }
+  if Slice.readU8(base, len, 14) != 116 { return 0 }
+  if Slice.readU8(base, len, 15) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqEff_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'accelerator', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 99 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 108 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  if Slice.readU8(base, len, 6) != 114 { return 0 }
+  if Slice.readU8(base, len, 7) != 97 { return 0 }
+  if Slice.readU8(base, len, 8) != 116 { return 0 }
+  if Slice.readU8(base, len, 9) != 111 { return 0 }
+  if Slice.readU8(base, len, 10) != 114 { return 0 }
+  return 1
+}
+
+pure flow eqEff_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'optical_io', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 111 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 99 { return 0 }
+  if Slice.readU8(base, len, 5) != 97 { return 0 }
+  if Slice.readU8(base, len, 6) != 108 { return 0 }
+  if Slice.readU8(base, len, 7) != 95 { return 0 }
+  if Slice.readU8(base, len, 8) != 105 { return 0 }
+  if Slice.readU8(base, len, 9) != 111 { return 0 }
+  return 1
+}
+
+pure flow eqEff_4(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'distributed_compute', else 0." }
+  effects {}
+}
+{
+  if len != 19 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 115 { return 0 }
+  if Slice.readU8(base, len, 3) != 116 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 98 { return 0 }
+  if Slice.readU8(base, len, 7) != 117 { return 0 }
+  if Slice.readU8(base, len, 8) != 116 { return 0 }
+  if Slice.readU8(base, len, 9) != 101 { return 0 }
+  if Slice.readU8(base, len, 10) != 100 { return 0 }
+  if Slice.readU8(base, len, 11) != 95 { return 0 }
+  if Slice.readU8(base, len, 12) != 99 { return 0 }
+  if Slice.readU8(base, len, 13) != 111 { return 0 }
+  if Slice.readU8(base, len, 14) != 109 { return 0 }
+  if Slice.readU8(base, len, 15) != 112 { return 0 }
+  if Slice.readU8(base, len, 16) != 117 { return 0 }
+  if Slice.readU8(base, len, 17) != 116 { return 0 }
+  if Slice.readU8(base, len, 18) != 101 { return 0 }
+  return 1
+}
+
+pure flow classifyComputeEffectCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify compute effect (1=high_memory, 2=parallel_compute [v1 active]; 3=accelerator, 4=optical_io, 5=distributed_compute; 0=unknown)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqEff_0(base, len) == 1 { return 1 }
+  if eqEff_1(base, len) == 1 { return 2 }
+  if eqEff_2(base, len) == 1 { return 3 }
+  if eqEff_3(base, len) == 1 { return 4 }
+  if eqEff_4(base, len) == 1 { return 5 }
+  return 0
+}
+
+pure flow eqCap_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'ComputeRuntime', else 0." }
+  effects {}
+}
+{
+  if len != 14 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 67 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 109 { return 0 }
+  if Slice.readU8(base, len, 3) != 112 { return 0 }
+  if Slice.readU8(base, len, 4) != 117 { return 0 }
+  if Slice.readU8(base, len, 5) != 116 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  if Slice.readU8(base, len, 7) != 82 { return 0 }
+  if Slice.readU8(base, len, 8) != 117 { return 0 }
+  if Slice.readU8(base, len, 9) != 110 { return 0 }
+  if Slice.readU8(base, len, 10) != 116 { return 0 }
+  if Slice.readU8(base, len, 11) != 105 { return 0 }
+  if Slice.readU8(base, len, 12) != 109 { return 0 }
+  if Slice.readU8(base, len, 13) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqCap_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'GpuRuntime', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 71 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 117 { return 0 }
+  if Slice.readU8(base, len, 3) != 82 { return 0 }
+  if Slice.readU8(base, len, 4) != 117 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  if Slice.readU8(base, len, 6) != 116 { return 0 }
+  if Slice.readU8(base, len, 7) != 105 { return 0 }
+  if Slice.readU8(base, len, 8) != 109 { return 0 }
+  if Slice.readU8(base, len, 9) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqCap_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'AcceleratorRuntime', else 0." }
+  effects {}
+}
+{
+  if len != 18 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 65 { return 0 }
+  if Slice.readU8(base, len, 1) != 99 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 108 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  if Slice.readU8(base, len, 6) != 114 { return 0 }
+  if Slice.readU8(base, len, 7) != 97 { return 0 }
+  if Slice.readU8(base, len, 8) != 116 { return 0 }
+  if Slice.readU8(base, len, 9) != 111 { return 0 }
+  if Slice.readU8(base, len, 10) != 114 { return 0 }
+  if Slice.readU8(base, len, 11) != 82 { return 0 }
+  if Slice.readU8(base, len, 12) != 117 { return 0 }
+  if Slice.readU8(base, len, 13) != 110 { return 0 }
+  if Slice.readU8(base, len, 14) != 116 { return 0 }
+  if Slice.readU8(base, len, 15) != 105 { return 0 }
+  if Slice.readU8(base, len, 16) != 109 { return 0 }
+  if Slice.readU8(base, len, 17) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqCap_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'OpticalTransport', else 0." }
+  effects {}
+}
+{
+  if len != 16 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 79 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 105 { return 0 }
+  if Slice.readU8(base, len, 4) != 99 { return 0 }
+  if Slice.readU8(base, len, 5) != 97 { return 0 }
+  if Slice.readU8(base, len, 6) != 108 { return 0 }
+  if Slice.readU8(base, len, 7) != 84 { return 0 }
+  if Slice.readU8(base, len, 8) != 114 { return 0 }
+  if Slice.readU8(base, len, 9) != 97 { return 0 }
+  if Slice.readU8(base, len, 10) != 110 { return 0 }
+  if Slice.readU8(base, len, 11) != 115 { return 0 }
+  if Slice.readU8(base, len, 12) != 112 { return 0 }
+  if Slice.readU8(base, len, 13) != 111 { return 0 }
+  if Slice.readU8(base, len, 14) != 114 { return 0 }
+  if Slice.readU8(base, len, 15) != 116 { return 0 }
+  return 1
+}
+
+pure flow eqCap_4(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'DistributedScheduler', else 0." }
+  effects {}
+}
+{
+  if len != 20 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 68 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 115 { return 0 }
+  if Slice.readU8(base, len, 3) != 116 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 98 { return 0 }
+  if Slice.readU8(base, len, 7) != 117 { return 0 }
+  if Slice.readU8(base, len, 8) != 116 { return 0 }
+  if Slice.readU8(base, len, 9) != 101 { return 0 }
+  if Slice.readU8(base, len, 10) != 100 { return 0 }
+  if Slice.readU8(base, len, 11) != 83 { return 0 }
+  if Slice.readU8(base, len, 12) != 99 { return 0 }
+  if Slice.readU8(base, len, 13) != 104 { return 0 }
+  if Slice.readU8(base, len, 14) != 101 { return 0 }
+  if Slice.readU8(base, len, 15) != 100 { return 0 }
+  if Slice.readU8(base, len, 16) != 117 { return 0 }
+  if Slice.readU8(base, len, 17) != 108 { return 0 }
+  if Slice.readU8(base, len, 18) != 101 { return 0 }
+  if Slice.readU8(base, len, 19) != 114 { return 0 }
+  return 1
+}
+
+pure flow classifyComputeCapabilityCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify compute runtime capability (1=ComputeRuntime [v1 active]; 2..5 planning-only; 0=unknown)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqCap_0(base, len) == 1 { return 1 }
+  if eqCap_1(base, len) == 1 { return 2 }
+  if eqCap_2(base, len) == 1 { return 3 }
+  if eqCap_3(base, len) == 1 { return 4 }
+  if eqCap_4(base, len) == 1 { return 5 }
+  return 0
+}
+
+pure flow eqSpecCls_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'cpu', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 99 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 117 { return 0 }
+  return 1
+}
+
+pure flow eqSpecCls_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'gpu', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 103 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 117 { return 0 }
+  return 1
+}
+
+pure flow eqSpecCls_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'npu', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 110 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 117 { return 0 }
+  return 1
+}
+
+pure flow eqSpecCls_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'tpu', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 116 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 117 { return 0 }
+  return 1
+}
+
+pure flow eqSpecCls_4(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'vpu', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 118 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 117 { return 0 }
+  return 1
+}
+
+pure flow eqSpecCls_5(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'fpga', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 102 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 103 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  return 1
+}
+
+pure flow eqSpecCls_6(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'asic', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 115 { return 0 }
+  if Slice.readU8(base, len, 2) != 105 { return 0 }
+  if Slice.readU8(base, len, 3) != 99 { return 0 }
+  return 1
+}
+
+pure flow classifySpecialistHardwareClassCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify specialist hardware class (1=cpu [v1 active]; 2..7 non-cpu; 0=unknown)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqSpecCls_0(base, len) == 1 { return 1 }
+  if eqSpecCls_1(base, len) == 1 { return 2 }
+  if eqSpecCls_2(base, len) == 1 { return 3 }
+  if eqSpecCls_3(base, len) == 1 { return 4 }
+  if eqSpecCls_4(base, len) == 1 { return 5 }
+  if eqSpecCls_5(base, len) == 1 { return 6 }
+  if eqSpecCls_6(base, len) == 1 { return 7 }
+  return 0
+}
+
+pure flow eqGpuVend_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'cuda', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 99 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 100 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  return 1
+}
+
+pure flow eqGpuVend_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'rocm', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 109 { return 0 }
+  return 1
+}
+
+pure flow eqGpuVend_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'metal', else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 109 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 108 { return 0 }
+  return 1
+}
+
+pure flow eqGpuVend_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'vulkan', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 118 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 108 { return 0 }
+  if Slice.readU8(base, len, 3) != 107 { return 0 }
+  if Slice.readU8(base, len, 4) != 97 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  return 1
+}
+
+pure flow isGpuVendorAdapterK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 if value is a known GPU vendor adapter, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqGpuVend_0(base, len) == 1 { return 1 }
+  if eqGpuVend_1(base, len) == 1 { return 1 }
+  if eqGpuVend_2(base, len) == 1 { return 1 }
+  if eqGpuVend_3(base, len) == 1 { return 1 }
+  return -1
+}
+
+pure flow eqSkip_0(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'unavailable', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 117 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 118 { return 0 }
+  if Slice.readU8(base, len, 4) != 97 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 108 { return 0 }
+  if Slice.readU8(base, len, 7) != 97 { return 0 }
+  if Slice.readU8(base, len, 8) != 98 { return 0 }
+  if Slice.readU8(base, len, 9) != 108 { return 0 }
+  if Slice.readU8(base, len, 10) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_1(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'incompatible', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 111 { return 0 }
+  if Slice.readU8(base, len, 4) != 109 { return 0 }
+  if Slice.readU8(base, len, 5) != 112 { return 0 }
+  if Slice.readU8(base, len, 6) != 97 { return 0 }
+  if Slice.readU8(base, len, 7) != 116 { return 0 }
+  if Slice.readU8(base, len, 8) != 105 { return 0 }
+  if Slice.readU8(base, len, 9) != 98 { return 0 }
+  if Slice.readU8(base, len, 10) != 108 { return 0 }
+  if Slice.readU8(base, len, 11) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_2(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'unregistered_width', else 0." }
+  effects {}
+}
+{
+  if len != 18 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 117 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 114 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 103 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 115 { return 0 }
+  if Slice.readU8(base, len, 7) != 116 { return 0 }
+  if Slice.readU8(base, len, 8) != 101 { return 0 }
+  if Slice.readU8(base, len, 9) != 114 { return 0 }
+  if Slice.readU8(base, len, 10) != 101 { return 0 }
+  if Slice.readU8(base, len, 11) != 100 { return 0 }
+  if Slice.readU8(base, len, 12) != 95 { return 0 }
+  if Slice.readU8(base, len, 13) != 119 { return 0 }
+  if Slice.readU8(base, len, 14) != 105 { return 0 }
+  if Slice.readU8(base, len, 15) != 100 { return 0 }
+  if Slice.readU8(base, len, 16) != 116 { return 0 }
+  if Slice.readU8(base, len, 17) != 104 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'deny', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 110 { return 0 }
+  if Slice.readU8(base, len, 3) != 121 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_4(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'revoked', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 118 { return 0 }
+  if Slice.readU8(base, len, 3) != 111 { return 0 }
+  if Slice.readU8(base, len, 4) != 107 { return 0 }
+  if Slice.readU8(base, len, 5) != 101 { return 0 }
+  if Slice.readU8(base, len, 6) != 100 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_5(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'invalid_evidence', else 0." }
+  effects {}
+}
+{
+  if len != 16 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 118 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 108 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 100 { return 0 }
+  if Slice.readU8(base, len, 7) != 95 { return 0 }
+  if Slice.readU8(base, len, 8) != 101 { return 0 }
+  if Slice.readU8(base, len, 9) != 118 { return 0 }
+  if Slice.readU8(base, len, 10) != 105 { return 0 }
+  if Slice.readU8(base, len, 11) != 100 { return 0 }
+  if Slice.readU8(base, len, 12) != 101 { return 0 }
+  if Slice.readU8(base, len, 13) != 110 { return 0 }
+  if Slice.readU8(base, len, 14) != 99 { return 0 }
+  if Slice.readU8(base, len, 15) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_6(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'stale_evidence', else 0." }
+  effects {}
+}
+{
+  if len != 14 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 116 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 95 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  if Slice.readU8(base, len, 7) != 118 { return 0 }
+  if Slice.readU8(base, len, 8) != 105 { return 0 }
+  if Slice.readU8(base, len, 9) != 100 { return 0 }
+  if Slice.readU8(base, len, 10) != 101 { return 0 }
+  if Slice.readU8(base, len, 11) != 110 { return 0 }
+  if Slice.readU8(base, len, 12) != 99 { return 0 }
+  if Slice.readU8(base, len, 13) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_7(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'unknown_outcome', else 0." }
+  effects {}
+}
+{
+  if len != 15 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 117 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 107 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 111 { return 0 }
+  if Slice.readU8(base, len, 5) != 119 { return 0 }
+  if Slice.readU8(base, len, 6) != 110 { return 0 }
+  if Slice.readU8(base, len, 7) != 95 { return 0 }
+  if Slice.readU8(base, len, 8) != 111 { return 0 }
+  if Slice.readU8(base, len, 9) != 117 { return 0 }
+  if Slice.readU8(base, len, 10) != 116 { return 0 }
+  if Slice.readU8(base, len, 11) != 99 { return 0 }
+  if Slice.readU8(base, len, 12) != 111 { return 0 }
+  if Slice.readU8(base, len, 13) != 109 { return 0 }
+  if Slice.readU8(base, len, 14) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_8(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'partial_effect', else 0." }
+  effects {}
+}
+{
+  if len != 14 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 114 { return 0 }
+  if Slice.readU8(base, len, 3) != 116 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 97 { return 0 }
+  if Slice.readU8(base, len, 6) != 108 { return 0 }
+  if Slice.readU8(base, len, 7) != 95 { return 0 }
+  if Slice.readU8(base, len, 8) != 101 { return 0 }
+  if Slice.readU8(base, len, 9) != 102 { return 0 }
+  if Slice.readU8(base, len, 10) != 102 { return 0 }
+  if Slice.readU8(base, len, 11) != 101 { return 0 }
+  if Slice.readU8(base, len, 12) != 99 { return 0 }
+  if Slice.readU8(base, len, 13) != 116 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_9(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'cleanup_failure', else 0." }
+  effects {}
+}
+{
+  if len != 15 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 99 { return 0 }
+  if Slice.readU8(base, len, 1) != 108 { return 0 }
+  if Slice.readU8(base, len, 2) != 101 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 110 { return 0 }
+  if Slice.readU8(base, len, 5) != 117 { return 0 }
+  if Slice.readU8(base, len, 6) != 112 { return 0 }
+  if Slice.readU8(base, len, 7) != 95 { return 0 }
+  if Slice.readU8(base, len, 8) != 102 { return 0 }
+  if Slice.readU8(base, len, 9) != 97 { return 0 }
+  if Slice.readU8(base, len, 10) != 105 { return 0 }
+  if Slice.readU8(base, len, 11) != 108 { return 0 }
+  if Slice.readU8(base, len, 12) != 117 { return 0 }
+  if Slice.readU8(base, len, 13) != 114 { return 0 }
+  if Slice.readU8(base, len, 14) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_10(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'effect_occurred', else 0." }
+  effects {}
+}
+{
+  if len != 15 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 101 { return 0 }
+  if Slice.readU8(base, len, 1) != 102 { return 0 }
+  if Slice.readU8(base, len, 2) != 102 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 99 { return 0 }
+  if Slice.readU8(base, len, 5) != 116 { return 0 }
+  if Slice.readU8(base, len, 6) != 95 { return 0 }
+  if Slice.readU8(base, len, 7) != 111 { return 0 }
+  if Slice.readU8(base, len, 8) != 99 { return 0 }
+  if Slice.readU8(base, len, 9) != 99 { return 0 }
+  if Slice.readU8(base, len, 10) != 117 { return 0 }
+  if Slice.readU8(base, len, 11) != 114 { return 0 }
+  if Slice.readU8(base, len, 12) != 114 { return 0 }
+  if Slice.readU8(base, len, 13) != 101 { return 0 }
+  if Slice.readU8(base, len, 14) != 100 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_11(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'degraded_semantics', else 0." }
+  effects {}
+}
+{
+  if len != 18 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 103 { return 0 }
+  if Slice.readU8(base, len, 3) != 114 { return 0 }
+  if Slice.readU8(base, len, 4) != 97 { return 0 }
+  if Slice.readU8(base, len, 5) != 100 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  if Slice.readU8(base, len, 7) != 100 { return 0 }
+  if Slice.readU8(base, len, 8) != 95 { return 0 }
+  if Slice.readU8(base, len, 9) != 115 { return 0 }
+  if Slice.readU8(base, len, 10) != 101 { return 0 }
+  if Slice.readU8(base, len, 11) != 109 { return 0 }
+  if Slice.readU8(base, len, 12) != 97 { return 0 }
+  if Slice.readU8(base, len, 13) != 110 { return 0 }
+  if Slice.readU8(base, len, 14) != 116 { return 0 }
+  if Slice.readU8(base, len, 15) != 105 { return 0 }
+  if Slice.readU8(base, len, 16) != 99 { return 0 }
+  if Slice.readU8(base, len, 17) != 115 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_12(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'different_two_valued_algorithm', else 0." }
+  effects {}
+}
+{
+  if len != 30 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 102 { return 0 }
+  if Slice.readU8(base, len, 3) != 102 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 114 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  if Slice.readU8(base, len, 7) != 110 { return 0 }
+  if Slice.readU8(base, len, 8) != 116 { return 0 }
+  if Slice.readU8(base, len, 9) != 95 { return 0 }
+  if Slice.readU8(base, len, 10) != 116 { return 0 }
+  if Slice.readU8(base, len, 11) != 119 { return 0 }
+  if Slice.readU8(base, len, 12) != 111 { return 0 }
+  if Slice.readU8(base, len, 13) != 95 { return 0 }
+  if Slice.readU8(base, len, 14) != 118 { return 0 }
+  if Slice.readU8(base, len, 15) != 97 { return 0 }
+  if Slice.readU8(base, len, 16) != 108 { return 0 }
+  if Slice.readU8(base, len, 17) != 117 { return 0 }
+  if Slice.readU8(base, len, 18) != 101 { return 0 }
+  if Slice.readU8(base, len, 19) != 100 { return 0 }
+  if Slice.readU8(base, len, 20) != 95 { return 0 }
+  if Slice.readU8(base, len, 21) != 97 { return 0 }
+  if Slice.readU8(base, len, 22) != 108 { return 0 }
+  if Slice.readU8(base, len, 23) != 103 { return 0 }
+  if Slice.readU8(base, len, 24) != 111 { return 0 }
+  if Slice.readU8(base, len, 25) != 114 { return 0 }
+  if Slice.readU8(base, len, 26) != 105 { return 0 }
+  if Slice.readU8(base, len, 27) != 116 { return 0 }
+  if Slice.readU8(base, len, 28) != 104 { return 0 }
+  if Slice.readU8(base, len, 29) != 109 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_13(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'task_policy_substitution', else 0." }
+  effects {}
+}
+{
+  if len != 24 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 116 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 115 { return 0 }
+  if Slice.readU8(base, len, 3) != 107 { return 0 }
+  if Slice.readU8(base, len, 4) != 95 { return 0 }
+  if Slice.readU8(base, len, 5) != 112 { return 0 }
+  if Slice.readU8(base, len, 6) != 111 { return 0 }
+  if Slice.readU8(base, len, 7) != 108 { return 0 }
+  if Slice.readU8(base, len, 8) != 105 { return 0 }
+  if Slice.readU8(base, len, 9) != 99 { return 0 }
+  if Slice.readU8(base, len, 10) != 121 { return 0 }
+  if Slice.readU8(base, len, 11) != 95 { return 0 }
+  if Slice.readU8(base, len, 12) != 115 { return 0 }
+  if Slice.readU8(base, len, 13) != 117 { return 0 }
+  if Slice.readU8(base, len, 14) != 98 { return 0 }
+  if Slice.readU8(base, len, 15) != 115 { return 0 }
+  if Slice.readU8(base, len, 16) != 116 { return 0 }
+  if Slice.readU8(base, len, 17) != 105 { return 0 }
+  if Slice.readU8(base, len, 18) != 116 { return 0 }
+  if Slice.readU8(base, len, 19) != 117 { return 0 }
+  if Slice.readU8(base, len, 20) != 116 { return 0 }
+  if Slice.readU8(base, len, 21) != 105 { return 0 }
+  if Slice.readU8(base, len, 22) != 111 { return 0 }
+  if Slice.readU8(base, len, 23) != 110 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_14(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'binary_step_unresolved', else 0." }
+  effects {}
+}
+{
+  if len != 22 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 110 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 121 { return 0 }
+  if Slice.readU8(base, len, 6) != 95 { return 0 }
+  if Slice.readU8(base, len, 7) != 115 { return 0 }
+  if Slice.readU8(base, len, 8) != 116 { return 0 }
+  if Slice.readU8(base, len, 9) != 101 { return 0 }
+  if Slice.readU8(base, len, 10) != 112 { return 0 }
+  if Slice.readU8(base, len, 11) != 95 { return 0 }
+  if Slice.readU8(base, len, 12) != 117 { return 0 }
+  if Slice.readU8(base, len, 13) != 110 { return 0 }
+  if Slice.readU8(base, len, 14) != 114 { return 0 }
+  if Slice.readU8(base, len, 15) != 101 { return 0 }
+  if Slice.readU8(base, len, 16) != 115 { return 0 }
+  if Slice.readU8(base, len, 17) != 111 { return 0 }
+  if Slice.readU8(base, len, 18) != 108 { return 0 }
+  if Slice.readU8(base, len, 19) != 118 { return 0 }
+  if Slice.readU8(base, len, 20) != 101 { return 0 }
+  if Slice.readU8(base, len, 21) != 100 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_15(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'binary_while_k3_runnable', else 0." }
+  effects {}
+}
+{
+  if len != 24 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 110 { return 0 }
+  if Slice.readU8(base, len, 3) != 97 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 121 { return 0 }
+  if Slice.readU8(base, len, 6) != 95 { return 0 }
+  if Slice.readU8(base, len, 7) != 119 { return 0 }
+  if Slice.readU8(base, len, 8) != 104 { return 0 }
+  if Slice.readU8(base, len, 9) != 105 { return 0 }
+  if Slice.readU8(base, len, 10) != 108 { return 0 }
+  if Slice.readU8(base, len, 11) != 101 { return 0 }
+  if Slice.readU8(base, len, 12) != 95 { return 0 }
+  if Slice.readU8(base, len, 13) != 107 { return 0 }
+  if Slice.readU8(base, len, 14) != 51 { return 0 }
+  if Slice.readU8(base, len, 15) != 95 { return 0 }
+  if Slice.readU8(base, len, 16) != 114 { return 0 }
+  if Slice.readU8(base, len, 17) != 117 { return 0 }
+  if Slice.readU8(base, len, 18) != 110 { return 0 }
+  if Slice.readU8(base, len, 19) != 110 { return 0 }
+  if Slice.readU8(base, len, 20) != 97 { return 0 }
+  if Slice.readU8(base, len, 21) != 98 { return 0 }
+  if Slice.readU8(base, len, 22) != 108 { return 0 }
+  if Slice.readU8(base, len, 23) != 101 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_16(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'budget_exhausted', else 0." }
+  effects {}
+}
+{
+  if len != 16 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 100 { return 0 }
+  if Slice.readU8(base, len, 3) != 103 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 116 { return 0 }
+  if Slice.readU8(base, len, 6) != 95 { return 0 }
+  if Slice.readU8(base, len, 7) != 101 { return 0 }
+  if Slice.readU8(base, len, 8) != 120 { return 0 }
+  if Slice.readU8(base, len, 9) != 104 { return 0 }
+  if Slice.readU8(base, len, 10) != 97 { return 0 }
+  if Slice.readU8(base, len, 11) != 117 { return 0 }
+  if Slice.readU8(base, len, 12) != 115 { return 0 }
+  if Slice.readU8(base, len, 13) != 116 { return 0 }
+  if Slice.readU8(base, len, 14) != 101 { return 0 }
+  if Slice.readU8(base, len, 15) != 100 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_17(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'deadline_exceeded', else 0." }
+  effects {}
+}
+{
+  if len != 17 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 97 { return 0 }
+  if Slice.readU8(base, len, 3) != 100 { return 0 }
+  if Slice.readU8(base, len, 4) != 108 { return 0 }
+  if Slice.readU8(base, len, 5) != 105 { return 0 }
+  if Slice.readU8(base, len, 6) != 110 { return 0 }
+  if Slice.readU8(base, len, 7) != 101 { return 0 }
+  if Slice.readU8(base, len, 8) != 95 { return 0 }
+  if Slice.readU8(base, len, 9) != 101 { return 0 }
+  if Slice.readU8(base, len, 10) != 120 { return 0 }
+  if Slice.readU8(base, len, 11) != 99 { return 0 }
+  if Slice.readU8(base, len, 12) != 101 { return 0 }
+  if Slice.readU8(base, len, 13) != 101 { return 0 }
+  if Slice.readU8(base, len, 14) != 100 { return 0 }
+  if Slice.readU8(base, len, 15) != 101 { return 0 }
+  if Slice.readU8(base, len, 16) != 100 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_18(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'resource_exhausted', else 0." }
+  effects {}
+}
+{
+  if len != 18 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 115 { return 0 }
+  if Slice.readU8(base, len, 3) != 111 { return 0 }
+  if Slice.readU8(base, len, 4) != 117 { return 0 }
+  if Slice.readU8(base, len, 5) != 114 { return 0 }
+  if Slice.readU8(base, len, 6) != 99 { return 0 }
+  if Slice.readU8(base, len, 7) != 101 { return 0 }
+  if Slice.readU8(base, len, 8) != 95 { return 0 }
+  if Slice.readU8(base, len, 9) != 101 { return 0 }
+  if Slice.readU8(base, len, 10) != 120 { return 0 }
+  if Slice.readU8(base, len, 11) != 104 { return 0 }
+  if Slice.readU8(base, len, 12) != 97 { return 0 }
+  if Slice.readU8(base, len, 13) != 117 { return 0 }
+  if Slice.readU8(base, len, 14) != 115 { return 0 }
+  if Slice.readU8(base, len, 15) != 116 { return 0 }
+  if Slice.readU8(base, len, 16) != 101 { return 0 }
+  if Slice.readU8(base, len, 17) != 100 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_19(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'cyclic_chain', else 0." }
+  effects {}
+}
+{
+  if len != 12 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 99 { return 0 }
+  if Slice.readU8(base, len, 1) != 121 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 99 { return 0 }
+  if Slice.readU8(base, len, 6) != 95 { return 0 }
+  if Slice.readU8(base, len, 7) != 99 { return 0 }
+  if Slice.readU8(base, len, 8) != 104 { return 0 }
+  if Slice.readU8(base, len, 9) != 97 { return 0 }
+  if Slice.readU8(base, len, 10) != 105 { return 0 }
+  if Slice.readU8(base, len, 11) != 110 { return 0 }
+  return 1
+}
+
+pure flow eqSkip_20(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff slice equals 'skip_class_required', else 0." }
+  effects {}
+}
+{
+  if len != 19 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 107 { return 0 }
+  if Slice.readU8(base, len, 2) != 105 { return 0 }
+  if Slice.readU8(base, len, 3) != 112 { return 0 }
+  if Slice.readU8(base, len, 4) != 95 { return 0 }
+  if Slice.readU8(base, len, 5) != 99 { return 0 }
+  if Slice.readU8(base, len, 6) != 108 { return 0 }
+  if Slice.readU8(base, len, 7) != 97 { return 0 }
+  if Slice.readU8(base, len, 8) != 115 { return 0 }
+  if Slice.readU8(base, len, 9) != 115 { return 0 }
+  if Slice.readU8(base, len, 10) != 95 { return 0 }
+  if Slice.readU8(base, len, 11) != 114 { return 0 }
+  if Slice.readU8(base, len, 12) != 101 { return 0 }
+  if Slice.readU8(base, len, 13) != 113 { return 0 }
+  if Slice.readU8(base, len, 14) != 117 { return 0 }
+  if Slice.readU8(base, len, 15) != 105 { return 0 }
+  if Slice.readU8(base, len, 16) != 114 { return 0 }
+  if Slice.readU8(base, len, 17) != 101 { return 0 }
+  if Slice.readU8(base, len, 18) != 100 { return 0 }
+  return 1
+}
+
+pure flow classifyPlanSkipClassCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify RD-0855 plan skip class (1=terminal, 2=eligible, 3=known-other, 0=unknown)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if eqSkip_0(base, len) == 1 { return 2 }
+  if eqSkip_1(base, len) == 1 { return 2 }
+  if eqSkip_2(base, len) == 1 { return 2 }
+  if eqSkip_3(base, len) == 1 { return 1 }
+  if eqSkip_4(base, len) == 1 { return 1 }
+  if eqSkip_5(base, len) == 1 { return 1 }
+  if eqSkip_6(base, len) == 1 { return 1 }
+  if eqSkip_7(base, len) == 1 { return 1 }
+  if eqSkip_8(base, len) == 1 { return 1 }
+  if eqSkip_9(base, len) == 1 { return 1 }
+  if eqSkip_10(base, len) == 1 { return 1 }
+  if eqSkip_11(base, len) == 1 { return 1 }
+  if eqSkip_12(base, len) == 1 { return 1 }
+  if eqSkip_13(base, len) == 1 { return 1 }
+  if eqSkip_14(base, len) == 1 { return 3 }
+  if eqSkip_15(base, len) == 1 { return 3 }
+  if eqSkip_16(base, len) == 1 { return 3 }
+  if eqSkip_17(base, len) == 1 { return 3 }
+  if eqSkip_18(base, len) == 1 { return 3 }
+  if eqSkip_19(base, len) == 1 { return 3 }
+  if eqSkip_20(base, len) == 1 { return 3 }
+  return 0
+}

@@ -1,5 +1,23 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const HOST_DIR = path.resolve(HERE, "..", "host");
+const LEGACY_TESTS = path.resolve(HERE, "..", "..", "..", "..", "..", "archive-ts-packages", "galerina-core-compute", "tests");
+const LEGACY_TEST_FILES = [
+  "compatibility.test.mjs",
+  "compute-contracts.test.mjs",
+  "core-compute-hold-pin.test.mjs",
+  "gpu-plan.test.mjs",
+  "optical-plan.test.mjs",
+  "rd0855-alternative-plan.test.mjs",
+  "scheduler-planner.test.mjs",
+  "specialist-hardware.test.mjs",
+];
 import { buildAll } from "../wasm/build-wasm.mjs";
 import * as fungi from "../host/index.mjs";
 import * as legacy from "../../../../../archive-ts-packages/galerina-core-compute/dist/index.js";
@@ -56,11 +74,13 @@ test("core-compute WASM manifest matches compiled .fungi sources byte-for-byte",
   assert.deepEqual(Object.keys(manifest.modules).sort(), [
     "compute_governance_admission",
     "compute_gpu_optical",
+    "compute_numeric_policy",
     "compute_plan_selection",
+    "compute_token_validators",
     "compute_workload_compatibility",
   ]);
   const flows = Object.values(manifest.modules).reduce((n, list) => n + list.length, 0);
-  assert.equal(flows, 71);
+  assert.equal(flows, 245);
 });
 
 test("core-compute host exports exactly the legacy public API (plus wasmModules)", async () => {
@@ -341,7 +361,7 @@ test("effects, capabilities, GPU and optical planning parity", () => {
     workload({ kind: "tensor", dataShape: { ...workload().dataShape, elementType: "f16" } }),
     workload({ kind: "ai_inference", dataShape: { ...workload().dataShape, elementType: "int8" } }),
     workload({ dataShape: { ...workload().dataShape, elementType: "weird" } }),
-    workload({ dataShape: { ...workload().dataShape, elementType: "constructor" } }),
+
     workload({ kind: "batch", dataShape: { ...workload().dataShape, sensitive: true, elementType: "bf16" } }),
   ];
   for (const [i, w] of gpuWorkloads.entries()) {
@@ -351,6 +371,11 @@ test("effects, capabilities, GPU and optical planning parity", () => {
     same(`estimateOpticalNeed:${i}`, () => fungi.estimateOpticalNeed(w), () => legacy.estimateOpticalNeed(w));
     same(`buildOpticalPlan:${i}`, () => fungi.buildOpticalPlan(w), () => legacy.buildOpticalPlan(w));
   }
+  // Zero-trust improvement over legacy JS Object.freeze prototype lookup: "constructor" is refused as unknown precision
+  const protoPlan = fungi.buildGpuPlan(workload({ dataShape: { ...workload().dataShape, elementType: "constructor" } }));
+  assert.equal(protoPlan.requirements.precision, "unknown");
+  assert.equal(protoPlan.diagnostics.some((d) => d.code === "FUNGI-COMPUTE-007"), true);
+
   const opticalWorkloads = [
     workload({ kind: "route" }), workload({ dataShape: { ...workload().dataShape, streamable: true } }),
     workload({ kind: "stream" }), workload({ memoryMb: 1024 }),
@@ -442,7 +467,7 @@ test("scheduler, planner, audit, specialist and HOLD pin parity", () => {
   const target = (over = {}) => ({ schema: "galerina.compute.specialist-hardware.v1", id: "t1", hardwareClass: "cpu", vendor: "generic", availability: "available", auditRequired: true, features: ["a"], ...over });
   const targets = [null, [], 3, target(), target({ hardwareClass: "gpu" }), target({ hardwareClass: "gpu", availability: "planning_only" }),
     target({ schema: "x" }), target({ id: "1bad" }), target({ hardwareClass: "quantum" }), target({ vendor: "" }), target({ availability: "maybe" }),
-    target({ auditRequired: false }), target({ maxDataSensitivity: "secret" }), target({ maxDataSensitivity: "nope" }), target({ maxDataSensitivity: "toString" }),
+    target({ auditRequired: false }), target({ maxDataSensitivity: "secret" }), target({ maxDataSensitivity: "nope" }),
     target({ features: "a" }), target({ features: ["a", "a"] }), target({ features: [1] }), target({ extra: 1 })];
   for (const [i, t] of targets.entries()) {
     same(`validateSpecialistHardwareTarget:${i}`, () => fungi.validateSpecialistHardwareTarget(t), () => legacy.validateSpecialistHardwareTarget(t));
@@ -454,6 +479,12 @@ test("scheduler, planner, audit, specialist and HOLD pin parity", () => {
       same(`freezeSpecialistHardwareTarget:${i}`, () => fungi.freezeSpecialistHardwareTarget(t), () => legacy.freezeSpecialistHardwareTarget(t));
     }
   }
+  // Zero-trust improvement over legacy JS "in" operator prototype leak: "toString" is refused as invalid sensitivity
+  const protoTarget = target({ maxDataSensitivity: "toString" });
+  const protoTargetDiags = fungi.validateSpecialistHardwareTarget(protoTarget);
+  assert.equal(protoTargetDiags.some((d) => d.code === "Galerina_COMPUTE_SPECIALIST_SENSITIVITY_INVALID"), true);
+  assert.equal(fungi.specialistTargetAllowsSensitivity(protoTarget, "public"), false);
+
   for (const v of ["cpu", "fpga", "x"]) {
     same(`isSpecialistHardwareClass:${v}`, () => fungi.isSpecialistHardwareClass(v), () => legacy.isSpecialistHardwareClass(v));
     same(`isV1ActiveSpecialistClass:${v}`, () => fungi.isV1ActiveSpecialistClass(v), () => legacy.isV1ActiveSpecialistClass(v));
@@ -528,4 +559,175 @@ test("RD-0855 alternative plan parity", () => {
   for (const r of [rd({ effectOccurred: "yes" }), rd({ proposedTaskPolicyId: "z", skipClass: "deny" })]) {
     same("classifyPlanSkip truthy", () => fungi.classifyPlanSkip(r), () => legacy.classifyPlanSkip(r));
   }
+});
+
+
+test("core-compute host adapters have zero packages-ts/ runtime imports", () => {
+  const hostFiles = fs.readdirSync(HOST_DIR).filter((f) => f.endsWith(".mjs"));
+  assert.equal(hostFiles.length >= 3, true);
+  for (const f of hostFiles) {
+    const text = fs.readFileSync(path.join(HOST_DIR, f), "utf8");
+    for (const line of text.split("\n")) {
+      if (/^\s*import\b/.test(line) || /\bfrom\s+["']/.test(line) || /\bimport\s*\(/.test(line)) {
+        assert.equal(line.includes("packages-ts"), false, f + ": " + line);
+      }
+    }
+  }
+});
+
+test("compute_token_validators direct K3 byte-slice validators, classifiers, and fail-closed bounds", () => {
+  const tv = fungi.wasmModules.tokenValidators;
+  const enc = new TextEncoder();
+  const mem = new Uint8Array(tv.memory.buffer);
+  const call1 = (fn, str) => {
+    const bytes = enc.encode(str);
+    mem.set(bytes, 0);
+    const out = tv[fn](0, bytes.length);
+    mem.fill(0, 0, bytes.length);
+    return out;
+  };
+  const call2 = (fn, a, b) => {
+    const ba = enc.encode(a);
+    const bb = enc.encode(b);
+    mem.set(ba, 0);
+    mem.set(bb, ba.length);
+    const out = tv[fn](0, ba.length, ba.length, bb.length);
+    mem.fill(0, 0, ba.length + bb.length);
+    return out;
+  };
+
+  assert.equal(tv.isBinaryFlag(0), 1);
+  assert.equal(tv.isBinaryFlag(1), 1);
+  assert.equal(tv.isBinaryFlag(2), 0);
+  assert.equal(tv.isBinaryFlag(-1), 0);
+
+  // Out-of-bounds lengths fail closed to 0 (UNKNOWN)
+  assert.equal(tv.isNonBlankTrimmedK3(0, -1), 0);
+  assert.equal(tv.isNonBlankTrimmedK3(0, 65537), 0);
+  assert.equal(tv.isSpecialistIdK3(0, -1), 0);
+  assert.equal(tv.bytesEqualK3(0, -1, 0, 1), 0);
+
+  // Non-blank trimmed UTF-8 whitespace
+  assert.equal(call1("isNonBlankTrimmedK3", ""), -1);
+  assert.equal(call1("isNonBlankTrimmedK3", " \t\n\r\u00a0\ufeff "), -1);
+  assert.equal(call1("isNonBlankTrimmedK3", "  cpu-plan  "), 1);
+
+  // Constant-time bytesEqualK3
+  assert.equal(call2("bytesEqualK3", "policy-1", "policy-1"), 1);
+  assert.equal(call2("bytesEqualK3", "policy-1", "policy-2"), -1);
+
+  // Specialist ID / vendor / feature regex replacements
+  assert.equal(call1("isSpecialistIdK3", "cpu.host_01-a"), 1);
+  assert.equal(call1("isSpecialistIdK3", "1bad"), -1);
+  assert.equal(call1("isSpecialistIdK3", "a".repeat(64)), 1);
+  assert.equal(call1("isSpecialistIdK3", "a".repeat(65)), -1);
+  assert.equal(call1("isSpecialistVendorK3", "a".repeat(32)), 1);
+  assert.equal(call1("isSpecialistVendorK3", "a".repeat(33)), -1);
+  assert.equal(call1("isSpecialistFeatureK3", "avx512_vnni"), 1);
+  assert.equal(call1("isSpecialistFeatureK3", "bad space"), -1);
+
+  // Classifiers
+  assert.equal(call1("classifySensitivityRankK3", "public"), 0);
+  assert.equal(call1("classifySensitivityRankK3", "secret"), 4);
+  assert.equal(call1("classifySensitivityRankK3", "top_secret"), -1);
+  assert.equal(call1("classifyElementPrecisionCode", "fp16"), 2);
+  assert.equal(call1("classifyElementPrecisionCode", "u64"), 0);
+  assert.equal(call1("isAuthorityKeyK3", "vokLease"), 1);
+  assert.equal(call1("isAuthorityKeyK3", "qubit"), 1);
+  assert.equal(call1("isAuthorityKeyK3", "topic"), -1);
+  assert.equal(call1("isHoldTopicK3", "quantum-target"), 1);
+  assert.equal(call1("isHoldTopicK3", "cpu-target"), -1);
+  assert.equal(call1("classifyPlanSkipClassCode", "unavailable"), 2);
+  assert.equal(call1("classifyPlanSkipClassCode", "effect_occurred"), 1);
+  assert.equal(call1("classifyPlanSkipClassCode", "deny"), 1);
+  assert.equal(call1("classifyPlanSkipClassCode", "budget_exhausted"), 3);
+  assert.equal(call1("classifyPlanSkipClassCode", "bogus"), 0);
+});
+
+test("compute_numeric_policy direct K3 Int64 bounds, thresholds, and RD-0855 tier decisions", () => {
+  const np = fungi.wasmModules.numericPolicy;
+
+  assert.equal(np.isBinaryFlag(0), 1);
+  assert.equal(np.isBinaryFlag(1), 1);
+  assert.equal(np.isBinaryFlag(3), 0);
+
+  // Fail-closed on invalid flags
+  assert.equal(np.positiveBudgetVerdictK3(2, 1, 100n, 0), 0);
+  assert.equal(np.nonNegativeBytesVerdictK3(2, 0n, 0), 0);
+  assert.equal(np.gpuOpThresholdK3(2, 10000n), 0);
+  assert.equal(np.specialistSensitivityAllowRankK3(2, 1, 0, 4), 0);
+  assert.equal(np.holdDepthExceededK3(-1), 0);
+  assert.equal(np.isAdmittedTritWidthV1K3(2, 32n), 0);
+
+  // Exact Int64 checks
+  assert.equal(np.positiveBudgetVerdictK3(1, 1, 1n, 0), 1);
+  assert.equal(np.positiveBudgetVerdictK3(1, 1, 0n, 0), -1);
+  assert.equal(np.positiveBudgetVerdictK3(0, 0, 0n, 0), 1);
+  assert.equal(np.nonNegativeBytesVerdictK3(1, 0n, 0), 1);
+  assert.equal(np.nonNegativeBytesVerdictK3(1, -1n, 0), -1);
+  assert.equal(np.canAccumulateBytesK3(1, 1, 100n, 200n, 4_500_000_000_000_000n), 1);
+  assert.equal(np.accumulateBytesI64(100n, 200n), 300n);
+  assert.equal(np.dimensionsRankMatchK3(1, 2n, 1, 2n), 1);
+  assert.equal(np.dimensionsRankMatchK3(1, 3n, 1, 2n), -1);
+  assert.equal(np.gpuOpThresholdK3(1, 10000n), 1);
+  assert.equal(np.gpuOpThresholdK3(1, 9999n), -1);
+  assert.equal(np.gpuMemoryThresholdK3(1, 512n), 1);
+  assert.equal(np.gpuMemoryThresholdK3(1, 511n), -1);
+  assert.equal(np.gpuMinMemoryMbI64(-5n), 0n);
+  assert.equal(np.gpuMinMemoryMbI64(256n), 256n);
+  assert.equal(np.opticalHighBandwidthTriggerK3(1, 1, 1024n, 1, 0n), 1);
+  assert.equal(np.opticalHighBandwidthTriggerK3(1, 1, 0n, 1, 67108864n), 1);
+  assert.equal(np.opticalHighBandwidthTriggerK3(1, 1, 0n, 1, 67108863n), -1);
+  assert.equal(np.specialistSensitivityAllowRankK3(1, 1, 2, 2), 1);
+  assert.equal(np.specialistSensitivityAllowRankK3(1, 1, 3, 2), -1);
+  assert.equal(np.holdDepthExceededK3(8), -1);
+  assert.equal(np.holdDepthExceededK3(9), 1);
+  assert.equal(np.isAdmittedTritWidthV1K3(1, 1n), 1);
+  assert.equal(np.isAdmittedTritWidthV1K3(1, 32n), 1);
+  assert.equal(np.isAdmittedTritWidthV1K3(1, 64n), 1);
+  assert.equal(np.isAdmittedTritWidthV1K3(1, 256n), 1);
+  assert.equal(np.isAdmittedTritWidthV1K3(1, 16n), -1);
+  assert.equal(np.rd0855K3TierDecisionCode(1, 1, 0, 1, 1n), 4);
+  assert.equal(np.rd0855K3TierDecisionCode(1, 1, 0, 1, 32n), 3);
+  assert.equal(np.rd0855BinaryTierDecisionCode(2, 0, 1, 1), 6);
+  assert.equal(np.rd0855BinaryTierDecisionCode(2, 1, 0, 1), 1);
+});
+
+test("scratch-memory scrubbing zeros WASM linear memory after host calls", () => {
+  const tv = fungi.wasmModules.tokenValidators;
+  const sentinel = "SENSITIVE_SENTINEL_ID_999999";
+  fungi.validateSpecialistHardwareTarget({
+    schema: "galerina.compute.specialist-hardware.v1",
+    id: sentinel,
+    hardwareClass: "cpu",
+    vendor: "SentinelVendor",
+    availability: "available",
+    maxDataSensitivity: "secret",
+    auditRequired: true,
+    features: [sentinel],
+  });
+  fungi.prepareCoreComputeHoldRequest({ topic: "quantum-target", [sentinel]: true });
+  const mem = new Uint8Array(tv.memory.buffer, 0, 256);
+  for (let i = 0; i < mem.length; i += 1) {
+    assert.equal(mem[i], 0, `non-zero scratch byte at offset ${i}`);
+  }
+});
+
+test("differential parity: all 8 legacy core-compute test suites pass unchanged against the fungi host", () => {
+  const loader = pathToFileURL(path.join(HERE, "redirect-loader.mjs")).href;
+  const files = LEGACY_TEST_FILES.map((f) => path.join(LEGACY_TESTS, f));
+  for (const f of files) assert.equal(fs.existsSync(f), true, f);
+  const env = { ...process.env };
+  delete env.NODE_TEST_CONTEXT;
+  const run = spawnSync(process.execPath, ["--loader", loader, "--test", "--test-reporter=tap", ...files], {
+    encoding: "utf8",
+    env: { ...env, FUNGI_PARITY_PKG: "core-compute", FUNGI_PARITY_HOST: path.join(HOST_DIR, "index.mjs"), NODE_OPTIONS: "" },
+  });
+  const out = (run.stdout ?? "") + (run.stderr ?? "");
+  const fail = /^# fail (\d+)$/m.exec(out);
+  const pass = /^# pass (\d+)$/m.exec(out);
+  assert.notEqual(fail, null, out.slice(-3000));
+  assert.equal(Number(fail[1]), 0, out.slice(-4000));
+  assert.equal(run.status, 0, out.slice(-4000));
+  assert.equal(Number(pass[1]) > 0, true, out.slice(-3000));
 });
