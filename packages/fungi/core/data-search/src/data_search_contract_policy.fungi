@@ -1,9 +1,18 @@
 @version 1
 
 /// Pure data-search contract validation decision policies for Galerina (@galerina/data-search, Product Batch 2).
-/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Covers binary observation flags, contract admission, blank-after-trim required text
+/// (document id, field names, policy name, allowlist fields, index names, filter fields),
+/// empty document fields, the searchable-field requirement, duplicate field names,
+/// closed-vocabulary membership (field kind, filter operator, ranking strategy),
+/// empty allowlist warning, declared-PII allowlisting, the no-indexable-fields warning,
+/// positive safe-integer query limits, optional non-negative safe-integer query offsets,
+/// the field_boost strategy gate, missing boosts, invalid field boosts (blank field,
+/// non-positive factor, non-finite factor, evaluated in legacy short-circuit order),
+/// and non-negative safe-integer report counts.
+/// Host adapters pass binary observation flags (0 or 1), K3 verdicts and safe Int64 values;
+/// any out-of-domain input is UNKNOWN (0) and fails closed.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -12,6 +21,18 @@ contract {
 {
   if flag == 0 { return 1 }
   if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
   return 0
 }
 
@@ -37,4 +58,235 @@ contract {
   if errorCount < 0 { return 0 }
   if errorCount > 0 { return -1 }
   return 1
+}
+
+// Blank required text. Legacy: value.trim().length === 0.
+// nonBlankK3 is the K3 result of isNonBlankTrimmedK3 (+1 non-blank, -1 blank, 0 UNKNOWN),
+// or -1 when the host evaluated a non-string receiver natively and found it blank, +1 when non-blank.
+// +1 blank (violation), -1 non-blank, 0 UNKNOWN.
+pure flow requiredTextBlankK3(nonBlankK3: Int) -> Int
+contract {
+  intent { "Decide whether a required search text is blank after trim: +1 blank, -1 non-blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(nonBlankK3) == 0 { return 0 }
+  if nonBlankK3 == 0 { return 0 }
+  if nonBlankK3 == -1 { return 1 }
+  return -1
+}
+
+// Empty collection check for host-observed lengths (document.fields, policy.fieldAllowlist, boosts).
+// isSafeIntFlag is 1 iff the observed length is a safe integer.
+// +1 empty, -1 non-empty, 0 UNKNOWN.
+pure flow isZeroLengthK3(isSafeIntFlag: Int, length: Int64) -> Int
+contract {
+  intent { "Decide whether a collection length is exactly zero: +1 empty, -1 non-empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if length == 0 { return 1 }
+  return -1
+}
+
+// Non-empty collection check. Legacy: document.fields.length > 0 (no-indexable-fields warning gate).
+// +1 non-empty, -1 empty, 0 UNKNOWN.
+pure flow isPositiveLengthK3(isSafeIntFlag: Int, length: Int64) -> Int
+contract {
+  intent { "Decide whether a collection length is greater than zero: +1 non-empty, -1 empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if length > 0 { return 1 }
+  return -1
+}
+
+// Searchable field requirement. Legacy: !document.fields.some((field) => field.searchable),
+// evaluated only when document.fields.length !== 0.
+// anySearchableFlag is 1 iff some field is truthy-searchable.
+// +1 none searchable (violation), -1 some searchable, 0 UNKNOWN flag.
+pure flow noSearchableFieldK3(anySearchableFlag: Int) -> Int
+contract {
+  intent { "Decide whether a non-empty search document has no searchable field: +1 none searchable, -1 some searchable, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(anySearchableFlag) == 0 { return 0 }
+  if anySearchableFlag == 0 { return 1 }
+  return -1
+}
+
+// Duplicate field name. seenFlag is 1 iff the host observed seen.has(field.name) (SameValueZero).
+// +1 duplicate, -1 first occurrence, 0 UNKNOWN flag.
+pure flow duplicateFieldNameK3(seenFlag: Int) -> Int
+contract {
+  intent { "Decide whether a search document field name was already declared: +1 duplicate, -1 first occurrence, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(seenFlag) == 0 { return 0 }
+  if seenFlag == 1 { return 1 }
+  return -1
+}
+
+// Closed-vocabulary membership violation. Legacy: !KNOWN_*.has(value).
+// knownK3 is the K3 membership verdict (+1 known, -1 unknown, 0 UNKNOWN), or -1 when the
+// host observed a non-string value (Set.prototype.has never matches non-strings).
+// +1 unknown (violation), -1 known, 0 UNKNOWN.
+pure flow vocabularyUnknownK3(knownK3: Int) -> Int
+contract {
+  intent { "Decide whether a search vocabulary value is outside its closed vocabulary: +1 unknown, -1 known, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(knownK3) == 0 { return 0 }
+  if knownK3 == 0 { return 0 }
+  if knownK3 == -1 { return 1 }
+  return -1
+}
+
+// Declared PII allowlisted. piiFlag is 1 iff the host observed pii.has(field) (SameValueZero).
+// +1 PII indexed (violation), -1 not PII, 0 UNKNOWN flag.
+pure flow piiFieldIndexedK3(piiFlag: Int) -> Int
+contract {
+  intent { "Decide whether an allowlisted index field is declared PII: +1 PII indexed, -1 not PII, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(piiFlag) == 0 { return 0 }
+  if piiFlag == 1 { return 1 }
+  return -1
+}
+
+// No indexable fields. Legacy: input.document.fields.length > 0 && !indexable, where
+// indexable = input.document.fields.some((field) => field.searchable && allowlist.has(field.name)).
+// The host evaluates some() before reading length, matching the legacy evaluation order.
+// +1 warning, -1 no warning, 0 UNKNOWN.
+pure flow noIndexableFieldsK3(fieldsNonEmptyK3: Int, indexableFlag: Int) -> Int
+contract {
+  intent { "Decide whether a non-empty document has no searchable field surviving the allowlist: +1 warning, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(indexableFlag) == 0 { return 0 }
+  if isK3Verdict(fieldsNonEmptyK3) == 0 { return 0 }
+  if fieldsNonEmptyK3 == 0 { return 0 }
+  if fieldsNonEmptyK3 == -1 { return -1 }
+  if indexableFlag == 0 { return 1 }
+  return -1
+}
+
+// Positive safe integer. Legacy: Number.isSafeInteger(value) && value > 0.
+// isSafeIntFlag is 1 iff the host observed Number.isSafeInteger(value); value is passed as Int64
+// only when safe (0 otherwise).
+// +1 valid, -1 invalid, 0 UNKNOWN flag.
+pure flow isPositiveSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a search query limit is a positive safe integer: +1 valid, -1 invalid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value > 0 { return 1 }
+  return -1
+}
+
+// Query limit violation. Legacy: !isPositiveSafeInteger(query.limit).
+// +1 invalid limit, -1 valid limit, 0 UNKNOWN.
+pure flow queryLimitInvalidK3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Decide whether a search query limit is missing, non-positive, or not a safe integer: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let valid: Int = isPositiveSafeI64K3(isSafeIntFlag, value)
+  if valid == 0 { return 0 }
+  if valid == 1 { return -1 }
+  return 1
+}
+
+// Non-negative safe integer. Legacy: Number.isSafeInteger(value) && value >= 0.
+// +1 valid, -1 invalid, 0 UNKNOWN flag.
+pure flow isNonNegativeSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a value is a non-negative safe integer: +1 valid, -1 invalid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value >= 0 { return 1 }
+  return -1
+}
+
+// Query offset violation. Legacy: query.offset !== undefined && !isNonNegativeSafeInteger(query.offset).
+// offsetDefinedFlag is 1 iff query.offset !== undefined. When undefined, the host passes 0 flags.
+// +1 invalid offset, -1 valid or absent, 0 UNKNOWN.
+pure flow queryOffsetInvalidK3(offsetDefinedFlag: Int, isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Decide whether a present search query offset is not a non-negative safe integer: +1 invalid, -1 valid or absent, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(offsetDefinedFlag) == 0 { return 0 }
+  if offsetDefinedFlag == 0 { return -1 }
+  let valid: Int = isNonNegativeSafeI64K3(isSafeIntFlag, value)
+  if valid == 0 { return 0 }
+  if valid == 1 { return -1 }
+  return 1
+}
+
+// Report count violation. Legacy: !isNonNegativeSafeInteger(count).
+// +1 invalid count, -1 valid count, 0 UNKNOWN.
+pure flow countInvalidK3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Decide whether a search index report count is not a non-negative safe integer: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let valid: Int = isNonNegativeSafeI64K3(isSafeIntFlag, value)
+  if valid == 0 { return 0 }
+  if valid == 1 { return -1 }
+  return 1
+}
+
+// Field-boost strategy gate. Legacy: ranking.strategy === "field_boost".
+// fieldBoostK3 is +1 field_boost, -1 otherwise (including non-strings), 0 UNKNOWN.
+// +1 field_boost, -1 otherwise, 0 UNKNOWN.
+pure flow fieldBoostStrategyK3(fieldBoostK3: Int) -> Int
+contract {
+  intent { "Decide whether ranking metadata uses the field_boost strategy: +1 field_boost, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(fieldBoostK3) == 0 { return 0 }
+  if fieldBoostK3 == 0 { return 0 }
+  if fieldBoostK3 == 1 { return 1 }
+  return -1
+}
+
+// Invalid field boost. Legacy: boost.field.trim().length === 0 || !(boost.factor > 0) || !Number.isFinite(boost.factor).
+// Short-circuit order: a blank field decides first (factor flags may be neutral 0);
+// a factor that is not > 0 decides next (finite flag may be neutral 0).
+// factorPositiveFlag and factorFiniteFlag are host observations (raw floats never enter WASM).
+// +1 invalid boost, -1 valid boost, 0 UNKNOWN.
+pure flow boostInvalidK3(fieldNonBlankK3: Int, factorPositiveFlag: Int, factorFiniteFlag: Int) -> Int
+contract {
+  intent { "Decide whether a field boost lacks a field name or a positive finite factor: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(fieldNonBlankK3) == 0 { return 0 }
+  if fieldNonBlankK3 == 0 { return 0 }
+  if fieldNonBlankK3 == -1 { return 1 }
+  if isBinaryFlag(factorPositiveFlag) == 0 { return 0 }
+  if factorPositiveFlag == 0 { return 1 }
+  if isBinaryFlag(factorFiniteFlag) == 0 { return 0 }
+  if factorFiniteFlag == 0 { return 1 }
+  return -1
 }

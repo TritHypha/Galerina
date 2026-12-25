@@ -1,0 +1,544 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte, token, vocabulary, and trim validators
+/// for @galerina/data-search (search document, indexing, query, ranking and report contracts).
+/// Replaces the host JS vocabulary Sets (search field kinds, filter operators,
+/// ranking strategies), the "field_boost" strategy and warning-severity literal
+/// comparisons, and blank-string trimming using zero-import Slice.inBoundsK3,
+/// Slice.readU8, and Slice.eqBytesK3.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Constant-time byte-slice equality via Slice.eqBytesK3: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices in linear memory in constant time: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow isAsciiTrimWsByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII JS trim whitespace (HT, LF, VT, FF, CR, SP), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b >= 9 && b <= 13 { return 1 }
+  return 0
+}
+
+// Full ECMAScript TrimString whitespace set (WhiteSpace + LineTerminator):
+// U+0009..U+000D, U+0020, U+00A0, U+1680, U+2000..U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF.
+pure flow wsStepAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-8 JS-trim whitespace sequence width (1, 2, or 3) at index i, or 0 if non-whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  let b0: Int = Slice.readU8(base, len, i)
+  if isAsciiTrimWsByte(b0) == 1 { return 1 }
+  if b0 == 194 && i + 1 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    if b1 == 160 { return 2 }
+    return 0
+  }
+  if b0 == 225 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 154 && b2 == 128 { return 3 }
+    return 0
+  }
+  if b0 == 226 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 128 && b2 >= 128 && b2 <= 138 { return 3 }
+    if b1 == 128 && b2 == 168 { return 3 }
+    if b1 == 128 && b2 == 169 { return 3 }
+    if b1 == 128 && b2 == 175 { return 3 }
+    if b1 == 129 && b2 == 159 { return 3 }
+    return 0
+  }
+  if b0 == 227 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 128 && b2 == 128 { return 3 }
+    return 0
+  }
+  if b0 == 239 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 187 && b2 == 191 { return 3 }
+    return 0
+  }
+  return 0
+}
+
+pure flow markFoundIfZero(found: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 if already found or step == 0, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow nextWsIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by step when step > 0, or jump to len to terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return len
+}
+
+// Validate non-blank string after JS trim. Returns +1 non-blank, -1 blank/empty, 0 UNKNOWN.
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether UTF-8 bytes in linear memory contain any non-whitespace character: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    found = markFoundIfZero(found, step)
+    i = nextWsIndex(i, step, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+
+// --- Closed vocabulary: search field kind ---
+// Codes: 1 text, 2 keyword, 3 number, 4 boolean, 5 date, -1 unknown, 0 UNKNOWN.
+
+pure flow isClassifySearchFieldKind0At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'text', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.readU8(base, len, 0) != 116 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 120 { return 0 }
+  if Slice.readU8(base, len, 3) != 116 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchFieldKind1At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'keyword', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 107 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 121 { return 0 }
+  if Slice.readU8(base, len, 3) != 119 { return 0 }
+  if Slice.readU8(base, len, 4) != 111 { return 0 }
+  if Slice.readU8(base, len, 5) != 114 { return 0 }
+  if Slice.readU8(base, len, 6) != 100 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchFieldKind2At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'number', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 110 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 109 { return 0 }
+  if Slice.readU8(base, len, 3) != 98 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 114 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchFieldKind3At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'boolean', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 98 { return 0 }
+  if Slice.readU8(base, len, 1) != 111 { return 0 }
+  if Slice.readU8(base, len, 2) != 111 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 97 { return 0 }
+  if Slice.readU8(base, len, 6) != 110 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchFieldKind4At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'date', else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if Slice.readU8(base, len, 0) != 100 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  return 1
+}
+
+
+pure flow classifySearchFieldKind(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify search field kind: 1 text, 2 keyword, 3 number, 4 boolean, 5 date, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isClassifySearchFieldKind0At(base, len) == 1 { return 1 }
+  if isClassifySearchFieldKind1At(base, len) == 1 { return 2 }
+  if isClassifySearchFieldKind2At(base, len) == 1 { return 3 }
+  if isClassifySearchFieldKind3At(base, len) == 1 { return 4 }
+  if isClassifySearchFieldKind4At(base, len) == 1 { return 5 }
+  return -1
+}
+
+pure flow isKnownSearchFieldKindK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a search field kind is in {text, keyword, number, boolean, date}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifySearchFieldKind(base, len)
+  if code == 0 { return 0 }
+  if code > 0 { return 1 }
+  return -1
+}
+
+// --- Closed vocabulary: search filter operator ---
+// Codes: 1 eq, 2 neq, 3 lt, 4 lte, 5 gt, 6 gte, 7 in, 8 prefix, -1 unknown, 0 UNKNOWN.
+
+pure flow isClassifySearchFilterOperator0At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'eq', else 0." }
+  effects {}
+}
+{
+  if len != 2 { return 0 }
+  if Slice.readU8(base, len, 0) != 101 { return 0 }
+  if Slice.readU8(base, len, 1) != 113 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchFilterOperator1At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'neq', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.readU8(base, len, 0) != 110 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 113 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchFilterOperator2At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'lt', else 0." }
+  effects {}
+}
+{
+  if len != 2 { return 0 }
+  if Slice.readU8(base, len, 0) != 108 { return 0 }
+  if Slice.readU8(base, len, 1) != 116 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchFilterOperator3At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'lte', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.readU8(base, len, 0) != 108 { return 0 }
+  if Slice.readU8(base, len, 1) != 116 { return 0 }
+  if Slice.readU8(base, len, 2) != 101 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchFilterOperator4At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'gt', else 0." }
+  effects {}
+}
+{
+  if len != 2 { return 0 }
+  if Slice.readU8(base, len, 0) != 103 { return 0 }
+  if Slice.readU8(base, len, 1) != 116 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchFilterOperator5At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'gte', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.readU8(base, len, 0) != 103 { return 0 }
+  if Slice.readU8(base, len, 1) != 116 { return 0 }
+  if Slice.readU8(base, len, 2) != 101 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchFilterOperator6At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'in', else 0." }
+  effects {}
+}
+{
+  if len != 2 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchFilterOperator7At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'prefix', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 114 { return 0 }
+  if Slice.readU8(base, len, 2) != 101 { return 0 }
+  if Slice.readU8(base, len, 3) != 102 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 120 { return 0 }
+  return 1
+}
+
+
+pure flow classifySearchFilterOperator(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify search filter operator: 1 eq, 2 neq, 3 lt, 4 lte, 5 gt, 6 gte, 7 in, 8 prefix, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isClassifySearchFilterOperator0At(base, len) == 1 { return 1 }
+  if isClassifySearchFilterOperator1At(base, len) == 1 { return 2 }
+  if isClassifySearchFilterOperator2At(base, len) == 1 { return 3 }
+  if isClassifySearchFilterOperator3At(base, len) == 1 { return 4 }
+  if isClassifySearchFilterOperator4At(base, len) == 1 { return 5 }
+  if isClassifySearchFilterOperator5At(base, len) == 1 { return 6 }
+  if isClassifySearchFilterOperator6At(base, len) == 1 { return 7 }
+  if isClassifySearchFilterOperator7At(base, len) == 1 { return 8 }
+  return -1
+}
+
+pure flow isKnownSearchFilterOperatorK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a search filter operator is in {eq, neq, lt, lte, gt, gte, in, prefix}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifySearchFilterOperator(base, len)
+  if code == 0 { return 0 }
+  if code > 0 { return 1 }
+  return -1
+}
+
+// --- Closed vocabulary: search ranking strategy ---
+// Codes: 1 relevance, 2 recency, 3 field_boost, -1 unknown, 0 UNKNOWN.
+
+pure flow isClassifySearchRankingStrategy0At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'relevance', else 0." }
+  effects {}
+}
+{
+  if len != 9 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 108 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 118 { return 0 }
+  if Slice.readU8(base, len, 5) != 97 { return 0 }
+  if Slice.readU8(base, len, 6) != 110 { return 0 }
+  if Slice.readU8(base, len, 7) != 99 { return 0 }
+  if Slice.readU8(base, len, 8) != 101 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchRankingStrategy1At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'recency', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 114 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 110 { return 0 }
+  if Slice.readU8(base, len, 5) != 99 { return 0 }
+  if Slice.readU8(base, len, 6) != 121 { return 0 }
+  return 1
+}
+
+pure flow isClassifySearchRankingStrategy2At(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'field_boost', else 0." }
+  effects {}
+}
+{
+  if len != 11 { return 0 }
+  if Slice.readU8(base, len, 0) != 102 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 101 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 100 { return 0 }
+  if Slice.readU8(base, len, 5) != 95 { return 0 }
+  if Slice.readU8(base, len, 6) != 98 { return 0 }
+  if Slice.readU8(base, len, 7) != 111 { return 0 }
+  if Slice.readU8(base, len, 8) != 111 { return 0 }
+  if Slice.readU8(base, len, 9) != 115 { return 0 }
+  if Slice.readU8(base, len, 10) != 116 { return 0 }
+  return 1
+}
+
+
+pure flow classifySearchRankingStrategy(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify search ranking strategy: 1 relevance, 2 recency, 3 field_boost, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isClassifySearchRankingStrategy0At(base, len) == 1 { return 1 }
+  if isClassifySearchRankingStrategy1At(base, len) == 1 { return 2 }
+  if isClassifySearchRankingStrategy2At(base, len) == 1 { return 3 }
+  return -1
+}
+
+pure flow isKnownSearchRankingStrategyK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a search ranking strategy is in {relevance, recency, field_boost}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifySearchRankingStrategy(base, len)
+  if code == 0 { return 0 }
+  if code > 0 { return 1 }
+  return -1
+}
+
+// Field-boost strategy literal: exact "field_boost" (code 3). Legacy: ranking.strategy === "field_boost".
+// +1 field_boost, -1 otherwise, 0 UNKNOWN.
+pure flow isFieldBoostStrategyK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a ranking strategy is exactly 'field_boost': +1 field_boost, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifySearchRankingStrategy(base, len)
+  if code == 0 { return 0 }
+  if code == 3 { return 1 }
+  return -1
+}
+
+// --- Diagnostic severity literal "warning" ---
+// Legacy: diagnostic.severity === "warning" (warnings projection in createSearchIndexReport).
+
+pure flow isSeverityWarningAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'warning', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 119 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 114 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  if Slice.readU8(base, len, 6) != 103 { return 0 }
+  return 1
+}
+
+pure flow isWarningSeverityK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a diagnostic severity is exactly 'warning': +1 warning, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isSeverityWarningAt(base, len) == 1 { return 1 }
+  return -1
+}

@@ -9,22 +9,87 @@
   "modules": {
     "data_search_contract_policy": [
       "isBinaryFlag",
+      "isK3Verdict",
       "conditionVerdictK3",
-      "datasearchContractAdmissionK3"
+      "datasearchContractAdmissionK3",
+      "requiredTextBlankK3",
+      "isZeroLengthK3",
+      "isPositiveLengthK3",
+      "noSearchableFieldK3",
+      "duplicateFieldNameK3",
+      "vocabularyUnknownK3",
+      "piiFieldIndexedK3",
+      "noIndexableFieldsK3",
+      "isPositiveSafeI64K3",
+      "queryLimitInvalidK3",
+      "isNonNegativeSafeI64K3",
+      "queryOffsetInvalidK3",
+      "countInvalidK3",
+      "fieldBoostStrategyK3",
+      "boostInvalidK3"
+    ],
+    "data_search_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "bytesEqualK3",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "isNonBlankTrimmedK3",
+      "isClassifySearchFieldKind0At",
+      "isClassifySearchFieldKind1At",
+      "isClassifySearchFieldKind2At",
+      "isClassifySearchFieldKind3At",
+      "isClassifySearchFieldKind4At",
+      "classifySearchFieldKind",
+      "isKnownSearchFieldKindK3",
+      "isClassifySearchFilterOperator0At",
+      "isClassifySearchFilterOperator1At",
+      "isClassifySearchFilterOperator2At",
+      "isClassifySearchFilterOperator3At",
+      "isClassifySearchFilterOperator4At",
+      "isClassifySearchFilterOperator5At",
+      "isClassifySearchFilterOperator6At",
+      "isClassifySearchFilterOperator7At",
+      "classifySearchFilterOperator",
+      "isKnownSearchFilterOperatorK3",
+      "isClassifySearchRankingStrategy0At",
+      "isClassifySearchRankingStrategy1At",
+      "isClassifySearchRankingStrategy2At",
+      "classifySearchRankingStrategy",
+      "isKnownSearchRankingStrategyK3",
+      "isFieldBoostStrategyK3",
+      "isSeverityWarningAt",
+      "isWarningSeverityK3"
     ]
   },
   "artifacts": {
     "src/data_search_contract_policy.fungi": {
-      "bytes": 1242,
-      "sha256": "f7a61793e1d179024c80c96d302c44ce42daf876831a3f44fe50234cd16ae5b0"
+      "bytes": 11058,
+      "sha256": "4daa32909d7d302c352aac2a090131e2537f605c2040b1e209b73ac88e537c51"
     },
     "wasm/data_search_contract_policy.wat": {
-      "bytes": 1252,
-      "sha256": "6eb03f4a587ee7d607b2126d0e5e101bea2e9f06f2579abb97e839cef50bcace"
+      "bytes": 10101,
+      "sha256": "b1a24dc9140dd19ecf77493841b55fe9d5ebad6f8edea969ad0af79e5c4f6fb9"
     },
     "wasm/data_search_contract_policy.wasm": {
-      "bytes": 195,
-      "sha256": "b83738007af0fa6c8ac2eaabd8a2e1bc9b3828f054fea0100e07e190d1cc5bc0"
+      "bytes": 1263,
+      "sha256": "e3c0f4aa7bef861caf4513648633c4c91ef2a21d029fcb0486379a8878d46e36"
+    },
+    "src/data_search_token_validators.fungi": {
+      "bytes": 17013,
+      "sha256": "18a61a61be5fd9047747fcc082a8d4a7624fc60c6b120873a6acee7d001429ed"
+    },
+    "wasm/data_search_token_validators.wat": {
+      "bytes": 46964,
+      "sha256": "f1e7510ac413e7388cc1f1d4054e18c983fb63dddc71a136c5ec78319661393d"
+    },
+    "wasm/data_search_token_validators.wasm": {
+      "bytes": 5053,
+      "sha256": "5e133efc1764f7c06ea40921fb1be88153557f5a87a11cc56075f80c2ac7513c"
     }
   }
 }
