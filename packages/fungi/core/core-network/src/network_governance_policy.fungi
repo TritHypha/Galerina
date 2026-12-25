@@ -1,0 +1,100 @@
+@version 1
+
+/// Pure network policy governance, backend selection, safe-HTTP timeout,
+/// AI prompt size bounds, diagnostic code validation, and runtime audit status
+/// rules for Galerina Core Network (@galerina/core-network).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate FUNGI-NETWORK-001..008 code index: +1 valid (1..8), 0 UNKNOWN.
+pure flow networkCodeVerdictK3(codeNum: Int) -> Int
+contract {
+  intent { "Validate FUNGI-NETWORK-001..008 diagnostic code number." }
+  effects {}
+}
+{
+  if codeNum >= 1 && codeNum <= 8 { return 1 }
+  return 0
+}
+
+// K3 verdict for NetworkPolicy top-level governance gates: +1 valid, -1 invalid, 0 UNKNOWN.
+pure flow networkPolicyVerdictK3(hasName: Int, denyPolicyActive: Int, tlsValid: Int, endpointsValid: Int) -> Int
+contract {
+  intent { "Evaluate top-level NetworkPolicy validity (named, deny-by-default, TLS, endpoints)." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasName) == 0 { return 0 }
+  if isBinaryFlag(denyPolicyActive) == 0 { return 0 }
+  if isBinaryFlag(tlsValid) == 0 { return 0 }
+  if isBinaryFlag(endpointsValid) == 0 { return 0 }
+  if hasName == 0 { return -1 }
+  if denyPolicyActive == 0 { return -1 }
+  if tlsValid == 0 { return -1 }
+  if endpointsValid == 0 { return -1 }
+  return 1
+}
+
+// Evaluate network backend selection decision: 0=PREFERRED, 1=FALLBACK_SAFE, 2=FALLBACK_UNSATISFIED, 3=FALLBACK_UNSAFE_ALLOWED, -1=UNKNOWN.
+pure flow backendSelectionDecision(preferredAvailableSafe: Int, secondaryAvailableSafe: Int, requireSafeSecondary: Int) -> Int
+contract {
+  intent { "Select preferred safe network backend or governed fallback." }
+  effects {}
+}
+{
+  if isBinaryFlag(preferredAvailableSafe) == 0 { return -1 }
+  if isBinaryFlag(secondaryAvailableSafe) == 0 { return -1 }
+  if isBinaryFlag(requireSafeSecondary) == 0 { return -1 }
+  if preferredAvailableSafe == 1 { return 0 }
+  if secondaryAvailableSafe == 1 { return 1 }
+  if requireSafeSecondary == 1 { return 2 }
+  return 3
+}
+
+// K3 verdict for safeHttpRequest timeoutMs (1..120000): +1 valid, -1 refused.
+pure flow safeHttpTimeoutVerdictK3(timeoutMs: Int) -> Int
+contract {
+  intent { "Validate safeHttpRequest timeoutMs is within 1..120000 ms." }
+  effects {}
+}
+{
+  if timeoutMs >= 1 && timeoutMs <= 120000 { return 1 }
+  return -1
+}
+
+// K3 verdict for AI prompt byte length against maxPromptBytes: +1 valid, -1 exceeded, 0 UNKNOWN.
+pure flow aiPromptLenVerdictK3(promptBytes: Int, maxPromptBytes: Int) -> Int
+contract {
+  intent { "Validate AI prompt byte size against provider maxPromptBytes." }
+  effects {}
+}
+{
+  if promptBytes < 0 { return 0 }
+  if maxPromptBytes <= 0 { return 0 }
+  if promptBytes > maxPromptBytes { return -1 }
+  return 1
+}
+
+// Map network report diagnostic counts to runtime audit event status: 0=pass, 1=warn, 2=fail, -1=UNKNOWN.
+pure flow auditEventStatus(errorCount: Int, warningCount: Int) -> Int
+contract {
+  intent { "Map diagnostic error and warning counts to runtime audit status (pass/warn/fail)." }
+  effects {}
+}
+{
+  if errorCount < 0 { return -1 }
+  if warningCount < 0 { return -1 }
+  if errorCount > 0 { return 2 }
+  if warningCount > 0 { return 1 }
+  return 0
+}

@@ -1,0 +1,128 @@
+{
+  "schema": "galerina.core-network.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "cert_admission_policy": [
+      "isBinaryFlag",
+      "isK3Verdict",
+      "vAndK3",
+      "pinMatchVerdictK3",
+      "chainValidVerdictK3",
+      "notExpiredVerdictK3",
+      "revocationVerdictK3",
+      "certVerdictK3",
+      "withSideSignalK3",
+      "telemetryToSideSignalK3",
+      "healthFactorK3",
+      "scoreFactorK3",
+      "revocationRecheckDue"
+    ],
+    "cors_inbound_policy": [
+      "isBinaryFlag",
+      "corsDecision",
+      "corsVerdictK3",
+      "inboundDecision",
+      "inboundVerdictK3",
+      "portVerdictK3",
+      "rateLimitVerdictK3"
+    ],
+    "egress_defensive_policy": [
+      "isBinaryFlag",
+      "egressHostDecision",
+      "egressHostVerdictK3",
+      "egressUrlDecision",
+      "proxyTrustVerdictK3",
+      "clientAddressSource",
+      "uniformResourceStatus",
+      "uniformAuthStatus",
+      "boundPageLimit",
+      "opaqueIdVerdictK3"
+    ],
+    "webhook_policy": [
+      "isBinaryFlag",
+      "isK3Verdict",
+      "webhookSecretLenVerdictK3",
+      "webhookMaxAgeVerdictK3",
+      "webhookPayloadLenVerdictK3",
+      "webhookTimestampDecision",
+      "webhookReplayVerdictK3",
+      "webhookAdmissionVerdictK3"
+    ],
+    "network_governance_policy": [
+      "isBinaryFlag",
+      "networkCodeVerdictK3",
+      "networkPolicyVerdictK3",
+      "backendSelectionDecision",
+      "safeHttpTimeoutVerdictK3",
+      "aiPromptLenVerdictK3",
+      "auditEventStatus"
+    ]
+  },
+  "artifacts": {
+    "src/cert_admission_policy.fungi": {
+      "bytes": 6242,
+      "sha256": "acfc390ab8d5a0a74ec738bfbc114efbf5ebdf5e7eb602c2babbecf688788727"
+    },
+    "wasm/cert_admission_policy.wat": {
+      "bytes": 9552,
+      "sha256": "98edbae04789a837956d397f868dd3b94cd2a92a1d76c5026fb3f6325d9b9f1d"
+    },
+    "wasm/cert_admission_policy.wasm": {
+      "bytes": 1124,
+      "sha256": "71a4070ad66ce5b82668362acd8d133099e11de64c45ab15c74bff1f3c92fac7"
+    },
+    "src/cors_inbound_policy.fungi": {
+      "bytes": 3591,
+      "sha256": "cdc99a51ff20b52f2452e3e3064d46c26b3f126585757906066b97407e3a1434"
+    },
+    "wasm/cors_inbound_policy.wat": {
+      "bytes": 5602,
+      "sha256": "779b0003889c6bf4c42d6376883ee3c2fb01c46ce78af6f1cf47f22c65307297"
+    },
+    "wasm/cors_inbound_policy.wasm": {
+      "bytes": 687,
+      "sha256": "22f395be7f4fb8ff899669b00ee12c584296e5eaf010ba72fcf63b1cd95fbf57"
+    },
+    "src/egress_defensive_policy.fungi": {
+      "bytes": 6298,
+      "sha256": "f179f0e22513d86d0543efe90d02568ff2fd79c202aad48c91e407e46361b2ed"
+    },
+    "wasm/egress_defensive_policy.wat": {
+      "bytes": 10741,
+      "sha256": "6aeb44bc9883f082b2b086e61f6aeb5ad90a7622f037e668409a79c1905dfc1c"
+    },
+    "wasm/egress_defensive_policy.wasm": {
+      "bytes": 1239,
+      "sha256": "7f1aca7234f877c8cc2802e827b9a6ae2e9c91f4e285749c69dd86fa103b87c3"
+    },
+    "src/webhook_policy.fungi": {
+      "bytes": 3759,
+      "sha256": "36578973e8d7bb68efdd87adaa14e7413837071a1a01a7965cb6600e9bb41137"
+    },
+    "wasm/webhook_policy.wat": {
+      "bytes": 6111,
+      "sha256": "0ed9006c39417fd878efdbc8c0c8b1fe22a391c036bea9ee4b06fe3680e083c0"
+    },
+    "wasm/webhook_policy.wasm": {
+      "bytes": 774,
+      "sha256": "1e659c7e4a09597c49b86a755193b6b0731e8c7663003d1e375ac824a9e5cca3"
+    },
+    "src/network_governance_policy.fungi": {
+      "bytes": 3321,
+      "sha256": "c9b73931e50393a87b9e701c210c1085e6a044d105b32cc4e3397c8bd1757b31"
+    },
+    "wasm/network_governance_policy.wat": {
+      "bytes": 4394,
+      "sha256": "428add6b86335cefa61f64bfe3042de772661f8c40a8ad34573173878e813076"
+    },
+    "wasm/network_governance_policy.wasm": {
+      "bytes": 578,
+      "sha256": "8ad173eafd827bb35048f46e4ae8a575912bf7429033bc2a074c015544269803"
+    }
+  }
+}

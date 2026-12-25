@@ -1,0 +1,127 @@
+@version 1
+
+/// Pure timeout, source-limit, run-dispatch, preflight, dependency-plan, and
+/// run-report summary rules for Galerina Core Tasks (@galerina/core-tasks).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Resolve task timeout in ms: default 60000 when hasDeclared=0, else declaredMs iff 1..3600000, else -1.
+pure flow resolveTimeoutMs(hasDeclared: Int, declaredMs: Int) -> Int
+contract {
+  intent { "Resolve governed task timeout in ms (1..3600000, default 60000) or -1 if refused." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasDeclared) == 0 { return -1 }
+  if hasDeclared == 0 { return 60000 }
+  if declaredMs <= 0 { return -1 }
+  if declaredMs > 3600000 { return -1 }
+  return declaredMs
+}
+
+// K3 verdict for task timeout resolution: +1 valid, -1 refused, 0 UNKNOWN.
+pure flow timeoutVerdictK3(hasDeclared: Int, declaredMs: Int) -> Int
+contract {
+  intent { "K3 verdict for governed task timeout." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasDeclared) == 0 { return 0 }
+  let resolved = resolveTimeoutMs(hasDeclared, declaredMs)
+  if resolved > 0 { return 1 }
+  return -1
+}
+
+// K3 verdict for task source limits: sourceBytes <= 1048576 and taskBlockCount <= 256.
+pure flow sourceLimitsVerdictK3(sourceBytes: Int, taskBlockCount: Int) -> Int
+contract {
+  intent { "K3 verdict for task file source byte limit and task block count limit." }
+  effects {}
+}
+{
+  if sourceBytes < 0 { return 0 }
+  if taskBlockCount < 0 { return 0 }
+  if sourceBytes > 1048576 { return -1 }
+  if taskBlockCount > 256 { return -1 }
+  return 1
+}
+
+// Dispatch decision for runTask: 0=EXECUTE, 1=FAIL_PERM, 2=FAIL_OP, 3=DRY_RUN, 4=SKIP_NO_HANDLERS, -1=UNKNOWN.
+pure flow runTaskDecision(permOk: Int, opOk: Int, isDryRun: Int, hasHandlers: Int) -> Int
+contract {
+  intent { "Determine runTask dispatch outcome in canonical fail-closed order." }
+  effects {}
+}
+{
+  if isBinaryFlag(permOk) == 0 { return -1 }
+  if isBinaryFlag(opOk) == 0 { return -1 }
+  if isBinaryFlag(isDryRun) == 0 { return -1 }
+  if isBinaryFlag(hasHandlers) == 0 { return -1 }
+  if permOk == 0 { return 1 }
+  if opOk == 0 { return 2 }
+  if isDryRun == 1 { return 3 }
+  if hasHandlers == 0 { return 4 }
+  return 0
+}
+
+// Preflight decision for executeTaskOperations: 0=EXECUTE, 1=SKIP_NO_OPS, 2=FAIL_TIMEOUT, 3=FAIL_HANDLER_MISSING, 4=FAIL_PATH_INVALID, -1=UNKNOWN.
+pure flow preflightDecision(opCount: Int, timeoutValid: Int, allHandlersPresent: Int, allPathsValid: Int) -> Int
+contract {
+  intent { "Determine executeTaskOperations preflight outcome before any side effect." }
+  effects {}
+}
+{
+  if opCount < 0 { return -1 }
+  if isBinaryFlag(timeoutValid) == 0 { return -1 }
+  if isBinaryFlag(allHandlersPresent) == 0 { return -1 }
+  if isBinaryFlag(allPathsValid) == 0 { return -1 }
+  if opCount == 0 { return 1 }
+  if timeoutValid == 0 { return 2 }
+  if allHandlersPresent == 0 { return 3 }
+  if allPathsValid == 0 { return 4 }
+  return 0
+}
+
+// K3 verdict for dependency resolution plan: +1 acyclic and complete, -1 missing or cycle, 0 UNKNOWN.
+pure flow dependencyPlanVerdictK3(hasMissing: Int, hasCycle: Int) -> Int
+contract {
+  intent { "K3 verdict for task dependency plan." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasMissing) == 0 { return 0 }
+  if isBinaryFlag(hasCycle) == 0 { return 0 }
+  if hasMissing == 1 { return -1 }
+  if hasCycle == 1 { return -1 }
+  return 1
+}
+
+// Summarize overall task run status: 0=failed, 1=dry-run, 2=passed, 3=skipped, -1=UNKNOWN.
+pure flow summarizeRunStatus(totalResults: Int, failedCount: Int, dryRunCount: Int, passedCount: Int) -> Int
+contract {
+  intent { "Summarize TaskRunReport aggregate status from per-task result counts." }
+  effects {}
+}
+{
+  if totalResults < 0 { return -1 }
+  if failedCount < 0 { return -1 }
+  if dryRunCount < 0 { return -1 }
+  if passedCount < 0 { return -1 }
+  if failedCount > totalResults { return -1 }
+  if dryRunCount > totalResults { return -1 }
+  if passedCount > totalResults { return -1 }
+  if failedCount > 0 { return 0 }
+  if totalResults > 0 && dryRunCount == totalResults { return 1 }
+  if passedCount > 0 { return 2 }
+  return 3
+}

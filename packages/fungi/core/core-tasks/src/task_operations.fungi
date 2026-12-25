@@ -1,0 +1,204 @@
+@version 1
+
+/// Pure built-in task operation specs, run-block bounds, and admission rules
+/// for Galerina Core Tasks (@galerina/core-tasks).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Return required effect code for operation code 0..9: 0=filesystem, 1=compiler, 2=reports, -1=undecided/unknown.
+pure flow opEffectCode(opCode: Int) -> Int
+contract {
+  intent { "Map task operation code 0..9 to required effect code or -1 if undecided/unknown." }
+  effects {}
+}
+{
+  match opCode {
+    0 => return 0
+    1 => return 0
+    2 => return 0
+    3 => return 0
+    4 => return 1
+    5 => return 1
+    6 => return 2
+    _ => return -1
+  }
+}
+
+// Return exact arity for operation code 0..9, or -1 if unknown.
+pure flow opArity(opCode: Int) -> Int
+contract {
+  intent { "Map task operation code 0..9 to required argument count or -1." }
+  effects {}
+}
+{
+  match opCode {
+    0 => return 2
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    4 => return 0
+    5 => return 0
+    6 => return 0
+    7 => return 0
+    8 => return 0
+    9 => return 0
+    _ => return -1
+  }
+}
+
+// Return leading path argument count for operation code 0..9, or -1 if unknown.
+pure flow opPathPositions(opCode: Int) -> Int
+contract {
+  intent { "Map task operation code 0..9 to leading path argument count or -1." }
+  effects {}
+}
+{
+  match opCode {
+    0 => return 2
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    4 => return 0
+    5 => return 0
+    6 => return 0
+    7 => return 0
+    8 => return 0
+    9 => return 0
+    _ => return -1
+  }
+}
+
+// Return required path access kind for (opCode, argPos): 0=none, 1=read, 2=write, 3=read-or-write, -1=invalid.
+pure flow opArgAccessKind(opCode: Int, argPos: Int) -> Int
+contract {
+  intent { "Map task operation code and 0-based argument position to required path access kind." }
+  effects {}
+}
+{
+  if argPos < 0 { return -1 }
+  if opCode == 0 {
+    if argPos == 0 { return 1 }
+    if argPos == 1 { return 2 }
+    return 0
+  }
+  if opCode == 1 {
+    if argPos == 0 { return 2 }
+    return 0
+  }
+  if opCode == 2 {
+    if argPos == 0 { return 2 }
+    return 0
+  }
+  if opCode == 3 {
+    if argPos == 0 { return 3 }
+    return 0
+  }
+  if opCode >= 4 && opCode <= 9 { return 0 }
+  return -1
+}
+
+// Check whether a permission kind (1=read, 2=write) satisfies requiredAccess (1=read, 2=write, 3=read-or-write): 1=yes, 0=no, -1=invalid.
+pure flow pathAccessMatches(requiredAccess: Int, permKind: Int) -> Int
+contract {
+  intent { "Check whether a declared permission kind satisfies a required path access kind." }
+  effects {}
+}
+{
+  if requiredAccess == 1 {
+    if permKind == 1 { return 1 }
+    return 0
+  }
+  if requiredAccess == 2 {
+    if permKind == 2 { return 1 }
+    return 0
+  }
+  if requiredAccess == 3 {
+    if permKind == 1 { return 1 }
+    if permKind == 2 { return 1 }
+    return 0
+  }
+  return -1
+}
+
+// K3 verdict for run-block count: 1 -> +1, >1 -> -1 (duplicate), <=0 -> 0 UNKNOWN.
+pure flow blockCountVerdictK3(blockCount: Int) -> Int
+contract {
+  intent { "K3 verdict for task run-block count." }
+  effects {}
+}
+{
+  if blockCount <= 0 { return 0 }
+  if blockCount == 1 { return 1 }
+  return -1
+}
+
+// K3 verdict for run-block line length (<=1024) and current operation count (<256).
+pure flow parseLineLimitsVerdictK3(lineLen: Int, currentOpCount: Int) -> Int
+contract {
+  intent { "K3 verdict for run-block line length and operation count limits." }
+  effects {}
+}
+{
+  if lineLen < 0 { return 0 }
+  if currentOpCount < 0 { return 0 }
+  if lineLen > 1024 { return -1 }
+  if currentOpCount >= 256 { return -1 }
+  return 1
+}
+
+// K3 verdict for operation argument count (0..8): +1 valid, -1 exceeded, 0 UNKNOWN.
+pure flow argsCountVerdictK3(argCount: Int) -> Int
+contract {
+  intent { "K3 verdict for operation argument count ceiling (MAX_TASK_OPERATION_ARGS = 8)." }
+  effects {}
+}
+{
+  if argCount < 0 { return 0 }
+  if argCount > 8 { return -1 }
+  return 1
+}
+
+// Decision code for a single task operation admission: 0=OK, 1=EFFECT_UNDECIDED, 2=EFFECT_UNDECLARED, 3=ARGS_INVALID, 4=PATH_INVALID, 5=PERMISSION_DENIED, -1=UNKNOWN.
+pure flow checkOperationDecision(opCode: Int, effectDeclared: Int, argCount: Int, allPathsValid: Int, allPathsAuthorized: Int) -> Int
+contract {
+  intent { "Evaluate operation admission decision in canonical checkTaskOperations order." }
+  effects {}
+}
+{
+  if isBinaryFlag(effectDeclared) == 0 { return -1 }
+  if isBinaryFlag(allPathsValid) == 0 { return -1 }
+  if isBinaryFlag(allPathsAuthorized) == 0 { return -1 }
+  if argCount < 0 { return -1 }
+  let arity = opArity(opCode)
+  if arity < 0 { return -1 }
+  let eff = opEffectCode(opCode)
+  if eff < 0 { return 1 }
+  if effectDeclared == 0 { return 2 }
+  if argCount != arity { return 3 }
+  if allPathsValid == 0 { return 4 }
+  if allPathsAuthorized == 0 { return 5 }
+  return 0
+}
+
+// K3 verdict for an operation admission decision: +1 ALLOW (0), -1 DENY (1..5), 0 UNKNOWN.
+pure flow operationVerdictK3(decision: Int) -> Int
+contract {
+  intent { "K3 verdict for task operation admission decision." }
+  effects {}
+}
+{
+  if decision < 0 { return 0 }
+  if decision == 0 { return 1 }
+  if decision <= 5 { return -1 }
+  return 0
+}

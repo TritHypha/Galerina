@@ -1,0 +1,108 @@
+@version 1
+
+/// Pure deny-by-default CORS policy, inbound port/protocol guard, and rate-limit
+/// decision rules for Galerina Core Network (@galerina/core-network).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Evaluate CORS decision: 0=ALLOW_NO_ORIGIN, 1=ALLOW_CORS, 2=DENY_NULL_ORIGIN, 3=DENY_WILDCARD_CREDS, 4=DENY_ORIGIN, 5=DENY_METHOD, 6=DENY_HEADER, -1=UNKNOWN.
+pure flow corsDecision(hasOrigin: Int, isNullOrigin: Int, hasWildcard: Int, allowCredentials: Int, originExactMatch: Int, isPreflight: Int, methodAllowed: Int, headersAllowed: Int) -> Int
+contract {
+  intent { "Evaluate deny-by-default CORS admission decision in canonical order." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasOrigin) == 0 { return -1 }
+  if isBinaryFlag(isNullOrigin) == 0 { return -1 }
+  if isBinaryFlag(hasWildcard) == 0 { return -1 }
+  if isBinaryFlag(allowCredentials) == 0 { return -1 }
+  if isBinaryFlag(originExactMatch) == 0 { return -1 }
+  if isBinaryFlag(isPreflight) == 0 { return -1 }
+  if isBinaryFlag(methodAllowed) == 0 { return -1 }
+  if isBinaryFlag(headersAllowed) == 0 { return -1 }
+  if hasOrigin == 0 { return 0 }
+  if isNullOrigin == 1 { return 2 }
+  if hasWildcard == 1 && allowCredentials == 1 { return 3 }
+  if originExactMatch == 0 && hasWildcard == 0 { return 4 }
+  if isPreflight == 1 && methodAllowed == 0 { return 5 }
+  if isPreflight == 1 && headersAllowed == 0 { return 6 }
+  return 1
+}
+
+// K3 verdict for CORS decision: +1 ALLOW (0, 1), -1 DENY (2..6), 0 UNKNOWN.
+pure flow corsVerdictK3(decision: Int) -> Int
+contract {
+  intent { "K3 verdict for CORS admission decision." }
+  effects {}
+}
+{
+  if decision < 0 { return 0 }
+  if decision <= 1 { return 1 }
+  if decision <= 6 { return -1 }
+  return 0
+}
+
+// Evaluate inbound guard decision: 0=ALLOW_RULE, 1=ALLOW_DEFAULT, 2=DENY_PORT_INVALID, 3=DENY_EXPLICIT, 4=DENY_DEFAULT, -1=UNKNOWN.
+pure flow inboundDecision(portValid: Int, matchedDeny: Int, matchedAllow: Int, policyOpenEffect: Int) -> Int
+contract {
+  intent { "Evaluate deny-by-default inbound request admission decision." }
+  effects {}
+}
+{
+  if isBinaryFlag(portValid) == 0 { return -1 }
+  if isBinaryFlag(matchedDeny) == 0 { return -1 }
+  if isBinaryFlag(matchedAllow) == 0 { return -1 }
+  if isBinaryFlag(policyOpenEffect) == 0 { return -1 }
+  if portValid == 0 { return 2 }
+  if matchedDeny == 1 { return 3 }
+  if matchedAllow == 1 { return 0 }
+  if policyOpenEffect == 1 { return 1 }
+  return 4
+}
+
+// K3 verdict for inbound guard decision: +1 ALLOW (0, 1), -1 DENY (2..4), 0 UNKNOWN.
+pure flow inboundVerdictK3(decision: Int) -> Int
+contract {
+  intent { "K3 verdict for inbound guard decision." }
+  effects {}
+}
+{
+  if decision < 0 { return 0 }
+  if decision <= 1 { return 1 }
+  if decision <= 4 { return -1 }
+  return 0
+}
+
+// Validate a TCP/UDP port number is in 1..65535: +1 valid, -1 invalid.
+pure flow portVerdictK3(port: Int) -> Int
+contract {
+  intent { "Validate port number is in 1..65535." }
+  effects {}
+}
+{
+  if port >= 1 && port <= 65535 { return 1 }
+  return -1
+}
+
+// Check rate-limit counter against maxCount: +1 allowed (currentCount < maxCount), -1 throttled, 0 UNKNOWN.
+pure flow rateLimitVerdictK3(currentCount: Int, maxCount: Int) -> Int
+contract {
+  intent { "K3 verdict for fixed-window rate limit check." }
+  effects {}
+}
+{
+  if currentCount < 0 { return 0 }
+  if maxCount <= 0 { return 0 }
+  if currentCount < maxCount { return 1 }
+  return -1
+}

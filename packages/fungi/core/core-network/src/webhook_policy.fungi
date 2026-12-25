@@ -1,0 +1,125 @@
+@version 1
+
+/// Pure webhook verification bounds, timestamp freshness, atomic replay
+/// protection, and admission composition rules for Galerina Core Network
+/// (@galerina/core-network).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate a K3 verdict is strictly -1, 0, or +1.
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is in {-1, 0, +1}, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+// K3 verdict for webhook HMAC secret byte length (32..4096).
+pure flow webhookSecretLenVerdictK3(secretBytes: Int) -> Int
+contract {
+  intent { "Validate webhook HMAC secret length is within 32..4096 bytes." }
+  effects {}
+}
+{
+  if secretBytes < 0 { return 0 }
+  if secretBytes < 32 { return -1 }
+  if secretBytes > 4096 { return -1 }
+  return 1
+}
+
+// K3 verdict for webhook maxAgeSeconds ceiling (1..600).
+pure flow webhookMaxAgeVerdictK3(maxAgeSeconds: Int) -> Int
+contract {
+  intent { "Validate webhook maxAgeSeconds is within 1..600 seconds." }
+  effects {}
+}
+{
+  if maxAgeSeconds <= 0 { return -1 }
+  if maxAgeSeconds > 600 { return -1 }
+  return 1
+}
+
+// K3 verdict for webhook payload byte length (0..1048576).
+pure flow webhookPayloadLenVerdictK3(payloadBytes: Int) -> Int
+contract {
+  intent { "Validate webhook payload size is within 0..1048576 bytes." }
+  effects {}
+}
+{
+  if payloadBytes < 0 { return 0 }
+  if payloadBytes > 1048576 { return -1 }
+  return 1
+}
+
+// Evaluate webhook timestamp freshness: 0=OK, 1=TS_INVALID, 2=MAX_AGE_INVALID, 3=FUTURE, 4=EXPIRED, -1=UNKNOWN.
+pure flow webhookTimestampDecision(tsValid: Int, maxAgeValid: Int, nowValid: Int, isFuture: Int, ageSeconds: Int, maxAgeSeconds: Int) -> Int
+contract {
+  intent { "Evaluate webhook timestamp freshness fail-closed (no future timestamps, bounded age)." }
+  effects {}
+}
+{
+  if isBinaryFlag(tsValid) == 0 { return -1 }
+  if isBinaryFlag(maxAgeValid) == 0 { return -1 }
+  if isBinaryFlag(nowValid) == 0 { return -1 }
+  if isBinaryFlag(isFuture) == 0 { return -1 }
+  if tsValid == 0 { return 1 }
+  if nowValid == 0 { return 1 }
+  if maxAgeValid == 0 { return 2 }
+  if maxAgeSeconds <= 0 { return 2 }
+  if maxAgeSeconds > 600 { return 2 }
+  if isFuture == 1 { return 3 }
+  if ageSeconds < 0 { return 3 }
+  if ageSeconds > maxAgeSeconds { return 4 }
+  return 0
+}
+
+// K3 verdict for atomic replay/idempotency admission store check: +1 claimed, -1 duplicate or non-atomic store, 0 UNKNOWN.
+pure flow webhookReplayVerdictK3(hasAtomicStore: Int, claimed: Int) -> Int
+contract {
+  intent { "Require atomic claim store and refuse duplicates or observational get/put stores." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasAtomicStore) == 0 { return 0 }
+  if isBinaryFlag(claimed) == 0 { return 0 }
+  if hasAtomicStore == 0 { return -1 }
+  if claimed == 1 { return 1 }
+  return -1
+}
+
+// Compose full webhook admission K3 verdict across config, HMAC, timestamp, and replay sub-verdicts.
+pure flow webhookAdmissionVerdictK3(configV: Int, hmacV: Int, tsV: Int, replayV: Int) -> Int
+contract {
+  intent { "Compose webhook admission verdict via K3 conjunction." }
+  effects {}
+}
+{
+  if isK3Verdict(configV) == 0 { return 0 }
+  if isK3Verdict(hmacV) == 0 { return 0 }
+  if isK3Verdict(tsV) == 0 { return 0 }
+  if isK3Verdict(replayV) == 0 { return 0 }
+  if configV == -1 { return -1 }
+  if hmacV == -1 { return -1 }
+  if tsV == -1 { return -1 }
+  if replayV == -1 { return -1 }
+  if configV == 0 { return 0 }
+  if hmacV == 0 { return 0 }
+  if tsV == 0 { return 0 }
+  if replayV == 0 { return 0 }
+  return 1
+}

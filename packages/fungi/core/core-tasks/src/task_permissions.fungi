@@ -1,0 +1,112 @@
+@version 1
+
+/// Pure permission and effect governance rules for Galerina Core Tasks
+/// (@galerina/core-tasks).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Check shell and unsafe-reason permission gates: 0=OK, 1=SHELL_DENIED, 2=UNSAFE_REASON_REQUIRED, 3=SHELL_PERMISSION_REQUIRED, -1=UNKNOWN.
+pure flow checkShellPermissions(usesShell: Int, isUnsafe: Int, hasReason: Int, hasShellPerm: Int) -> Int
+contract {
+  intent { "Evaluate shell and unsafe-reason permission gates fail-closed." }
+  effects {}
+}
+{
+  if isBinaryFlag(usesShell) == 0 { return -1 }
+  if isBinaryFlag(isUnsafe) == 0 { return -1 }
+  if isBinaryFlag(hasReason) == 0 { return -1 }
+  if isBinaryFlag(hasShellPerm) == 0 { return -1 }
+  if usesShell == 1 && isUnsafe == 0 { return 1 }
+  if isUnsafe == 1 && hasReason == 0 { return 2 }
+  if usesShell == 1 && hasShellPerm == 0 { return 3 }
+  return 0
+}
+
+// Check filesystem and environment permission gates: 0=OK, 4=FS_PERM_REQ, 5=FS_PERM_INVALID, 6=ENV_PERM_REQ, 7=ENV_PERM_INVALID, -1=UNKNOWN.
+pure flow checkFsEnvPermissions(usesFs: Int, hasFsPerm: Int, allFsPathsSafe: Int, usesEnv: Int, hasEnvPerm: Int, allEnvNamesSafe: Int) -> Int
+contract {
+  intent { "Evaluate filesystem and environment permission gates fail-closed." }
+  effects {}
+}
+{
+  if isBinaryFlag(usesFs) == 0 { return -1 }
+  if isBinaryFlag(hasFsPerm) == 0 { return -1 }
+  if isBinaryFlag(allFsPathsSafe) == 0 { return -1 }
+  if isBinaryFlag(usesEnv) == 0 { return -1 }
+  if isBinaryFlag(hasEnvPerm) == 0 { return -1 }
+  if isBinaryFlag(allEnvNamesSafe) == 0 { return -1 }
+  if usesFs == 1 && hasFsPerm == 0 { return 4 }
+  if allFsPathsSafe == 0 { return 5 }
+  if usesEnv == 1 && hasEnvPerm == 0 { return 6 }
+  if allEnvNamesSafe == 0 { return 7 }
+  return 0
+}
+
+// Check network and database effect-permission gates: 0=OK, 8=NET_PERM_REQ, 9=DB_PERM_REQ, -1=UNKNOWN.
+pure flow checkNetDbPermissions(usesNet: Int, hasNetPerm: Int, usesDb: Int, hasDbPerm: Int) -> Int
+contract {
+  intent { "Evaluate network and database permission gates fail-closed." }
+  effects {}
+}
+{
+  if isBinaryFlag(usesNet) == 0 { return -1 }
+  if isBinaryFlag(hasNetPerm) == 0 { return -1 }
+  if isBinaryFlag(usesDb) == 0 { return -1 }
+  if isBinaryFlag(hasDbPerm) == 0 { return -1 }
+  if usesNet == 1 && hasNetPerm == 0 { return 8 }
+  if usesDb == 1 && hasDbPerm == 0 { return 9 }
+  return 0
+}
+
+// Compose the full task permission decision in canonical checkTaskPermissions order: 0=OK, 1..9=error code, -1=UNKNOWN.
+pure flow checkPermissionsDecision(shellCode: Int, fsEnvCode: Int, netDbCode: Int) -> Int
+contract {
+  intent { "Compose shell, filesystem/environment, and network/database permission decisions in canonical order." }
+  effects {}
+}
+{
+  if shellCode < 0 { return -1 }
+  if fsEnvCode < 0 { return -1 }
+  if netDbCode < 0 { return -1 }
+  if shellCode > 0 { return shellCode }
+  if fsEnvCode > 0 { return fsEnvCode }
+  if netDbCode > 0 { return netDbCode }
+  return 0
+}
+
+// K3 verdict for a composed task permission decision: +1 ALLOW (0), -1 DENY (1..9), 0 UNKNOWN (<0 or >9).
+pure flow permissionsVerdictK3(decision: Int) -> Int
+contract {
+  intent { "K3 verdict for task permission decision: +1 allow, -1 deny, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if decision < 0 { return 0 }
+  if decision == 0 { return 1 }
+  if decision <= 9 { return -1 }
+  return 0
+}
+
+// K3 verdict for a single effect-to-permission requirement: +1 allow, -1 deny, 0 UNKNOWN.
+pure flow effectPermissionVerdictK3(usesEffect: Int, hasPerm: Int) -> Int
+contract {
+  intent { "K3 verdict for a single effect permission check." }
+  effects {}
+}
+{
+  if isBinaryFlag(usesEffect) == 0 { return 0 }
+  if isBinaryFlag(hasPerm) == 0 { return 0 }
+  if usesEffect == 0 { return 1 }
+  if hasPerm == 1 { return 1 }
+  return -1
+}

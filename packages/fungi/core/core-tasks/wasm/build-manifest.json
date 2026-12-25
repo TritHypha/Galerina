@@ -1,0 +1,81 @@
+{
+  "schema": "galerina.core-tasks.wasm-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "task_permissions": [
+      "isBinaryFlag",
+      "checkShellPermissions",
+      "checkFsEnvPermissions",
+      "checkNetDbPermissions",
+      "checkPermissionsDecision",
+      "permissionsVerdictK3",
+      "effectPermissionVerdictK3"
+    ],
+    "task_operations": [
+      "isBinaryFlag",
+      "opEffectCode",
+      "opArity",
+      "opPathPositions",
+      "opArgAccessKind",
+      "pathAccessMatches",
+      "blockCountVerdictK3",
+      "parseLineLimitsVerdictK3",
+      "argsCountVerdictK3",
+      "checkOperationDecision",
+      "operationVerdictK3"
+    ],
+    "task_execution": [
+      "isBinaryFlag",
+      "resolveTimeoutMs",
+      "timeoutVerdictK3",
+      "sourceLimitsVerdictK3",
+      "runTaskDecision",
+      "preflightDecision",
+      "dependencyPlanVerdictK3",
+      "summarizeRunStatus"
+    ]
+  },
+  "artifacts": {
+    "src/task_permissions.fungi": {
+      "bytes": 3947,
+      "sha256": "d7a9276fa3dcf5f9e5b98920ab9e84549c297b2d3ce48c94176fa85b83923f9f"
+    },
+    "wasm/task_permissions.wat": {
+      "bytes": 6497,
+      "sha256": "fa57625a8fa8ac56ca1ae31fedc9a56749c039b496cce23de339a4ba30d60273"
+    },
+    "wasm/task_permissions.wasm": {
+      "bytes": 809,
+      "sha256": "b03b75364c105c134cd7be815db6a612e9abe79d15db1c3eaf9bd82f947e770a"
+    },
+    "src/task_operations.fungi": {
+      "bytes": 5340,
+      "sha256": "7e94d2f39a1e74455ba6ea7e85924e4a74fb17ea2584533278ceeed9be49951f"
+    },
+    "wasm/task_operations.wat": {
+      "bytes": 10430,
+      "sha256": "d32d63b513b937f74e795674dfdcc877e61b07189c27f47cdb26f2f7aafe96ff"
+    },
+    "wasm/task_operations.wasm": {
+      "bytes": 1152,
+      "sha256": "297895ac7d7a2dcb94e73c3c34343a635e583c4e82860897c81c8a449700a861"
+    },
+    "src/task_execution.fungi": {
+      "bytes": 4255,
+      "sha256": "49230ff9db6f69dba0fbf662d9401de1cee19d36d97dbc2c21600928247c75b3"
+    },
+    "wasm/task_execution.wat": {
+      "bytes": 6521,
+      "sha256": "e55c4fd0ca8b8396afcf837dd86daebd85bbb88471598c1c337bdc46dee18075"
+    },
+    "wasm/task_execution.wasm": {
+      "bytes": 781,
+      "sha256": "6ecafa7c7a4e79ee31f67b4cd332212797c5af2519c8f36bb0b47f99ad3841a1"
+    }
+  }
+}

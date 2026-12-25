@@ -1,0 +1,195 @@
+@version 1
+
+/// Pure K3 certificate admission, degrade-only side-signal telemetry feedback,
+/// and revocation re-check cadence rules for Galerina Core Network
+/// (@galerina/core-network).
+
+// Validate a binary flag is strictly 0 or 1.
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+// Validate a K3 verdict is strictly -1, 0, or +1.
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is in {-1, 0, +1}, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+// Kleene K3 conjunction (min): returns min(a, b) for valid K3 verdicts, else 0 UNKNOWN.
+pure flow vAndK3(a: Int, b: Int) -> Int
+contract {
+  intent { "Compute K3 conjunction min(a, b), failing closed to 0 UNKNOWN on invalid inputs." }
+  effects {}
+}
+{
+  if isK3Verdict(a) == 0 { return 0 }
+  if isK3Verdict(b) == 0 { return 0 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  if a < b { return a }
+  return b
+}
+
+// K3 verdict for certificate pin match: +1 matched, -1 mismatch, 0 absent/unknown.
+pure flow pinMatchVerdictK3(hasPinned: Int, hasPresented: Int, matches: Int) -> Int
+contract {
+  intent { "Evaluate certificate pin match sub-verdict fail-closed." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasPinned) == 0 { return 0 }
+  if isBinaryFlag(hasPresented) == 0 { return 0 }
+  if isBinaryFlag(matches) == 0 { return 0 }
+  if hasPinned == 0 { return 0 }
+  if hasPresented == 0 { return 0 }
+  if matches == 1 { return 1 }
+  return -1
+}
+
+// K3 verdict for chain validation outcome: 1=valid -> +1, 2=invalid -> -1, 3=incomplete -> 0, else 0.
+pure flow chainValidVerdictK3(outcomeCode: Int) -> Int
+contract {
+  intent { "Map certificate chain outcome code to K3 verdict." }
+  effects {}
+}
+{
+  match outcomeCode {
+    1 => return 1
+    2 => return -1
+    3 => return 0
+    _ => return 0
+  }
+}
+
+// K3 verdict for certificate validity window: +1 within window, -1 expired/not-yet-valid, 0 missing/invalid window.
+pure flow notExpiredVerdictK3(hasValidWindow: Int, nowBeforeStart: Int, nowAfterEnd: Int) -> Int
+contract {
+  intent { "Evaluate certificate validity window sub-verdict fail-closed." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasValidWindow) == 0 { return 0 }
+  if isBinaryFlag(nowBeforeStart) == 0 { return 0 }
+  if isBinaryFlag(nowAfterEnd) == 0 { return 0 }
+  if hasValidWindow == 0 { return 0 }
+  if nowBeforeStart == 1 { return -1 }
+  if nowAfterEnd == 1 { return -1 }
+  return 1
+}
+
+// K3 verdict for certificate revocation status: outcomeCode 1=good, 2=revoked, 3=unknown.
+pure flow revocationVerdictK3(outcomeCode: Int, hasFreshTimestamp: Int, isStale: Int, checkRequired: Int) -> Int
+contract {
+  intent { "Evaluate certificate revocation freshness sub-verdict fail-closed." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasFreshTimestamp) == 0 { return 0 }
+  if isBinaryFlag(isStale) == 0 { return 0 }
+  if isBinaryFlag(checkRequired) == 0 { return 0 }
+  if checkRequired == 0 { return 1 }
+  if outcomeCode == 2 { return -1 }
+  if outcomeCode != 1 { return 0 }
+  if hasFreshTimestamp == 0 { return 0 }
+  if isStale == 1 { return 0 }
+  return 1
+}
+
+// Compose the 4 certificate sub-verdicts via K3 conjunction.
+pure flow certVerdictK3(pinV: Int, chainV: Int, expV: Int, revV: Int) -> Int
+contract {
+  intent { "Fold four certificate sub-verdicts via K3 conjunction." }
+  effects {}
+}
+{
+  let a = vAndK3(pinV, chainV)
+  let b = vAndK3(expV, revV)
+  return vAndK3(a, b)
+}
+
+// Fold a degrade-only side-signal into a base K3 verdict (No-Coercion: result <= baseV).
+pure flow withSideSignalK3(baseV: Int, sideV: Int) -> Int
+contract {
+  intent { "Fold a degrade-only side-signal into a base K3 verdict." }
+  effects {}
+}
+{
+  return vAndK3(baseV, sideV)
+}
+
+// Map live telemetry (healthCode: 0=absent, 1=UP, 2=DOWN, 3=unknown; score in basis points 0..10000) to a degrade-only K3 side-signal.
+pure flow telemetryToSideSignalK3(healthCode: Int, hasScore: Int, scoreValid: Int, scoreBps: Int, throttleBps: Int, hasDeny: Int, denyBps: Int) -> Int
+contract {
+  intent { "Map live admission telemetry to a degrade-only K3 side-signal verdict." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasScore) == 0 { return 0 }
+  if isBinaryFlag(scoreValid) == 0 { return 0 }
+  if isBinaryFlag(hasDeny) == 0 { return 0 }
+  let healthV = healthFactorK3(healthCode)
+  let scoreV = scoreFactorK3(hasScore, scoreValid, scoreBps, throttleBps, hasDeny, denyBps)
+  return vAndK3(healthV, scoreV)
+}
+
+// Helper: map healthCode (0=absent, 1=UP, 2=DOWN, 3=unknown) to K3 verdict.
+pure flow healthFactorK3(healthCode: Int) -> Int
+contract {
+  intent { "Map admission health code to K3 verdict (+1 absent/UP, 0 DOWN/unknown)." }
+  effects {}
+}
+{
+  match healthCode {
+    0 => return 1
+    1 => return 1
+    _ => return 0
+  }
+}
+
+// Helper: map anomaly score in basis points (0..10000) to K3 verdict.
+pure flow scoreFactorK3(hasScore: Int, scoreValid: Int, scoreBps: Int, throttleBps: Int, hasDeny: Int, denyBps: Int) -> Int
+contract {
+  intent { "Map anomaly score basis points against throttle and opt-in deny thresholds." }
+  effects {}
+}
+{
+  if hasScore == 0 { return 1 }
+  if scoreValid == 0 { return 0 }
+  if scoreBps < 0 { return 0 }
+  if scoreBps > 10000 { return 0 }
+  if throttleBps < 0 { return 0 }
+  if throttleBps > 10000 { return 0 }
+  if hasDeny == 1 && denyBps >= throttleBps && denyBps <= 10000 && scoreBps >= denyBps { return -1 }
+  if scoreBps >= throttleBps { return 0 }
+  return 1
+}
+
+// Determine whether mid-stream revocation re-check is due: 1=due, 0=not due, -1=UNKNOWN.
+// cadenceMode: 0=absent/unknown/chunk_boundary, 1=poll.
+pure flow revocationRecheckDue(cadenceMode: Int, intervalValid: Int, intervalElapsed: Int, atChunkBoundary: Int) -> Int
+contract {
+  intent { "Evaluate mid-stream revocation re-check cadence with mandatory chunk-boundary floor." }
+  effects {}
+}
+{
+  if isBinaryFlag(intervalValid) == 0 { return -1 }
+  if isBinaryFlag(intervalElapsed) == 0 { return -1 }
+  if isBinaryFlag(atChunkBoundary) == 0 { return -1 }
+  if atChunkBoundary == 1 { return 1 }
+  if cadenceMode == 1 && intervalValid == 1 && intervalElapsed == 1 { return 1 }
+  return 0
+}
