@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { evalSliceK3, k3if, tokenValidators } from "./_k3.mjs";
 import { createPublicKey, verify as verifyEd25519, } from "node:crypto";
 let mlDsa65 = null;
 try {
@@ -6,7 +6,7 @@ try {
 } catch {
     mlDsa65 = null;
 }
-const KEY_ID = /^[0-9a-f]{16}$/;
+const isKeyId = (v) => evalSliceK3(tokenValidators, "isHexFixedLowerK3", v, 16, 16) === 1;
 const CONTEXT = Object.freeze({
     root: new TextEncoder().encode("galerina.registry.delegation.sig.v1"),
     operational: new TextEncoder().encode("galerina.registry.index.sig.v2"),
@@ -16,10 +16,7 @@ const CONTEXT = Object.freeze({
     rotationIssuer: new TextEncoder().encode("galerina.registry.delegation.issued.sig.v1"),
 });
 function decodeSignature(value, expectedLength) {
-    if (k3if(typeof value !== "string"
-        || value.length === 0
-        || value.length % 4 !== 0
-        || !/^[A-Za-z0-9+/]+={0,2}$/.test(value))) {
+    if (k3if(evalSliceK3(tokenValidators, "isBase64SignatureK3", value, 8192) !== 1)) {
         return undefined;
     }
     const bytes = Buffer.from(value, "base64");
@@ -43,7 +40,7 @@ function requireEd25519PublicKey(value) {
     return key;
 }
 export function createRegistryPublicVerifiers(input) {
-    if (k3if(!KEY_ID.test(input.keyId))) {
+    if (k3if(!isKeyId(input.keyId))) {
         throw new TypeError("Registry keyId must be 16 lowercase hexadecimal characters.");
     }
     if (k3if(input.role !== "root"

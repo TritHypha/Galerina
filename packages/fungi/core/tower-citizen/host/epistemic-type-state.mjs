@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, tritAlgebra } from "./_k3.mjs";
 import { SecurityTrap } from "./trit-gates.mjs";
 import { Verdict, K3_UNKNOWN, allOf, anyOf, decideAtBoundary, } from "./three-valued-governance.mjs";
 export const Trust = {
@@ -11,14 +11,12 @@ function assertTrust(t, where) {
         return t;
     throw new SecurityTrap(`${where}: ${String(t)} is not a Trust value (REFUTED, UNKNOWN sentinel, PROVEN) — fail-closed`);
 }
+function encodeTrust(t) { return t === K3_UNKNOWN ? 2 : t; }
+function decodeTrust(c) { return c === -1 ? Trust.REFUTED : c === 1 ? Trust.PROVEN : Trust.UNKNOWN; }
 export function trustMeet(a, b) {
     const x = assertTrust(a, "trustMeet");
     const y = assertTrust(b, "trustMeet");
-    if (k3if(x === Trust.REFUTED || y === Trust.REFUTED))
-        return Trust.REFUTED;
-    if (k3if(x === K3_UNKNOWN || y === K3_UNKNOWN))
-        return Trust.UNKNOWN;
-    return Trust.PROVEN;
+    return decodeTrust(tritAlgebra.trustMeet(encodeTrust(x), encodeTrust(y)));
 }
 export function trustMeetAll(ts) {
     if (k3if(ts.length === 0))
@@ -49,7 +47,7 @@ export function discharge(e, verify, reason) {
     catch {
         threw = true;
     }
-    const trust = ok ? Trust.PROVEN : threw ? Trust.UNKNOWN : Trust.REFUTED;
+    const trust = decodeTrust(tritAlgebra.dischargeTrustOutcome(encodeTrust(e.trust), ok ? 1 : 0, threw ? 1 : 0));
     const tag = ok ? `discharged:${reason}` : threw ? `discharge-inconclusive:${reason}` : `discharge-failed:${reason}`;
     return { value: e.value, trust, provenance: [...e.provenance, tag] };
 }

@@ -1,0 +1,74 @@
+@version 1
+
+/// Pure zero-trust transport FSM transition policy for @galerina/tower-citizen.
+/// States: 0 = Established, 1 = Recovering, 2 = Closed.
+/// Events: 0 = tick, 1 = fault, 2 = reverify, 3 = fatal.
+/// Sub-verdict aggregate (for reverify): -1 = DENY, 0 = NEUTRAL, +1 = ALLOW, 2 = K3_UNKNOWN.
+
+pure flow permitDataK3(state: Int) -> Int
+contract {
+  intent { "Permit data plane traffic iff state == Established (0)." }
+  effects {}
+}
+{
+  if state == 0 { return 1 }
+  if state == 1 { return -1 }
+  if state == 2 { return -1 }
+  return 0
+}
+
+pure flow fsmTimeoutExpiredK3(state: Int, hasEnteredAt: Int, nowMs: Int64, enteredAtMs: Int64, timeoutMs: Int64) -> Int
+contract {
+  intent { "Return +1 iff in Recovering (1) with valid enteredAt and (nowMs - enteredAtMs) >= timeoutMs." }
+  effects {}
+}
+{
+  if state != 1 { return -1 }
+  if hasEnteredAt != 1 { return -1 }
+  if timeoutMs < 0 { return 0 }
+  if nowMs < enteredAtMs { return -1 }
+  let elapsed: Int64 = nowMs - enteredAtMs
+  if elapsed >= timeoutMs { return 1 }
+  return -1
+}
+
+pure flow fsmNextState(state: Int, eventKind: Int, reverifyVerdict: Int, timeoutExpired: Int) -> Int
+contract {
+  intent { "Compute next FSM state (0=Established, 1=Recovering, 2=Closed); fail-closed to Closed (2) on invalid state." }
+  effects {}
+}
+{
+  if state == 2 { return 2 }
+  if eventKind == 3 { return 2 }
+  if eventKind == 2 {
+    if reverifyVerdict == -1 { return 2 }
+    if reverifyVerdict == 1 { return 0 }
+    return 1
+  }
+  if eventKind == 1 {
+    if state == 0 { return 1 }
+    if state == 1 { return 1 }
+    return 2
+  }
+  if eventKind == 0 {
+    if state == 1 {
+      if timeoutExpired == 1 { return 2 }
+      return 1
+    }
+    if state == 0 { return 0 }
+    return 2
+  }
+  return 2
+}
+
+pure flow fsmShouldEraseKeysK3(prevState: Int, nextState: Int, hadKeys: Int) -> Int
+contract {
+  intent { "Return +1 iff transitioning into Closed (2) from non-Closed while holding keys." }
+  effects {}
+}
+{
+  if prevState == 2 { return -1 }
+  if nextState != 2 { return -1 }
+  if hadKeys == 1 { return 1 }
+  return -1
+}

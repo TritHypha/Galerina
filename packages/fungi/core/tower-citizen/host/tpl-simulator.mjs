@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, tritAlgebra } from "./_k3.mjs";
 import { minTrit, maxTrit, negTrit, consensusTritValue, SecurityTrap } from "./trit-gates.mjs";
 export { minTrit, maxTrit, negTrit, SecurityTrap };
 export class TPLIntegrityFault extends Error {
@@ -51,8 +51,7 @@ export function negT(a) {
 export function sumTrit(a, b) {
     assertTrit(a);
     assertTrit(b);
-    const s = a + b;
-    return asTrit(s === 2 ? -1 : s === -2 ? 1 : s);
+    return asTrit(tritAlgebra.sumTrit(a, b));
 }
 export function xorTrit(a, b) {
     return sumTrit(a, b);
@@ -60,8 +59,7 @@ export function xorTrit(a, b) {
 export function carryTrit(a, b) {
     assertTrit(a);
     assertTrit(b);
-    const s = a + b;
-    return asTrit(s === 2 ? 1 : s === -2 ? -1 : 0);
+    return asTrit(tritAlgebra.carryTrit(a, b));
 }
 export function addTrit(a, b) {
     return { sum: sumTrit(a, b), carry: carryTrit(a, b) };
@@ -69,8 +67,7 @@ export function addTrit(a, b) {
 export function mulTrit(a, b) {
     assertTrit(a);
     assertTrit(b);
-    const p = a * b;
-    return asTrit(p === 0 ? 0 : p);
+    return asTrit(tritAlgebra.mulTrit(a, b));
 }
 export function consensusTrit(a, b, c) {
     return asTrit(consensusTritValue(a, b, c));

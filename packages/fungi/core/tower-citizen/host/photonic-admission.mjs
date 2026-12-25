@@ -1,6 +1,6 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, substratePhotonic } from "./_k3.mjs";
 import { createHash, sign as edSign, verify as edVerify, createPrivateKey, createPublicKey, generateKeyPairSync } from "node:crypto";
-import { Verdict, decideAtBoundary, } from "./three-valued-governance.mjs";
+import { Verdict, decideAtBoundary } from "./three-valued-governance.mjs";
 export const PHOTONIC_REPROGRAM_CAP = "photonic.reprogram";
 function canonical(m) {
     const entries = Object.entries(m).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b));
@@ -25,56 +25,77 @@ export function admitPhotonicConfig(blob, attestation, policy, onDiagnostic) {
         const decision = decideAtBoundary(v, onDiagnostic);
         return { decision, admitted: decision.authorized, reason, configHash };
     };
-    if (k3if(!attestation))
-        return at(Verdict.INDETERMINATE, "no attestation provided (undischarged)");
-    const m = attestation.manifest;
-    if (k3if(!m || m.schemaVersion !== "galerina.photonic-config.v1" ||
-        typeof m.configSha256 !== "string" || typeof m.name !== "string" || typeof m.capability !== "string")) {
-        return at(Verdict.DENY, "malformed photonic-config manifest");
+    const hasAtt = Boolean(attestation);
+    const m = hasAtt ? attestation.manifest : null;
+    const manifestWellFormed = Boolean(
+        m && m.schemaVersion === "galerina.photonic-config.v1" &&
+        typeof m.configSha256 === "string" && typeof m.name === "string" && typeof m.capability === "string"
+    );
+    const configHash = manifestWellFormed ? photonicConfigHash(blob) : "";
+    const hashMatches = manifestWellFormed && configHash === m.configSha256;
+    const hashPinned = !policy?.allowedHashes || policy.allowedHashes.length === 0 || policy.allowedHashes.includes(configHash);
+    const hasSig = hasAtt && Boolean(attestation.signature);
+    const hasPub = Boolean(policy?.publicKeyPem);
+    let sigVerified = 0;
+    let sigErr = "";
+    if (k3if(hasAtt && manifestWellFormed && hashMatches && hashPinned && hasSig && hasPub)) {
+        try {
+            sigVerified = edVerify(null, Buffer.from(canonical(m), "utf8"), createPublicKey(policy.publicKeyPem), Buffer.from(attestation.signature, "base64")) ? 1 : 0;
+        }
+        catch (e) {
+            sigErr = e.message;
+            sigVerified = 0;
+        }
     }
-    const configHash = photonicConfigHash(blob);
-    if (k3if(configHash !== m.configSha256)) {
-        return at(Verdict.DENY, `config hash mismatch: ${configHash} != ${m.configSha256} (tamper)`, configHash);
-    }
-    if (k3if(policy.allowedHashes && policy.allowedHashes.length > 0 && !policy.allowedHashes.includes(configHash))) {
-        return at(Verdict.DENY, `config hash not pinned: ${configHash}`, configHash);
-    }
-    if (k3if(!attestation.signature))
-        return at(Verdict.DENY, "signature required but absent", configHash);
-    if (k3if(!policy.publicKeyPem))
-        return at(Verdict.DENY, "no public key configured to verify signature", configHash);
-    try {
-        const ok = edVerify(null, Buffer.from(canonical(m), "utf8"), createPublicKey(policy.publicKeyPem), Buffer.from(attestation.signature, "base64"));
-        if (k3if(!ok))
-            return at(Verdict.DENY, "signature verification failed", configHash);
-    }
-    catch (e) {
-        return at(Verdict.DENY, `signature check error: ${e.message}`, configHash);
-    }
-    const policyKey = typeof policy.signerKeyId === "string" && policy.signerKeyId.length > 0 ? policy.signerKeyId : undefined;
-    const manifestKey = typeof m.signerKeyId === "string" && m.signerKeyId.length > 0 ? m.signerKeyId : undefined;
-    if (k3if(policyKey !== undefined && manifestKey !== undefined && policyKey !== manifestKey)) {
-        return at(Verdict.DENY, `signer identity mismatch: manifest '${manifestKey}' != policy '${policyKey}'`, configHash);
-    }
+    const policyKey = typeof policy?.signerKeyId === "string" && policy.signerKeyId.length > 0 ? policy.signerKeyId : undefined;
+    const manifestKey = manifestWellFormed && typeof m.signerKeyId === "string" && m.signerKeyId.length > 0 ? m.signerKeyId : undefined;
+    const signerMismatch = policyKey !== undefined && manifestKey !== undefined && policyKey !== manifestKey;
     const keyId = policyKey ?? manifestKey;
-    const hasCheck = typeof policy.revocationCheck === "function";
-    if (k3if(!hasCheck || keyId === undefined)) {
-        return at(Verdict.DENY, "revocation status cannot be determined — signerKeyId and revocationCheck must be supplied together", configHash);
+    const hasCheck = typeof policy?.revocationCheck === "function";
+    const hasKeyIdAndCheck = hasCheck && keyId !== undefined;
+    let revCheckOk = 1;
+    let revoked = 0;
+    let revErr = "";
+    if (k3if(hasAtt && manifestWellFormed && hashMatches && hashPinned && hasSig && hasPub && sigVerified === 1 && !signerMismatch && hasKeyIdAndCheck)) {
+        try {
+            revoked = policy.revocationCheck(keyId) === true ? 1 : 0;
+        }
+        catch (e) {
+            revCheckOk = 0;
+            revErr = e.message;
+        }
     }
-    let revoked;
-    try {
-        revoked = policy.revocationCheck(keyId) === true;
+    const manifestCapMatches = manifestWellFormed && m.capability === PHOTONIC_REPROGRAM_CAP;
+    const callerHasCap = Array.isArray(policy?.grantedCapabilities) && policy.grantedCapabilities.includes(PHOTONIC_REPROGRAM_CAP);
+    const gate = substratePhotonic.admitPhotonicConfigGateCode(
+        hasAtt ? 1 : 0,
+        manifestWellFormed ? 1 : 0,
+        hashMatches ? 1 : 0,
+        hashPinned ? 1 : 0,
+        hasSig ? 1 : 0,
+        hasPub ? 1 : 0,
+        sigVerified,
+        signerMismatch ? 1 : 0,
+        hasKeyIdAndCheck ? 1 : 0,
+        revCheckOk,
+        revoked,
+        manifestCapMatches ? 1 : 0,
+        callerHasCap ? 1 : 0,
+    );
+    switch (gate) {
+        case 0: return at(Verdict.ALLOW, "admitted", configHash);
+        case 1: return at(Verdict.INDETERMINATE, "no attestation provided (undischarged)");
+        case 2: return at(Verdict.DENY, "malformed photonic-config manifest");
+        case 3: return at(Verdict.DENY, `config hash mismatch: ${configHash} != ${m.configSha256} (tamper)`, configHash);
+        case 4: return at(Verdict.DENY, `config hash not pinned: ${configHash}`, configHash);
+        case 5: return at(Verdict.DENY, "signature required but absent", configHash);
+        case 6: return at(Verdict.DENY, "no public key configured to verify signature", configHash);
+        case 7: return at(Verdict.DENY, sigErr ? `signature check error: ${sigErr}` : "signature verification failed", configHash);
+        case 8: return at(Verdict.DENY, `signer identity mismatch: manifest '${manifestKey}' != policy '${policyKey}'`, configHash);
+        case 9: return at(Verdict.DENY, "revocation status cannot be determined — signerKeyId and revocationCheck must be supplied together", configHash);
+        case 10: return at(Verdict.DENY, `revocation status for keyId '${keyId}' could not be determined (${revErr}) — fail-closed`, configHash);
+        case 11: return at(Verdict.DENY, `signing key '${keyId}' is REVOKED`, configHash);
+        case 12: return at(Verdict.DENY, `manifest capability '${m.capability}' is not '${PHOTONIC_REPROGRAM_CAP}'`, configHash);
+        default: return at(Verdict.DENY, `'${PHOTONIC_REPROGRAM_CAP}' capability not granted to the caller`, configHash);
     }
-    catch (e) {
-        return at(Verdict.DENY, `revocation status for keyId '${keyId}' could not be determined (${e.message}) — fail-closed`, configHash);
-    }
-    if (k3if(revoked))
-        return at(Verdict.DENY, `signing key '${keyId}' is REVOKED`, configHash);
-    if (k3if(m.capability !== PHOTONIC_REPROGRAM_CAP)) {
-        return at(Verdict.DENY, `manifest capability '${m.capability}' is not '${PHOTONIC_REPROGRAM_CAP}'`, configHash);
-    }
-    if (k3if(!policy.grantedCapabilities.includes(PHOTONIC_REPROGRAM_CAP))) {
-        return at(Verdict.DENY, `'${PHOTONIC_REPROGRAM_CAP}' capability not granted to the caller`, configHash);
-    }
-    return at(Verdict.ALLOW, "admitted", configHash);
 }

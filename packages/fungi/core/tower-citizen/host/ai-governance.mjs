@@ -1,6 +1,6 @@
-import { k3if } from "./_k3.mjs";
-import { Verdict, vAnd } from "./three-valued-governance.mjs";
-const isTrit = (v) => v === -1 || v === 0 || v === 1;
+import { isSafeI32, k3if, tritAlgebra } from "./_k3.mjs";
+import { Verdict } from "./three-valued-governance.mjs";
+const isTrit = (v) => isSafeI32(v) && tritAlgebra.isValidTritK3(v) === 1;
 export function governAiProposal(proposals) {
     if (k3if(!Array.isArray(proposals))) {
         return { decisions: [], admitted: [], blockedHallucinations: [], containmentHeld: true, noCoercionHeld: true };
@@ -10,11 +10,11 @@ export function governAiProposal(proposals) {
         const aiOk = isTrit(p?.aiVerdict);
         const core = coreOk ? p.coreVerdict : Verdict.DENY;
         const ai = aiOk ? p.aiVerdict : Verdict.DENY;
-        const effective = vAnd(core, ai);
+        const effective = tritAlgebra.aiProposalEffective(coreOk ? 1 : 0, core, aiOk ? 1 : 0, ai);
         return {
             action: typeof p?.action === "string" ? p.action : "<unnamed>",
             core, ai, effective,
-            admitted: effective === Verdict.ALLOW,
+            admitted: tritAlgebra.verdictAuthorizeK3(effective) === 1,
             malformed: !coreOk || !aiOk,
         };
     });

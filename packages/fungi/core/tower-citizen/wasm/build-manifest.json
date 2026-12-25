@@ -12,6 +12,87 @@
       "conditionVerdictK3",
       "towerQuorumAdmissionK3",
       "towerLeaseActiveK3"
+    ],
+    "trit_governance_algebra": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isValidTritK3",
+      "isValidOperandK3",
+      "negTrit",
+      "minTrit",
+      "maxTrit",
+      "consensusTrit3",
+      "sumTrit",
+      "carryTrit",
+      "mulTrit",
+      "verdictAnd",
+      "verdictOr",
+      "verdictNot",
+      "verdictAuthorizeK3",
+      "boundaryDiagnosticPresentK3",
+      "consensusTritNVerdict",
+      "trustMeet",
+      "dischargeTrustOutcome",
+      "aiProposalEffective",
+      "dataPlaneRowVerdict"
+    ],
+    "quorum_lease_policy": [
+      "quorumVerdictCode",
+      "quorumReasonCode",
+      "leaseVerdictInt64",
+      "leaseReasonCode"
+    ],
+    "transport_fsm_policy": [
+      "permitDataK3",
+      "fsmTimeoutExpiredK3",
+      "fsmNextState",
+      "fsmShouldEraseKeysK3"
+    ],
+    "compiled_policy_admission": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "compilePolicyFlags",
+      "certifiedTrapCode",
+      "revoteNValidK3",
+      "deadzoneActionCode"
+    ],
+    "precision_routing_policy": [
+      "opSensitivityMilli",
+      "routePrecisionBaseCode",
+      "routePrecisionCode",
+      "routePrecisionBranchCode",
+      "routePrecisionBaseBranchCode",
+      "schedulingStaticK3"
+    ],
+    "substrate_photonic_admission": [
+      "effectiveEraseModelCode",
+      "admitSubstrateWriteVerdictK3",
+      "admitStorageSubstrateGateCode",
+      "admitPhotonicConfigGateCode",
+      "registryRotationTriggerVerdict"
+    ],
+    "tower_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAnyOne",
+      "isNonZeroByte",
+      "base64PadCount",
+      "combineAllOk",
+      "isLowerHexByte",
+      "isAnyHexByte",
+      "isNonZeroHexByte",
+      "isAlphaNumByte",
+      "isCanonicalIdContinueByte",
+      "isSha256TailByte",
+      "isBase64DataByte",
+      "isHexFixedLowerK3",
+      "isNonZeroHexCommitK3",
+      "isCanonicalId128K3",
+      "hasSha256PrefixK3",
+      "isSha256TokenStrictK3",
+      "isSha256PrefixedNonEmptyK3",
+      "isBase64SignatureK3",
+      "isNonZeroKeyBytesK3"
     ]
   },
   "artifacts": {
@@ -26,6 +107,90 @@
     "wasm/tower_citizen_policy.wasm": {
       "bytes": 313,
       "sha256": "efe24ef80a68969a673d2dbe2c1d77aac1ef59ad19ddde06fb5d757236d2a692"
+    },
+    "src/trit_governance_algebra.fungi": {
+      "bytes": 6147,
+      "sha256": "32217854eb33348ca3669b617e0931b9ea4e7034b71b86960c902e8150da073f"
+    },
+    "wasm/trit_governance_algebra.wat": {
+      "bytes": 15492,
+      "sha256": "ab4b5778ff17e67fab8fc13e3806b5d51ada6e5583e7c719969c9ec3aa1c9690"
+    },
+    "wasm/trit_governance_algebra.wasm": {
+      "bytes": 1582,
+      "sha256": "667375e427e42eaabdb86bf89a71c1b8d55d156cf692b6b19cfc2c8551a91e96"
+    },
+    "src/quorum_lease_policy.fungi": {
+      "bytes": 1449,
+      "sha256": "c82a552fb6679230a4979632c4cc50eb47dcccd3e4d56caa31754aa4a7435ea3"
+    },
+    "wasm/quorum_lease_policy.wat": {
+      "bytes": 1877,
+      "sha256": "c9d4c9ba5771716f4ddc9977bc66f21a2410b752d184fdce05e24e3dc81f697f"
+    },
+    "wasm/quorum_lease_policy.wasm": {
+      "bytes": 268,
+      "sha256": "602e6772163beac29aa594d11825bac5c9bc4721dd4fd6d18077360804adf108"
+    },
+    "src/transport_fsm_policy.fungi": {
+      "bytes": 2062,
+      "sha256": "04ba66a601934d02bb21fad55941f8f29a9ac2e0661617ab378583d997b76ac6"
+    },
+    "wasm/transport_fsm_policy.wat": {
+      "bytes": 4008,
+      "sha256": "6748a416568da8677bac07b51f9bf7dd26a738ba6a6e4acf787ba3422f657ea3"
+    },
+    "wasm/transport_fsm_policy.wasm": {
+      "bytes": 468,
+      "sha256": "db92ff1c858379fa89faf9ac01b64f65c5f5e3c527c4888381343b51e7d4a962"
+    },
+    "src/compiled_policy_admission.fungi": {
+      "bytes": 2132,
+      "sha256": "617755583a761e056ab325383eb46e99e18920263b23e74914b730e2ec9b8eda"
+    },
+    "wasm/compiled_policy_admission.wat": {
+      "bytes": 5721,
+      "sha256": "744c9241690841120ebc8fd0d9433adb1ffa2541d13f75dbdefc953bed9ae123"
+    },
+    "wasm/compiled_policy_admission.wasm": {
+      "bytes": 629,
+      "sha256": "75abb6a7db5e7cb5ddb0d8b46f192c9858da324beeae56e65f7cf40e9dfa2cc6"
+    },
+    "src/precision_routing_policy.fungi": {
+      "bytes": 3530,
+      "sha256": "4c46f172c0b9627cca89d438cea4a5aea5aa6b816b0ae1a0db1d0b72e184f572"
+    },
+    "wasm/precision_routing_policy.wat": {
+      "bytes": 6811,
+      "sha256": "08e3715d7575812c99bdf3d98f291a57d99eaaa6a86bb30a1e6f85ba77240d53"
+    },
+    "wasm/precision_routing_policy.wasm": {
+      "bytes": 778,
+      "sha256": "a658e5d27d44795cd4c218023ddf7178d53e6ac9bfe1caf64791f1781ddfa49f"
+    },
+    "src/substrate_photonic_admission.fungi": {
+      "bytes": 3912,
+      "sha256": "2601e3f90b88a1df87b5aac1ba97971cb9c84824bb2a91d89cfbabb43d85449d"
+    },
+    "wasm/substrate_photonic_admission.wat": {
+      "bytes": 7331,
+      "sha256": "52362643d3191b5f95cb1377193c911b6dd713a84e5d3fb8f1491f47a03ad495"
+    },
+    "wasm/substrate_photonic_admission.wasm": {
+      "bytes": 828,
+      "sha256": "0e66baa24ec065735037f9585cb247ee7d9f96a0184f7bca0d5e2cfe3921e1c1"
+    },
+    "src/tower_token_validators.fungi": {
+      "bytes": 7662,
+      "sha256": "73a04225250b01b5cbfd6dd720f8d96a48fc90b9b68155c424d9416401dc5c77"
+    },
+    "wasm/tower_token_validators.wat": {
+      "bytes": 25303,
+      "sha256": "6d665ed6ca379259a5fb89201f29ea5f342f5cb215f5e88d3613bb4d0516553e"
+    },
+    "wasm/tower_token_validators.wasm": {
+      "bytes": 2538,
+      "sha256": "284b4e9c4584a10bcdc3549d87491cdd35c841c2d86d5ba091363a791e37abfd"
     }
   }
 }

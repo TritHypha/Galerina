@@ -1,14 +1,11 @@
-import { k3if } from "./_k3.mjs";
+import { evalBytesSliceK3, evalSliceK3, k3if, tokenValidators } from "./_k3.mjs";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { Verdict, allOf, decideAtBoundary, } from "./three-valued-governance.mjs";
 import { quorumVerdict } from "./quorum.mjs";
 function isWeakRingKey(key) {
-    if (k3if(!key || key.length === 0))
+    if (k3if(!(key instanceof Uint8Array) || key.length === 0))
         return true;
-    for (const b of key)
-        if (k3if(b !== 0))
-            return false;
-    return true;
+    return evalBytesSliceK3(tokenValidators, "isNonZeroKeyBytesK3", key, 4096, 1) !== 1;
 }
 function canonicalEpochs(epochs) {
     return JSON.stringify(epochs.map((e) => [
@@ -29,11 +26,7 @@ function macEqual(a, b) {
     return timingSafeEqual(ba, bb);
 }
 function isWellFormedCommit(commit) {
-    if (k3if(typeof commit !== "string" || commit.length < 32))
-        return false;
-    if (k3if(!/^[0-9a-f]+$/i.test(commit)))
-        return false;
-    return /[1-9a-f]/i.test(commit);
+    return evalSliceK3(tokenValidators, "isNonZeroHexCommitK3", commit, 512) === 1;
 }
 function isNonNegativeSafeInteger(value) {
     return Number.isSafeInteger(value) && value >= 0;
@@ -65,7 +58,7 @@ export function verifyRing(ring, ringMacKey) {
         || !Array.isArray(ring.epochs)
         || ring.epochs.length === 0
         || typeof ring.headMac !== "string"
-        || !/^[0-9a-f]{64}$/.test(ring.headMac)))
+        || evalSliceK3(tokenValidators, "isHexFixedLowerK3", ring.headMac, 64, 64) !== 1))
         return false;
     const seenId = new Set();
     const seenCommit = new Set();

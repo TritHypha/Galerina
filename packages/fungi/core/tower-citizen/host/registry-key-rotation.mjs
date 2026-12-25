@@ -1,10 +1,10 @@
-import { k3if } from "./_k3.mjs";
+import { evalBytesSliceK3, evalSliceK3, isSafeI64, k3if, substratePhotonic, tokenValidators } from "./_k3.mjs";
 import { createHash, createHmac, createPublicKey, timingSafeEqual, } from "node:crypto";
 import { createRegistryPublicVerifiers, } from "./registry-public-verifier.mjs";
 import { Verdict } from "./three-valued-governance.mjs";
 import { verifyRing } from "./key-rotation.mjs";
-const KEY_ID = /^[0-9a-f]{16}$/;
-const GENERATION_ID = /^[0-9a-f]{64}$/;
+const isKeyId = (v) => evalSliceK3(tokenValidators, "isHexFixedLowerK3", v, 16, 16) === 1;
+const isHex64 = (v) => evalSliceK3(tokenValidators, "isHexFixedLowerK3", v, 64, 64) === 1;
 const TRANSITION_CONTEXT = "galerina.registry.rotation.transition.v1";
 const CHALLENGE_CONTEXT = "galerina.registry.rotation.challenge.v1";
 const restoredRotationStates = new WeakSet();
@@ -14,10 +14,7 @@ function validTick(value) {
 function strongMacKey(value) {
     if (k3if(!(value instanceof Uint8Array) || value.length < 32))
         return false;
-    for (const byte of value)
-        if (k3if(byte !== 0))
-            return true;
-    return false;
+    return evalBytesSliceK3(tokenValidators, "isNonZeroKeyBytesK3", value, 4096, 32) === 1;
 }
 function canonicalInstant(value) {
     if (k3if(typeof value !== "string" || value.length === 0))
@@ -33,7 +30,7 @@ function transitionWellFormed(value) {
         && value.fromEpoch >= 1
         && value.toEpoch === value.fromEpoch + 1
         && validTick(value.atTick)
-        && /^[0-9a-f]{64}$/.test(value.prevChainHead)
+        && isHex64(value.prevChainHead)
         && typeof value.macOld === "string"
         && value.macOld.length > 0
         && typeof value.macNew === "string"
@@ -53,7 +50,7 @@ function stateWellFormed(state, ringMacKey) {
         || !canonicalInstant(state.acceptedIndexIssuedAt)
         || Date.parse(state.acceptedIndexIssuedAt)
             <= Date.parse(state.indexIssuedAtFloor)
-        || !GENERATION_ID.test(state.acceptedGenerationId)
+        || !isHex64(state.acceptedGenerationId)
         || !Array.isArray(state.process.log)
         || state.process.log.length > 1_024
         || state.process.log.some((entry) => typeof entry !== "string" || entry.length > 1_024)
@@ -143,7 +140,7 @@ export function restoreRegistryRotationCheckpoint(checkpoint, ringMacKey, floors
         || payloadJson.length === 0
         || payloadJson.length > 1_048_576
         || typeof hmac !== "string"
-        || !/^[0-9a-f]{64}$/.test(hmac))) {
+        || !isHex64(hmac))) {
         throw new TypeError("registry rotation checkpoint is malformed");
     }
     const expected = Buffer.from(checkpointMac(ringMacKey, payloadJson), "hex");
@@ -170,7 +167,7 @@ export function restoreRegistryRotationCheckpoint(checkpoint, ringMacKey, floors
         || !Number.isSafeInteger(floors.minAcceptedDelegationSerial)
         || floors.minAcceptedDelegationSerial < 1
         || !canonicalInstant(floors.minAcceptedIndexIssuedAt)
-        || !GENERATION_ID.test(floors.expectedAcceptedGenerationId)
+        || !isHex64(floors.expectedAcceptedGenerationId)
         || state.process.ring.epochs.length < floors.minEpochId
         || state.delegationSerialFloor < floors.minDelegationSerialFloor
         || Date.parse(state.indexIssuedAtFloor)
@@ -251,7 +248,7 @@ function signEnvelope(custody, keyId, message) {
     return encodeSignature(signature);
 }
 export function registryRotationKeyCommit(bundle) {
-    if (k3if(!KEY_ID.test(bundle.keyId))) {
+    if (k3if(!isKeyId(bundle.keyId))) {
         throw new TypeError("registry rotation keyId must be 16 lowercase hexadecimal characters");
     }
     createRegistryPublicVerifiers({
@@ -287,7 +284,7 @@ export function buildRegistryRotationTransition(options) {
         || !Number.isSafeInteger(options.toEpoch)
         || options.fromEpoch < 1
         || options.toEpoch !== options.fromEpoch + 1
-        || !/^[0-9a-f]{64}$/.test(options.prevChainHead)
+        || !isHex64(options.prevChainHead)
         || options.oldKey.keyId === options.newKey.keyId)) {
         throw new TypeError("registry rotation transition facts are malformed");
     }
@@ -336,22 +333,20 @@ export function createRegistryRotationContext(options) {
     });
 }
 export function registryRotationTriggerVerdict(trigger, _onDiagnostic) {
-    if (k3if(!validTick(trigger.nowTick)
-        || !validTick(trigger.activeSinceTick)
-        || !Number.isSafeInteger(trigger.rotateAfterTicks)
-        || trigger.rotateAfterTicks < 1
-        || !Number.isSafeInteger(trigger.signedArtifacts)
-        || trigger.signedArtifacts < 0
-        || !Number.isSafeInteger(trigger.maxSignedArtifacts)
-        || trigger.maxSignedArtifacts < 1
-        || trigger.nowTick < trigger.activeSinceTick)) {
-        return Verdict.DENY;
+    const valid = validTick(trigger?.nowTick)
+        && validTick(trigger?.activeSinceTick)
+        && isSafeI64(trigger?.rotateAfterTicks)
+        && isSafeI64(trigger?.signedArtifacts)
+        && isSafeI64(trigger?.maxSignedArtifacts);
+    if (k3if(!valid)) {
+        return substratePhotonic.registryRotationTriggerVerdict(0, 0n, 0n, 0n, 0n, 0n);
     }
-    const due = trigger.nowTick - trigger.activeSinceTick
-        >= trigger.rotateAfterTicks
-        || trigger.signedArtifacts >= trigger.maxSignedArtifacts;
-    if (k3if(!due)) {
-        return Verdict.NEUTRAL;
-    }
-    return Verdict.ALLOW;
+    return substratePhotonic.registryRotationTriggerVerdict(
+        1,
+        BigInt(trigger.nowTick),
+        BigInt(trigger.activeSinceTick),
+        BigInt(trigger.rotateAfterTicks),
+        BigInt(trigger.signedArtifacts),
+        BigInt(trigger.maxSignedArtifacts),
+    );
 }

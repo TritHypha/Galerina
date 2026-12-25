@@ -10,6 +10,13 @@ const MANIFEST_PATH = path.join(HERE, "build-manifest.json");
 
 const MODULES = [
   "tower_citizen_policy",
+  "trit_governance_algebra",
+  "quorum_lease_policy",
+  "transport_fsm_policy",
+  "compiled_policy_admission",
+  "precision_routing_policy",
+  "substrate_photonic_admission",
+  "tower_token_validators",
 ];
 
 function sha256(buf) {

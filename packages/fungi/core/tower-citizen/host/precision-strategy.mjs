@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { k3if, precisionRouting } from "./_k3.mjs";
 export const TECHNIQUE_SOURCE = {
     ternary: { engine: "microsoft/BitNet", license: "MIT" },
     fp4_block: { engine: "NVIDIA/TransformerEngine", license: "Apache-2.0" },
@@ -20,60 +20,68 @@ export const OP_SENSITIVITY = {
     kv_cache: 0.4,
 };
 export const LOOSE_TOLERANCE = 1e-3;
+const OP_CODE = {
+    embedding: 1,
+    attention: 2,
+    feedforward: 3,
+    normalization: 4,
+    output_head: 5,
+    kv_cache: 6,
+};
+const CODE_TO_PRECISION = { 1: "ternary", 2: "fp4_block", 3: "fp8", 4: "fp16" };
 export function routePrecision(opClass, ctx) {
-    if (k3if(!(opClass in OP_SENSITIVITY))) {
+    const opCode = Object.prototype.hasOwnProperty.call(OP_CODE, opClass) ? OP_CODE[opClass] : 0;
+    if (k3if(opCode === 0)) {
+        const prec = CODE_TO_PRECISION[precisionRouting.routePrecisionCode(0, 0, 0, 0, 0)] ?? "fp16";
         return {
             opClass,
-            precision: "fp16",
+            precision: prec,
             scheduling: "dynamic",
-            sourceEngine: TECHNIQUE_SOURCE["fp16"].engine,
+            sourceEngine: TECHNIQUE_SOURCE[prec].engine,
             reason: `unrecognized op class '${opClass}' — denied to the fp16 full-precision floor (deny-by-default)`,
         };
     }
     const sensitivity = OP_SENSITIVITY[opClass];
-    let precision;
+    const airGapped = ctx.airGapped ? 1 : 0;
+    const tier1 = ctx.governanceTier === 1 ? 1 : 0;
+    const fp4Hw = ctx.fp4HardwareAvailable ? 1 : 0;
+    const looseTol = ctx.tolerance !== undefined && ctx.tolerance >= LOOSE_TOLERANCE ? 1 : 0;
+    const precCode = precisionRouting.routePrecisionCode(opCode, airGapped, tier1, fp4Hw, looseTol);
+    const branchCode = precisionRouting.routePrecisionBranchCode(opCode, airGapped, tier1, fp4Hw, looseTol);
+    const precision = CODE_TO_PRECISION[precCode] ?? "fp16";
     let reason;
-    if (k3if(sensitivity >= 0.85)) {
-        precision = "fp16";
-        reason = `op '${opClass}' sensitivity ${sensitivity} ≥ 0.85 — full precision required`;
-    }
-    else if (k3if(ctx.airGapped || ctx.governanceTier === 1)) {
-        if (k3if(sensitivity >= 0.7)) {
-            precision = "fp8";
+    switch (branchCode) {
+        case 1:
+            reason = `op '${opClass}' sensitivity ${sensitivity} ≥ 0.85 — full precision required`;
+            break;
+        case 2:
             reason = `air-gapped, but op '${opClass}' sensitivity ${sensitivity} → fp8 over ternary`;
-        }
-        else {
-            precision = "ternary";
+            break;
+        case 3:
             reason = `air-gapped/tier-1 + op '${opClass}' tolerant (sensitivity ${sensitivity}) → BitNet ternary`;
-        }
+            break;
+        case 4:
+            reason = `Blackwell present + op '${opClass}' bandwidth-bound → NVFP4 block-scaled`;
+            break;
+        case 5:
+            reason = `Blackwell present + op '${opClass}' tolerant → NVFP4 throughput path`;
+            break;
+        case 6:
+            reason = `weight-heavy op '${opClass}' (sensitivity ${sensitivity}) → BitNet ternary`;
+            break;
+        case 8:
+            reason = `op '${opClass}' (sensitivity ${sensitivity}) + declared tolerance ${ctx.tolerance} ≥ ${LOOSE_TOLERANCE} → low-bit ternary lane`;
+            break;
+        default:
+            reason = `op '${opClass}' moderate sensitivity ${sensitivity} → fp8 balance`;
+            break;
     }
-    else if (k3if(ctx.fp4HardwareAvailable && (opClass === "kv_cache" || opClass === "attention"))) {
-        precision = "fp4_block";
-        reason = `Blackwell present + op '${opClass}' bandwidth-bound → NVFP4 block-scaled`;
-    }
-    else if (k3if(ctx.fp4HardwareAvailable && sensitivity < 0.5)) {
-        precision = "fp4_block";
-        reason = `Blackwell present + op '${opClass}' tolerant → NVFP4 throughput path`;
-    }
-    else if (k3if(sensitivity < 0.4)) {
-        precision = "ternary";
-        reason = `weight-heavy op '${opClass}' (sensitivity ${sensitivity}) → BitNet ternary`;
-    }
-    else {
-        precision = "fp8";
-        reason = `op '${opClass}' moderate sensitivity ${sensitivity} → fp8 balance`;
-    }
-    if (k3if(ctx.tolerance !== undefined &&
-        ctx.tolerance >= LOOSE_TOLERANCE &&
-        sensitivity < 0.7 &&
-        precision === "fp8")) {
-        precision = "ternary";
-        reason = `op '${opClass}' (sensitivity ${sensitivity}) + declared tolerance ${ctx.tolerance} ≥ ${LOOSE_TOLERANCE} → low-bit ternary lane`;
-    }
-    const scheduling = ctx.maxLatencyMs !== undefined && ctx.maxLatencyMs > 0
-        ? "deterministic_static"
-        : "dynamic";
-    if (k3if(scheduling === "deterministic_static")) {
+    const staticSched = precisionRouting.schedulingStaticK3(
+        ctx.maxLatencyMs !== undefined ? 1 : 0,
+        ctx.maxLatencyMs !== undefined && ctx.maxLatencyMs > 0 ? 1 : 0,
+    ) === 1;
+    const scheduling = staticSched ? "deterministic_static" : "dynamic";
+    if (k3if(staticSched)) {
         reason += ` · Groq-style static schedule (latency bound ${ctx.maxLatencyMs}ms)`;
     }
     return {

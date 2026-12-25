@@ -1,0 +1,137 @@
+@version 1
+
+/// Pure zero-trust substrate erasure obligation, storage substrate admission,
+/// photonic config admission, and registry rotation trigger policies
+/// for @galerina/tower-citizen.
+
+pure flow effectiveEraseModelCode(attested: Int, claimedOverwrite: Int) -> Int
+contract {
+  intent { "Return 1=overwrite iff attested==1 and claimedOverwrite==1, else 0=crypto-only." }
+  effects {}
+}
+{
+  if attested != 1 { return 0 }
+  if claimedOverwrite != 1 { return 0 }
+  return 1
+}
+
+pure flow admitSubstrateWriteVerdictK3(eraseModelOverwrite: Int, isSecretTainted: Int, isSealed: Int) -> Int
+contract {
+  intent { "Return +1=ALLOW when overwrite-erasable, non-secret, or KEM-DEM sealed; -1=DENY for cleartext secret on crypto-only." }
+  effects {}
+}
+{
+  if eraseModelOverwrite == 1 { return 1 }
+  if isSecretTainted != 1 { return 1 }
+  if isSealed == 1 { return 1 }
+  return -1
+}
+
+pure flow admitStorageSubstrateGateCode(
+  hasAttestation: Int,
+  manifestWellFormed: Int,
+  hasSignature: Int,
+  hasPublicKey: Int,
+  sigVerified: Int,
+  signerMismatch: Int,
+  hasKeyId: Int,
+  hasRevocationCheck: Int,
+  isOverwriteModel: Int,
+  revocationCheckOk: Int,
+  revoked: Int,
+  manifestCapMatches: Int,
+  callerHasCap: Int
+) -> Int
+contract {
+  intent { "Return 0=ALLOW, 1=no_attestation(UNKNOWN), 2..12=exact fail-closed DENY gate index." }
+  effects {}
+}
+{
+  if hasAttestation != 1 { return 1 }
+  if manifestWellFormed != 1 { return 2 }
+  if hasSignature != 1 { return 3 }
+  if hasPublicKey != 1 { return 4 }
+  if sigVerified != 1 { return 5 }
+  if signerMismatch == 1 { return 6 }
+  if hasKeyId != hasRevocationCheck { return 7 }
+  if isOverwriteModel == 1 {
+    if hasRevocationCheck != 1 { return 8 }
+    if revocationCheckOk != 1 { return 9 }
+    if revoked == 1 { return 10 }
+    if manifestCapMatches != 1 { return 11 }
+    if callerHasCap != 1 { return 12 }
+    return 0
+  }
+  if hasRevocationCheck == 1 {
+    if revocationCheckOk != 1 { return 9 }
+    if revoked == 1 { return 10 }
+    if manifestCapMatches != 1 { return 11 }
+    if callerHasCap != 1 { return 12 }
+    return 0
+  }
+  if manifestCapMatches != 1 { return 11 }
+  if callerHasCap != 1 { return 12 }
+  return 0
+}
+
+pure flow admitPhotonicConfigGateCode(
+  hasAttestation: Int,
+  manifestWellFormed: Int,
+  hashMatches: Int,
+  hashPinned: Int,
+  hasSignature: Int,
+  hasPublicKey: Int,
+  sigVerified: Int,
+  signerMismatch: Int,
+  hasKeyIdAndCheck: Int,
+  revocationCheckOk: Int,
+  revoked: Int,
+  manifestCapMatches: Int,
+  callerHasCap: Int
+) -> Int
+contract {
+  intent { "Return 0=ALLOW, 1=no_attestation(UNKNOWN), 2..13=exact fail-closed DENY gate index." }
+  effects {}
+}
+{
+  if hasAttestation != 1 { return 1 }
+  if manifestWellFormed != 1 { return 2 }
+  if hashMatches != 1 { return 3 }
+  if hashPinned != 1 { return 4 }
+  if hasSignature != 1 { return 5 }
+  if hasPublicKey != 1 { return 6 }
+  if sigVerified != 1 { return 7 }
+  if signerMismatch == 1 { return 8 }
+  if hasKeyIdAndCheck != 1 { return 9 }
+  if revocationCheckOk != 1 { return 10 }
+  if revoked == 1 { return 11 }
+  if manifestCapMatches != 1 { return 12 }
+  if callerHasCap != 1 { return 13 }
+  return 0
+}
+
+pure flow registryRotationTriggerVerdict(
+  inputsValid: Int,
+  nowTick: Int64,
+  activeSinceTick: Int64,
+  rotateAfterTicks: Int64,
+  signedArtifacts: Int64,
+  maxSignedArtifacts: Int64
+) -> Int
+contract {
+  intent { "Return -1=DENY on invalid inputs, +1=ALLOW when rotation is due, 0=NEUTRAL when not yet due." }
+  effects {}
+}
+{
+  if inputsValid != 1 { return -1 }
+  if nowTick < 0 { return -1 }
+  if activeSinceTick < 0 { return -1 }
+  if rotateAfterTicks < 1 { return -1 }
+  if signedArtifacts < 0 { return -1 }
+  if maxSignedArtifacts < 1 { return -1 }
+  if nowTick < activeSinceTick { return -1 }
+  let elapsed: Int64 = nowTick - activeSinceTick
+  if elapsed >= rotateAfterTicks { return 1 }
+  if signedArtifacts >= maxSignedArtifacts { return 1 }
+  return 0
+}

@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { evalSliceK3, k3if, tokenValidators } from "./_k3.mjs";
 import { createHash } from "node:crypto";
 import { types as utilTypes } from "node:util";
 const PLUGIN_METADATA_KEYS = [
@@ -38,13 +38,13 @@ export function snapshotPluginMetadata(value) {
     const license = read("license");
     const maxMemoryMB = read("maxMemoryMB");
     const capabilityMask = read("capabilityMask");
-    if (k3if(typeof engineId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(engineId))) {
+    if (k3if(evalSliceK3(tokenValidators, "isCanonicalId128K3", engineId, 128) !== 1)) {
         throw new Error("plugin metadata engineId is not canonical");
     }
     if (k3if(typeof artifactPath !== "string" || artifactPath.length === 0 || artifactPath.length > 4096 || artifactPath.includes("\0"))) {
         throw new Error("plugin metadata artifactPath is invalid");
     }
-    if (k3if(typeof artifactHash !== "string" || !/^sha256:[A-Za-z0-9._-]+$/.test(artifactHash))) {
+    if (k3if(evalSliceK3(tokenValidators, "isSha256TokenStrictK3", artifactHash, 512) !== 1)) {
         throw new Error("plugin metadata artifactHash is invalid");
     }
     if (k3if(governanceTier !== 1 && governanceTier !== 2 && governanceTier !== 3)) {

@@ -1,0 +1,64 @@
+@version 1
+
+/// Pure zero-trust compiled AI governance policy bitmask, certified trap classifier,
+/// and substrate dead-zone dispatch admission for @galerina/tower-citizen.
+
+pure flow compilePolicyFlags(hasAllowlist: Int, denyHostNative: Int, hasCallBudget: Int, hasTokenBudget: Int, hasCostCeiling: Int) -> Int
+contract {
+  intent { "Compute 5-bit policy flag bitmask from binary feature flags (0 or 1); out-of-domain returns 0." }
+  effects {}
+}
+{
+  if hasAllowlist < 0 { return 0 }
+  if hasAllowlist > 1 { return 0 }
+  if denyHostNative < 0 { return 0 }
+  if denyHostNative > 1 { return 0 }
+  if hasCallBudget < 0 { return 0 }
+  if hasCallBudget > 1 { return 0 }
+  if hasTokenBudget < 0 { return 0 }
+  if hasTokenBudget > 1 { return 0 }
+  if hasCostCeiling < 0 { return 0 }
+  if hasCostCeiling > 1 { return 0 }
+  return hasAllowlist + (denyHostNative * 2) + (hasCallBudget * 4) + (hasTokenBudget * 8) + (hasCostCeiling * 16)
+}
+
+pure flow certifiedTrapCode(certified: Int, hasAllowlist: Int, hasTokenBudget: Int, hasCostCeiling: Int, denyHostNative: Int) -> Int
+contract {
+  intent { "Return 0=ok, 1=ERR_CERTIFIED_NO_ALLOWLIST, 2=ERR_CERTIFIED_NO_TOKEN_BUDGET, 3=ERR_CERTIFIED_NO_COST_CEILING, 4=ERR_CERTIFIED_HOST_NATIVE_OPEN." }
+  effects {}
+}
+{
+  if certified != 1 { return 0 }
+  if hasAllowlist != 1 { return 1 }
+  if hasTokenBudget != 1 { return 2 }
+  if hasCostCeiling != 1 { return 3 }
+  if denyHostNative != 1 { return 4 }
+  return 0
+}
+
+pure flow revoteNValidK3(n: Int) -> Int
+contract {
+  intent { "Return +1 iff revote N is an odd integer >= 1, else -1." }
+  effects {}
+}
+{
+  if n < 1 { return -1 }
+  if n % 2 == 0 { return -1 }
+  return 1
+}
+
+pure flow deadzoneActionCode(policyKind: Int, revoteN: Int, revoteResultValue: Int) -> Int
+contract {
+  intent { "Deadzone dispatch: 1=trap, 2=invalid_revote_n, 3=revote_still_indeterminate, 4=accept_revote, 5=fallback_digital, 6=unsupported." }
+  effects {}
+}
+{
+  if policyKind == 0 { return 1 }
+  if policyKind == 1 {
+    if revoteNValidK3(revoteN) != 1 { return 2 }
+    if revoteResultValue == 0 { return 3 }
+    return 4
+  }
+  if policyKind == 2 { return 5 }
+  return 6
+}

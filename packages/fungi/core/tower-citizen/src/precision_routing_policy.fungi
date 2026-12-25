@@ -1,0 +1,125 @@
+@version 1
+
+/// Pure zero-trust integer-milliunit precision routing policy for @galerina/tower-citizen.
+/// OpClass codes: 0=unknown, 1=embedding(200), 2=attention(600), 3=feedforward(300),
+///                4=normalization(900), 5=output_head(800), 6=kv_cache(400).
+/// Precision codes: 1=ternary, 2=fp4_block, 3=fp8, 4=fp16.
+
+pure flow opSensitivityMilli(opCode: Int) -> Int
+contract {
+  intent { "Return exact sensitivity in milli-units (0..1000), or -1 for unknown opClass." }
+  effects {}
+}
+{
+  if opCode == 1 { return 200 }
+  if opCode == 2 { return 600 }
+  if opCode == 3 { return 300 }
+  if opCode == 4 { return 900 }
+  if opCode == 5 { return 800 }
+  if opCode == 6 { return 400 }
+  return -1
+}
+
+pure flow routePrecisionBaseCode(opCode: Int, airGapped: Int, tier1: Int, fp4Hw: Int) -> Int
+contract {
+  intent { "Compute base precision code before loose-tolerance override: 1=ternary, 2=fp4_block, 3=fp8, 4=fp16." }
+  effects {}
+}
+{
+  let sens: Int = opSensitivityMilli(opCode)
+  if sens < 0 { return 4 }
+  if sens >= 850 { return 4 }
+  if airGapped == 1 {
+    if sens >= 700 { return 3 }
+    return 1
+  }
+  if tier1 == 1 {
+    if sens >= 700 { return 3 }
+    return 1
+  }
+  if fp4Hw == 1 {
+    if opCode == 6 { return 2 }
+    if opCode == 2 { return 2 }
+    if sens < 500 { return 2 }
+    return 3
+  }
+  if sens < 400 { return 1 }
+  return 3
+}
+
+pure flow routePrecisionCode(opCode: Int, airGapped: Int, tier1: Int, fp4Hw: Int, looseTolerance: Int) -> Int
+contract {
+  intent { "Compute final precision code (1=ternary, 2=fp4_block, 3=fp8, 4=fp16) with loose-tolerance downgrade." }
+  effects {}
+}
+{
+  let sens: Int = opSensitivityMilli(opCode)
+  if sens < 0 { return 4 }
+  let base: Int = routePrecisionBaseCode(opCode, airGapped, tier1, fp4Hw)
+  if looseTolerance == 1 {
+    if sens < 700 {
+      if base == 3 { return 1 }
+      return base
+    }
+    return base
+  }
+  return base
+}
+
+pure flow routePrecisionBranchCode(opCode: Int, airGapped: Int, tier1: Int, fp4Hw: Int, looseTolerance: Int) -> Int
+contract {
+  intent { "Return branch code 0..8 identifying exact precision routing reason." }
+  effects {}
+}
+{
+  let sens: Int = opSensitivityMilli(opCode)
+  if sens < 0 { return 0 }
+  if sens >= 850 { return 1 }
+  let base: Int = routePrecisionBaseCode(opCode, airGapped, tier1, fp4Hw)
+  if looseTolerance == 1 {
+    if sens < 700 {
+      if base == 3 { return 8 }
+      return routePrecisionBaseBranchCode(opCode, airGapped, tier1, fp4Hw)
+    }
+    return routePrecisionBaseBranchCode(opCode, airGapped, tier1, fp4Hw)
+  }
+  return routePrecisionBaseBranchCode(opCode, airGapped, tier1, fp4Hw)
+}
+
+pure flow routePrecisionBaseBranchCode(opCode: Int, airGapped: Int, tier1: Int, fp4Hw: Int) -> Int
+contract {
+  intent { "Return base branch code 0..7 before loose-tolerance override." }
+  effects {}
+}
+{
+  let sens: Int = opSensitivityMilli(opCode)
+  if sens < 0 { return 0 }
+  if sens >= 850 { return 1 }
+  if airGapped == 1 {
+    if sens >= 700 { return 2 }
+    return 3
+  }
+  if tier1 == 1 {
+    if sens >= 700 { return 2 }
+    return 3
+  }
+  if fp4Hw == 1 {
+    if opCode == 6 { return 4 }
+    if opCode == 2 { return 4 }
+    if sens < 500 { return 5 }
+    return 7
+  }
+  if sens < 400 { return 6 }
+  return 7
+}
+
+pure flow schedulingStaticK3(hasLatencyBound: Int, latencyPositive: Int) -> Int
+contract {
+  intent { "Return +1 for deterministic_static scheduling when maxLatencyMs > 0, else -1 (dynamic)." }
+  effects {}
+}
+{
+  if hasLatencyBound != 1 { return -1 }
+  if latencyPositive != 1 { return -1 }
+  return 1
+}

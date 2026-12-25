@@ -1,0 +1,50 @@
+@version 1
+
+/// Pure zero-trust quorum and lease admission policies for @galerina/tower-citizen.
+/// Uses Int64 timestamps for full epoch millisecond range without i32 truncation.
+
+pure flow quorumVerdictCode(malformed: Int, distinctApprovals: Int, threshold: Int) -> Int
+contract {
+  intent { "Return 2=K3_UNKNOWN on malformed/invalid threshold, +1=ALLOW if distinctApprovals >= threshold, else -1=DENY." }
+  effects {}
+}
+{
+  if malformed != 0 { return 2 }
+  if threshold < 1 { return 2 }
+  if distinctApprovals < 0 { return 2 }
+  if distinctApprovals >= threshold { return 1 }
+  return -1
+}
+
+pure flow quorumReasonCode(verdictCode: Int, malformed: Int) -> Int
+contract {
+  intent { "Map quorum outcome to reason code: 0=none(authorized), 1=malformed, 2=insufficient_quorum." }
+  effects {}
+}
+{
+  if verdictCode == 1 { return 0 }
+  if malformed != 0 { return 1 }
+  return 2
+}
+
+pure flow leaseVerdictInt64(wellFormed: Int, nowMs: Int64, notAfterMs: Int64) -> Int
+contract {
+  intent { "Return 2=K3_UNKNOWN if not wellFormed, +1=ALLOW iff nowMs < notAfterMs, else -1=DENY." }
+  effects {}
+}
+{
+  if wellFormed != 1 { return 2 }
+  if nowMs < notAfterMs { return 1 }
+  return -1
+}
+
+pure flow leaseReasonCode(verdictCode: Int, wellFormed: Int) -> Int
+contract {
+  intent { "Map lease outcome to reason code: 0=none(authorized), 1=expired, 2=malformed." }
+  effects {}
+}
+{
+  if verdictCode == 1 { return 0 }
+  if wellFormed == 1 { return 1 }
+  return 2
+}

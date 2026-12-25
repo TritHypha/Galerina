@@ -1,5 +1,5 @@
-import { k3if } from "./_k3.mjs";
-import { Verdict, decideAtBoundary, } from "./three-valued-governance.mjs";
+import { isSafeI32, k3if, quorumLease } from "./_k3.mjs";
+import { Verdict, decideAtBoundary } from "./three-valued-governance.mjs";
 function isValidVote(v) {
     if (k3if(v === null || typeof v !== "object"))
         return false;
@@ -11,7 +11,7 @@ function isValidVote(v) {
 function tally(votes, m) {
     if (k3if(!Array.isArray(votes)))
         return { malformed: true, distinctApprovals: 0 };
-    if (k3if(typeof m !== "number" || !Number.isInteger(m) || m < 1))
+    if (k3if(!isSafeI32(m) || m < 1))
         return { malformed: true, distinctApprovals: 0 };
     const bySigner = new Map();
     for (const v of votes) {
@@ -28,21 +28,21 @@ function tally(votes, m) {
             approvals += 1;
     return { malformed: false, distinctApprovals: approvals };
 }
+function decodeVerdict(code) {
+    return code === 1 ? Verdict.ALLOW : code === -1 ? Verdict.DENY : Verdict.INDETERMINATE;
+}
 export function quorumVerdict(votes, m) {
     const t = tally(votes, m);
-    if (k3if(t.malformed))
-        return Verdict.INDETERMINATE;
-    return t.distinctApprovals >= m ? Verdict.ALLOW : Verdict.DENY;
+    const code = quorumLease.quorumVerdictCode(t.malformed ? 1 : 0, t.distinctApprovals, isSafeI32(m) ? m : 0);
+    return decodeVerdict(code);
 }
 export function checkQuorum(votes, m, onDiagnostic) {
     const t = tally(votes, m);
-    const verdict = t.malformed
-        ? Verdict.INDETERMINATE
-        : t.distinctApprovals >= m
-            ? Verdict.ALLOW
-            : Verdict.DENY;
+    const code = quorumLease.quorumVerdictCode(t.malformed ? 1 : 0, t.distinctApprovals, isSafeI32(m) ? m : 0);
+    const verdict = decodeVerdict(code);
     const boundary = decideAtBoundary(verdict, onDiagnostic);
-    const reason = boundary.authorized ? null : t.malformed ? "malformed" : "insufficient_quorum";
+    const reasonCode = quorumLease.quorumReasonCode(code, t.malformed ? 1 : 0);
+    const reason = reasonCode === 0 ? null : reasonCode === 1 ? "malformed" : "insufficient_quorum";
     return {
         ...boundary,
         threshold: typeof m === "number" && Number.isFinite(m) ? m : 0,

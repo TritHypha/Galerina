@@ -1,12 +1,11 @@
-import { k3if } from "./_k3.mjs";
+import { evalSliceK3, k3if, tokenValidators } from "./_k3.mjs";
 import { randomUUID } from "node:crypto";
 import { AuditLogger } from "./audit-logger.mjs";
 import { PluginSandbox, snapshotPluginMetadata } from "./plugin-sandbox.mjs";
 import { verifyPluginManifest, artifactBytesHash } from "./plugin-manifest.mjs";
-const CORRELATION_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 function admittedCorrelationId(value) {
     const id = value ?? `CORR-${randomUUID()}`;
-    if (k3if(!CORRELATION_ID.test(id))) {
+    if (k3if(evalSliceK3(tokenValidators, "isCanonicalId128K3", id, 128) !== 1)) {
         throw new Error("ERR_CORRELATION_ID_INVALID: correlationId must be 1..128 canonical ASCII characters");
     }
     return id;
@@ -67,7 +66,7 @@ export class TowerRuntime {
                 throw new Error(`FUNGI-ASSIMILATE-002: Tower at capacity (${this.config.maxPlugins} plugins). Evict a plugin first.`);
             }
             const ah = metadata.artifactHash;
-            if (k3if(typeof ah !== "string" || !/^sha256:.+/.test(ah) || typeof metadata.engineId !== "string" || metadata.engineId.length === 0)) {
+            if (k3if(evalSliceK3(tokenValidators, "isSha256PrefixedNonEmptyK3", ah, 4096) !== 1 || typeof metadata.engineId !== "string" || metadata.engineId.length === 0)) {
                 const ev = this.audit.trap(corrId, typeof ah === "string" && ah ? ah : "sha256:0", metadata.engineId ?? "?", "ERR_UNVERIFIED_METADATA", { reason: "plugin metadata lacks a well-formed artifactHash / engineId", artifactHash: ah });
                 throw new Error(`FUNGI-ASSIMILATE-003: plugin metadata is unverifiable (artifactHash=${JSON.stringify(ah)}) — refusing to load (fail-closed). AuditEvent: ${ev.eventId}`);
             }

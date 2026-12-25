@@ -1,4 +1,4 @@
-import { k3if } from "./_k3.mjs";
+import { isSafeI32, k3if, tritAlgebra } from "./_k3.mjs";
 import { SecurityTrap, minTrit, maxTrit, negTrit } from "./trit-gates.mjs";
 export const K3_UNKNOWN = Object.freeze({
     kind: "K3_UNKNOWN",
@@ -15,7 +15,7 @@ export const Verdict = Object.freeze({
     INDETERMINATE: K3_UNKNOWN,
 });
 export function asVerdict(t) {
-    if (k3if(t === -1 || t === 0 || t === 1))
+    if (k3if(isSafeI32(t) && tritAlgebra.isValidTritK3(t) === 1))
         return t;
     throw new Error(`asVerdict: ${describe(t)} is not a governance verdict trit (expected -1, 0, or 1) — fail-closed`);
 }
@@ -34,25 +34,21 @@ function operand(v, where) {
         return v;
     throw new SecurityTrap(`${where}: ${describe(v)} is neither a trit nor the K3_UNKNOWN sentinel — fail-closed`);
 }
+function encodeOperand(v) { return isK3Unknown(v) ? 2 : v; }
+function decodeOperand(c) { return c === 2 ? K3_UNKNOWN : asVerdict(c); }
 export function vAnd(a, b) {
     const x = operand(a, "vAnd");
     const y = operand(b, "vAnd");
-    if (k3if(isK3Unknown(x) || isK3Unknown(y)))
-        return K3_UNKNOWN;
-    return asVerdict(minTrit(x, y));
+    return decodeOperand(tritAlgebra.verdictAnd(encodeOperand(x), encodeOperand(y)));
 }
 export function vOr(a, b) {
     const x = operand(a, "vOr");
     const y = operand(b, "vOr");
-    if (k3if(isK3Unknown(x) || isK3Unknown(y)))
-        return K3_UNKNOWN;
-    return asVerdict(maxTrit(x, y));
+    return decodeOperand(tritAlgebra.verdictOr(encodeOperand(x), encodeOperand(y)));
 }
 export function vNot(a) {
     const x = operand(a, "vNot");
-    if (k3if(isK3Unknown(x)))
-        return K3_UNKNOWN;
-    return asVerdict(negTrit(x));
+    return decodeOperand(tritAlgebra.verdictNot(encodeOperand(x)));
 }
 export function allOf(verdicts) {
     if (k3if(verdicts.length === 0))
@@ -65,10 +61,10 @@ export function anyOf(verdicts) {
     return verdicts.reduce((acc, v) => vOr(acc, v));
 }
 export function collapse(v) {
-    return v === Verdict.ALLOW ? "allow" : "deny";
+    return authorize(v) ? "allow" : "deny";
 }
 export function authorize(v) {
-    return v === Verdict.ALLOW;
+    return isSafeI32(v) && tritAlgebra.verdictAuthorizeK3(v) === 1;
 }
 export const GOV_3VL_DIAGNOSTIC = "FUNGI-GOV-3VL-001";
 function unknownDiagnostic() {
@@ -80,8 +76,8 @@ function unknownDiagnostic() {
     };
 }
 export function decideAtBoundary(v, onDiagnostic) {
-    const isTrit = v === -1 || v === 0 || v === 1;
-    const diagnostic = isTrit
+    const diagPresent = !isSafeI32(v) || tritAlgebra.boundaryDiagnosticPresentK3(v) === 1;
+    const diagnostic = !diagPresent
         ? { kind: "NONE" }
         : { kind: "PRESENT", ...unknownDiagnostic() };
     if (k3if(diagnostic.kind === "PRESENT" && onDiagnostic)) {
@@ -137,13 +133,14 @@ export function consensusTritN(votes) {
             nonZero = true;
         sum += v;
     }
-    if (k3if(unknown || votes.length === 0))
-        return K3_UNKNOWN;
-    if (k3if(sum > 0))
-        return Verdict.ALLOW;
-    if (k3if(sum < 0))
-        return Verdict.DENY;
-    return nonZero ? K3_UNKNOWN : Verdict.NEUTRAL;
+    const clampedSum = sum > 0 ? 1 : sum < 0 ? -1 : 0;
+    const code = tritAlgebra.consensusTritNVerdict(
+        isSafeI32(votes.length) ? votes.length : 1,
+        unknown ? 1 : 0,
+        nonZero ? 1 : 0,
+        clampedSum,
+    );
+    return decodeOperand(code);
 }
 export function collapseConfidence(p, allowThreshold = 0.5) {
     const { pDeny, pUnknown, pAllow } = p;

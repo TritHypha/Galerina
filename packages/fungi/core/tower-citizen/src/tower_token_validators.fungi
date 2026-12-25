@@ -1,0 +1,308 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte/token validators for @galerina/tower-citizen.
+/// Replaces all host JS regex validators and key-byte zero scans using zero-import Slice.readU8.
+
+pure flow combineAnyOne(acc: Int, item: Int) -> Int
+contract {
+  intent { "Return 1 if either acc == 1 or item == 1, else 0." }
+  effects {}
+}
+{
+  if acc == 1 { return 1 }
+  if item == 1 { return 1 }
+  return 0
+}
+
+pure flow isNonZeroByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff b != 0, else 0." }
+  effects {}
+}
+{
+  if b != 0 { return 1 }
+  return 0
+}
+
+pure flow base64PadCount(last: Int, prev: Int) -> Int
+contract {
+  intent { "Return trailing '=' padding count (0, 1, or 2) from final two bytes." }
+  effects {}
+}
+{
+  if last != 61 { return 0 }
+  if prev == 61 { return 2 }
+  return 1
+}
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 iff both acc and item are +1, else -1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+pure flow isLowerHexByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9a-f], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 102 { return 1 }
+  return -1
+}
+
+pure flow isAnyHexByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9a-fA-F], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  if b < 65 { return -1 }
+  if b <= 70 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 102 { return 1 }
+  return -1
+}
+
+pure flow isNonZeroHexByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [1-9a-fA-F], else -1." }
+  effects {}
+}
+{
+  if b == 48 { return -1 }
+  return isAnyHexByte(b)
+}
+
+pure flow isAlphaNumByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  if b < 65 { return -1 }
+  if b <= 90 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 122 { return 1 }
+  return -1
+}
+
+pure flow isCanonicalIdContinueByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9._:-], else -1." }
+  effects {}
+}
+{
+  if b == 45 { return 1 }
+  if b == 46 { return 1 }
+  if b == 58 { return 1 }
+  if b == 95 { return 1 }
+  return isAlphaNumByte(b)
+}
+
+pure flow isSha256TailByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9._-], else -1." }
+  effects {}
+}
+{
+  if b == 45 { return 1 }
+  if b == 46 { return 1 }
+  if b == 95 { return 1 }
+  return isAlphaNumByte(b)
+}
+
+pure flow isBase64DataByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9+/], else -1." }
+  effects {}
+}
+{
+  if b == 43 { return 1 }
+  if b == 47 { return 1 }
+  return isAlphaNumByte(b)
+}
+
+pure flow isHexFixedLowerK3(base: Int, len: Int, expectedLen: Int) -> Int
+contract {
+  intent { "Validate ^[0-9a-f]{expectedLen}$ in linear memory (expectedLen in 1..128)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if expectedLen < 1 { return 0 }
+  if expectedLen > 128 { return 0 }
+  if len != expectedLen { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isLowerHexByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isNonZeroHexCommitK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate key-ring commit: length 32..512, ^[0-9a-fA-F]+$, contains at least one [1-9a-fA-F]." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 32 { return -1 }
+  if len > 512 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut allHex: Int = 1
+  mut hasNonZero: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    allHex = combineAllOk(allHex, isAnyHexByte(b))
+    hasNonZero = combineAnyOne(hasNonZero, isNonZeroHexByte(b))
+    i = i + 1
+  }
+  if allHex != 1 { return -1 }
+  if hasNonZero != 1 { return -1 }
+  return 1
+}
+
+pure flow isCanonicalId128K3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$ (correlationId / engineId)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 { return -1 }
+  if len > 128 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAlphaNumByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isCanonicalIdContinueByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow hasSha256PrefixK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 iff bytes[0..6] == 'sha256:' and len >= 8, else -1." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 8 { return -1 }
+  if len > 4096 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return -1 }
+  if Slice.readU8(base, len, 1) != 104 { return -1 }
+  if Slice.readU8(base, len, 2) != 97 { return -1 }
+  if Slice.readU8(base, len, 3) != 50 { return -1 }
+  if Slice.readU8(base, len, 4) != 53 { return -1 }
+  if Slice.readU8(base, len, 5) != 54 { return -1 }
+  if Slice.readU8(base, len, 6) != 58 { return -1 }
+  return 1
+}
+
+pure flow isSha256TokenStrictK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^sha256:[A-Za-z0-9._-]+$ (len 8..512) in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 8 { return -1 }
+  if len > 512 { return -1 }
+  if hasSha256PrefixK3(base, len) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 7
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isSha256TailByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isSha256PrefixedNonEmptyK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^sha256:.+ (no newline immediately after prefix; len 8..4096) in linear memory." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 8 { return -1 }
+  if len > 4096 { return -1 }
+  if hasSha256PrefixK3(base, len) != 1 { return -1 }
+  let b7: Int = Slice.readU8(base, len, 7)
+  if b7 == 10 { return -1 }
+  if b7 == 13 { return -1 }
+  return 1
+}
+
+pure flow isBase64SignatureK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate non-empty base64 multiple of 4: ^[A-Za-z0-9+/]+={0,2}$ (len 4..8192)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 4 { return -1 }
+  if len > 8192 { return -1 }
+  if len % 4 != 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  let last: Int = Slice.readU8(base, len, len - 1)
+  let prev: Int = Slice.readU8(base, len, len - 2)
+  let padCount: Int = base64PadCount(last, prev)
+  if padCount < 0 { return -1 }
+  if padCount > 2 { return -1 }
+  let dataLen: Int = len - padCount
+  if dataLen < 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < dataLen {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isBase64DataByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isNonZeroKeyBytesK3(base: Int, len: Int, minLen: Int) -> Int
+contract {
+  intent { "Return +1 iff key bytes have length in minLen..4096 and contain at least one non-zero byte." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if minLen < 1 { return 0 }
+  if len < minLen { return -1 }
+  if len > 4096 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut hasNonZero: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    hasNonZero = combineAnyOne(hasNonZero, isNonZeroByte(b))
+    i = i + 1
+  }
+  if hasNonZero != 1 { return -1 }
+  return 1
+}
