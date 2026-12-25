@@ -9,22 +9,75 @@
   "modules": {
     "data_response_contract_policy": [
       "isBinaryFlag",
+      "isK3Verdict",
       "conditionVerdictK3",
-      "dataresponseContractAdmissionK3"
+      "dataresponseContractAdmissionK3",
+      "requiredTextBlankK3",
+      "mappingEntryNameMissingK3",
+      "isZeroLengthK3",
+      "rawModelReturnK3",
+      "vocabularyUnknownK3",
+      "duplicateTargetK3",
+      "sourceFieldUnknownK3",
+      "sensitiveFieldExposedK3",
+      "piiFieldExposedK3",
+      "ownPropertyIncludedK3",
+      "fieldDroppedK3",
+      "isNonNegativeSafeI64K3",
+      "countInvalidK3"
+    ],
+    "data_response_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "conditionVerdictK3",
+      "bytesEqualK3",
+      "isAsciiTrimWsByte",
+      "wsStepAt",
+      "markFoundIfZero",
+      "nextWsIndex",
+      "isNonBlankTrimmedK3",
+      "isResponseFieldClassificationPublicAt",
+      "isResponseFieldClassificationInternalAt",
+      "isResponseFieldClassificationPiiAt",
+      "isResponseFieldClassificationSecretAt",
+      "isResponseFieldClassificationCredentialAt",
+      "classifyResponseFieldClassification",
+      "isKnownResponseFieldClassificationK3",
+      "isForbiddenInResponseK3",
+      "isPiiClassificationK3",
+      "isResponseReportKindApiAt",
+      "isResponseReportKindArchiveAt",
+      "classifyResponseReportKind",
+      "isKnownResponseReportKindK3",
+      "isSeverityWarningAt",
+      "isWarningSeverityK3"
     ]
   },
   "artifacts": {
     "src/data_response_contract_policy.fungi": {
-      "bytes": 1250,
-      "sha256": "27afae442d5981d14fac2d494f2e5a85f41c7381b499730067cdf859263e0eb7"
+      "bytes": 9169,
+      "sha256": "06cd5590efdff837af5d34b437fd8f024633436d2d253946779a3185a313dd6f"
     },
     "wasm/data_response_contract_policy.wat": {
-      "bytes": 1260,
-      "sha256": "6bbcaf7711a242e9626dda5abb530ec5fe3b361b66c674e5b7f2065ff0286ab3"
+      "bytes": 8220,
+      "sha256": "d771de578aaeb3e5b4ee502535d8e02cfe2933adb885216196e3b82f1a9fc729"
     },
     "wasm/data_response_contract_policy.wasm": {
-      "bytes": 197,
-      "sha256": "ed564848bdae8b8b700b887c877d278a81d54c444a7628d540673f92a9067c05"
+      "bytes": 1054,
+      "sha256": "9242e4530767d8132c0ed0ae5934464e07918c88c411801d5e1f8e9974ea2eb7"
+    },
+    "src/data_response_token_validators.fungi": {
+      "bytes": 12541,
+      "sha256": "c9f0252f5d8452e14e17256c0c7633fdb5ea7b4bd64d6e235132351cbfbe9d84"
+    },
+    "wasm/data_response_token_validators.wat": {
+      "bytes": 34882,
+      "sha256": "e745a634a90c4b632c82af31e6514ea0ebc51d3743f083c73bbbe36597bef1ef"
+    },
+    "wasm/data_response_token_validators.wasm": {
+      "bytes": 3732,
+      "sha256": "413fff73398f5967e4fdfe3f5d50406a934a20393d4c6ca91b1fd923727eb140"
     }
   }
 }

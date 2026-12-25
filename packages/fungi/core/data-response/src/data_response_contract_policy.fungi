@@ -1,9 +1,16 @@
 @version 1
 
 /// Pure data-response contract validation decision policies for Galerina (@galerina/data-response, Product Batch 2).
-/// Host adapters pass binary observation flags (0 or 1); any out-of-domain input is UNKNOWN (0) and fails closed.
+/// Covers binary observation flags, contract admission, blank-after-trim required names
+/// (mapping model, mapping response, flow endpoint), the short-circuit from/to mapping-entry
+/// name check, empty allowlist checks, raw-model-return detection (absent mapping),
+/// closed-vocabulary membership (field classification, response report kind), duplicate
+/// response-target detection, undeclared source-field detection, forbidden secret/credential
+/// exposure, the pii exposure warning, own-property projection inclusion, dropped-field
+/// detection, and non-negative safe-integer report counts.
+/// Host adapters pass binary observation flags (0 or 1), K3 verdicts and safe Int64 values;
+/// any out-of-domain input is UNKNOWN (0) and fails closed.
 
-// Validate a binary observation flag is strictly 0 or 1.
 pure flow isBinaryFlag(flag: Int) -> Int
 contract {
   intent { "Return 1 iff flag is 0 or 1, else 0." }
@@ -12,6 +19,18 @@ contract {
 {
   if flag == 0 { return 1 }
   if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Verdict(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or 1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
   return 0
 }
 
@@ -36,5 +55,198 @@ contract {
 {
   if errorCount < 0 { return 0 }
   if errorCount > 0 { return -1 }
+  return 1
+}
+
+// Blank required text. Legacy: value.trim().length === 0.
+// nonBlankK3 is the K3 result of isNonBlankTrimmedK3 (+1 non-blank, -1 blank, 0 UNKNOWN),
+// or -1 when the host evaluated a non-string receiver natively and found it blank, +1 when non-blank.
+// +1 blank (violation), -1 non-blank, 0 UNKNOWN.
+pure flow requiredTextBlankK3(nonBlankK3: Int) -> Int
+contract {
+  intent { "Decide whether a required response text is blank after trim: +1 blank, -1 non-blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(nonBlankK3) == 0 { return 0 }
+  if nonBlankK3 == 0 { return 0 }
+  if nonBlankK3 == -1 { return 1 }
+  return -1
+}
+
+// Mapping entry names. Legacy: entry.from.trim().length === 0 || entry.to.trim().length === 0.
+// Short-circuit: a blank "from" decides even when "to" was not evaluated (host passes 0 for toNonBlankK3 then).
+// +1 required-name violation, -1 both non-blank, 0 UNKNOWN.
+pure flow mappingEntryNameMissingK3(fromNonBlankK3: Int, toNonBlankK3: Int) -> Int
+contract {
+  intent { "Decide whether a mapping entry has a blank from or to field name: +1 missing, -1 both present, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(fromNonBlankK3) == 0 { return 0 }
+  if fromNonBlankK3 == 0 { return 0 }
+  if fromNonBlankK3 == -1 { return 1 }
+  if isK3Verdict(toNonBlankK3) == 0 { return 0 }
+  if toNonBlankK3 == 0 { return 0 }
+  if toNonBlankK3 == -1 { return 1 }
+  return -1
+}
+
+// Empty collection check for host-observed lengths (mapping.allowlist).
+// isSafeIntFlag is 1 iff the observed length is a safe integer.
+// +1 empty, -1 non-empty, 0 UNKNOWN.
+pure flow isZeroLengthK3(isSafeIntFlag: Int, length: Int64) -> Int
+contract {
+  intent { "Decide whether a collection length is exactly zero: +1 empty, -1 non-empty, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if length == 0 { return 1 }
+  return -1
+}
+
+// Raw model return. Legacy: flow.mapping === undefined.
+// mappingUndefinedFlag is 1 iff the host observed flow.mapping === undefined.
+// +1 raw model return, -1 mapping declared, 0 UNKNOWN flag.
+pure flow rawModelReturnK3(mappingUndefinedFlag: Int) -> Int
+contract {
+  intent { "Decide whether a response flow returns its model without a response mapping: +1 raw return, -1 mapped, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(mappingUndefinedFlag) == 0 { return 0 }
+  if mappingUndefinedFlag == 1 { return 1 }
+  return -1
+}
+
+// Closed-vocabulary membership violation. Legacy: !KNOWN_*.has(value).
+// knownK3 is the K3 membership verdict (+1 known, -1 unknown, 0 UNKNOWN), or -1 when the
+// host observed a non-string value (Set.prototype.has never matches non-strings).
+// +1 unknown (violation), -1 known, 0 UNKNOWN.
+pure flow vocabularyUnknownK3(knownK3: Int) -> Int
+contract {
+  intent { "Decide whether a response vocabulary value is outside its closed vocabulary: +1 unknown, -1 known, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(knownK3) == 0 { return 0 }
+  if knownK3 == 0 { return 0 }
+  if knownK3 == -1 { return 1 }
+  return -1
+}
+
+// Duplicate response target. seenFlag is 1 iff the host observed seenTargets.has(entry.to).
+// +1 duplicate, -1 first occurrence, 0 UNKNOWN flag.
+pure flow duplicateTargetK3(seenFlag: Int) -> Int
+contract {
+  intent { "Decide whether a response target field was already mapped: +1 duplicate, -1 first occurrence, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(seenFlag) == 0 { return 0 }
+  if seenFlag == 1 { return 1 }
+  return -1
+}
+
+// Undeclared source field. Legacy: classificationByField.get(entry.from) === undefined.
+// undefinedFlag is 1 iff the looked-up classification is undefined.
+// +1 undeclared, -1 declared, 0 UNKNOWN flag.
+pure flow sourceFieldUnknownK3(undefinedFlag: Int) -> Int
+contract {
+  intent { "Decide whether a mapping references an undeclared model field: +1 undeclared, -1 declared, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(undefinedFlag) == 0 { return 0 }
+  if undefinedFlag == 1 { return 1 }
+  return -1
+}
+
+// Sensitive exposure. Legacy: FORBIDDEN_IN_RESPONSE.has(classification).
+// forbiddenK3 is +1 secret/credential, -1 otherwise (including non-strings), 0 UNKNOWN.
+// +1 exposed, -1 not exposed, 0 UNKNOWN.
+pure flow sensitiveFieldExposedK3(forbiddenK3: Int) -> Int
+contract {
+  intent { "Decide whether a mapped field is classified secret or credential: +1 exposed, -1 not exposed, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(forbiddenK3) == 0 { return 0 }
+  if forbiddenK3 == 0 { return 0 }
+  if forbiddenK3 == 1 { return 1 }
+  return -1
+}
+
+// PII exposure warning. Legacy: classification === "pii".
+// piiK3 is +1 pii, -1 otherwise (including non-strings), 0 UNKNOWN.
+// +1 pii warning, -1 otherwise, 0 UNKNOWN.
+pure flow piiFieldExposedK3(piiK3: Int) -> Int
+contract {
+  intent { "Decide whether a mapped field is classified pii: +1 pii, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isK3Verdict(piiK3) == 0 { return 0 }
+  if piiK3 == 0 { return 0 }
+  if piiK3 == 1 { return 1 }
+  return -1
+}
+
+// Projection inclusion. Legacy: Object.prototype.hasOwnProperty.call(record, entry.from).
+// ownPropertyFlag is 1 iff the record has entry.from as an own property.
+// +1 copy into response, -1 skip, 0 UNKNOWN flag.
+pure flow ownPropertyIncludedK3(ownPropertyFlag: Int) -> Int
+contract {
+  intent { "Decide whether an allowlisted source field is an own property of the record: +1 include, -1 skip, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(ownPropertyFlag) == 0 { return 0 }
+  if ownPropertyFlag == 1 { return 1 }
+  return -1
+}
+
+// Dropped field. Legacy: !mappedSources.has(key) inside Object.keys(record).filter(...).
+// mappedFlag is 1 iff the key was copied as a mapped source.
+// +1 dropped, -1 mapped, 0 UNKNOWN flag.
+pure flow fieldDroppedK3(mappedFlag: Int) -> Int
+contract {
+  intent { "Decide whether a record key was held back by the allowlist: +1 dropped, -1 mapped, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(mappedFlag) == 0 { return 0 }
+  if mappedFlag == 0 { return 1 }
+  return -1
+}
+
+// Non-negative safe integer report count. Legacy invalid: !Number.isSafeInteger(value) || value < 0.
+// isSafeIntFlag is 1 iff the host observed Number.isSafeInteger(value); value is passed as Int64
+// only when safe (0 otherwise), so the legacy short-circuit never evaluates value < 0 on a BigInt.
+// +1 valid, -1 invalid, 0 UNKNOWN flag.
+pure flow isNonNegativeSafeI64K3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Verify a response report count is a non-negative safe integer: +1 valid, -1 invalid, 0 UNKNOWN flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(isSafeIntFlag) == 0 { return 0 }
+  if isSafeIntFlag == 0 { return -1 }
+  if value >= 0 { return 1 }
+  return -1
+}
+
+// Count violation. +1 invalid count, -1 valid count, 0 UNKNOWN.
+pure flow countInvalidK3(isSafeIntFlag: Int, value: Int64) -> Int
+contract {
+  intent { "Decide whether a response report count is not a non-negative safe integer: +1 invalid, -1 valid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let valid: Int = isNonNegativeSafeI64K3(isSafeIntFlag, value)
+  if valid == 0 { return 0 }
+  if valid == 1 { return -1 }
   return 1
 }

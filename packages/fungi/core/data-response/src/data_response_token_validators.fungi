@@ -1,0 +1,396 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte, token, vocabulary, and trim validators
+/// for @galerina/data-response (safe model-to-response mapping contracts).
+/// Replaces the host JS vocabulary Sets (response field classifications,
+/// forbidden secret/credential classifications, response report kinds), the
+/// classification and warning-severity literal comparisons, and blank-string
+/// trimming using zero-import Slice.inBoundsK3, Slice.readU8, and Slice.eqBytesK3.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if flag == 0 { return 1 }
+  if flag == 1 { return 1 }
+  return 0
+}
+
+pure flow conditionVerdictK3(conditionHolds: Int) -> Int
+contract {
+  intent { "Decide whether a host-observed Boolean condition holds, failing closed to UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(conditionHolds) == 0 { return 0 }
+  if conditionHolds == 1 { return 1 }
+  return -1
+}
+
+// Constant-time byte-slice equality via Slice.eqBytesK3: +1 equal, -1 unequal, 0 UNKNOWN.
+pure flow bytesEqualK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Compare two byte slices in linear memory in constant time: +1 equal, -1 unequal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 65536 { return 0 }
+  if lenB > 65536 { return 0 }
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow isAsciiTrimWsByte(b: Int) -> Int
+contract {
+  intent { "Return 1 iff byte b is ASCII JS trim whitespace (HT, LF, VT, FF, CR, SP), else 0." }
+  effects {}
+}
+{
+  if b == 32 { return 1 }
+  if b >= 9 && b <= 13 { return 1 }
+  return 0
+}
+
+// Full ECMAScript TrimString whitespace set (WhiteSpace + LineTerminator):
+// U+0009..U+000D, U+0020, U+00A0, U+1680, U+2000..U+200A, U+2028, U+2029, U+202F, U+205F, U+3000, U+FEFF.
+pure flow wsStepAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-8 JS-trim whitespace sequence width (1, 2, or 3) at index i, or 0 if non-whitespace." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if i < 0 { return 0 }
+  if i >= len { return 0 }
+  let b0: Int = Slice.readU8(base, len, i)
+  if isAsciiTrimWsByte(b0) == 1 { return 1 }
+  if b0 == 194 && i + 1 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    if b1 == 160 { return 2 }
+    return 0
+  }
+  if b0 == 225 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 154 && b2 == 128 { return 3 }
+    return 0
+  }
+  if b0 == 226 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 128 && b2 >= 128 && b2 <= 138 { return 3 }
+    if b1 == 128 && b2 == 168 { return 3 }
+    if b1 == 128 && b2 == 169 { return 3 }
+    if b1 == 128 && b2 == 175 { return 3 }
+    if b1 == 129 && b2 == 159 { return 3 }
+    return 0
+  }
+  if b0 == 227 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 128 && b2 == 128 { return 3 }
+    return 0
+  }
+  if b0 == 239 && i + 2 < len {
+    let b1: Int = Slice.readU8(base, len, i + 1)
+    let b2: Int = Slice.readU8(base, len, i + 2)
+    if b1 == 187 && b2 == 191 { return 3 }
+    return 0
+  }
+  return 0
+}
+
+pure flow markFoundIfZero(found: Int, step: Int) -> Int
+contract {
+  intent { "Return 1 if already found or step == 0, else 0." }
+  effects {}
+}
+{
+  if found == 1 { return 1 }
+  if step == 0 { return 1 }
+  return 0
+}
+
+pure flow nextWsIndex(i: Int, step: Int, len: Int) -> Int
+contract {
+  intent { "Advance index by step when step > 0, or jump to len to terminate scan." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 65536 }
+  if i < 0 { return len }
+  if i >= len { return len }
+  if step == 1 { return i + 1 }
+  if step == 2 { return i + 2 }
+  if step == 3 { return i + 3 }
+  return len
+}
+
+// Validate non-blank string after JS trim. Returns +1 non-blank, -1 blank/empty, 0 UNKNOWN.
+pure flow isNonBlankTrimmedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Check whether UTF-8 bytes in linear memory contain any non-whitespace character: +1 non-blank, -1 blank, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut found: Int = 0
+  mut i: Int = 0
+  while i < len {
+    let step: Int = wsStepAt(base, len, i)
+    found = markFoundIfZero(found, step)
+    i = nextWsIndex(i, step, len)
+  }
+  if found == 1 { return 1 }
+  return -1
+}
+
+
+// --- Closed vocabulary: response field classification ---
+// Codes: 1 public, 2 internal, 3 pii, 4 secret, 5 credential, -1 unknown, 0 UNKNOWN.
+
+pure flow isResponseFieldClassificationPublicAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'public', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 117 { return 0 }
+  if Slice.readU8(base, len, 2) != 98 { return 0 }
+  if Slice.readU8(base, len, 3) != 108 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 99 { return 0 }
+  return 1
+}
+
+pure flow isResponseFieldClassificationInternalAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'internal', else 0." }
+  effects {}
+}
+{
+  if len != 8 { return 0 }
+  if Slice.readU8(base, len, 0) != 105 { return 0 }
+  if Slice.readU8(base, len, 1) != 110 { return 0 }
+  if Slice.readU8(base, len, 2) != 116 { return 0 }
+  if Slice.readU8(base, len, 3) != 101 { return 0 }
+  if Slice.readU8(base, len, 4) != 114 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  if Slice.readU8(base, len, 6) != 97 { return 0 }
+  if Slice.readU8(base, len, 7) != 108 { return 0 }
+  return 1
+}
+
+pure flow isResponseFieldClassificationPiiAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'pii', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.readU8(base, len, 0) != 112 { return 0 }
+  if Slice.readU8(base, len, 1) != 105 { return 0 }
+  if Slice.readU8(base, len, 2) != 105 { return 0 }
+  return 1
+}
+
+pure flow isResponseFieldClassificationSecretAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'secret', else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if Slice.readU8(base, len, 0) != 115 { return 0 }
+  if Slice.readU8(base, len, 1) != 101 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 114 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 116 { return 0 }
+  return 1
+}
+
+pure flow isResponseFieldClassificationCredentialAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'credential', else 0." }
+  effects {}
+}
+{
+  if len != 10 { return 0 }
+  if Slice.readU8(base, len, 0) != 99 { return 0 }
+  if Slice.readU8(base, len, 1) != 114 { return 0 }
+  if Slice.readU8(base, len, 2) != 101 { return 0 }
+  if Slice.readU8(base, len, 3) != 100 { return 0 }
+  if Slice.readU8(base, len, 4) != 101 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  if Slice.readU8(base, len, 6) != 116 { return 0 }
+  if Slice.readU8(base, len, 7) != 105 { return 0 }
+  if Slice.readU8(base, len, 8) != 97 { return 0 }
+  if Slice.readU8(base, len, 9) != 108 { return 0 }
+  return 1
+}
+
+
+pure flow classifyResponseFieldClassification(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a response source field classification: 1 public, 2 internal, 3 pii, 4 secret, 5 credential, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isResponseFieldClassificationPublicAt(base, len) == 1 { return 1 }
+  if isResponseFieldClassificationInternalAt(base, len) == 1 { return 2 }
+  if isResponseFieldClassificationPiiAt(base, len) == 1 { return 3 }
+  if isResponseFieldClassificationSecretAt(base, len) == 1 { return 4 }
+  if isResponseFieldClassificationCredentialAt(base, len) == 1 { return 5 }
+  return -1
+}
+
+pure flow isKnownResponseFieldClassificationK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a response source field classification is in {public, internal, pii, secret, credential}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyResponseFieldClassification(base, len)
+  if code == 0 { return 0 }
+  if code > 0 { return 1 }
+  return -1
+}
+
+// Forbidden in response: secret (code 4) or credential (code 5). Legacy: FORBIDDEN_IN_RESPONSE.has(classification).
+// +1 forbidden, -1 not forbidden, 0 UNKNOWN.
+pure flow isForbiddenInResponseK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a classification may never appear in a response mapping (secret or credential): +1 forbidden, -1 allowed, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyResponseFieldClassification(base, len)
+  if code == 0 { return 0 }
+  if code == 4 { return 1 }
+  if code == 5 { return 1 }
+  return -1
+}
+
+// PII literal: exact "pii" (code 3). Legacy: classification === "pii". +1 pii, -1 otherwise, 0 UNKNOWN.
+pure flow isPiiClassificationK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a classification is exactly 'pii': +1 pii, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyResponseFieldClassification(base, len)
+  if code == 0 { return 0 }
+  if code == 3 { return 1 }
+  return -1
+}
+
+// --- Closed vocabulary: response report kinds ---
+// Codes: 1 api, 2 archive, -1 unknown, 0 UNKNOWN.
+
+pure flow isResponseReportKindApiAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'api', else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 112 { return 0 }
+  if Slice.readU8(base, len, 2) != 105 { return 0 }
+  return 1
+}
+
+pure flow isResponseReportKindArchiveAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'archive', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 97 { return 0 }
+  if Slice.readU8(base, len, 1) != 114 { return 0 }
+  if Slice.readU8(base, len, 2) != 99 { return 0 }
+  if Slice.readU8(base, len, 3) != 104 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 118 { return 0 }
+  if Slice.readU8(base, len, 6) != 101 { return 0 }
+  return 1
+}
+
+
+pure flow classifyResponseReportKind(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a response report kind: 1 api, 2 archive, -1 unknown, 0 UNKNOWN bounds." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isResponseReportKindApiAt(base, len) == 1 { return 1 }
+  if isResponseReportKindArchiveAt(base, len) == 1 { return 2 }
+  return -1
+}
+
+pure flow isKnownResponseReportKindK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Verify a response report kind is in {api, archive}: +1 known, -1 unknown, 0 UNKNOWN." }
+  effects {}
+}
+{
+  let code: Int = classifyResponseReportKind(base, len)
+  if code == 0 { return 0 }
+  if code > 0 { return 1 }
+  return -1
+}
+
+// --- Diagnostic severity literal "warning" ---
+// Legacy: diagnostic.severity === "warning" (warnings projection in createResponseReport).
+
+pure flow isSeverityWarningAt(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff bytes equal 'warning', else 0." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if Slice.readU8(base, len, 0) != 119 { return 0 }
+  if Slice.readU8(base, len, 1) != 97 { return 0 }
+  if Slice.readU8(base, len, 2) != 114 { return 0 }
+  if Slice.readU8(base, len, 3) != 110 { return 0 }
+  if Slice.readU8(base, len, 4) != 105 { return 0 }
+  if Slice.readU8(base, len, 5) != 110 { return 0 }
+  if Slice.readU8(base, len, 6) != 103 { return 0 }
+  return 1
+}
+
+
+pure flow isWarningSeverityK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Decide whether a diagnostic severity is exactly 'warning': +1 warning, -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 65536 { return 0 }
+  if len == 0 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isSeverityWarningAt(base, len) == 1 { return 1 }
+  return -1
+}
