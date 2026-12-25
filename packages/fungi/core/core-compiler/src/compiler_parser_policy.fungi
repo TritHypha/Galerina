@@ -1,0 +1,1482 @@
+@version 1
+
+/// Zero-import parser grammar, precedence, safety-ceiling, NodeFlags, generic-arity,
+/// and @version header validation kernels for @galerina/core-compiler-fungi (Stage 2 Slice 3).
+/// All staged UTF-16LE strings live at byte offset 0 and are scrubbed by the host in finally.
+
+pure flow unitAt(start: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at start + i within a staged UTF-16LE buffer, or -1 if out of bounds." }
+  effects {}
+}
+{
+  if start < 0 { return -1 }
+  if start > 8388608 { return -1 }
+  if len < 0 { return -1 }
+  if len > 8388608 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let totalLen: Int = start + len
+  let idx: Int = start + i
+  let off: Int = idx * 2
+  let byteLen: Int = totalLen * 2
+  let lo: Int = Slice.readU8(0, byteLen, off)
+  let hi: Int = Slice.readU8(0, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow toLowerAscii(c: Int) -> Int
+contract {
+  intent { "Fold ASCII uppercase A..Z to lowercase a..z; leave all other code units unchanged." }
+  effects {}
+}
+{
+  if c >= 65 {
+    if c <= 90 { return c + 32 }
+    return c
+  }
+  return c
+}
+
+pure flow addPos(a: Int, delta: Int) -> Int
+contract {
+  intent { "Safely add bounded a in 0..8388608 and delta in 0..8388608." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 8388608 { return 8388608 }
+  if delta < 0 { return a }
+  if delta > 8388608 { return 8388608 }
+  return a + delta
+}
+
+pure flow keepUnless(cur: Int, cand: Int, take: Int) -> Int
+contract {
+  intent { "Return cand when take is 1, else cur." }
+  effects {}
+}
+{
+  if take == 1 { return cand }
+  return cur
+}
+
+pure flow stepWhile(i: Int, limit: Int, cont: Int) -> Int
+contract {
+  intent { "Advance i by 1 while cont is 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 8388609 }
+  if limit > 8388608 { return 8388609 }
+  if cont != 1 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return addPos(i, 1)
+}
+
+pure flow bitVal(flag: Int, weight: Int) -> Int
+contract {
+  intent { "Return weight when flag is 1, else 0." }
+  effects {}
+}
+{
+  if flag == 1 { return weight }
+  return 0
+}
+
+
+// ── 1. Constants & Safety Ceilings (K3 gates) ───────────────────────────────
+
+pure flow fungiMinSupportedVersion() -> Int
+contract {
+  intent { "Return the oldest .fungi language version accepted by this compiler." }
+  effects {}
+}
+{
+  return 1
+}
+
+pure flow fungiCurrentVersion() -> Int
+contract {
+  intent { "Return the newest .fungi language version understood by this compiler." }
+  effects {}
+}
+{
+  return 1
+}
+
+pure flow maxExprDepth() -> Int
+contract {
+  intent { "Return the maximum recursive-descent expression nesting depth (256)." }
+  effects {}
+}
+{
+  return 256
+}
+
+pure flow maxRecordFields() -> Int
+contract {
+  intent { "Return the maximum number of fields retained by a record declaration or literal (64)." }
+  effects {}
+}
+{
+  return 64
+}
+
+pure flow maxRequirementConstraints() -> Int
+contract {
+  intent { "Return the maximum number of constraints in a requirement expression (64)." }
+  effects {}
+}
+{
+  return 64
+}
+
+pure flow parseExprDepthGateK3(depth: Int) -> Int
+contract {
+  intent { "K3 gate for FUNGI-PARSE-DEPTH-001: +1 within 0..256, -1 above 256, 0 if negative." }
+  effects {}
+}
+{
+  if depth < 0 { return 0 }
+  if depth > 256 { return -1 }
+  return 1
+}
+
+pure flow recordFieldCountGateK3(count: Int) -> Int
+contract {
+  intent { "K3 gate for MAX_RECORD_FIELDS (64): +1 within 0..64, -1 above 64, 0 if negative." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if count > 64 { return -1 }
+  return 1
+}
+
+pure flow requirementConstraintCountGateK3(count: Int) -> Int
+contract {
+  intent { "K3 gate for FUNGI-REQUIREMENT-005 (64): +1 within 0..64, -1 above 64, 0 if negative." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if count > 64 { return -1 }
+  return 1
+}
+
+pure flow requirementMinimumGateK3(count: Int) -> Int
+contract {
+  intent { "K3 gate for FUNGI-REQUIREMENT-001: +1 if count >= 1, -1 if count == 0, 0 if negative." }
+  effects {}
+}
+{
+  if count < 0 { return 0 }
+  if count == 0 { return -1 }
+  return 1
+}
+
+pure flow requireArmsExhaustiveGateK3(hasDeny: Int, hasAmbig: Int, dupDeny: Int, dupAmbig: Int, unknownArm: Int) -> Int
+contract {
+  intent { "K3 gate for FUNGI-REQUIREMENT-006: +1 iff exactly one deny arm, one ambig arm, and no unknown arms." }
+  effects {}
+}
+{
+  if dupDeny != 0 { return -1 }
+  if dupAmbig != 0 { return -1 }
+  if unknownArm != 0 { return -1 }
+  if hasDeny == 1 && hasAmbig == 1 { return 1 }
+  return -1
+}
+
+pure flow typeRefTokenLengthGateK3(tokenLen: Int) -> Int
+contract {
+  intent { "K3 gate bounding typeStructureFromTokens input length to 0..8192." }
+  effects {}
+}
+{
+  if tokenLen < 0 { return 0 }
+  if tokenLen > 8192 { return -1 }
+  return 1
+}
+
+pure flow typeRefDepthGateK3(depth: Int) -> Int
+contract {
+  intent { "K3 gate bounding generic type reference nesting depth to 0..64." }
+  effects {}
+}
+{
+  if depth < 0 { return 0 }
+  if depth > 64 { return -1 }
+  return 1
+}
+
+// ── 2. @version First-Line Header Gate (UTF-16 linear memory) ───────────────
+
+pure flow isWsUnit(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII space (32) or horizontal tab (9)." }
+  effects {}
+}
+{
+  if c == 32 { return 1 }
+  if c == 9 { return 1 }
+  return 0
+}
+
+pure flow isTrimWsUnit(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII whitespace trimmed by line trimming (space, tab, CR, VT, FF)." }
+  effects {}
+}
+{
+  if c == 32 { return 1 }
+  if c == 9 { return 1 }
+  if c == 13 { return 1 }
+  if c == 11 { return 1 }
+  if c == 12 { return 1 }
+  return 0
+}
+
+pure flow isDigitUnit(c: Int) -> Int
+contract {
+  intent { "Return 1 iff c is ASCII digit 0..9." }
+  effects {}
+}
+{
+  if c >= 48 {
+    if c <= 57 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow decAccumBounded(acc: Int, digit: Int) -> Int
+contract {
+  intent { "Accumulate decimal digit into acc, capping at 1000000000 to prevent i32 overflow." }
+  effects {}
+}
+{
+  if acc < 0 { return 1000000000 }
+  if acc >= 100000000 { return 1000000000 }
+  if digit < 0 { return 1000000000 }
+  if digit > 9 { return 1000000000 }
+  return acc * 10 + digit
+}
+
+pure flow skipTrimWsOnLine(len: Int, startPos: Int) -> Int
+contract {
+  intent { "Advance from startPos past trim whitespace on line 1 (stopping before LF or len)." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 8388608 { return 0 }
+  if startPos < 0 { return 0 }
+  if startPos >= len { return len }
+  mut i: Int = startPos
+  mut out: Int = startPos
+  while i < len {
+    let c: Int = unitAt(0, len, i)
+    let ok: Int = isTrimWsUnit(c)
+    out = keepUnless(out, addPos(i, 1), ok)
+    i = stepWhile(i, len, ok)
+  }
+  return out
+}
+
+pure flow skipSpaceTabOnLine(len: Int, startPos: Int) -> Int
+contract {
+  intent { "Advance from startPos past space/tab characters." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 8388608 { return 0 }
+  if startPos < 0 { return 0 }
+  if startPos >= len { return len }
+  mut i: Int = startPos
+  mut out: Int = startPos
+  while i < len {
+    let c: Int = unitAt(0, len, i)
+    let ok: Int = isWsUnit(c)
+    out = keepUnless(out, addPos(i, 1), ok)
+    i = stepWhile(i, len, ok)
+  }
+  return out
+}
+
+pure flow skipDigitsOnLine(len: Int, startPos: Int) -> Int
+contract {
+  intent { "Advance from startPos past ASCII digits 0..9." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 8388608 { return 0 }
+  if startPos < 0 { return 0 }
+  if startPos >= len { return len }
+  mut i: Int = startPos
+  mut out: Int = startPos
+  while i < len {
+    let c: Int = unitAt(0, len, i)
+    let ok: Int = isDigitUnit(c)
+    out = keepUnless(out, addPos(i, 1), ok)
+    i = stepWhile(i, len, ok)
+  }
+  return out
+}
+
+pure flow digitValue(c: Int) -> Int
+contract {
+  intent { "Convert ASCII digit code unit 48..57 to 0..9, else -1." }
+  effects {}
+}
+{
+  if c < 48 { return -1 }
+  if c > 57 { return -1 }
+  return c - 48
+}
+
+pure flow parseDecimalSlice(len: Int, startPos: Int, endPos: Int) -> Int
+contract {
+  intent { "Parse ASCII decimal integer in [startPos, endPos), returning 1000000000 on overflow." }
+  effects {}
+}
+{
+  if len <= 0 { return -1 }
+  if len > 8388608 { return -1 }
+  if startPos < 0 { return -1 }
+  if endPos <= startPos { return -1 }
+  if endPos > len { return -1 }
+  mut i: Int = startPos
+  mut acc: Int = 0
+  while i < endPos {
+    let c: Int = unitAt(0, len, i)
+    let d: Int = digitValue(c)
+    acc = decAccumBounded(acc, d)
+    i = stepWhile(i, endPos, 1)
+  }
+  return acc
+}
+
+pure flow bomOffset(len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged source begins with UTF-16 BOM (0xFEFF), else 0." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if unitAt(0, len, 0) == 65279 { return 1 }
+  return 0
+}
+
+pure flow checkTrailingCommentOrEol(len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff pos is at EOF, LF, or // comment on line 1, else 0." }
+  effects {}
+}
+{
+  if pos >= len { return 1 }
+  let ch: Int = unitAt(0, len, pos)
+  if ch == 10 { return 1 }
+  if ch != 47 { return 0 }
+  if addPos(pos, 1) >= len { return 0 }
+  if unitAt(0, len, addPos(pos, 1)) == 47 { return 1 }
+  return 0
+}
+
+pure flow scanVersionHeaderLine(len: Int) -> Int
+contract {
+  intent { "Scan line 1 of staged UTF-16LE source for @version header: 0=absent, -1=malformed, -2=version 0, >=1=parsed version (clamped to 1000000000)." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 8388608 { return -1 }
+
+  let bom: Int = bomOffset(len)
+  let pos0: Int = skipTrimWsOnLine(len, bom)
+  if pos0 >= len { return 0 }
+  if unitAt(0, len, pos0) == 10 { return 0 }
+
+  // Check "@version" (8 chars: 64, 118, 101, 114, 115, 105, 111, 110)
+  if addPos(pos0, 8) > len { return 0 }
+  if unitAt(0, len, pos0) != 64 { return 0 }
+  if unitAt(0, len, addPos(pos0, 1)) != 118 { return 0 }
+  if unitAt(0, len, addPos(pos0, 2)) != 101 { return 0 }
+  if unitAt(0, len, addPos(pos0, 3)) != 114 { return 0 }
+  if unitAt(0, len, addPos(pos0, 4)) != 115 { return 0 }
+  if unitAt(0, len, addPos(pos0, 5)) != 105 { return 0 }
+  if unitAt(0, len, addPos(pos0, 6)) != 111 { return 0 }
+  if unitAt(0, len, addPos(pos0, 7)) != 110 { return 0 }
+
+  let pos1: Int = addPos(pos0, 8)
+  if pos1 >= len { return -1 }
+  if isWsUnit(unitAt(0, len, pos1)) == 0 { return -1 }
+  let pos2: Int = skipSpaceTabOnLine(len, pos1)
+
+  if pos2 >= len { return -1 }
+  if isDigitUnit(unitAt(0, len, pos2)) == 0 { return -1 }
+  let pos3: Int = skipDigitsOnLine(len, pos2)
+
+  let pos4: Int = skipTrimWsOnLine(len, pos3)
+  if checkTrailingCommentOrEol(len, pos4) == 0 { return -1 }
+
+  let val: Int = parseDecimalSlice(len, pos2, pos3)
+  if val == 0 { return -2 }
+  return val
+}
+
+pure flow versionHeaderGateK3(scanResult: Int, requireVersionHeader: Int) -> Int
+contract {
+  intent { "K3 gate for @version header: +1 valid/allowed, -1 reject (invalid/out-of-range/missing-when-required)." }
+  effects {}
+}
+{
+  if scanResult == 0 {
+    if requireVersionHeader == 1 { return -1 }
+    return 1
+  }
+  if scanResult < 0 { return -1 }
+  if scanResult > 1 { return -1 }
+  return 1
+}
+
+// ── 3. Pratt Infix Operator Table ───────────────────────────────────────────
+
+pure flow infixOperatorPrecedenceUtf16_len1(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-1 matcher for infixOperatorPrecedenceUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  if c0 == 60 { return 40 }
+  if c0 == 62 { return 40 }
+  if c0 == 43 { return 50 }
+  if c0 == 45 { return 50 }
+  if c0 == 42 { return 60 }
+  if c0 == 47 { return 60 }
+  if c0 == 37 { return 60 }
+  return 0
+}
+
+pure flow infixOperatorPrecedenceUtf16_len2(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-2 matcher for infixOperatorPrecedenceUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  if c0 == 124 && c1 == 124 { return 10 }
+  if c0 == 38 && c1 == 38 { return 20 }
+  if c0 == 61 && c1 == 61 { return 30 }
+  if c0 == 33 && c1 == 61 { return 30 }
+  if c0 == 60 && c1 == 61 { return 40 }
+  if c0 == 62 && c1 == 61 { return 40 }
+  return 0
+}
+
+pure flow infixOperatorPrecedenceUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Return Pratt infix operator binding precedence (10..60), or 0 if not an infix operator." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 1 { return infixOperatorPrecedenceUtf16_len1(start, len) }
+  if len == 2 { return infixOperatorPrecedenceUtf16_len2(start, len) }
+  return 0
+}
+
+pure flow infixOperatorAssociativity(precedence: Int) -> Int
+contract {
+  intent { "Return associativity for a valid infix precedence: 1=left, 0=none." }
+  effects {}
+}
+{
+  if precedence >= 10 {
+    if precedence <= 60 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+// ── 4. NodeFlags Structural Bitmask Algebra ─────────────────────────────────
+
+pure flow nodeFlagsCompute(
+  hasContract: Int,
+  hasEffects: Int,
+  hasCompute: Int,
+  tensorCandidate: Int,
+  readonlyInputs: Int,
+  isPure: Int,
+  isSecure: Int,
+  hasPrivacy: Int
+) -> Int
+contract {
+  intent { "Compute the 8-bit NodeFlags structural bitmask for a flow/fn AST declaration." }
+  effects {}
+}
+{
+  let m1: Int = addPos(bitVal(hasContract, 1), bitVal(hasEffects, 2))
+  let m2: Int = addPos(bitVal(hasCompute, 4), bitVal(tensorCandidate, 8))
+  let m3: Int = addPos(bitVal(readonlyInputs, 16), bitVal(isPure, 32))
+  let m4: Int = addPos(bitVal(isSecure, 64), bitVal(hasPrivacy, 128))
+  return addPos(addPos(m1, m2), addPos(m3, m4))
+}
+
+// ── 5. Builtin Generic Arity & Argument-Kind Classification ─────────────────
+
+pure flow builtinGenericIdUtf16_len3(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-3 matcher for builtinGenericIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  if c0 == 83 && c1 == 101 && c2 == 116 { return 5 }
+  if c0 == 77 && c1 == 97 && c2 == 112 { return 6 }
+  return 0
+}
+
+pure flow builtinGenericIdUtf16_len4(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-4 matcher for builtinGenericIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  if c0 == 76 && c1 == 105 && c2 == 115 && c3 == 116 { return 4 }
+  return 0
+}
+
+pure flow builtinGenericIdUtf16_len5(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-5 matcher for builtinGenericIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  if c0 == 65 && c1 == 114 && c2 == 114 && c3 == 97 && c4 == 121 { return 3 }
+  if c0 == 77 && c1 == 111 && c2 == 110 && c3 == 101 && c4 == 121 { return 10 }
+  if c0 == 66 && c1 == 114 && c2 == 97 && c3 == 110 && c4 == 100 { return 13 }
+  return 0
+}
+
+pure flow builtinGenericIdUtf16_len6(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-6 matcher for builtinGenericIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  if c0 == 79 && c1 == 112 && c2 == 116 && c3 == 105 && c4 == 111 && c5 == 110 { return 1 }
+  if c0 == 82 && c1 == 101 && c2 == 115 && c3 == 117 && c4 == 108 && c5 == 116 { return 2 }
+  if c0 == 86 && c1 == 101 && c2 == 99 && c3 == 116 && c4 == 111 && c5 == 114 { return 8 }
+  if c0 == 77 && c1 == 97 && c2 == 116 && c3 == 114 && c4 == 105 && c5 == 120 { return 9 }
+  if c0 == 84 && c1 == 101 && c2 == 110 && c3 == 115 && c4 == 111 && c5 == 114 { return 11 }
+  if c0 == 83 && c1 == 101 && c2 == 99 && c3 == 114 && c4 == 101 && c5 == 116 { return 16 }
+  return 0
+}
+
+pure flow builtinGenericIdUtf16_len7(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-7 matcher for builtinGenericIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  if c0 == 67 && c1 == 104 && c2 == 97 && c3 == 110 && c4 == 110 && c5 == 101 && c6 == 108 { return 7 }
+  if c0 == 90 && c1 == 105 && c2 == 112 && c3 == 80 && c4 == 97 && c5 == 105 && c6 == 114 { return 17 }
+  return 0
+}
+
+pure flow builtinGenericIdUtf16_len9(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-9 matcher for builtinGenericIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  if c0 == 65 && c1 == 117 && c2 == 116 && c3 == 104 && c4 == 111 && c5 == 114 && c6 == 105 && c7 == 116 && c8 == 121 { return 14 }
+  if c0 == 69 && c1 == 109 && c2 == 98 && c3 == 101 && c4 == 100 && c5 == 100 && c6 == 105 && c7 == 110 && c8 == 103 { return 15 }
+  return 0
+}
+
+pure flow builtinGenericIdUtf16_len12(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-12 matcher for builtinGenericIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  let c9: Int = unitAt(start, len, 9)
+  let c10: Int = unitAt(start, len, 10)
+  let c11: Int = unitAt(start, len, 11)
+  if c0 == 82 && c1 == 101 && c2 == 97 && c3 == 100 && c4 == 79 && c5 == 110 && c6 == 108 && c7 == 121 && c8 == 86 && c9 == 105 && c10 == 101 && c11 == 119 { return 12 }
+  return 0
+}
+
+pure flow builtinGenericIdUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Classify a builtin generic type name into its canonical ID (1..17), or 0 if not builtin." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 3 { return builtinGenericIdUtf16_len3(start, len) }
+  if len == 4 { return builtinGenericIdUtf16_len4(start, len) }
+  if len == 5 { return builtinGenericIdUtf16_len5(start, len) }
+  if len == 6 { return builtinGenericIdUtf16_len6(start, len) }
+  if len == 7 { return builtinGenericIdUtf16_len7(start, len) }
+  if len == 9 { return builtinGenericIdUtf16_len9(start, len) }
+  if len == 12 { return builtinGenericIdUtf16_len12(start, len) }
+  return 0
+}
+
+pure flow builtinGenericArity(genericId: Int) -> Int
+contract {
+  intent { "Return the arity for a builtin generic ID (1..17), or -1 if unknown." }
+  effects {}
+}
+{
+  match genericId {
+    1 => return 1
+    2 => return 2
+    3 => return 1
+    4 => return 1
+    5 => return 1
+    6 => return 2
+    7 => return 1
+    8 => return 2
+    9 => return 3
+    10 => return 1
+    11 => return 2
+    12 => return 1
+    13 => return 2
+    14 => return 1
+    15 => return 1
+    16 => return 1
+    17 => return 2
+    _ => return -1
+  }
+}
+
+pure flow builtinGenericArgKind(genericId: Int, index: Int) -> Int
+contract {
+  intent { "Return generic argument kind at index: 0=undefined, 1=type, 2=tag, 3=shape, 4=dim." }
+  effects {}
+}
+{
+  if index < 0 { return 0 }
+  let arity: Int = builtinGenericArity(genericId)
+  if arity >= 0 && index >= arity { return 0 }
+  if genericId == 13 && index == 1 { return 2 }
+  if genericId == 14 && index == 0 { return 2 }
+  if genericId == 11 && index == 1 { return 3 }
+  if genericId == 8 && index == 1 { return 4 }
+  if genericId == 9 && index == 1 { return 4 }
+  if genericId == 9 && index == 2 { return 4 }
+  if genericId == 10 && index == 0 { return 2 }
+  if genericId == 15 && index == 0 { return 4 }
+  return 1
+}
+
+// ── 6. Grammar Vocabulary & Structural Classification Tables ────────────────
+
+pure flow classifySecureFloorUtf16_len7(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-7 matcher for classifySecureFloorUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  if c0 == 102 && c1 == 108 && c2 == 111 && c3 == 111 && c4 == 114 && c5 == 95 && c6 == 49 { return 1 }
+  if c0 == 102 && c1 == 108 && c2 == 111 && c3 == 111 && c4 == 114 && c5 == 95 && c6 == 50 { return 1 }
+  if c0 == 102 && c1 == 108 && c2 == 111 && c3 == 111 && c4 == 114 && c5 == 95 && c6 == 51 { return 1 }
+  if c0 == 102 && c1 == 108 && c2 == 111 && c3 == 111 && c4 == 114 && c5 == 95 && c6 == 52 { return 1 }
+  return 0
+}
+
+pure flow classifySecureFloorUtf16_len13(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-13 matcher for classifySecureFloorUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  let c9: Int = unitAt(start, len, 9)
+  let c10: Int = unitAt(start, len, 10)
+  let c11: Int = unitAt(start, len, 11)
+  let c12: Int = unitAt(start, len, 12)
+  if c0 == 102 && c1 == 108 && c2 == 111 && c3 == 111 && c4 == 114 && c5 == 95 && c6 == 49 && c7 == 115 && c8 == 101 && c9 == 99 && c10 == 117 && c11 == 114 && c12 == 101 { return 2 }
+  if c0 == 102 && c1 == 108 && c2 == 111 && c3 == 111 && c4 == 114 && c5 == 95 && c6 == 50 && c7 == 115 && c8 == 101 && c9 == 99 && c10 == 117 && c11 == 114 && c12 == 101 { return 2 }
+  if c0 == 102 && c1 == 108 && c2 == 111 && c3 == 111 && c4 == 114 && c5 == 95 && c6 == 51 && c7 == 115 && c8 == 101 && c9 == 99 && c10 == 117 && c11 == 114 && c12 == 101 { return 2 }
+  if c0 == 102 && c1 == 108 && c2 == 111 && c3 == 111 && c4 == 114 && c5 == 95 && c6 == 52 && c7 == 115 && c8 == 101 && c9 == 99 && c10 == 117 && c11 == 114 && c12 == 101 { return 2 }
+  return 0
+}
+
+pure flow classifySecureFloorUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Classify floor token: 1=canonical floor_1..4, 2=malformed fused floor_1secure..4secure, 0=other." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 7 { return classifySecureFloorUtf16_len7(start, len) }
+  if len == 13 { return classifySecureFloorUtf16_len13(start, len) }
+  return 0
+}
+
+pure flow isDurationSuffixUtf16_len1(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-1 matcher for isDurationSuffixUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  if c0 == 115 { return 1 }
+  if c0 == 109 { return 1 }
+  if c0 == 104 { return 1 }
+  if c0 == 100 { return 1 }
+  if c0 == 119 { return 1 }
+  if c0 == 121 { return 1 }
+  return 0
+}
+
+pure flow isDurationSuffixUtf16_len2(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-2 matcher for isDurationSuffixUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  if c0 == 109 && c1 == 115 { return 1 }
+  if c0 == 117 && c1 == 115 { return 1 }
+  if c0 == 110 && c1 == 115 { return 1 }
+  if c0 == 104 && c1 == 114 { return 1 }
+  if c0 == 119 && c1 == 107 { return 1 }
+  if c0 == 121 && c1 == 114 { return 1 }
+  return 0
+}
+
+pure flow isDurationSuffixUtf16_len3(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-3 matcher for isDurationSuffixUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  if c0 == 115 && c1 == 101 && c2 == 99 { return 1 }
+  if c0 == 109 && c1 == 105 && c2 == 110 { return 1 }
+  if c0 == 104 && c1 == 114 && c2 == 115 { return 1 }
+  if c0 == 100 && c1 == 97 && c2 == 121 { return 1 }
+  if c0 == 119 && c1 == 107 && c2 == 115 { return 1 }
+  if c0 == 121 && c1 == 114 && c2 == 115 { return 1 }
+  return 0
+}
+
+pure flow isDurationSuffixUtf16_len4(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-4 matcher for isDurationSuffixUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  if c0 == 115 && c1 == 101 && c2 == 99 && c3 == 115 { return 1 }
+  if c0 == 109 && c1 == 105 && c2 == 110 && c3 == 115 { return 1 }
+  if c0 == 100 && c1 == 97 && c2 == 121 && c3 == 115 { return 1 }
+  return 0
+}
+
+pure flow isDurationSuffixUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged identifier is a valid case-insensitive rotation duration suffix." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 1 { return isDurationSuffixUtf16_len1(start, len) }
+  if len == 2 { return isDurationSuffixUtf16_len2(start, len) }
+  if len == 3 { return isDurationSuffixUtf16_len3(start, len) }
+  if len == 4 { return isDurationSuffixUtf16_len4(start, len) }
+  return 0
+}
+
+pure flow classifyHintDirectiveUtf16_len4(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-4 matcher for classifyHintDirectiveUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  if c0 == 100 && c1 == 101 && c2 == 110 && c3 == 121 { return 1 }
+  return 0
+}
+
+pure flow classifyHintDirectiveUtf16_len5(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-5 matcher for classifyHintDirectiveUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  if c0 == 108 && c1 == 101 && c2 == 97 && c3 == 114 && c4 == 110 { return 3 }
+  return 0
+}
+
+pure flow classifyHintDirectiveUtf16_len6(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-6 matcher for classifyHintDirectiveUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  if c0 == 112 && c1 == 114 && c2 == 101 && c3 == 102 && c4 == 101 && c5 == 114 { return 1 }
+  return 0
+}
+
+pure flow classifyHintDirectiveUtf16_len7(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-7 matcher for classifyHintDirectiveUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  if c0 == 114 && c1 == 117 && c2 == 110 && c3 == 116 && c4 == 105 && c5 == 109 && c6 == 101 { return 2 }
+  return 0
+}
+
+pure flow classifyHintDirectiveUtf16_len8(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-8 matcher for classifyHintDirectiveUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  if c0 == 111 && c1 == 112 && c2 == 116 && c3 == 105 && c4 == 109 && c5 == 105 && c6 == 115 && c7 == 101 { return 1 }
+  if c0 == 112 && c1 == 114 && c2 == 101 && c3 == 115 && c4 == 101 && c5 == 114 && c6 == 118 && c7 == 101 { return 1 }
+  return 0
+}
+
+pure flow classifyHintDirectiveUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Classify hint directive: 1=list(prefer/deny/optimise/preserve), 2=runtime, 3=phrase(learn), 0=other." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 4 { return classifyHintDirectiveUtf16_len4(start, len) }
+  if len == 5 { return classifyHintDirectiveUtf16_len5(start, len) }
+  if len == 6 { return classifyHintDirectiveUtf16_len6(start, len) }
+  if len == 7 { return classifyHintDirectiveUtf16_len7(start, len) }
+  if len == 8 { return classifyHintDirectiveUtf16_len8(start, len) }
+  return 0
+}
+
+pure flow isPostfixValueStateUtf16_len4(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-4 matcher for isPostfixValueStateUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  if c0 == 115 && c1 == 97 && c2 == 102 && c3 == 101 { return 1 }
+  return 0
+}
+
+pure flow isPostfixValueStateUtf16_len6(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-6 matcher for isPostfixValueStateUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  if c0 == 115 && c1 == 101 && c2 == 99 && c3 == 114 && c4 == 101 && c5 == 116 { return 1 }
+  if c0 == 117 && c1 == 110 && c2 == 115 && c3 == 97 && c4 == 102 && c5 == 101 { return 1 }
+  return 0
+}
+
+pure flow isPostfixValueStateUtf16_len7(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-7 matcher for isPostfixValueStateUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  if c0 == 116 && c1 == 97 && c2 == 105 && c3 == 110 && c4 == 116 && c5 == 101 && c6 == 100 { return 1 }
+  return 0
+}
+
+pure flow isPostfixValueStateUtf16_len8(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-8 matcher for isPostfixValueStateUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  if c0 == 114 && c1 == 101 && c2 == 97 && c3 == 100 && c4 == 111 && c5 == 110 && c6 == 108 && c7 == 121 { return 1 }
+  return 0
+}
+
+pure flow isPostfixValueStateUtf16_len9(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-9 matcher for isPostfixValueStateUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  if c0 == 112 && c1 == 114 && c2 == 111 && c3 == 116 && c4 == 101 && c5 == 99 && c6 == 116 && c7 == 101 && c8 == 100 { return 1 }
+  if c0 == 118 && c1 == 97 && c2 == 108 && c3 == 105 && c4 == 100 && c5 == 97 && c6 == 116 && c7 == 101 && c8 == 100 { return 1 }
+  return 0
+}
+
+pure flow isPostfixValueStateUtf16_len11(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-11 matcher for isPostfixValueStateUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  let c9: Int = unitAt(start, len, 9)
+  let c10: Int = unitAt(start, len, 10)
+  if c0 == 117 && c1 == 110 && c2 == 118 && c3 == 97 && c4 == 108 && c5 == 105 && c6 == 100 && c7 == 97 && c8 == 116 && c9 == 101 && c10 == 100 { return 1 }
+  return 0
+}
+
+pure flow isPostfixValueStateUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged keyword is a postfix value-state qualifier." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 4 { return isPostfixValueStateUtf16_len4(start, len) }
+  if len == 6 { return isPostfixValueStateUtf16_len6(start, len) }
+  if len == 7 { return isPostfixValueStateUtf16_len7(start, len) }
+  if len == 8 { return isPostfixValueStateUtf16_len8(start, len) }
+  if len == 9 { return isPostfixValueStateUtf16_len9(start, len) }
+  if len == 11 { return isPostfixValueStateUtf16_len11(start, len) }
+  return 0
+}
+
+pure flow isContractSectionUtf16_len2(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-2 matcher for isContractSectionUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  if c0 == 97 && c1 == 105 { return 1 }
+  return 0
+}
+
+pure flow isContractSectionUtf16_len3(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-3 matcher for isContractSectionUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  if c0 == 117 && c1 == 115 && c2 == 101 { return 1 }
+  return 0
+}
+
+pure flow isContractSectionUtf16_len5(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-5 matcher for isContractSectionUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  if c0 == 109 && c1 == 111 && c2 == 100 && c3 == 101 && c4 == 108 { return 1 }
+  if c0 == 114 && c1 == 117 && c2 == 108 && c3 == 101 && c4 == 115 { return 1 }
+  if c0 == 97 && c1 == 117 && c2 == 100 && c3 == 105 && c4 == 116 { return 1 }
+  if c0 == 116 && c1 == 121 && c2 == 112 && c3 == 101 && c4 == 115 { return 1 }
+  if c0 == 118 && c1 == 97 && c2 == 108 && c3 == 117 && c4 == 101 { return 1 }
+  return 0
+}
+
+pure flow isContractSectionUtf16_len6(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-6 matcher for isContractSectionUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  if c0 == 105 && c1 == 110 && c2 == 116 && c3 == 101 && c4 == 110 && c5 == 116 { return 1 }
+  if c0 == 108 && c1 == 105 && c2 == 109 && c3 == 105 && c4 == 116 && c5 == 115 { return 1 }
+  if c0 == 101 && c1 == 114 && c2 == 114 && c3 == 111 && c4 == 114 && c5 == 115 { return 1 }
+  if c0 == 101 && c1 == 118 && c2 == 101 && c3 == 110 && c4 == 116 && c5 == 115 { return 1 }
+  if c0 == 109 && c1 == 101 && c2 == 109 && c3 == 111 && c4 == 114 && c5 == 121 { return 1 }
+  if c0 == 115 && c1 == 97 && c2 == 102 && c3 == 101 && c4 == 116 && c5 == 121 { return 1 }
+  return 0
+}
+
+pure flow isContractSectionUtf16_len7(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-7 matcher for isContractSectionUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  if c0 == 101 && c1 == 102 && c2 == 102 && c3 == 101 && c4 == 99 && c5 == 116 && c6 == 115 { return 1 }
+  if c0 == 114 && c1 == 101 && c2 == 113 && c3 == 117 && c4 == 101 && c5 == 115 && c6 == 116 { return 1 }
+  if c0 == 99 && c1 == 111 && c2 == 110 && c3 == 116 && c4 == 101 && c5 == 120 && c6 == 116 { return 1 }
+  if c0 == 114 && c1 == 101 && c2 == 116 && c3 == 114 && c4 == 105 && c5 == 101 && c6 == 115 { return 1 }
+  if c0 == 112 && c1 == 114 && c2 == 105 && c3 == 118 && c4 == 97 && c5 == 99 && c6 == 121 { return 1 }
+  if c0 == 116 && c1 == 97 && c2 == 114 && c3 == 103 && c4 == 101 && c5 == 116 && c6 == 115 { return 1 }
+  if c0 == 108 && c1 == 105 && c2 == 110 && c3 == 101 && c4 == 97 && c5 == 103 && c6 == 101 { return 1 }
+  return 0
+}
+
+pure flow isContractSectionUtf16_len8(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-8 matcher for isContractSectionUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  if c0 == 114 && c1 == 101 && c2 == 115 && c3 == 112 && c4 == 111 && c5 == 110 && c6 == 115 && c7 == 101 { return 1 }
+  if c0 == 116 && c1 == 105 && c2 == 109 && c3 == 101 && c4 == 111 && c5 == 117 && c6 == 116 && c7 == 115 { return 1 }
+  if c0 == 104 && c1 == 97 && c2 == 114 && c3 == 100 && c4 == 119 && c5 == 97 && c6 == 114 && c7 == 101 { return 1 }
+  return 0
+}
+
+pure flow isContractSectionUtf16_len9(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-9 matcher for isContractSectionUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  if c0 == 101 && c1 == 99 && c2 == 111 && c3 == 110 && c4 == 111 && c5 == 109 && c6 == 105 && c7 == 99 && c8 == 115 { return 1 }
+  return 0
+}
+
+pure flow isContractSectionUtf16_len10(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-10 matcher for isContractSectionUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  let c9: Int = unitAt(start, len, 9)
+  if c0 == 103 && c1 == 111 && c2 == 118 && c3 == 101 && c4 == 114 && c5 == 110 && c6 == 97 && c7 == 110 && c8 == 99 && c9 == 101 { return 1 }
+  return 0
+}
+
+pure flow isContractSectionUtf16_len12(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-12 matcher for isContractSectionUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  let c9: Int = unitAt(start, len, 9)
+  let c10: Int = unitAt(start, len, 10)
+  let c11: Int = unitAt(start, len, 11)
+  if c0 == 97 && c1 == 114 && c2 == 99 && c3 == 104 && c4 == 105 && c5 == 116 && c6 == 101 && c7 == 99 && c8 == 116 && c9 == 117 && c10 == 114 && c11 == 101 { return 1 }
+  return 0
+}
+
+pure flow isContractSectionUtf16_len13(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-13 matcher for isContractSectionUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  let c9: Int = unitAt(start, len, 9)
+  let c10: Int = unitAt(start, len, 10)
+  let c11: Int = unitAt(start, len, 11)
+  let c12: Int = unitAt(start, len, 12)
+  if c0 == 111 && c1 == 98 && c2 == 115 && c3 == 101 && c4 == 114 && c5 == 118 && c6 == 97 && c7 == 98 && c8 == 105 && c9 == 108 && c10 == 105 && c11 == 116 && c12 == 121 { return 1 }
+  return 0
+}
+
+pure flow isContractSectionUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged token is a canonical contract section keyword." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 2 { return isContractSectionUtf16_len2(start, len) }
+  if len == 3 { return isContractSectionUtf16_len3(start, len) }
+  if len == 5 { return isContractSectionUtf16_len5(start, len) }
+  if len == 6 { return isContractSectionUtf16_len6(start, len) }
+  if len == 7 { return isContractSectionUtf16_len7(start, len) }
+  if len == 8 { return isContractSectionUtf16_len8(start, len) }
+  if len == 9 { return isContractSectionUtf16_len9(start, len) }
+  if len == 10 { return isContractSectionUtf16_len10(start, len) }
+  if len == 12 { return isContractSectionUtf16_len12(start, len) }
+  if len == 13 { return isContractSectionUtf16_len13(start, len) }
+  return 0
+}
+
+pure flow classifyTopLevelBoundaryUtf16_len2(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-2 matcher for classifyTopLevelBoundaryUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  if c0 == 102 && c1 == 110 { return 4 }
+  return 0
+}
+
+pure flow classifyTopLevelBoundaryUtf16_len3(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-3 matcher for classifyTopLevelBoundaryUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  if c0 == 97 && c1 == 112 && c2 == 105 { return 7 }
+  if c0 == 108 && c1 == 101 && c2 == 116 { return 4 }
+  if c0 == 109 && c1 == 117 && c2 == 116 { return 4 }
+  return 0
+}
+
+pure flow classifyTopLevelBoundaryUtf16_len4(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-4 matcher for classifyTopLevelBoundaryUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  if c0 == 102 && c1 == 108 && c2 == 111 && c3 == 119 { return 7 }
+  if c0 == 112 && c1 == 117 && c2 == 114 && c3 == 101 { return 7 }
+  if c0 == 116 && c1 == 121 && c2 == 112 && c3 == 101 { return 7 }
+  if c0 == 101 && c1 == 110 && c2 == 117 && c3 == 109 { return 7 }
+  if c0 == 115 && c1 == 97 && c2 == 102 && c3 == 101 { return 4 }
+  return 0
+}
+
+pure flow classifyTopLevelBoundaryUtf16_len5(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-5 matcher for classifyTopLevelBoundaryUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  if c0 == 114 && c1 == 111 && c2 == 117 && c3 == 116 && c4 == 101 { return 7 }
+  if c0 == 101 && c1 == 118 && c2 == 101 && c3 == 110 && c4 == 116 { return 7 }
+  return 0
+}
+
+pure flow classifyTopLevelBoundaryUtf16_len6(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-6 matcher for classifyTopLevelBoundaryUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  if c0 == 115 && c1 == 101 && c2 == 99 && c3 == 117 && c4 == 114 && c5 == 101 { return 7 }
+  if c0 == 114 && c1 == 101 && c2 == 99 && c3 == 111 && c4 == 114 && c5 == 100 { return 7 }
+  if c0 == 105 && c1 == 109 && c2 == 112 && c3 == 111 && c4 == 114 && c5 == 116 { return 7 }
+  if c0 == 105 && c1 == 110 && c2 == 116 && c3 == 101 && c4 == 110 && c5 == 116 { return 7 }
+  if c0 == 112 && c1 == 111 && c2 == 108 && c3 == 105 && c4 == 99 && c5 == 121 { return 3 }
+  if c0 == 117 && c1 == 110 && c2 == 115 && c3 == 97 && c4 == 102 && c5 == 101 { return 4 }
+  return 0
+}
+
+pure flow classifyTopLevelBoundaryUtf16_len7(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-7 matcher for classifyTopLevelBoundaryUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  if c0 == 103 && c1 == 117 && c2 == 97 && c3 == 114 && c4 == 100 && c5 == 101 && c6 == 100 { return 7 }
+  if c0 == 99 && c1 == 111 && c2 == 109 && c3 == 112 && c4 == 117 && c5 == 116 && c6 == 101 { return 7 }
+  return 0
+}
+
+pure flow classifyTopLevelBoundaryUtf16_len8(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-8 matcher for classifyTopLevelBoundaryUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  if c0 == 99 && c1 == 111 && c2 == 110 && c3 == 116 && c4 == 114 && c5 == 97 && c6 == 99 && c7 == 116 { return 7 }
+  if c0 == 114 && c1 == 101 && c2 == 115 && c3 == 111 && c4 == 117 && c5 == 114 && c6 == 99 && c7 == 101 { return 3 }
+  if c0 == 103 && c1 == 111 && c2 == 118 && c3 == 101 && c4 == 114 && c5 == 110 && c6 == 101 && c7 == 100 { return 2 }
+  if c0 == 114 && c1 == 101 && c2 == 97 && c3 == 100 && c4 == 111 && c5 == 110 && c6 == 108 && c7 == 121 { return 4 }
+  return 0
+}
+
+pure flow classifyTopLevelBoundaryUtf16_len9(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-9 matcher for classifyTopLevelBoundaryUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  if c0 == 97 && c1 == 117 && c2 == 116 && c3 == 104 && c4 == 111 && c5 == 114 && c6 == 105 && c7 == 116 && c8 == 121 { return 3 }
+  return 0
+}
+
+pure flow classifyTopLevelBoundaryUtf16_len10(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-10 matcher for classifyTopLevelBoundaryUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  let c9: Int = unitAt(start, len, 9)
+  if c0 == 103 && c1 == 111 && c2 == 118 && c3 == 101 && c4 == 114 && c5 == 110 && c6 == 97 && c7 == 110 && c8 == 99 && c9 == 101 { return 7 }
+  return 0
+}
+
+pure flow classifyTopLevelBoundaryUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Classify top-level recovery boundary bitmask: bit0=standard(1), bit1=governed(2), bit2=stmt-boundary(4)." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 2 { return classifyTopLevelBoundaryUtf16_len2(start, len) }
+  if len == 3 { return classifyTopLevelBoundaryUtf16_len3(start, len) }
+  if len == 4 { return classifyTopLevelBoundaryUtf16_len4(start, len) }
+  if len == 5 { return classifyTopLevelBoundaryUtf16_len5(start, len) }
+  if len == 6 { return classifyTopLevelBoundaryUtf16_len6(start, len) }
+  if len == 7 { return classifyTopLevelBoundaryUtf16_len7(start, len) }
+  if len == 8 { return classifyTopLevelBoundaryUtf16_len8(start, len) }
+  if len == 9 { return classifyTopLevelBoundaryUtf16_len9(start, len) }
+  if len == 10 { return classifyTopLevelBoundaryUtf16_len10(start, len) }
+  return 0
+}

@@ -17,6 +17,8 @@ const MODULES = [
   "compiler_k3_verdict",
   "compiler_effect_policy",
   "compiler_governance_policy",
+  "compiler_parser_policy",
+  "compiler_syntax_safety",
 ];
 
 function sha256(buf) {

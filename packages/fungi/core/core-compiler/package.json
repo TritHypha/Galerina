@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Stage 8 pure .fungi/WASM compiler core policies, Stage 2 Slice 1 lexer/flat-token-stream, Slice 2 K3/effect/governance verdict kernels, and self-hosted fixpoint disposition",
+  "description": "Stage 8 pure .fungi/WASM compiler core policies, Stage 2 Slice 1 lexer/flat-token-stream, Slice 2 K3/effect/governance verdict kernels, Slice 3 parser/syntax-safety kernels, and self-hosted fixpoint disposition",
   "exports": {
     ".": "./host/index.mjs",
     "./disposition": "./host/disposition.mjs",
@@ -11,7 +11,9 @@
     "./flat-token-stream": "./host/flat-token-stream.mjs",
     "./k3-verdict": "./host/k3-verdict.mjs",
     "./effect-policy": "./host/effect-policy.mjs",
-    "./governance-policy": "./host/governance-policy.mjs"
+    "./governance-policy": "./host/governance-policy.mjs",
+    "./parser": "./host/parser.mjs",
+    "./syntax-safety": "./host/syntax-safety.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",

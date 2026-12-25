@@ -19,6 +19,8 @@ export const lexerScan = loadZeroImportWasm(new URL("../wasm/compiler_lexer_scan
 export const k3Verdict = loadZeroImportWasm(new URL("../wasm/compiler_k3_verdict.wasm", import.meta.url));
 export const effectPolicy = loadZeroImportWasm(new URL("../wasm/compiler_effect_policy.wasm", import.meta.url));
 export const governancePolicy = loadZeroImportWasm(new URL("../wasm/compiler_governance_policy.wasm", import.meta.url));
+export const parserPolicy = loadZeroImportWasm(new URL("../wasm/compiler_parser_policy.wasm", import.meta.url));
+export const syntaxSafety = loadZeroImportWasm(new URL("../wasm/compiler_syntax_safety.wasm", import.meta.url));
 
 export const wasmModules = Object.freeze({
   pipeline,
@@ -29,6 +31,8 @@ export const wasmModules = Object.freeze({
   k3Verdict,
   effectPolicy,
   governancePolicy,
+  parserPolicy,
+  syntaxSafety,
 });
 
 // Route a host-observed condition through the WASM K3 policy. Only +1 takes the branch.

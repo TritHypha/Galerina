@@ -1,0 +1,862 @@
+@version 1
+
+/// Zero-import core syntax-safety policy and UTF-16 line-scanner kernels for
+/// @galerina/core-compiler-fungi (Stage 2 Slice 3).
+/// Replaces all regex and Set/Map policy checks in core-syntax-safety.ts.
+
+pure flow unitAt(start: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return the UTF-16 code unit at start + i within a staged UTF-16LE buffer, or -1 if out of bounds." }
+  effects {}
+}
+{
+  if start < 0 { return -1 }
+  if start > 8388608 { return -1 }
+  if len < 0 { return -1 }
+  if len > 8388608 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let totalLen: Int = start + len
+  let idx: Int = start + i
+  let off: Int = idx * 2
+  let byteLen: Int = totalLen * 2
+  let lo: Int = Slice.readU8(0, byteLen, off)
+  let hi: Int = Slice.readU8(0, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow toLowerAscii(c: Int) -> Int
+contract {
+  intent { "Fold ASCII uppercase A..Z to lowercase a..z; leave all other code units unchanged." }
+  effects {}
+}
+{
+  if c >= 65 {
+    if c <= 90 { return c + 32 }
+    return c
+  }
+  return c
+}
+
+pure flow addPos(a: Int, delta: Int) -> Int
+contract {
+  intent { "Safely add bounded a in 0..8388608 and delta in 0..8388608." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 8388608 { return 8388608 }
+  if delta < 0 { return a }
+  if delta > 8388608 { return 8388608 }
+  return a + delta
+}
+
+pure flow keepUnless(cur: Int, cand: Int, take: Int) -> Int
+contract {
+  intent { "Return cand when take is 1, else cur." }
+  effects {}
+}
+{
+  if take == 1 { return cand }
+  return cur
+}
+
+pure flow stepWhile(i: Int, limit: Int, cont: Int) -> Int
+contract {
+  intent { "Advance i by 1 while cont is 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 8388609 }
+  if limit > 8388608 { return 8388609 }
+  if cont != 1 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return addPos(i, 1)
+}
+
+pure flow bitVal(flag: Int, weight: Int) -> Int
+contract {
+  intent { "Return weight when flag is 1, else 0." }
+  effects {}
+}
+{
+  if flag == 1 { return weight }
+  return 0
+}
+
+
+// ── 1. Core Type & Tri/Bool/Decision Safety K3 Gates ────────────────────────
+
+pure flow coreTypeIdUtf16_len3(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-3 matcher for coreTypeIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  if c0 == 84 && c1 == 114 && c2 == 105 { return 2 }
+  return 0
+}
+
+pure flow coreTypeIdUtf16_len4(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-4 matcher for coreTypeIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  if c0 == 66 && c1 == 111 && c2 == 111 && c3 == 108 { return 1 }
+  return 0
+}
+
+pure flow coreTypeIdUtf16_len8(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-8 matcher for coreTypeIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  if c0 == 68 && c1 == 101 && c2 == 99 && c3 == 105 && c4 == 115 && c5 == 105 && c6 == 111 && c7 == 110 { return 3 }
+  return 0
+}
+
+pure flow coreTypeIdUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Classify core logic type name: 1=Bool, 2=Tri, 3=Decision, 0=other." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 3 { return coreTypeIdUtf16_len3(start, len) }
+  if len == 4 { return coreTypeIdUtf16_len4(start, len) }
+  if len == 8 { return coreTypeIdUtf16_len8(start, len) }
+  return 0
+}
+
+pure flow triBranchConditionGateK3(symbolTypeId: Int) -> Int
+contract {
+  intent { "K3 gate for FUNGI-SAFETY-001: -1 if symbol is Tri (2), +1 otherwise." }
+  effects {}
+}
+{
+  if symbolTypeId == 2 { return -1 }
+  return 1
+}
+
+pure flow implicitCoreConversionGateK3(srcTypeId: Int, targetTypeId: Int) -> Int
+contract {
+  intent { "K3 gate for FUNGI-SAFETY-002: -1 for Tri->Bool, Tri->Decision, Decision->Tri; +1 allowed; 0 invalid." }
+  effects {}
+}
+{
+  if srcTypeId < 1 { return 0 }
+  if srcTypeId > 3 { return 0 }
+  if targetTypeId < 1 { return 0 }
+  if targetTypeId > 3 { return 0 }
+  if srcTypeId == targetTypeId { return 1 }
+  if srcTypeId == 2 && targetTypeId == 1 { return -1 }
+  if srcTypeId == 2 && targetTypeId == 3 { return -1 }
+  if srcTypeId == 3 && targetTypeId == 2 { return -1 }
+  return 1
+}
+
+pure flow triMatchCaseBitUtf16_len7(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-7 matcher for triMatchCaseBitUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  if c0 == 78 && c1 == 101 && c2 == 117 && c3 == 116 && c4 == 114 && c5 == 97 && c6 == 108 { return 2 }
+  return 0
+}
+
+pure flow triMatchCaseBitUtf16_len8(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-8 matcher for triMatchCaseBitUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  if c0 == 80 && c1 == 111 && c2 == 115 && c3 == 105 && c4 == 116 && c5 == 105 && c6 == 118 && c7 == 101 { return 1 }
+  if c0 == 78 && c1 == 101 && c2 == 103 && c3 == 97 && c4 == 116 && c5 == 105 && c6 == 118 && c7 == 101 { return 4 }
+  return 0
+}
+
+pure flow triMatchCaseBitUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Return bitmask for Tri match arm: 1=Positive, 2=Neutral, 4=Negative, 0=other." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 7 { return triMatchCaseBitUtf16_len7(start, len) }
+  if len == 8 { return triMatchCaseBitUtf16_len8(start, len) }
+  return 0
+}
+
+pure flow triMatchExhaustiveGateK3(caseMask: Int) -> Int
+contract {
+  intent { "K3 gate for FUNGI-SAFETY-006: +1 iff all three Tri cases (Positive|Neutral|Negative == 7) are covered." }
+  effects {}
+}
+{
+  if caseMask < 0 { return 0 }
+  if caseMask > 7 { return 0 }
+  if caseMask == 7 { return 1 }
+  return -1
+}
+
+pure flow riskyTriPolicyDiagnosticKind(
+  isSecureFlow: Int,
+  hasExplicitUnknownTrue: Int,
+  hasTriConversion: Int,
+  hasUnknownAsClause: Int
+) -> Int
+contract {
+  intent { "Classify FUNGI-SAFETY-003 outcome: 0=clean, 1=warn explicit unknown_as:true, 2=err secure explicit unknown_as:true, 3=warn missing unknown_as, 4=err secure missing unknown_as." }
+  effects {}
+}
+{
+  if hasExplicitUnknownTrue == 1 {
+    if isSecureFlow == 1 { return 2 }
+    return 1
+  }
+  if hasTriConversion == 1 && hasUnknownAsClause == 0 {
+    if isSecureFlow == 1 { return 4 }
+    return 3
+  }
+  return 0
+}
+
+// ── 2. Flow Scope & Mut/Raw-Pointer Safety K3 Gates ─────────────────────────
+
+// Flow scope kind IDs:
+// 1=flow, 2=secure flow, 3=pure flow, 4=guarded flow, 5=privileged flow,
+// 6=unsafe flow, 7=experimental flow, 8=unsafe block
+pure flow flowPrefixIdUtf16_len4(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-4 matcher for flowPrefixIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  if c0 == 112 && c1 == 117 && c2 == 114 && c3 == 101 { return 2 }
+  return 0
+}
+
+pure flow flowPrefixIdUtf16_len6(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-6 matcher for flowPrefixIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  if c0 == 115 && c1 == 101 && c2 == 99 && c3 == 117 && c4 == 114 && c5 == 101 { return 1 }
+  if c0 == 117 && c1 == 110 && c2 == 115 && c3 == 97 && c4 == 102 && c5 == 101 { return 5 }
+  return 0
+}
+
+pure flow flowPrefixIdUtf16_len7(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-7 matcher for flowPrefixIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  if c0 == 103 && c1 == 117 && c2 == 97 && c3 == 114 && c4 == 100 && c5 == 101 && c6 == 100 { return 3 }
+  return 0
+}
+
+pure flow flowPrefixIdUtf16_len10(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-10 matcher for flowPrefixIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  let c9: Int = unitAt(start, len, 9)
+  if c0 == 112 && c1 == 114 && c2 == 105 && c3 == 118 && c4 == 105 && c5 == 108 && c6 == 101 && c7 == 103 && c8 == 101 && c9 == 100 { return 4 }
+  return 0
+}
+
+pure flow flowPrefixIdUtf16_len12(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-12 matcher for flowPrefixIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  let c9: Int = unitAt(start, len, 9)
+  let c10: Int = unitAt(start, len, 10)
+  let c11: Int = unitAt(start, len, 11)
+  if c0 == 101 && c1 == 120 && c2 == 112 && c3 == 101 && c4 == 114 && c5 == 105 && c6 == 109 && c7 == 101 && c8 == 110 && c9 == 116 && c10 == 97 && c11 == 108 { return 6 }
+  return 0
+}
+
+pure flow flowPrefixIdUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Classify flow safety prefix: 1=secure, 2=pure, 3=guarded, 4=privileged, 5=unsafe, 6=experimental, 0=none." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 4 { return flowPrefixIdUtf16_len4(start, len) }
+  if len == 6 { return flowPrefixIdUtf16_len6(start, len) }
+  if len == 7 { return flowPrefixIdUtf16_len7(start, len) }
+  if len == 10 { return flowPrefixIdUtf16_len10(start, len) }
+  if len == 12 { return flowPrefixIdUtf16_len12(start, len) }
+  return 0
+}
+
+pure flow resolveFlowScopeKind(prefixId: Int, isBlock: Int) -> Int
+contract {
+  intent { "Resolve flow scope kind ID (1..8) from prefixId (0..6) and isBlock (0|1)." }
+  effects {}
+}
+{
+  if isBlock == 1 && prefixId == 5 { return 8 }
+  match prefixId {
+    0 => return 1
+    1 => return 2
+    2 => return 3
+    3 => return 4
+    4 => return 5
+    5 => return 6
+    6 => return 7
+    _ => return 0
+  }
+}
+
+pure flow mutInPureFlowGateK3(flowScopeKind: Int) -> Int
+contract {
+  intent { "K3 gate for FUNGI-BINDING-004: -1 inside pure flow (3), +1 otherwise." }
+  effects {}
+}
+{
+  if flowScopeKind == 3 { return -1 }
+  return 1
+}
+
+pure flow rawPointerInScopeGateK3(flowScopeKind: Int) -> Int
+contract {
+  intent { "K3 gate for FUNGI-RAWPTR-001: +1 inside unsafe flow (6) or unsafe block (8), -1 otherwise." }
+  effects {}
+}
+{
+  if flowScopeKind == 6 { return 1 }
+  if flowScopeKind == 8 { return 1 }
+  return -1
+}
+
+// ── 3. Content Blocks, Binding Keywords, Secrets, Dynamic Code ──────────────
+
+pure flow contentBlockTypeIdUtf16_len3(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-3 matcher for contentBlockTypeIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  if c0 == 100 && c1 == 111 && c2 == 109 { return 2 }
+  if c0 == 99 && c1 == 115 && c2 == 115 { return 4 }
+  return 0
+}
+
+pure flow contentBlockTypeIdUtf16_len4(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-4 matcher for contentBlockTypeIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  if c0 == 104 && c1 == 116 && c2 == 109 && c3 == 108 { return 1 }
+  return 0
+}
+
+pure flow contentBlockTypeIdUtf16_len6(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-6 matcher for contentBlockTypeIdUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  let c4: Int = toLowerAscii(unitAt(start, len, 4))
+  let c5: Int = toLowerAscii(unitAt(start, len, 5))
+  if c0 == 115 && c1 == 99 && c2 == 114 && c3 == 105 && c4 == 112 && c5 == 116 { return 3 }
+  return 0
+}
+
+pure flow contentBlockTypeIdUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Classify case-insensitive typed content block type: 1=html, 2=dom, 3=script, 4=css, 0=unknown (FUNGI-BLOCK-001)." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 3 { return contentBlockTypeIdUtf16_len3(start, len) }
+  if len == 4 { return contentBlockTypeIdUtf16_len4(start, len) }
+  if len == 6 { return contentBlockTypeIdUtf16_len6(start, len) }
+  return 0
+}
+
+pure flow unsupportedBindingKwUtf16_len3(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-3 matcher for unsupportedBindingKwUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  if c0 == 118 && c1 == 97 && c2 == 114 { return 1 }
+  return 0
+}
+
+pure flow unsupportedBindingKwUtf16_len5(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-5 matcher for unsupportedBindingKwUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  if c0 == 99 && c1 == 111 && c2 == 110 && c3 == 115 && c4 == 116 { return 2 }
+  return 0
+}
+
+pure flow unsupportedBindingKwUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Classify unsupported binding keyword: 1=var (FUNGI-SYNTAX-001), 2=const (FUNGI-SYNTAX-002), 0=other." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 3 { return unsupportedBindingKwUtf16_len3(start, len) }
+  if len == 5 { return unsupportedBindingKwUtf16_len5(start, len) }
+  return 0
+}
+
+pure flow isUnsafeDynamicCallUtf16_len4(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-4 matcher for isUnsafeDynamicCallUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  if c0 == 101 && c1 == 118 && c2 == 97 && c3 == 108 { return 1 }
+  return 0
+}
+
+pure flow isUnsafeDynamicCallUtf16_len8(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-8 matcher for isUnsafeDynamicCallUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  if c0 == 70 && c1 == 117 && c2 == 110 && c3 == 99 && c4 == 116 && c5 == 105 && c6 == 111 && c7 == 110 { return 1 }
+  return 0
+}
+
+pure flow isUnsafeDynamicCallUtf16_len9(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-9 matcher for isUnsafeDynamicCallUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  if c0 == 114 && c1 == 97 && c2 == 119 && c3 == 95 && c4 == 115 && c5 == 104 && c6 == 101 && c7 == 108 && c8 == 108 { return 1 }
+  return 0
+}
+
+pure flow isUnsafeDynamicCallUtf16_len11(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-11 matcher for isUnsafeDynamicCallUtf16." }
+  effects {}
+}
+{
+  let c0: Int = unitAt(start, len, 0)
+  let c1: Int = unitAt(start, len, 1)
+  let c2: Int = unitAt(start, len, 2)
+  let c3: Int = unitAt(start, len, 3)
+  let c4: Int = unitAt(start, len, 4)
+  let c5: Int = unitAt(start, len, 5)
+  let c6: Int = unitAt(start, len, 6)
+  let c7: Int = unitAt(start, len, 7)
+  let c8: Int = unitAt(start, len, 8)
+  let c9: Int = unitAt(start, len, 9)
+  let c10: Int = unitAt(start, len, 10)
+  if c0 == 117 && c1 == 110 && c2 == 115 && c3 == 97 && c4 == 102 && c5 == 101 && c6 == 95 && c7 == 101 && c8 == 120 && c9 == 101 && c10 == 99 { return 1 }
+  return 0
+}
+
+pure flow isUnsafeDynamicCallUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged identifier is an unsafe dynamic code callee (FUNGI-SAFETY-005)." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 4 { return isUnsafeDynamicCallUtf16_len4(start, len) }
+  if len == 8 { return isUnsafeDynamicCallUtf16_len8(start, len) }
+  if len == 9 { return isUnsafeDynamicCallUtf16_len9(start, len) }
+  if len == 11 { return isUnsafeDynamicCallUtf16_len11(start, len) }
+  return 0
+}
+
+pure flow isSecretKeyNameUtf16_len5(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-5 matcher for isSecretKeyNameUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  let c4: Int = toLowerAscii(unitAt(start, len, 4))
+  if c0 == 116 && c1 == 111 && c2 == 107 && c3 == 101 && c4 == 110 { return 1 }
+  return 0
+}
+
+pure flow isSecretKeyNameUtf16_len6(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-6 matcher for isSecretKeyNameUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  let c4: Int = toLowerAscii(unitAt(start, len, 4))
+  let c5: Int = toLowerAscii(unitAt(start, len, 5))
+  if c0 == 97 && c1 == 112 && c2 == 105 && c3 == 107 && c4 == 101 && c5 == 121 { return 1 }
+  if c0 == 115 && c1 == 101 && c2 == 99 && c3 == 114 && c4 == 101 && c5 == 116 { return 1 }
+  return 0
+}
+
+pure flow isSecretKeyNameUtf16_len7(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-7 matcher for isSecretKeyNameUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  let c4: Int = toLowerAscii(unitAt(start, len, 4))
+  let c5: Int = toLowerAscii(unitAt(start, len, 5))
+  let c6: Int = toLowerAscii(unitAt(start, len, 6))
+  if c0 == 97 && c1 == 112 && c2 == 105 && c3 == 95 && c4 == 107 && c5 == 101 && c6 == 121 { return 1 }
+  if c0 == 97 && c1 == 112 && c2 == 105 && c3 == 45 && c4 == 107 && c5 == 101 && c6 == 121 { return 1 }
+  return 0
+}
+
+pure flow isSecretKeyNameUtf16_len8(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-8 matcher for isSecretKeyNameUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  let c4: Int = toLowerAscii(unitAt(start, len, 4))
+  let c5: Int = toLowerAscii(unitAt(start, len, 5))
+  let c6: Int = toLowerAscii(unitAt(start, len, 6))
+  let c7: Int = toLowerAscii(unitAt(start, len, 7))
+  if c0 == 112 && c1 == 97 && c2 == 115 && c3 == 115 && c4 == 119 && c5 == 111 && c6 == 114 && c7 == 100 { return 1 }
+  return 0
+}
+
+pure flow isSecretKeyNameUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged identifier is a case-insensitive secret key name (FUNGI-SAFETY-004)." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 5 { return isSecretKeyNameUtf16_len5(start, len) }
+  if len == 6 { return isSecretKeyNameUtf16_len6(start, len) }
+  if len == 7 { return isSecretKeyNameUtf16_len7(start, len) }
+  if len == 8 { return isSecretKeyNameUtf16_len8(start, len) }
+  return 0
+}
+
+pure flow isPlaceholderSecretUtf16_len4(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-4 matcher for isPlaceholderSecretUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  if c0 == 116 && c1 == 111 && c2 == 100 && c3 == 111 { return 1 }
+  return 0
+}
+
+pure flow isPlaceholderSecretUtf16_len7(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-7 matcher for isPlaceholderSecretUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  let c4: Int = toLowerAscii(unitAt(start, len, 4))
+  let c5: Int = toLowerAscii(unitAt(start, len, 5))
+  let c6: Int = toLowerAscii(unitAt(start, len, 6))
+  if c0 == 101 && c1 == 120 && c2 == 97 && c3 == 109 && c4 == 112 && c5 == 108 && c6 == 101 { return 1 }
+  return 0
+}
+
+pure flow isPlaceholderSecretUtf16_len8(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-8 matcher for isPlaceholderSecretUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  let c4: Int = toLowerAscii(unitAt(start, len, 4))
+  let c5: Int = toLowerAscii(unitAt(start, len, 5))
+  let c6: Int = toLowerAscii(unitAt(start, len, 6))
+  let c7: Int = toLowerAscii(unitAt(start, len, 7))
+  if c0 == 114 && c1 == 101 && c2 == 100 && c3 == 97 && c4 == 99 && c5 == 116 && c6 == 101 && c7 == 100 { return 1 }
+  return 0
+}
+
+pure flow isPlaceholderSecretUtf16_len9(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-9 matcher for isPlaceholderSecretUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  let c4: Int = toLowerAscii(unitAt(start, len, 4))
+  let c5: Int = toLowerAscii(unitAt(start, len, 5))
+  let c6: Int = toLowerAscii(unitAt(start, len, 6))
+  let c7: Int = toLowerAscii(unitAt(start, len, 7))
+  let c8: Int = toLowerAscii(unitAt(start, len, 8))
+  if c0 == 99 && c1 == 104 && c2 == 97 && c3 == 110 && c4 == 103 && c5 == 101 && c6 == 45 && c7 == 109 && c8 == 101 { return 1 }
+  return 0
+}
+
+pure flow isPlaceholderSecretUtf16_len11(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-11 matcher for isPlaceholderSecretUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  let c4: Int = toLowerAscii(unitAt(start, len, 4))
+  let c5: Int = toLowerAscii(unitAt(start, len, 5))
+  let c6: Int = toLowerAscii(unitAt(start, len, 6))
+  let c7: Int = toLowerAscii(unitAt(start, len, 7))
+  let c8: Int = toLowerAscii(unitAt(start, len, 8))
+  let c9: Int = toLowerAscii(unitAt(start, len, 9))
+  let c10: Int = toLowerAscii(unitAt(start, len, 10))
+  if c0 == 112 && c1 == 108 && c2 == 97 && c3 == 99 && c4 == 101 && c5 == 104 && c6 == 111 && c7 == 108 && c8 == 100 && c9 == 101 && c10 == 114 { return 1 }
+  return 0
+}
+
+pure flow isPlaceholderSecretUtf16_len22(start: Int, len: Int) -> Int
+contract {
+  intent { "Length-22 matcher for isPlaceholderSecretUtf16." }
+  effects {}
+}
+{
+  let c0: Int = toLowerAscii(unitAt(start, len, 0))
+  let c1: Int = toLowerAscii(unitAt(start, len, 1))
+  let c2: Int = toLowerAscii(unitAt(start, len, 2))
+  let c3: Int = toLowerAscii(unitAt(start, len, 3))
+  let c4: Int = toLowerAscii(unitAt(start, len, 4))
+  let c5: Int = toLowerAscii(unitAt(start, len, 5))
+  let c6: Int = toLowerAscii(unitAt(start, len, 6))
+  let c7: Int = toLowerAscii(unitAt(start, len, 7))
+  let c8: Int = toLowerAscii(unitAt(start, len, 8))
+  let c9: Int = toLowerAscii(unitAt(start, len, 9))
+  let c10: Int = toLowerAscii(unitAt(start, len, 10))
+  let c11: Int = toLowerAscii(unitAt(start, len, 11))
+  let c12: Int = toLowerAscii(unitAt(start, len, 12))
+  let c13: Int = toLowerAscii(unitAt(start, len, 13))
+  let c14: Int = toLowerAscii(unitAt(start, len, 14))
+  let c15: Int = toLowerAscii(unitAt(start, len, 15))
+  let c16: Int = toLowerAscii(unitAt(start, len, 16))
+  let c17: Int = toLowerAscii(unitAt(start, len, 17))
+  let c18: Int = toLowerAscii(unitAt(start, len, 18))
+  let c19: Int = toLowerAscii(unitAt(start, len, 19))
+  let c20: Int = toLowerAscii(unitAt(start, len, 20))
+  let c21: Int = toLowerAscii(unitAt(start, len, 21))
+  if c0 == 115 && c1 == 101 && c2 == 99 && c3 == 117 && c4 == 114 && c5 == 101 && c6 == 115 && c7 == 116 && c8 == 114 && c9 == 105 && c10 == 110 && c11 == 103 && c12 == 40 && c13 == 114 && c14 == 101 && c15 == 100 && c16 == 97 && c17 == 99 && c18 == 116 && c19 == 101 && c20 == 100 && c21 == 41 { return 1 }
+  return 0
+}
+
+pure flow isPlaceholderSecretUtf16(start: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged string value is a case-insensitive placeholder secret." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len <= 0 { return 0 }
+  if len == 4 { return isPlaceholderSecretUtf16_len4(start, len) }
+  if len == 7 { return isPlaceholderSecretUtf16_len7(start, len) }
+  if len == 8 { return isPlaceholderSecretUtf16_len8(start, len) }
+  if len == 9 { return isPlaceholderSecretUtf16_len9(start, len) }
+  if len == 11 { return isPlaceholderSecretUtf16_len11(start, len) }
+  if len == 22 { return isPlaceholderSecretUtf16_len22(start, len) }
+  return 0
+}
+
+// ── 4. UTF-16 Line Brace-Delta Counter ──────────────────────────────────────
+
+pure flow braceCharDelta(c: Int) -> Int
+contract {
+  intent { "Return +1 for '{' (123), -1 for '}' (125), 0 otherwise." }
+  effects {}
+}
+{
+  if c == 123 { return 1 }
+  if c == 125 { return -1 }
+  return 0
+}
+
+pure flow addDeltaBounded(delta: Int, step: Int) -> Int
+contract {
+  intent { "Safely add step in -1..1 to delta bounded in -1000000..1000000." }
+  effects {}
+}
+{
+  if delta < -1000000 { return -1000000 }
+  if delta > 1000000 { return 1000000 }
+  if step < -1 { return delta }
+  if step > 1 { return delta }
+  return delta + step
+}
+
+pure flow countBraceDeltaUtf16(len: Int) -> Int
+contract {
+  intent { "Count net brace delta ('{' minus '}') across a staged UTF-16LE line." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 8388608 { return 0 }
+  mut i: Int = 0
+  mut delta: Int = 0
+  while i < len {
+    let c: Int = unitAt(0, len, i)
+    delta = addDeltaBounded(delta, braceCharDelta(c))
+    i = stepWhile(i, len, 1)
+  }
+  return delta
+}

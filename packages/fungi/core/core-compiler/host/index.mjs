@@ -237,3 +237,42 @@ export function evaluateRd0528Retirement({
 export function loadDispositionManifest() {
   return JSON.parse(fs.readFileSync(DISPOSITION_PATH, "utf8"));
 }
+
+// Stage 2 Slice 3 — Parser & Core Syntax-Safety Kernels (WASM-backed)
+export {
+  parseProgram,
+  NodeFlags,
+  FUNGI_MIN_SUPPORTED_VERSION,
+  FUNGI_CURRENT_VERSION,
+  MAX_RECORD_FIELDS,
+  MAX_REQUIREMENT_CONSTRAINTS,
+  genericArgumentKind,
+  FUNGI_REQUIREMENT_001,
+  FUNGI_REQUIREMENT_005,
+  FUNGI_REQUIREMENT_006,
+  FUNGI_REQUIREMENT_008,
+} from "./parser.mjs";
+
+export {
+  validateCoreSyntaxSafety,
+  FUNGI_SYNTAX_001,
+  FUNGI_SYNTAX_002,
+  FUNGI_BINDING_001,
+  FUNGI_BINDING_002,
+  FUNGI_BINDING_003,
+  FUNGI_BINDING_004,
+  FUNGI_RAWPTR_001,
+  FUNGI_BLOCK_001,
+  FUNGI_BLOCK_002,
+  FUNGI_BLOCK_003,
+  FUNGI_BLOCK_004,
+  FUNGI_BLOCK_005,
+  FUNGI_BLOCK_006,
+  FUNGI_MEMORY_008,
+  FUNGI_SAFETY_001,
+  FUNGI_SAFETY_002,
+  FUNGI_SAFETY_003,
+  FUNGI_SAFETY_004,
+  FUNGI_SAFETY_005,
+  FUNGI_SAFETY_006,
+} from "./syntax-safety.mjs";

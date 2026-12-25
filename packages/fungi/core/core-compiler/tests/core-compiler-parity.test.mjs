@@ -20,7 +20,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.equal(manifest.schema, "galerina.core-compiler.wasm-manifest.v1");
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
-    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_governance_policy", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_pipeline_policy"],
+    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_governance_policy", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_syntax_safety"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -509,6 +509,158 @@ test("Slice 2 governance policy: governance-mode ladder, governance-diff, securi
 
   // Verify Slice 2 linear-memory scratch buffers are completely zero-scrubbed after all calls
   for (const modName of ["k3Verdict", "effectPolicy", "governancePolicy"]) {
+    const mem = new Uint8Array(coreCompiler.wasmModules[modName].memory.buffer);
+    for (let i = 0; i < mem.length; i++) {
+      assert.equal(mem[i], 0, modName + " linear memory must be zero-scrubbed at byte " + i);
+    }
+  }
+});
+
+test("Slice 3 parser policy: K3 ceilings, @version header gate, Pratt precedence, NodeFlags, generic arity, and parseProgram parity", () => {
+  const pp = coreCompiler.wasmModules.parserPolicy;
+  assert.equal(coreCompiler.FUNGI_MIN_SUPPORTED_VERSION, 1);
+  assert.equal(coreCompiler.FUNGI_CURRENT_VERSION, 1);
+  assert.equal(coreCompiler.MAX_RECORD_FIELDS, 64);
+  assert.equal(coreCompiler.MAX_REQUIREMENT_CONSTRAINTS, 64);
+
+  // K3 ceiling gates
+  assert.equal(pp.parseExprDepthGateK3(0), 1);
+  assert.equal(pp.parseExprDepthGateK3(256), 1);
+  assert.equal(pp.parseExprDepthGateK3(257), -1);
+  assert.equal(pp.parseExprDepthGateK3(-1), 0);
+
+  assert.equal(pp.recordFieldCountGateK3(64), 1);
+  assert.equal(pp.recordFieldCountGateK3(65), -1);
+  assert.equal(pp.recordFieldCountGateK3(-1), 0);
+
+  assert.equal(pp.requirementConstraintCountGateK3(64), 1);
+  assert.equal(pp.requirementConstraintCountGateK3(65), -1);
+  assert.equal(pp.requirementMinimumGateK3(1), 1);
+  assert.equal(pp.requirementMinimumGateK3(0), -1);
+  assert.equal(pp.requirementMinimumGateK3(-1), 0);
+
+  assert.equal(pp.requireArmsExhaustiveGateK3(1, 1, 0, 0, 0), 1);
+  assert.equal(pp.requireArmsExhaustiveGateK3(1, 0, 0, 0, 0), -1);
+  assert.equal(pp.requireArmsExhaustiveGateK3(1, 1, 1, 0, 0), -1);
+  assert.equal(pp.requireArmsExhaustiveGateK3(1, 1, 0, 0, 1), -1);
+
+  assert.equal(pp.typeRefTokenLengthGateK3(8192), 1);
+  assert.equal(pp.typeRefTokenLengthGateK3(8193), -1);
+  assert.equal(pp.typeRefDepthGateK3(64), 1);
+  assert.equal(pp.typeRefDepthGateK3(65), -1);
+
+  // NodeFlags bitmask algebra
+  assert.equal(pp.nodeFlagsCompute(1, 1, 1, 1, 1, 1, 1, 1), 255);
+  assert.equal(pp.nodeFlagsCompute(0, 0, 0, 0, 0, 0, 0, 0), 0);
+  assert.equal(
+    pp.nodeFlagsCompute(1, 0, 0, 1, 1, 1, 0, 1),
+    coreCompiler.NodeFlags.HasContract |
+      coreCompiler.NodeFlags.TensorCandidate |
+      coreCompiler.NodeFlags.ReadonlyInputs |
+      coreCompiler.NodeFlags.IsPure |
+      coreCompiler.NodeFlags.HasPrivacy,
+  );
+
+  // Builtin generic argument kinds
+  assert.equal(coreCompiler.genericArgumentKind("Brand", 0), "type");
+  assert.equal(coreCompiler.genericArgumentKind("Brand", 1), "tag");
+  assert.equal(coreCompiler.genericArgumentKind("Brand", 2), undefined);
+  assert.equal(coreCompiler.genericArgumentKind("Tensor", 1), "shape");
+  assert.equal(coreCompiler.genericArgumentKind("Matrix", 2), "dim");
+  assert.equal(coreCompiler.genericArgumentKind("Money", 0), "tag");
+  assert.equal(coreCompiler.genericArgumentKind("Embedding", 0), "dim");
+  assert.equal(coreCompiler.genericArgumentKind("Option", 0), "type");
+  assert.equal(coreCompiler.genericArgumentKind("Option", 1), undefined);
+  assert.equal(coreCompiler.genericArgumentKind("CustomType", 0), "type");
+  assert.equal(coreCompiler.genericArgumentKind("CustomType", -1), undefined);
+
+  // @version header + parseProgram end-to-end
+  const ok = coreCompiler.parseProgram(
+    "@version 1\npure flow add(readonly a: Int, readonly b: Int) -> Int\ncontract {\n  intent { \"add\" }\n  effects {}\n}\n{\n  return a + b * 2\n}\n",
+    "slice3.fungi",
+    { requireVersionHeader: true },
+  );
+  assert.equal(ok.diagnostics.length, 0);
+  assert.deepEqual(ok.versionHeader, { present: true, value: 1 });
+  assert.equal(ok.flows.length, 1);
+  assert.equal(ok.flows[0].name, "add");
+
+  const badVer = coreCompiler.parseProgram("@version 2\npure flow f() -> Int { return 1 }\n", "bad.fungi", { requireVersionHeader: true });
+  assert.equal(badVer.diagnostics.some((d) => d.code === "FUNGI-SYNTAX-014"), true);
+
+  const missingVer = coreCompiler.parseProgram("pure flow f() -> Int { return 1 }\n", "missing.fungi", { requireVersionHeader: true });
+  assert.equal(missingVer.diagnostics.some((d) => d.code === "FUNGI-SYNTAX-015"), true);
+
+  const deepHostile = coreCompiler.parseProgram(
+    "@version 1\npure flow f() -> Int { return " + "(".repeat(300) + "1" + ")".repeat(300) + " }\n",
+    "deep.fungi",
+  );
+  assert.equal(deepHostile.diagnostics.some((d) => d.code === "FUNGI-PARSE-DEPTH-001"), true);
+});
+
+test("Slice 3 syntax safety: K3 gates, Tri/Bool/Decision enforcement, content blocks, secrets/dynamic code, and scratch zero-scrubbing", () => {
+  const ss = coreCompiler.wasmModules.syntaxSafety;
+
+  // K3 policy gates
+  assert.equal(ss.triBranchConditionGateK3(2), -1);
+  assert.equal(ss.triBranchConditionGateK3(1), 1);
+  assert.equal(ss.implicitCoreConversionGateK3(2, 1), -1);
+  assert.equal(ss.implicitCoreConversionGateK3(2, 3), -1);
+  assert.equal(ss.implicitCoreConversionGateK3(3, 2), -1);
+  assert.equal(ss.implicitCoreConversionGateK3(1, 1), 1);
+  assert.equal(ss.implicitCoreConversionGateK3(0, 1), 0);
+
+  assert.equal(ss.triMatchExhaustiveGateK3(7), 1);
+  assert.equal(ss.triMatchExhaustiveGateK3(3), -1);
+  assert.equal(ss.triMatchExhaustiveGateK3(8), 0);
+
+  assert.equal(ss.mutInPureFlowGateK3(3), -1);
+  assert.equal(ss.mutInPureFlowGateK3(1), 1);
+  assert.equal(ss.rawPointerInScopeGateK3(6), 1);
+  assert.equal(ss.rawPointerInScopeGateK3(8), 1);
+  assert.equal(ss.rawPointerInScopeGateK3(1), -1);
+
+  // Full validateCoreSyntaxSafety end-to-end checks
+  const bad = coreCompiler.validateCoreSyntaxSafety({
+    file: "unsafe.fungi",
+    text: [
+      "pure flow f(constructor: Tri) {",
+      "  mut x = 1",
+      "  if constructor {",
+      "  }",
+      "  let b: Bool = constructor",
+      "  eval(\"1\")",
+      "  api_key = \"sk-live-secret-999\"",
+      "  let p = *ptr",
+      "}",
+      "var badVar = 1",
+      "const badConst = 2",
+      "unsafe block m1 {",
+      "}",
+      "xml <<XML",
+      "<a/>",
+      "XML",
+    ].join("\n"),
+  });
+  assert.equal(bad.ok, false);
+  const codes = bad.diagnostics.map((d) => d.code);
+  for (const expected of [
+    "FUNGI-BINDING-004",
+    "FUNGI-SAFETY-001",
+    "FUNGI-SAFETY-002",
+    "FUNGI-SAFETY-005",
+    "FUNGI-SAFETY-004",
+    "FUNGI-RAWPTR-001",
+    "FUNGI-SYNTAX-001",
+    "FUNGI-SYNTAX-002",
+    "FUNGI-MEMORY-008",
+    "FUNGI-BLOCK-001",
+  ]) {
+    assert.ok(codes.includes(expected), "Expected diagnostic " + expected + " in " + JSON.stringify(codes));
+  }
+
+  // Verify Slice 3 linear-memory scratch buffers are completely zero-scrubbed after all calls
+  for (const modName of ["parserPolicy", "syntaxSafety"]) {
     const mem = new Uint8Array(coreCompiler.wasmModules[modName].memory.buffer);
     for (let i = 0; i < mem.length; i++) {
       assert.equal(mem[i], 0, modName + " linear memory must be zero-scrubbed at byte " + i);
