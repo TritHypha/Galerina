@@ -16,6 +16,9 @@ const MODULES = [
   "governed_plan_policy",
   "structured_await_policy",
   "isolated_host_policy",
+  "runtime_token_validators",
+  "runtime_fallback_and_budget_policy",
+  "runtime_lifecycle_policy",
 ];
 
 function sha256(buf) {

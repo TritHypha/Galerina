@@ -1,0 +1,295 @@
+@version 1
+
+/// Pure zero-trust lifecycle, fast-path lease, AI sensitivity, structured-await reducer,
+/// receipt cause/sequence, isolated-host spec bounds, and governed-seam binding policies
+/// for @galerina/core-runtime.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  match flag {
+    0 => return 1
+    1 => return 1
+    _ => return 0
+  }
+}
+
+pure flow bitIfNe1(v: Int, bit: Int) -> Int
+contract {
+  intent { "Return bit (in [0, 32]) iff v != 1, else 0." }
+  effects {}
+}
+{
+  if bit < 0 || bit > 32 { return 0 }
+  if v != 1 { return bit }
+  return 0
+}
+
+pure flow bitIfEq1(v: Int, bit: Int) -> Int
+contract {
+  intent { "Return bit (in [0, 32]) iff v == 1, else 0." }
+  effects {}
+}
+{
+  if bit < 0 || bit > 32 { return 0 }
+  if v == 1 { return bit }
+  return 0
+}
+
+pure flow bitIfGtI64(a: Int64, b: Int64, bit: Int) -> Int
+contract {
+  intent { "Return bit (in [0, 32]) iff a > b, else 0." }
+  effects {}
+}
+{
+  if bit < 0 || bit > 32 { return 0 }
+  if a > b { return bit }
+  return 0
+}
+
+pure flow bitIfLtI64(a: Int64, b: Int64, bit: Int) -> Int
+contract {
+  intent { "Return bit (in [0, 32]) iff a < b, else 0." }
+  effects {}
+}
+{
+  if bit < 0 || bit > 32 { return 0 }
+  if a < b { return bit }
+  return 0
+}
+
+pure flow bitIfGeI64(a: Int64, b: Int64, bit: Int) -> Int
+contract {
+  intent { "Return bit (in [0, 32]) iff a >= b, else 0." }
+  effects {}
+}
+{
+  if bit < 0 || bit > 32 { return 0 }
+  if a >= b { return bit }
+  return 0
+}
+
+pure flow fastPathLeaseVerdictK3(
+  issuedAtMs: Int64,
+  expiresAtMs: Int64,
+  nowMs: Int64,
+  maxLeaseMs: Int64
+) -> Int
+contract {
+  intent { "Validate fast-path signature lease timing in Int64: +1 valid, -1 invalid/expired, 0 malformed." }
+  effects {}
+}
+{
+  if issuedAtMs < 0 || expiresAtMs <= issuedAtMs || nowMs < 0 || maxLeaseMs <= 0 { return 0 }
+  if expiresAtMs - issuedAtMs > maxLeaseMs { return -1 }
+  if nowMs < issuedAtMs { return -1 }
+  if nowMs >= expiresAtMs { return -1 }
+  return 1
+}
+
+pure flow fastPathInvalidationMask(
+  workloadMatch: Int,
+  issuedAtMs: Int64,
+  expiresAtMs: Int64,
+  nowMs: Int64,
+  maxLeaseMs: Int64,
+  revoked: Int,
+  contextDiffMask: Int
+) -> Int
+contract {
+  intent { "Compute fast-path invalidation bitmask: bit0=WORKLOAD_MISMATCH, bit1=LEASE_TOO_LONG, bit2=NOT_YET_VALID, bit3=EXPIRED, bit4=REVOKED, bits5..10=context diffs." }
+  effects {}
+}
+{
+  if contextDiffMask < 0 { return -1 }
+  if contextDiffMask > 63 { return -1 }
+  let b0: Int = bitIfNe1(workloadMatch, 1)
+  let b1: Int = bitIfGtI64(expiresAtMs - issuedAtMs, maxLeaseMs, 2)
+  let b2: Int = bitIfLtI64(nowMs, issuedAtMs, 4)
+  let b3: Int = bitIfGeI64(nowMs, expiresAtMs, 8)
+  let b4: Int = bitIfEq1(revoked, 16)
+  if b0 < 0 { return -1 }
+  if b0 > 1 { return -1 }
+  if b1 < 0 { return -1 }
+  if b1 > 2 { return -1 }
+  if b2 < 0 { return -1 }
+  if b2 > 4 { return -1 }
+  if b3 < 0 { return -1 }
+  if b3 > 8 { return -1 }
+  if b4 < 0 { return -1 }
+  if b4 > 16 { return -1 }
+  return b0 + b1 + b2 + b3 + b4 + (contextDiffMask * 32)
+}
+
+pure flow aiSensitivityAllowedK3(dataRank: Int, targetCapRank: Int) -> Int
+contract {
+  intent { "Check AI data sensitivity rank (0..3) against target cap rank (-1..3): +1 allowed, -1 denied, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if dataRank < 0 || dataRank > 3 { return 0 }
+  if targetCapRank < -1 || targetCapRank > 3 { return 0 }
+  if dataRank > targetCapRank { return -1 }
+  return 1
+}
+
+/// Structured-await running task decision codes:
+/// 0 = continue (fill capacity / check allTasksTerminal)
+/// 1 = beginCancellation(timed_out, no taskId)
+/// 2 = beginCancellation(succeeded, with taskId)
+/// 3 = beginCancellation(failed, with taskId)
+/// 4 = beginCancellation(failed, no taskId)
+/// completionKind: 0=all, 1=first_success, 2=first_result
+/// onFailure: 0=cancel_remaining, 1=wait_for_all
+/// taskTerminalStatus: 0=succeeded, 1=failed, 2=cancelled
+pure flow awaitRunningTaskDecisionCode(
+  elapsedMs: Int64,
+  timeoutMs: Int64,
+  completionKind: Int,
+  onFailure: Int,
+  taskTerminalStatus: Int
+) -> Int
+contract {
+  intent { "Decide structured-await running-task transition: 0=continue, 1=timed_out, 2=succeeded+task, 3=failed+task, 4=failed." }
+  effects {}
+}
+{
+  if elapsedMs >= timeoutMs { return 1 }
+  if completionKind == 2 {
+    if taskTerminalStatus == 0 { return 2 }
+    return 3
+  }
+  if completionKind == 1 && taskTerminalStatus == 0 { return 2 }
+  if completionKind == 0 && onFailure == 0 && (taskTerminalStatus == 1 || taskTerminalStatus == 2) { return 4 }
+  return 0
+}
+
+pure flow awaitCancelIntentCode(elapsedMs: Int64, timeoutMs: Int64) -> Int
+contract {
+  intent { "Decide cancel event terminal intent: 1=timed_out if elapsedMs >= timeoutMs, else 0=cancelled." }
+  effects {}
+}
+{
+  if elapsedMs >= timeoutMs { return 1 }
+  return 0
+}
+
+/// Cause codes:
+/// 0=exit_zero, 1=exit_nonzero, 2=output_invalid, 3=spawn_failed,
+/// 4=output_limit_kill, 5=deadline_kill, 6=cancel_kill
+/// Kind codes: 0=task_succeeded, 1=task_failed, 2=task_cancelled, -1=invalid
+pure flow receiptCauseToKindCode(causeCode: Int) -> Int
+contract {
+  intent { "Map TaskReceiptCause code (0..6) to TaskReceiptKind code (0..2), or -1 if invalid." }
+  effects {}
+}
+{
+  match causeCode {
+    0 => return 0
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    4 => return 1
+    5 => return 2
+    6 => return 2
+    _ => return -1
+  }
+}
+
+pure flow receiptSequenceReasonCode(
+  hasPrevious: Int,
+  previousSeq: Int64,
+  presentedSeq: Int64,
+  scopeCount: Int,
+  maxScopes: Int
+) -> Int
+contract {
+  intent { "Check receipt sequence and scope capacity: 0=ok, 1=replay, 2=capacity, 3=invalid." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasPrevious) != 1 { return 3 }
+  if presentedSeq <= 0 || scopeCount < 0 || maxScopes <= 0 { return 3 }
+  if hasPrevious == 1 {
+    if previousSeq <= 0 { return 3 }
+    if presentedSeq <= previousSeq { return 1 }
+    return 0
+  }
+  if scopeCount >= maxScopes { return 2 }
+  return 0
+}
+
+pure flow receiptSequenceAdmitK3(
+  hasPrevious: Int,
+  previousSeq: Int64,
+  presentedSeq: Int64,
+  scopeCount: Int,
+  maxScopes: Int
+) -> Int
+contract {
+  intent { "K3 verdict for receipt sequence and scope capacity: +1 admit, -1 replay/capacity deny, 0 invalid." }
+  effects {}
+}
+{
+  let code: Int = receiptSequenceReasonCode(hasPrevious, previousSeq, presentedSeq, scopeCount, maxScopes)
+  match code {
+    0 => return 1
+    1 => return -1
+    2 => return -1
+    _ => return 0
+  }
+}
+
+pure flow isolatedSpecBoundsVerdictK3(
+  inputBytes: Int,
+  maxInputBytes: Int,
+  deadlineMs: Int,
+  maxDeadlineMs: Int,
+  maxOutputBytes: Int,
+  capOutputBytes: Int,
+  maxHeapMb: Int,
+  minHeapMb: Int,
+  capHeapMb: Int
+) -> Int
+contract {
+  intent { "Validate IsolatedTaskSpec numeric bounds: +1 valid, -1 out of bounds, 0 invalid caps." }
+  effects {}
+}
+{
+  if maxInputBytes <= 0 || maxDeadlineMs <= 0 || capOutputBytes <= 0 || minHeapMb <= 0 || capHeapMb < minHeapMb { return 0 }
+  if inputBytes < 0 || inputBytes > maxInputBytes { return -1 }
+  if deadlineMs <= 0 || deadlineMs > maxDeadlineMs { return -1 }
+  if maxOutputBytes <= 0 || maxOutputBytes > capOutputBytes { return -1 }
+  if maxHeapMb < minHeapMb || maxHeapMb > capHeapMb { return -1 }
+  return 1
+}
+
+pure flow governedSeamBindVerdictK3(providerPresent: Int, hasAdmitFn: Int, versionMatches: Int) -> Int
+contract {
+  intent { "K3 verdict for bindGovernedRuntime: +1 bind provider, -1 fall back to DENY_ALL_RUNTIME_EXECUTOR, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(providerPresent) != 1 || isBinaryFlag(hasAdmitFn) != 1 || isBinaryFlag(versionMatches) != 1 { return 0 }
+  if providerPresent != 1 || hasAdmitFn != 1 || versionMatches != 1 { return -1 }
+  return 1
+}
+
+pure flow governedExecutorStepVerdictK3(
+  reqVersionOk: Int,
+  depsPresent: Int,
+  depsVersionOk: Int,
+  capsSyncOk: Int
+) -> Int
+contract {
+  intent { "K3 pre-invocation gate for createGovernedRuntimeExecutor: +1 proceed, -1 deny before VM, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(reqVersionOk) != 1 || isBinaryFlag(depsPresent) != 1 || isBinaryFlag(depsVersionOk) != 1 || isBinaryFlag(capsSyncOk) != 1 { return 0 }
+  if reqVersionOk != 1 || depsPresent != 1 || depsVersionOk != 1 || capsSyncOk != 1 { return -1 }
+  return 1
+}

@@ -1,0 +1,345 @@
+@version 1
+
+/// Pure zero-trust linear-memory byte/token validators for @galerina/core-runtime.
+/// Replaces host JS regex, magic-header, path, and constant-time equality checks
+/// using zero-import Slice.readU8 and Slice.eqBytesK3.
+
+pure flow combineAllOk(acc: Int, item: Int) -> Int
+contract {
+  intent { "Preserve +1 iff both acc and item are +1, else -1." }
+  effects {}
+}
+{
+  if acc != 1 { return -1 }
+  if item != 1 { return -1 }
+  return 1
+}
+
+pure flow isDigitByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9], else -1." }
+  effects {}
+}
+{
+  if b < 48 { return -1 }
+  if b <= 57 { return 1 }
+  return -1
+}
+
+pure flow isUpperByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Z], else -1." }
+  effects {}
+}
+{
+  if b < 65 { return -1 }
+  if b <= 90 { return 1 }
+  return -1
+}
+
+pure flow isLowerByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [a-z], else -1." }
+  effects {}
+}
+{
+  if b < 97 { return -1 }
+  if b <= 122 { return 1 }
+  return -1
+}
+
+pure flow isAlphaByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z], else -1." }
+  effects {}
+}
+{
+  if isUpperByte(b) == 1 { return 1 }
+  return isLowerByte(b)
+}
+
+pure flow isAlphaNumByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [A-Za-z0-9], else -1." }
+  effects {}
+}
+{
+  if isDigitByte(b) == 1 { return 1 }
+  return isAlphaByte(b)
+}
+
+pure flow isLowerHexByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is ASCII [0-9a-f], else -1." }
+  effects {}
+}
+{
+  if isDigitByte(b) == 1 { return 1 }
+  if b < 97 { return -1 }
+  if b <= 102 { return 1 }
+  return -1
+}
+
+pure flow isIdentTailByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is in [A-Za-z0-9_.:-], else -1." }
+  effects {}
+}
+{
+  if isAlphaNumByte(b) == 1 { return 1 }
+  if b == 95 { return 1 }
+  if b == 46 { return 1 }
+  if b == 58 { return 1 }
+  if b == 45 { return 1 }
+  return -1
+}
+
+pure flow isNonControlByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is NOT an ASCII control character (0x00..0x1f or 0x7f), else -1." }
+  effects {}
+}
+{
+  if b < 0 { return -1 }
+  if b <= 31 { return -1 }
+  if b == 127 { return -1 }
+  return 1
+}
+
+pure flow isSafeEntryCharByte(b: Int) -> Int
+contract {
+  intent { "Return +1 when byte b is allowed in an isolated guest entry path, else -1." }
+  effects {}
+}
+{
+  if isNonControlByte(b) != 1 { return -1 }
+  if b == 44 { return -1 }
+  if b == 42 { return -1 }
+  if b == 63 { return -1 }
+  if b == 34 { return -1 }
+  if b == 39 { return -1 }
+  if b == 96 { return -1 }
+  if b == 36 { return -1 }
+  if b == 37 { return -1 }
+  if b == 124 { return -1 }
+  if b == 60 { return -1 }
+  if b == 62 { return -1 }
+  if b == 59 { return -1 }
+  if b == 38 { return -1 }
+  return 1
+}
+
+pure flow nextSegmentState(state: Int, b: Int, sep: Int, isWin: Int) -> Int
+contract {
+  intent { "Advance path-segment FSM: 0=start, 1=one dot, 2=two dots, 3=valid, -1=invalid." }
+  effects {}
+}
+{
+  if state < 0 { return -1 }
+  if isSafeEntryCharByte(b) != 1 { return -1 }
+  if isWin == 1 && b == 47 { return -1 }
+  if b == sep {
+    if state == 3 { return 0 }
+    return -1
+  }
+  if b == 46 {
+    if state == 0 { return 1 }
+    if state == 1 { return 2 }
+    return 3
+  }
+  return 3
+}
+
+pure flow isPlanIdentK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[A-Za-z][A-Za-z0-9_.:-]{0,127}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 || len > 128 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAlphaByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isIdentTailByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isAwaitIdentK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 || len > 128 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isAlphaNumByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isIdentTailByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isUpperCamelTypeK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[A-Z][A-Za-z0-9]{0,127}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 1 || len > 128 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if isUpperByte(Slice.readU8(base, len, 0)) != 1 { return -1 }
+  mut ok: Int = 1
+  mut i: Int = 1
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isAlphaNumByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isSha256HexK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate ^[0-9a-f]{64}$ in linear memory: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len != 64 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < 64 {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isLowerHexByte(b))
+    i = i + 1
+  }
+  return ok
+}
+
+pure flow isGveoHeaderK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate 16-byte GVEO v1 return-u64 object header ('GVEO', 1, 1): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len != 16 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, 0) != 71 { return -1 }
+  if Slice.readU8(base, len, 1) != 86 { return -1 }
+  if Slice.readU8(base, len, 2) != 69 { return -1 }
+  if Slice.readU8(base, len, 3) != 79 { return -1 }
+  if Slice.readU8(base, len, 4) != 1 { return -1 }
+  if Slice.readU8(base, len, 5) != 1 { return -1 }
+  return 1
+}
+
+pure flow isSafeExecPathK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate absolute executable path (2..1024 bytes, no ASCII control chars, POSIX '/' or Windows 'X:\'): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 2 || len > 1024 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut ok: Int = 1
+  mut i: Int = 0
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    ok = combineAllOk(ok, isNonControlByte(b))
+    i = i + 1
+  }
+  if ok != 1 { return -1 }
+  let b0: Int = Slice.readU8(base, len, 0)
+  if b0 == 47 { return 1 }
+  if len < 3 { return -1 }
+  if isAlphaByte(b0) != 1 { return -1 }
+  if Slice.readU8(base, len, 1) != 58 { return -1 }
+  if Slice.readU8(base, len, 2) != 92 { return -1 }
+  return 1
+}
+
+pure flow isSafeEntryPathK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate isolated guest .mjs entry path (6..1024 bytes, ends with '.mjs', no unsafe chars, absolute root, no empty/dot segments): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len < 6 || len > 1024 { return -1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if Slice.readU8(base, len, len - 4) != 46 { return -1 }
+  if Slice.readU8(base, len, len - 3) != 109 { return -1 }
+  if Slice.readU8(base, len, len - 2) != 106 { return -1 }
+  if Slice.readU8(base, len, len - 1) != 115 { return -1 }
+  let b0: Int = Slice.readU8(base, len, 0)
+  if b0 == 47 { return validateEntrySegmentsK3(base, len, 1, 47, 0) }
+  if isAlphaByte(b0) != 1 { return -1 }
+  if Slice.readU8(base, len, 1) != 58 { return -1 }
+  if Slice.readU8(base, len, 2) != 92 { return -1 }
+  return validateEntrySegmentsK3(base, len, 3, 92, 1)
+}
+
+pure flow validateEntrySegmentsK3(base: Int, len: Int, startIdx: Int, sep: Int, isWin: Int) -> Int
+contract {
+  intent { "Validate entry path segments from startIdx..len using sep and Windows '/' prohibition: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 || startIdx < 0 || startIdx > len { return 0 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  mut state: Int = 0
+  mut i: Int = startIdx
+  while i < len {
+    let b: Int = Slice.readU8(base, len, i)
+    state = nextSegmentState(state, b, sep, isWin)
+    i = i + 1
+  }
+  if state == 3 { return 1 }
+  return -1
+}
+
+pure flow constantTimeEqBytesK3(baseA: Int, lenA: Int, baseB: Int, lenB: Int) -> Int
+contract {
+  intent { "Constant-time byte equality via Slice.eqBytesK3: +1 equal, -1 not equal, 0 UNKNOWN." }
+  effects {}
+}
+{
+  return Slice.eqBytesK3(baseA, lenA, baseB, lenB)
+}
+
+pure flow isSafeIntakeKeyK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Refuse prototype-pollution keys ('__proto__', 'constructor', 'prototype'): +1 safe, -1 forbidden, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len == 0 { return 1 }
+  if Slice.inBoundsK3(base, len, 0, 1) != 1 { return 0 }
+  if len == 9 {
+    let b0: Int = Slice.readU8(base, len, 0)
+    if b0 == 95 && Slice.readU8(base, len, 1) == 95 && Slice.readU8(base, len, 2) == 112 && Slice.readU8(base, len, 3) == 114 && Slice.readU8(base, len, 4) == 111 && Slice.readU8(base, len, 5) == 116 && Slice.readU8(base, len, 6) == 111 && Slice.readU8(base, len, 7) == 95 && Slice.readU8(base, len, 8) == 95 { return -1 }
+    if b0 == 112 && Slice.readU8(base, len, 1) == 114 && Slice.readU8(base, len, 2) == 111 && Slice.readU8(base, len, 3) == 116 && Slice.readU8(base, len, 4) == 111 && Slice.readU8(base, len, 5) == 116 && Slice.readU8(base, len, 6) == 121 && Slice.readU8(base, len, 7) == 112 && Slice.readU8(base, len, 8) == 101 { return -1 }
+    return 1
+  }
+  if len == 11 {
+    if Slice.readU8(base, len, 0) == 99 && Slice.readU8(base, len, 1) == 111 && Slice.readU8(base, len, 2) == 110 && Slice.readU8(base, len, 3) == 115 && Slice.readU8(base, len, 4) == 116 && Slice.readU8(base, len, 5) == 114 && Slice.readU8(base, len, 6) == 117 && Slice.readU8(base, len, 7) == 99 && Slice.readU8(base, len, 8) == 116 && Slice.readU8(base, len, 9) == 111 && Slice.readU8(base, len, 10) == 114 { return -1 }
+    return 1
+  }
+  return 1
+}

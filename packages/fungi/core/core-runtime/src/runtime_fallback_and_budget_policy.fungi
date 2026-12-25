@@ -1,0 +1,303 @@
+@version 1
+
+/// Pure zero-trust governed target fallback, overhead reporting, stream backpressure,
+/// memory policy, Node host adapter, and resource budget policies for @galerina/core-runtime.
+
+pure flow isBinaryFlag(flag: Int) -> Int
+contract {
+  intent { "Return 1 iff flag is 0 or 1, else 0." }
+  effects {}
+}
+{
+  match flag {
+    0 => return 1
+    1 => return 1
+    _ => return 0
+  }
+}
+
+pure flow isAdmittedTritWidthV1K3(width: Int) -> Int
+contract {
+  intent { "Validate v1 admitted trit-width profile (1, 32, 64, 256): +1 admitted, -1 unregistered, 0 invalid." }
+  effects {}
+}
+{
+  if width <= 0 { return 0 }
+  match width {
+    1 => return 1
+    32 => return 1
+    64 => return 1
+    256 => return 1
+    _ => return -1
+  }
+}
+
+/// Skip class codes:
+///  0 = none
+///  1 = unavailable
+///  2 = incompatible
+///  3 = deny
+///  4 = revoked
+///  5 = integrity_invalid
+///  6 = unknown_outcome
+///  7 = partial_effect
+///  8 = cleanup_failure
+///  9 = approximate_semantics
+/// 10 = undeclared
+/// 11 = unregistered_width
+/// 12 = binary_step_unresolved
+/// 13 = budget_exhausted
+/// 14 = deadline_exceeded
+/// 15 = effect_occurred
+/// 16 = replay_uncertain
+/// 17 = skip_class_required
+/// Tier codes: 0 = requested-width, 1 = k3-trit, 2 = binary-same-semantics, other = invalid.
+pure flow classifyTargetSkipCode(
+  targetNonEmpty: Int,
+  tierCode: Int,
+  tritWidth: Int,
+  effectOccurred: Int,
+  provedNonExecution: Int,
+  skipClassCode: Int,
+  semanticsExact: Int,
+  available: Int
+) -> Int
+contract {
+  intent { "Classify a GovernedTargetCandidate into its canonical RD-0855 skip class code (0..17)." }
+  effects {}
+}
+{
+  if targetNonEmpty != 1 { return 17 }
+  if tierCode < 0 || tierCode > 2 { return 17 }
+  if isAdmittedTritWidthV1K3(tritWidth) != 1 { return 11 }
+  if tierCode == 2 { return 12 }
+  if effectOccurred == 1 && provedNonExecution == 1 { return 16 }
+  if effectOccurred == 1 { return 15 }
+  if skipClassCode == 6 || skipClassCode == 7 { return skipClassCode }
+  if skipClassCode == 3 || skipClassCode == 4 || skipClassCode == 5 || skipClassCode == 8 { return skipClassCode }
+  if semanticsExact != 1 { return 9 }
+  if available != 1 {
+    if skipClassCode == 1 || skipClassCode == 2 { return skipClassCode }
+    return 17
+  }
+  if skipClassCode != 0 { return skipClassCode }
+  return 0
+}
+
+pure flow isFallbackEligibleSkipK3(skipCode: Int) -> Int
+contract {
+  intent { "Return +1 iff skipCode is fallback-eligible (unavailable=1, incompatible=2, approximate_semantics=9), -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if skipCode < 0 || skipCode > 17 { return 0 }
+  match skipCode {
+    1 => return 1
+    2 => return 1
+    9 => return 1
+    _ => return -1
+  }
+}
+
+pure flow isTerminalSkipK3(skipCode: Int) -> Int
+contract {
+  intent { "Return +1 iff skipCode is terminal (refuses fallback and keeps refusal), -1 otherwise, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if skipCode < 0 || skipCode > 17 { return 0 }
+  match skipCode {
+    3 => return 1
+    4 => return 1
+    5 => return 1
+    6 => return 1
+    7 => return 1
+    8 => return 1
+    15 => return 1
+    16 => return 1
+    17 => return 1
+    _ => return -1
+  }
+}
+
+pure flow attemptBudgetReasonCode(
+  maxAttempts: Int,
+  deadlineMs: Int,
+  attemptsAlready: Int,
+  elapsedMs: Int
+) -> Int
+contract {
+  intent { "Check attempt budget and deadline: 0=ok, 1=budget_exhausted, 2=deadline_exceeded, 3=invalid." }
+  effects {}
+}
+{
+  if maxAttempts <= 0 || deadlineMs <= 0 { return 3 }
+  if attemptsAlready < 0 || elapsedMs < 0 { return 3 }
+  if attemptsAlready >= maxAttempts { return 1 }
+  if elapsedMs >= deadlineMs { return 2 }
+  return 0
+}
+
+pure flow attemptBudgetVerdictK3(
+  maxAttempts: Int,
+  deadlineMs: Int,
+  attemptsAlready: Int,
+  elapsedMs: Int
+) -> Int
+contract {
+  intent { "K3 verdict for alternative-attempt budget: +1 within budget, -1 exhausted/expired, 0 invalid." }
+  effects {}
+}
+{
+  let code: Int = attemptBudgetReasonCode(maxAttempts, deadlineMs, attemptsAlready, elapsedMs)
+  match code {
+    0 => return 1
+    1 => return -1
+    2 => return -1
+    _ => return 0
+  }
+}
+
+pure flow overheadReportStatusCode(hasRefused: Int, overflow: Int, guestNsTotal: Int64) -> Int
+contract {
+  intent { "Host overhead report status: 0=REFUSED, 1=UNMEASURED, 2=MEASURED." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasRefused) != 1 || isBinaryFlag(overflow) != 1 { return 0 }
+  if hasRefused == 1 || overflow == 1 { return 0 }
+  if guestNsTotal < 0 { return 0 }
+  if guestNsTotal == 0 { return 1 }
+  return 2
+}
+
+pure flow overheadPermilleI64(hostNsTotal: Int64, guestNsTotal: Int64) -> Int64
+contract {
+  intent { "Compute floor((hostNsTotal * 1000) / guestNsTotal) in Int64 when guestNsTotal > 0 and hostNsTotal >= 0, else 0." }
+  effects {}
+}
+{
+  if hostNsTotal < 0 || guestNsTotal <= 0 { return 0 }
+  return (hostNsTotal * 1000) / guestNsTotal
+}
+
+pure flow streamBackpressurePolicyVerdictK3(
+  hwmItemsOk: Int,
+  hwmBytesOk: Int,
+  maxItemOk: Int,
+  maxItemFitsHwm: Int,
+  overflowMode: Int
+) -> Int
+contract {
+  intent { "Validate StreamBackpressurePolicy (overflowMode: 1=pause-producer, 2=fail-stream): +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(hwmItemsOk) != 1 || isBinaryFlag(hwmBytesOk) != 1 || isBinaryFlag(maxItemOk) != 1 || isBinaryFlag(maxItemFitsHwm) != 1 { return 0 }
+  if hwmItemsOk != 1 || hwmBytesOk != 1 || maxItemOk != 1 || maxItemFitsHwm != 1 { return -1 }
+  if overflowMode == 1 || overflowMode == 2 { return 1 }
+  return -1
+}
+
+pure flow streamBackpressureDecisionCode(
+  policyValid: Int,
+  stateValid: Int,
+  incomingBytes: Int64,
+  maxItemBytes: Int64,
+  bufferedItems: Int64,
+  hwmItems: Int64,
+  bufferedBytes: Int64,
+  hwmBytes: Int64,
+  overflowMode: Int
+) -> Int
+contract {
+  intent { "Decide stream backpressure action using Int64 bounds: 0=accept, 1=pause-producer, 2=fail-stream." }
+  effects {}
+}
+{
+  if policyValid != 1 || stateValid != 1 { return 2 }
+  if incomingBytes < 0 || bufferedItems < 0 || bufferedBytes < 0 { return 2 }
+  if maxItemBytes <= 0 || hwmItems <= 0 || hwmBytes <= 0 { return 2 }
+  if incomingBytes > maxItemBytes { return 2 }
+  if bufferedItems + 1 > hwmItems {
+    if overflowMode == 1 { return 1 }
+    return 2
+  }
+  if bufferedBytes + incomingBytes > hwmBytes {
+    if overflowMode == 1 { return 1 }
+    return 2
+  }
+  return 0
+}
+
+pure flow memoryPolicyVerdictK3(
+  maxHeapOk: Int,
+  maxSingleOk: Int,
+  singleFitsHeap: Int,
+  zeroOnFree: Int,
+  allowShared: Int,
+  allowExec: Int
+) -> Int
+contract {
+  intent { "Validate RuntimeMemoryPolicy: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(maxHeapOk) != 1 || isBinaryFlag(maxSingleOk) != 1 || isBinaryFlag(singleFitsHeap) != 1 { return 0 }
+  if isBinaryFlag(zeroOnFree) != 1 || isBinaryFlag(allowShared) != 1 || isBinaryFlag(allowExec) != 1 { return 0 }
+  if maxHeapOk != 1 || maxSingleOk != 1 || singleFitsHeap != 1 { return -1 }
+  if zeroOnFree != 1 || allowShared != 0 || allowExec != 0 { return -1 }
+  return 1
+}
+
+pure flow memoryAllocationVerdictK3(
+  policyValid: Int,
+  currentHeap: Int64,
+  requestBytes: Int64,
+  maxHeap: Int64,
+  maxSingle: Int64
+) -> Int
+contract {
+  intent { "Decide runtime heap allocation in Int64: +1 allow, -1 deny, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(policyValid) != 1 { return 0 }
+  if policyValid != 1 { return -1 }
+  if currentHeap < 0 || requestBytes <= 0 || maxHeap <= 0 || maxSingle <= 0 { return -1 }
+  if requestBytes > maxSingle { return -1 }
+  if currentHeap + requestBytes > maxHeap { return -1 }
+  return 1
+}
+
+pure flow nodeHostAdapterVerdictK3(
+  nodeMajor: Int,
+  permModel: Int,
+  allowNative: Int,
+  allowEval: Int,
+  allBuiltinsAllowed: Int,
+  noDuplicateBuiltins: Int
+) -> Int
+contract {
+  intent { "Validate NodeHostAdapterDescriptor: +1 valid, -1 invalid, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if isBinaryFlag(permModel) != 1 || isBinaryFlag(allowNative) != 1 || isBinaryFlag(allowEval) != 1 { return 0 }
+  if isBinaryFlag(allBuiltinsAllowed) != 1 || isBinaryFlag(noDuplicateBuiltins) != 1 { return 0 }
+  if nodeMajor < 18 { return -1 }
+  if permModel != 1 || allowNative != 0 || allowEval != 0 { return -1 }
+  if allBuiltinsAllowed != 1 || noDuplicateBuiltins != 1 { return -1 }
+  return 1
+}
+
+pure flow resourceBudgetCpuWallVerdictK3(cpuMs: Int64, wallMs: Int64, tasks: Int64) -> Int
+contract {
+  intent { "Verify cpuMs <= wallMs * tasks in Int64: +1 valid, -1 exceeds, 0 invalid." }
+  effects {}
+}
+{
+  if cpuMs <= 0 || wallMs <= 0 || tasks <= 0 { return 0 }
+  if cpuMs > wallMs * tasks { return -1 }
+  return 1
+}

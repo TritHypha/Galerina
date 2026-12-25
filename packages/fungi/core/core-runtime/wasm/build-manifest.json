@@ -59,6 +59,69 @@
       "isolatedHostConfigVerdictK3",
       "isolatedTaskSpecVerdictK3",
       "receiptVerifyVerdictK3"
+    ],
+    "runtime_token_validators": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "combineAllOk",
+      "isDigitByte",
+      "isUpperByte",
+      "isLowerByte",
+      "isAlphaByte",
+      "isAlphaNumByte",
+      "isLowerHexByte",
+      "isIdentTailByte",
+      "isNonControlByte",
+      "isSafeEntryCharByte",
+      "nextSegmentState",
+      "isPlanIdentK3",
+      "isAwaitIdentK3",
+      "isUpperCamelTypeK3",
+      "isSha256HexK3",
+      "isGveoHeaderK3",
+      "isSafeExecPathK3",
+      "isSafeEntryPathK3",
+      "validateEntrySegmentsK3",
+      "constantTimeEqBytesK3",
+      "isSafeIntakeKeyK3"
+    ],
+    "runtime_fallback_and_budget_policy": [
+      "isBinaryFlag",
+      "isAdmittedTritWidthV1K3",
+      "classifyTargetSkipCode",
+      "isFallbackEligibleSkipK3",
+      "isTerminalSkipK3",
+      "attemptBudgetReasonCode",
+      "attemptBudgetVerdictK3",
+      "overheadReportStatusCode",
+      "overheadPermilleI64",
+      "streamBackpressurePolicyVerdictK3",
+      "streamBackpressureDecisionCode",
+      "memoryPolicyVerdictK3",
+      "memoryAllocationVerdictK3",
+      "nodeHostAdapterVerdictK3",
+      "resourceBudgetCpuWallVerdictK3"
+    ],
+    "runtime_lifecycle_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "bitIfNe1",
+      "bitIfEq1",
+      "bitIfGtI64",
+      "bitIfLtI64",
+      "bitIfGeI64",
+      "fastPathLeaseVerdictK3",
+      "fastPathInvalidationMask",
+      "aiSensitivityAllowedK3",
+      "awaitRunningTaskDecisionCode",
+      "awaitCancelIntentCode",
+      "receiptCauseToKindCode",
+      "receiptSequenceReasonCode",
+      "receiptSequenceAdmitK3",
+      "isolatedSpecBoundsVerdictK3",
+      "governedSeamBindVerdictK3",
+      "governedExecutorStepVerdictK3"
     ]
   },
   "artifacts": {
@@ -145,6 +208,42 @@
     "wasm/isolated_host_policy.wasm": {
       "bytes": 585,
       "sha256": "fa69ef1530ad2c3dc2bfecae9f5ed558ef67e8a5b6c898ae425cec1159a8978d"
+    },
+    "src/runtime_token_validators.fungi": {
+      "bytes": 10157,
+      "sha256": "8305761dc3a86523f4df99e3afe95f2ef6fa247355116664c4b2e6fa853536e8"
+    },
+    "wasm/runtime_token_validators.wat": {
+      "bytes": 34232,
+      "sha256": "34f3bdfb0a780a5df4ea13cb670f7af1da05546e5610d9fac5673c9f6b7eac47"
+    },
+    "wasm/runtime_token_validators.wasm": {
+      "bytes": 3543,
+      "sha256": "af3d0fe20c23f65f98816a82c1093cefa95b576aa78510d697f6b2320e911c87"
+    },
+    "src/runtime_fallback_and_budget_policy.fungi": {
+      "bytes": 8503,
+      "sha256": "d6d8019cb817b4dcb04af753d021d16cc01b32faee51167b86cf75c923f1abf1"
+    },
+    "wasm/runtime_fallback_and_budget_policy.wat": {
+      "bytes": 17843,
+      "sha256": "81f75e0ad4a8337edb1c5d2d954d5a7f2d282c22da720d69fc010b55d122e540"
+    },
+    "wasm/runtime_fallback_and_budget_policy.wasm": {
+      "bytes": 2076,
+      "sha256": "710384ea8a1e00b6193e5395e5d30647fea2ee95754715ec2758a6c0bad56a24"
+    },
+    "src/runtime_lifecycle_policy.fungi": {
+      "bytes": 8215,
+      "sha256": "6e408a77395555b0759238bfc44aecce903928aea9b27cf8fb4878f8a5e27724"
+    },
+    "wasm/runtime_lifecycle_policy.wat": {
+      "bytes": 19293,
+      "sha256": "563e06db90025f94a970fc85278fcb4cfe08236c62c90802624c31b684af4b92"
+    },
+    "wasm/runtime_lifecycle_policy.wasm": {
+      "bytes": 2065,
+      "sha256": "db059c764ddc327cc45c2ef491deced34161bd669f3e22d20f92ffcdf2b71624"
     }
   }
 }
