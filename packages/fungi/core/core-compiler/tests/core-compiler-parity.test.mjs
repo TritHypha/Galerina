@@ -21,7 +21,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
     ["compiler_diagnostics_policy", "compiler_driver_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_gir_v2_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_self_hosted_fixpoint", "compiler_syntax_safety", "compiler_type_policy",
-    "compiler_v2_lowering_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
+    "compiler_v2_lowering_policy", "compiler_v2_memory_link_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -1610,7 +1610,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   // Live 21-module core-compiler WASM self-compile fixpoint
   const sc = await coreCompiler.runSelfCompileWasmFixpoint({ coreCompilerDir: PKG_ROOT });
   assert.equal(sc.converged, true);
-  assert.equal(sc.moduleCount, 23);
+  assert.equal(sc.moduleCount, 24);
 
   // RD-0528 Tier 1 / Tier 2 & Stage 0 Decision 2 gate
   const rdCurrent = coreCompiler.evaluateRd0528Gate({
@@ -1651,7 +1651,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
-  assert.equal(hygiene.wasmModuleCount, 23);
+  assert.equal(hygiene.wasmModuleCount, 24);
 });
 
 test("Slice V2-1: compiler_gir_v2_policy.wasm dual schema gate, 7 GIR v2 node families, budget K3, lossless v1->v2->v1 round-trip, canonical hash, and 23-file host hygiene", async () => {
@@ -1832,8 +1832,8 @@ test("Slice V2-1: compiler_gir_v2_policy.wasm dual schema gate, 7 GIR v2 node fa
 
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
-  assert.equal(hygiene.hostModuleCount, 24);
-  assert.equal(hygiene.wasmModuleCount, 23);
+  assert.equal(hygiene.hostModuleCount, 25);
+  assert.equal(hygiene.wasmModuleCount, 24);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -1986,8 +1986,8 @@ test("Slice V2-2: compiler_v2_lowering_policy.wasm FUNGI-INT-OVF-002 v2 narrowin
 
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
-  assert.equal(hygiene.hostModuleCount, 24);
-  assert.equal(hygiene.wasmModuleCount, 23);
+  assert.equal(hygiene.hostModuleCount, 25);
+  assert.equal(hygiene.wasmModuleCount, 24);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -2073,4 +2073,301 @@ test("Slice V2-2 mutation tests: dropping/bypassing K3 exits, bounds, overflow, 
   // Mutation E: hygienic slot collision -> must fail closed (-1)
   assert.equal(coreCompiler.validateHygienicSlotsK3(["$param_0_x", "$p0"]), -1);
   assert.equal(coreCompiler.validateHygienicSlotsK3(["$param_0_x", "$u_x", "$u_x"]), -1);
+});
+
+test("Slice V2-3: compiler_v2_memory_link_policy.wasm Region/CapPtr/SecretBuf handles, checked bounds, ResourceLimiter, temporal revocation, RD-1414 copy quarantine, M05 scrub, and gir.link.* DAG", async () => {
+  const wasmBytes = fs.readFileSync(path.join(PKG_ROOT, "wasm", "compiler_v2_memory_link_policy.wasm"));
+  const wasmMod = new WebAssembly.Module(wasmBytes);
+  assert.equal(WebAssembly.Module.imports(wasmMod).length, 0);
+
+  // 1. Handle descriptors & permission bitmask subset (RD-1410, RD-1524)
+  assert.equal(coreCompiler.validateHandleDescriptorK3({
+    handleKind: coreCompiler.HANDLE_KIND.REGION,
+    permMask: coreCompiler.MEM_PERM.READ | coreCompiler.MEM_PERM.WRITE,
+    ownerId: "owner-galerina-1",
+    isAmbient: false,
+  }), 1);
+  assert.equal(coreCompiler.validateHandleDescriptorK3({
+    handleKind: coreCompiler.HANDLE_KIND.CAP_PTR,
+    permMask: coreCompiler.MEM_PERM.READ | coreCompiler.MEM_PERM.TRANSFER,
+    ownerId: "owner-galerina-1",
+    isAmbient: false,
+  }), 1);
+  assert.equal(coreCompiler.validateHandleDescriptorK3({
+    handleKind: coreCompiler.HANDLE_KIND.SECRET_BUF,
+    permMask: coreCompiler.MEM_PERM.READ | coreCompiler.MEM_PERM.WRITE | coreCompiler.MEM_PERM.SCRUB_ON_DROP,
+    ownerId: "owner-galerina-1",
+    isAmbient: false,
+  }), 1);
+  // SecretBuf without SCRUB_ON_DROP bit is denied (-1)
+  assert.equal(coreCompiler.validateHandleDescriptorK3({
+    handleKind: coreCompiler.HANDLE_KIND.SECRET_BUF,
+    permMask: coreCompiler.MEM_PERM.READ | coreCompiler.MEM_PERM.WRITE,
+    ownerId: "owner-galerina-1",
+    isAmbient: false,
+  }), -1);
+  // Ambient / unowned / out-of-domain masks denied (-1)
+  assert.equal(coreCompiler.validateHandleDescriptorK3({ handleKind: 1, permMask: 3, ownerId: "o", isAmbient: true }), -1);
+  assert.equal(coreCompiler.validateHandleDescriptorK3({ handleKind: 1, permMask: 3, ownerId: "", isAmbient: false }), -1);
+  assert.equal(coreCompiler.validateHandleDescriptorK3({ handleKind: 1, permMask: 0, ownerId: "o", isAmbient: false }), -1);
+  assert.equal(coreCompiler.validateHandleDescriptorK3({ handleKind: 1, permMask: 16, ownerId: "o", isAmbient: false }), -1);
+  assert.equal(coreCompiler.checkPermissionSubsetK3(coreCompiler.MEM_PERM.READ, coreCompiler.MEM_PERM.READ | coreCompiler.MEM_PERM.WRITE), 1);
+  assert.equal(coreCompiler.checkPermissionSubsetK3(coreCompiler.MEM_PERM.WRITE, coreCompiler.MEM_PERM.READ), -1);
+
+  // 2. Checked memory offset/length/alignment arithmetic (fail-closed)
+  assert.equal(coreCompiler.checkedMemoryAccessK3({
+    base: 64, offset: 32, accessLen: 16, align: 16, regionExtent: 128, extentKnown: true, handleVerified: true,
+  }), 1);
+  assert.equal(coreCompiler.checkedMemoryAccessK3({
+    base: 64, offset: 32, accessLen: 33, align: 16, regionExtent: 128, extentKnown: true, handleVerified: true,
+  }), -1); // OOB
+  assert.equal(coreCompiler.checkedMemoryAccessK3({
+    base: 64, offset: 4, accessLen: 8, align: 8, regionExtent: 128, extentKnown: true, handleVerified: true,
+  }), -1); // misaligned (68 % 8 != 0)
+  assert.equal(coreCompiler.checkedMemoryAccessK3({
+    base: 1073741820, offset: 16, accessLen: 8, align: 4, regionExtent: 1073741823, extentKnown: true, handleVerified: true,
+  }), -1); // overflow-safe OOB
+  assert.equal(coreCompiler.checkedMemoryAccessK3({
+    base: 0, offset: 0, accessLen: 8, align: 8, regionExtent: 128, extentKnown: false, handleVerified: true,
+  }), 0); // UNKNOWN extent -> 0
+  assert.equal(coreCompiler.checkedMemoryAccessK3({
+    base: 0, offset: 0, accessLen: 8, align: 8, regionExtent: 128, extentKnown: true, handleVerified: false,
+  }), 0); // unverified handle -> 0
+
+  // 3. Wasmtime-aligned multi-memory ResourceLimiter growth gate
+  const page = coreCompiler.WASM_PAGE_BYTES;
+  assert.equal(coreCompiler.checkResourceLimiterGrowthK3({
+    currentBytes: page, desiredBytes: 2 * page, perMemLimit: 4 * page,
+    aggregateCurrent: 2 * page, aggregateLimit: 4 * page, limitKnown: true,
+  }), 1);
+  // Exceeds aggregate ceiling even though per-memory ceiling would allow it
+  assert.equal(coreCompiler.checkResourceLimiterGrowthK3({
+    currentBytes: page, desiredBytes: 3 * page, perMemLimit: 4 * page,
+    aggregateCurrent: 3 * page, aggregateLimit: 4 * page, limitKnown: true,
+  }), -1);
+  // Unbounded (limitKnown: false) -> UNKNOWN (0)
+  assert.equal(coreCompiler.checkResourceLimiterGrowthK3({
+    currentBytes: page, desiredBytes: 2 * page, perMemLimit: 4 * page,
+    aggregateCurrent: page, aggregateLimit: 4 * page, limitKnown: false,
+  }), 0);
+
+  // 4. Owner-issued allocation identity & 64-bit generation gate
+  const gen = (5n << 31n) + 42n;
+  const tok = coreCompiler.computeOwnerAllocationToken({
+    ownerId: "galerina-mem-owner", regionId: "reg-01", generation: gen, extent: 4096,
+  });
+  assert.equal(coreCompiler.verifyOwnerAllocationK3({
+    ownerIssuedToken: tok,
+    expectedToken: tok,
+    callerSelfAccountedOnly: false,
+    capOwnerId: "galerina-mem-owner",
+    regionOwnerId: "galerina-mem-owner",
+    capGeneration: gen,
+    regionGeneration: gen,
+  }), 1);
+
+  // 5. Ownership transfer state machine & RD-1414 consumer-copy quarantine
+  assert.equal(coreCompiler.ownershipTransitionK3({
+    state: coreCompiler.OWNERSHIP_STATE.OWNED,
+    op: coreCompiler.OWNERSHIP_OP.MOVE,
+    activeBorrowers: 0,
+    unaccountedCopies: 0,
+    capGeneration: gen,
+    currentRegionGeneration: gen,
+  }), 1);
+  const cleanRel = coreCompiler.releaseRegionWithCopyQuarantine(
+    { state: coreCompiler.OWNERSHIP_STATE.COPIED, activeBorrowers: 0, generation: gen },
+    [{ copyId: "c1", consumerId: "slide-worker", accounted: true, verified: true }],
+  );
+  assert.equal(cleanRel.verdict, 1);
+  assert.equal(cleanRel.regionState, coreCompiler.OWNERSHIP_STATE.RELEASED);
+  assert.equal(cleanRel.copies[0].state, coreCompiler.OWNERSHIP_STATE.RELEASED);
+
+  // Unaccounted consumer copy -> quarantined & fail-closed (-1)
+  const qRel = coreCompiler.releaseRegionWithCopyQuarantine(
+    { state: coreCompiler.OWNERSHIP_STATE.COPIED, activeBorrowers: 0, generation: gen },
+    [
+      { copyId: "c1", consumerId: "slide-worker", accounted: true, verified: true },
+      { copyId: "c2", consumerId: "lyth-worker", accounted: false, verified: false },
+    ],
+  );
+  assert.equal(qRel.verdict, -1);
+  assert.equal(qRel.regionState, coreCompiler.OWNERSHIP_STATE.QUARANTINED);
+  assert.equal(qRel.copies[0].state, coreCompiler.OWNERSHIP_STATE.RELEASED);
+  assert.equal(qRel.copies[1].state, coreCompiler.OWNERSHIP_STATE.QUARANTINED);
+
+  // 6. Mandatory SecretBuf zero-scrub release gate (M05)
+  const zeroDigest = crypto.createHash("sha256").update(Buffer.alloc(32, 0)).digest("hex");
+  const receipt = coreCompiler.computeSecretScrubReceipt({
+    regionId: "sec-01", generation: gen, byteLen: 32, zeroDigest,
+  });
+  assert.equal(coreCompiler.verifySecretBufReleaseK3({
+    scrubReceipt: receipt,
+    expectedReceipt: receipt,
+    virtualLockOnly: false,
+    scrubDominatesAllExits: true,
+    nonCtEscapeDetected: false,
+  }), 1);
+
+  // 7. Multi-module linking policy & canonical key-order-independent digest (gir.link.*)
+  const hA = crypto.createHash("sha256").update("modA").digest("hex");
+  const hB = crypto.createHash("sha256").update("modB").digest("hex");
+  const lt1 = {
+    schema: coreCompiler.LINK_TABLE_SCHEMA,
+    entries: [
+      { module: "core.helpers", exportName: "k3And", tier: "core-helpers", wasmSha256: hA, ambientImports: [], dependsOn: [] },
+      { module: "fungi.mem", exportName: "checkedAccess", tier: "fungi-helpers", wasmSha256: hB, ambientImports: [], dependsOn: ["core.helpers"] },
+    ],
+  };
+  const lt2 = {
+    schema: coreCompiler.LINK_TABLE_SCHEMA,
+    entries: [
+      { dependsOn: ["core.helpers"], ambientImports: [], wasmSha256: hB, tier: "fungi-helpers", exportName: "checkedAccess", module: "fungi.mem" },
+      { dependsOn: [], ambientImports: [], wasmSha256: hA, tier: "core-helpers", exportName: "k3And", module: "core.helpers" },
+    ],
+  };
+  const lr1 = coreCompiler.validateLinkTable(lt1, { expectedHashes: { "core.helpers": hA, "fungi.mem": hB } });
+  const lr2 = coreCompiler.validateLinkTable(lt2, { expectedHashes: { "core.helpers": hA, "fungi.mem": hB } });
+  assert.equal(lr1.verdict, 1);
+  assert.equal(lr1.dagVerdict, 1);
+  assert.equal(lr1.digest, lr2.digest);
+
+  // 8. Host hygiene audit (25 host files, 24 zero-import WASM modules)
+  const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
+  assert.equal(hygiene.verdict, 1);
+  assert.equal(hygiene.hostModuleCount, 25);
+  assert.equal(hygiene.wasmModuleCount, 24);
+  assert.equal(hygiene.tsImportCount, 0);
+  assert.equal(hygiene.regexCount, 0);
+  assert.equal(hygiene.setMapCount, 0);
+});
+
+test("Slice V2-3 mutation tests: dropping/bypassing generation, owner token, bounds, borrower drain, copy quarantine, scrub receipt, hash pin, or DAG acyclicity fails closed", async () => {
+  const gen = (7n << 31n) + 99n;
+  const tok = coreCompiler.computeOwnerAllocationToken({
+    ownerId: "owner-1", regionId: "reg-1", generation: gen, extent: 1024,
+  });
+
+  // M1: Stale generation/epoch claim -> DENY (-1)
+  assert.equal(coreCompiler.verifyOwnerAllocationK3({
+    ownerIssuedToken: tok, expectedToken: tok, callerSelfAccountedOnly: false,
+    capOwnerId: "owner-1", regionOwnerId: "owner-1", capGeneration: gen - 1n, regionGeneration: gen,
+  }), -1);
+  assert.equal(coreCompiler.ownershipTransitionK3({
+    state: coreCompiler.OWNERSHIP_STATE.OWNED, op: coreCompiler.OWNERSHIP_OP.READ,
+    activeBorrowers: 0, unaccountedCopies: 0, capGeneration: gen - 1n, currentRegionGeneration: gen,
+  }), -1);
+
+  // M2: Caller-supplied self-accounting alone / missing or forged owner token -> fail closed (-1 / 0)
+  assert.equal(coreCompiler.verifyOwnerAllocationK3({
+    ownerIssuedToken: tok, expectedToken: tok, callerSelfAccountedOnly: true,
+    capOwnerId: "owner-1", regionOwnerId: "owner-1", capGeneration: gen, regionGeneration: gen,
+  }), -1);
+  assert.equal(coreCompiler.verifyOwnerAllocationK3({
+    ownerIssuedTokenValid: 0, callerSelfAccountedOnly: false,
+    capOwnerId: "owner-1", regionOwnerId: "owner-1", capGeneration: gen, regionGeneration: gen,
+  }), 0);
+  assert.equal(coreCompiler.verifyOwnerAllocationK3({
+    ownerIssuedToken: "0".repeat(64), expectedToken: tok, callerSelfAccountedOnly: false,
+    capOwnerId: "owner-1", regionOwnerId: "owner-1", capGeneration: gen, regionGeneration: gen,
+  }), -1);
+
+  // M3: Bounds & alignment bypasses -> DENY (-1)
+  assert.equal(coreCompiler.checkedMemoryAccessK3({
+    base: 1000, offset: 16, accessLen: 16, align: 8, regionExtent: 1024, extentKnown: true, handleVerified: true,
+  }), -1);
+  assert.equal(coreCompiler.checkedMemoryAccessK3({
+    base: 0, offset: 3, accessLen: 4, align: 4, regionExtent: 1024, extentKnown: true, handleVerified: true,
+  }), -1);
+  assert.equal(coreCompiler.checkedMemoryAccessK3({
+    base: 0, offset: 0, accessLen: 4, align: 3, regionExtent: 1024, extentKnown: true, handleVerified: true,
+  }), -1); // non-power-of-two alignment
+
+  // M4: Release / write / move while borrowers active (borrower drain not satisfied) -> DENY (-1)
+  assert.equal(coreCompiler.ownershipTransitionK3({
+    state: coreCompiler.OWNERSHIP_STATE.OWNED, op: coreCompiler.OWNERSHIP_OP.RELEASE,
+    activeBorrowers: 1, unaccountedCopies: 0, capGeneration: gen, currentRegionGeneration: gen,
+  }), -1);
+  assert.equal(coreCompiler.ownershipTransitionK3({
+    state: coreCompiler.OWNERSHIP_STATE.OWNED, op: coreCompiler.OWNERSHIP_OP.WRITE,
+    activeBorrowers: 1, unaccountedCopies: 0, capGeneration: gen, currentRegionGeneration: gen,
+  }), -1);
+  assert.equal(coreCompiler.ownershipTransitionK3({
+    state: coreCompiler.OWNERSHIP_STATE.MOVED, op: coreCompiler.OWNERSHIP_OP.READ,
+    activeBorrowers: 0, unaccountedCopies: 0, capGeneration: gen, currentRegionGeneration: gen,
+  }), -1); // use-after-move
+
+  // M5: Consumer-copy quarantine (RD-1414) — unverified copy -> UNKNOWN (0) & QUARANTINED; unaccounted -> DENY (-1) & QUARANTINED
+  const unvRel = coreCompiler.releaseRegionWithCopyQuarantine(
+    { state: coreCompiler.OWNERSHIP_STATE.COPIED, activeBorrowers: 0, generation: gen },
+    [{ copyId: "c-unv", consumerId: "slide", accounted: true, verified: false }],
+  );
+  assert.equal(unvRel.verdict, 0);
+  assert.equal(unvRel.regionState, coreCompiler.OWNERSHIP_STATE.QUARANTINED);
+  assert.equal(unvRel.copies[0].state, coreCompiler.OWNERSHIP_STATE.QUARANTINED);
+
+  // M6: SecretBuf release without verified scrub receipt, VirtualLock-only, non-dominating scrub, or non-CT escape -> fail closed
+  const zeroDigest = crypto.createHash("sha256").update(Buffer.alloc(16, 0)).digest("hex");
+  const goodRec = coreCompiler.computeSecretScrubReceipt({ regionId: "s1", generation: gen, byteLen: 16, zeroDigest });
+  assert.equal(coreCompiler.verifySecretBufReleaseK3({
+    scrubVerified: 0, virtualLockOnly: false, scrubDominatesAllExits: true, nonCtEscapeDetected: false,
+  }), 0); // missing proof -> 0
+  assert.equal(coreCompiler.verifySecretBufReleaseK3({
+    scrubReceipt: "f".repeat(64), expectedReceipt: goodRec, virtualLockOnly: false, scrubDominatesAllExits: true, nonCtEscapeDetected: false,
+  }), -1); // forged receipt -> -1
+  assert.equal(coreCompiler.verifySecretBufReleaseK3({
+    scrubReceipt: goodRec, expectedReceipt: goodRec, virtualLockOnly: true, scrubDominatesAllExits: true, nonCtEscapeDetected: false,
+  }), -1); // VirtualLock alone -> -1
+  assert.equal(coreCompiler.verifySecretBufReleaseK3({
+    scrubReceipt: goodRec, expectedReceipt: goodRec, virtualLockOnly: false, scrubDominatesAllExits: false, nonCtEscapeDetected: false,
+  }), 0); // non-dominating CFG scrub -> 0
+  assert.equal(coreCompiler.verifySecretBufReleaseK3({
+    scrubReceipt: goodRec, expectedReceipt: goodRec, virtualLockOnly: false, scrubDominatesAllExits: true, nonCtEscapeDetected: true,
+  }), -1); // non-CT escape -> -1
+
+  // M7: Link-table ABI/WASM hash pinning, ambient imports, TCB cross-tier violation, and DAG cycles
+  const h1 = crypto.createHash("sha256").update("m1").digest("hex");
+  const h2 = crypto.createHash("sha256").update("m2").digest("hex");
+  // Missing hash -> UNKNOWN (0)
+  assert.equal(coreCompiler.validateLinkTable({
+    schema: coreCompiler.LINK_TABLE_SCHEMA,
+    entries: [{ module: "m1", exportName: "f", tier: "core-helpers", wasmSha256: "", ambientImports: [], dependsOn: [] }],
+  }).verdict, 0);
+  // Mismatched hash -> DENY (-1)
+  assert.equal(coreCompiler.validateLinkTable({
+    schema: coreCompiler.LINK_TABLE_SCHEMA,
+    entries: [{ module: "m1", exportName: "f", tier: "core-helpers", wasmSha256: h2, ambientImports: [], dependsOn: [] }],
+  }, { expectedHashes: { m1: h1 } }).verdict, -1);
+  // Ambient import -> DENY (-1)
+  assert.equal(coreCompiler.validateLinkTable({
+    schema: coreCompiler.LINK_TABLE_SCHEMA,
+    entries: [{ module: "m1", exportName: "f", tier: "core-helpers", wasmSha256: h1, ambientImports: ["env.clock"], dependsOn: [] }],
+  }).verdict, -1);
+  // Cross-tier TCB violation (core-helpers depending on fungi-helpers) -> DENY (-1)
+  assert.equal(coreCompiler.validateLinkTable({
+    schema: coreCompiler.LINK_TABLE_SCHEMA,
+    entries: [
+      { module: "fh", exportName: "helper", tier: "fungi-helpers", wasmSha256: h1, ambientImports: [], dependsOn: [] },
+      { module: "ch", exportName: "core", tier: "core-helpers", wasmSha256: h2, ambientImports: [], dependsOn: ["fh"] },
+    ],
+  }).verdict, -1);
+  // Self-loop -> DENY (-1)
+  const selfLoop = coreCompiler.validateLinkTable({
+    schema: coreCompiler.LINK_TABLE_SCHEMA,
+    entries: [{ module: "m1", exportName: "f", tier: "core-helpers", wasmSha256: h1, ambientImports: [], dependsOn: ["m1"] }],
+  });
+  assert.equal(selfLoop.verdict, -1);
+  assert.equal(selfLoop.hasSelfLoop, true);
+  // Multi-hop cycle (a -> b -> c -> a) -> DENY (-1)
+  const cycleRes = coreCompiler.validateLinkTable({
+    schema: coreCompiler.LINK_TABLE_SCHEMA,
+    entries: [
+      { module: "a", exportName: "fa", tier: "fungi-helpers", wasmSha256: h1, ambientImports: [], dependsOn: ["c"] },
+      { module: "b", exportName: "fb", tier: "fungi-helpers", wasmSha256: h1, ambientImports: [], dependsOn: ["a"] },
+      { module: "c", exportName: "fc", tier: "fungi-helpers", wasmSha256: h1, ambientImports: [], dependsOn: ["b"] },
+    ],
+  });
+  assert.equal(cycleRes.verdict, -1);
+  assert.equal(cycleRes.dagVerdict, -1);
+  assert.equal(cycleRes.hasCycle, true);
 });

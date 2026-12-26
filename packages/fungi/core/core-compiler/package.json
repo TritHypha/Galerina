@@ -26,7 +26,8 @@
     "./interpreter-ops": "./host/interpreter-ops.mjs",
     "./pipeline": "./host/pipeline.mjs",
     "./fixpoint": "./host/fixpoint.mjs",
-    "./gir-v2": "./host/gir-v2.mjs"
+    "./gir-v2": "./host/gir-v2.mjs",
+    "./v2-memory-link": "./host/v2-memory-link.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",

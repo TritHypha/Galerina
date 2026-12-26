@@ -627,3 +627,28 @@ export {
   validateStructuredLoopContinueK3,
   lowerStructuredWhileContinueWat,
 } from "./v2-lowering.mjs";
+
+// Slice V2-3 — Region / CapPtr / SecretBuf Typed Memory Handles, Temporal Revocation,
+// RD-1414 Consumer-Copy Quarantine, M05 SecretBuf Zero-Scrub & Multi-Module Linking (WASM-backed)
+export {
+  HANDLE_KIND,
+  MEM_PERM,
+  OWNERSHIP_STATE,
+  OWNERSHIP_OP,
+  LINK_TABLE_SCHEMA,
+  WASM_PAGE_BYTES,
+  MAX_SAFE_MEM_INT,
+  computeOwnerAllocationToken,
+  computeSecretScrubReceipt,
+  validateHandleDescriptorK3,
+  checkPermissionSubsetK3,
+  checkedMemoryAccessK3,
+  checkResourceLimiterGrowthK3,
+  verifyOwnerAllocationK3,
+  ownershipTransitionK3,
+  releaseRegionWithCopyQuarantine,
+  verifySecretBufReleaseK3,
+  computeCanonicalLinkTableDigest,
+  validateLinkTable,
+  combineMemoryLinkVerdictsK3,
+} from "./v2-memory-link.mjs";

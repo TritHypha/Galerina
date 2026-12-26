@@ -32,6 +32,7 @@ const MODULES = [
   "compiler_self_hosted_fixpoint",
   "compiler_gir_v2_policy",
   "compiler_v2_lowering_policy",
+  "compiler_v2_memory_link_policy",
 ];
 
 function sha256(buf) {

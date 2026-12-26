@@ -1,0 +1,373 @@
+@version 1
+
+// compiler_v2_memory_link_policy.fungi
+// Slice V2-3 pure .fungi/WASM kernel for:
+//   1. Region / CapPtr / SecretBuf typed memory handles, permission masks, checked
+//      bounds/alignment, and Wasmtime-aligned ResourceLimiter multi-memory growth ceilings
+//      (RD-1410, RD-1524).
+//   2. Owner-issued allocation identity + 64-bit generation/epoch verification, temporal
+//      ownership transfer state machine, borrower drain, and RD-1414 consumer-owned copy
+//      quarantine (RD-1511, RD-1414).
+//   3. Mandatory SecretBuf zero-scrub release gate (M05), forbidding VirtualLock-only
+//      release and non-constant-time escapes.
+//   4. gir.link.* multi-module linking policy: name bounds, SHA-256 ABI/WASM hash pinning,
+//      zero ambient imports, TCB tier isolation, and DAG acyclicity.
+// Zero WASM imports. Every policy decision returns K3: +1 (admit), -1 (deny), 0 (UNKNOWN).
+
+pure flow isBinaryFlag(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Token(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is an in-domain K3 token (-1, 0, or 1), else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow bitSubsetOk(reqBit: Int, grantBit: Int) -> Int
+contract {
+  intent { "Return 1 iff a requested permission bit is satisfied by the granted permission bit." }
+  effects {}
+}
+{
+  if reqBit == 0 { return 1 }
+  if grantBit == 1 { return 1 }
+  return 0
+}
+
+// Handle kinds: 1 = REGION, 2 = CAP_PTR, 3 = SECRET_BUF
+// Permission mask bits: 1 = READ, 2 = WRITE, 4 = TRANSFER, 8 = SCRUB_ON_DROP (valid: 1..15)
+pure flow validateHandleDescriptorK3(handleKind: Int, permMask: Int, hasOwner: Int, isAmbient: Int) -> Int
+contract {
+  intent { "K3 gate for Region, CapPtr, and SecretBuf handle descriptors and permission bitmasks." }
+  effects {}
+}
+{
+  if isAmbient == 1 { return -1 }
+  if isAmbient != 0 { return 0 }
+  if hasOwner == 0 { return -1 }
+  if hasOwner != 1 { return 0 }
+  if handleKind < 1 { return -1 }
+  if handleKind > 3 { return -1 }
+  if permMask < 1 { return -1 }
+  if permMask > 15 { return -1 }
+  if handleKind != 3 { return 1 }
+  if permMask < 8 { return -1 }
+  return 1
+}
+
+pure flow checkPermissionSubsetK3(requestedPerm: Int, grantedPerm: Int) -> Int
+contract {
+  intent { "K3 gate verifying requested permission mask is a subset of granted mask within 1..15." }
+  effects {}
+}
+{
+  if requestedPerm < 1 { return -1 }
+  if requestedPerm > 15 { return -1 }
+  if grantedPerm < 1 { return -1 }
+  if grantedPerm > 15 { return -1 }
+  let r0: Int = requestedPerm % 2
+  let g0: Int = grantedPerm % 2
+  if bitSubsetOk(r0, g0) == 0 { return -1 }
+  let r1: Int = (requestedPerm / 2) % 2
+  let g1: Int = (grantedPerm / 2) % 2
+  if bitSubsetOk(r1, g1) == 0 { return -1 }
+  let r2: Int = (requestedPerm / 4) % 2
+  let g2: Int = (grantedPerm / 4) % 2
+  if bitSubsetOk(r2, g2) == 0 { return -1 }
+  let r3: Int = (requestedPerm / 8) % 2
+  let g3: Int = (grantedPerm / 8) % 2
+  if bitSubsetOk(r3, g3) == 0 { return -1 }
+  return 1
+}
+
+pure flow isValidAlignment(align: Int) -> Int
+contract {
+  intent { "Return 1 if align is a valid power-of-two byte alignment in 1..64, else 0." }
+  effects {}
+}
+{
+  if align == 1 { return 1 }
+  if align == 2 { return 1 }
+  if align == 4 { return 1 }
+  if align == 8 { return 1 }
+  if align == 16 { return 1 }
+  if align == 32 { return 1 }
+  if align == 64 { return 1 }
+  return 0
+}
+
+pure flow checkAddressAlignment(addr: Int, align: Int) -> Int
+contract {
+  intent { "Return 1 iff non-negative addr is aligned to power-of-two align in 1..64, else 0." }
+  effects {}
+}
+{
+  if addr < 0 { return 0 }
+  if align == 1 { return 1 }
+  if align == 2 {
+    if addr % 2 == 0 { return 1 }
+    return 0
+  }
+  if align == 4 {
+    if addr % 4 == 0 { return 1 }
+    return 0
+  }
+  if align == 8 {
+    if addr % 8 == 0 { return 1 }
+    return 0
+  }
+  if align == 16 {
+    if addr % 16 == 0 { return 1 }
+    return 0
+  }
+  if align == 32 {
+    if addr % 32 == 0 { return 1 }
+    return 0
+  }
+  if align == 64 {
+    if addr % 64 == 0 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow checkedMemoryAccessK3(base: Int, offset: Int, accessLen: Int, align: Int, regionExtent: Int, extentKnown: Int, handleVerified: Int) -> Int
+contract {
+  intent { "K3 checked bounds and alignment gate verifying base + offset + accessLen <= regionExtent without overflow." }
+  effects {}
+}
+{
+  if handleVerified == -1 { return -1 }
+  if handleVerified != 1 { return 0 }
+  if extentKnown == 0 { return 0 }
+  if extentKnown != 1 { return -1 }
+  if base < 0 { return -1 }
+  if offset < 0 { return -1 }
+  if accessLen < 1 { return -1 }
+  if regionExtent < 1 { return -1 }
+  if base > 1073741823 { return -1 }
+  if offset > 1073741823 { return -1 }
+  if accessLen > 1073741823 { return -1 }
+  if regionExtent > 1073741823 { return -1 }
+  if isValidAlignment(align) != 1 { return -1 }
+  if base > regionExtent { return -1 }
+  let remAfterBase: Int = regionExtent - base
+  if offset > remAfterBase { return -1 }
+  let remAfterOffset: Int = remAfterBase - offset
+  if accessLen > remAfterOffset { return -1 }
+  let addr: Int = base + offset
+  if checkAddressAlignment(addr, align) != 1 { return -1 }
+  return 1
+}
+
+pure flow checkResourceLimiterGrowthK3(currentBytes: Int, desiredBytes: Int, perMemLimit: Int, aggregateCurrent: Int, aggregateLimit: Int, limitKnown: Int) -> Int
+contract {
+  intent { "K3 multi-memory growth gate enforcing per-memory and aggregate ResourceLimiter ceilings on 64 KiB pages." }
+  effects {}
+}
+{
+  if limitKnown == 0 { return 0 }
+  if limitKnown != 1 { return -1 }
+  if currentBytes < 0 { return -1 }
+  if desiredBytes < 0 { return -1 }
+  if perMemLimit < 0 { return -1 }
+  if aggregateCurrent < 0 { return -1 }
+  if aggregateLimit < 0 { return -1 }
+  if currentBytes > 1073741823 { return -1 }
+  if desiredBytes > 1073741823 { return -1 }
+  if perMemLimit > 1073741823 { return -1 }
+  if aggregateCurrent > 1073741823 { return -1 }
+  if aggregateLimit > 1073741823 { return -1 }
+  if currentBytes % 65536 != 0 { return -1 }
+  if desiredBytes % 65536 != 0 { return -1 }
+  if desiredBytes < currentBytes { return -1 }
+  if desiredBytes > perMemLimit { return -1 }
+  if currentBytes > aggregateCurrent { return -1 }
+  if aggregateCurrent > aggregateLimit { return -1 }
+  let delta: Int = desiredBytes - currentBytes
+  let aggRem: Int = aggregateLimit - aggregateCurrent
+  if delta > aggRem { return -1 }
+  return 1
+}
+
+pure flow verifyOwnerAllocationK3(ownerIssuedTokenValid: Int, callerSelfAccountedOnly: Int, ownerMatches: Int, capGenLo: Int, capGenHi: Int, regionGenLo: Int, regionGenHi: Int) -> Int
+contract {
+  intent { "K3 gate requiring owner-issued allocation identity and matching 64-bit generation halves; denies caller self-accounting." }
+  effects {}
+}
+{
+  if callerSelfAccountedOnly == 1 { return -1 }
+  if callerSelfAccountedOnly != 0 { return 0 }
+  if ownerIssuedTokenValid == -1 { return -1 }
+  if ownerIssuedTokenValid == 0 { return 0 }
+  if ownerIssuedTokenValid != 1 { return -1 }
+  if ownerMatches == -1 { return -1 }
+  if ownerMatches == 0 { return 0 }
+  if ownerMatches != 1 { return -1 }
+  if capGenLo < 0 { return -1 }
+  if capGenHi < 0 { return -1 }
+  if regionGenLo < 0 { return -1 }
+  if regionGenHi < 0 { return -1 }
+  if capGenLo != regionGenLo { return -1 }
+  if capGenHi != regionGenHi { return -1 }
+  return 1
+}
+
+// Ownership states: 1 = OWNED, 2 = BORROWED, 3 = MOVED, 4 = COPIED, 5 = QUARANTINED, 6 = RELEASED
+// Operations: 1 = READ, 2 = WRITE, 3 = BORROW, 4 = MOVE, 5 = COPY, 6 = RELEASE
+pure flow ownershipTransitionK3(state: Int, op: Int, activeBorrowers: Int, unaccountedCopies: Int, genMatches: Int) -> Int
+contract {
+  intent { "K3 temporal ownership state-machine gate enforcing move, borrow drain, stale generation rejection, and copy accounting." }
+  effects {}
+}
+{
+  if genMatches == -1 { return -1 }
+  if genMatches == 0 { return 0 }
+  if genMatches != 1 { return -1 }
+  if state < 1 { return -1 }
+  if state > 6 { return -1 }
+  if op < 1 { return -1 }
+  if op > 6 { return -1 }
+  if activeBorrowers < 0 { return -1 }
+  if unaccountedCopies < 0 { return -1 }
+  if state == 3 { return -1 }
+  if state == 5 { return -1 }
+  if state == 6 { return -1 }
+  if op == 1 {
+    return 1
+  }
+  if op == 2 {
+    if state != 1 { return -1 }
+    if activeBorrowers > 0 { return -1 }
+    return 1
+  }
+  if op == 3 {
+    if state == 1 { return 1 }
+    if state == 2 { return 1 }
+    return -1
+  }
+  if op == 4 {
+    if state != 1 { return -1 }
+    if activeBorrowers > 0 { return -1 }
+    return 1
+  }
+  if op == 5 {
+    return 1
+  }
+  if op == 6 {
+    if state == 2 { return -1 }
+    if activeBorrowers > 0 { return -1 }
+    if unaccountedCopies > 0 { return -1 }
+    return 1
+  }
+  return -1
+}
+
+pure flow consumerCopyQuarantineGateK3(originalReleased: Int, unaccountedCopyCount: Int, unverifiedCopyCount: Int) -> Int
+contract {
+  intent { "K3 RD-1414 consumer-owned copy quarantine gate failing closed when any copy is unaccounted or unverified." }
+  effects {}
+}
+{
+  if isBinaryFlag(originalReleased) == 0 { return -1 }
+  if unaccountedCopyCount < 0 { return -1 }
+  if unverifiedCopyCount < 0 { return -1 }
+  if unaccountedCopyCount > 0 { return -1 }
+  if unverifiedCopyCount > 0 { return 0 }
+  return 1
+}
+
+pure flow nextCopyStateOnRelease(copyAccounted: Int, copyVerified: Int) -> Int
+contract {
+  intent { "Return RELEASED (6) only when a consumer copy is accounted and verified, else QUARANTINED (5)." }
+  effects {}
+}
+{
+  if copyAccounted != 1 { return 5 }
+  if copyVerified != 1 { return 5 }
+  return 6
+}
+
+pure flow secretBufReleaseGateK3(scrubVerified: Int, virtualLockOnly: Int, scrubDominatesAllExits: Int, nonCtEscapeDetected: Int) -> Int
+contract {
+  intent { "K3 M05 SecretBuf release gate requiring verified zero-scrub dominance across all exits and forbidding VirtualLock-only or non-CT escapes." }
+  effects {}
+}
+{
+  if nonCtEscapeDetected == 1 { return -1 }
+  if nonCtEscapeDetected != 0 { return 0 }
+  if virtualLockOnly == 1 { return -1 }
+  if virtualLockOnly != 0 { return 0 }
+  if scrubDominatesAllExits == -1 { return -1 }
+  if scrubDominatesAllExits == 0 { return 0 }
+  if scrubDominatesAllExits != 1 { return -1 }
+  if scrubVerified == -1 { return -1 }
+  if scrubVerified == 0 { return 0 }
+  if scrubVerified != 1 { return -1 }
+  return 1
+}
+
+pure flow validateLinkEntryK3(modNameLen: Int, exportNameLen: Int, hashPresent: Int, hashMatches: Int, ambientImportCount: Int, crossTierViolation: Int) -> Int
+contract {
+  intent { "K3 gir.link.* entry gate enforcing name bounds, zero ambient imports, TCB tier isolation, and SHA-256 ABI/WASM hash pinning." }
+  effects {}
+}
+{
+  if modNameLen < 1 { return -1 }
+  if modNameLen > 128 { return -1 }
+  if exportNameLen < 1 { return -1 }
+  if exportNameLen > 128 { return -1 }
+  if ambientImportCount != 0 { return -1 }
+  if crossTierViolation == 1 { return -1 }
+  if crossTierViolation != 0 { return 0 }
+  if hashPresent == 0 { return 0 }
+  if hashPresent != 1 { return -1 }
+  if hashMatches == 1 { return 1 }
+  return -1
+}
+
+pure flow validateLinkDagK3(nodeCount: Int, edgeCount: Int, visitedCount: Int, hasSelfLoop: Int, hasCycle: Int) -> Int
+contract {
+  intent { "K3 gir.link.* DAG acyclicity gate rejecting self-loops, multi-hop cycles, and incomplete topological sorts." }
+  effects {}
+}
+{
+  if nodeCount < 0 { return -1 }
+  if edgeCount < 0 { return -1 }
+  if visitedCount < 0 { return -1 }
+  if hasSelfLoop == 1 { return -1 }
+  if hasSelfLoop != 0 { return 0 }
+  if hasCycle == 1 { return -1 }
+  if hasCycle != 0 { return 0 }
+  if visitedCount != nodeCount { return -1 }
+  return 1
+}
+
+pure flow combineMemoryLinkVerdictsK3(a: Int, b: Int) -> Int
+contract {
+  intent { "Strict Kleene K3 conjunction for Slice V2-3 memory and link policy verdicts." }
+  effects {}
+}
+{
+  if isK3Token(a) == 0 { return 0 }
+  if isK3Token(b) == 0 { return 0 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}

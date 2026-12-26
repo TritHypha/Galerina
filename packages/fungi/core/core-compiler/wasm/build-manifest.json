@@ -1106,6 +1106,27 @@
       "sliceEqualsBytesK3",
       "structuredArmExitValidK3",
       "structuredLoopContinueGateK3"
+    ],
+    "compiler_v2_memory_link_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "isK3Token",
+      "bitSubsetOk",
+      "validateHandleDescriptorK3",
+      "checkPermissionSubsetK3",
+      "isValidAlignment",
+      "checkAddressAlignment",
+      "checkedMemoryAccessK3",
+      "checkResourceLimiterGrowthK3",
+      "verifyOwnerAllocationK3",
+      "ownershipTransitionK3",
+      "consumerCopyQuarantineGateK3",
+      "nextCopyStateOnRelease",
+      "secretBufReleaseGateK3",
+      "validateLinkEntryK3",
+      "validateLinkDagK3",
+      "combineMemoryLinkVerdictsK3"
     ]
   },
   "artifacts": {
@@ -1384,6 +1405,18 @@
     "wasm/compiler_v2_lowering_policy.wasm": {
       "bytes": 3798,
       "sha256": "517f25c50064dd92ddbd17202eb67e4908d2f8fefb1b8c9b490929171ea26e7b"
+    },
+    "src/compiler_v2_memory_link_policy.fungi": {
+      "bytes": 12095,
+      "sha256": "00a9ab8191cdc473af3d8f288ccec4d279dcaed619062b4e4f5e866d0683cf0e"
+    },
+    "wasm/compiler_v2_memory_link_policy.wat": {
+      "bytes": 27175,
+      "sha256": "5551d64aab4e252a8ae6cdc564fce306de3c12b632931865623042cbf6fd8e79"
+    },
+    "wasm/compiler_v2_memory_link_policy.wasm": {
+      "bytes": 2845,
+      "sha256": "4188c97c1cc195703ffed3953884ae8b636e0a9e26e38b65438de371f3cebdd3"
     }
   }
 }
