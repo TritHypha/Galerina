@@ -1,0 +1,325 @@
+@version 1
+
+/// Slice 27: verified GIR scalar replacement of non-escaping small records.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. Runtime guards are always retained.
+/// Modes: 1 promoted record, 2 retained record, 3 scalar operation.
+
+pure flow srAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow srCountK3(count: Int, minimum: Int, maximum: Int) -> Int
+contract {
+  intent { "Require a collection size or budget within its declared bounds." }
+  effects {}
+}
+{
+  if minimum < 0 { return -1 }
+  if maximum < minimum { return -1 }
+  if count < minimum { return -1 }
+  if count > maximum { return -1 }
+  return 1
+}
+
+pure flow srRefK3(reference: Int, owner: Int) -> Int
+contract {
+  intent { "Allow node references only to earlier nodes." }
+  effects {}
+}
+{
+  if owner < 0 { return -1 }
+  if owner > 32 { return -1 }
+  if reference < 0 { return -1 }
+  if reference >= owner { return -1 }
+  return 1
+}
+
+pure flow srIndexK3(index: Int, count: Int) -> Int
+contract {
+  intent { "Require an input or field index inside its collection." }
+  effects {}
+}
+{
+  if count < 0 { return -1 }
+  if count > 8 { return -1 }
+  if index < 0 { return -1 }
+  if index >= count { return -1 }
+  return 1
+}
+
+pure flow srTypeK3(actual: Int, expected: Int) -> Int
+contract {
+  intent { "Require a scalar or record operand of the expected type; effects produce no value." }
+  effects {}
+}
+{
+  match expected {
+    1 => {
+      if actual == 1 { return 1 }
+      return -1
+    }
+    2 => {
+      if actual == 2 { return 1 }
+      return -1
+    }
+    _ => return -1
+  }
+}
+
+pure flow srLiveK3(live: Int) -> Int
+contract {
+  intent { "Refuse access to a record after its release." }
+  effects {}
+}
+{
+  if live == 1 { return 1 }
+  return -1
+}
+
+pure flow srSameK3(expected: Int, actual: Int) -> Int
+contract {
+  intent { "Require exact preservation of an operand, field value or data-flow source." }
+  effects {}
+}
+{
+  if expected == actual { return 1 }
+  return -1
+}
+
+pure flow srGuardK3(lower: Int, upper: Int) -> Int
+contract {
+  intent { "Require a nonempty interval for a retained runtime guard." }
+  effects {}
+}
+{
+  if lower <= upper { return 1 }
+  return -1
+}
+
+pure flow srPlanK3(escaped: Int, promotion: Int, fields: Int, remaining: Int) -> Int
+contract {
+  intent { "Promote only small non-escaping records with verified promotion evidence and enough local budget." }
+  effects {}
+}
+{
+  if fields < 1 { return -1 }
+  if fields > 8 { return -1 }
+  if remaining < 0 { return -1 }
+  if remaining > 32 { return -1 }
+  if promotion < -1 { return -1 }
+  if promotion > 1 { return -1 }
+  if escaped == 1 { return 0 }
+  if escaped != 2 { return -1 }
+  if promotion != 1 { return 0 }
+  if fields > 4 { return 0 }
+  if fields > remaining { return 0 }
+  return 1
+}
+
+pure flow srModeK3(plan: Int, claimed: Int) -> Int
+contract {
+  intent { "Require the certificate mode to match the independently computed promotion plan." }
+  effects {}
+}
+{
+  match plan {
+    1 => {
+      if claimed == 1 { return 1 }
+      return -1
+    }
+    0 => {
+      if claimed == 2 { return 1 }
+      return -1
+    }
+    _ => return -1
+  }
+}
+
+pure flow srLocalK3(base: Int, field: Int, fields: Int, claimed: Int) -> Int
+contract {
+  intent { "Require each promoted field to use its own contiguous local within the local limit." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 31 { return -1 }
+  if fields < 1 { return -1 }
+  if fields > 4 { return -1 }
+  if field < 0 { return -1 }
+  if field >= fields { return -1 }
+  if claimed != base + field { return -1 }
+  if claimed > 31 { return -1 }
+  return 1
+}
+
+pure flow srBudgetK3(used: Int, budget: Int) -> Int
+contract {
+  intent { "Require the number of assigned locals to stay within the declared budget." }
+  effects {}
+}
+{
+  if budget < 0 { return -1 }
+  if budget > 32 { return -1 }
+  if used < 0 { return -1 }
+  if used > budget { return -1 }
+  return 1
+}
+
+pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int
+contract {
+  intent { "Require each lowered instruction to preserve its original operation or use the corresponding scalar form." }
+  effects {}
+}
+{
+  match original {
+    1 => {
+      if mode != 3 { return -1 }
+      if lowered == 1 { return 1 }
+      return -1
+    }
+    2 => {
+      if mode != 3 { return -1 }
+      if lowered == 2 { return 1 }
+      return -1
+    }
+    3 => {
+      match mode {
+        1 => {
+          if lowered == 11 { return 1 }
+          return -1
+        }
+        2 => {
+          if lowered == 3 { return 1 }
+          return -1
+        }
+        _ => return -1
+      }
+    }
+    4 => {
+      match mode {
+        1 => {
+          if lowered == 12 { return 1 }
+          return -1
+        }
+        2 => {
+          if lowered == 4 { return 1 }
+          return -1
+        }
+        _ => return -1
+      }
+    }
+    5 => {
+      match mode {
+        1 => {
+          if lowered == 13 { return 1 }
+          return -1
+        }
+        2 => {
+          if lowered == 5 { return 1 }
+          return -1
+        }
+        _ => return -1
+      }
+    }
+    6 => {
+      match mode {
+        1 => {
+          if lowered == 14 { return 1 }
+          return -1
+        }
+        2 => {
+          if lowered == 6 { return 1 }
+          return -1
+        }
+        _ => return -1
+      }
+    }
+    7 => {
+      if mode != 3 { return -1 }
+      if lowered == 7 { return 1 }
+      return -1
+    }
+    8 => {
+      if mode != 2 { return -1 }
+      if lowered == 8 { return 1 }
+      return -1
+    }
+    9 => {
+      if mode != 3 { return -1 }
+      if lowered == 9 { return 1 }
+      return -1
+    }
+    10 => {
+      match mode {
+        1 => {
+          if lowered == 15 { return 1 }
+          return -1
+        }
+        2 => {
+          if lowered == 10 { return 1 }
+          return -1
+        }
+        _ => return -1
+      }
+    }
+    _ => return -1
+  }
+}
+
+pure flow srCoverageK3(checked: Int, expected: Int) -> Int
+contract {
+  intent { "Require complete certificate coverage; partial coverage is unknown." }
+  effects {}
+}
+{
+  if expected < 0 { return -1 }
+  if expected > 32 { return -1 }
+  if checked < 0 { return -1 }
+  if checked > expected { return -1 }
+  if checked < expected { return 0 }
+  return 1
+}
+
+pure flow srPromotedK3(count: Int) -> Int
+contract {
+  intent { "Withhold optimization success when no record was promoted." }
+  effects {}
+}
+{
+  if count < 0 { return -1 }
+  if count > 32 { return -1 }
+  if count == 0 { return 0 }
+  return 1
+}
+
+pure flow srAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require verification, binding, fresh authorization and an active request before releasing a lowering." }
+  effects {}
+}
+{
+  return srAndK3(verified, srAndK3(binding, srAndK3(authorized, active)))
+}
+
+pure flow srExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}

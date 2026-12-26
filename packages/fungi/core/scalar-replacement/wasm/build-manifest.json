@@ -1,0 +1,39 @@
+{
+  "schema": "galerina.scalar-replacement.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "srAndK3",
+    "srCountK3",
+    "srRefK3",
+    "srIndexK3",
+    "srTypeK3",
+    "srLiveK3",
+    "srSameK3",
+    "srGuardK3",
+    "srPlanK3",
+    "srModeK3",
+    "srLocalK3",
+    "srBudgetK3",
+    "srLowerK3",
+    "srCoverageK3",
+    "srPromotedK3",
+    "srAdmitK3",
+    "srExitK3"
+  ],
+  "artifacts": {
+    "src/scalar_replacement.fungi": {
+      "bytes": 7298,
+      "sha256": "bf1d546e17c40b49c6d5831a6e7cecb55cde44d647d3c6270abe09f428be2ab6"
+    },
+    "wasm/scalar_replacement.wat": {
+      "bytes": 18697,
+      "sha256": "0bd144f0680f52492206c66be7bf0f173f56eaacba1dd01a1b6e0808c3b49f0f"
+    },
+    "wasm/scalar_replacement.wasm": {
+      "bytes": 1736,
+      "sha256": "a19a114d69c76524c643c6486098cffaf81d4d5e596cb17cc052ae7d2803430a"
+    }
+  }
+}

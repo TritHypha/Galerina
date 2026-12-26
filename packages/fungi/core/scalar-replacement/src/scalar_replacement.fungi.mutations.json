@@ -1,0 +1,1104 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "scalar-replacement",
+      "source": "scalar_replacement.fungi",
+      "tests": [
+        {
+          "flow": "srCountK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srPlanK3",
+          "args": [
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srLocalK3",
+          "args": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srBudgetK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srCoverageK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srRefK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srIndexK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srTypeK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srTypeK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srModeK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srModeK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srPromotedK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "srAndK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srAndK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srAndK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srAndK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "srAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srCountK3",
+          "args": [
+            -128,
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srCountK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srRefK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srRefK3",
+          "args": [
+            -128,
+            33
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srRefK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srIndexK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srIndexK3",
+          "args": [
+            -128,
+            9
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srIndexK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srTypeK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srLiveK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srLiveK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srSameK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srSameK3",
+          "args": [
+            -2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srGuardK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srGuardK3",
+          "args": [
+            -2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srPlanK3",
+          "args": [
+            -1,
+            -128,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srPlanK3",
+          "args": [
+            2,
+            -1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "srModeK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srLocalK3",
+          "args": [
+            0,
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srLocalK3",
+          "args": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srBudgetK3",
+          "args": [
+            -128,
+            33
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srBudgetK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srLowerK3",
+          "args": [
+            1,
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srLowerK3",
+          "args": [
+            2,
+            3,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srLowerK3",
+          "args": [
+            3,
+            2,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srLowerK3",
+          "args": [
+            4,
+            2,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srLowerK3",
+          "args": [
+            5,
+            1,
+            13
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srLowerK3",
+          "args": [
+            6,
+            1,
+            14
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srLowerK3",
+          "args": [
+            7,
+            3,
+            7
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srLowerK3",
+          "args": [
+            8,
+            2,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srLowerK3",
+          "args": [
+            10,
+            1,
+            15
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srLowerK3",
+          "args": [
+            -1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srCoverageK3",
+          "args": [
+            -128,
+            33
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srCoverageK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srPromotedK3",
+          "args": [
+            33
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srPromotedK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "srExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srAdmitK3",
+          "args": [
+            0,
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srAdmitK3",
+          "args": [
+            0,
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "srAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "claim": "srAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M02",
+          "claim": "srAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return 1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M03",
+          "claim": "srAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return 1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M04",
+          "claim": "srAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 1 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M05",
+          "claim": "srAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M06",
+          "claim": "srCountK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size or budget within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size or budget within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum <= 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M07",
+          "claim": "srCountK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size or budget within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size or budget within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return 1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M08",
+          "claim": "srCountK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size or budget within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size or budget within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count <= minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M09",
+          "claim": "srCountK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size or budget within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size or budget within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "srCountK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size or budget within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size or budget within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "srRefK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srRefK3(reference: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow node references only to earlier nodes.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 32 { return -1 }\n  if reference < 0 { return -1 }\n  if reference >= owner { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srRefK3(reference: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow node references only to earlier nodes.\" }\n  effects {}\n}\n{\n  if owner < 0 { return 1 }\n  if owner > 32 { return -1 }\n  if reference < 0 { return -1 }\n  if reference >= owner { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "srRefK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srRefK3(reference: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow node references only to earlier nodes.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 32 { return -1 }\n  if reference < 0 { return -1 }\n  if reference >= owner { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srRefK3(reference: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow node references only to earlier nodes.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 32 { return 1 }\n  if reference < 0 { return -1 }\n  if reference >= owner { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "srRefK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srRefK3(reference: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow node references only to earlier nodes.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 32 { return -1 }\n  if reference < 0 { return -1 }\n  if reference >= owner { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srRefK3(reference: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow node references only to earlier nodes.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 32 { return -1 }\n  if reference <= 0 { return -1 }\n  if reference >= owner { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "srRefK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srRefK3(reference: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow node references only to earlier nodes.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 32 { return -1 }\n  if reference < 0 { return -1 }\n  if reference >= owner { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srRefK3(reference: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow node references only to earlier nodes.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 32 { return -1 }\n  if reference < 0 { return -1 }\n  if reference >= owner { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "srRefK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srRefK3(reference: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow node references only to earlier nodes.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 32 { return -1 }\n  if reference < 0 { return -1 }\n  if reference >= owner { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srRefK3(reference: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow node references only to earlier nodes.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 32 { return -1 }\n  if reference < 0 { return -1 }\n  if reference >= owner { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "srIndexK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an input or field index inside its collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 8 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an input or field index inside its collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return 1 }\n  if count > 8 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "srIndexK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an input or field index inside its collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 8 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an input or field index inside its collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 8 { return 1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "srIndexK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an input or field index inside its collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 8 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an input or field index inside its collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 8 { return -1 }\n  if index <= 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "srIndexK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an input or field index inside its collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 8 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an input or field index inside its collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 8 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "srIndexK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an input or field index inside its collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 8 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an input or field index inside its collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 8 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "srTypeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow srTypeK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require a scalar or record operand of the expected type; effects produce no value.\" }\n  effects {}\n}\n{\n  match expected {\n    1 => {\n      if actual == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if actual == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srTypeK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require a scalar or record operand of the expected type; effects produce no value.\" }\n  effects {}\n}\n{\n  match expected {\n    99 => {\n      if actual == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if actual == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "srTypeK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srTypeK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require a scalar or record operand of the expected type; effects produce no value.\" }\n  effects {}\n}\n{\n  match expected {\n    1 => {\n      if actual == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if actual == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srTypeK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require a scalar or record operand of the expected type; effects produce no value.\" }\n  effects {}\n}\n{\n  match expected {\n    1 => {\n      if actual == 1 { return -1 }\n      return -1\n    }\n    2 => {\n      if actual == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "srTypeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow srTypeK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require a scalar or record operand of the expected type; effects produce no value.\" }\n  effects {}\n}\n{\n  match expected {\n    1 => {\n      if actual == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if actual == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srTypeK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require a scalar or record operand of the expected type; effects produce no value.\" }\n  effects {}\n}\n{\n  match expected {\n    1 => {\n      if actual == 1 { return 1 }\n      return -1\n    }\n    99 => {\n      if actual == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "srTypeK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srTypeK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require a scalar or record operand of the expected type; effects produce no value.\" }\n  effects {}\n}\n{\n  match expected {\n    1 => {\n      if actual == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if actual == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srTypeK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require a scalar or record operand of the expected type; effects produce no value.\" }\n  effects {}\n}\n{\n  match expected {\n    1 => {\n      if actual == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if actual == 2 { return -1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "srTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srTypeK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require a scalar or record operand of the expected type; effects produce no value.\" }\n  effects {}\n}\n{\n  match expected {\n    1 => {\n      if actual == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if actual == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srTypeK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require a scalar or record operand of the expected type; effects produce no value.\" }\n  effects {}\n}\n{\n  match expected {\n    1 => {\n      if actual == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if actual == 2 { return 1 }\n      return -1\n    }\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "srLiveK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srLiveK3(live: Int) -> Int\ncontract {\n  intent { \"Refuse access to a record after its release.\" }\n  effects {}\n}\n{\n  if live == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow srLiveK3(live: Int) -> Int\ncontract {\n  intent { \"Refuse access to a record after its release.\" }\n  effects {}\n}\n{\n  if live == 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "srLiveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srLiveK3(live: Int) -> Int\ncontract {\n  intent { \"Refuse access to a record after its release.\" }\n  effects {}\n}\n{\n  if live == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow srLiveK3(live: Int) -> Int\ncontract {\n  intent { \"Refuse access to a record after its release.\" }\n  effects {}\n}\n{\n  if live == 1 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "srSameK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact preservation of an operand, field value or data-flow source.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow srSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact preservation of an operand, field value or data-flow source.\" }\n  effects {}\n}\n{\n  if expected == actual { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "srSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact preservation of an operand, field value or data-flow source.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow srSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact preservation of an operand, field value or data-flow source.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "srGuardK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srGuardK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty interval for a retained runtime guard.\" }\n  effects {}\n}\n{\n  if lower <= upper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow srGuardK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty interval for a retained runtime guard.\" }\n  effects {}\n}\n{\n  if lower < upper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "srGuardK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srGuardK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty interval for a retained runtime guard.\" }\n  effects {}\n}\n{\n  if lower <= upper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow srGuardK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty interval for a retained runtime guard.\" }\n  effects {}\n}\n{\n  if lower <= upper { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "srPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srPlanK3(escaped: Int, promotion: Int, fields: Int, remaining: Int) -> Int\ncontract {\n  intent { \"Promote only small non-escaping records with verified promotion evidence and enough local budget.\" }\n  effects {}\n}\n{\n  if fields < 1 { return -1 }\n  if fields > 8 { return -1 }\n  if remaining < 0 { return -1 }\n  if remaining > 32 { return -1 }\n  if promotion < -1 { return -1 }\n  if promotion > 1 { return -1 }\n  if escaped == 1 { return 0 }\n  if escaped != 2 { return -1 }\n  if promotion != 1 { return 0 }\n  if fields > 4 { return 0 }\n  if fields > remaining { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srPlanK3(escaped: Int, promotion: Int, fields: Int, remaining: Int) -> Int\ncontract {\n  intent { \"Promote only small non-escaping records with verified promotion evidence and enough local budget.\" }\n  effects {}\n}\n{\n  if fields <= 1 { return -1 }\n  if fields > 8 { return -1 }\n  if remaining < 0 { return -1 }\n  if remaining > 32 { return -1 }\n  if promotion < -1 { return -1 }\n  if promotion > 1 { return -1 }\n  if escaped == 1 { return 0 }\n  if escaped != 2 { return -1 }\n  if promotion != 1 { return 0 }\n  if fields > 4 { return 0 }\n  if fields > remaining { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "srPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srPlanK3(escaped: Int, promotion: Int, fields: Int, remaining: Int) -> Int\ncontract {\n  intent { \"Promote only small non-escaping records with verified promotion evidence and enough local budget.\" }\n  effects {}\n}\n{\n  if fields < 1 { return -1 }\n  if fields > 8 { return -1 }\n  if remaining < 0 { return -1 }\n  if remaining > 32 { return -1 }\n  if promotion < -1 { return -1 }\n  if promotion > 1 { return -1 }\n  if escaped == 1 { return 0 }\n  if escaped != 2 { return -1 }\n  if promotion != 1 { return 0 }\n  if fields > 4 { return 0 }\n  if fields > remaining { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srPlanK3(escaped: Int, promotion: Int, fields: Int, remaining: Int) -> Int\ncontract {\n  intent { \"Promote only small non-escaping records with verified promotion evidence and enough local budget.\" }\n  effects {}\n}\n{\n  if fields < 1 { return -1 }\n  if fields > 8 { return -1 }\n  if remaining < 0 { return 1 }\n  if remaining > 32 { return -1 }\n  if promotion < -1 { return -1 }\n  if promotion > 1 { return -1 }\n  if escaped == 1 { return 0 }\n  if escaped != 2 { return -1 }\n  if promotion != 1 { return 0 }\n  if fields > 4 { return 0 }\n  if fields > remaining { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "srPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srPlanK3(escaped: Int, promotion: Int, fields: Int, remaining: Int) -> Int\ncontract {\n  intent { \"Promote only small non-escaping records with verified promotion evidence and enough local budget.\" }\n  effects {}\n}\n{\n  if fields < 1 { return -1 }\n  if fields > 8 { return -1 }\n  if remaining < 0 { return -1 }\n  if remaining > 32 { return -1 }\n  if promotion < -1 { return -1 }\n  if promotion > 1 { return -1 }\n  if escaped == 1 { return 0 }\n  if escaped != 2 { return -1 }\n  if promotion != 1 { return 0 }\n  if fields > 4 { return 0 }\n  if fields > remaining { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srPlanK3(escaped: Int, promotion: Int, fields: Int, remaining: Int) -> Int\ncontract {\n  intent { \"Promote only small non-escaping records with verified promotion evidence and enough local budget.\" }\n  effects {}\n}\n{\n  if fields < 1 { return -1 }\n  if fields > 8 { return -1 }\n  if remaining < 0 { return -1 }\n  if remaining > 32 { return -1 }\n  if promotion < -1 { return -1 }\n  if promotion >= 1 { return -1 }\n  if escaped == 1 { return 0 }\n  if escaped != 2 { return -1 }\n  if promotion != 1 { return 0 }\n  if fields > 4 { return 0 }\n  if fields > remaining { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "srPlanK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srPlanK3(escaped: Int, promotion: Int, fields: Int, remaining: Int) -> Int\ncontract {\n  intent { \"Promote only small non-escaping records with verified promotion evidence and enough local budget.\" }\n  effects {}\n}\n{\n  if fields < 1 { return -1 }\n  if fields > 8 { return -1 }\n  if remaining < 0 { return -1 }\n  if remaining > 32 { return -1 }\n  if promotion < -1 { return -1 }\n  if promotion > 1 { return -1 }\n  if escaped == 1 { return 0 }\n  if escaped != 2 { return -1 }\n  if promotion != 1 { return 0 }\n  if fields > 4 { return 0 }\n  if fields > remaining { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srPlanK3(escaped: Int, promotion: Int, fields: Int, remaining: Int) -> Int\ncontract {\n  intent { \"Promote only small non-escaping records with verified promotion evidence and enough local budget.\" }\n  effects {}\n}\n{\n  if fields < 1 { return -1 }\n  if fields > 8 { return -1 }\n  if remaining < 0 { return -1 }\n  if remaining > 32 { return -1 }\n  if promotion < -1 { return -1 }\n  if promotion > 1 { return -1 }\n  if escaped == 1 { return 0 }\n  if escaped != 2 { return -1 }\n  if promotion != 1 { return 1 }\n  if fields > 4 { return 0 }\n  if fields > remaining { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "srPlanK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srPlanK3(escaped: Int, promotion: Int, fields: Int, remaining: Int) -> Int\ncontract {\n  intent { \"Promote only small non-escaping records with verified promotion evidence and enough local budget.\" }\n  effects {}\n}\n{\n  if fields < 1 { return -1 }\n  if fields > 8 { return -1 }\n  if remaining < 0 { return -1 }\n  if remaining > 32 { return -1 }\n  if promotion < -1 { return -1 }\n  if promotion > 1 { return -1 }\n  if escaped == 1 { return 0 }\n  if escaped != 2 { return -1 }\n  if promotion != 1 { return 0 }\n  if fields > 4 { return 0 }\n  if fields > remaining { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srPlanK3(escaped: Int, promotion: Int, fields: Int, remaining: Int) -> Int\ncontract {\n  intent { \"Promote only small non-escaping records with verified promotion evidence and enough local budget.\" }\n  effects {}\n}\n{\n  if fields < 1 { return -1 }\n  if fields > 8 { return -1 }\n  if remaining < 0 { return -1 }\n  if remaining > 32 { return -1 }\n  if promotion < -1 { return -1 }\n  if promotion > 1 { return -1 }\n  if escaped == 1 { return 0 }\n  if escaped != 2 { return -1 }\n  if promotion != 1 { return 0 }\n  if fields > 4 { return 0 }\n  if fields > remaining { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "srModeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow srModeK3(plan: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode to match the independently computed promotion plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed == 1 { return 1 }\n      return -1\n    }\n    0 => {\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srModeK3(plan: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode to match the independently computed promotion plan.\" }\n  effects {}\n}\n{\n  match plan {\n    99 => {\n      if claimed == 1 { return 1 }\n      return -1\n    }\n    0 => {\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "srModeK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srModeK3(plan: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode to match the independently computed promotion plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed == 1 { return 1 }\n      return -1\n    }\n    0 => {\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srModeK3(plan: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode to match the independently computed promotion plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed == 1 { return -1 }\n      return -1\n    }\n    0 => {\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "srModeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow srModeK3(plan: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode to match the independently computed promotion plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed == 1 { return 1 }\n      return -1\n    }\n    0 => {\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srModeK3(plan: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode to match the independently computed promotion plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed == 1 { return 1 }\n      return -1\n    }\n    99 => {\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "srModeK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srModeK3(plan: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode to match the independently computed promotion plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed == 1 { return 1 }\n      return -1\n    }\n    0 => {\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srModeK3(plan: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode to match the independently computed promotion plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed == 1 { return 1 }\n      return -1\n    }\n    0 => {\n      if claimed == 2 { return -1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "srModeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srModeK3(plan: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode to match the independently computed promotion plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed == 1 { return 1 }\n      return -1\n    }\n    0 => {\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srModeK3(plan: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode to match the independently computed promotion plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed == 1 { return 1 }\n      return -1\n    }\n    0 => {\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "srLocalK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srLocalK3(base: Int, field: Int, fields: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require each promoted field to use its own contiguous local within the local limit.\" }\n  effects {}\n}\n{\n  if base < 0 { return -1 }\n  if base > 31 { return -1 }\n  if fields < 1 { return -1 }\n  if fields > 4 { return -1 }\n  if field < 0 { return -1 }\n  if field >= fields { return -1 }\n  if claimed != base + field { return -1 }\n  if claimed > 31 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srLocalK3(base: Int, field: Int, fields: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require each promoted field to use its own contiguous local within the local limit.\" }\n  effects {}\n}\n{\n  if base <= 0 { return -1 }\n  if base > 31 { return -1 }\n  if fields < 1 { return -1 }\n  if fields > 4 { return -1 }\n  if field < 0 { return -1 }\n  if field >= fields { return -1 }\n  if claimed != base + field { return -1 }\n  if claimed > 31 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "srLocalK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srLocalK3(base: Int, field: Int, fields: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require each promoted field to use its own contiguous local within the local limit.\" }\n  effects {}\n}\n{\n  if base < 0 { return -1 }\n  if base > 31 { return -1 }\n  if fields < 1 { return -1 }\n  if fields > 4 { return -1 }\n  if field < 0 { return -1 }\n  if field >= fields { return -1 }\n  if claimed != base + field { return -1 }\n  if claimed > 31 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srLocalK3(base: Int, field: Int, fields: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require each promoted field to use its own contiguous local within the local limit.\" }\n  effects {}\n}\n{\n  if base < 0 { return -1 }\n  if base > 31 { return -1 }\n  if fields < 1 { return 1 }\n  if fields > 4 { return -1 }\n  if field < 0 { return -1 }\n  if field >= fields { return -1 }\n  if claimed != base + field { return -1 }\n  if claimed > 31 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "srLocalK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srLocalK3(base: Int, field: Int, fields: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require each promoted field to use its own contiguous local within the local limit.\" }\n  effects {}\n}\n{\n  if base < 0 { return -1 }\n  if base > 31 { return -1 }\n  if fields < 1 { return -1 }\n  if fields > 4 { return -1 }\n  if field < 0 { return -1 }\n  if field >= fields { return -1 }\n  if claimed != base + field { return -1 }\n  if claimed > 31 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srLocalK3(base: Int, field: Int, fields: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require each promoted field to use its own contiguous local within the local limit.\" }\n  effects {}\n}\n{\n  if base < 0 { return -1 }\n  if base > 31 { return -1 }\n  if fields < 1 { return -1 }\n  if fields > 4 { return -1 }\n  if field <= 0 { return -1 }\n  if field >= fields { return -1 }\n  if claimed != base + field { return -1 }\n  if claimed > 31 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "srLocalK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srLocalK3(base: Int, field: Int, fields: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require each promoted field to use its own contiguous local within the local limit.\" }\n  effects {}\n}\n{\n  if base < 0 { return -1 }\n  if base > 31 { return -1 }\n  if fields < 1 { return -1 }\n  if fields > 4 { return -1 }\n  if field < 0 { return -1 }\n  if field >= fields { return -1 }\n  if claimed != base + field { return -1 }\n  if claimed > 31 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srLocalK3(base: Int, field: Int, fields: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require each promoted field to use its own contiguous local within the local limit.\" }\n  effects {}\n}\n{\n  if base < 0 { return -1 }\n  if base > 31 { return -1 }\n  if fields < 1 { return -1 }\n  if fields > 4 { return -1 }\n  if field < 0 { return -1 }\n  if field >= fields { return -1 }\n  if claimed != base + field { return 1 }\n  if claimed > 31 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "srLocalK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srLocalK3(base: Int, field: Int, fields: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require each promoted field to use its own contiguous local within the local limit.\" }\n  effects {}\n}\n{\n  if base < 0 { return -1 }\n  if base > 31 { return -1 }\n  if fields < 1 { return -1 }\n  if fields > 4 { return -1 }\n  if field < 0 { return -1 }\n  if field >= fields { return -1 }\n  if claimed != base + field { return -1 }\n  if claimed > 31 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srLocalK3(base: Int, field: Int, fields: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require each promoted field to use its own contiguous local within the local limit.\" }\n  effects {}\n}\n{\n  if base < 0 { return -1 }\n  if base > 31 { return -1 }\n  if fields < 1 { return -1 }\n  if fields > 4 { return -1 }\n  if field < 0 { return -1 }\n  if field >= fields { return -1 }\n  if claimed != base + field { return -1 }\n  if claimed > 31 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "srBudgetK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srBudgetK3(used: Int, budget: Int) -> Int\ncontract {\n  intent { \"Require the number of assigned locals to stay within the declared budget.\" }\n  effects {}\n}\n{\n  if budget < 0 { return -1 }\n  if budget > 32 { return -1 }\n  if used < 0 { return -1 }\n  if used > budget { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srBudgetK3(used: Int, budget: Int) -> Int\ncontract {\n  intent { \"Require the number of assigned locals to stay within the declared budget.\" }\n  effects {}\n}\n{\n  if budget <= 0 { return -1 }\n  if budget > 32 { return -1 }\n  if used < 0 { return -1 }\n  if used > budget { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "srBudgetK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srBudgetK3(used: Int, budget: Int) -> Int\ncontract {\n  intent { \"Require the number of assigned locals to stay within the declared budget.\" }\n  effects {}\n}\n{\n  if budget < 0 { return -1 }\n  if budget > 32 { return -1 }\n  if used < 0 { return -1 }\n  if used > budget { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srBudgetK3(used: Int, budget: Int) -> Int\ncontract {\n  intent { \"Require the number of assigned locals to stay within the declared budget.\" }\n  effects {}\n}\n{\n  if budget < 0 { return -1 }\n  if budget > 32 { return 1 }\n  if used < 0 { return -1 }\n  if used > budget { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "srBudgetK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srBudgetK3(used: Int, budget: Int) -> Int\ncontract {\n  intent { \"Require the number of assigned locals to stay within the declared budget.\" }\n  effects {}\n}\n{\n  if budget < 0 { return -1 }\n  if budget > 32 { return -1 }\n  if used < 0 { return -1 }\n  if used > budget { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srBudgetK3(used: Int, budget: Int) -> Int\ncontract {\n  intent { \"Require the number of assigned locals to stay within the declared budget.\" }\n  effects {}\n}\n{\n  if budget < 0 { return -1 }\n  if budget > 32 { return -1 }\n  if used <= 0 { return -1 }\n  if used > budget { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "srBudgetK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srBudgetK3(used: Int, budget: Int) -> Int\ncontract {\n  intent { \"Require the number of assigned locals to stay within the declared budget.\" }\n  effects {}\n}\n{\n  if budget < 0 { return -1 }\n  if budget > 32 { return -1 }\n  if used < 0 { return -1 }\n  if used > budget { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srBudgetK3(used: Int, budget: Int) -> Int\ncontract {\n  intent { \"Require the number of assigned locals to stay within the declared budget.\" }\n  effects {}\n}\n{\n  if budget < 0 { return -1 }\n  if budget > 32 { return -1 }\n  if used < 0 { return -1 }\n  if used > budget { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "srBudgetK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srBudgetK3(used: Int, budget: Int) -> Int\ncontract {\n  intent { \"Require the number of assigned locals to stay within the declared budget.\" }\n  effects {}\n}\n{\n  if budget < 0 { return -1 }\n  if budget > 32 { return -1 }\n  if used < 0 { return -1 }\n  if used > budget { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow srBudgetK3(used: Int, budget: Int) -> Int\ncontract {\n  intent { \"Require the number of assigned locals to stay within the declared budget.\" }\n  effects {}\n}\n{\n  if budget < 0 { return -1 }\n  if budget > 32 { return -1 }\n  if used < 0 { return -1 }\n  if used > budget { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "srLowerK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    99 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "srLowerK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return -1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "srLowerK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return -1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "srLowerK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        99 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "srLowerK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return -1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "srLowerK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        99 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "srLowerK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    99 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "srLowerK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return -1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "srLowerK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        99 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "srLowerK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow srLowerK3(original: Int, mode: Int, lowered: Int) -> Int\ncontract {\n  intent { \"Require each lowered instruction to preserve its original operation or use the corresponding scalar form.\" }\n  effects {}\n}\n{\n  match original {\n    1 => {\n      if mode != 3 { return -1 }\n      if lowered == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if mode != 3 { return -1 }\n      if lowered == 2 { return 1 }\n      return -1\n    }\n    3 => {\n      match mode {\n        1 => {\n          if lowered == 11 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 3 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    4 => {\n      match mode {\n        1 => {\n          if lowered == 12 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 4 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    5 => {\n      match mode {\n        1 => {\n          if lowered == 13 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 5 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    6 => {\n      match mode {\n        1 => {\n          if lowered == 14 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 6 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    7 => {\n      if mode != 3 { return -1 }\n      if lowered == 7 { return 1 }\n      return -1\n    }\n    8 => {\n      if mode != 2 { return -1 }\n      if lowered == 8 { return 1 }\n      return -1\n    }\n    9 => {\n      if mode != 3 { return -1 }\n      if lowered == 9 { return 1 }\n      return -1\n    }\n    10 => {\n      match mode {\n        1 => {\n          if lowered == 15 { return 1 }\n          return -1\n        }\n        2 => {\n          if lowered == 10 { return 1 }\n          return -1\n        }\n        _ => return -1\n      }\n    }\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "srCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected <= 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "srCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return 1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "srCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked <= 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "srCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return 1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "srCoverageK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "srPromotedK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow srPromotedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no record was promoted.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srPromotedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no record was promoted.\" }\n  effects {}\n}\n{\n  if count <= 0 { return -1 }\n  if count > 32 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M68",
+          "claim": "srPromotedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srPromotedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no record was promoted.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srPromotedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no record was promoted.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return 1 }\n  if count == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M69",
+          "claim": "srPromotedK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srPromotedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no record was promoted.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srPromotedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no record was promoted.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if count == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M70",
+          "claim": "srPromotedK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srPromotedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no record was promoted.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow srPromotedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no record was promoted.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if count == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M71",
+          "claim": "srExitK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow srExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow srExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M72",
+          "claim": "srExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow srExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow srExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M73",
+          "claim": "srAdmitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow srAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing a lowering.\" }\n  effects {}\n}\n{\n  return srAndK3(verified, srAndK3(binding, srAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow srAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing a lowering.\" }\n  effects {}\n}\n{\n  return srAndK3(verified, srAndK3(binding, srAndK3(authorized, 1)))\n}\n"
+        },
+        {
+          "id": "M74",
+          "claim": "srAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow srAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing a lowering.\" }\n  effects {}\n}\n{\n  return srAndK3(verified, srAndK3(binding, srAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow srAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing a lowering.\" }\n  effects {}\n}\n{\n  return srAndK3(verified, srAndK3(1, srAndK3(authorized, active)))\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "srExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow srExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow srExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ],
+      "requireAllClasses": true
+    }
+  ]
+}
