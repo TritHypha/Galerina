@@ -4,6 +4,9 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { isProxy as admIsProxy } from "node:util/types";
+import { evaluateAutoPrize } from "./autoprize.mjs";
+import { evaluateOptArgus } from "./optargus.mjs";
 import { driverPolicy, pipeline as pipelineWasm, wasmModules, withStagedPairBytes, b } from "./_k3.mjs";
 import { lex } from "./lexer.mjs";
 import { toFlatTokenStream } from "./flat-token-stream.mjs";
@@ -464,6 +467,601 @@ export async function compileSource(source, options = {}) {
 
 export async function checkSource(source, options = {}) {
   return runCompilerPipeline(source, { ...options, target: "check-only" });
+}
+
+// --- Bounded compiler admission: AutoPrize + OptArgus ---
+
+export const COMPILER_ADMISSION_WASM_PIN = Object.freeze({
+  file: "compiler_admission_policy.wasm",
+  bytes: 411,
+  sha256: "55152242e7b7f2ce9095f5fce30c8cf1b0406bfdb6d7d275bf69426b2004886a",
+  imports: 0,
+});
+
+const ADM_PINS = Object.freeze([
+  Object.freeze({ path: "src/compiler_admission_policy.fungi", bytes: 2692, sha256: "27b501935f97b97cb2db812c95010e288e8bb4afdf3d6715e292e68530fee2c8" }),
+  Object.freeze({ path: "wasm/compiler_admission_policy.wat", bytes: 3526, sha256: "3e85e7aead7a7d0a2a691de74a1bbabaa8de372635c9bfe432d16d32f18f95fe" }),
+  Object.freeze({ path: "wasm/compiler_admission_policy.wasm", bytes: COMPILER_ADMISSION_WASM_PIN.bytes, sha256: COMPILER_ADMISSION_WASM_PIN.sha256 }),
+]);
+const ADM_MANIFEST_SHA256 = "574ccd45986dc4bd61e404c6b6e94e628e9ffcd5d69a853722940844a3436f1a";
+
+export const COMPILER_ADMISSION_LIMITS = Object.freeze({
+  sourceBytes: 65536,
+  artifactBytes: 65536,
+  evidenceNodes: 20000,
+  evidenceDepth: 12,
+  evidenceStringLength: 4096,
+});
+
+function admSha(bytes) {
+  return crypto.createHash("sha256").update(bytes).digest("hex");
+}
+
+function admIsK3(v) {
+  return v === -1 || v === 0 || v === 1;
+}
+
+function admMeet(a, b) {
+  if (!admIsK3(a) || !admIsK3(b) || a === -1 || b === -1) return -1;
+  if (a === 0 || b === 0) return 0;
+  return 1;
+}
+
+function admRecord(v) {
+  if (v === null || typeof v !== "object" || admIsProxy(v) || Array.isArray(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+function admRead(rel) {
+  return fs.readFileSync(new URL("../" + rel, import.meta.url));
+}
+
+function admLoadPolicy() {
+  const wasm = admRead("wasm/compiler_admission_policy.wasm");
+  if (wasm.length !== COMPILER_ADMISSION_WASM_PIN.bytes) throw new Error("admission: WASM length mismatch");
+  if (admSha(wasm) !== COMPILER_ADMISSION_WASM_PIN.sha256) throw new Error("admission: WASM integrity mismatch");
+  const mod = new WebAssembly.Module(wasm);
+  if (WebAssembly.Module.imports(mod).length !== 0) throw new Error("admission: WASM imports are forbidden");
+  const manifestBytes = admRead("wasm/admission-manifest.json");
+  if (admSha(manifestBytes) !== ADM_MANIFEST_SHA256) throw new Error("admission: manifest integrity mismatch");
+  const manifest = JSON.parse(manifestBytes.toString("utf8"));
+  for (const pin of ADM_PINS) {
+    const entry = manifest.artifacts[pin.path];
+    if (entry.bytes !== pin.bytes || entry.sha256 !== pin.sha256) throw new Error("admission: manifest pin mismatch");
+    if (pin.path !== "wasm/compiler_admission_policy.wasm") {
+      const bytes = admRead(pin.path);
+      if (bytes.length !== pin.bytes || admSha(bytes) !== pin.sha256) throw new Error("admission: source integrity mismatch");
+    }
+  }
+  return new WebAssembly.Instance(mod).exports;
+}
+
+function admCall(ex, name, args) {
+  const fn = ex[name];
+  if (typeof fn !== "function" || fn.length !== args.length) throw new Error("admission: policy export mismatch");
+  const out = fn(...args);
+  if (!admIsK3(out)) throw new Error("admission: invalid K3 output");
+  return out;
+}
+
+function admScrub(ex) {
+  if (ex && ex.memory instanceof WebAssembly.Memory) new Uint8Array(ex.memory.buffer).fill(0);
+}
+
+// Capture a closed record once, without invoking accessors or proxy traps.
+function admClosed(obj, keys) {
+  const values = Object.create(null);
+  if (obj === undefined) return { state: 0, values };
+  if (!admRecord(obj)) return { state: -1, values };
+  let state = 1;
+  for (const k of Reflect.ownKeys(obj)) {
+    if (typeof k !== "string" || !keys.includes(k)) state = -1;
+  }
+  for (const k of keys) {
+    const d = Object.getOwnPropertyDescriptor(obj, k);
+    if (d === undefined) continue;
+    if (!("value" in d) || d.enumerable !== true) {
+      state = -1;
+      continue;
+    }
+    values[k] = d.value;
+  }
+  return { state, values };
+}
+
+// Bounded deep snapshot of inert evidence. A JSON null value is retained only
+// so the downstream gates can reject it as invalid evidence.
+function admSnapshot(value, budget = { nodes: 0 }, depth = 0) {
+  budget.nodes += 1;
+  if (budget.nodes > COMPILER_ADMISSION_LIMITS.evidenceNodes || depth > COMPILER_ADMISSION_LIMITS.evidenceDepth) {
+    throw new Error("admission: evidence bound exceeded");
+  }
+  if (value === undefined || value === null || typeof value === "boolean") return value;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new Error("admission: non-finite evidence");
+    return value;
+  }
+  if (typeof value === "string") {
+    if (value.length > COMPILER_ADMISSION_LIMITS.evidenceStringLength) throw new Error("admission: evidence string bound exceeded");
+    return value;
+  }
+  if (typeof value !== "object" || admIsProxy(value)) throw new Error("admission: invalid evidence");
+  const array = Array.isArray(value);
+  if (array) {
+    if (Object.getPrototypeOf(value) !== Array.prototype) throw new Error("admission: invalid evidence array");
+  } else if (!admRecord(value)) {
+    throw new Error("admission: invalid evidence object");
+  }
+  const out = array ? [] : {};
+  const keys = Reflect.ownKeys(value);
+  if (keys.length > COMPILER_ADMISSION_LIMITS.evidenceNodes + 1) throw new Error("admission: evidence bound exceeded");
+  for (const k of keys) {
+    if (array && k === "length") continue;
+    if (typeof k !== "string" || k === "__proto__" || k === "constructor" || k === "prototype") {
+      throw new Error("admission: invalid evidence key");
+    }
+    const d = Object.getOwnPropertyDescriptor(value, k);
+    if (d === undefined || !("value" in d) || d.enumerable !== true) throw new Error("admission: accessor evidence");
+    if (array) {
+      const i = Number(k);
+      if (!Number.isInteger(i) || i < 0 || i >= value.length || String(i) !== k) throw new Error("admission: invalid array key");
+    }
+    Object.defineProperty(out, k, { value: admSnapshot(d.value, budget, depth + 1), enumerable: true, writable: true, configurable: true });
+  }
+  if (array && out.length !== value.length) throw new Error("admission: sparse evidence array");
+  if (array) {
+    for (let i = 0; i < value.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(out, i)) throw new Error("admission: sparse evidence array");
+    }
+  }
+  return out;
+}
+
+function admHashState(h) {
+  if (h === undefined || h === "") return 0;
+  if (typeof h !== "string" || h.length !== 64) return -1;
+  let nonzero = false;
+  for (let i = 0; i < h.length; i++) {
+    const c = h.charCodeAt(i);
+    if (!((c >= 48 && c <= 57) || (c >= 97 && c <= 102))) return -1;
+    if (c !== 48) nonzero = true;
+  }
+  return nonzero ? 1 : -1;
+}
+
+function admCompare(actual, claimed) {
+  const a = admHashState(actual);
+  const c = admHashState(claimed);
+  if (a === -1 || c === -1) return -1;
+  if (a === 0 || c === 0) return 0;
+  if (actual !== claimed) return -1;
+  return 1;
+}
+
+function admEpoch(v) {
+  if (v === undefined) return 0;
+  if (typeof v !== "number" || !Number.isInteger(v) || Object.is(v, -0) || v < 1 || v > 2147483647) return -1;
+  return 1;
+}
+
+function admBlocked(verdict, reason) {
+  return Object.freeze({
+    verdict,
+    admitted: false,
+    executed: false,
+    reasons: Object.freeze([reason]),
+  });
+}
+
+function admGate(fn) {
+  try {
+    const d = fn();
+    if (!d || !admIsK3(d.verdict)) return Object.freeze({ verdict: -1, reasons: Object.freeze(["HOST_EXECUTION"]) });
+    return d;
+  } catch {
+    return Object.freeze({ verdict: -1, reasons: Object.freeze(["HOST_INTEGRITY"]) });
+  }
+}
+
+// Compile the candidate twice with the package's strict WASM compiler, then run
+// the generated binary through the unchanged seven-stage compiler pipeline.
+async function admCompile(source) {
+  let backend;
+  try {
+    backend = await import("../wasm/build-admission.mjs");
+  } catch {
+    return { state: 0, reason: "COMPILER_UNAVAILABLE" };
+  }
+  try {
+    const first = await backend.compileSource("candidate", source);
+    const second = await backend.compileSource("candidate", source);
+    const deterministic = first.wasm.equals(second.wasm) && first.wat.equals(second.wat) ? 1 : -1;
+    const compiled = await runCompilerPipeline(source, {
+      file: "candidate.fungi",
+      requireVersionHeader: true,
+      strictUnknownAsError: true,
+      governanceMode: "production",
+      target: "wasm-standalone",
+      wasmBytes: Buffer.from(first.wasm),
+    });
+    return { state: 1, compiled, first, deterministic };
+  } catch {
+    return { state: -1, reason: "COMPILER_ERROR" };
+  }
+}
+
+function admDerive(source, compilation) {
+  const sourceHash = admSha(Buffer.from(source, "utf8"));
+  if (compilation.state !== 1) {
+    return { compiler: compilation.state, sourceHash, artifactHash: undefined, reason: compilation.reason };
+  }
+  const c = compilation.compiled;
+  if (!c) return { compiler: 0, sourceHash, artifactHash: undefined, reason: "COMPILER_UNKNOWN" };
+  if (!(c.wasm instanceof Uint8Array) || c.wasm.length === 0) {
+    return { compiler: c.pipelineVerdict === -1 || c.targetVerdict === -1 ? -1 : 0, sourceHash, artifactHash: undefined, reason: "COMPILER_ARTIFACT_MISSING" };
+  }
+  if (c.wasm.length > COMPILER_ADMISSION_LIMITS.artifactBytes) {
+    return { compiler: -1, sourceHash, artifactHash: undefined, reason: "COMPILER_ARTIFACT_BOUND" };
+  }
+  const artifact = Buffer.from(c.wasm);
+  const artifactHash = admSha(artifact);
+  let importCount = -1;
+  let artifactK3 = -1;
+  try {
+    const mod = new WebAssembly.Module(artifact);
+    importCount = WebAssembly.Module.imports(mod).length;
+    const counted = countWasmImports(artifact);
+    if (
+      c.wasmValidated === true &&
+      validateWasmBinaryStructureK3(artifact) === 1 &&
+      counted === importCount &&
+      c.wasmImports === importCount &&
+      artifact.equals(compilation.first.wasm) &&
+      c.flowCount > 0 &&
+      c.target === "wasm-standalone"
+    ) artifactK3 = 1;
+  } catch {
+    artifactK3 = -1;
+    importCount = -1;
+  }
+  const girHash = computeGIRHash(c.gir);
+  const internalBinding = admMeet(
+    admCompare(sourceHash, c.sourceHash),
+    admMeet(
+      admCompare(artifactHash, c.wasmHash),
+      girHash === c.girHash ? 1 : -1,
+    ),
+  );
+  let pipelineK3 = admIsK3(c.pipelineVerdict) ? c.pipelineVerdict : -1;
+  if (pipelineK3 === 1 && c.ok !== true) pipelineK3 = -1;
+  if (countErrors(c.diagnostics ?? []) !== 0) pipelineK3 = -1;
+  return {
+    sourceHash,
+    artifactHash,
+    artifact,
+    girHash,
+    importCount,
+    pipelineK3,
+    targetK3: admIsK3(c.targetVerdict) ? c.targetVerdict : -1,
+    stagesK3: admIsK3(c.allSevenMaskK3) ? c.allSevenMaskK3 : -1,
+    artifactK3,
+    deterministicK3: compilation.deterministic,
+    internalBinding,
+    flowCount: c.flowCount,
+  };
+}
+
+async function admAuthorize(authorize, action, phase, derived) {
+  if (authorize === undefined) return { state: 0, source: 0, artifact: 0, values: Object.create(null) };
+  const challenge = Object.freeze({
+    action,
+    phase,
+    nonce: crypto.randomBytes(32).toString("hex"),
+    sourceHash: derived.sourceHash ?? "",
+    artifactHash: derived.artifactHash ?? "",
+  });
+  try {
+    const response = await authorize(challenge);
+    if (response === undefined) return { state: 0, source: 0, artifact: 0, values: Object.create(null) };
+    const g = admClosed(response, ["authorizationK3", "action", "phase", "nonce", "sourceHash", "artifactHash", "autoPrizeEpoch", "optArgusEpoch"]);
+    const v = g.values;
+    let state = g.state;
+    state = admMeet(state, v.authorizationK3 === undefined ? 0 : (admIsK3(v.authorizationK3) ? v.authorizationK3 : -1));
+    const freshness = (actual, expected) => actual === undefined ? 0 : (actual === expected ? 1 : -1);
+    state = admMeet(state, freshness(v.nonce, challenge.nonce));
+    state = admMeet(state, freshness(v.phase, phase));
+    state = admMeet(state, freshness(v.action, action));
+    state = admMeet(state, admEpoch(v.autoPrizeEpoch));
+    state = admMeet(state, admEpoch(v.optArgusEpoch));
+    const source = admCompare(derived.sourceHash, v.sourceHash);
+    const artifact = admCompare(derived.artifactHash, v.artifactHash);
+    return { state, source, artifact, values: v };
+  } catch {
+    return { state: -1, source: 0, artifact: 0, values: Object.create(null) };
+  }
+}
+
+function admEpochConsistency(a, b) {
+  let out = 1;
+  for (const k of ["autoPrizeEpoch", "optArgusEpoch"]) {
+    const x = a.values[k];
+    const y = b.values[k];
+    const s = admMeet(admEpoch(x), admEpoch(y));
+    out = admMeet(out, s === 1 ? (x === y ? 1 : -1) : s);
+  }
+  return out;
+}
+
+function admPrepareAutoPrize(candidate, derived) {
+  if (!admRecord(candidate) || !admRecord(candidate.compiler)) return { candidate, state: 1 };
+  let state = 1;
+  const compiler = { ...candidate.compiler };
+  if (derived.artifact !== undefined) {
+    const fields = [
+      ["importCount", derived.importCount],
+      ["deterministicK3", derived.deterministicK3],
+    ];
+    for (const [field, actual] of fields) {
+      if (Object.prototype.hasOwnProperty.call(compiler, field) && compiler[field] !== actual) {
+        // Preserve an explicit unknown as unknown unless the derived value denies.
+        if (compiler[field] === 0 && field === "deterministicK3" && actual === 1) state = admMeet(state, 0);
+        else state = -1;
+      }
+      if (Object.prototype.hasOwnProperty.call(compiler, field)) {
+        if (field === "deterministicK3" && compiler[field] === 0 && actual === 1) continue;
+        compiler[field] = actual;
+      }
+    }
+  }
+  return { candidate: { ...candidate, compiler }, state };
+}
+
+// Preserve explicit denials even when another required piece of evidence is absent.
+// This scan can only deny; positive values never replace evaluation by the gates.
+function admExplicitDenial(value) {
+  if (value === null || typeof value !== "object") return 1;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (admExplicitDenial(item) === -1) return -1;
+    }
+    return 1;
+  }
+  for (const k of Object.keys(value)) {
+    const v = value[k];
+    if (k.endsWith("K3") && v !== undefined && v !== 0 && v !== 1) return -1;
+    if (admExplicitDenial(v) === -1) return -1;
+  }
+  return 1;
+}
+
+// Admit one benchmark or one claim release. The callback runs only after a
+// fresh composed +1. No decision or authorization is retained between calls.
+export async function runCompilerAdmission(source, request, callback) {
+  let decision;
+  let payload;
+  let ex;
+  try {
+    let input = 1;
+    const top = admClosed(request, ["action", "autoPrize", "optArgus", "authorize"]);
+    input = admMeet(input, top.state);
+    const req = top.values;
+
+    let action = 0;
+    if (req.action === "benchmark") action = 1;
+    else if (req.action === "claim") action = 2;
+    else if (req.action !== undefined) action = -1;
+
+    let authorize = req.authorize;
+    if (authorize !== undefined && (typeof authorize !== "function" || admIsProxy(authorize))) {
+      input = -1;
+      authorize = undefined;
+    }
+    if (callback === undefined) input = admMeet(input, 0);
+    else if (typeof callback !== "function" || admIsProxy(callback)) input = -1;
+
+    const budget = { nodes: 0 };
+    const captureEvidence = (raw, keys) => {
+      try {
+        const snap = admSnapshot(raw, budget);
+        const closed = admClosed(snap, keys);
+        input = admMeet(input, closed.state);
+        return closed.values;
+      } catch {
+        input = -1;
+        return Object.create(null);
+      }
+    };
+    const ap = captureEvidence(req.autoPrize, ["candidate", "sourceHash", "artifactHash"]);
+    const oa = captureEvidence(req.optArgus, ["candidate", "context", "sourceHash", "artifactHash"]);
+
+    let derived;
+    if (source === undefined) {
+      derived = { compiler: 0, sourceHash: undefined, artifactHash: undefined, reason: "SOURCE_MISSING" };
+    } else if (
+      typeof source !== "string" ||
+      source.length > COMPILER_ADMISSION_LIMITS.sourceBytes ||
+      Buffer.byteLength(source, "utf8") > COMPILER_ADMISSION_LIMITS.sourceBytes ||
+      !source.isWellFormed() ||
+      source.includes("\r") ||
+      source.charCodeAt(0) === 0xfeff
+    ) {
+      input = -1;
+      derived = { compiler: -1, sourceHash: undefined, artifactHash: undefined, reason: "SOURCE_INVALID" };
+    } else {
+      derived = admDerive(source, await admCompile(source));
+    }
+
+    let sourceBinding = admMeet(admCompare(derived.sourceHash, ap.sourceHash), admCompare(derived.sourceHash, oa.sourceHash));
+    let artifactBinding = admMeet(admCompare(derived.artifactHash, ap.artifactHash), admCompare(derived.artifactHash, oa.artifactHash));
+    if (derived.internalBinding !== undefined) {
+      sourceBinding = admMeet(sourceBinding, derived.internalBinding);
+      artifactBinding = admMeet(artifactBinding, derived.internalBinding);
+    }
+
+    const prepared = admPrepareAutoPrize(ap.candidate, derived);
+    input = admMeet(input, prepared.state);
+    if (admRecord(prepared.candidate) && admRecord(prepared.candidate.formal)) {
+      sourceBinding = admMeet(sourceBinding, admCompare(derived.sourceHash, prepared.candidate.formal.witnessHash));
+      artifactBinding = admMeet(artifactBinding, admCompare(derived.artifactHash, prepared.candidate.formal.subjectHash));
+    } else {
+      sourceBinding = admMeet(sourceBinding, 0);
+      artifactBinding = admMeet(artifactBinding, 0);
+    }
+
+    let oaContext = oa.context;
+    if (admRecord(oaContext) && Object.prototype.hasOwnProperty.call(oaContext, "authorizationK3")) {
+      input = -1;
+    }
+
+    const actionName = action === 1 ? "benchmark" : (action === 2 ? "claim" : "");
+    const authAp = await admAuthorize(authorize, actionName, "autoprize", derived);
+    const runAp = (auth) => admGate(() => evaluateAutoPrize(prepared.candidate, {
+      authorizationK3: admMeet(auth.state, admMeet(auth.source, auth.artifact)),
+      ...(auth.values.autoPrizeEpoch === undefined ? {} : { currentEpoch: auth.values.autoPrizeEpoch }),
+      ...(derived.sourceHash === undefined ? {} : { expectedWitnessHash: derived.sourceHash }),
+      ...(derived.artifactHash === undefined ? {} : { expectedSubjectHash: derived.artifactHash }),
+    }));
+    const runOa = (auth) => admGate(() => {
+      let context = oaContext;
+      if (admRecord(oaContext)) {
+        context = {
+          ...oaContext,
+          authorizationK3: admMeet(auth.state, admMeet(auth.source, auth.artifact)),
+        };
+        if (auth.values.optArgusEpoch === undefined) delete context.currentEpoch;
+        else context.currentEpoch = auth.values.optArgusEpoch;
+      }
+      return evaluateOptArgus(oa.candidate, context);
+    });
+
+    // The trusted OptArgus epoch comes only from the fresh authorization.
+    if (admRecord(oaContext) && Object.prototype.hasOwnProperty.call(oaContext, "currentEpoch")) input = -1;
+
+    let autoPrize = runAp(authAp);
+    const authOa = await admAuthorize(authorize, actionName, "optargus", derived);
+    let optArgus = runOa(authOa);
+    const authFinal = await admAuthorize(authorize, actionName, "release", derived);
+
+    // Recheck both gates synchronously after the last asynchronous authorization.
+    const finalAp = runAp(authFinal);
+    const finalOa = runOa(authFinal);
+    const autoPrizeK3 = admMeet(admMeet(autoPrize.verdict, finalAp.verdict), admExplicitDenial(ap.candidate));
+    const optArgusK3 = admMeet(admMeet(optArgus.verdict, finalOa.verdict), admMeet(admExplicitDenial(oa.candidate), admExplicitDenial(oa.context)));
+    if (autoPrize.verdict === 1) autoPrize = finalAp;
+    if (optArgus.verdict === 1) optArgus = finalOa;
+
+    let authorization = 1;
+    for (const auth of [authAp, authOa, authFinal]) {
+      authorization = admMeet(authorization, auth.state);
+      sourceBinding = admMeet(sourceBinding, auth.source);
+      artifactBinding = admMeet(artifactBinding, auth.artifact);
+    }
+    authorization = admMeet(authorization, admEpochConsistency(authAp, authOa));
+    authorization = admMeet(authorization, admEpochConsistency(authAp, authFinal));
+
+    if (derived.artifact !== undefined) {
+      artifactBinding = admMeet(artifactBinding, admCompare(derived.artifactHash, admSha(derived.artifact)));
+    }
+
+    try {
+      ex = admLoadPolicy();
+    } catch {
+      return admBlocked(-1, "HOST_INTEGRITY");
+    }
+    const compiler = derived.artifact === undefined
+      ? derived.compiler
+      : admCall(ex, "caCompilerK3", [
+          derived.pipelineK3, derived.targetK3, derived.stagesK3,
+          derived.artifactK3, derived.importCount, derived.deterministicK3,
+        ]);
+    const checks = Object.freeze({
+      compiler,
+      autoPrize: autoPrizeK3,
+      optArgus: optArgusK3,
+      authorization,
+      sourceBinding,
+      artifactBinding,
+      integrity: 1,
+      input,
+      action: admCall(ex, "caActionK3", [action]),
+    });
+    const verdict = admCall(ex, "caAdmissionK3", [
+      compiler, autoPrizeK3, optArgusK3, authorization,
+      sourceBinding, artifactBinding, 1, input, action,
+    ]);
+    const reasons = [];
+    for (const k of Object.keys(checks)) {
+      if (checks[k] !== 1) reasons.push(k + (checks[k] === 0 ? ":UNKNOWN" : ":DENY"));
+    }
+    if (derived.reason) reasons.push(derived.reason);
+
+    const properties = derived.artifact === undefined
+      ? Object.freeze(derived.sourceHash === undefined ? {} : { sourceHash: derived.sourceHash })
+      : Object.freeze({
+          sourceHash: derived.sourceHash,
+          artifactHash: derived.artifactHash,
+          girHash: derived.girHash,
+          importCount: derived.importCount,
+          artifactBytes: derived.artifact.length,
+          flowCount: derived.flowCount,
+          deterministicK3: derived.deterministicK3,
+        });
+
+    decision = Object.freeze({
+      verdict,
+      admitted: verdict === 1,
+      action: actionName,
+      checks,
+      reasons: Object.freeze(reasons),
+      properties,
+      autoPrize,
+      optArgus,
+    });
+    if (verdict === 1) {
+      payload = Object.freeze({
+        action: actionName,
+        source,
+        wasm: new Uint8Array(derived.artifact),
+        properties,
+        decision,
+      });
+    }
+  } catch {
+    return admBlocked(-1, "HOST_EXECUTION");
+  } finally {
+    admScrub(ex);
+  }
+
+  if (decision.verdict !== 1) {
+    return Object.freeze({ ...decision, executed: false });
+  }
+  const result = await callback(payload);
+  return Object.freeze({ ...decision, executed: true, result });
+}
+
+export async function runCompilerBenchmark(source, request, benchmark) {
+  return admFixedAction(source, request, benchmark, "benchmark");
+}
+
+export async function releaseCompilerClaim(source, request, claim) {
+  return admFixedAction(source, request, claim, "claim");
+}
+
+async function admFixedAction(source, request, callback, action) {
+  let fixed;
+  try {
+    const top = admClosed(request, ["action", "autoPrize", "optArgus", "authorize"]);
+    if (top.state === -1) return admBlocked(-1, "HOST_INVALID_INPUT");
+    if (top.values.action !== undefined && top.values.action !== action) return admBlocked(-1, "HOST_INVALID_INPUT");
+    fixed = { action };
+    for (const k of ["autoPrize", "optArgus", "authorize"]) {
+      if (Object.prototype.hasOwnProperty.call(top.values, k)) fixed[k] = top.values[k];
+    }
+  } catch {
+    return admBlocked(-1, "HOST_INVALID_INPUT");
+  }
+  return runCompilerAdmission(source, fixed, callback);
 }
 
 // --- Zero-regex, Zero-Set/Map Host Hygiene Auditor ---

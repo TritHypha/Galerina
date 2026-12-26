@@ -1610,7 +1610,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   // Live 21-module core-compiler WASM self-compile fixpoint
   const sc = await coreCompiler.runSelfCompileWasmFixpoint({ coreCompilerDir: PKG_ROOT });
   assert.equal(sc.converged, true);
-  assert.equal(sc.moduleCount, 29);
+  assert.equal(sc.moduleCount, 30);
 
   // RD-0528 Tier 1 / Tier 2 & Stage 0 Decision 2 gate
   const rdCurrent = coreCompiler.evaluateRd0528Gate({

@@ -1,0 +1,34 @@
+{
+  "schema": "galerina.core-compiler.admission-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "compiler_admission_policy": [
+      "caEvidenceK3",
+      "caAndK3",
+      "caActionK3",
+      "caImportsK3",
+      "caCompilerK3",
+      "caAdmissionK3"
+    ]
+  },
+  "imports": 0,
+  "artifacts": {
+    "src/compiler_admission_policy.fungi": {
+      "bytes": 2692,
+      "sha256": "27b501935f97b97cb2db812c95010e288e8bb4afdf3d6715e292e68530fee2c8"
+    },
+    "wasm/compiler_admission_policy.wat": {
+      "bytes": 3526,
+      "sha256": "3e85e7aead7a7d0a2a691de74a1bbabaa8de372635c9bfe432d16d32f18f95fe"
+    },
+    "wasm/compiler_admission_policy.wasm": {
+      "bytes": 411,
+      "sha256": "55152242e7b7f2ce9095f5fce30c8cf1b0406bfdb6d7d275bf69426b2004886a"
+    }
+  }
+}

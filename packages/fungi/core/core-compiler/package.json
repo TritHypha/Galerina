@@ -32,7 +32,8 @@
     "./v2-aot-contract": "./host/v2-aot-contract.mjs",
     "./termination-branch-proof": "./host/termination-branch-proof.mjs",
     "./autoprize": "./host/autoprize.mjs",
-    "./optargus": "./host/optargus.mjs"
+    "./optargus": "./host/optargus.mjs",
+    "./admission": "./host/pipeline.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",
@@ -43,6 +44,9 @@
     "test:autoprize": "node --test --test-concurrency=1 tests/autoprize.test.mjs",
     "build:optargus-wasm": "node wasm/build-optargus.mjs --write",
     "verify:optargus-wasm": "node wasm/build-optargus.mjs",
-    "test:optargus": "node --test --test-concurrency=1 tests/optargus.test.mjs"
+    "test:optargus": "node --test --test-concurrency=1 tests/optargus.test.mjs",
+    "build:admission-wasm": "node wasm/build-admission.mjs --write",
+    "verify:admission-wasm": "node wasm/build-admission.mjs",
+    "test:admission": "node --test --test-concurrency=1 tests/compiler-admission.test.mjs"
   }
 }

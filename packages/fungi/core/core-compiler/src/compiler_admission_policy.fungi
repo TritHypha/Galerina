@@ -1,0 +1,84 @@
+@version 1
+
+/// @file: compiler_admission_policy.fungi
+/// @purpose: Compose compiler, AutoPrize and OptArgus verdicts with fresh authorization and hash binding.
+///           Related R&D: RD-1119, RD-1122, RD-1126, RD-3998.
+///           Integer-only, zero imports. K3: +1 verified proceed, 0 UNKNOWN withhold, -1 DENY.
+///           Admission permits one benchmark or bounded claim release; it does not authorize deployment.
+
+pure flow caEvidenceK3(v: Int) -> Int
+contract {
+  intent { "Normalize one evidence value: +1 proceeds, 0 withholds, and -1 or any malformed value denies." }
+  effects {}
+}
+{
+  match v {
+    1 => return 1
+    0 => return 0
+    _ => return -1
+  }
+}
+
+pure flow caAndK3(a: Int, b: Int) -> Int
+contract {
+  intent { "Deny-dominant K3 conjunction. Any denial or malformed operand denies; otherwise any unknown withholds." }
+  effects {}
+}
+{
+  let x: Int = caEvidenceK3(a)
+  let y: Int = caEvidenceK3(b)
+  if x == -1 { return -1 }
+  if y == -1 { return -1 }
+  if x == 0 { return 0 }
+  if y == 0 { return 0 }
+  return 1
+}
+
+pure flow caActionK3(action: Int) -> Int
+contract {
+  intent { "Admit only benchmark execution (1) or claim release (2); 0 is a missing action." }
+  effects {}
+}
+{
+  match action {
+    1 => return 1
+    2 => return 1
+    0 => return 0
+    _ => return -1
+  }
+}
+
+pure flow caImportsK3(importCount: Int) -> Int
+contract {
+  intent { "Require exactly zero imports in the compiled artifact." }
+  effects {}
+}
+{
+  if importCount == 0 { return 1 }
+  return -1
+}
+
+pure flow caCompilerK3(pipelineK3: Int, targetK3: Int, stagesK3: Int, artifactK3: Int, importCount: Int, deterministicK3: Int) -> Int
+contract {
+  intent { "Require every compiler stage, a validated artifact, zero imports and deterministic compilation." }
+  effects {}
+}
+{
+  let a: Int = caAndK3(pipelineK3, targetK3)
+  let b: Int = caAndK3(stagesK3, artifactK3)
+  let c: Int = caAndK3(caImportsK3(importCount), deterministicK3)
+  return caAndK3(caAndK3(a, b), c)
+}
+
+pure flow caAdmissionK3(compilerK3: Int, autoPrizeK3: Int, optArgusK3: Int, authorizationK3: Int, sourceBindingK3: Int, artifactBindingK3: Int, integrityK3: Int, inputK3: Int, action: Int) -> Int
+contract {
+  intent { "Admit a benchmark or claim only when compiler, AutoPrize, OptArgus, fresh authorization, both hash bindings, policy integrity, input and action are all +1." }
+  effects {}
+}
+{
+  let gates: Int = caAndK3(compilerK3, caAndK3(autoPrizeK3, optArgusK3))
+  let binding: Int = caAndK3(sourceBindingK3, artifactBindingK3)
+  let authority: Int = caAndK3(authorizationK3, integrityK3)
+  let request: Int = caAndK3(inputK3, caActionK3(action))
+  return caAndK3(caAndK3(gates, binding), caAndK3(authority, request))
+}
