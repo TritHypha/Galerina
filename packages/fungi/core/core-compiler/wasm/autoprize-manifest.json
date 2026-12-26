@@ -1,0 +1,70 @@
+{
+  "schema": "galerina.core-compiler.autoprize-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "compiler_autoprize_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "apEvidenceK3",
+      "apAndK3",
+      "apAddReason",
+      "apUlpsK3",
+      "apErrorBudgetK3",
+      "apCancellationK3",
+      "apOverflowK3",
+      "apNumericalModelK3",
+      "apInvariantK3",
+      "apWitnessK3",
+      "apEpochK3",
+      "apBudgetK3",
+      "apIrK3",
+      "apLoopK3",
+      "apRegisterK3",
+      "apSpillK3",
+      "apInstructionK3",
+      "apImportK3",
+      "apPowerOfTwoK3",
+      "apBaseAlignmentK3",
+      "apSimdK3",
+      "apVectorCacheK3",
+      "apStrideK3",
+      "apBufferK3",
+      "apBoundsK3",
+      "apAccessAlignmentK3",
+      "apPagesK3",
+      "apNumericalCombineK3",
+      "apNumericalReasons",
+      "apNumericalK3",
+      "apFormalCombineK3",
+      "apFormalReasons",
+      "apFormalK3",
+      "apCompilerCombineK3",
+      "apCompilerReasons",
+      "apCompilerK3",
+      "apMemoryCombineK3",
+      "apMemoryReasons",
+      "apMemoryK3",
+      "apCompositeK3"
+    ]
+  },
+  "imports": 0,
+  "artifacts": {
+    "src/compiler_autoprize_policy.fungi": {
+      "bytes": 19540,
+      "sha256": "5d58f70a25412986e70c32b866e306ec3ef20003b8f07552b62d98e3b8111a98"
+    },
+    "wasm/compiler_autoprize_policy.wat": {
+      "bytes": 40003,
+      "sha256": "3e2587865265a67b7b6e725fcbc8355a9ef87d85339e5457226557116db776c4"
+    },
+    "wasm/compiler_autoprize_policy.wasm": {
+      "bytes": 3957,
+      "sha256": "c7d69de5ef5d385c69eeedb9ab9d90a13a4d698e6d7aa9160e28f03dffa9017c"
+    }
+  }
+}

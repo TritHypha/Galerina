@@ -30,11 +30,15 @@
     "./v2-memory-link": "./host/v2-memory-link.mjs",
     "./v2-pq-thermal": "./host/v2-pq-thermal.mjs",
     "./v2-aot-contract": "./host/v2-aot-contract.mjs",
-    "./termination-branch-proof": "./host/termination-branch-proof.mjs"
+    "./termination-branch-proof": "./host/termination-branch-proof.mjs",
+    "./autoprize": "./host/autoprize.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",
     "verify:wasm": "node wasm/build-wasm.mjs",
-    "test": "node --test tests/core-compiler-parity.test.mjs"
+    "test": "node --test tests/core-compiler-parity.test.mjs",
+    "build:autoprize-wasm": "node wasm/build-autoprize.mjs --write",
+    "verify:autoprize-wasm": "node wasm/build-autoprize.mjs",
+    "test:autoprize": "node --test --test-concurrency=1 tests/autoprize.test.mjs"
   }
 }

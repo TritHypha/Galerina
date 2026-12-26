@@ -1,0 +1,567 @@
+@version 1
+
+/// @file: compiler_autoprize_policy.fungi
+/// @purpose: AutoPrize pre-benchmark rejection gate for .fungi v2 / GIR v2 numeric schedules.
+///           Related R&D: RD-1119, RD-1122, RD-1126, RD-3998.
+///           Integer-only, zero imports. K3: +1 verified proceed, 0 UNKNOWN withhold, -1 DENY.
+///           Numeric ceilings are bounded implementation limits for this admission profile.
+///           Admission permits a benchmark only; it does not authorize deployment.
+
+pure flow apEvidenceK3(v: Int) -> Int
+contract {
+  intent { "Return verified evidence only for +1; withhold unknown evidence (0); deny -1 and malformed evidence." }
+  effects {}
+}
+{
+  if v == 1 { return 1 }
+  if v == 0 { return 0 }
+  return -1
+}
+
+pure flow apAndK3(a: Int, b: Int) -> Int
+contract {
+  intent { "Deny-dominant K3 conjunction; malformed operands deny and unknown operands withhold." }
+  effects {}
+}
+{
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a < -1 { return -1 }
+  if a > 1 { return -1 }
+  if b < -1 { return -1 }
+  if b > 1 { return -1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}
+
+pure flow apAddReason(acc: Int, verdict: Int, mode: Int, bit: Int) -> Int
+contract {
+  intent { "Add a distinct reason bit to acc when verdict matches mode: -1 denied or 0 unknown; malformed verdicts count as denied." }
+  effects {}
+}
+{
+  if acc < 0 { return 2147483647 }
+  if acc > 1073741823 { return 2147483647 }
+  if bit < 1 { return 2147483647 }
+  if bit > 1073741824 { return 2147483647 }
+  if acc > 2147483647 - bit { return 2147483647 }
+  let k: Int = apEvidenceK3(verdict)
+  if mode == -1 {
+    if k == -1 { return acc + bit }
+    return acc
+  }
+  if mode == 0 {
+    if k == 0 { return acc + bit }
+    return acc
+  }
+  return 2147483647
+}
+
+pure flow apUlpsK3(operations: Int, ulpPerOperation: Int, ulpBudget: Int) -> Int
+contract {
+  intent { "Bound cumulative integer ULP error by operations * ulpPerOperation <= ulpBudget." }
+  effects {}
+}
+{
+  if operations < 1 { return -1 }
+  if operations > 4096 { return -1 }
+  if ulpPerOperation < 0 { return -1 }
+  if ulpPerOperation > 256 { return -1 }
+  if ulpBudget < 0 { return -1 }
+  if ulpBudget > 65536 { return -1 }
+  if operations * ulpPerOperation > ulpBudget { return -1 }
+  return 1
+}
+
+pure flow apErrorBudgetK3(operations: Int, ulpPerOperation: Int, fixedPointError: Int, errorBudget: Int) -> Int
+contract {
+  intent { "Sum cumulative ULP error and fixed-point quantization error in one declared integer unit; deny when the sum exceeds the explicit positive error budget." }
+  effects {}
+}
+{
+  if operations < 1 { return -1 }
+  if operations > 4096 { return -1 }
+  if ulpPerOperation < 0 { return -1 }
+  if ulpPerOperation > 256 { return -1 }
+  if fixedPointError < 0 { return -1 }
+  if fixedPointError > 1000000 { return -1 }
+  if errorBudget < 1 { return -1 }
+  if errorBudget > 1000000 { return -1 }
+  if operations * ulpPerOperation + fixedPointError > errorBudget { return -1 }
+  return 1
+}
+
+pure flow apCancellationK3(sumAbsMagnitude: Int, resultMagnitude: Int, maxAmplification: Int) -> Int
+contract {
+  intent { "Deny catastrophic cancellation when the sum of absolute operand magnitudes exceeds the result magnitude by more than maxAmplification." }
+  effects {}
+}
+{
+  if sumAbsMagnitude < 0 { return -1 }
+  if sumAbsMagnitude > 1000000000 { return -1 }
+  if resultMagnitude < 0 { return -1 }
+  if resultMagnitude > 1000000000 { return -1 }
+  if maxAmplification < 1 { return -1 }
+  if maxAmplification > 1024 { return -1 }
+  if resultMagnitude > sumAbsMagnitude { return -1 }
+  if sumAbsMagnitude == 0 { return 1 }
+  if resultMagnitude == 0 { return -1 }
+  let q: Int = sumAbsMagnitude / maxAmplification
+  let r: Int = sumAbsMagnitude % maxAmplification
+  if r > 0 {
+    if resultMagnitude > q { return 1 }
+    return -1
+  }
+  if resultMagnitude >= q { return 1 }
+  return -1
+}
+
+pure flow apOverflowK3(peakMagnitude: Int, magnitudeLimit: Int) -> Int
+contract {
+  intent { "Deny when the predicted peak magnitude exceeds the declared representable magnitude limit." }
+  effects {}
+}
+{
+  if peakMagnitude < 0 { return -1 }
+  if peakMagnitude > 2147483647 { return -1 }
+  if magnitudeLimit < 1 { return -1 }
+  if magnitudeLimit > 2147483647 { return -1 }
+  if peakMagnitude > magnitudeLimit { return -1 }
+  return 1
+}
+
+pure flow apNumericalModelK3(format: Int, formatK3: Int, roundingK3: Int, residualK3: Int) -> Int
+contract {
+  intent { "Require a supported numeric format (1 fixed-point or integer, 2 binary64), verified format and scale, verified outward rounding, and an independently checked residual." }
+  effects {}
+}
+{
+  if format != 1 {
+    if format != 2 { return -1 }
+    return apAndK3(apEvidenceK3(formatK3), apAndK3(apEvidenceK3(roundingK3), apEvidenceK3(residualK3)))
+  }
+  return apAndK3(apEvidenceK3(formatK3), apAndK3(apEvidenceK3(roundingK3), apEvidenceK3(residualK3)))
+}
+
+pure flow apInvariantK3(invariantK3: Int, executableProofK3: Int) -> Int
+contract {
+  intent { "Require verified invariants and a proof covering the executable finite-precision program." }
+  effects {}
+}
+{
+  return apAndK3(apEvidenceK3(invariantK3), apEvidenceK3(executableProofK3))
+}
+
+pure flow apWitnessK3(witnessK3: Int, subjectK3: Int) -> Int
+contract {
+  intent { "Require exact witness identity and exact binding of the proof to the candidate." }
+  effects {}
+}
+{
+  return apAndK3(apEvidenceK3(witnessK3), apEvidenceK3(subjectK3))
+}
+
+pure flow apEpochK3(proofEpoch: Int, currentEpoch: Int, expiresEpoch: Int) -> Int
+contract {
+  intent { "Require the proof epoch to equal the current epoch and the current epoch not to exceed the inclusive expiry epoch." }
+  effects {}
+}
+{
+  if proofEpoch < 1 { return -1 }
+  if currentEpoch < 1 { return -1 }
+  if expiresEpoch < 1 { return -1 }
+  if proofEpoch != currentEpoch { return -1 }
+  if currentEpoch > expiresEpoch { return -1 }
+  return 1
+}
+
+pure flow apBudgetK3(value: Int, budget: Int, minimum: Int, ceiling: Int) -> Int
+contract {
+  intent { "Admit a count only when minimum <= value <= budget <= ceiling and the budget itself is within the declared range." }
+  effects {}
+}
+{
+  if minimum < 0 { return -1 }
+  if ceiling < minimum { return -1 }
+  if value < minimum { return -1 }
+  if budget < minimum { return -1 }
+  if value > ceiling { return -1 }
+  if budget > ceiling { return -1 }
+  if value > budget { return -1 }
+  return 1
+}
+
+pure flow apIrK3(irNodes: Int, irBudget: Int) -> Int
+contract {
+  intent { "Bound IR nodes to at most 100000." }
+  effects {}
+}
+{
+  return apBudgetK3(irNodes, irBudget, 1, 100000)
+}
+
+pure flow apLoopK3(loopIterations: Int, loopBudget: Int, boundedK3: Int) -> Int
+contract {
+  intent { "Deny unbounded loops, negative bounds, or loop iterations above budget; at most 1000000 iterations." }
+  effects {}
+}
+{
+  return apAndK3(apBudgetK3(loopIterations, loopBudget, 0, 1000000), apEvidenceK3(boundedK3))
+}
+
+pure flow apRegisterK3(registers: Int, registerBudget: Int) -> Int
+contract {
+  intent { "Bound live registers to the declared budget, at most 64." }
+  effects {}
+}
+{
+  return apBudgetK3(registers, registerBudget, 1, 64)
+}
+
+pure flow apSpillK3(spills: Int, spillBudget: Int) -> Int
+contract {
+  intent { "Bound register spills to the declared budget, at most 10000." }
+  effects {}
+}
+{
+  return apBudgetK3(spills, spillBudget, 0, 10000)
+}
+
+pure flow apInstructionK3(instructions: Int, instructionBudget: Int) -> Int
+contract {
+  intent { "Bound instruction count to the declared budget, at most 1000000." }
+  effects {}
+}
+{
+  return apBudgetK3(instructions, instructionBudget, 1, 1000000)
+}
+
+pure flow apImportK3(importCount: Int) -> Int
+contract {
+  intent { "Admit only candidates with zero imports." }
+  effects {}
+}
+{
+  if importCount != 0 { return -1 }
+  return 1
+}
+
+pure flow apPowerOfTwoK3(alignment: Int) -> Int
+contract {
+  intent { "Admit only power-of-two alignments from 1 through 65536 bytes." }
+  effects {}
+}
+{
+  match alignment {
+    1 => return 1
+    2 => return 1
+    4 => return 1
+    8 => return 1
+    16 => return 1
+    32 => return 1
+    64 => return 1
+    128 => return 1
+    256 => return 1
+    512 => return 1
+    1024 => return 1
+    2048 => return 1
+    4096 => return 1
+    8192 => return 1
+    16384 => return 1
+    32768 => return 1
+    65536 => return 1
+    _ => return -1
+  }
+}
+
+pure flow apBaseAlignmentK3(alignment: Int, baseOffset: Int) -> Int
+contract {
+  intent { "Deny zero or non-power-of-two alignment and misaligned base offsets." }
+  effects {}
+}
+{
+  if apPowerOfTwoK3(alignment) != 1 { return -1 }
+  if baseOffset < 0 { return -1 }
+  if baseOffset % alignment != 0 { return -1 }
+  return 1
+}
+
+pure flow apSimdK3(simdBytes: Int) -> Int
+contract {
+  intent { "Admit SIMD widths of 16, 32, or 64 bytes." }
+  effects {}
+}
+{
+  match simdBytes {
+    16 => return 1
+    32 => return 1
+    64 => return 1
+    _ => return -1
+  }
+}
+
+pure flow apVectorCacheK3(alignment: Int, simdBytes: Int, cacheLineBytes: Int) -> Int
+contract {
+  intent { "Require alignment to satisfy the SIMD width and the 64-byte cache line." }
+  effects {}
+}
+{
+  if apPowerOfTwoK3(alignment) != 1 { return -1 }
+  if apSimdK3(simdBytes) != 1 { return -1 }
+  if cacheLineBytes != 64 { return -1 }
+  if alignment % simdBytes != 0 { return -1 }
+  if alignment % cacheLineBytes != 0 { return -1 }
+  return 1
+}
+
+pure flow apStrideK3(alignment: Int, structStride: Int, structBytes: Int) -> Int
+contract {
+  intent { "Require a positive struct stride that holds the struct and is a multiple of the alignment." }
+  effects {}
+}
+{
+  if apPowerOfTwoK3(alignment) != 1 { return -1 }
+  if structBytes < 1 { return -1 }
+  if structStride < structBytes { return -1 }
+  if structStride % alignment != 0 { return -1 }
+  return 1
+}
+
+pure flow apBufferK3(alignment: Int, structStride: Int, bufferBytes: Int) -> Int
+contract {
+  intent { "Require a positive buffer of at most 64 MiB whose size is a multiple of both alignment and struct stride." }
+  effects {}
+}
+{
+  if apPowerOfTwoK3(alignment) != 1 { return -1 }
+  if structStride < 1 { return -1 }
+  if bufferBytes < 1 { return -1 }
+  if bufferBytes > 67108864 { return -1 }
+  if bufferBytes % structStride != 0 { return -1 }
+  if bufferBytes % alignment != 0 { return -1 }
+  return 1
+}
+
+pure flow apBoundsK3(baseOffset: Int, bufferBytes: Int, accessOffset: Int, accessBytes: Int, linearMemoryBytes: Int, boundsK3: Int) -> Int
+contract {
+  intent { "Require the buffer to lie within 64 KiB-paged linear memory and the access to lie within the buffer, without overflowing addition." }
+  effects {}
+}
+{
+  if baseOffset < 0 { return -1 }
+  if bufferBytes < 1 { return -1 }
+  if accessOffset < 0 { return -1 }
+  if accessBytes < 1 { return -1 }
+  if linearMemoryBytes < 0 { return -1 }
+  if linearMemoryBytes % 65536 != 0 { return -1 }
+  if baseOffset > linearMemoryBytes { return -1 }
+  if bufferBytes > linearMemoryBytes - baseOffset { return -1 }
+  if accessOffset > bufferBytes { return -1 }
+  if accessBytes > bufferBytes - accessOffset { return -1 }
+  return apEvidenceK3(boundsK3)
+}
+
+pure flow apAccessAlignmentK3(accessOffset: Int, simdBytes: Int, alignedAccessK3: Int) -> Int
+contract {
+  intent { "Require the access offset to be SIMD-aligned and all accesses to be verified aligned." }
+  effects {}
+}
+{
+  if accessOffset < 0 { return -1 }
+  if apSimdK3(simdBytes) != 1 { return -1 }
+  if accessOffset % simdBytes != 0 { return -1 }
+  return apEvidenceK3(alignedAccessK3)
+}
+
+pure flow apPagesK3(bufferBytes: Int, pageBudgetBytes: Int) -> Int
+contract {
+  intent { "Round the buffer up to 4 KiB pages and deny when the rounded charge exceeds the page budget." }
+  effects {}
+}
+{
+  if bufferBytes < 1 { return -1 }
+  if bufferBytes > 67108864 { return -1 }
+  if pageBudgetBytes < 1 { return -1 }
+  if pageBudgetBytes > 67108864 { return -1 }
+  if pageBudgetBytes % 4096 != 0 { return -1 }
+  let remainder: Int = bufferBytes % 4096
+  if remainder == 0 {
+    if bufferBytes > pageBudgetBytes { return -1 }
+    return 1
+  }
+  if bufferBytes + (4096 - remainder) > pageBudgetBytes { return -1 }
+  return 1
+}
+
+pure flow apNumericalCombineK3(c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int) -> Int
+contract {
+  intent { "Combine all numerical checks with deny dominance." }
+  effects {}
+}
+{
+  let k0: Int = apEvidenceK3(c0)
+  let k1: Int = apAndK3(k0, apEvidenceK3(c1))
+  let k2: Int = apAndK3(k1, apEvidenceK3(c2))
+  let k3: Int = apAndK3(k2, apEvidenceK3(c3))
+  let k4: Int = apAndK3(k3, apEvidenceK3(c4))
+  let k5: Int = apAndK3(k4, apEvidenceK3(c5))
+  let k6: Int = apAndK3(k5, apEvidenceK3(c6))
+  return k6
+}
+
+pure flow apNumericalReasons(c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int, mode: Int) -> Int
+contract {
+  intent { "Return deterministic numerical reason bits for mode -1 (denied) or 0 (unknown)." }
+  effects {}
+}
+{
+  let r0: Int = apAddReason(0, c0, mode, 1)
+  let r1: Int = apAddReason(r0, c1, mode, 2)
+  let r2: Int = apAddReason(r1, c2, mode, 4)
+  let r3: Int = apAddReason(r2, c3, mode, 8)
+  let r4: Int = apAddReason(r3, c4, mode, 16)
+  let r5: Int = apAddReason(r4, c5, mode, 32)
+  let r6: Int = apAddReason(r5, c6, mode, 64)
+  return r6
+}
+
+pure flow apNumericalK3(operations: Int, ulpPerOperation: Int, ulpBudget: Int, fixedPointError: Int, errorBudget: Int, sumAbsMagnitude: Int, resultMagnitude: Int, maxAmplification: Int, peakMagnitude: Int, magnitudeLimit: Int, denormalK3: Int, finiteK3: Int, format: Int, formatK3: Int, roundingK3: Int, residualK3: Int) -> Int
+contract {
+  intent { "Evaluate the complete numerical pre-benchmark pillar from raw candidate inputs." }
+  effects {}
+}
+{
+  return apNumericalCombineK3(apUlpsK3(operations, ulpPerOperation, ulpBudget), apErrorBudgetK3(operations, ulpPerOperation, fixedPointError, errorBudget), apCancellationK3(sumAbsMagnitude, resultMagnitude, maxAmplification), apOverflowK3(peakMagnitude, magnitudeLimit), apEvidenceK3(denormalK3), apEvidenceK3(finiteK3), apNumericalModelK3(format, formatK3, roundingK3, residualK3))
+}
+
+pure flow apFormalCombineK3(c0: Int, c1: Int, c2: Int, c3: Int) -> Int
+contract {
+  intent { "Combine all formal checks with deny dominance." }
+  effects {}
+}
+{
+  let k0: Int = apEvidenceK3(c0)
+  let k1: Int = apAndK3(k0, apEvidenceK3(c1))
+  let k2: Int = apAndK3(k1, apEvidenceK3(c2))
+  let k3: Int = apAndK3(k2, apEvidenceK3(c3))
+  return k3
+}
+
+pure flow apFormalReasons(c0: Int, c1: Int, c2: Int, c3: Int, mode: Int) -> Int
+contract {
+  intent { "Return deterministic formal reason bits for mode -1 (denied) or 0 (unknown)." }
+  effects {}
+}
+{
+  let r0: Int = apAddReason(0, c0, mode, 128)
+  let r1: Int = apAddReason(r0, c1, mode, 256)
+  let r2: Int = apAddReason(r1, c2, mode, 512)
+  let r3: Int = apAddReason(r2, c3, mode, 1024)
+  return r3
+}
+
+pure flow apFormalK3(proofK3: Int, invariantK3: Int, executableProofK3: Int, witnessK3: Int, subjectK3: Int, proofEpoch: Int, currentEpoch: Int, expiresEpoch: Int) -> Int
+contract {
+  intent { "Evaluate the complete formal pre-benchmark pillar from raw candidate inputs." }
+  effects {}
+}
+{
+  return apFormalCombineK3(apEvidenceK3(proofK3), apInvariantK3(invariantK3, executableProofK3), apWitnessK3(witnessK3, subjectK3), apEpochK3(proofEpoch, currentEpoch, expiresEpoch))
+}
+
+pure flow apCompilerCombineK3(c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int, c7: Int) -> Int
+contract {
+  intent { "Combine all compiler checks with deny dominance." }
+  effects {}
+}
+{
+  let k0: Int = apEvidenceK3(c0)
+  let k1: Int = apAndK3(k0, apEvidenceK3(c1))
+  let k2: Int = apAndK3(k1, apEvidenceK3(c2))
+  let k3: Int = apAndK3(k2, apEvidenceK3(c3))
+  let k4: Int = apAndK3(k3, apEvidenceK3(c4))
+  let k5: Int = apAndK3(k4, apEvidenceK3(c5))
+  let k6: Int = apAndK3(k5, apEvidenceK3(c6))
+  let k7: Int = apAndK3(k6, apEvidenceK3(c7))
+  return k7
+}
+
+pure flow apCompilerReasons(c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int, c7: Int, mode: Int) -> Int
+contract {
+  intent { "Return deterministic compiler reason bits for mode -1 (denied) or 0 (unknown)." }
+  effects {}
+}
+{
+  let r0: Int = apAddReason(0, c0, mode, 2048)
+  let r1: Int = apAddReason(r0, c1, mode, 4096)
+  let r2: Int = apAddReason(r1, c2, mode, 8192)
+  let r3: Int = apAddReason(r2, c3, mode, 16384)
+  let r4: Int = apAddReason(r3, c4, mode, 32768)
+  let r5: Int = apAddReason(r4, c5, mode, 65536)
+  let r6: Int = apAddReason(r5, c6, mode, 131072)
+  let r7: Int = apAddReason(r6, c7, mode, 262144)
+  return r7
+}
+
+pure flow apCompilerK3(irNodes: Int, irBudget: Int, loopIterations: Int, loopBudget: Int, boundedK3: Int, registers: Int, registerBudget: Int, spills: Int, spillBudget: Int, instructions: Int, instructionBudget: Int, deterministicK3: Int, importCount: Int, noUbK3: Int) -> Int
+contract {
+  intent { "Evaluate the complete compiler pre-benchmark pillar from raw candidate inputs." }
+  effects {}
+}
+{
+  return apCompilerCombineK3(apIrK3(irNodes, irBudget), apLoopK3(loopIterations, loopBudget, boundedK3), apRegisterK3(registers, registerBudget), apSpillK3(spills, spillBudget), apInstructionK3(instructions, instructionBudget), apEvidenceK3(deterministicK3), apImportK3(importCount), apEvidenceK3(noUbK3))
+}
+
+pure flow apMemoryCombineK3(c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int) -> Int
+contract {
+  intent { "Combine all memory checks with deny dominance." }
+  effects {}
+}
+{
+  let k0: Int = apEvidenceK3(c0)
+  let k1: Int = apAndK3(k0, apEvidenceK3(c1))
+  let k2: Int = apAndK3(k1, apEvidenceK3(c2))
+  let k3: Int = apAndK3(k2, apEvidenceK3(c3))
+  let k4: Int = apAndK3(k3, apEvidenceK3(c4))
+  let k5: Int = apAndK3(k4, apEvidenceK3(c5))
+  let k6: Int = apAndK3(k5, apEvidenceK3(c6))
+  return k6
+}
+
+pure flow apMemoryReasons(c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int, mode: Int) -> Int
+contract {
+  intent { "Return deterministic memory reason bits for mode -1 (denied) or 0 (unknown)." }
+  effects {}
+}
+{
+  let r0: Int = apAddReason(0, c0, mode, 524288)
+  let r1: Int = apAddReason(r0, c1, mode, 1048576)
+  let r2: Int = apAddReason(r1, c2, mode, 2097152)
+  let r3: Int = apAddReason(r2, c3, mode, 4194304)
+  let r4: Int = apAddReason(r3, c4, mode, 8388608)
+  let r5: Int = apAddReason(r4, c5, mode, 16777216)
+  let r6: Int = apAddReason(r5, c6, mode, 33554432)
+  return r6
+}
+
+pure flow apMemoryK3(alignment: Int, baseOffset: Int, simdBytes: Int, cacheLineBytes: Int, structStride: Int, structBytes: Int, bufferBytes: Int, accessOffset: Int, accessBytes: Int, linearMemoryBytes: Int, boundsK3: Int, alignedAccessK3: Int, pageBudgetBytes: Int) -> Int
+contract {
+  intent { "Evaluate the complete memory pre-benchmark pillar from raw candidate inputs." }
+  effects {}
+}
+{
+  return apMemoryCombineK3(apBaseAlignmentK3(alignment, baseOffset), apVectorCacheK3(alignment, simdBytes, cacheLineBytes), apStrideK3(alignment, structStride, structBytes), apBufferK3(alignment, structStride, bufferBytes), apBoundsK3(baseOffset, bufferBytes, accessOffset, accessBytes, linearMemoryBytes, boundsK3), apAccessAlignmentK3(accessOffset, simdBytes, alignedAccessK3), apPagesK3(bufferBytes, pageBudgetBytes))
+}
+
+pure flow apCompositeK3(authorizationK3: Int, numericalK3: Int, formalK3: Int, compilerK3: Int, memoryK3: Int) -> Int
+contract {
+  intent { "Admit a benchmark only when authorization and all four pillars are +1; any denial denies; otherwise any unknown withholds." }
+  effects {}
+}
+{
+  let a: Int = apAndK3(apEvidenceK3(authorizationK3), apEvidenceK3(numericalK3))
+  let b: Int = apAndK3(apEvidenceK3(formalK3), apEvidenceK3(compilerK3))
+  let c: Int = apAndK3(a, b)
+  return apAndK3(c, apEvidenceK3(memoryK3))
+}
