@@ -1,0 +1,766 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "branch-local-lowering",
+      "source": "branch_local_lowering.fungi",
+      "tests": [
+        {
+          "flow": "blBranchK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blBranchK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blScopeK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blDeclareK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blNestedK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blNestedK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blNestedK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "blNestedK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "blNestedK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "blExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "blExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "blBranchK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n",
+          "replace": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M2",
+          "claim": "blBranchK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n",
+          "replace": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M3",
+          "claim": "blBranchK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n",
+          "replace": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M4",
+          "claim": "blBranchK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n",
+          "replace": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M5",
+          "claim": "blBranchK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n",
+          "replace": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 1 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M6",
+          "claim": "blBranchK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n",
+          "replace": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return 1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M7",
+          "claim": "blBranchK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 1\n}\n\n",
+          "replace": "pure flow blBranchK3(declarations: Int, referenced: Int) -> Int\ncontract {\n  intent { \"Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise.\" }\n  effects {}\n}\n{\n  if declarations < 0 { return -1 }\n  if declarations > 1 { return -1 }\n  if referenced < 0 { return -1 }\n  if referenced > 1 { return -1 }\n  if referenced == 0 { return 0 }\n  if declarations == 0 { return -1 }\n  return 0\n}\n\n"
+        },
+        {
+          "id": "M8",
+          "claim": "blNestedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blNestedK3(nested: Int) -> Int\ncontract {\n  intent { \"Return the result of a nested conditional from the function; top-level conditionals keep their existing value.\" }\n  effects {}\n}\n{\n  if nested < 0 { return -1 }\n  if nested > 1 { return -1 }\n  if nested == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow blNestedK3(nested: Int) -> Int\ncontract {\n  intent { \"Return the result of a nested conditional from the function; top-level conditionals keep their existing value.\" }\n  effects {}\n}\n{\n\n  if nested > 1 { return -1 }\n  if nested == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M9",
+          "claim": "blNestedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blNestedK3(nested: Int) -> Int\ncontract {\n  intent { \"Return the result of a nested conditional from the function; top-level conditionals keep their existing value.\" }\n  effects {}\n}\n{\n  if nested < 0 { return -1 }\n  if nested > 1 { return -1 }\n  if nested == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow blNestedK3(nested: Int) -> Int\ncontract {\n  intent { \"Return the result of a nested conditional from the function; top-level conditionals keep their existing value.\" }\n  effects {}\n}\n{\n  if nested < 0 { return -1 }\n\n  if nested == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M10",
+          "claim": "blNestedK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow blNestedK3(nested: Int) -> Int\ncontract {\n  intent { \"Return the result of a nested conditional from the function; top-level conditionals keep their existing value.\" }\n  effects {}\n}\n{\n  if nested < 0 { return -1 }\n  if nested > 1 { return -1 }\n  if nested == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow blNestedK3(nested: Int) -> Int\ncontract {\n  intent { \"Return the result of a nested conditional from the function; top-level conditionals keep their existing value.\" }\n  effects {}\n}\n{\n  if nested < 0 { return -1 }\n  if nested > 1 { return -1 }\n  if nested == 0 { return 1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M11",
+          "claim": "blNestedK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow blNestedK3(nested: Int) -> Int\ncontract {\n  intent { \"Return the result of a nested conditional from the function; top-level conditionals keep their existing value.\" }\n  effects {}\n}\n{\n  if nested < 0 { return -1 }\n  if nested > 1 { return -1 }\n  if nested == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow blNestedK3(nested: Int) -> Int\ncontract {\n  intent { \"Return the result of a nested conditional from the function; top-level conditionals keep their existing value.\" }\n  effects {}\n}\n{\n  if nested < 0 { return -1 }\n  if nested > 1 { return -1 }\n  if nested == 0 { return 0 }\n  return 0\n}\n\n"
+        },
+        {
+          "id": "M12",
+          "claim": "blScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n",
+          "replace": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n"
+        },
+        {
+          "id": "M13",
+          "claim": "blScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n",
+          "replace": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n"
+        },
+        {
+          "id": "M14",
+          "claim": "blScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n",
+          "replace": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n"
+        },
+        {
+          "id": "M15",
+          "claim": "blScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n",
+          "replace": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n"
+        },
+        {
+          "id": "M16",
+          "claim": "blScopeK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n",
+          "replace": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 0 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n"
+        },
+        {
+          "id": "M17",
+          "claim": "blScopeK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n",
+          "replace": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return 1 }\n  return 0\n}\n\n"
+        },
+        {
+          "id": "M18",
+          "claim": "blScopeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 0\n}\n\n",
+          "replace": "pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int\ncontract {\n  intent { \"Admit visible bindings and deny references to branch-local bindings outside their scope.\" }\n  effects {}\n}\n{\n  if visible < 0 { return -1 }\n  if visible > 1 { return -1 }\n  if branchBinding < 0 { return -1 }\n  if branchBinding > 1 { return -1 }\n  if visible == 1 { return 1 }\n  if branchBinding == 1 { return -1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M19",
+          "claim": "blDeclareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n",
+          "replace": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M20",
+          "claim": "blDeclareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n",
+          "replace": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M21",
+          "claim": "blDeclareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n",
+          "replace": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M22",
+          "claim": "blDeclareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n",
+          "replace": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M23",
+          "claim": "blDeclareK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n",
+          "replace": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return 1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M24",
+          "claim": "blDeclareK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n",
+          "replace": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M25",
+          "claim": "blDeclareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 1\n}\n\n",
+          "replace": "pure flow blDeclareK3(shadow: Int, collision: Int) -> Int\ncontract {\n  intent { \"Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required.\" }\n  effects {}\n}\n{\n  if shadow < 0 { return -1 }\n  if shadow > 1 { return -1 }\n  if collision < 0 { return -1 }\n  if collision > 1 { return -1 }\n  if shadow == 1 { return -1 }\n  if collision == 1 { return 2 }\n  return 0\n}\n\n"
+        },
+        {
+          "id": "M26",
+          "claim": "blExitK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow blExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow blExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return -1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "blExitK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow blExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow blExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return 1\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "blNestedK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "equivalent",
+          "find": "pure flow blNestedK3(nested: Int) -> Int\ncontract {\n  intent { \"Return the result of a nested conditional from the function; top-level conditionals keep their existing value.\" }\n  effects {}\n}\n{\n  if nested < 0 { return -1 }\n  if nested > 1 { return -1 }\n  if nested == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow blNestedK3(nested: Int) -> Int\ncontract {\n  intent { \"Return the result of a nested conditional from the function; top-level conditionals keep their existing value.\" }\n  effects {}\n}\n{\n  if nested < 0 { return -1 }\n  if nested >= 2 { return -1 }\n  if nested == 0 { return 0 }\n  return 1\n}\n\n",
+          "reason": "For integer inputs, nested > 1 and nested >= 2 are identical."
+        }
+      ],
+      "requireAllClasses": false
+    }
+  ]
+}

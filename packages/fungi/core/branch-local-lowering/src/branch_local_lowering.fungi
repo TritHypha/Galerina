@@ -1,0 +1,73 @@
+@version 1
+
+/// Slice 36: lower branch-local bindings and enforce their lexical scope.
+/// Verdicts: +1 verified proceed, 0 UNKNOWN withhold, -1 DENY.
+
+pure flow blBranchK3(declarations: Int, referenced: Int) -> Int
+contract {
+  intent { "Lower a branch with its local bindings when its result refers to one; preserve existing lowering otherwise." }
+  effects {}
+}
+{
+  if declarations < 0 { return -1 }
+  if declarations > 1 { return -1 }
+  if referenced < 0 { return -1 }
+  if referenced > 1 { return -1 }
+  if referenced == 0 { return 0 }
+  if declarations == 0 { return -1 }
+  return 1
+}
+
+pure flow blNestedK3(nested: Int) -> Int
+contract {
+  intent { "Return the result of a nested conditional from the function; top-level conditionals keep their existing value." }
+  effects {}
+}
+{
+  if nested < 0 { return -1 }
+  if nested > 1 { return -1 }
+  if nested == 0 { return 0 }
+  return 1
+}
+
+pure flow blScopeK3(visible: Int, branchBinding: Int) -> Int
+contract {
+  intent { "Admit visible bindings and deny references to branch-local bindings outside their scope." }
+  effects {}
+}
+{
+  if visible < 0 { return -1 }
+  if visible > 1 { return -1 }
+  if branchBinding < 0 { return -1 }
+  if branchBinding > 1 { return -1 }
+  if visible == 1 { return 1 }
+  if branchBinding == 1 { return -1 }
+  return 0
+}
+
+pure flow blDeclareK3(shadow: Int, collision: Int) -> Int
+contract {
+  intent { "Deny branch bindings that shadow visible bindings; report whether a fresh WASM local name is required." }
+  effects {}
+}
+{
+  if shadow < 0 { return -1 }
+  if shadow > 1 { return -1 }
+  if collision < 0 { return -1 }
+  if collision > 1 { return -1 }
+  if shadow == 1 { return -1 }
+  if collision == 1 { return 2 }
+  return 1
+}
+
+pure flow blExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  match verdict {
+    1 => return 1
+    _ => return -1
+  }
+}

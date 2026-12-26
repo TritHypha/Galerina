@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/branch-local-lowering",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Verified lowering and lexical scope checks for branch-local bindings",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/branch-local-lowering.test.mjs"
+  }
+}

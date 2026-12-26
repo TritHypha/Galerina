@@ -1,0 +1,25 @@
+{
+  "schema": "galerina.branch-local-lowering.v1",
+  "imports": 0,
+  "exports": [
+    "blBranchK3",
+    "blNestedK3",
+    "blScopeK3",
+    "blDeclareK3",
+    "blExitK3"
+  ],
+  "artifacts": {
+    "src/branch_local_lowering.fungi": {
+      "bytes": 1936,
+      "sha256": "0d299fe4252088385b3fec522449aad88041aeca0acfc47363afe3f2614195e6"
+    },
+    "wasm/branch_local_lowering.wat": {
+      "bytes": 3251,
+      "sha256": "0f79c86b9dee57dd47b42eac6e475ef2c825d8ebc9b0702637638f32616f1cc3"
+    },
+    "wasm/branch_local_lowering.wasm": {
+      "bytes": 386,
+      "sha256": "c7d3fdd200a7401c7ee8ae8355c66daf24e19db34fe5b1b0530547ec458b07b8"
+    }
+  }
+}

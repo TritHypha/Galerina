@@ -3467,6 +3467,29 @@ export function emitBlockLastExpr(
   return "(unreachable) ;; unresolved block expr — fail-closed (emitter cannot lower block tail; #128-sibling)";
 }
 
+import { createRequire as createBranchLocalRequire } from "node:module";
+import { fileURLToPath as branchLocalFileURLToPath } from "node:url";
+
+interface BranchLocalContext {
+  nestedReturn(nested: boolean): boolean;
+  lowerBranch(branch: AstNode, ctx: {
+    vars: Map<string, string>;
+    localDecls: string[];
+    emitStatements(block: AstNode, vars: Map<string, string>, lines: string[]): void;
+    emitLast(block: AstNode, vars: Map<string, string>): string;
+    saveTypes(): Map<string, string> | undefined;
+    restoreTypes(saved: Map<string, string> | undefined): void;
+  }): string;
+}
+
+function createBranchLocalContext(body: AstNode, outerNames: Iterable<string>): BranchLocalContext {
+  const require = createBranchLocalRequire(import.meta.url);
+  const host = require(branchLocalFileURLToPath(new URL("../../../packages/fungi/core/branch-local-lowering/host/index.mjs", import.meta.url).href)) as {
+    createBranchLocalContext(body: AstNode, outerNames: Iterable<string>): BranchLocalContext;
+  };
+  return host.createBranchLocalContext(body, outerNames);
+}
+
 /**
  * Phase 25/26: Emits WAT statements for a block of Galerina statements.
  *
@@ -3485,7 +3508,7 @@ function emitBlockStatements(
   vars: Map<string, string>,
   localDecls: string[],
   bodyLines:  string[],
-  labelCounter: { n: number },
+  labelCounter: { n: number; branchLocals?: BranchLocalContext },
   /** Phase 27B: when true, emit (return <expr>) for returnStmt instead of bare expr.
    *  Used inside nested blocks (if/while bodies) where implicit stack return is invalid. */
   nested = false,
@@ -3698,12 +3721,30 @@ function emitBlockStatements(
         if (isValueProducing) {
           // Value-producing if/else (last stmt → the if provides the function's return value).
           // Emit: (if (result i32) COND (then THEN_EXPR) (else ELSE_EXPR))
-          const thenExpr = emitBlockLastExpr(thenBlock!, vars, staticConsts);
-          const elseExpr = emitBlockLastExpr(elseBlock!, vars, staticConsts);
-          bodyLines.push(`(if (result i32) ${condExpr}`);
-          bodyLines.push(`  (then ${thenExpr})`);
-          bodyLines.push(`  (else ${elseExpr})`);
-          bodyLines.push(`)`);
+          const branchLocals = labelCounter.branchLocals;
+          const lowerArm = (arm: AstNode): string => branchLocals === undefined
+            ? emitBlockLastExpr(arm, vars, staticConsts)
+            : branchLocals.lowerBranch(arm, {
+                vars,
+                localDecls,
+                emitStatements: (block, branchVars, lines) =>
+                  emitBlockStatements(block, branchVars, localDecls, lines, labelCounter, true, staticConsts),
+                emitLast: (block, branchVars) => emitBlockLastExpr(block, branchVars, staticConsts),
+                saveTypes: () => recordVarTypes.kind === "found" ? new Map(recordVarTypes.value) : undefined,
+                restoreTypes: (saved) => {
+                  if (saved !== undefined && recordVarTypes.kind === "found") {
+                    recordVarTypes.value.clear();
+                    for (const [name, type] of saved) recordVarTypes.value.set(name, type);
+                  }
+                },
+              });
+          const thenExpr = lowerArm(thenBlock!);
+          const elseExpr = lowerArm(elseBlock!);
+          const nestedReturn = branchLocals?.nestedReturn(nested) === true;
+          bodyLines.push((nestedReturn ? "(return " : "") + "(if (result i32) " + condExpr);
+          bodyLines.push("  (then " + thenExpr + ")");
+          bodyLines.push("  (else " + elseExpr + ")");
+          bodyLines.push(nestedReturn ? "))" : ")");
         } else {
           // Statement if: may have side effects but leaves nothing on the stack.
           // Emit: (if COND (then BODY) (else BODY)?)
@@ -4359,7 +4400,7 @@ export function emitWATFromFlowAST(
   const localDecls: string[] = [];
   if (singleExit) localDecls.push(`(local ${RESULT_LOCAL} i32)`);
   const bodyLines:  string[] = [];
-  const labelCounter = { n: 0 };
+  const labelCounter: { n: number; branchLocals?: BranchLocalContext } = { n: 0 };
 
   // ── DRCM Phase 2: invariant {} WAT assertion gates (task #36 Unit 3) ──────
   // Emit pre-condition assertion gates for `runtime-precheck` invariants.
@@ -4419,6 +4460,10 @@ export function emitWATFromFlowAST(
   const prevRecordCtx = recordCtx;
   recordCtx = found({ localDecls, counter: { n: 0 } });
   try {
+    const outerNames = new Set<string>([...paramNames, ...staticConsts.keys()]);
+    if (enums.kind === "found") for (const variants of enums.value.values()) for (const variant of variants) outerNames.add(variant);
+    if (singleExit) outerNames.add("result");
+    labelCounter.branchLocals = createBranchLocalContext(blockNode, outerNames);
     emitBlockStatements(blockNode, vars, localDecls, bodyLines, labelCounter, false, staticConsts);
   } finally {
     recordCtx = prevRecordCtx;
