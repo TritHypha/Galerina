@@ -7,11 +7,14 @@
   "exports": {
     ".": "./host/index.mjs",
     "./catalogue": "./host/catalogue.mjs",
-    "./runner": "./host/runner.mjs"
+    "./runner": "./host/runner.mjs",
+    "./property-testing": "./host/property-testing.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",
+    "build:property-wasm": "node wasm/build-property-testing.mjs --write",
     "verify:wasm": "node wasm/build-wasm.mjs",
-    "test": "node --test tests/mutation-testing.test.mjs"
+    "verify:property-wasm": "node wasm/build-property-testing.mjs",
+    "test": "node --test --test-concurrency=1 tests/mutation-testing.test.mjs tests/property-testing.test.mjs"
   }
 }

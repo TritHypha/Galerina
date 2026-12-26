@@ -1,0 +1,34 @@
+{
+  "package": "@galerina/mutation-testing",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "property_testing": {
+      "source": "src/property-testing.fungi",
+      "sourceSha256": "778b58940d04e439ea98bda3da1dbed2e1fc88179656b5d779bdd34428fa560c",
+      "wat": "wasm/property_testing.wat",
+      "watSha256": "45f319fb3c1f9ab74c9e56fc23a8c30ad4b0def52cb3c2da0444cb1e9b9294e0",
+      "wasm": "wasm/property_testing.wasm",
+      "wasmSha256": "5843c1559754decdfffa13c3b2bf476dea4f9cb0d470296ae36ac60001297531",
+      "wasmBytes": 1334,
+      "importCount": 0,
+      "exports": [
+        "__fungi_trap_reason_clear",
+        "__fungi_trap_reason_get",
+        "ptFoldCaseK3",
+        "ptIsBinaryFlag",
+        "ptIsK3Code",
+        "ptK3And",
+        "ptPropertyMutationGateK3",
+        "ptPropertyVerdictK3",
+        "ptRunBudgetK3",
+        "ptSeedReplayK3",
+        "ptShrinkAcceptK3"
+      ]
+    }
+  }
+}

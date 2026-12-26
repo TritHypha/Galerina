@@ -16,3 +16,11 @@ Zero-trust automated mutation-testing module for Galerina core `.fungi` packages
 - `npm run build:wasm` — compile `src/observations.fungi` and `src/mutation_policy.fungi` to zero-import WASM + manifest.
 - `npm run verify:wasm` — byte-identical WASM + WAT + manifest verification.
 - `npm test` — run policy, live `memory_envelope.fungi` 6-class catalogue, user `.fungi` app, and self-mutation (`M1`–`M6`) suites.
+
+## RD-3981 Deterministic Property-Based Testing
+
+- `src/property-testing.fungi` - pure zero-import K3 policy: run-budget/seed validation, deny-dominant per-case fold, property verdict, shrink-step acceptance, seed replay receipt, and the combined property + mutation quality gate.
+- `wasm/property_testing.wasm` - zero-import WASM, built and verified by `wasm/build-property-testing.mjs` against `wasm/property-testing-manifest.json`; size and SHA-256 are pinned in the host runner.
+- `host/property-testing.mjs` (export `./property-testing`) - deterministic SplitMix32/Mulberry32 generators (no `Math.random()`), deterministic shrinking gated by the WASM shrink-acceptance flow, reproducible seed replay receipts, and live cross-slice K3 properties over the pinned Slices 1-4 WASM artifacts, paired with mutation kills.
+- `npm run build:property-wasm` / `npm run verify:property-wasm` - write / byte-identically verify `property_testing.wasm`.
+- `npm test` - runs `tests/mutation-testing.test.mjs` and `tests/property-testing.test.mjs` sequentially.
