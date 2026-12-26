@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/gir-contract-sets",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Verified resolution of reusable contract sets into GIR",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/gir-contract-sets.test.mjs"
+  }
+}

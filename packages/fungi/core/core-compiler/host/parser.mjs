@@ -5201,6 +5201,8 @@ class Parser {
         const name = this.current().kind === "identifier" ? this.current().value : "<unknown>";
         if (this.current().kind === "identifier")
             this.advance();
+        else
+            this.emit("FUNGI-PARSE-001", "CONTRACT_SET_NAME_REQUIRED", "A contract set declaration requires a name.", this.loc());
         this.skipNewlines();
         // Parse body — same sub-block structure as contractDecl
         const children = [];
@@ -5212,18 +5214,30 @@ class Parser {
                 const v = tok.value;
                 if ((tok.kind === "keyword" || tok.kind === "identifier") &&
                     (v === "rules" || v === "events" || v === "audit" || v === "types")) {
-                    children.push(this.parseContractSubBlock(v));
+                    const section = this.parseContractSubBlock(v);
+                    children.push(section);
+                    if (section.value !== v + ":block") {
+                        this.emit("FUNGI-PARSE-001", "CONTRACT_SET_SECTION_INVALID", "A contract set section must use braces.", section.location);
+                    }
                 }
                 else if (this.currentIs("symbol", "{")) {
                     // A23: an unknown BLOCK inside a contract set {} is rejected, never drained
+                    children.push({ kind: "identifier", value: "unsupported:contract-set-content", location: this.loc(), children: [] });
                     this.rejectUnknownBlockIn("contract set { }");
                 }
                 else {
+                    // Preserve unsupported content so a referenced set is also refused by GIR resolution.
+                    this.emit("FUNGI-SYNTAX-011", "UNKNOWN_GOVERNANCE_CONTENT", "Unrecognized content inside contract set { } — rejected (deny-by-default).", this.loc(), "Use only rules, events, audit or types sections inside a contract set.");
+                    children.push({ kind: "identifier", value: "unsupported:contract-set-content", location: this.loc(), children: [] });
                     this.advance();
                 }
                 this.skipNewlines();
             }
             this.expect("symbol", "}");
+        }
+        else {
+            this.emit("FUNGI-PARSE-001", "CONTRACT_SET_BODY_REQUIRED", "A contract set declaration requires a body enclosed in braces.", this.loc());
+            children.push({ kind: "identifier", value: "unsupported:contract-set-content", location: this.loc(), children: [] });
         }
         return { kind: "contractSetDecl", value: name, location: loc, children };
     }

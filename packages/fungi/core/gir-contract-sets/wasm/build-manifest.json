@@ -1,0 +1,25 @@
+{
+  "schema": "galerina.gir-contract-sets.v1",
+  "imports": 0,
+  "exports": [
+    "csResolveK3",
+    "csMerge",
+    "csFieldK3",
+    "csAndK3",
+    "csExitK3"
+  ],
+  "artifacts": {
+    "src/gir_contract_sets.fungi": {
+      "bytes": 2391,
+      "sha256": "cc7e26b7df85d68c57552835e59dd13308b11fb71dc72bdb533c30206baecfba"
+    },
+    "wasm/gir_contract_sets.wat": {
+      "bytes": 4697,
+      "sha256": "5a1b67dd7d39ec1c24c55c794f4733e5571e3640ea5271843abc5f2479981076"
+    },
+    "wasm/gir_contract_sets.wasm": {
+      "bytes": 536,
+      "sha256": "ebc7a325a6093c5029dc365b296b0eaa037fcef7ab71d97a16d35f4747cb7c0e"
+    }
+  }
+}

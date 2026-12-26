@@ -371,10 +371,33 @@ export async function runCompilerPipeline(source, options = {}) {
   advanceStage(DRIVER_STAGE_ID.EFFECT_GOVERNANCE, effectOk && govOk);
 
   // Stage 5: GIR Lowering + Invariant Validation
-  const girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries);
-  const girHash = computeGIRHash(girResult.gir);
-  const girValid = validateGirProgramInvariantsK3(girResult.gir);
-  const girOk = girValid === 1 && (girHash.length === 64 || (girHash.startsWith("sha256:") && girHash.length === 71));
+  let girResult;
+  let girHash;
+  let girValid;
+  let contractSetRefused = false;
+  const girDiagnostics = [];
+  try {
+    girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries);
+  } catch (error) {
+    if (!error || (error.code !== "FUNGI-GOV-011" && error.code !== "FUNGI-GIR-CONTRACT-SET")) throw error;
+    contractSetRefused = true;
+    girDiagnostics.push(Object.freeze({
+      code: error.code,
+      name: error.code === "FUNGI-GOV-011" ? "UNKNOWN_CONTRACT_SET" : "CONTRACT_SET_REFUSED",
+      severity: "error",
+      message: error.message,
+      file,
+    }));
+  }
+  if (contractSetRefused) {
+    girResult = { gir: null, diagnostics: girDiagnostics };
+    girHash = null;
+    girValid = -1;
+  } else {
+    girHash = computeGIRHash(girResult.gir);
+    girValid = validateGirProgramInvariantsK3(girResult.gir);
+  }
+  const girOk = !contractSetRefused && girValid === 1 && (girHash.length === 64 || (girHash.startsWith("sha256:") && girHash.length === 71));
   advanceStage(DRIVER_STAGE_ID.GIR, girOk);
 
   // Stage 6: WAT/WASM Binary Validation / Assembly
@@ -383,7 +406,9 @@ export async function runCompilerPipeline(source, options = {}) {
   let wasmImports = 0;
   let wasmValidated = false;
   let wasmOk = true;
-  if (typeof watSource === "string" && watSource.length > 0) {
+  if (contractSetRefused) {
+    wasmOk = false;
+  } else if (typeof watSource === "string" && watSource.length > 0) {
     const asm = await assembleWAT(watSource);
     if (asm && asm.valid && asm.wasm) {
       wasmBytes = Buffer.from(asm.wasm);
@@ -432,10 +457,11 @@ export async function runCompilerPipeline(source, options = {}) {
     ...(syntaxDiags ?? []),
     ...typeDiags,
     ...(ovfResult.diagnostics ?? []),
+    ...girDiagnostics,
   ];
 
   return Object.freeze({
-    ok: pipelineVerdict === 1 && targetVerdict === 1 && allSevenMaskK3 === 1,
+    ok: !contractSetRefused && pipelineVerdict === 1 && targetVerdict === 1 && allSevenMaskK3 === 1,
     file,
     target,
     sourceHash,

@@ -1,0 +1,1782 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "gir-contract-sets",
+      "source": "gir_contract_sets.fungi",
+      "tests": [
+        {
+          "flow": "csResolveK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            -128,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            -1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            2,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            65536,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            65537,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csResolveK3",
+          "args": [
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            2,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            3,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            3,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            4,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            4,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            4,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            4,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            5,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            5,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            5,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            5,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            2,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            3,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            3,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            4,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            4,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            4,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            4,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            5,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            5,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            5,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            1,
+            5,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            -128,
+            4,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            -1,
+            4,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            2,
+            4,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csMerge",
+          "args": [
+            0,
+            4,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            -128,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            -1,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            0,
+            65535
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            0,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            0,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            1,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65535,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65535,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65535,
+            65535
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65535,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65536,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65536,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65536,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65536,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65536,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65536,
+            65535
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65536,
+            65536
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65536,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65537,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65537,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65537,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csFieldK3",
+          "args": [
+            65537,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            -2,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            -2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            -2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            -2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            -2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            -1,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            1,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            2,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csAndK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "csExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "csExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "csResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M2",
+          "claim": "csResolveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < -1 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M3",
+          "claim": "csResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M4",
+          "claim": "csResolveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 2 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M5",
+          "claim": "csResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M6",
+          "claim": "csResolveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < -1 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M7",
+          "claim": "csResolveK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return 1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M8",
+          "claim": "csResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M9",
+          "claim": "csResolveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < -1 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "csResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "csResolveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 2 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "csResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "csResolveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "csResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "csResolveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 2 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "csResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "csResolveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "csResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n\n  return 1\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "csResolveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 2 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "csResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow csResolveK3(nameValid: Int, matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve a reference only when its name is valid, it is not repeated and exactly one program-level contract set matches.\" }\n  effects {}\n}\n{\n  if nameValid < 0 { return -1 }\n  if nameValid > 1 { return -1 }\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if nameValid == 0 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 0 { return -1 }\n  if matches > 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "csMerge",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "csMerge",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return 1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "csMerge",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "csMerge",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 2 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "csMerge",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "csMerge",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 0 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "csMerge",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "csMerge",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "csMerge",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "csMerge",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 0 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "csMerge",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "csMerge",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 3 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "csMerge",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 4 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "csMerge",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "csMerge",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 2 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "csMerge",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return 1\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "csMerge",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n\n  return previous\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "csMerge",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 3 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "csMerge",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow csMerge(previous: Int, section: Int, field: Int) -> Int\ncontract {\n  intent { \"Add inherited restrictions without clearing existing ones; deny sections that a contract set cannot declare.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  if section < 1 { return -1 }\n  if section > 4 { return -1 }\n  if field < 1 { return -1 }\n  if field > 2 { return -1 }\n  if section == 3 {\n    if field == 1 { return 1 }\n    return previous\n  }\n  if section == 4 { return previous }\n  if field == 2 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "csFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "csFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < -1 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "csFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "csFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65537 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "csFieldK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return 1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "csFieldK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return 1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "csFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "csFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == 0 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "csFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n\n  return -1\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "csFieldK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "csFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "csAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "csAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == 0 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "csAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "csAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == 0 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "csAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "csAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -2 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "csAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "csAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 2 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "csAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "csAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -2 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "csAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "csAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "csAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "csAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 1 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "csAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n\n  return 1\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "csAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "csAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow csAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M68",
+          "claim": "csExitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow csExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow csExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return -1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M69",
+          "claim": "csExitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow csExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow csExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return 1\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "csFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "equivalent",
+          "find": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow csFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal resolved metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected >= 65537 { return -1 }\n  if actual < -1 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == -1 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "reason": "For integer inputs, expected > 65536 and expected >= 65537 are identical."
+        }
+      ],
+      "requireAllClasses": false
+    }
+  ]
+}

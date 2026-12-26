@@ -8,6 +8,7 @@ import { NodeFlags } from "./parser.mjs";
 import { effectsToFlags } from "./type-policy.mjs";
 import { buildTypedArrayLoweringPlan } from "./lowering-plan.mjs";
 import { createGirContractMetadataReader } from "../../gir-contract-metadata/host/index.mjs";
+import { createGirContractSetsReader } from "../../gir-contract-sets/host/index.mjs";
 
 export const GIR_SCHEMA_VERSION = "fungi.gir.v1";
 
@@ -622,6 +623,7 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
   }
 
   const readContractMetadata = createGirContractMetadataReader();
+  const readContractSets = createGirContractSetsReader(ast);
   const girFlows = (flows ?? []).map((flow) => {
     const flowNode = findArtifactFlowNode(ast, flow.name);
     const effectResult = resultByFlow[flow.name];
@@ -657,7 +659,8 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
 
     const declaredEffects = [...flow.declaredEffects];
     const capabilities = mapSnapshot(declaredEffects.map((e) => [e, resolveEffectCapability(e)]));
-    const contractMeta = flowNode === undefined ? undefined : readContractMetadata(flowNode);
+    const directContractMeta = flowNode === undefined ? undefined : readContractMetadata(flowNode);
+    const contractMeta = flowNode === undefined ? undefined : readContractSets(flowNode, directContractMeta);
     const allowedEffectsMask = effectsToFlags(flow.declaredEffects);
 
     let paramTypes = flowNode === undefined ? undefined : extractParamTypes(flowNode);
