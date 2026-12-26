@@ -1,0 +1,2761 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "gir-kernel-extract",
+      "source": "gir_kernel_extract.fungi",
+      "tests": [
+        {
+          "flow": "geAndK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            -2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            -2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            1,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAndK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geSameK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geSameK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geSameK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geSameK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geSameK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geRangeK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geRangeK3",
+          "args": [
+            2,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geRangeK3",
+          "args": [
+            1,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geRangeK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geRangeK3",
+          "args": [
+            3,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geRangeK3",
+          "args": [
+            0,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geRangeK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            1,
+            0,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            -1,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            2,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            -2,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            1,
+            -1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            1,
+            0,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            1,
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            1,
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            1,
+            0,
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            1,
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geFlowK3",
+          "args": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            1,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCustodyK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geGenerationK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geGenerationK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geGenerationK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geGenerationK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geGenerationK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geGenerationK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geGenerationK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geGenerationK3",
+          "args": [
+            2147483647,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            1,
+            1,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            4,
+            4096,
+            81920
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            2,
+            3,
+            36
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            0,
+            1,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            5,
+            1,
+            24
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            1,
+            4097,
+            32776
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            2,
+            3,
+            35
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            1,
+            4096,
+            32768
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            4,
+            1,
+            20
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            0,
+            0,
+            5,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            0,
+            -1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            0,
+            256,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            258,
+            255,
+            4,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            259,
+            255,
+            4,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            0,
+            0,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            0,
+            0,
+            1,
+            2,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            0,
+            0,
+            1,
+            1,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            0,
+            0,
+            1,
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            0,
+            0,
+            1,
+            1,
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geReferenceK3",
+          "args": [
+            4,
+            0,
+            4,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            0,
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            0,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            0,
+            1,
+            257
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            254,
+            255,
+            256
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            2,
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            1,
+            2,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geJumpK3",
+          "args": [
+            0,
+            255,
+            256
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            0,
+            0,
+            8,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            1,
+            0,
+            8,
+            8
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            1,
+            1,
+            8,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            0,
+            0,
+            8,
+            7
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            0,
+            0,
+            8,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            -1,
+            0,
+            8,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            256,
+            0,
+            8,
+            8
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            257,
+            1,
+            8,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            1,
+            -1,
+            8,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            1,
+            2,
+            8,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            0,
+            0,
+            0,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            0,
+            0,
+            41943040,
+            41943040
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            0,
+            0,
+            41943041,
+            41943040
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            0,
+            0,
+            8,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            0,
+            0,
+            8,
+            41943041
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gePlanK3",
+          "args": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            7,
+            -2,
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            7,
+            -2,
+            3,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            7,
+            3,
+            3,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            7,
+            3,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            7,
+            3,
+            -2,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            7,
+            3,
+            -2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            8,
+            -2,
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            8,
+            -2,
+            3,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            8,
+            3,
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            8,
+            3,
+            3,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            8,
+            3,
+            -2,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            8,
+            3,
+            -2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            9,
+            -2,
+            3,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            9,
+            -2,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            9,
+            3,
+            3,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            9,
+            3,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            9,
+            3,
+            -2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            9,
+            3,
+            -2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            10,
+            -2,
+            3,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            10,
+            -2,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            10,
+            3,
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            10,
+            3,
+            3,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            10,
+            3,
+            -2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            10,
+            3,
+            -2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            11,
+            -2,
+            3,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            11,
+            -2,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            11,
+            3,
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            11,
+            3,
+            3,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            11,
+            3,
+            -2,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            11,
+            3,
+            -2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            12,
+            -2,
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            12,
+            -2,
+            3,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            12,
+            3,
+            3,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            12,
+            3,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            12,
+            3,
+            -2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            12,
+            3,
+            -2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            6,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCompareK3",
+          "args": [
+            13,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            0,
+            0,
+            3,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            1,
+            0,
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            0,
+            0,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            1,
+            0,
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            -1,
+            0,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            0,
+            -1,
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            0,
+            255,
+            256,
+            256
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            1,
+            254,
+            255,
+            255
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            0,
+            3,
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            0,
+            3,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            0,
+            0,
+            256,
+            256
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geBranchK3",
+          "args": [
+            0,
+            254,
+            255,
+            255
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            1,
+            1,
+            1,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            0,
+            1,
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            2,
+            1,
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            4,
+            1,
+            4,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            3,
+            1,
+            4,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            1,
+            1,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            5,
+            2,
+            5,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            1,
+            -1,
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            259,
+            255,
+            4,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            260,
+            256,
+            4,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geSlotK3",
+          "args": [
+            1,
+            0,
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            1,
+            0,
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            2,
+            0,
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            3,
+            1,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            3,
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            4,
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            1,
+            -1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            1,
+            2,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            1,
+            0,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            1,
+            0,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            1,
+            0,
+            0,
+            12
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            1,
+            10,
+            10,
+            11
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geK3NodeK3",
+          "args": [
+            3,
+            0,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCoverageK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCoverageK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geCoverageK3",
+          "args": [
+            4096,
+            4096
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCoverageK3",
+          "args": [
+            4095,
+            4096
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geCoverageK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCoverageK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCoverageK3",
+          "args": [
+            4097,
+            4097
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCoverageK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geCoverageK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geActiveK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geActiveK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geActiveK3",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geActiveK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geAdmitK3",
+          "args": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geAdmitK3",
+          "args": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geAdmitK3",
+          "args": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "geAdmitK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAdmitK3",
+          "args": [
+            1,
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAdmitK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAdmitK3",
+          "args": [
+            0,
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geAdmitK3",
+          "args": [
+            1,
+            1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            1,
+            2097152,
+            16777216
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            1,
+            2097153,
+            16777224
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "geLayoutK3",
+          "args": [
+            4,
+            2097152,
+            41943040
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCoverageK3",
+          "args": [
+            2097152,
+            2097152
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "geCoverageK3",
+          "args": [
+            2097153,
+            2097153
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "geAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 0 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M2",
+          "claim": "geAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 0 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M3",
+          "claim": "geAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -128 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M4",
+          "claim": "geAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M5",
+          "claim": "geAndK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 1 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M6",
+          "claim": "geAndK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M7",
+          "claim": "geSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow geSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected != actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M8",
+          "claim": "geRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow geRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value <= minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M9",
+          "claim": "geRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow geRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value >= maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "geRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow geRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return 1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "geFlowK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return 1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "geFlowK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted > 1 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "geFlowK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 1 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "geFlowK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < -1 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "geFlowK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return 0 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "geFlowK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 1 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "geFlowK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "geFlowK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 1 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int\ncontract {\n  intent { \"Derive parallel eligibility from compiler evidence; protected flows are denied.\" }\n  effects {}\n}\n{\n  if restricted == 1 { return -1 }\n  if restricted != 0 { return -1 }\n  if contractState == -1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if posture == -1 { return -1 }\n  if posture < 0 { return -1 }\n  if posture > 2 { return -1 }\n  if contractState < 0 { return -1 }\n  if contractState > 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if posture == 0 { return 0 }\n  if contractState == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "geCustodyK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow extraction only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow extraction only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "geCustodyK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow geCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow extraction only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow extraction only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -128 { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "geCustodyK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow geCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow extraction only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow extraction only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData > 2 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "geCustodyK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow extraction only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow extraction only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "geGenerationK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geGenerationK3(generation: Int, current: Int) -> Int\ncontract {\n  intent { \"Require the request to belong to the current nonzero generation.\" }\n  effects {}\n}\n{\n  if generation < 1 { return -1 }\n  if current < 1 { return -1 }\n  return geSameK3(generation, current)\n}\n",
+          "replace": "pure flow geGenerationK3(generation: Int, current: Int) -> Int\ncontract {\n  intent { \"Require the request to belong to the current nonzero generation.\" }\n  effects {}\n}\n{\n  if generation <= 1 { return -1 }\n  if current < 1 { return -1 }\n  return geSameK3(generation, current)\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "geGenerationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geGenerationK3(generation: Int, current: Int) -> Int\ncontract {\n  intent { \"Require the request to belong to the current nonzero generation.\" }\n  effects {}\n}\n{\n  if generation < 1 { return -1 }\n  if current < 1 { return -1 }\n  return geSameK3(generation, current)\n}\n",
+          "replace": "pure flow geGenerationK3(generation: Int, current: Int) -> Int\ncontract {\n  intent { \"Require the request to belong to the current nonzero generation.\" }\n  effects {}\n}\n{\n  if generation < 1 { return -1 }\n  if current < 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "geLayoutK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geLayoutK3(inputCount: Int, length: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the byte size of all input vectors and the output vector.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if length < 1 { return -1 }\n  if length > 2097152 { return -1 }\n  let vectors: Int = inputCount + 1\n  let elements: Int = vectors * length\n  let size: Int = elements * 4\n  return geSameK3(size, claimed)\n}\n",
+          "replace": "pure flow geLayoutK3(inputCount: Int, length: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the byte size of all input vectors and the output vector.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 5 { return -1 }\n  if length < 1 { return -1 }\n  if length > 2097152 { return -1 }\n  let vectors: Int = inputCount + 1\n  let elements: Int = vectors * length\n  let size: Int = elements * 4\n  return geSameK3(size, claimed)\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "geLayoutK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geLayoutK3(inputCount: Int, length: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the byte size of all input vectors and the output vector.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if length < 1 { return -1 }\n  if length > 2097152 { return -1 }\n  let vectors: Int = inputCount + 1\n  let elements: Int = vectors * length\n  let size: Int = elements * 4\n  return geSameK3(size, claimed)\n}\n",
+          "replace": "pure flow geLayoutK3(inputCount: Int, length: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the byte size of all input vectors and the output vector.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if length < 1 { return -1 }\n  if length > 2097153 { return -1 }\n  let vectors: Int = inputCount + 1\n  let elements: Int = vectors * length\n  let size: Int = elements * 4\n  return geSameK3(size, claimed)\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "geLayoutK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geLayoutK3(inputCount: Int, length: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the byte size of all input vectors and the output vector.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if length < 1 { return -1 }\n  if length > 2097152 { return -1 }\n  let vectors: Int = inputCount + 1\n  let elements: Int = vectors * length\n  let size: Int = elements * 4\n  return geSameK3(size, claimed)\n}\n",
+          "replace": "pure flow geLayoutK3(inputCount: Int, length: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the byte size of all input vectors and the output vector.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if length < 0 { return -1 }\n  if length > 2097152 { return -1 }\n  let vectors: Int = inputCount + 1\n  let elements: Int = vectors * length\n  let size: Int = elements * 4\n  return geSameK3(size, claimed)\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "geLayoutK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geLayoutK3(inputCount: Int, length: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the byte size of all input vectors and the output vector.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if length < 1 { return -1 }\n  if length > 2097152 { return -1 }\n  let vectors: Int = inputCount + 1\n  let elements: Int = vectors * length\n  let size: Int = elements * 4\n  return geSameK3(size, claimed)\n}\n",
+          "replace": "pure flow geLayoutK3(inputCount: Int, length: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the byte size of all input vectors and the output vector.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if length < 1 { return -1 }\n  if length > 2097152 { return -1 }\n  let vectors: Int = inputCount + 0\n  let elements: Int = vectors * length\n  let size: Int = elements * 4\n  return geSameK3(size, claimed)\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "geReferenceK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geReferenceK3(index: Int, current: Int, inputCount: Int, initialized: Int, actualType: Int, requiredType: Int) -> Int\ncontract {\n  intent { \"Require an initialized earlier integer or boolean register of the required type.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if index < 0 { return -1 }\n  let available: Int = inputCount + current\n  if index >= available { return -1 }\n  if initialized != 1 { return -1 }\n  if requiredType < 1 { return -1 }\n  if requiredType > 2 { return -1 }\n  return geSameK3(actualType, requiredType)\n}\n",
+          "replace": "pure flow geReferenceK3(index: Int, current: Int, inputCount: Int, initialized: Int, actualType: Int, requiredType: Int) -> Int\ncontract {\n  intent { \"Require an initialized earlier integer or boolean register of the required type.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if index < 0 { return -1 }\n  let available: Int = inputCount + current\n  if index > available { return -1 }\n  if initialized != 1 { return -1 }\n  if requiredType < 1 { return -1 }\n  if requiredType > 2 { return -1 }\n  return geSameK3(actualType, requiredType)\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "geReferenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geReferenceK3(index: Int, current: Int, inputCount: Int, initialized: Int, actualType: Int, requiredType: Int) -> Int\ncontract {\n  intent { \"Require an initialized earlier integer or boolean register of the required type.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if index < 0 { return -1 }\n  let available: Int = inputCount + current\n  if index >= available { return -1 }\n  if initialized != 1 { return -1 }\n  if requiredType < 1 { return -1 }\n  if requiredType > 2 { return -1 }\n  return geSameK3(actualType, requiredType)\n}\n",
+          "replace": "pure flow geReferenceK3(index: Int, current: Int, inputCount: Int, initialized: Int, actualType: Int, requiredType: Int) -> Int\ncontract {\n  intent { \"Require an initialized earlier integer or boolean register of the required type.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if index < 0 { return -1 }\n  let available: Int = inputCount + current\n  if index >= available { return -1 }\n  if initialized < 0 { return -1 }\n  if requiredType < 1 { return -1 }\n  if requiredType > 2 { return -1 }\n  return geSameK3(actualType, requiredType)\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "geReferenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geReferenceK3(index: Int, current: Int, inputCount: Int, initialized: Int, actualType: Int, requiredType: Int) -> Int\ncontract {\n  intent { \"Require an initialized earlier integer or boolean register of the required type.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if index < 0 { return -1 }\n  let available: Int = inputCount + current\n  if index >= available { return -1 }\n  if initialized != 1 { return -1 }\n  if requiredType < 1 { return -1 }\n  if requiredType > 2 { return -1 }\n  return geSameK3(actualType, requiredType)\n}\n",
+          "replace": "pure flow geReferenceK3(index: Int, current: Int, inputCount: Int, initialized: Int, actualType: Int, requiredType: Int) -> Int\ncontract {\n  intent { \"Require an initialized earlier integer or boolean register of the required type.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if index < 0 { return -1 }\n  let available: Int = inputCount + current\n  if index >= available { return -1 }\n  if initialized != 1 { return -1 }\n  if requiredType < 1 { return -1 }\n  if requiredType > 2 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "geReferenceK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow geReferenceK3(index: Int, current: Int, inputCount: Int, initialized: Int, actualType: Int, requiredType: Int) -> Int\ncontract {\n  intent { \"Require an initialized earlier integer or boolean register of the required type.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if index < 0 { return -1 }\n  let available: Int = inputCount + current\n  if index >= available { return -1 }\n  if initialized != 1 { return -1 }\n  if requiredType < 1 { return -1 }\n  if requiredType > 2 { return -1 }\n  return geSameK3(actualType, requiredType)\n}\n",
+          "replace": "pure flow geReferenceK3(index: Int, current: Int, inputCount: Int, initialized: Int, actualType: Int, requiredType: Int) -> Int\ncontract {\n  intent { \"Require an initialized earlier integer or boolean register of the required type.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if index < 0 { return -1 }\n  let available: Int = inputCount + current\n  if index >= available { return -1 }\n  if initialized != 1 { return -1 }\n  if requiredType < 1 { return -1 }\n  if requiredType > 3 { return -1 }\n  return geSameK3(actualType, requiredType)\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "geReferenceK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geReferenceK3(index: Int, current: Int, inputCount: Int, initialized: Int, actualType: Int, requiredType: Int) -> Int\ncontract {\n  intent { \"Require an initialized earlier integer or boolean register of the required type.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if index < 0 { return -1 }\n  let available: Int = inputCount + current\n  if index >= available { return -1 }\n  if initialized != 1 { return -1 }\n  if requiredType < 1 { return -1 }\n  if requiredType > 2 { return -1 }\n  return geSameK3(actualType, requiredType)\n}\n",
+          "replace": "pure flow geReferenceK3(index: Int, current: Int, inputCount: Int, initialized: Int, actualType: Int, requiredType: Int) -> Int\ncontract {\n  intent { \"Require an initialized earlier integer or boolean register of the required type.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 256 { return -1 }\n  if index < 0 { return -1 }\n  let available: Int = inputCount + current\n  if index >= available { return -1 }\n  if initialized != 1 { return -1 }\n  if requiredType < 1 { return -1 }\n  if requiredType > 2 { return -1 }\n  return geSameK3(actualType, requiredType)\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "geJumpK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geJumpK3(current: Int, destination: Int, count: Int) -> Int\ncontract {\n  intent { \"Require every control transfer to move forward within the bounded program.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if current < 0 { return -1 }\n  if current >= count { return -1 }\n  if destination <= current { return -1 }\n  if destination >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow geJumpK3(current: Int, destination: Int, count: Int) -> Int\ncontract {\n  intent { \"Require every control transfer to move forward within the bounded program.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if current < 0 { return -1 }\n  if current >= count { return -1 }\n  if destination < current { return -1 }\n  if destination >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "geJumpK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geJumpK3(current: Int, destination: Int, count: Int) -> Int\ncontract {\n  intent { \"Require every control transfer to move forward within the bounded program.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if current < 0 { return -1 }\n  if current >= count { return -1 }\n  if destination <= current { return -1 }\n  if destination >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow geJumpK3(current: Int, destination: Int, count: Int) -> Int\ncontract {\n  intent { \"Require every control transfer to move forward within the bounded program.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if current < 0 { return -1 }\n  if current >= count { return -1 }\n  if destination <= current { return -1 }\n  if destination > count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "geJumpK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geJumpK3(current: Int, destination: Int, count: Int) -> Int\ncontract {\n  intent { \"Require every control transfer to move forward within the bounded program.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if current < 0 { return -1 }\n  if current >= count { return -1 }\n  if destination <= current { return -1 }\n  if destination >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow geJumpK3(current: Int, destination: Int, count: Int) -> Int\ncontract {\n  intent { \"Require every control transfer to move forward within the bounded program.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 257 { return -1 }\n  if current < 0 { return -1 }\n  if current >= count { return -1 }\n  if destination <= current { return -1 }\n  if destination >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "gePlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 256 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943040 { return -1 }\n  if required > budget { return 0 }\n  if branches == 0 { return 1 }\n  if k3Compatible == 1 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 256 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943040 { return -1 }\n  if required >= budget { return 0 }\n  if branches == 0 { return 1 }\n  if k3Compatible == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "gePlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 256 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943040 { return -1 }\n  if required > budget { return 0 }\n  if branches == 0 { return 1 }\n  if k3Compatible == 1 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 256 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943040 { return -1 }\n  if required > budget { return 0 }\n  if branches >= 0 { return 1 }\n  if k3Compatible == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "gePlanK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 256 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943040 { return -1 }\n  if required > budget { return 0 }\n  if branches == 0 { return 1 }\n  if k3Compatible == 1 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 256 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943040 { return -1 }\n  if required > budget { return 0 }\n  if branches == 0 { return 1 }\n  if k3Compatible == 1 { return 0 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "gePlanK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 256 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943040 { return -1 }\n  if required > budget { return 0 }\n  if branches == 0 { return 1 }\n  if k3Compatible == 1 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 256 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 2 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943040 { return -1 }\n  if required > budget { return 0 }\n  if branches == 0 { return 1 }\n  if k3Compatible == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "gePlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 256 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943040 { return -1 }\n  if required > budget { return 0 }\n  if branches == 0 { return 1 }\n  if k3Compatible == 1 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 257 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943040 { return -1 }\n  if required > budget { return 0 }\n  if branches == 0 { return 1 }\n  if k3Compatible == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "gePlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 256 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943040 { return -1 }\n  if required > budget { return 0 }\n  if branches == 0 { return 1 }\n  if k3Compatible == 1 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise.\" }\n  effects {}\n}\n{\n  if branches < 0 { return -1 }\n  if branches > 256 { return -1 }\n  if k3Compatible < 0 { return -1 }\n  if k3Compatible > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 41943040 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 41943041 { return -1 }\n  if required > budget { return 0 }\n  if branches == 0 { return 1 }\n  if k3Compatible == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "geCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "geCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "geCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "geCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "geCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "geCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "geCompareK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an integer comparison and its boolean result.\" }\n  effects {}\n}\n{\n  match operator {\n    7 => {\n      if left < right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    8 => {\n      if left <= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    9 => {\n      if left > right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    10 => {\n      if left >= right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    11 => {\n      if left == right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    12 => {\n      if left != right { return geSameK3(1, claimed) }\n      return geSameK3(0, claimed)\n    }\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "geBranchK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geBranchK3(condition: Int, current: Int, destination: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the next instruction after a boolean branch.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 254 { return -1 }\n  if destination <= current { return -1 }\n  if destination > 255 { return -1 }\n  if condition == 0 { return geSameK3(destination, claimed) }\n  if condition == 1 {\n    let following: Int = current + 1\n    return geSameK3(following, claimed)\n  }\n  return -1\n}\n",
+          "replace": "pure flow geBranchK3(condition: Int, current: Int, destination: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the next instruction after a boolean branch.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 254 { return -1 }\n  if destination <= current { return -1 }\n  if destination > 255 { return -1 }\n  if condition == 0 { return geSameK3(current, claimed) }\n  if condition == 1 {\n    let following: Int = current + 1\n    return geSameK3(following, claimed)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "geBranchK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow geBranchK3(condition: Int, current: Int, destination: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the next instruction after a boolean branch.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 254 { return -1 }\n  if destination <= current { return -1 }\n  if destination > 255 { return -1 }\n  if condition == 0 { return geSameK3(destination, claimed) }\n  if condition == 1 {\n    let following: Int = current + 1\n    return geSameK3(following, claimed)\n  }\n  return -1\n}\n",
+          "replace": "pure flow geBranchK3(condition: Int, current: Int, destination: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the next instruction after a boolean branch.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 254 { return -1 }\n  if destination <= current { return -1 }\n  if destination > 255 { return -1 }\n  if condition == 0 { return geSameK3(destination, claimed) }\n  if condition != 0 {\n    let following: Int = current + 1\n    return geSameK3(following, claimed)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "geBranchK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geBranchK3(condition: Int, current: Int, destination: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the next instruction after a boolean branch.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 254 { return -1 }\n  if destination <= current { return -1 }\n  if destination > 255 { return -1 }\n  if condition == 0 { return geSameK3(destination, claimed) }\n  if condition == 1 {\n    let following: Int = current + 1\n    return geSameK3(following, claimed)\n  }\n  return -1\n}\n",
+          "replace": "pure flow geBranchK3(condition: Int, current: Int, destination: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the next instruction after a boolean branch.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 254 { return -1 }\n  if destination <= current { return -1 }\n  if destination > 256 { return -1 }\n  if condition == 0 { return geSameK3(destination, claimed) }\n  if condition == 1 {\n    let following: Int = current + 1\n    return geSameK3(following, claimed)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "geSlotK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geSlotK3(slot: Int, current: Int, inputCount: Int, slotType: Int) -> Int\ncontract {\n  intent { \"Require a helper return to write only to an earlier helper result slot.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if slot < inputCount { return -1 }\n  let available: Int = inputCount + current\n  if slot >= available { return -1 }\n  return geSameK3(3, slotType)\n}\n",
+          "replace": "pure flow geSlotK3(slot: Int, current: Int, inputCount: Int, slotType: Int) -> Int\ncontract {\n  intent { \"Require a helper return to write only to an earlier helper result slot.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if slot < 0 { return -1 }\n  let available: Int = inputCount + current\n  if slot >= available { return -1 }\n  return geSameK3(3, slotType)\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "geSlotK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geSlotK3(slot: Int, current: Int, inputCount: Int, slotType: Int) -> Int\ncontract {\n  intent { \"Require a helper return to write only to an earlier helper result slot.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if slot < inputCount { return -1 }\n  let available: Int = inputCount + current\n  if slot >= available { return -1 }\n  return geSameK3(3, slotType)\n}\n",
+          "replace": "pure flow geSlotK3(slot: Int, current: Int, inputCount: Int, slotType: Int) -> Int\ncontract {\n  intent { \"Require a helper return to write only to an earlier helper result slot.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if slot < inputCount { return -1 }\n  let available: Int = inputCount + current\n  if slot > available { return -1 }\n  return geSameK3(3, slotType)\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "geSlotK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geSlotK3(slot: Int, current: Int, inputCount: Int, slotType: Int) -> Int\ncontract {\n  intent { \"Require a helper return to write only to an earlier helper result slot.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if slot < inputCount { return -1 }\n  let available: Int = inputCount + current\n  if slot >= available { return -1 }\n  return geSameK3(3, slotType)\n}\n",
+          "replace": "pure flow geSlotK3(slot: Int, current: Int, inputCount: Int, slotType: Int) -> Int\ncontract {\n  intent { \"Require a helper return to write only to an earlier helper result slot.\" }\n  effects {}\n}\n{\n  if inputCount < 1 { return -1 }\n  if inputCount > 4 { return -1 }\n  if current < 0 { return -1 }\n  if current > 255 { return -1 }\n  if slot < inputCount { return -1 }\n  let available: Int = inputCount + current\n  if slot >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "geK3NodeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geK3NodeK3(operator: Int, left: Int, right: Int, available: Int) -> Int\ncontract {\n  intent { \"Require recognized K3 operations and references to inputs or earlier K3 nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 11 { return -1 }\n  if left < 0 { return -1 }\n  if left >= available { return -1 }\n  if right < 0 { return -1 }\n  if right >= available { return -1 }\n  match operator {\n    1 => return 1\n    2 => return 1\n    3 => return geSameK3(0, right)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geK3NodeK3(operator: Int, left: Int, right: Int, available: Int) -> Int\ncontract {\n  intent { \"Require recognized K3 operations and references to inputs or earlier K3 nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 11 { return -1 }\n  if left < 0 { return -1 }\n  if left > available { return -1 }\n  if right < 0 { return -1 }\n  if right >= available { return -1 }\n  match operator {\n    1 => return 1\n    2 => return 1\n    3 => return geSameK3(0, right)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "geK3NodeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geK3NodeK3(operator: Int, left: Int, right: Int, available: Int) -> Int\ncontract {\n  intent { \"Require recognized K3 operations and references to inputs or earlier K3 nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 11 { return -1 }\n  if left < 0 { return -1 }\n  if left >= available { return -1 }\n  if right < 0 { return -1 }\n  if right >= available { return -1 }\n  match operator {\n    1 => return 1\n    2 => return 1\n    3 => return geSameK3(0, right)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geK3NodeK3(operator: Int, left: Int, right: Int, available: Int) -> Int\ncontract {\n  intent { \"Require recognized K3 operations and references to inputs or earlier K3 nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 11 { return -1 }\n  if left < 0 { return -1 }\n  if left >= available { return -1 }\n  if right < 0 { return -1 }\n  if right > available { return -1 }\n  match operator {\n    1 => return 1\n    2 => return 1\n    3 => return geSameK3(0, right)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "geK3NodeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow geK3NodeK3(operator: Int, left: Int, right: Int, available: Int) -> Int\ncontract {\n  intent { \"Require recognized K3 operations and references to inputs or earlier K3 nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 11 { return -1 }\n  if left < 0 { return -1 }\n  if left >= available { return -1 }\n  if right < 0 { return -1 }\n  if right >= available { return -1 }\n  match operator {\n    1 => return 1\n    2 => return 1\n    3 => return geSameK3(0, right)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geK3NodeK3(operator: Int, left: Int, right: Int, available: Int) -> Int\ncontract {\n  intent { \"Require recognized K3 operations and references to inputs or earlier K3 nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 11 { return -1 }\n  if left < 0 { return -1 }\n  if left >= available { return -1 }\n  if right < 0 { return -1 }\n  if right >= available { return -1 }\n  match operator {\n    1 => return 1\n    2 => return 1\n    3 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "geK3NodeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow geK3NodeK3(operator: Int, left: Int, right: Int, available: Int) -> Int\ncontract {\n  intent { \"Require recognized K3 operations and references to inputs or earlier K3 nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 11 { return -1 }\n  if left < 0 { return -1 }\n  if left >= available { return -1 }\n  if right < 0 { return -1 }\n  if right >= available { return -1 }\n  match operator {\n    1 => return 1\n    2 => return 1\n    3 => return geSameK3(0, right)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow geK3NodeK3(operator: Int, left: Int, right: Int, available: Int) -> Int\ncontract {\n  intent { \"Require recognized K3 operations and references to inputs or earlier K3 nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 11 { return -1 }\n  if left < 0 { return -1 }\n  if left >= available { return -1 }\n  if right < 0 { return -1 }\n  if right >= available { return -1 }\n  match operator {\n    1 => return 1\n    2 => return 1\n    3 => return geSameK3(0, right)\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "geCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete lane coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2097152 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete lane coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2097152 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "geCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow geCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete lane coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2097152 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow geCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete lane coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2097153 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "geActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow geActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow geActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return 0 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "geActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow geActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow geActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled != 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "geAdmitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow geAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before release.\" }\n  effects {}\n}\n{\n  return geAndK3(verified, geAndK3(binding, geAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow geAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before release.\" }\n  effects {}\n}\n{\n  return geAndK3(verified, geAndK3(binding, geAndK3(authorized, 1)))\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "geAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow geAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before release.\" }\n  effects {}\n}\n{\n  return geAndK3(verified, geAndK3(binding, geAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow geAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before release.\" }\n  effects {}\n}\n{\n  return geAndK3(verified, geAndK3(1, geAndK3(authorized, active)))\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "geAdmitK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow geAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before release.\" }\n  effects {}\n}\n{\n  return geAndK3(verified, geAndK3(binding, geAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow geAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before release.\" }\n  effects {}\n}\n{\n  return geAndK3(1, geAndK3(binding, geAndK3(authorized, active)))\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "geExitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow geExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow geExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict >= 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "geExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow geExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow geExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ],
+      "requireAllClasses": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/gir-kernel-extract",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Verified extraction of parallel kernels from compiler output into language-neutral GIR v2",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/gir-kernel-extract.test.mjs"
+  }
+}

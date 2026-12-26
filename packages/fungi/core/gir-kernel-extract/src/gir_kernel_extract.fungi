@@ -1,0 +1,292 @@
+@version 1
+
+/// Slice 34: verify parallel kernels extracted from the compiler into language-neutral GIR v2.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. Runtime guards are always retained.
+
+pure flow geAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow geSameK3(expected: Int, actual: Int) -> Int
+contract {
+  intent { "Require exact agreement between independently derived values." }
+  effects {}
+}
+{
+  if expected == actual { return 1 }
+  return -1
+}
+
+pure flow geRangeK3(value: Int, minimum: Int, maximum: Int) -> Int
+contract {
+  intent { "Require an integer within its declared inclusive bounds." }
+  effects {}
+}
+{
+  if minimum > maximum { return -1 }
+  if value < minimum { return -1 }
+  if value > maximum { return -1 }
+  return 1
+}
+
+pure flow geFlowK3(posture: Int, effectCount: Int, restricted: Int, contractState: Int) -> Int
+contract {
+  intent { "Derive parallel eligibility from compiler evidence; protected flows are denied." }
+  effects {}
+}
+{
+  if restricted == 1 { return -1 }
+  if restricted != 0 { return -1 }
+  if contractState == -1 { return -1 }
+  if effectCount < 0 { return -1 }
+  if posture == -1 { return -1 }
+  if posture < 0 { return -1 }
+  if posture > 1 { return -1 }
+  if contractState < 0 { return -1 }
+  if contractState > 1 { return -1 }
+  if effectCount > 0 { return -1 }
+  if posture == 0 { return 0 }
+  if contractState == 0 { return 0 }
+  return 1
+}
+
+pure flow geCustodyK3(storage: Int, publicData: Int) -> Int
+contract {
+  intent { "Allow extraction only for transient computation over verified public data." }
+  effects {}
+}
+{
+  if publicData < -1 { return -1 }
+  if publicData > 1 { return -1 }
+  match storage {
+    1 => return publicData
+    _ => return -1
+  }
+}
+
+pure flow geGenerationK3(generation: Int, current: Int) -> Int
+contract {
+  intent { "Require the request to belong to the current nonzero generation." }
+  effects {}
+}
+{
+  if generation < 1 { return -1 }
+  if current < 1 { return -1 }
+  return geSameK3(generation, current)
+}
+
+pure flow geLayoutK3(inputCount: Int, length: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify the byte size of all input vectors and the output vector." }
+  effects {}
+}
+{
+  if inputCount < 1 { return -1 }
+  if inputCount > 4 { return -1 }
+  if length < 1 { return -1 }
+  if length > 2097152 { return -1 }
+  let vectors: Int = inputCount + 1
+  let elements: Int = vectors * length
+  let size: Int = elements * 4
+  return geSameK3(size, claimed)
+}
+
+pure flow geReferenceK3(index: Int, current: Int, inputCount: Int, initialized: Int, actualType: Int, requiredType: Int) -> Int
+contract {
+  intent { "Require an initialized earlier integer or boolean register of the required type." }
+  effects {}
+}
+{
+  if inputCount < 1 { return -1 }
+  if inputCount > 4 { return -1 }
+  if current < 0 { return -1 }
+  if current > 255 { return -1 }
+  if index < 0 { return -1 }
+  let available: Int = inputCount + current
+  if index >= available { return -1 }
+  if initialized != 1 { return -1 }
+  if requiredType < 1 { return -1 }
+  if requiredType > 2 { return -1 }
+  return geSameK3(actualType, requiredType)
+}
+
+pure flow geJumpK3(current: Int, destination: Int, count: Int) -> Int
+contract {
+  intent { "Require every control transfer to move forward within the bounded program." }
+  effects {}
+}
+{
+  if count < 1 { return -1 }
+  if count > 256 { return -1 }
+  if current < 0 { return -1 }
+  if current >= count { return -1 }
+  if destination <= current { return -1 }
+  if destination >= count { return -1 }
+  return 1
+}
+
+pure flow gePlanK3(branches: Int, k3Compatible: Int, required: Int, budget: Int) -> Int
+contract {
+  intent { "Tag only uniform or recognized K3 programs as lockstep and retain scalar execution otherwise." }
+  effects {}
+}
+{
+  if branches < 0 { return -1 }
+  if branches > 256 { return -1 }
+  if k3Compatible < 0 { return -1 }
+  if k3Compatible > 1 { return -1 }
+  if required < 1 { return -1 }
+  if required > 41943040 { return -1 }
+  if budget < 0 { return -1 }
+  if budget > 41943040 { return -1 }
+  if required > budget { return 0 }
+  if branches == 0 { return 1 }
+  if k3Compatible == 1 { return 1 }
+  return 0
+}
+
+pure flow geCompareK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify an integer comparison and its boolean result." }
+  effects {}
+}
+{
+  match operator {
+    7 => {
+      if left < right { return geSameK3(1, claimed) }
+      return geSameK3(0, claimed)
+    }
+    8 => {
+      if left <= right { return geSameK3(1, claimed) }
+      return geSameK3(0, claimed)
+    }
+    9 => {
+      if left > right { return geSameK3(1, claimed) }
+      return geSameK3(0, claimed)
+    }
+    10 => {
+      if left >= right { return geSameK3(1, claimed) }
+      return geSameK3(0, claimed)
+    }
+    11 => {
+      if left == right { return geSameK3(1, claimed) }
+      return geSameK3(0, claimed)
+    }
+    12 => {
+      if left != right { return geSameK3(1, claimed) }
+      return geSameK3(0, claimed)
+    }
+    _ => return -1
+  }
+}
+
+pure flow geBranchK3(condition: Int, current: Int, destination: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify the next instruction after a boolean branch." }
+  effects {}
+}
+{
+  if current < 0 { return -1 }
+  if current > 254 { return -1 }
+  if destination <= current { return -1 }
+  if destination > 255 { return -1 }
+  if condition == 0 { return geSameK3(destination, claimed) }
+  if condition == 1 {
+    let following: Int = current + 1
+    return geSameK3(following, claimed)
+  }
+  return -1
+}
+
+pure flow geSlotK3(slot: Int, current: Int, inputCount: Int, slotType: Int) -> Int
+contract {
+  intent { "Require a helper return to write only to an earlier helper result slot." }
+  effects {}
+}
+{
+  if inputCount < 1 { return -1 }
+  if inputCount > 4 { return -1 }
+  if current < 0 { return -1 }
+  if current > 255 { return -1 }
+  if slot < inputCount { return -1 }
+  let available: Int = inputCount + current
+  if slot >= available { return -1 }
+  return geSameK3(3, slotType)
+}
+
+pure flow geK3NodeK3(operator: Int, left: Int, right: Int, available: Int) -> Int
+contract {
+  intent { "Require recognized K3 operations and references to inputs or earlier K3 nodes." }
+  effects {}
+}
+{
+  if available < 1 { return -1 }
+  if available > 11 { return -1 }
+  if left < 0 { return -1 }
+  if left >= available { return -1 }
+  if right < 0 { return -1 }
+  if right >= available { return -1 }
+  match operator {
+    1 => return 1
+    2 => return 1
+    3 => return geSameK3(0, right)
+    _ => return -1
+  }
+}
+
+pure flow geCoverageK3(checked: Int, expected: Int) -> Int
+contract {
+  intent { "Require complete lane coverage; partial coverage is unknown." }
+  effects {}
+}
+{
+  if expected < 1 { return -1 }
+  if expected > 2097152 { return -1 }
+  if checked < 0 { return -1 }
+  if checked > expected { return -1 }
+  if checked < expected { return 0 }
+  return 1
+}
+
+pure flow geActiveK3(cancelled: Int) -> Int
+contract {
+  intent { "Withhold a cancelled request." }
+  effects {}
+}
+{
+  if cancelled == 1 { return -1 }
+  if cancelled == 0 { return 1 }
+  return -1
+}
+
+pure flow geAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require verification, binding, fresh authorization and an active request before release." }
+  effects {}
+}
+{
+  return geAndK3(verified, geAndK3(binding, geAndK3(authorized, active)))
+}
+
+pure flow geExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}

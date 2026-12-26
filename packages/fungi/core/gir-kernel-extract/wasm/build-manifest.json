@@ -1,0 +1,40 @@
+{
+  "schema": "galerina.gir-kernel-extract.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "geAndK3",
+    "geSameK3",
+    "geRangeK3",
+    "geFlowK3",
+    "geCustodyK3",
+    "geGenerationK3",
+    "geLayoutK3",
+    "geReferenceK3",
+    "geJumpK3",
+    "gePlanK3",
+    "geCompareK3",
+    "geBranchK3",
+    "geSlotK3",
+    "geK3NodeK3",
+    "geCoverageK3",
+    "geActiveK3",
+    "geAdmitK3",
+    "geExitK3"
+  ],
+  "artifacts": {
+    "src/gir_kernel_extract.fungi": {
+      "bytes": 7912,
+      "sha256": "105f08e1b783c957bc3f5fc0fbe4dc2d6be0c20ca941306299c3a1e31c67cb37"
+    },
+    "wasm/gir_kernel_extract.wat": {
+      "bytes": 19807,
+      "sha256": "5dc0876b6cd053cc57d0cf6ef081513340ba55edca961f71b1ac792c6ccfde28"
+    },
+    "wasm/gir_kernel_extract.wasm": {
+      "bytes": 1928,
+      "sha256": "def2b7fc91511d396272ba29f987ceca2ff4f21a2ff15aae1649b05bc59ab89a"
+    }
+  }
+}
