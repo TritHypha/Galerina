@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/contract-section-content",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Verified preservation of contract section content",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/contract-section-content.test.mjs"
+  }
+}

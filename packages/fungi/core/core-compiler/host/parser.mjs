@@ -21,6 +21,7 @@ import { createContractRequirementReader } from "../../contract-requirements/hos
 import { createRequestParameterReader } from "../../request-parameters/host/index.mjs";
 import { createResponseContractReader } from "../../response-contract/host/index.mjs";
 import { createNestedContractReader } from "../../nested-contract/host/index.mjs";
+import { createContractSectionContentReader } from "../../contract-section-content/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -4834,6 +4835,115 @@ class Parser {
         return { kind: "identifier", value: blockName + ":block", location, children: parsed.entries };
     }
 
+    contractSectionContentMode(subBlockName) {
+        const tok = this.current();
+        if (tok.kind !== "identifier" && tok.kind !== "keyword") return 0;
+        const sym = (offset, value) => {
+            const t = this.peek(offset);
+            return (t.kind === "symbol" || t.kind === "operator") && t.value === value;
+        };
+        if (subBlockName === "model" && (tok.value === "reads" || tok.value === "writes") && sym(1, "[")) return 1;
+        if (subBlockName === "events" && tok.value === "emits" && sym(1, ":")) {
+            // Accept the documented list form; other colon forms are refused by the same reader.
+            return 2;
+        }
+        if (subBlockName === "effects" && (tok.value === "audit" || tok.value === "reports") && sym(1, "{")) return 3;
+        if (subBlockName === "privacy" && tok.value === "fields" && sym(1, ":") && sym(2, "[")) {
+            let depth = 0;
+            for (let offset = 2; offset <= 2048; offset++) {
+                const t = this.peek(offset);
+                if (t.kind === "eof") break;
+                if (t.kind === "newline" && depth > 0) return 4;
+                if (sym(offset, "[")) depth++;
+                if (sym(offset, "]")) depth--;
+                if (depth <= 0 || sym(offset, "}") || sym(offset, "{")) break;
+            }
+        }
+        return 0;
+    }
+    parseContractSectionContent(mode, subBlockName) {
+        const location = this.loc();
+        const tokens = [];
+        let malformed = false;
+        let closed = true;
+        let depth = 0;
+        const capture = () => {
+            const t = this.current();
+            if (tokens.length < 2048) tokens.push({ kind: t.kind, value: t.value, location: this.loc() });
+            else malformed = true;
+            this.advance();
+        };
+        if (mode === 0) {
+            // Consume the unrecognized line for recovery only.
+            while (!this.isEof() && this.current().kind !== "newline" && !this.currentIs("symbol", "}")) {
+                if (this.currentIs("symbol", "{")) {
+                    let braces = 0;
+                    while (!this.isEof()) {
+                        if (this.currentIs("symbol", "{")) braces++;
+                        if (this.currentIs("symbol", "}")) braces--;
+                        capture();
+                        if (braces === 0) break;
+                    }
+                    break;
+                }
+                capture();
+            }
+        } else {
+            while (!this.isEof()) {
+                const t = this.current();
+                const punct = t.kind === "symbol" || t.kind === "operator";
+                if (t.kind === "newline" && depth === 0) break;
+                if (punct && t.value === "}" && depth === 0) break;
+                if (mode === 3 && punct && t.value === "{") {
+                    depth++;
+                    capture();
+                    continue;
+                }
+                if (mode === 3 && punct && t.value === "}") {
+                    depth--;
+                    capture();
+                    if (depth === 0) {
+                        // Preserve any trailing content on the same line so the reader refuses it.
+                        while (!this.isEof() && this.current().kind !== "newline" && !this.currentIs("symbol", "}")) {
+                            const next = this.current().kind;
+                            if (["comment", "docComment", "govComment", "genComment"].includes(next)) break;
+                            capture();
+                        }
+                        break;
+                    }
+                    continue;
+                }
+                if (punct && t.value === "[") depth++;
+                if (punct && t.value === "]") {
+                    depth--;
+                    if (depth < 0) {
+                        malformed = true;
+                        capture();
+                        break;
+                    }
+                }
+                if (mode !== 3 && punct && t.value === "{") {
+                    malformed = true;
+                    break;
+                }
+                capture();
+            }
+            if (depth !== 0) closed = false;
+        }
+        if (this.contractSectionContentReader === undefined)
+            this.contractSectionContentReader = createContractSectionContentReader();
+        const parsed = this.contractSectionContentReader(mode, subBlockName, malformed ? [null] : tokens, closed);
+        if (malformed || parsed.verdict !== 1) {
+            this.emit("FUNGI-CONTRACT-026", "CONTRACT_SECTION_CONTENT_INVALID",
+                "Contract section '" + subBlockName + "' contains unsupported or malformed content" +
+                (parsed.reason ? " (" + parsed.reason + ")" : "") + ".",
+                location,
+                "Use documented declarations for this contract section.");
+            return [{ kind: "identifier", value: "unsupported:contract-section-content", location }];
+        }
+        return parsed.entries;
+    }
+
     parseContractSubBlock(subBlockName) {
         const loc = this.loc();
         this.advance(); // consume the sub-block keyword
@@ -4881,6 +4991,12 @@ class Parser {
                 if (parts.length > 0) {
                     children.push({ kind: "identifier", value: `decl:${parts.join(" ")}`, location: stmtLoc });
                 }
+                this.skipNewlines();
+                continue;
+            }
+            const contentMode = this.contractSectionContentMode(subBlockName);
+            if (contentMode !== 0) {
+                children.push(...this.parseContractSectionContent(contentMode, subBlockName));
                 this.skipNewlines();
                 continue;
             }
@@ -5223,8 +5339,8 @@ class Parser {
                 this.skipNewlines();
                 continue;
             }
-            // Skip unrecognised content
-            this.advance();
+            // Unrecognised content is refused, never silently skipped.
+            children.push(...this.parseContractSectionContent(0, subBlockName));
             this.skipNewlines();
         }
         this.expect("symbol", "}");

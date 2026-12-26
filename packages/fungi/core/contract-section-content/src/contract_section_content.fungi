@@ -1,0 +1,56 @@
+@version 1
+
+/// Slice 46: preserve documented contract section content and refuse unrecognized content.
+/// Verdicts: +1 verified, 0 UNKNOWN withhold, -1 DENY.
+
+pure flow csContextK3(mode: Int, section: Int) -> Int
+contract {
+  intent { "Admit each documented list or configuration form only in its own contract section." }
+  effects {}
+}
+{
+  if mode == 1 {
+    if section == 1 { return 1 }
+    return -1
+  }
+  if mode == 2 {
+    if section == 2 { return 1 }
+    return -1
+  }
+  if mode == 3 {
+    if section == 3 { return 1 }
+    return -1
+  }
+  if mode == 4 {
+    if section == 4 { return 1 }
+    return -1
+  }
+  return -1
+}
+
+pure flow csFinishK3(valid: Int, closed: Int) -> Int
+contract {
+  intent { "Accept contract section content only when it is valid and completely closed." }
+  effects {}
+}
+{
+  if valid < 0 { return -1 }
+  if valid > 1 { return -1 }
+  if closed < 0 { return -1 }
+  if closed > 1 { return -1 }
+  if valid == 0 { return -1 }
+  if closed == 0 { return 0 }
+  return 1
+}
+
+pure flow csExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  match verdict {
+      1 => return 1
+      _ => return -1
+  }
+}
