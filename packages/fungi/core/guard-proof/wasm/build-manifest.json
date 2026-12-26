@@ -1,0 +1,48 @@
+{
+  "schema": "galerina.guard-proof.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "gpAddFitsK3",
+    "gpSubFitsK3",
+    "gpMulFitsK3",
+    "gpAddExactK3",
+    "gpSubExactK3",
+    "gpMulExactK3",
+    "gpAndK3",
+    "gpEvidenceK3",
+    "gpShapeK3",
+    "gpReferenceK3",
+    "gpIntervalK3",
+    "gpMemberK3",
+    "gpSameK3",
+    "gpExactK3",
+    "gpOverflowK3",
+    "gpHullK3",
+    "gpUpperK3",
+    "gpEnsureK3",
+    "gpLengthK3",
+    "gpBoundsK3",
+    "gpEnsureFailureK3",
+    "gpBoundsFailureK3",
+    "gpCoverageK3",
+    "gpGuardCountK3",
+    "gpAdmitK3",
+    "gpExitK3"
+  ],
+  "artifacts": {
+    "src/guard_proof.fungi": {
+      "bytes": 11317,
+      "sha256": "e689ba9cd72e42d782da94c68f53a8c0c3ad83277218a193892357e0e89f28de"
+    },
+    "wasm/guard_proof.wat": {
+      "bytes": 28579,
+      "sha256": "cd8bf222a4f9e292e81c76dd87bb7c4da5aa1e2c122d644c776e782cf5a8e125"
+    },
+    "wasm/guard_proof.wasm": {
+      "bytes": 2663,
+      "sha256": "30ed92945f2aa0d5fef4cefe0ee744025f1ca28e2ffab4adbc0ef56ca3aa5a1e"
+    }
+  }
+}

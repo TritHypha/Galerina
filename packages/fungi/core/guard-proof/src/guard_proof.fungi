@@ -1,0 +1,431 @@
+@version 1
+
+/// Slice 25: independent checker for proof-carrying ensure, bounds and signed 32-bit overflow guards.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. Runtime guards are always retained.
+/// Operator codes: 1 add, 2 subtract, 3 multiply, 4 minimum, 5 maximum.
+
+pure flow gpAddFitsK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Determine whether signed addition is representable; zero means overflow." }
+  effects {}
+}
+{
+  if right > 0 {
+    let upperLimit: Int = 2147483647 - right
+    if left > upperLimit { return 0 }
+    return 1
+  }
+  if right < 0 {
+    let half: Int = -1073741824
+    let minimum: Int = half + half
+    let lowerLimit: Int = minimum - right
+    if left < lowerLimit { return 0 }
+    return 1
+  }
+  return 1
+}
+
+pure flow gpSubFitsK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Determine whether signed subtraction is representable; zero means overflow." }
+  effects {}
+}
+{
+  if right < 0 {
+    let upperLimit: Int = 2147483647 + right
+    if left > upperLimit { return 0 }
+    return 1
+  }
+  if right > 0 {
+    let half: Int = -1073741824
+    let minimum: Int = half + half
+    let lowerLimit: Int = minimum + right
+    if left < lowerLimit { return 0 }
+    return 1
+  }
+  return 1
+}
+
+pure flow gpMulFitsK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Determine whether signed multiplication is representable; zero means overflow." }
+  effects {}
+}
+{
+  if left == 0 { return 1 }
+  if right == 0 { return 1 }
+  let half: Int = -1073741824
+  let minimum: Int = half + half
+  if left > 0 {
+    if right > 0 {
+      let positiveLimit: Int = 2147483647 / right
+      if left > positiveLimit { return 0 }
+      return 1
+    }
+    let negativeLimit: Int = minimum / left
+    if right < negativeLimit { return 0 }
+    return 1
+  }
+  if right > 0 {
+    let mixedLimit: Int = minimum / right
+    if left < mixedLimit { return 0 }
+    return 1
+  }
+  let productLimit: Int = 2147483647 / right
+  if left < productLimit { return 0 }
+  return 1
+}
+
+pure flow gpAddExactK3(left: Int, right: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify an exact signed sum using bounded quotients and remainders." }
+  effects {}
+}
+{
+  let leftHigh: Int = left / 4
+  let rightHigh: Int = right / 4
+  let claimedHigh: Int = claimed / 4
+  let leftLow: Int = left % 4
+  let rightLow: Int = right % 4
+  let claimedLow: Int = claimed % 4
+  if leftHigh < -536870912 { return -1 }
+  if leftHigh > 536870911 { return -1 }
+  if rightHigh < -536870912 { return -1 }
+  if rightHigh > 536870911 { return -1 }
+  if claimedHigh < -536870912 { return -1 }
+  if claimedHigh > 536870911 { return -1 }
+  if leftLow < -3 { return -1 }
+  if leftLow > 3 { return -1 }
+  if rightLow < -3 { return -1 }
+  if rightLow > 3 { return -1 }
+  if claimedLow < -3 { return -1 }
+  if claimedLow > 3 { return -1 }
+  let highSum: Int = leftHigh + rightHigh
+  let highDifference: Int = highSum - claimedHigh
+  if highDifference < -3 { return -1 }
+  if highDifference > 3 { return -1 }
+  let scaled: Int = highDifference * 4
+  let lowSum: Int = leftLow + rightLow
+  let lowDifference: Int = lowSum - claimedLow
+  let residual: Int = scaled + lowDifference
+  if residual == 0 { return 1 }
+  return -1
+}
+
+pure flow gpSubExactK3(left: Int, right: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify an exact signed difference by reversing the subtraction." }
+  effects {}
+}
+{
+  return gpAddExactK3(claimed, right, left)
+}
+
+pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify an exact signed product by division." }
+  effects {}
+}
+{
+  if left == 0 {
+    if claimed == 0 { return 1 }
+    return -1
+  }
+  if left == -1 { return gpAddExactK3(claimed, right, 0) }
+  if left > 0 {
+    let positiveQuotient: Int = claimed / left
+    let positiveRemainder: Int = claimed % left
+    if positiveRemainder != 0 { return -1 }
+    if positiveQuotient == right { return 1 }
+    return -1
+  }
+  if left < -1 {
+    let negativeQuotient: Int = claimed / left
+    let negativeRemainder: Int = claimed % left
+    if negativeRemainder != 0 { return -1 }
+    if negativeQuotient == right { return 1 }
+    return -1
+  }
+  return -1
+}
+
+pure flow gpAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow gpEvidenceK3(evidence: Int) -> Int
+contract {
+  intent { "Preserve K3 evidence and deny malformed evidence." }
+  effects {}
+}
+{
+  if evidence == 1 { return 1 }
+  if evidence == 0 { return 0 }
+  return -1
+}
+
+pure flow gpShapeK3(inputs: Int, nodes: Int) -> Int
+contract {
+  intent { "Accept one to eight inputs and one to thirty-two program nodes." }
+  effects {}
+}
+{
+  if inputs < 1 { return -1 }
+  if inputs > 8 { return -1 }
+  if nodes < 1 { return -1 }
+  if nodes > 32 { return -1 }
+  return 1
+}
+
+pure flow gpReferenceK3(index: Int, available: Int) -> Int
+contract {
+  intent { "Allow references only to inputs or earlier program nodes." }
+  effects {}
+}
+{
+  if available < 1 { return -1 }
+  if available > 40 { return -1 }
+  if index < 0 { return -1 }
+  if index >= available { return -1 }
+  return 1
+}
+
+pure flow gpIntervalK3(lower: Int, upper: Int) -> Int
+contract {
+  intent { "Require a nonempty signed 32-bit integer interval." }
+  effects {}
+}
+{
+  if lower <= upper { return 1 }
+  return -1
+}
+
+pure flow gpMemberK3(value: Int, lower: Int, upper: Int) -> Int
+contract {
+  intent { "Require a concrete value to belong to its declared interval." }
+  effects {}
+}
+{
+  if lower > upper { return -1 }
+  if value < lower { return -1 }
+  if value > upper { return -1 }
+  return 1
+}
+
+pure flow gpSameK3(actualLower: Int, actualUpper: Int, claimedLower: Int, claimedUpper: Int) -> Int
+contract {
+  intent { "Require an exact interval or constant to match its certificate." }
+  effects {}
+}
+{
+  if actualLower > actualUpper { return -1 }
+  if actualLower != claimedLower { return -1 }
+  if actualUpper != claimedUpper { return -1 }
+  return 1
+}
+
+pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify the exact result of addition, subtraction, multiplication, minimum or maximum." }
+  effects {}
+}
+{
+  match operator {
+    1 => return gpAddExactK3(left, right, claimed)
+    2 => return gpSubExactK3(left, right, claimed)
+    3 => return gpMulExactK3(left, right, claimed)
+    4 => {
+      if left <= right {
+        if claimed == left { return 1 }
+        return -1
+      }
+      if claimed == right { return 1 }
+      return -1
+    }
+    5 => {
+      if left >= right {
+        if claimed == left { return 1 }
+        return -1
+      }
+      if claimed == right { return 1 }
+      return -1
+    }
+    _ => return -1
+  }
+}
+
+pure flow gpOverflowK3(operator: Int, left: Int, right: Int) -> Int
+contract {
+  intent { "Verify that a concrete arithmetic operation overflows signed 32-bit integers." }
+  effects {}
+}
+{
+  match operator {
+    1 => {
+      if gpAddFitsK3(left, right) == 0 { return 1 }
+      return -1
+    }
+    2 => {
+      if gpSubFitsK3(left, right) == 0 { return 1 }
+      return -1
+    }
+    3 => {
+      if gpMulFitsK3(left, right) == 0 { return 1 }
+      return -1
+    }
+    _ => return -1
+  }
+}
+
+pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int
+contract {
+  intent { "Require the claimed interval to be the exact hull of four corner results." }
+  effects {}
+}
+{
+  if first < lower { return -1 }
+  if second < lower { return -1 }
+  if third < lower { return -1 }
+  if fourth < lower { return -1 }
+  if first > upper { return -1 }
+  if second > upper { return -1 }
+  if third > upper { return -1 }
+  if fourth > upper { return -1 }
+  if lower > upper { return -1 }
+  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }
+  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }
+  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }
+  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }
+  return -1
+}
+
+pure flow gpUpperK3(first: Int, second: Int, third: Int, fourth: Int, upper: Int) -> Int
+contract {
+  intent { "Require at least one corner result to attain the claimed upper endpoint." }
+  effects {}
+}
+{
+  if first == upper { return 1 }
+  if second == upper { return 1 }
+  if third == upper { return 1 }
+  if fourth == upper { return 1 }
+  return -1
+}
+
+pure flow gpEnsureK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int
+contract {
+  intent { "Prove that an interval satisfies an inclusive ensure guard; otherwise withhold." }
+  effects {}
+}
+{
+  if lower > upper { return -1 }
+  if requiredLower > requiredUpper { return -1 }
+  if lower < requiredLower { return 0 }
+  if upper > requiredUpper { return 0 }
+  return 1
+}
+
+pure flow gpLengthK3(length: Int) -> Int
+contract {
+  intent { "Accept nonnegative array lengths, including empty arrays." }
+  effects {}
+}
+{
+  if length < 0 { return -1 }
+  return 1
+}
+
+pure flow gpBoundsK3(lower: Int, upper: Int, length: Int) -> Int
+contract {
+  intent { "Prove that every index in an interval is within an array; otherwise withhold." }
+  effects {}
+}
+{
+  if lower > upper { return -1 }
+  if length < 0 { return -1 }
+  if lower < 0 { return 0 }
+  if upper >= length { return 0 }
+  return 1
+}
+
+pure flow gpEnsureFailureK3(value: Int, requiredLower: Int, requiredUpper: Int) -> Int
+contract {
+  intent { "Verify a concrete violation of an inclusive ensure guard." }
+  effects {}
+}
+{
+  if requiredLower > requiredUpper { return -1 }
+  if value < requiredLower { return 1 }
+  if value > requiredUpper { return 1 }
+  return -1
+}
+
+pure flow gpBoundsFailureK3(value: Int, length: Int) -> Int
+contract {
+  intent { "Verify a concrete array access outside the array." }
+  effects {}
+}
+{
+  if length < 0 { return -1 }
+  if value < 0 { return 1 }
+  if value >= length { return 1 }
+  return -1
+}
+
+pure flow gpCoverageK3(checked: Int, expected: Int) -> Int
+contract {
+  intent { "Require every program node to be checked; partial coverage is unknown." }
+  effects {}
+}
+{
+  if expected < 1 { return -1 }
+  if expected > 32 { return -1 }
+  if checked < 0 { return -1 }
+  if checked > expected { return -1 }
+  if checked < expected { return 0 }
+  return 1
+}
+
+pure flow gpGuardCountK3(guards: Int) -> Int
+contract {
+  intent { "Require at least one overflow, ensure or bounds guard in the program." }
+  effects {}
+}
+{
+  if guards < 0 { return -1 }
+  if guards > 32 { return -1 }
+  if guards == 0 { return 0 }
+  return 1
+}
+
+pure flow gpAdmitK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require verification, problem binding, immutable inputs, fresh authorization and an active request." }
+  effects {}
+}
+{
+  return gpAndK3(verified, gpAndK3(binding, gpAndK3(immutable, gpAndK3(authorized, active))))
+}
+
+pure flow gpExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}

@@ -1,0 +1,3124 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "guard-proof",
+      "source": "guard_proof.fungi",
+      "tests": [
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            1,
+            2147483647,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            1,
+            -2147483648,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            3,
+            -2147483648,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            2,
+            -2147483648,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            2,
+            2147483647,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            2,
+            0,
+            -2147483648
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            2,
+            -2147483648,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            3,
+            -2147483648,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            2,
+            2,
+            -2147483648
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            3,
+            2,
+            -2147483648
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            3,
+            -1073741824,
+            -2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            3,
+            46341,
+            46341
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            1,
+            2,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            2,
+            2,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            3,
+            2,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            4,
+            2147483647,
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpOverflowK3",
+          "args": [
+            -128,
+            2147483647,
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            1,
+            2,
+            3,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            2,
+            2,
+            3,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            3,
+            2,
+            3,
+            6
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            4,
+            2,
+            3,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            4,
+            2,
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            4,
+            3,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            4,
+            3,
+            2,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            5,
+            2,
+            3,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            5,
+            2,
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            5,
+            3,
+            2,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            5,
+            3,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            0,
+            2,
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpExactK3",
+          "args": [
+            -128,
+            2,
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpEvidenceK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpEvidenceK3",
+          "args": [
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpEvidenceK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpEvidenceK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpEvidenceK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpEvidenceK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpShapeK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpShapeK3",
+          "args": [
+            8,
+            32
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpShapeK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpShapeK3",
+          "args": [
+            9,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpShapeK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpShapeK3",
+          "args": [
+            1,
+            33
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpShapeK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpReferenceK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpReferenceK3",
+          "args": [
+            39,
+            40
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpReferenceK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpReferenceK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpReferenceK3",
+          "args": [
+            40,
+            41
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpReferenceK3",
+          "args": [
+            0,
+            41
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpReferenceK3",
+          "args": [
+            -1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpReferenceK3",
+          "args": [
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpReferenceK3",
+          "args": [
+            2,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpIntervalK3",
+          "args": [
+            -2147483648,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpIntervalK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpIntervalK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpMemberK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMemberK3",
+          "args": [
+            2,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMemberK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpMemberK3",
+          "args": [
+            3,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpMemberK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpSameK3",
+          "args": [
+            0,
+            2,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSameK3",
+          "args": [
+            0,
+            2,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpSameK3",
+          "args": [
+            0,
+            2,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpSameK3",
+          "args": [
+            2,
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            0,
+            1,
+            2,
+            3,
+            0,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            3,
+            2,
+            1,
+            0,
+            0,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            1,
+            0,
+            3,
+            2,
+            0,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            1,
+            3,
+            0,
+            2,
+            0,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            -1,
+            1,
+            2,
+            3,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            1,
+            -1,
+            2,
+            3,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            1,
+            2,
+            -1,
+            3,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            1,
+            2,
+            3,
+            -1,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            4,
+            0,
+            2,
+            3,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            0,
+            4,
+            2,
+            3,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            0,
+            1,
+            4,
+            3,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            0,
+            1,
+            2,
+            4,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            1,
+            1,
+            2,
+            3,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            0,
+            1,
+            2,
+            2,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpHullK3",
+          "args": [
+            -2147483648,
+            0,
+            1,
+            2147483647,
+            -2147483648,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpUpperK3",
+          "args": [
+            3,
+            0,
+            1,
+            2,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpUpperK3",
+          "args": [
+            0,
+            3,
+            1,
+            2,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpUpperK3",
+          "args": [
+            0,
+            1,
+            3,
+            2,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpUpperK3",
+          "args": [
+            0,
+            1,
+            2,
+            3,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpUpperK3",
+          "args": [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpEnsureK3",
+          "args": [
+            0,
+            2,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpEnsureK3",
+          "args": [
+            -1,
+            2,
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpEnsureK3",
+          "args": [
+            0,
+            3,
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpEnsureK3",
+          "args": [
+            2,
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpEnsureK3",
+          "args": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpEnsureK3",
+          "args": [
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpLengthK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpLengthK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpLengthK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpLengthK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpLengthK3",
+          "args": [
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpBoundsK3",
+          "args": [
+            0,
+            2,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpBoundsK3",
+          "args": [
+            0,
+            3,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpBoundsK3",
+          "args": [
+            -1,
+            2,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpBoundsK3",
+          "args": [
+            2,
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpBoundsK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpBoundsK3",
+          "args": [
+            0,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpBoundsK3",
+          "args": [
+            0,
+            2147483646,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpEnsureFailureK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpEnsureFailureK3",
+          "args": [
+            3,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpEnsureFailureK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpEnsureFailureK3",
+          "args": [
+            2,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpEnsureFailureK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpEnsureFailureK3",
+          "args": [
+            3,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpBoundsFailureK3",
+          "args": [
+            -1,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpBoundsFailureK3",
+          "args": [
+            3,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpBoundsFailureK3",
+          "args": [
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpBoundsFailureK3",
+          "args": [
+            2,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpBoundsFailureK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpBoundsFailureK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpCoverageK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpCoverageK3",
+          "args": [
+            32,
+            32
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpCoverageK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpCoverageK3",
+          "args": [
+            31,
+            32
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpCoverageK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpCoverageK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpCoverageK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpCoverageK3",
+          "args": [
+            33,
+            33
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpGuardCountK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpGuardCountK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpGuardCountK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpGuardCountK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpGuardCountK3",
+          "args": [
+            32
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpGuardCountK3",
+          "args": [
+            33
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            -128,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            -128,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            1,
+            -128,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            -2,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            -2147483648,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            -2147483648,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            -2147483648,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            1073741824,
+            -2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            46341,
+            46341
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            3,
+            -7
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            -7,
+            -3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            2147483647,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            2147483647,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            -2147483648,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            -2147483648,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            2147483647,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            -2147483648,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            0,
+            -2147483648
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            -2147483648,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            2,
+            -2147483648
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            2147483647,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            2,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            -2,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            2147483647,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            -2147483648,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            2147483647,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            -2147483648,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            0,
+            -2147483648
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            2,
+            -2147483648
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            -1073741824,
+            -2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            -1073741824,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            46341,
+            46341
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            3,
+            -7
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            -7,
+            -3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            2147483647,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            2,
+            3,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            -2,
+            -3,
+            -5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            2147483647,
+            -1,
+            2147483646
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            -2147483648,
+            0,
+            -2147483648
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            -2147483648,
+            2,
+            -2147483646
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            -1,
+            -1,
+            -2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            1073741824,
+            -2,
+            1073741822
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            -1073741824,
+            2,
+            -1073741822
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            3,
+            -7,
+            -4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            2147483647,
+            0,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            2,
+            3,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            2,
+            3,
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            2147483647,
+            1,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            -2147483648,
+            -1,
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAddExactK3",
+          "args": [
+            100,
+            100,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpSubExactK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubExactK3",
+          "args": [
+            -2,
+            3,
+            -5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubExactK3",
+          "args": [
+            2147483647,
+            1,
+            2147483646
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubExactK3",
+          "args": [
+            -1,
+            -1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubExactK3",
+          "args": [
+            -1073741824,
+            -2,
+            -1073741822
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubExactK3",
+          "args": [
+            46341,
+            46341,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubExactK3",
+          "args": [
+            2147483647,
+            0,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubExactK3",
+          "args": [
+            5,
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpSubExactK3",
+          "args": [
+            -2147483648,
+            1,
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpSubExactK3",
+          "args": [
+            2147483647,
+            -1,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            2,
+            3,
+            6
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            -2,
+            3,
+            -6
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            -2,
+            -3,
+            6
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            2147483647,
+            1,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            -2147483648,
+            1,
+            -2147483648
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            2147483647,
+            -1,
+            -2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            0,
+            -2147483648,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            -1,
+            -1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            1073741824,
+            -2,
+            -2147483648
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            -1073741824,
+            2,
+            -2147483648
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            3,
+            -7,
+            -21
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            -7,
+            -3,
+            21
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            2147483647,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            -1,
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            3,
+            3,
+            10
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            -3,
+            3,
+            -10
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            3,
+            3,
+            12
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            -3,
+            3,
+            -12
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpMulExactK3",
+          "args": [
+            -1,
+            -2147483648,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            -128,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAndK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            2147483646,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpAddFitsK3",
+          "args": [
+            -2147483647,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            2147483646,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpSubFitsK3",
+          "args": [
+            -2147483647,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "gpMulFitsK3",
+          "args": [
+            -1073741823,
+            -2
+          ],
+          "expected": 1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "claim": "gpAddFitsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow gpAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left >= upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M02",
+          "claim": "gpAddFitsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow gpAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left <= lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M03",
+          "claim": "gpAddFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow gpAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 1 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M04",
+          "claim": "gpAddFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow gpAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 1 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M05",
+          "claim": "gpSubFitsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow gpSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left >= upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M06",
+          "claim": "gpSubFitsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow gpSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left <= lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M07",
+          "claim": "gpSubFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow gpSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 1 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M08",
+          "claim": "gpSubFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow gpSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 1 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M09",
+          "claim": "gpMulFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 1 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "gpMulFitsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left >= positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "gpMulFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 1 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "gpMulFitsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right <= negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "gpMulFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 1 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "gpMulFitsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left <= mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "gpMulFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "gpMulFitsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left <= productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "gpAddExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "gpAddExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual >= 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "gpAddExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum + claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "gpAddExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return 1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "gpAddExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return 1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "gpSubExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpSubExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed difference by reversing the subtraction.\" }\n  effects {}\n}\n{\n  return gpAddExactK3(claimed, right, left)\n}\n",
+          "replace": "pure flow gpSubExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed difference by reversing the subtraction.\" }\n  effects {}\n}\n{\n  return gpAddExactK3(left, right, claimed)\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "gpMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return -1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "gpMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 1) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "gpMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return 1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "gpMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return -1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "gpMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return 1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "gpMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow gpMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return gpAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return -1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "gpAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "gpAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 0 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "gpAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return 1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "gpAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return 1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "gpAndK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 1 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "gpAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return 1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "gpAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return 1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "gpAndK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "gpEvidenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpEvidenceK3(evidence: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence.\" }\n  effects {}\n}\n{\n  if evidence == 1 { return 1 }\n  if evidence == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow gpEvidenceK3(evidence: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence.\" }\n  effects {}\n}\n{\n  if evidence == 1 { return 1 }\n  if evidence == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "gpEvidenceK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpEvidenceK3(evidence: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence.\" }\n  effects {}\n}\n{\n  if evidence == 1 { return 1 }\n  if evidence == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow gpEvidenceK3(evidence: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence.\" }\n  effects {}\n}\n{\n  if evidence == 1 { return 1 }\n  if evidence == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "gpShapeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpShapeK3(inputs: Int, nodes: Int) -> Int\ncontract {\n  intent { \"Accept one to eight inputs and one to thirty-two program nodes.\" }\n  effects {}\n}\n{\n  if inputs < 1 { return -1 }\n  if inputs > 8 { return -1 }\n  if nodes < 1 { return -1 }\n  if nodes > 32 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpShapeK3(inputs: Int, nodes: Int) -> Int\ncontract {\n  intent { \"Accept one to eight inputs and one to thirty-two program nodes.\" }\n  effects {}\n}\n{\n  if inputs < 0 { return -1 }\n  if inputs > 8 { return -1 }\n  if nodes < 1 { return -1 }\n  if nodes > 32 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "gpShapeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpShapeK3(inputs: Int, nodes: Int) -> Int\ncontract {\n  intent { \"Accept one to eight inputs and one to thirty-two program nodes.\" }\n  effects {}\n}\n{\n  if inputs < 1 { return -1 }\n  if inputs > 8 { return -1 }\n  if nodes < 1 { return -1 }\n  if nodes > 32 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpShapeK3(inputs: Int, nodes: Int) -> Int\ncontract {\n  intent { \"Accept one to eight inputs and one to thirty-two program nodes.\" }\n  effects {}\n}\n{\n  if inputs < 1 { return -1 }\n  if inputs > 9 { return -1 }\n  if nodes < 1 { return -1 }\n  if nodes > 32 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "gpShapeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpShapeK3(inputs: Int, nodes: Int) -> Int\ncontract {\n  intent { \"Accept one to eight inputs and one to thirty-two program nodes.\" }\n  effects {}\n}\n{\n  if inputs < 1 { return -1 }\n  if inputs > 8 { return -1 }\n  if nodes < 1 { return -1 }\n  if nodes > 32 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpShapeK3(inputs: Int, nodes: Int) -> Int\ncontract {\n  intent { \"Accept one to eight inputs and one to thirty-two program nodes.\" }\n  effects {}\n}\n{\n  if inputs < 1 { return -1 }\n  if inputs > 8 { return -1 }\n  if nodes < 0 { return -1 }\n  if nodes > 32 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "gpShapeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpShapeK3(inputs: Int, nodes: Int) -> Int\ncontract {\n  intent { \"Accept one to eight inputs and one to thirty-two program nodes.\" }\n  effects {}\n}\n{\n  if inputs < 1 { return -1 }\n  if inputs > 8 { return -1 }\n  if nodes < 1 { return -1 }\n  if nodes > 32 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpShapeK3(inputs: Int, nodes: Int) -> Int\ncontract {\n  intent { \"Accept one to eight inputs and one to thirty-two program nodes.\" }\n  effects {}\n}\n{\n  if inputs < 1 { return -1 }\n  if inputs > 8 { return -1 }\n  if nodes < 1 { return -1 }\n  if nodes > 33 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "gpReferenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or earlier program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 40 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or earlier program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return 1 }\n  if available > 40 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "gpReferenceK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or earlier program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 40 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or earlier program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 41 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "gpReferenceK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or earlier program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 40 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or earlier program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 40 { return -1 }\n  if index < -1 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "gpReferenceK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or earlier program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 40 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or earlier program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 40 { return -1 }\n  if index < 0 { return -1 }\n  if index > available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "gpIntervalK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty signed 32-bit integer interval.\" }\n  effects {}\n}\n{\n  if lower <= upper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty signed 32-bit integer interval.\" }\n  effects {}\n}\n{\n  if lower < upper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "gpMemberK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a concrete value to belong to its declared interval.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a concrete value to belong to its declared interval.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value <= lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "gpMemberK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a concrete value to belong to its declared interval.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a concrete value to belong to its declared interval.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return -1 }\n  if value >= upper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "gpMemberK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a concrete value to belong to its declared interval.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a concrete value to belong to its declared interval.\" }\n  effects {}\n}\n{\n  if lower > upper { return 1 }\n  if value < lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "gpSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpSameK3(actualLower: Int, actualUpper: Int, claimedLower: Int, claimedUpper: Int) -> Int\ncontract {\n  intent { \"Require an exact interval or constant to match its certificate.\" }\n  effects {}\n}\n{\n  if actualLower > actualUpper { return -1 }\n  if actualLower != claimedLower { return -1 }\n  if actualUpper != claimedUpper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpSameK3(actualLower: Int, actualUpper: Int, claimedLower: Int, claimedUpper: Int) -> Int\ncontract {\n  intent { \"Require an exact interval or constant to match its certificate.\" }\n  effects {}\n}\n{\n  if actualLower > actualUpper { return 1 }\n  if actualLower != claimedLower { return -1 }\n  if actualUpper != claimedUpper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "gpSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpSameK3(actualLower: Int, actualUpper: Int, claimedLower: Int, claimedUpper: Int) -> Int\ncontract {\n  intent { \"Require an exact interval or constant to match its certificate.\" }\n  effects {}\n}\n{\n  if actualLower > actualUpper { return -1 }\n  if actualLower != claimedLower { return -1 }\n  if actualUpper != claimedUpper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpSameK3(actualLower: Int, actualUpper: Int, claimedLower: Int, claimedUpper: Int) -> Int\ncontract {\n  intent { \"Require an exact interval or constant to match its certificate.\" }\n  effects {}\n}\n{\n  if actualLower > actualUpper { return -1 }\n  if actualLower != claimedLower { return 1 }\n  if actualUpper != claimedUpper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "gpSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpSameK3(actualLower: Int, actualUpper: Int, claimedLower: Int, claimedUpper: Int) -> Int\ncontract {\n  intent { \"Require an exact interval or constant to match its certificate.\" }\n  effects {}\n}\n{\n  if actualLower > actualUpper { return -1 }\n  if actualLower != claimedLower { return -1 }\n  if actualUpper != claimedUpper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpSameK3(actualLower: Int, actualUpper: Int, claimedLower: Int, claimedUpper: Int) -> Int\ncontract {\n  intent { \"Require an exact interval or constant to match its certificate.\" }\n  effects {}\n}\n{\n  if actualLower > actualUpper { return -1 }\n  if actualLower != claimedLower { return -1 }\n  if actualUpper != claimedUpper { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "gpExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpAddExactK3(left, right, claimed)\n    2 => return gpSubExactK3(left, right, claimed)\n    3 => return gpMulExactK3(left, right, claimed)\n    4 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpSubExactK3(left, right, claimed)\n    2 => return gpSubExactK3(left, right, claimed)\n    3 => return gpMulExactK3(left, right, claimed)\n    4 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "gpExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpAddExactK3(left, right, claimed)\n    2 => return gpSubExactK3(left, right, claimed)\n    3 => return gpMulExactK3(left, right, claimed)\n    4 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpAddExactK3(left, right, claimed)\n    2 => return gpAddExactK3(left, right, claimed)\n    3 => return gpMulExactK3(left, right, claimed)\n    4 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "gpExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpAddExactK3(left, right, claimed)\n    2 => return gpSubExactK3(left, right, claimed)\n    3 => return gpMulExactK3(left, right, claimed)\n    4 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpAddExactK3(left, right, claimed)\n    2 => return gpSubExactK3(left, right, claimed)\n    3 => return gpAddExactK3(left, right, claimed)\n    4 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "gpExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpAddExactK3(left, right, claimed)\n    2 => return gpSubExactK3(left, right, claimed)\n    3 => return gpMulExactK3(left, right, claimed)\n    4 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpAddExactK3(left, right, claimed)\n    2 => return gpSubExactK3(left, right, claimed)\n    3 => return gpMulExactK3(left, right, claimed)\n    4 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "gpExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpAddExactK3(left, right, claimed)\n    2 => return gpSubExactK3(left, right, claimed)\n    3 => return gpMulExactK3(left, right, claimed)\n    4 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpAddExactK3(left, right, claimed)\n    2 => return gpSubExactK3(left, right, claimed)\n    3 => return gpMulExactK3(left, right, claimed)\n    4 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "gpExactK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpAddExactK3(left, right, claimed)\n    2 => return gpSubExactK3(left, right, claimed)\n    3 => return gpMulExactK3(left, right, claimed)\n    4 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow gpExactK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact result of addition, subtraction, multiplication, minimum or maximum.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return gpAddExactK3(left, right, claimed)\n    2 => return gpSubExactK3(left, right, claimed)\n    3 => return gpMulExactK3(left, right, claimed)\n    4 => {\n      if left <= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    5 => {\n      if left >= right {\n        if claimed == left { return 1 }\n        return -1\n      }\n      if claimed == right { return 1 }\n      return -1\n    }\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "gpOverflowK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpOverflowK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete arithmetic operation overflows signed 32-bit integers.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if gpAddFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    2 => {\n      if gpSubFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    3 => {\n      if gpMulFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow gpOverflowK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete arithmetic operation overflows signed 32-bit integers.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if gpAddFitsK3(left, right) == 1 { return 1 }\n      return -1\n    }\n    2 => {\n      if gpSubFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    3 => {\n      if gpMulFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "gpOverflowK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpOverflowK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete arithmetic operation overflows signed 32-bit integers.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if gpAddFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    2 => {\n      if gpSubFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    3 => {\n      if gpMulFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow gpOverflowK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete arithmetic operation overflows signed 32-bit integers.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if gpAddFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    2 => {\n      if gpSubFitsK3(left, right) == 1 { return 1 }\n      return -1\n    }\n    3 => {\n      if gpMulFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "gpOverflowK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpOverflowK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete arithmetic operation overflows signed 32-bit integers.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if gpAddFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    2 => {\n      if gpSubFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    3 => {\n      if gpMulFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow gpOverflowK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete arithmetic operation overflows signed 32-bit integers.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if gpAddFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    2 => {\n      if gpSubFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    3 => {\n      if gpMulFitsK3(left, right) == 1 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "gpOverflowK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpOverflowK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete arithmetic operation overflows signed 32-bit integers.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if gpAddFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    2 => {\n      if gpSubFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    3 => {\n      if gpMulFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow gpOverflowK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete arithmetic operation overflows signed 32-bit integers.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if gpAddFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    2 => {\n      if gpSubFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    3 => {\n      if gpMulFitsK3(left, right) == 0 { return 1 }\n      return -1\n    }\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "gpHullK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n",
+          "replace": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return 1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "gpHullK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n",
+          "replace": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return 1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "gpHullK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n",
+          "replace": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return 1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "gpHullK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n",
+          "replace": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return 1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M68",
+          "claim": "gpHullK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n",
+          "replace": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return 1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M69",
+          "claim": "gpHullK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n",
+          "replace": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return 1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M70",
+          "claim": "gpHullK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n",
+          "replace": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return 1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M71",
+          "claim": "gpHullK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n",
+          "replace": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return 1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M72",
+          "claim": "gpHullK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n",
+          "replace": "pure flow gpHullK3(first: Int, second: Int, third: Int, fourth: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require the claimed interval to be the exact hull of four corner results.\" }\n  effects {}\n}\n{\n  if first < lower { return -1 }\n  if second < lower { return -1 }\n  if third < lower { return -1 }\n  if fourth < lower { return -1 }\n  if first > upper { return -1 }\n  if second > upper { return -1 }\n  if third > upper { return -1 }\n  if fourth > upper { return -1 }\n  if lower > upper { return -1 }\n  if first < lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if second == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if third == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  if fourth == lower { return gpUpperK3(first, second, third, fourth, upper) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M73",
+          "claim": "gpUpperK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpUpperK3(first: Int, second: Int, third: Int, fourth: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require at least one corner result to attain the claimed upper endpoint.\" }\n  effects {}\n}\n{\n  if first == upper { return 1 }\n  if second == upper { return 1 }\n  if third == upper { return 1 }\n  if fourth == upper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpUpperK3(first: Int, second: Int, third: Int, fourth: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require at least one corner result to attain the claimed upper endpoint.\" }\n  effects {}\n}\n{\n  if first == upper { return 1 }\n  if second == upper { return 1 }\n  if third == upper { return 1 }\n  if fourth == upper { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M74",
+          "claim": "gpUpperK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpUpperK3(first: Int, second: Int, third: Int, fourth: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require at least one corner result to attain the claimed upper endpoint.\" }\n  effects {}\n}\n{\n  if first == upper { return 1 }\n  if second == upper { return 1 }\n  if third == upper { return 1 }\n  if fourth == upper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpUpperK3(first: Int, second: Int, third: Int, fourth: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require at least one corner result to attain the claimed upper endpoint.\" }\n  effects {}\n}\n{\n  if first == upper { return 1 }\n  if second == upper { return 1 }\n  if third == upper { return 1 }\n  if fourth == upper { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M75",
+          "claim": "gpEnsureK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpEnsureK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval satisfies an inclusive ensure guard; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpEnsureK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval satisfies an inclusive ensure guard; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower <= requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M76",
+          "claim": "gpEnsureK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpEnsureK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval satisfies an inclusive ensure guard; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpEnsureK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval satisfies an inclusive ensure guard; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper >= requiredUpper { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M77",
+          "claim": "gpEnsureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpEnsureK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval satisfies an inclusive ensure guard; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpEnsureK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval satisfies an inclusive ensure guard; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return 1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M78",
+          "claim": "gpEnsureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpEnsureK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval satisfies an inclusive ensure guard; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpEnsureK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval satisfies an inclusive ensure guard; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return 1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M79",
+          "claim": "gpEnsureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpEnsureK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval satisfies an inclusive ensure guard; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpEnsureK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval satisfies an inclusive ensure guard; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower < requiredLower { return 1 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M80",
+          "claim": "gpLengthK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpLengthK3(length: Int) -> Int\ncontract {\n  intent { \"Accept nonnegative array lengths, including empty arrays.\" }\n  effects {}\n}\n{\n  if length < 0 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpLengthK3(length: Int) -> Int\ncontract {\n  intent { \"Accept nonnegative array lengths, including empty arrays.\" }\n  effects {}\n}\n{\n  if length <= 0 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M81",
+          "claim": "gpLengthK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpLengthK3(length: Int) -> Int\ncontract {\n  intent { \"Accept nonnegative array lengths, including empty arrays.\" }\n  effects {}\n}\n{\n  if length < 0 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow gpLengthK3(length: Int) -> Int\ncontract {\n  intent { \"Accept nonnegative array lengths, including empty arrays.\" }\n  effects {}\n}\n{\n  if length < 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M82",
+          "claim": "gpBoundsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Prove that every index in an interval is within an array; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return -1 }\n  if lower < 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Prove that every index in an interval is within an array; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return -1 }\n  if lower <= 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M83",
+          "claim": "gpBoundsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Prove that every index in an interval is within an array; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return -1 }\n  if lower < 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Prove that every index in an interval is within an array; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return -1 }\n  if lower < 0 { return 0 }\n  if upper > length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M84",
+          "claim": "gpBoundsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Prove that every index in an interval is within an array; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return -1 }\n  if lower < 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Prove that every index in an interval is within an array; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return 1 }\n  if length < 0 { return -1 }\n  if lower < 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M85",
+          "claim": "gpBoundsK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Prove that every index in an interval is within an array; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return -1 }\n  if lower < 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Prove that every index in an interval is within an array; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return 1 }\n  if lower < 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M86",
+          "claim": "gpEnsureFailureK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpEnsureFailureK3(value: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Verify a concrete violation of an inclusive ensure guard.\" }\n  effects {}\n}\n{\n  if requiredLower > requiredUpper { return -1 }\n  if value < requiredLower { return 1 }\n  if value > requiredUpper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpEnsureFailureK3(value: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Verify a concrete violation of an inclusive ensure guard.\" }\n  effects {}\n}\n{\n  if requiredLower > requiredUpper { return -1 }\n  if value <= requiredLower { return 1 }\n  if value > requiredUpper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M87",
+          "claim": "gpEnsureFailureK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpEnsureFailureK3(value: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Verify a concrete violation of an inclusive ensure guard.\" }\n  effects {}\n}\n{\n  if requiredLower > requiredUpper { return -1 }\n  if value < requiredLower { return 1 }\n  if value > requiredUpper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpEnsureFailureK3(value: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Verify a concrete violation of an inclusive ensure guard.\" }\n  effects {}\n}\n{\n  if requiredLower > requiredUpper { return -1 }\n  if value < requiredLower { return 1 }\n  if value >= requiredUpper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M88",
+          "claim": "gpEnsureFailureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpEnsureFailureK3(value: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Verify a concrete violation of an inclusive ensure guard.\" }\n  effects {}\n}\n{\n  if requiredLower > requiredUpper { return -1 }\n  if value < requiredLower { return 1 }\n  if value > requiredUpper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpEnsureFailureK3(value: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Verify a concrete violation of an inclusive ensure guard.\" }\n  effects {}\n}\n{\n  if requiredLower > requiredUpper { return 1 }\n  if value < requiredLower { return 1 }\n  if value > requiredUpper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M89",
+          "claim": "gpBoundsFailureK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpBoundsFailureK3(value: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify a concrete array access outside the array.\" }\n  effects {}\n}\n{\n  if length < 0 { return -1 }\n  if value < 0 { return 1 }\n  if value >= length { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpBoundsFailureK3(value: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify a concrete array access outside the array.\" }\n  effects {}\n}\n{\n  if length < 0 { return -1 }\n  if value <= 0 { return 1 }\n  if value >= length { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M90",
+          "claim": "gpBoundsFailureK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpBoundsFailureK3(value: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify a concrete array access outside the array.\" }\n  effects {}\n}\n{\n  if length < 0 { return -1 }\n  if value < 0 { return 1 }\n  if value >= length { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpBoundsFailureK3(value: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify a concrete array access outside the array.\" }\n  effects {}\n}\n{\n  if length < 0 { return -1 }\n  if value < 0 { return 1 }\n  if value > length { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M91",
+          "claim": "gpBoundsFailureK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpBoundsFailureK3(value: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify a concrete array access outside the array.\" }\n  effects {}\n}\n{\n  if length < 0 { return -1 }\n  if value < 0 { return 1 }\n  if value >= length { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpBoundsFailureK3(value: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify a concrete array access outside the array.\" }\n  effects {}\n}\n{\n  if length < 0 { return 1 }\n  if value < 0 { return 1 }\n  if value >= length { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M92",
+          "claim": "gpCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require every program node to be checked; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require every program node to be checked; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return 1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M93",
+          "claim": "gpCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require every program node to be checked; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require every program node to be checked; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 33 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M94",
+          "claim": "gpCoverageK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require every program node to be checked; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require every program node to be checked; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return 1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M95",
+          "claim": "gpCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require every program node to be checked; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require every program node to be checked; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return 1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M96",
+          "claim": "gpCoverageK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow gpCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require every program node to be checked; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require every program node to be checked; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M97",
+          "claim": "gpGuardCountK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow gpGuardCountK3(guards: Int) -> Int\ncontract {\n  intent { \"Require at least one overflow, ensure or bounds guard in the program.\" }\n  effects {}\n}\n{\n  if guards < 0 { return -1 }\n  if guards > 32 { return -1 }\n  if guards == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpGuardCountK3(guards: Int) -> Int\ncontract {\n  intent { \"Require at least one overflow, ensure or bounds guard in the program.\" }\n  effects {}\n}\n{\n  if guards < 0 { return 1 }\n  if guards > 32 { return -1 }\n  if guards == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M98",
+          "claim": "gpGuardCountK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow gpGuardCountK3(guards: Int) -> Int\ncontract {\n  intent { \"Require at least one overflow, ensure or bounds guard in the program.\" }\n  effects {}\n}\n{\n  if guards < 0 { return -1 }\n  if guards > 32 { return -1 }\n  if guards == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpGuardCountK3(guards: Int) -> Int\ncontract {\n  intent { \"Require at least one overflow, ensure or bounds guard in the program.\" }\n  effects {}\n}\n{\n  if guards < 0 { return -1 }\n  if guards > 33 { return -1 }\n  if guards == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M99",
+          "claim": "gpGuardCountK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpGuardCountK3(guards: Int) -> Int\ncontract {\n  intent { \"Require at least one overflow, ensure or bounds guard in the program.\" }\n  effects {}\n}\n{\n  if guards < 0 { return -1 }\n  if guards > 32 { return -1 }\n  if guards == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow gpGuardCountK3(guards: Int) -> Int\ncontract {\n  intent { \"Require at least one overflow, ensure or bounds guard in the program.\" }\n  effects {}\n}\n{\n  if guards < 0 { return -1 }\n  if guards > 32 { return -1 }\n  if guards == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M100",
+          "claim": "gpAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow gpAdmitK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable inputs, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return gpAndK3(verified, gpAndK3(binding, gpAndK3(immutable, gpAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow gpAdmitK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable inputs, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return gpAndK3(1, gpAndK3(binding, gpAndK3(immutable, gpAndK3(authorized, active))))\n}\n"
+        },
+        {
+          "id": "M101",
+          "claim": "gpAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow gpAdmitK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable inputs, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return gpAndK3(verified, gpAndK3(binding, gpAndK3(immutable, gpAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow gpAdmitK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable inputs, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return gpAndK3(verified, gpAndK3(1, gpAndK3(immutable, gpAndK3(authorized, active))))\n}\n"
+        },
+        {
+          "id": "M102",
+          "claim": "gpAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow gpAdmitK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable inputs, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return gpAndK3(verified, gpAndK3(binding, gpAndK3(immutable, gpAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow gpAdmitK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable inputs, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return gpAndK3(verified, gpAndK3(binding, gpAndK3(1, gpAndK3(authorized, active))))\n}\n"
+        },
+        {
+          "id": "M103",
+          "claim": "gpAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow gpAdmitK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable inputs, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return gpAndK3(verified, gpAndK3(binding, gpAndK3(immutable, gpAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow gpAdmitK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable inputs, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return gpAndK3(verified, gpAndK3(binding, gpAndK3(immutable, gpAndK3(1, active))))\n}\n"
+        },
+        {
+          "id": "M104",
+          "claim": "gpAdmitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow gpAdmitK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable inputs, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return gpAndK3(verified, gpAndK3(binding, gpAndK3(immutable, gpAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow gpAdmitK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable inputs, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return gpAndK3(verified, gpAndK3(binding, gpAndK3(immutable, gpAndK3(authorized, 1))))\n}\n"
+        },
+        {
+          "id": "M105",
+          "claim": "gpExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow gpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict >= 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "gpExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow gpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow gpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ],
+      "requireAllClasses": true
+    }
+  ]
+}
