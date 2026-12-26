@@ -1,0 +1,283 @@
+@version 1
+// compiler_v2_aot_policy.fungi - Slice V2-5 Zero-Import WASM Policy Module
+// Cranelift Native AOT Backend Contract, Verus-Verified Rust Trampoline Gate,
+// and WASM-vs-Native Differential Equivalence / SLSA Provenance Attestation (RD-0782 / RD-1300).
+//
+// Zero ambient imports, strict K3 (+1 ADMIT, 0 UNKNOWN, -1 DENY), deterministic pure flows.
+
+pure flow isBinaryFlag(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a strict binary flag (0 or 1); 0 otherwise." }
+  effects {}
+}
+{
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Token(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a strict Kleene K3 token (-1, 0, or 1); 0 otherwise." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow k3And(a: Int, b: Int) -> Int
+contract {
+  intent { "Strict Kleene K3 conjunction: invalid domain -> 0, any -1 -> -1, both +1 -> +1, else 0." }
+  effects {}
+}
+{
+  if isK3Token(a) == 0 { return 0 }
+  if isK3Token(b) == 0 { return 0 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 1 && b == 1 { return 1 }
+  return 0
+}
+
+pure flow stickyDiffByte(prevDiff: Int, byteA: Int, byteB: Int) -> Int
+contract {
+  intent { "Sticky difference accumulator for constant-scan digest equality without early exit." }
+  effects {}
+}
+{
+  if prevDiff != 0 { return 1 }
+  if byteA != byteB { return 1 }
+  return 0
+}
+
+pure flow aotDigestEqualsBytesK3(lenA: Int, lenB: Int) -> Int
+contract {
+  intent { "Constant-scan byte equality over staged linear memory [0..lenA) and [lenA..lenA+lenB) for SHA-256 digest pins (1..128 bytes). Returns +1 match, -1 mismatch, 0 missing/invalid." }
+  effects {}
+}
+{
+  if lenA <= 0 { return 0 }
+  if lenB <= 0 { return 0 }
+  if lenA > 128 { return 0 }
+  if lenB > 128 { return 0 }
+  if lenA != lenB { return -1 }
+  mut idx: Int = 0
+  mut diffFlag: Int = 0
+  while idx < lenA {
+    let byteA: Int = Slice.readU8(0, lenA, idx)
+    let byteB: Int = Slice.readU8(lenA, lenA, idx)
+    diffFlag = stickyDiffByte(diffFlag, byteA, byteB)
+    idx = idx + 1
+  }
+  if diffFlag == 0 { return 1 }
+  return -1
+}
+
+// ============================================================================
+// 1. GIR v2 -> Cranelift CLIF Lowering & Target-Profile Gate
+// ============================================================================
+// Target IDs:
+//   0 = missing/absent
+//   1 = x86_64-pc-windows-msvc
+//   2 = x86_64-unknown-linux-gnu
+//   3 = aarch64-unknown-linux-gnu
+// Calling Convention IDs:
+//   0 = missing/absent
+//   1 = windows_fastcall
+//   2 = system_v
+//   3 = fast (Cranelift non-ABI-stable -> DENY)
+//   4 = cold (Cranelift non-ABI-stable -> DENY)
+
+pure flow validateTargetProfileK3(targetId: Int, callConvId: Int) -> Int
+contract {
+  intent { "Admit allowlisted (TargetIsa, CallConv) pairs only (+1); missing -> 0; unapproved target, mismatched ABI, or non-ABI-stable fast/cold convention -> -1." }
+  effects {}
+}
+{
+  if targetId == 0 { return 0 }
+  if callConvId == 0 { return 0 }
+  if targetId == 1 && callConvId == 1 { return 1 }
+  if targetId == 2 && callConvId == 2 { return 1 }
+  if targetId == 3 && callConvId == 2 { return 1 }
+  return -1
+}
+
+pure flow craneliftOptLevelGateK3(optLevelId: Int) -> Int
+contract {
+  intent { "Validate Cranelift OptLevel (1=none, 2=speed, 3=speed_and_size); 0 missing -> 0; unknown -> -1." }
+  effects {}
+}
+{
+  if optLevelId == 0 { return 0 }
+  if optLevelId == 1 { return 1 }
+  if optLevelId == 2 { return 1 }
+  if optLevelId == 3 { return 1 }
+  return -1
+}
+
+pure flow craneliftCodegenSafetyGateK3(
+  enableProbestack: Int,
+  deterministicCodegen: Int,
+  nanCanonicalization: Int,
+  guardPagesEnabled: Int,
+  explicitBoundsChecks: Int,
+  optLevelId: Int
+) -> Int
+contract {
+  intent { "Enforce Cranelift AOT codegen safety: stack probing, deterministic codegen, NaN canonicalization, valid opt level, and mandatory explicit bounds checks when guard pages are disabled." }
+  effects {}
+}
+{
+  if isBinaryFlag(enableProbestack) == 0 { return 0 }
+  if isBinaryFlag(deterministicCodegen) == 0 { return 0 }
+  if isBinaryFlag(nanCanonicalization) == 0 { return 0 }
+  if isBinaryFlag(guardPagesEnabled) == 0 { return 0 }
+  if isBinaryFlag(explicitBoundsChecks) == 0 { return 0 }
+  let optV: Int = craneliftOptLevelGateK3(optLevelId)
+  if optV != 1 { return optV }
+  if enableProbestack != 1 { return -1 }
+  if deterministicCodegen != 1 { return -1 }
+  if nanCanonicalization != 1 { return -1 }
+  if guardPagesEnabled == 0 && explicitBoundsChecks != 1 { return -1 }
+  return 1
+}
+
+pure flow clifLoweringPlanGateK3(
+  girV2Valid: Int,
+  targetVerdict: Int,
+  codegenVerdict: Int,
+  functionCount: Int,
+  hasUnloweredOpcode: Int
+) -> Int
+contract {
+  intent { "Admit a deterministic CLIF lowering plan (+1) iff GIR v2, target profile, and codegen flags are +1, functionCount > 0, and 0 unlowered opcodes exist." }
+  effects {}
+}
+{
+  if isK3Token(girV2Valid) == 0 { return 0 }
+  if isK3Token(targetVerdict) == 0 { return 0 }
+  if isK3Token(codegenVerdict) == 0 { return 0 }
+  if isBinaryFlag(hasUnloweredOpcode) == 0 { return 0 }
+  if hasUnloweredOpcode == 1 { return -1 }
+  let gateV: Int = k3And(girV2Valid, k3And(targetVerdict, codegenVerdict))
+  if gateV != 1 { return gateV }
+  if functionCount <= 0 { return 0 }
+  return 1
+}
+
+// ============================================================================
+// 2. Verus-Verified Rust Trampoline & Minimal Memory-Owner Admission Gate
+// ============================================================================
+
+pure flow marshalK3ExitCodeK3(ffiReturnCode: Int) -> Int
+contract {
+  intent { "Strict FFI K3 exit-code marshaling: preserve +1/0/-1 exactly and fail closed (-1) on any out-of-domain integer return." }
+  effects {}
+}
+{
+  if ffiReturnCode == 1 { return 1 }
+  if ffiReturnCode == 0 { return 0 }
+  if ffiReturnCode == -1 { return -1 }
+  return -1
+}
+
+pure flow verusTrampolineGateK3(
+  verusVerified: Int,
+  verusErrors: Int,
+  unverifiedUnsafeCount: Int,
+  noUnwindAcrossFfi: Int,
+  abiHashMatch: Int,
+  stackLimitBytes: Int,
+  maxStackLimitBytes: Int,
+  heapLimitBytes: Int,
+  maxHeapLimitBytes: Int
+) -> Int
+contract {
+  intent { "Admit Verus-verified Rust trampoline (+1) iff proof verified with 0 errors, 0 unverified unsafe escapes, panic=abort no-unwind FFI, pinned ABI hash match, and bounded stack/heap limits." }
+  effects {}
+}
+{
+  if isBinaryFlag(verusVerified) == 0 { return 0 }
+  if isBinaryFlag(noUnwindAcrossFfi) == 0 { return 0 }
+  if isK3Token(abiHashMatch) == 0 { return 0 }
+  if verusErrors < 0 { return 0 }
+  if unverifiedUnsafeCount < 0 { return 0 }
+  if stackLimitBytes <= 0 { return 0 }
+  if maxStackLimitBytes <= 0 { return 0 }
+  if heapLimitBytes <= 0 { return 0 }
+  if maxHeapLimitBytes <= 0 { return 0 }
+  if verusVerified != 1 { return -1 }
+  if verusErrors > 0 { return -1 }
+  if unverifiedUnsafeCount > 0 { return -1 }
+  if noUnwindAcrossFfi != 1 { return -1 }
+  if abiHashMatch == -1 { return -1 }
+  if stackLimitBytes > maxStackLimitBytes { return -1 }
+  if heapLimitBytes > maxHeapLimitBytes { return -1 }
+  if abiHashMatch == 0 { return 0 }
+  return 1
+}
+
+// ============================================================================
+// 3. Source-to-Machine Equivalence & SLSA Provenance Attestation (RD-0782/1300)
+// ============================================================================
+
+pure flow provenanceAttestationGateK3(
+  sourceHashK3: Int,
+  girV2HashK3: Int,
+  wasmHashK3: Int,
+  nativeObjHashK3: Int,
+  fixpointBundleHashK3: Int
+) -> Int
+contract {
+  intent { "Bind .fungi source, GIR v2 canonical, WASM, Native AOT object, and compiler fixpoint bundle hashes via strict K3 conjunction (any mismatch -> -1, any missing -> 0, all matched -> +1)." }
+  effects {}
+}
+{
+  let ab: Int = k3And(sourceHashK3, girV2HashK3)
+  let cd: Int = k3And(wasmHashK3, nativeObjHashK3)
+  let abcd: Int = k3And(ab, cd)
+  return k3And(abcd, fixpointBundleHashK3)
+}
+
+pure flow differentialEquivalenceGateK3(
+  vectorCount: Int,
+  mismatchCount: Int,
+  k3DivergenceCount: Int,
+  trapDivergenceCount: Int
+) -> Int
+contract {
+  intent { "Admit Native AOT artifact (+1) iff differential WASM-vs-Native suite ran vectorCount > 0 with 0 value mismatches, 0 K3 verdict divergences, and 0 trap divergences." }
+  effects {}
+}
+{
+  if vectorCount < 0 { return 0 }
+  if mismatchCount < 0 { return 0 }
+  if k3DivergenceCount < 0 { return 0 }
+  if trapDivergenceCount < 0 { return 0 }
+  if mismatchCount > 0 { return -1 }
+  if k3DivergenceCount > 0 { return -1 }
+  if trapDivergenceCount > 0 { return -1 }
+  if vectorCount == 0 { return 0 }
+  return 1
+}
+
+pure flow combineAotAdmissionVerdictsK3(
+  targetV: Int,
+  codegenV: Int,
+  trampolineV: Int,
+  provenanceV: Int,
+  diffParityV: Int
+) -> Int
+contract {
+  intent { "Strict Kleene K3 conjunction across all five Slice V2-5 Native AOT admission gates." }
+  effects {}
+}
+{
+  let a: Int = k3And(targetV, codegenV)
+  let b: Int = k3And(trampolineV, provenanceV)
+  let ab: Int = k3And(a, b)
+  return k3And(ab, diffParityV)
+}

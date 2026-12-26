@@ -1148,6 +1148,24 @@
       "wasmtimeBudgetEnvelopeGateK3",
       "wasmtimeFuelExhaustionExitK3",
       "combinePqThermalVerdictsK3"
+    ],
+    "compiler_v2_aot_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "isK3Token",
+      "k3And",
+      "stickyDiffByte",
+      "aotDigestEqualsBytesK3",
+      "validateTargetProfileK3",
+      "craneliftOptLevelGateK3",
+      "craneliftCodegenSafetyGateK3",
+      "clifLoweringPlanGateK3",
+      "marshalK3ExitCodeK3",
+      "verusTrampolineGateK3",
+      "provenanceAttestationGateK3",
+      "differentialEquivalenceGateK3",
+      "combineAotAdmissionVerdictsK3"
     ]
   },
   "artifacts": {
@@ -1450,6 +1468,18 @@
     "wasm/compiler_v2_pq_thermal_policy.wasm": {
       "bytes": 2949,
       "sha256": "4641b23896fa32eb6fc31e4451c943f0262ad205971049992f2e1602712f4afe"
+    },
+    "src/compiler_v2_aot_policy.fungi": {
+      "bytes": 9028,
+      "sha256": "d9cc39930aad42ac00d7e0367913e01ac33657642743f9b3307eceacd28b527a"
+    },
+    "wasm/compiler_v2_aot_policy.wat": {
+      "bytes": 16806,
+      "sha256": "7f4ff5635f2e1a9b9771911c7eb87a820360ef3b36e323bf807e807aea791bbb"
+    },
+    "wasm/compiler_v2_aot_policy.wasm": {
+      "bytes": 1790,
+      "sha256": "e66cc560de734994e80d84495e32c1336c61e474e22f4e283b4dfdd985b85bac"
     }
   }
 }

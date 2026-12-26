@@ -21,7 +21,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
     ["compiler_diagnostics_policy", "compiler_driver_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_gir_v2_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_self_hosted_fixpoint", "compiler_syntax_safety", "compiler_type_policy",
-    "compiler_v2_lowering_policy", "compiler_v2_memory_link_policy", "compiler_v2_pq_thermal_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
+    "compiler_v2_aot_policy", "compiler_v2_lowering_policy", "compiler_v2_memory_link_policy", "compiler_v2_pq_thermal_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -1610,7 +1610,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   // Live 21-module core-compiler WASM self-compile fixpoint
   const sc = await coreCompiler.runSelfCompileWasmFixpoint({ coreCompilerDir: PKG_ROOT });
   assert.equal(sc.converged, true);
-  assert.equal(sc.moduleCount, 25);
+  assert.equal(sc.moduleCount, 26);
 
   // RD-0528 Tier 1 / Tier 2 & Stage 0 Decision 2 gate
   const rdCurrent = coreCompiler.evaluateRd0528Gate({
@@ -1651,7 +1651,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
-  assert.equal(hygiene.wasmModuleCount, 25);
+  assert.equal(hygiene.wasmModuleCount, 26);
 });
 
 test("Slice V2-1: compiler_gir_v2_policy.wasm dual schema gate, 7 GIR v2 node families, budget K3, lossless v1->v2->v1 round-trip, canonical hash, and 23-file host hygiene", async () => {
@@ -1832,8 +1832,8 @@ test("Slice V2-1: compiler_gir_v2_policy.wasm dual schema gate, 7 GIR v2 node fa
 
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
-  assert.equal(hygiene.hostModuleCount, 26);
-  assert.equal(hygiene.wasmModuleCount, 25);
+  assert.equal(hygiene.hostModuleCount, 27);
+  assert.equal(hygiene.wasmModuleCount, 26);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -1986,8 +1986,8 @@ test("Slice V2-2: compiler_v2_lowering_policy.wasm FUNGI-INT-OVF-002 v2 narrowin
 
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
-  assert.equal(hygiene.hostModuleCount, 26);
-  assert.equal(hygiene.wasmModuleCount, 25);
+  assert.equal(hygiene.hostModuleCount, 27);
+  assert.equal(hygiene.wasmModuleCount, 26);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -2235,8 +2235,8 @@ test("Slice V2-3: compiler_v2_memory_link_policy.wasm Region/CapPtr/SecretBuf ha
   // 8. Host hygiene audit (25 host files, 24 zero-import WASM modules)
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.verdict, 1);
-  assert.equal(hygiene.hostModuleCount, 26);
-  assert.equal(hygiene.wasmModuleCount, 25);
+  assert.equal(hygiene.hostModuleCount, 27);
+  assert.equal(hygiene.wasmModuleCount, 26);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -2483,8 +2483,8 @@ test("Slice V2-4: compiler_v2_pq_thermal_policy.wasm PQ constant-time, FIPS 203-
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
   assert.equal(hygiene.verdict, 1);
-  assert.equal(hygiene.hostModuleCount, 26);
-  assert.equal(hygiene.wasmModuleCount, 25);
+  assert.equal(hygiene.hostModuleCount, 27);
+  assert.equal(hygiene.wasmModuleCount, 26);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -2598,4 +2598,230 @@ test("Slice V2-4 mutation suite: bypassing CT taint, PQ params, fixed-array, the
   }), -1);
   assert.equal(coreCompiler.wasmtimeFuelExhaustionExitK3({ fuelRemaining: -1, epochRemaining: 1 }), -1);
   assert.equal(coreCompiler.wasmtimeFuelExhaustionExitK3({ fuelRemaining: 1, epochRemaining: -1 }), -1);
+});
+
+test("Slice V2-5: compiler_v2_aot_policy.wasm Cranelift Native AOT contract, Verus-verified Rust trampoline gate & WASM-vs-Native equivalence / provenance", async () => {
+  // 1. Zero-import WASM module & export surface check
+  const wasmBytes = fs.readFileSync(path.join(PKG_ROOT, "wasm", "compiler_v2_aot_policy.wasm"));
+  const mod = new WebAssembly.Module(wasmBytes);
+  assert.equal(WebAssembly.Module.imports(mod).length, 0);
+  const v2Aot = coreCompiler.wasmModules.v2AotPolicy;
+  assert.equal(typeof v2Aot.aotDigestEqualsBytesK3, "function");
+  assert.equal(typeof v2Aot.validateTargetProfileK3, "function");
+  assert.equal(typeof v2Aot.craneliftOptLevelGateK3, "function");
+  assert.equal(typeof v2Aot.craneliftCodegenSafetyGateK3, "function");
+  assert.equal(typeof v2Aot.clifLoweringPlanGateK3, "function");
+  assert.equal(typeof v2Aot.marshalK3ExitCodeK3, "function");
+  assert.equal(typeof v2Aot.verusTrampolineGateK3, "function");
+  assert.equal(typeof v2Aot.provenanceAttestationGateK3, "function");
+  assert.equal(typeof v2Aot.differentialEquivalenceGateK3, "function");
+  assert.equal(typeof v2Aot.combineAotAdmissionVerdictsK3, "function");
+
+  // 2. Allowlisted (TargetIsa, CallConv) profiles
+  assert.equal(coreCompiler.validateTargetProfileK3({ targetTriple: "x86_64-pc-windows-msvc", callConv: "windows_fastcall" }), 1);
+  assert.equal(coreCompiler.validateTargetProfileK3({ targetTriple: "x86_64-unknown-linux-gnu", callConv: "system_v" }), 1);
+  assert.equal(coreCompiler.validateTargetProfileK3({ targetTriple: "aarch64-unknown-linux-gnu", callConv: "system_v" }), 1);
+
+  // 3. Cranelift codegen safety flags (guard pages on/off + explicit bounds checks + all 3 opt levels)
+  for (const optLevel of ["none", "speed", "speed_and_size"]) {
+    assert.equal(coreCompiler.craneliftCodegenSafetyGateK3({
+      enableProbestack: true,
+      deterministicCodegen: true,
+      nanCanonicalization: true,
+      guardPagesEnabled: true,
+      explicitBoundsChecks: false,
+      optLevel,
+    }), 1);
+    assert.equal(coreCompiler.craneliftCodegenSafetyGateK3({
+      enableProbestack: true,
+      deterministicCodegen: true,
+      nanCanonicalization: true,
+      guardPagesEnabled: false,
+      explicitBoundsChecks: true,
+      optLevel,
+    }), 1);
+  }
+
+  // 4. Deterministic CLIF lowering plan canonical JSON + SHA-256 digest
+  const girHash = "sha256:" + sha256(Buffer.from("gir-v2-canonical-sample"));
+  const planA = coreCompiler.buildClifLoweringPlan({
+    targetTriple: "x86_64-pc-windows-msvc",
+    callConv: "windows_fastcall",
+    optLevel: "speed",
+    girV2Hash: girHash,
+    functions: [{ name: "z_fn", params: 2, results: 1 }, { name: "a_fn", params: 1, results: 1 }],
+  });
+  const planB = coreCompiler.buildClifLoweringPlan({
+    targetTriple: "x86_64-pc-windows-msvc",
+    callConv: "windows_fastcall",
+    optLevel: "speed",
+    girV2Hash: girHash,
+    functions: [{ name: "a_fn", params: 1, results: 1 }, { name: "z_fn", params: 2, results: 1 }],
+  });
+  assert.equal(planA.verdict, 1);
+  assert.equal(planA.admit, true);
+  assert.equal(planA.digest.startsWith("sha256:") && planA.digest.length, 71);
+  assert.equal(planA.canonicalJson, planB.canonicalJson);
+  assert.equal(planA.digest, planB.digest);
+
+  // 5. Verus-verified Rust trampoline & exact K3 exit-code marshaling
+  const abiHash = sha256(Buffer.from("verus-trampoline-abi-v1"));
+  assert.equal(coreCompiler.marshalK3ExitCodeK3(1), 1);
+  assert.equal(coreCompiler.marshalK3ExitCodeK3(0), 0);
+  assert.equal(coreCompiler.marshalK3ExitCodeK3(-1), -1);
+  assert.equal(coreCompiler.verusTrampolineGateK3({
+    verusVerified: true,
+    verusErrors: 0,
+    unverifiedUnsafeCount: 0,
+    noUnwindAcrossFfi: true,
+    abiHash: "sha256:" + abiHash.toUpperCase(),
+    expectedAbiHash: abiHash,
+    stackLimitBytes: 524288,
+    maxStackLimitBytes: 1048576,
+    heapLimitBytes: 16777216,
+    maxHeapLimitBytes: 67108864,
+  }), 1);
+
+  // 6. Source-to-machine SLSA provenance attestation (RD-0782 / RD-1300)
+  const hSource = sha256(Buffer.from("compiler_v2_aot_policy.fungi"));
+  const hGir = sha256(Buffer.from("fungi.gir.v2.canonical"));
+  const hWasm = sha256(wasmBytes);
+  const hNative = sha256(Buffer.from("native-aot-object-x86_64"));
+  const hFixpoint = sha256(Buffer.from("compiler-fixpoint-bundle-26"));
+  const provInput = {
+    sourceSha256: "sha256:" + hSource,
+    expectedSourceSha256: hSource,
+    girV2Hash: "sha256:" + hGir,
+    expectedGirV2Hash: hGir,
+    wasmSha256: hWasm,
+    expectedWasmSha256: "sha256:" + hWasm,
+    nativeObjSha256: hNative,
+    expectedNativeObjSha256: hNative,
+    fixpointBundleHash: hFixpoint,
+    expectedFixpointBundleHash: hFixpoint,
+  };
+  assert.equal(coreCompiler.provenanceAttestationGateK3(provInput), 1);
+  const provA = coreCompiler.buildSlsaAotProvenance(provInput);
+  const provB = coreCompiler.buildSlsaAotProvenance(provInput);
+  assert.equal(provA.verdict, 1);
+  assert.equal(provA.admit, true);
+  assert.equal(provA.digest.startsWith("sha256:") && provA.digest.length, 71);
+  assert.equal(provA.digest, provB.digest);
+
+  // 7. Differential WASM-vs-Native equivalence & composite admission
+  assert.equal(coreCompiler.differentialEquivalenceGateK3({
+    vectorCount: 256,
+    mismatchCount: 0,
+    k3DivergenceCount: 0,
+    trapDivergenceCount: 0,
+  }), 1);
+
+  const composite = coreCompiler.evaluateNativeAotAdmission({
+    target: { targetTriple: "x86_64-pc-windows-msvc", callConv: "windows_fastcall" },
+    codegen: { enableProbestack: true, deterministicCodegen: true, nanCanonicalization: true, guardPagesEnabled: false, explicitBoundsChecks: true, optLevel: "speed" },
+    trampoline: { verusVerified: true, verusErrors: 0, unverifiedUnsafeCount: 0, noUnwindAcrossFfi: true, abiHash, expectedAbiHash: abiHash },
+    provenance: provInput,
+    differential: { vectorCount: 256, mismatchCount: 0, k3DivergenceCount: 0, trapDivergenceCount: 0 },
+  });
+  assert.equal(composite.verdict, 1);
+  assert.equal(composite.admit, true);
+
+  // 8. Linear-memory zero-scrubbing & host hygiene audit (27 host files, 26 zero-import WASM modules)
+  const memAfter = new Uint8Array(v2Aot.memory.buffer).subarray(0, 256);
+  assert.ok(memAfter.every((byte) => byte === 0), "v2AotPolicy linear memory must be zero-scrubbed");
+
+  const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
+  assert.equal(hygiene.ok, true);
+  assert.equal(hygiene.hostModuleCount, 27);
+  assert.equal(hygiene.wasmModuleCount, 26);
+  assert.equal(hygiene.tsImportCount, 0);
+  assert.equal(hygiene.regexCount, 0);
+  assert.equal(hygiene.setMapCount, 0);
+});
+
+test("Slice V2-5 mutation tests: bypassing Cranelift target/codegen, Verus trampoline, K3 marshaling, SLSA provenance, or differential parity fails closed", () => {
+  const h1 = sha256(Buffer.from("h1"));
+  const h2 = sha256(Buffer.from("h2"));
+  const h3 = sha256(Buffer.from("h3"));
+  const h4 = sha256(Buffer.from("h4"));
+  const h5 = sha256(Buffer.from("h5"));
+  const hTampered = (h1[0] === "0" ? "1" : "0") + h1.slice(1);
+
+  // M1: Target triple & calling convention bypasses (including non-ABI-stable fast/cold)
+  assert.equal(coreCompiler.validateTargetProfileK3({ targetTriple: "", callConv: "windows_fastcall" }), 0);
+  assert.equal(coreCompiler.validateTargetProfileK3({ targetTriple: "x86_64-pc-windows-msvc", callConv: "" }), 0);
+  assert.equal(coreCompiler.validateTargetProfileK3({ targetTriple: "wasm32-unknown-unknown", callConv: "system_v" }), -1);
+  assert.equal(coreCompiler.validateTargetProfileK3({ targetTriple: "x86_64-pc-windows-msvc", callConv: "system_v" }), -1);
+  assert.equal(coreCompiler.validateTargetProfileK3({ targetTriple: "x86_64-unknown-linux-gnu", callConv: "windows_fastcall" }), -1);
+  assert.equal(coreCompiler.validateTargetProfileK3({ targetTriple: "aarch64-unknown-linux-gnu", callConv: "windows_fastcall" }), -1);
+  assert.equal(coreCompiler.validateTargetProfileK3({ targetTriple: "x86_64-pc-windows-msvc", callConv: "fast" }), -1);
+  assert.equal(coreCompiler.validateTargetProfileK3({ targetTriple: "x86_64-unknown-linux-gnu", callConv: "cold" }), -1);
+
+  // M2: Cranelift codegen safety flag bypasses
+  assert.equal(coreCompiler.craneliftCodegenSafetyGateK3({ enableProbestack: false }), -1);
+  assert.equal(coreCompiler.craneliftCodegenSafetyGateK3({ deterministicCodegen: false }), -1);
+  assert.equal(coreCompiler.craneliftCodegenSafetyGateK3({ nanCanonicalization: false }), -1);
+  assert.equal(coreCompiler.craneliftCodegenSafetyGateK3({ guardPagesEnabled: false, explicitBoundsChecks: false }), -1);
+  assert.equal(coreCompiler.craneliftCodegenSafetyGateK3({ optLevel: "unsafe" }), -1);
+  assert.equal(coreCompiler.craneliftCodegenSafetyGateK3({ optLevel: "" }), 0);
+  assert.equal(coreCompiler.craneliftCodegenSafetyGateK3({ enableProbestack: 2 }), 0);
+
+  // M3: CLIF lowering plan bypasses
+  assert.equal(coreCompiler.buildClifLoweringPlan({
+    targetTriple: "x86_64-pc-windows-msvc", callConv: "windows_fastcall", functions: ["f0"], hasUnloweredOpcode: true,
+  }).verdict, -1);
+  assert.equal(coreCompiler.buildClifLoweringPlan({
+    targetTriple: "x86_64-pc-windows-msvc", callConv: "windows_fastcall", functions: [],
+  }).verdict, 0);
+  assert.equal(coreCompiler.buildClifLoweringPlan({
+    targetTriple: "x86_64-pc-windows-msvc", callConv: "windows_fastcall", functions: ["f0"], girV2Valid: -1,
+  }).verdict, -1);
+
+  // M4: Verus trampoline proof, unsafe escape, FFI unwind, ABI pin, and stack/heap bound bypasses
+  const baseTrampoline = {
+    verusVerified: true, verusErrors: 0, unverifiedUnsafeCount: 0, noUnwindAcrossFfi: true,
+    abiHash: h1, expectedAbiHash: h1,
+    stackLimitBytes: 524288, maxStackLimitBytes: 1048576,
+    heapLimitBytes: 16777216, maxHeapLimitBytes: 67108864,
+  };
+  assert.equal(coreCompiler.verusTrampolineGateK3({ ...baseTrampoline, verusVerified: false }), -1);
+  assert.equal(coreCompiler.verusTrampolineGateK3({ ...baseTrampoline, verusErrors: 1 }), -1);
+  assert.equal(coreCompiler.verusTrampolineGateK3({ ...baseTrampoline, unverifiedUnsafeCount: 1 }), -1);
+  assert.equal(coreCompiler.verusTrampolineGateK3({ ...baseTrampoline, noUnwindAcrossFfi: false }), -1);
+  assert.equal(coreCompiler.verusTrampolineGateK3({ ...baseTrampoline, abiHash: hTampered }), -1);
+  assert.equal(coreCompiler.verusTrampolineGateK3({ ...baseTrampoline, abiHash: "" }), 0);
+  assert.equal(coreCompiler.verusTrampolineGateK3({ ...baseTrampoline, stackLimitBytes: 1048577 }), -1);
+  assert.equal(coreCompiler.verusTrampolineGateK3({ ...baseTrampoline, heapLimitBytes: 67108865 }), -1);
+  assert.equal(coreCompiler.verusTrampolineGateK3({ ...baseTrampoline, stackLimitBytes: 0 }), 0);
+
+  // M5: Out-of-domain FFI K3 exit-code marshaling -> fail-closed (-1)
+  for (const bad of [2, -2, 42, -999, 255, NaN, null, undefined, "1"]) {
+    assert.equal(coreCompiler.marshalK3ExitCodeK3(bad), -1);
+  }
+
+  // M6: SLSA provenance hash binding bypasses (missing -> 0, mismatch/malformed -> -1)
+  const baseProv = {
+    sourceSha256: h1, expectedSourceSha256: h1,
+    girV2Hash: h2, expectedGirV2Hash: h2,
+    wasmSha256: h3, expectedWasmSha256: h3,
+    nativeObjSha256: h4, expectedNativeObjSha256: h4,
+    fixpointBundleHash: h5, expectedFixpointBundleHash: h5,
+  };
+  for (const key of ["sourceSha256", "girV2Hash", "wasmSha256", "nativeObjSha256", "fixpointBundleHash"]) {
+    assert.equal(coreCompiler.provenanceAttestationGateK3({ ...baseProv, [key]: "" }), 0, key + " missing must yield 0");
+    assert.equal(coreCompiler.provenanceAttestationGateK3({ ...baseProv, [key]: hTampered === baseProv[key] ? h2 : hTampered }), -1, key + " mismatch must yield -1");
+    assert.equal(coreCompiler.provenanceAttestationGateK3({ ...baseProv, [key]: "not-a-valid-sha256" }), -1, key + " malformed must yield -1");
+  }
+
+  // M7: Differential WASM-vs-Native equivalence bypasses
+  assert.equal(coreCompiler.differentialEquivalenceGateK3({ vectorCount: 0, mismatchCount: 0, k3DivergenceCount: 0, trapDivergenceCount: 0 }), 0);
+  assert.equal(coreCompiler.differentialEquivalenceGateK3({ vectorCount: 10, mismatchCount: 1, k3DivergenceCount: 0, trapDivergenceCount: 0 }), -1);
+  assert.equal(coreCompiler.differentialEquivalenceGateK3({ vectorCount: 10, mismatchCount: 0, k3DivergenceCount: 1, trapDivergenceCount: 0 }), -1);
+  assert.equal(coreCompiler.differentialEquivalenceGateK3({ vectorCount: 10, mismatchCount: 0, k3DivergenceCount: 0, trapDivergenceCount: 1 }), -1);
+  assert.equal(coreCompiler.differentialEquivalenceGateK3({ vectorCount: -1, mismatchCount: 0, k3DivergenceCount: 0, trapDivergenceCount: 0 }), 0);
+
+  // M8: Composite AOT admission conjunction
+  assert.equal(coreCompiler.combineAotAdmissionVerdictsK3({ targetV: 1, codegenV: 1, trampolineV: 1, provenanceV: 1, diffParityV: 0 }), 0);
+  assert.equal(coreCompiler.combineAotAdmissionVerdictsK3({ targetV: 1, codegenV: 1, trampolineV: -1, provenanceV: 1, diffParityV: 1 }), -1);
+  assert.equal(coreCompiler.combineAotAdmissionVerdictsK3({ targetV: 0, codegenV: 1, trampolineV: -1, provenanceV: 1, diffParityV: 1 }), -1);
 });

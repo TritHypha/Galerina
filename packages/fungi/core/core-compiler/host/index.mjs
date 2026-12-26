@@ -674,3 +674,26 @@ export {
   wasmtimeFuelExhaustionExitK3,
   combinePqThermalVerdictsK3,
 } from "./v2-pq-thermal.mjs";
+
+// Slice V2-5 — Cranelift Native AOT Backend Contract, Verus-Verified Rust Trampoline Gate &
+// WASM-vs-Native Differential Equivalence / SLSA Provenance Attestation (WASM-backed)
+export {
+  CLIF_LOWERING_PLAN_SCHEMA,
+  SLSA_AOT_PROVENANCE_SCHEMA,
+  AOT_TARGET_PROFILES,
+  CRANELIFT_CALL_CONVS,
+  CRANELIFT_OPT_LEVELS,
+  DEFAULT_TRAMPOLINE_BOUNDS,
+  isValidSha256Hex,
+  compareDigestPinK3,
+  validateTargetProfileK3,
+  craneliftCodegenSafetyGateK3,
+  buildClifLoweringPlan,
+  marshalK3ExitCodeK3,
+  verusTrampolineGateK3,
+  provenanceAttestationGateK3,
+  buildSlsaAotProvenance,
+  differentialEquivalenceGateK3,
+  combineAotAdmissionVerdictsK3,
+  evaluateNativeAotAdmission,
+} from "./v2-aot-contract.mjs";
