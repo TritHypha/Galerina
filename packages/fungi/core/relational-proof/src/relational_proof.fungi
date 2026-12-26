@@ -1,0 +1,232 @@
+@version 1
+
+/// Slice 19: independent checker for bounded integer difference constraints.
+/// An edge from -> to with bound w means x[to] - x[from] <= w. Node 0 is zero.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. No result removes a runtime guard.
+
+pure flow rpAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow rpEvidenceK3(v: Int) -> Int
+contract {
+  intent { "Preserve internal K3 evidence and deny malformed evidence including wire -128." }
+  effects {}
+}
+{
+  if v == 1 { return 1 }
+  if v == 0 { return 0 }
+  return -1
+}
+
+pure flow rpNodeK3(node: Int, variables: Int) -> Int
+contract {
+  intent { "Accept the zero node and declared variables in a problem of one to sixteen variables." }
+  effects {}
+}
+{
+  if variables < 1 { return -1 }
+  if variables > 16 { return -1 }
+  if node < 0 { return -1 }
+  if node > variables { return -1 }
+  return 1
+}
+
+pure flow rpEdgeK3(from: Int, to: Int, bound: Int, variables: Int) -> Int
+contract {
+  intent { "Validate a difference constraint between declared nodes with a bounded integer weight." }
+  effects {}
+}
+{
+  if bound < -1000 { return -1 }
+  if bound > 1000 { return -1 }
+  return rpAndK3(rpNodeK3(from, variables), rpNodeK3(to, variables))
+}
+
+pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int
+contract {
+  intent { "Normalize an integer branch condition to a difference bound; 2147483647 reports refusal." }
+  effects {}
+}
+{
+  if variable < 1 { return 2147483647 }
+  if rpNodeK3(variable, variables) != 1 { return 2147483647 }
+  if bound < -999 { return 2147483647 }
+  if bound > 999 { return 2147483647 }
+  if relation == 1 {
+    let strictUpper: Int = bound - 1
+    return strictUpper
+  }
+  if relation == 2 { return bound }
+  if relation == 3 {
+    let strictLower: Int = 0 - bound - 1
+    return strictLower
+  }
+  if relation == 4 {
+    let lower: Int = 0 - bound
+    return lower
+  }
+  return 2147483647
+}
+
+pure flow rpStepK3(current: Int, accumulated: Int, steps: Int, from: Int, to: Int, bound: Int, variables: Int) -> Int
+contract {
+  intent { "Check that a certificate step follows the previous node and stays within the path budget." }
+  effects {}
+}
+{
+  if steps < 0 { return -1 }
+  if steps >= 17 { return -1 }
+  if accumulated < -16000 { return -1 }
+  if accumulated > 16000 { return -1 }
+  if current != from { return -1 }
+  return rpEdgeK3(from, to, bound, variables)
+}
+
+pure flow rpSum(accumulated: Int, bound: Int) -> Int
+contract {
+  intent { "Add a bounded accumulated weight and a bounded edge weight; 2147483647 reports refusal." }
+  effects {}
+}
+{
+  if accumulated < -16000 { return 2147483647 }
+  if accumulated > 16000 { return 2147483647 }
+  if bound < -1000 { return 2147483647 }
+  if bound > 1000 { return 2147483647 }
+  let total: Int = accumulated + bound
+  return total
+}
+
+pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int
+contract {
+  intent { "Verify that a path ends at the goal node and its accumulated bound implies the goal." }
+  effects {}
+}
+{
+  if steps < 0 { return -1 }
+  if steps > 17 { return -1 }
+  if accumulated < -17000 { return -1 }
+  if accumulated > 17000 { return -1 }
+  if goalBound < -1000 { return -1 }
+  if goalBound > 1000 { return -1 }
+  if rpNodeK3(goalTo, variables) != 1 { return -1 }
+  if current != goalTo { return -1 }
+  if accumulated <= goalBound { return 1 }
+  return -1
+}
+
+pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int
+contract {
+  intent { "Verify a nonempty closed path with a negative total weight." }
+  effects {}
+}
+{
+  if steps < 1 { return -1 }
+  if steps > 17 { return -1 }
+  if accumulated < -17000 { return -1 }
+  if rpNodeK3(start, variables) != 1 { return -1 }
+  if current != start { return -1 }
+  if accumulated < 0 { return 1 }
+  return -1
+}
+
+pure flow rpValueK3(value: Int) -> Int
+contract {
+  intent { "Validate a bounded integer value in a counterexample assignment." }
+  effects {}
+}
+{
+  if value < -100000 { return -1 }
+  if value > 100000 { return -1 }
+  return 1
+}
+
+pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int
+contract {
+  intent { "Verify that an assignment satisfies one difference constraint." }
+  effects {}
+}
+{
+  if fromValue < -100000 { return -1 }
+  if fromValue > 100000 { return -1 }
+  if toValue < -100000 { return -1 }
+  if toValue > 100000 { return -1 }
+  if bound < -1000 { return -1 }
+  if bound > 1000 { return -1 }
+  let difference: Int = toValue - fromValue
+  if difference <= bound { return 1 }
+  return -1
+}
+
+pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int
+contract {
+  intent { "Verify that an assignment violates the requested goal." }
+  effects {}
+}
+{
+  if fromValue < -100000 { return -1 }
+  if fromValue > 100000 { return -1 }
+  if toValue < -100000 { return -1 }
+  if toValue > 100000 { return -1 }
+  if bound < -1000 { return -1 }
+  if bound > 1000 { return -1 }
+  let difference: Int = toValue - fromValue
+  if difference > bound { return 1 }
+  return -1
+}
+
+pure flow rpCertificateK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require independent verification, problem binding, fresh authorization and an active request." }
+  effects {}
+}
+{
+  return rpAndK3(verified, rpAndK3(binding, rpAndK3(authorized, active)))
+}
+
+pure flow rpAdmitK3(kind: Int, certificate: Int) -> Int
+contract {
+  intent { "Admit only a verified entailment; verified counterexamples and inconsistent assumptions deny the goal." }
+  effects {}
+}
+{
+  match kind {
+    1 => return rpEvidenceK3(certificate)
+    2 => return rpRefuteK3(certificate)
+    3 => return rpRefuteK3(certificate)
+    _ => return -1
+  }
+}
+
+pure flow rpRefuteK3(certificate: Int) -> Int
+contract {
+  intent { "Preserve unknown evidence and otherwise deny a goal that has a refuting certificate." }
+  effects {}
+}
+{
+  if certificate == 0 { return 0 }
+  return -1
+}
+
+pure flow rpExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}

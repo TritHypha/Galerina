@@ -1,0 +1,1761 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "relational-proof",
+      "source": "relational_proof.fungi",
+      "tests": [
+        {
+          "flow": "rpAndK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAndK3",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAndK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAndK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAndK3",
+          "args": [
+            -128,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAndK3",
+          "args": [
+            -2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAndK3",
+          "args": [
+            -2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAndK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEvidenceK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpRefuteK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEvidenceK3",
+          "args": [
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpExitK3",
+          "args": [
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpRefuteK3",
+          "args": [
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEvidenceK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpRefuteK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEvidenceK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rpExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpRefuteK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rpEvidenceK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpRefuteK3",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEvidenceK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpRefuteK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpNodeK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpNodeK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpNodeK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpNodeK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpNodeK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpNodeK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpNodeK3",
+          "args": [
+            1,
+            16
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpNodeK3",
+          "args": [
+            1,
+            17
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEdgeK3",
+          "args": [
+            0,
+            2,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpEdgeK3",
+          "args": [
+            -1,
+            2,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEdgeK3",
+          "args": [
+            2,
+            2,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpEdgeK3",
+          "args": [
+            3,
+            2,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEdgeK3",
+          "args": [
+            0,
+            -1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEdgeK3",
+          "args": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpEdgeK3",
+          "args": [
+            0,
+            2,
+            -1000,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpEdgeK3",
+          "args": [
+            0,
+            2,
+            1001,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpBranchBound",
+          "args": [
+            1,
+            0,
+            -1000,
+            2
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "rpBranchBound",
+          "args": [
+            1,
+            0,
+            -999,
+            2
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "rpBranchBound",
+          "args": [
+            1,
+            0,
+            0,
+            2
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "rpBranchBound",
+          "args": [
+            1,
+            0,
+            1000,
+            2
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "rpBranchBound",
+          "args": [
+            1,
+            1,
+            -999,
+            2
+          ],
+          "expected": -1000
+        },
+        {
+          "flow": "rpBranchBound",
+          "args": [
+            1,
+            3,
+            -999,
+            2
+          ],
+          "expected": 998
+        },
+        {
+          "flow": "rpBranchBound",
+          "args": [
+            1,
+            4,
+            -999,
+            2
+          ],
+          "expected": 999
+        },
+        {
+          "flow": "rpBranchBound",
+          "args": [
+            1,
+            1,
+            5,
+            17
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "rpStepK3",
+          "args": [
+            1,
+            0,
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpStepK3",
+          "args": [
+            0,
+            0,
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpStepK3",
+          "args": [
+            2,
+            0,
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpStepK3",
+          "args": [
+            1,
+            -16001,
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpStepK3",
+          "args": [
+            1,
+            -16000,
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpStepK3",
+          "args": [
+            1,
+            16000,
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpStepK3",
+          "args": [
+            1,
+            16001,
+            0,
+            1,
+            2,
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpStepK3",
+          "args": [
+            1,
+            0,
+            17,
+            1,
+            2,
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpSum",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rpSum",
+          "args": [
+            -16001,
+            0
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "rpSum",
+          "args": [
+            -16000,
+            0
+          ],
+          "expected": -16000
+        },
+        {
+          "flow": "rpSum",
+          "args": [
+            16000,
+            0
+          ],
+          "expected": 16000
+        },
+        {
+          "flow": "rpSum",
+          "args": [
+            16001,
+            0
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "rpSum",
+          "args": [
+            0,
+            -1001
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "rpSum",
+          "args": [
+            0,
+            1001
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "rpSum",
+          "args": [
+            -16000,
+            -1000
+          ],
+          "expected": -17000
+        },
+        {
+          "flow": "rpEntailK3",
+          "args": [
+            2,
+            5,
+            1,
+            2,
+            5,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpEntailK3",
+          "args": [
+            1,
+            5,
+            1,
+            2,
+            5,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEntailK3",
+          "args": [
+            2,
+            -17000,
+            1,
+            2,
+            5,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpEntailK3",
+          "args": [
+            2,
+            17001,
+            1,
+            2,
+            5,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEntailK3",
+          "args": [
+            2,
+            5,
+            0,
+            2,
+            5,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpEntailK3",
+          "args": [
+            2,
+            5,
+            18,
+            2,
+            5,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEntailK3",
+          "args": [
+            2,
+            5,
+            1,
+            2,
+            1001,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCycleK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpCycleK3",
+          "args": [
+            0,
+            1,
+            -1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCycleK3",
+          "args": [
+            2,
+            1,
+            -1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCycleK3",
+          "args": [
+            3,
+            1,
+            -1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCycleK3",
+          "args": [
+            1,
+            0,
+            -1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCycleK3",
+          "args": [
+            1,
+            2,
+            -1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCycleK3",
+          "args": [
+            1,
+            1,
+            -17000,
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpCycleK3",
+          "args": [
+            1,
+            1,
+            -1,
+            18,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpValueK3",
+          "args": [
+            -100001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpValueK3",
+          "args": [
+            -100000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpValueK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpValueK3",
+          "args": [
+            100000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpValueK3",
+          "args": [
+            100001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpSatisfiesK3",
+          "args": [
+            0,
+            5,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpSatisfiesK3",
+          "args": [
+            -100001,
+            5,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpSatisfiesK3",
+          "args": [
+            -100000,
+            5,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpSatisfiesK3",
+          "args": [
+            100001,
+            5,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpSatisfiesK3",
+          "args": [
+            0,
+            100001,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpSatisfiesK3",
+          "args": [
+            0,
+            5,
+            1001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpSatisfiesK3",
+          "args": [
+            -100000,
+            -100000,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpViolatesK3",
+          "args": [
+            0,
+            5,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpViolatesK3",
+          "args": [
+            -100001,
+            5,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpViolatesK3",
+          "args": [
+            -100000,
+            5,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpViolatesK3",
+          "args": [
+            100001,
+            5,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpViolatesK3",
+          "args": [
+            0,
+            100001,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpViolatesK3",
+          "args": [
+            0,
+            5,
+            -1000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpViolatesK3",
+          "args": [
+            0,
+            5,
+            1001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCertificateK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpCertificateK3",
+          "args": [
+            -128,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCertificateK3",
+          "args": [
+            -2,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCertificateK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCertificateK3",
+          "args": [
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCertificateK3",
+          "args": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rpCertificateK3",
+          "args": [
+            1,
+            1,
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpCertificateK3",
+          "args": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAdmitK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAdmitK3",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAdmitK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAdmitK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAdmitK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAdmitK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAdmitK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpAdmitK3",
+          "args": [
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rpEntailK3",
+          "args": [
+            2,
+            -1000,
+            1,
+            2,
+            -1000,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpSatisfiesK3",
+          "args": [
+            0,
+            -1000,
+            -1000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rpViolatesK3",
+          "args": [
+            -100000,
+            -100000,
+            -1
+          ],
+          "expected": 1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "claim": "rpAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 1 }"
+        },
+        {
+          "id": "M02",
+          "claim": "rpAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left != -1 { return -1 }"
+        },
+        {
+          "id": "M03",
+          "claim": "rpAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 1 }"
+        },
+        {
+          "id": "M04",
+          "claim": "rpAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return 1 }"
+        },
+        {
+          "id": "M05",
+          "claim": "rpAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return 0 }"
+        },
+        {
+          "id": "M06",
+          "claim": "rpAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return 1 }"
+        },
+        {
+          "id": "M07",
+          "claim": "rpAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return 1 }"
+        },
+        {
+          "id": "M08",
+          "claim": "rpAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return 0 }"
+        },
+        {
+          "id": "M09",
+          "claim": "rpAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return 1 }"
+        },
+        {
+          "id": "M10",
+          "claim": "rpAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left != 0 { return 0 }"
+        },
+        {
+          "id": "M11",
+          "claim": "rpAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 1 }"
+        },
+        {
+          "id": "M12",
+          "claim": "rpEvidenceK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rpEvidenceK3(v: Int) -> Int\ncontract {\n  intent { \"Preserve internal K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if v == 1 { return 1 }",
+          "replace": "pure flow rpEvidenceK3(v: Int) -> Int\ncontract {\n  intent { \"Preserve internal K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if v == 1 { return -1 }"
+        },
+        {
+          "id": "M13",
+          "claim": "rpEvidenceK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpEvidenceK3(v: Int) -> Int\ncontract {\n  intent { \"Preserve internal K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if v == 1 { return 1 }",
+          "replace": "pure flow rpEvidenceK3(v: Int) -> Int\ncontract {\n  intent { \"Preserve internal K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if v != 1 { return 1 }"
+        },
+        {
+          "id": "M14",
+          "claim": "rpEvidenceK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rpEvidenceK3(v: Int) -> Int\ncontract {\n  intent { \"Preserve internal K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if v == 1 { return 1 }\n  if v == 0 { return 0 }",
+          "replace": "pure flow rpEvidenceK3(v: Int) -> Int\ncontract {\n  intent { \"Preserve internal K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if v == 1 { return 1 }\n  if v == 0 { return 1 }"
+        },
+        {
+          "id": "M15",
+          "claim": "rpNodeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpNodeK3(node: Int, variables: Int) -> Int\ncontract {\n  intent { \"Accept the zero node and declared variables in a problem of one to sixteen variables.\" }\n  effects {}\n}\n{\n  if variables < 1 { return -1 }",
+          "replace": "pure flow rpNodeK3(node: Int, variables: Int) -> Int\ncontract {\n  intent { \"Accept the zero node and declared variables in a problem of one to sixteen variables.\" }\n  effects {}\n}\n{\n  if variables <= 1 { return -1 }"
+        },
+        {
+          "id": "M16",
+          "claim": "rpNodeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpNodeK3(node: Int, variables: Int) -> Int\ncontract {\n  intent { \"Accept the zero node and declared variables in a problem of one to sixteen variables.\" }\n  effects {}\n}\n{\n  if variables < 1 { return -1 }\n  if variables > 16 { return -1 }",
+          "replace": "pure flow rpNodeK3(node: Int, variables: Int) -> Int\ncontract {\n  intent { \"Accept the zero node and declared variables in a problem of one to sixteen variables.\" }\n  effects {}\n}\n{\n  if variables < 1 { return -1 }\n  if variables > 16 { return 1 }"
+        },
+        {
+          "id": "M17",
+          "claim": "rpNodeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpNodeK3(node: Int, variables: Int) -> Int\ncontract {\n  intent { \"Accept the zero node and declared variables in a problem of one to sixteen variables.\" }\n  effects {}\n}\n{\n  if variables < 1 { return -1 }\n  if variables > 16 { return -1 }\n  if node < 0 { return -1 }",
+          "replace": "pure flow rpNodeK3(node: Int, variables: Int) -> Int\ncontract {\n  intent { \"Accept the zero node and declared variables in a problem of one to sixteen variables.\" }\n  effects {}\n}\n{\n  if variables < 1 { return -1 }\n  if variables > 16 { return -1 }\n  if node <= 0 { return -1 }"
+        },
+        {
+          "id": "M18",
+          "claim": "rpNodeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpNodeK3(node: Int, variables: Int) -> Int\ncontract {\n  intent { \"Accept the zero node and declared variables in a problem of one to sixteen variables.\" }\n  effects {}\n}\n{\n  if variables < 1 { return -1 }\n  if variables > 16 { return -1 }\n  if node < 0 { return -1 }\n  if node > variables { return -1 }",
+          "replace": "pure flow rpNodeK3(node: Int, variables: Int) -> Int\ncontract {\n  intent { \"Accept the zero node and declared variables in a problem of one to sixteen variables.\" }\n  effects {}\n}\n{\n  if variables < 1 { return -1 }\n  if variables > 16 { return -1 }\n  if node < 0 { return -1 }\n  if node > variables { return 1 }"
+        },
+        {
+          "id": "M19",
+          "claim": "rpEdgeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpEdgeK3(from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Validate a difference constraint between declared nodes with a bounded integer weight.\" }\n  effects {}\n}\n{\n  if bound < -1000 { return -1 }",
+          "replace": "pure flow rpEdgeK3(from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Validate a difference constraint between declared nodes with a bounded integer weight.\" }\n  effects {}\n}\n{\n  if bound <= -1000 { return -1 }"
+        },
+        {
+          "id": "M20",
+          "claim": "rpEdgeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpEdgeK3(from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Validate a difference constraint between declared nodes with a bounded integer weight.\" }\n  effects {}\n}\n{\n  if bound < -1000 { return -1 }\n  if bound > 1000 { return -1 }",
+          "replace": "pure flow rpEdgeK3(from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Validate a difference constraint between declared nodes with a bounded integer weight.\" }\n  effects {}\n}\n{\n  if bound < -1000 { return -1 }\n  if bound > 1000 { return 1 }"
+        },
+        {
+          "id": "M21",
+          "claim": "rpBranchBound",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }",
+          "replace": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable <= 1 { return 2147483647 }"
+        },
+        {
+          "id": "M22",
+          "claim": "rpBranchBound",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }",
+          "replace": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 0 }"
+        },
+        {
+          "id": "M23",
+          "claim": "rpBranchBound",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound < -999 { return 2147483647 }",
+          "replace": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound <= -999 { return 2147483647 }"
+        },
+        {
+          "id": "M24",
+          "claim": "rpBranchBound",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound < -999 { return 2147483647 }\n  if bound > 999 { return 2147483647 }",
+          "replace": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound < -999 { return 2147483647 }\n  if bound > 999 { return 0 }"
+        },
+        {
+          "id": "M25",
+          "claim": "rpBranchBound",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound < -999 { return 2147483647 }\n  if bound > 999 { return 2147483647 }\n  if relation == 1 {\n    let strictUpper: Int = bound - 1\n    return strictUpper\n  }\n  if relation == 2 { return bound }",
+          "replace": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound < -999 { return 2147483647 }\n  if bound > 999 { return 2147483647 }\n  if relation == 1 {\n    let strictUpper: Int = bound - 1\n    return strictUpper\n  }\n  if relation != 2 { return bound }"
+        },
+        {
+          "id": "M26",
+          "claim": "rpStepK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpStepK3(current: Int, accumulated: Int, steps: Int, from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Check that a certificate step follows the previous node and stays within the path budget.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }",
+          "replace": "pure flow rpStepK3(current: Int, accumulated: Int, steps: Int, from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Check that a certificate step follows the previous node and stays within the path budget.\" }\n  effects {}\n}\n{\n  if steps <= 0 { return -1 }"
+        },
+        {
+          "id": "M27",
+          "claim": "rpStepK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpStepK3(current: Int, accumulated: Int, steps: Int, from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Check that a certificate step follows the previous node and stays within the path budget.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps >= 17 { return -1 }",
+          "replace": "pure flow rpStepK3(current: Int, accumulated: Int, steps: Int, from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Check that a certificate step follows the previous node and stays within the path budget.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps >= 17 { return 1 }"
+        },
+        {
+          "id": "M28",
+          "claim": "rpStepK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpStepK3(current: Int, accumulated: Int, steps: Int, from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Check that a certificate step follows the previous node and stays within the path budget.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps >= 17 { return -1 }\n  if accumulated < -16000 { return -1 }",
+          "replace": "pure flow rpStepK3(current: Int, accumulated: Int, steps: Int, from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Check that a certificate step follows the previous node and stays within the path budget.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps >= 17 { return -1 }\n  if accumulated <= -16000 { return -1 }"
+        },
+        {
+          "id": "M29",
+          "claim": "rpStepK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpStepK3(current: Int, accumulated: Int, steps: Int, from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Check that a certificate step follows the previous node and stays within the path budget.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps >= 17 { return -1 }\n  if accumulated < -16000 { return -1 }\n  if accumulated > 16000 { return -1 }",
+          "replace": "pure flow rpStepK3(current: Int, accumulated: Int, steps: Int, from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Check that a certificate step follows the previous node and stays within the path budget.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps >= 17 { return -1 }\n  if accumulated < -16000 { return -1 }\n  if accumulated > 16000 { return 1 }"
+        },
+        {
+          "id": "M30",
+          "claim": "rpStepK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpStepK3(current: Int, accumulated: Int, steps: Int, from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Check that a certificate step follows the previous node and stays within the path budget.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps >= 17 { return -1 }\n  if accumulated < -16000 { return -1 }\n  if accumulated > 16000 { return -1 }\n  if current != from { return -1 }",
+          "replace": "pure flow rpStepK3(current: Int, accumulated: Int, steps: Int, from: Int, to: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Check that a certificate step follows the previous node and stays within the path budget.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps >= 17 { return -1 }\n  if accumulated < -16000 { return -1 }\n  if accumulated > 16000 { return -1 }\n  if current == from { return -1 }"
+        },
+        {
+          "id": "M31",
+          "claim": "rpSum",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpSum(accumulated: Int, bound: Int) -> Int\ncontract {\n  intent { \"Add a bounded accumulated weight and a bounded edge weight; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if accumulated < -16000 { return 2147483647 }",
+          "replace": "pure flow rpSum(accumulated: Int, bound: Int) -> Int\ncontract {\n  intent { \"Add a bounded accumulated weight and a bounded edge weight; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if accumulated <= -16000 { return 2147483647 }"
+        },
+        {
+          "id": "M32",
+          "claim": "rpSum",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpSum(accumulated: Int, bound: Int) -> Int\ncontract {\n  intent { \"Add a bounded accumulated weight and a bounded edge weight; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if accumulated < -16000 { return 2147483647 }\n  if accumulated > 16000 { return 2147483647 }",
+          "replace": "pure flow rpSum(accumulated: Int, bound: Int) -> Int\ncontract {\n  intent { \"Add a bounded accumulated weight and a bounded edge weight; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if accumulated < -16000 { return 2147483647 }\n  if accumulated > 16000 { return 0 }"
+        },
+        {
+          "id": "M33",
+          "claim": "rpSum",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpSum(accumulated: Int, bound: Int) -> Int\ncontract {\n  intent { \"Add a bounded accumulated weight and a bounded edge weight; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if accumulated < -16000 { return 2147483647 }\n  if accumulated > 16000 { return 2147483647 }\n  if bound < -1000 { return 2147483647 }",
+          "replace": "pure flow rpSum(accumulated: Int, bound: Int) -> Int\ncontract {\n  intent { \"Add a bounded accumulated weight and a bounded edge weight; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if accumulated < -16000 { return 2147483647 }\n  if accumulated > 16000 { return 2147483647 }\n  if bound <= -1000 { return 2147483647 }"
+        },
+        {
+          "id": "M34",
+          "claim": "rpSum",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpSum(accumulated: Int, bound: Int) -> Int\ncontract {\n  intent { \"Add a bounded accumulated weight and a bounded edge weight; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if accumulated < -16000 { return 2147483647 }\n  if accumulated > 16000 { return 2147483647 }\n  if bound < -1000 { return 2147483647 }\n  if bound > 1000 { return 2147483647 }",
+          "replace": "pure flow rpSum(accumulated: Int, bound: Int) -> Int\ncontract {\n  intent { \"Add a bounded accumulated weight and a bounded edge weight; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if accumulated < -16000 { return 2147483647 }\n  if accumulated > 16000 { return 2147483647 }\n  if bound < -1000 { return 2147483647 }\n  if bound > 1000 { return 0 }"
+        },
+        {
+          "id": "M35",
+          "claim": "rpEntailK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }",
+          "replace": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps <= 0 { return -1 }"
+        },
+        {
+          "id": "M36",
+          "claim": "rpEntailK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }",
+          "replace": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return 1 }"
+        },
+        {
+          "id": "M37",
+          "claim": "rpEntailK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }",
+          "replace": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated <= -17000 { return -1 }"
+        },
+        {
+          "id": "M38",
+          "claim": "rpEntailK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return -1 }",
+          "replace": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return 1 }"
+        },
+        {
+          "id": "M39",
+          "claim": "rpEntailK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return -1 }\n  if goalBound < -1000 { return -1 }",
+          "replace": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return -1 }\n  if goalBound <= -1000 { return -1 }"
+        },
+        {
+          "id": "M40",
+          "claim": "rpEntailK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return -1 }\n  if goalBound < -1000 { return -1 }\n  if goalBound > 1000 { return -1 }",
+          "replace": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return -1 }\n  if goalBound < -1000 { return -1 }\n  if goalBound > 1000 { return 1 }"
+        },
+        {
+          "id": "M41",
+          "claim": "rpEntailK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return -1 }\n  if goalBound < -1000 { return -1 }\n  if goalBound > 1000 { return -1 }\n  if rpNodeK3(goalTo, variables) != 1 { return -1 }",
+          "replace": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return -1 }\n  if goalBound < -1000 { return -1 }\n  if goalBound > 1000 { return -1 }\n  if rpNodeK3(goalTo, variables) == 1 { return -1 }"
+        },
+        {
+          "id": "M42",
+          "claim": "rpEntailK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return -1 }\n  if goalBound < -1000 { return -1 }\n  if goalBound > 1000 { return -1 }\n  if rpNodeK3(goalTo, variables) != 1 { return -1 }\n  if current != goalTo { return -1 }",
+          "replace": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return -1 }\n  if goalBound < -1000 { return -1 }\n  if goalBound > 1000 { return -1 }\n  if rpNodeK3(goalTo, variables) != 1 { return -1 }\n  if current != goalTo { return 1 }"
+        },
+        {
+          "id": "M43",
+          "claim": "rpEntailK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return -1 }\n  if goalBound < -1000 { return -1 }\n  if goalBound > 1000 { return -1 }\n  if rpNodeK3(goalTo, variables) != 1 { return -1 }\n  if current != goalTo { return -1 }\n  if accumulated <= goalBound { return 1 }",
+          "replace": "pure flow rpEntailK3(current: Int, accumulated: Int, steps: Int, goalTo: Int, goalBound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify that a path ends at the goal node and its accumulated bound implies the goal.\" }\n  effects {}\n}\n{\n  if steps < 0 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if accumulated > 17000 { return -1 }\n  if goalBound < -1000 { return -1 }\n  if goalBound > 1000 { return -1 }\n  if rpNodeK3(goalTo, variables) != 1 { return -1 }\n  if current != goalTo { return -1 }\n  if accumulated < goalBound { return 1 }"
+        },
+        {
+          "id": "M44",
+          "claim": "rpCycleK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps < 1 { return -1 }",
+          "replace": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps <= 1 { return -1 }"
+        },
+        {
+          "id": "M45",
+          "claim": "rpCycleK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps < 1 { return -1 }\n  if steps > 17 { return -1 }",
+          "replace": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps < 1 { return -1 }\n  if steps > 17 { return 1 }"
+        },
+        {
+          "id": "M46",
+          "claim": "rpCycleK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps < 1 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }",
+          "replace": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps < 1 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated <= -17000 { return -1 }"
+        },
+        {
+          "id": "M47",
+          "claim": "rpCycleK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps < 1 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if rpNodeK3(start, variables) != 1 { return -1 }",
+          "replace": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps < 1 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if rpNodeK3(start, variables) != 1 { return 1 }"
+        },
+        {
+          "id": "M48",
+          "claim": "rpCycleK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps < 1 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if rpNodeK3(start, variables) != 1 { return -1 }\n  if current != start { return -1 }",
+          "replace": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps < 1 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if rpNodeK3(start, variables) != 1 { return -1 }\n  if current == start { return -1 }"
+        },
+        {
+          "id": "M49",
+          "claim": "rpCycleK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps < 1 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if rpNodeK3(start, variables) != 1 { return -1 }\n  if current != start { return -1 }\n  if accumulated < 0 { return 1 }",
+          "replace": "pure flow rpCycleK3(start: Int, current: Int, accumulated: Int, steps: Int, variables: Int) -> Int\ncontract {\n  intent { \"Verify a nonempty closed path with a negative total weight.\" }\n  effects {}\n}\n{\n  if steps < 1 { return -1 }\n  if steps > 17 { return -1 }\n  if accumulated < -17000 { return -1 }\n  if rpNodeK3(start, variables) != 1 { return -1 }\n  if current != start { return -1 }\n  if accumulated < 0 { return -1 }"
+        },
+        {
+          "id": "M50",
+          "claim": "rpValueK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpValueK3(value: Int) -> Int\ncontract {\n  intent { \"Validate a bounded integer value in a counterexample assignment.\" }\n  effects {}\n}\n{\n  if value < -100000 { return -1 }",
+          "replace": "pure flow rpValueK3(value: Int) -> Int\ncontract {\n  intent { \"Validate a bounded integer value in a counterexample assignment.\" }\n  effects {}\n}\n{\n  if value <= -100000 { return -1 }"
+        },
+        {
+          "id": "M51",
+          "claim": "rpValueK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpValueK3(value: Int) -> Int\ncontract {\n  intent { \"Validate a bounded integer value in a counterexample assignment.\" }\n  effects {}\n}\n{\n  if value < -100000 { return -1 }\n  if value > 100000 { return -1 }",
+          "replace": "pure flow rpValueK3(value: Int) -> Int\ncontract {\n  intent { \"Validate a bounded integer value in a counterexample assignment.\" }\n  effects {}\n}\n{\n  if value < -100000 { return -1 }\n  if value > 100000 { return 1 }"
+        },
+        {
+          "id": "M52",
+          "claim": "rpSatisfiesK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }",
+          "replace": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue <= -100000 { return -1 }"
+        },
+        {
+          "id": "M53",
+          "claim": "rpSatisfiesK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }",
+          "replace": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return 1 }"
+        },
+        {
+          "id": "M54",
+          "claim": "rpSatisfiesK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }",
+          "replace": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue <= -100000 { return -1 }"
+        },
+        {
+          "id": "M55",
+          "claim": "rpSatisfiesK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }",
+          "replace": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return 1 }"
+        },
+        {
+          "id": "M56",
+          "claim": "rpSatisfiesK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound < -1000 { return -1 }",
+          "replace": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound <= -1000 { return -1 }"
+        },
+        {
+          "id": "M57",
+          "claim": "rpSatisfiesK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound < -1000 { return -1 }\n  if bound > 1000 { return -1 }",
+          "replace": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound < -1000 { return -1 }\n  if bound > 1000 { return 1 }"
+        },
+        {
+          "id": "M58",
+          "claim": "rpSatisfiesK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound < -1000 { return -1 }\n  if bound > 1000 { return -1 }\n  let difference: Int = toValue - fromValue\n  if difference <= bound { return 1 }",
+          "replace": "pure flow rpSatisfiesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment satisfies one difference constraint.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound < -1000 { return -1 }\n  if bound > 1000 { return -1 }\n  let difference: Int = toValue - fromValue\n  if difference <= bound { return -1 }"
+        },
+        {
+          "id": "M59",
+          "claim": "rpViolatesK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }",
+          "replace": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue <= -100000 { return -1 }"
+        },
+        {
+          "id": "M60",
+          "claim": "rpViolatesK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }",
+          "replace": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return 1 }"
+        },
+        {
+          "id": "M61",
+          "claim": "rpViolatesK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }",
+          "replace": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue <= -100000 { return -1 }"
+        },
+        {
+          "id": "M62",
+          "claim": "rpViolatesK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }",
+          "replace": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return 1 }"
+        },
+        {
+          "id": "M63",
+          "claim": "rpViolatesK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound < -1000 { return -1 }",
+          "replace": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound <= -1000 { return -1 }"
+        },
+        {
+          "id": "M64",
+          "claim": "rpViolatesK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound < -1000 { return -1 }\n  if bound > 1000 { return -1 }",
+          "replace": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound < -1000 { return -1 }\n  if bound > 1000 { return 1 }"
+        },
+        {
+          "id": "M65",
+          "claim": "rpViolatesK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound < -1000 { return -1 }\n  if bound > 1000 { return -1 }\n  let difference: Int = toValue - fromValue\n  if difference > bound { return 1 }",
+          "replace": "pure flow rpViolatesK3(fromValue: Int, toValue: Int, bound: Int) -> Int\ncontract {\n  intent { \"Verify that an assignment violates the requested goal.\" }\n  effects {}\n}\n{\n  if fromValue < -100000 { return -1 }\n  if fromValue > 100000 { return -1 }\n  if toValue < -100000 { return -1 }\n  if toValue > 100000 { return -1 }\n  if bound < -1000 { return -1 }\n  if bound > 1000 { return -1 }\n  let difference: Int = toValue - fromValue\n  if difference > bound { return -1 }"
+        },
+        {
+          "id": "M66",
+          "claim": "rpRefuteK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpRefuteK3(certificate: Int) -> Int\ncontract {\n  intent { \"Preserve unknown evidence and otherwise deny a goal that has a refuting certificate.\" }\n  effects {}\n}\n{\n  if certificate == 0 { return 0 }",
+          "replace": "pure flow rpRefuteK3(certificate: Int) -> Int\ncontract {\n  intent { \"Preserve unknown evidence and otherwise deny a goal that has a refuting certificate.\" }\n  effects {}\n}\n{\n  if certificate != 0 { return 0 }"
+        },
+        {
+          "id": "M67",
+          "claim": "rpExitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }",
+          "replace": "pure flow rpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return -1 }"
+        },
+        {
+          "id": "M68",
+          "claim": "rpExitK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }",
+          "replace": "pure flow rpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict != 1 { return 1 }"
+        },
+        {
+          "id": "M69",
+          "claim": "rpCertificateK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow rpCertificateK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, problem binding, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return rpAndK3(verified, rpAndK3(binding, rpAndK3(authorized, active)))",
+          "replace": "pure flow rpCertificateK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, problem binding, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return rpAndK3(verified, rpAndK3(binding, authorized))"
+        },
+        {
+          "id": "M70",
+          "claim": "rpCertificateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpCertificateK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, problem binding, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return rpAndK3(verified, rpAndK3(binding, rpAndK3(authorized, active)))",
+          "replace": "pure flow rpCertificateK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, problem binding, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return rpAndK3(verified, rpAndK3(authorized, active))"
+        },
+        {
+          "id": "M71",
+          "claim": "rpCertificateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpCertificateK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, problem binding, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return rpAndK3(verified, rpAndK3(binding, rpAndK3(authorized, active)))",
+          "replace": "pure flow rpCertificateK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, problem binding, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return rpAndK3(binding, rpAndK3(authorized, active))"
+        },
+        {
+          "id": "M72",
+          "claim": "rpCertificateK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow rpCertificateK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, problem binding, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return rpAndK3(verified, rpAndK3(binding, rpAndK3(authorized, active)))",
+          "replace": "pure flow rpCertificateK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, problem binding, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return rpAndK3(verified, rpAndK3(binding, active))"
+        },
+        {
+          "id": "M73",
+          "claim": "rpAndK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return right }\n  if right == 0 { return 1 }"
+        },
+        {
+          "id": "M74",
+          "claim": "rpAndK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }",
+          "replace": "pure flow rpAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 1 }"
+        },
+        {
+          "id": "M75",
+          "claim": "rpAdmitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rpAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified entailment; verified counterexamples and inconsistent assumptions deny the goal.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return rpEvidenceK3(certificate)\n    2 => return rpRefuteK3(certificate)\n    3 => return rpRefuteK3(certificate)\n    _ => return -1",
+          "replace": "pure flow rpAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified entailment; verified counterexamples and inconsistent assumptions deny the goal.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return rpEvidenceK3(certificate)\n    2 => return rpRefuteK3(certificate)\n    3 => return rpRefuteK3(certificate)\n    _ => return 1"
+        },
+        {
+          "id": "M76",
+          "claim": "rpAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified entailment; verified counterexamples and inconsistent assumptions deny the goal.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return rpEvidenceK3(certificate)\n    2 => return rpRefuteK3(certificate)",
+          "replace": "pure flow rpAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified entailment; verified counterexamples and inconsistent assumptions deny the goal.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return rpEvidenceK3(certificate)\n    2 => return rpEvidenceK3(certificate)"
+        },
+        {
+          "id": "M77",
+          "claim": "rpAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified entailment; verified counterexamples and inconsistent assumptions deny the goal.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return rpEvidenceK3(certificate)\n    2 => return rpRefuteK3(certificate)\n    3 => return rpRefuteK3(certificate)",
+          "replace": "pure flow rpAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified entailment; verified counterexamples and inconsistent assumptions deny the goal.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return rpEvidenceK3(certificate)\n    2 => return rpRefuteK3(certificate)\n    3 => return rpEvidenceK3(certificate)"
+        },
+        {
+          "id": "M78",
+          "claim": "rpSum",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpSum(accumulated: Int, bound: Int) -> Int\ncontract {\n  intent { \"Add a bounded accumulated weight and a bounded edge weight; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if accumulated < -16000 { return 2147483647 }\n  if accumulated > 16000 { return 2147483647 }\n  if bound < -1000 { return 2147483647 }\n  if bound > 1000 { return 2147483647 }\n  let total: Int = accumulated + bound",
+          "replace": "pure flow rpSum(accumulated: Int, bound: Int) -> Int\ncontract {\n  intent { \"Add a bounded accumulated weight and a bounded edge weight; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if accumulated < -16000 { return 2147483647 }\n  if accumulated > 16000 { return 2147483647 }\n  if bound < -1000 { return 2147483647 }\n  if bound > 1000 { return 2147483647 }\n  let total: Int = accumulated - bound"
+        },
+        {
+          "id": "M79",
+          "claim": "rpBranchBound",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound < -999 { return 2147483647 }\n  if bound > 999 { return 2147483647 }\n  if relation == 1 {\n    let strictUpper: Int = bound - 1",
+          "replace": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound < -999 { return 2147483647 }\n  if bound > 999 { return 2147483647 }\n  if relation == 1 {\n    let strictUpper: Int = bound"
+        },
+        {
+          "id": "M80",
+          "claim": "rpBranchBound",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound < -999 { return 2147483647 }\n  if bound > 999 { return 2147483647 }\n  if relation == 1 {\n    let strictUpper: Int = bound - 1\n    return strictUpper\n  }\n  if relation == 2 { return bound }\n  if relation == 3 {\n    let strictLower: Int = 0 - bound - 1",
+          "replace": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound < -999 { return 2147483647 }\n  if bound > 999 { return 2147483647 }\n  if relation == 1 {\n    let strictUpper: Int = bound - 1\n    return strictUpper\n  }\n  if relation == 2 { return bound }\n  if relation == 3 {\n    let strictLower: Int = 0 - bound"
+        },
+        {
+          "id": "M81",
+          "claim": "rpBranchBound",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound < -999 { return 2147483647 }\n  if bound > 999 { return 2147483647 }\n  if relation == 1 {\n    let strictUpper: Int = bound - 1\n    return strictUpper\n  }\n  if relation == 2 { return bound }\n  if relation == 3 {\n    let strictLower: Int = 0 - bound - 1\n    return strictLower\n  }\n  if relation == 4 {\n    let lower: Int = 0 - bound",
+          "replace": "pure flow rpBranchBound(variable: Int, relation: Int, bound: Int, variables: Int) -> Int\ncontract {\n  intent { \"Normalize an integer branch condition to a difference bound; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if variable < 1 { return 2147483647 }\n  if rpNodeK3(variable, variables) != 1 { return 2147483647 }\n  if bound < -999 { return 2147483647 }\n  if bound > 999 { return 2147483647 }\n  if relation == 1 {\n    let strictUpper: Int = bound - 1\n    return strictUpper\n  }\n  if relation == 2 { return bound }\n  if relation == 3 {\n    let strictLower: Int = 0 - bound - 1\n    return strictLower\n  }\n  if relation == 4 {\n    let lower: Int = bound"
+        },
+        {
+          "id": "E01",
+          "claim": "rpExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow rpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ],
+      "requireAllClasses": true
+    }
+  ]
+}

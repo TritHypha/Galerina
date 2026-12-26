@@ -1,0 +1,38 @@
+{
+  "schema": "galerina.relational-proof.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "rpAndK3",
+    "rpEvidenceK3",
+    "rpNodeK3",
+    "rpEdgeK3",
+    "rpBranchBound",
+    "rpStepK3",
+    "rpSum",
+    "rpEntailK3",
+    "rpCycleK3",
+    "rpValueK3",
+    "rpSatisfiesK3",
+    "rpViolatesK3",
+    "rpCertificateK3",
+    "rpAdmitK3",
+    "rpRefuteK3",
+    "rpExitK3"
+  ],
+  "artifacts": {
+    "src/relational_proof.fungi": {
+      "bytes": 6508,
+      "sha256": "c981c34a71b873a797c4665f5ed5bee5539678a8081c53e21d12962013815e63"
+    },
+    "wasm/relational_proof.wat": {
+      "bytes": 15306,
+      "sha256": "48702c291280beacc34d545bf75d87858eefdf235d25617cb13e8c06015d15bd"
+    },
+    "wasm/relational_proof.wasm": {
+      "bytes": 1572,
+      "sha256": "c52946c138f94d285c23ec3600be14165a39d6ef10fe06473b530f835a112b41"
+    }
+  }
+}
