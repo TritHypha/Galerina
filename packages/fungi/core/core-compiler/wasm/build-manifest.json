@@ -1191,7 +1191,33 @@
       "boundedRetryTerminationK3",
       "boundedCleanupRecoveryK3",
       "strictLoweringCoverageK3",
-      "composeTerminationProofK3"
+      "composeTerminationProofK3",
+      "lpEvidenceK3",
+      "lpAndK3",
+      "lpCap",
+      "lpBoundK3",
+      "lpDeadlineK3",
+      "lpTerminalK3",
+      "lpUsageK3",
+      "lpStraightK3",
+      "lpShortCircuitK3",
+      "lpCallK3",
+      "lpLoopK3",
+      "lpRecursionK3",
+      "lpWaitK3",
+      "lpRetryK3",
+      "lpBackoffK3",
+      "lpStateK3",
+      "lpCleanupK3",
+      "lpRecoveryK3",
+      "lpAdmitK3",
+      "lpProgressK3",
+      "lpRuntimeK3",
+      "lpTimeK3",
+      "lpAcceptK3",
+      "lpShortStopK3",
+      "lpRetryAgainK3",
+      "lpFinalK3"
     ]
   },
   "artifacts": {
@@ -1508,16 +1534,16 @@
       "sha256": "e66cc560de734994e80d84495e32c1336c61e474e22f4e283b4dfdd985b85bac"
     },
     "src/compiler_termination_branch_policy.fungi": {
-      "bytes": 13309,
-      "sha256": "686bb655056de77099739ebe6b02b9224898b56ca0f8cda19246c7712e2e8f27"
+      "bytes": 21714,
+      "sha256": "744c7a8d8fa336cffc6abcfffb51229a71ca8cea137ff3f795eccf3390cb3f29"
     },
     "wasm/compiler_termination_branch_policy.wat": {
-      "bytes": 26593,
-      "sha256": "b8bb8f07cc04fb28fab0d74bb4c0a78530c12a8fb1cd1a71b639b466b48a0ab3"
+      "bytes": 43585,
+      "sha256": "b8878dbaa6c347afd92277f8884f9073778e4a08a789bdfbb77fd760257428d0"
     },
     "wasm/compiler_termination_branch_policy.wasm": {
-      "bytes": 2732,
-      "sha256": "8d37ab0850c8c64549f3c6b7371a68fb77ff4f833be8a7b632c4f8340a956c1b"
+      "bytes": 4255,
+      "sha256": "9a4b08c76093c35fa0f26910cf1dae45b545eddf9d722df93f99773205a015ce"
     }
   }
 }

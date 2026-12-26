@@ -13,6 +13,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isProxy as lpIsProxy } from "node:util/types";
 import { terminationBranchPolicy, withStagedUtf16, b } from "./_k3.mjs";
 import { lex } from "./lexer.mjs";
 import { parseProgram } from "./parser.mjs";
@@ -1225,4 +1226,964 @@ export function proveFileTerminationAndBranchExits(filePath, options = {}) {
     ...options,
     fileName: options.fileName ?? path.basename(filePath),
   });
+}
+
+// --- Slice 10: Full logic-path termination proofs and runtime enforcement ---
+
+export const LOGIC_PATH_KINDS = Object.freeze([
+  "straight-line", "short-circuit", "call", "loop", "recursion",
+  "wait", "retry", "state-change", "cleanup", "recovery",
+]);
+
+export const LOGIC_PATH_WASM_PIN = Object.freeze({
+  path: "wasm/compiler_termination_branch_policy.wasm",
+  bytes: 4255,
+  sha256: "9a4b08c76093c35fa0f26910cf1dae45b545eddf9d722df93f99773205a015ce",
+});
+
+const LP_PINS = Object.freeze([
+  Object.freeze({ path: "src/compiler_termination_branch_policy.fungi", bytes: 21714, sha256: "744c7a8d8fa336cffc6abcfffb51229a71ca8cea137ff3f795eccf3390cb3f29" }),
+  Object.freeze({ path: "wasm/compiler_termination_branch_policy.wat", bytes: 43585, sha256: "b8878dbaa6c347afd92277f8884f9073778e4a08a789bdfbb77fd760257428d0" }),
+  LOGIC_PATH_WASM_PIN,
+]);
+
+const LP_SUCCESS = Object.freeze([
+  "completed", "completed", "completed", "completed", "completed",
+  "completed", "completed", "completed", "released", "recovered",
+]);
+
+const LP_FIELDS = Object.freeze([
+  ["operations", "resultsConsumed"],
+  ["operator", "operands", "skippedOperands"],
+  ["callee", "callDepth", "calleeBound"],
+  ["initialMeasure", "noProgressExit"],
+  ["mode", "functions", "entry", "initialMeasure", "maxDepth", "measure"],
+  ["lostReplyExit", "lateCompletion"],
+  ["backoffMs", "indeterminateExit"],
+  ["states", "initial", "transitions", "terminalStates"],
+  ["resources", "failureExit"],
+  ["attempts", "shutdownPreemption"],
+]);
+
+// Every public call reloads and verifies the artifacts. No authorization is cached.
+function lpLoadPolicy() {
+  try {
+    const manifest = JSON.parse(fs.readFileSync(DEFAULT_MANIFEST_PATH, "utf8"));
+    let wasm;
+    for (const pin of LP_PINS) {
+      const bytes = fs.readFileSync(path.resolve(HERE, "..", pin.path));
+      if (bytes.length !== pin.bytes) return undefined; // lp-size
+      if (sha256Hex(bytes) !== pin.sha256) return undefined; // lp-hash
+      const entry = manifest?.artifacts?.[pin.path];
+      if (!entry || entry.bytes !== pin.bytes || entry.sha256 !== pin.sha256) return undefined; // lp-manifest
+      if (pin.path === LOGIC_PATH_WASM_PIN.path) wasm = bytes;
+    }
+    const mod = new WebAssembly.Module(wasm);
+    if (WebAssembly.Module.imports(mod).length !== 0) return undefined;
+    return new WebAssembly.Instance(mod).exports;
+  } catch {
+    return undefined;
+  }
+}
+
+function lpCall(ex, name, args) {
+  const fn = ex[name];
+  if (typeof fn !== "function") throw new Error("logic-path policy export missing");
+  const out = fn(...args);
+  if (out !== -1 && out !== 0 && out !== 1) throw new Error("logic-path policy returned invalid K3");
+  return out;
+}
+
+function lpInt(v) {
+  return typeof v === "number" && Number.isInteger(v) && !Object.is(v, -0) && v >= -2147483648 && v <= 2147483647;
+}
+
+function lpName(v) {
+  return typeof v === "string" && v.length > 0 && v.length <= 128 && v.trim() === v;
+}
+
+// Deep-copy inert data exactly once. Accessors, proxies and non-plain objects are refused.
+function lpSnapshot(root) {
+  let count = 0;
+  const active = [];
+  const visit = (v, depth) => {
+    count += 1;
+    if (count > 20000 || depth > 12) throw new Error("input limit");
+    if (typeof v === "string" || typeof v === "boolean") return v;
+    if (typeof v === "number") {
+      if (!lpInt(v)) throw new Error("invalid number");
+      return v;
+    }
+    if (v === null || typeof v !== "object" || lpIsProxy(v)) throw new Error("invalid input");
+    if (active.includes(v)) throw new Error("cyclic input");
+    active.push(v);
+    let out;
+    if (Array.isArray(v)) {
+      if (Object.getPrototypeOf(v) !== Array.prototype) throw new Error("invalid array");
+      const len = Object.getOwnPropertyDescriptor(v, "length").value;
+      if (len > 4096) throw new Error("array limit");
+      const keys = Reflect.ownKeys(v);
+      if (keys.length !== len + 1) throw new Error("sparse or extended array");
+      out = [];
+      for (let i = 0; i < len; i += 1) {
+        const d = Object.getOwnPropertyDescriptor(v, String(i));
+        if (!d || !("value" in d) || !d.enumerable) throw new Error("invalid array element");
+        out.push(visit(d.value, depth + 1));
+      }
+    } else {
+      const proto = Object.getPrototypeOf(v);
+      if (proto !== Object.prototype && proto !== null) throw new Error("invalid object");
+      out = Object.create(null);
+      for (const k of Reflect.ownKeys(v)) {
+        if (typeof k !== "string" || k === "__proto__" || k === "constructor" || k === "prototype") throw new Error("invalid key");
+        const d = Object.getOwnPropertyDescriptor(v, k);
+        if (!d || !("value" in d) || !d.enumerable) throw new Error("invalid property");
+        out[k] = visit(d.value, depth + 1);
+      }
+    }
+    active.pop();
+    return out;
+  };
+  try {
+    if (root === undefined) return { state: 0, value: undefined };
+    return { state: 1, value: visit(root, 0) };
+  } catch {
+    return { state: -1, value: undefined };
+  }
+}
+
+function lpRecord(v) {
+  return v !== undefined && v !== null && typeof v === "object" && !Array.isArray(v);
+}
+
+function lpNames(v) {
+  if (!Array.isArray(v)) return false;
+  for (let i = 0; i < v.length; i += 1) {
+    if (!lpName(v[i])) return false;
+    if (v.indexOf(v[i]) !== i) return false;
+  }
+  return true;
+}
+
+function lpStateGraph(p) {
+  const { states, initial, transitions, terminalStates } = p;
+  if (!lpNames(states) || states.length === 0 || !lpNames(terminalStates) || terminalStates.length === 0) {
+    return { longest: 0, acyclic: -1, terminal: -1 };
+  }
+  if (!states.includes(initial)) return { longest: 0, acyclic: -1, terminal: -1 };
+  for (const t of terminalStates) {
+    if (!states.includes(t)) return { longest: 0, acyclic: -1, terminal: -1 };
+  }
+  if (!Array.isArray(transitions)) return { longest: 0, acyclic: -1, terminal: -1 };
+  const edges = [];
+  for (let i = 0; i < states.length; i += 1) edges.push([]);
+  for (const e of transitions) {
+    if (!lpRecord(e) || Object.keys(e).length !== 2 || !Object.hasOwn(e, "from") || !Object.hasOwn(e, "to")) {
+      return { longest: 0, acyclic: -1, terminal: -1 };
+    }
+    const a = states.indexOf(e.from);
+    const b = states.indexOf(e.to);
+    if (a < 0 || b < 0) return { longest: 0, acyclic: -1, terminal: -1 };
+    edges[a].push(b);
+  }
+  // Check the whole declared graph, including unreachable cycles.
+  const indegree = states.map(() => 0);
+  for (const list of edges) for (const b of list) indegree[b] += 1;
+  const queue = [];
+  for (let i = 0; i < states.length; i += 1) if (indegree[i] === 0) queue.push(i);
+  const distance = states.map(() => -1);
+  distance[states.indexOf(initial)] = 0;
+  let terminal = 1;
+  for (let q = 0; q < queue.length; q += 1) {
+    const a = queue[q];
+    for (const b of edges[a]) {
+      if (distance[a] >= 0 && distance[a] + 1 > distance[b]) distance[b] = distance[a] + 1;
+      indegree[b] -= 1;
+      if (indegree[b] === 0) queue.push(b);
+    }
+  }
+  let longest = 0;
+  for (let i = 0; i < states.length; i += 1) {
+    const isTerminal = terminalStates.includes(states[i]);
+    if (isTerminal && edges[i].length !== 0) terminal = -1;
+    if (!isTerminal && edges[i].length === 0) terminal = -1;
+    if (distance[i] > longest) longest = distance[i];
+  }
+  return { longest, acyclic: queue.length === states.length ? 1 : -1, terminal };
+}
+
+function lpProof(verdict, reason, record = undefined) {
+  return Object.freeze({
+    verdict,
+    admit: verdict === 1,
+    enforcementVerdict: verdict === 1 ? 1 : -1,
+    reason: verdict === 1 ? "admitted" : reason,
+    record: record === undefined ? Object.freeze({}) : Object.freeze(record),
+  });
+}
+
+function lpEvaluate(ex, input, context) {
+  const ps = lpSnapshot(input);
+  const cs = lpSnapshot(context);
+  if (ps.state === -1 || cs.state === -1) return { proof: lpProof(-1, "invalid_input") };
+  if (ps.state === 0) return { proof: lpProof(0, "missing_path") };
+
+  const p = ps.value;
+  const c = cs.value;
+  if (!lpRecord(p)) return { proof: lpProof(-1, "invalid_path") };
+  if (cs.state === 1 && !lpRecord(c)) return { proof: lpProof(-1, "invalid_context") };
+
+  const kind = LOGIC_PATH_KINDS.indexOf(p.kind) + 1;
+  if (kind === 0) {
+    return { proof: lpProof(Object.hasOwn(p, "kind") ? -1 : 0, "unknown_or_missing_kind") };
+  }
+
+  const reasons = [];
+  let firstDeny = "";
+  let firstUnknown = "";
+  const note = (v, reason) => {
+    if (v === -1 && firstDeny === "") firstDeny = reason;
+    if (v === 0 && firstUnknown === "") firstUnknown = reason;
+    if (v !== 1) reasons.push(reason);
+    return v;
+  };
+  const has = (k) => Object.hasOwn(p, k);
+  const specific = LP_FIELDS[kind - 1];
+  const allowed = ["kind", "bound", "deadlineMs", "responsibleCaller", "terminalOutcomes", "cleanupSteps", ...specific];
+
+  let inputK3 = 1;
+  for (const k of Object.keys(p)) {
+    if (!allowed.includes(k)) inputK3 = note(-1, "unexpected_field");
+  }
+  if (cs.state === 1) {
+    for (const k of Object.keys(c)) {
+      if (k !== "responsibleCaller") inputK3 = note(-1, "unexpected_context_field");
+    }
+  }
+
+  let boundK3 = 0;
+  if (has("bound")) {
+    boundK3 = lpInt(p.bound) ? lpCall(ex, "lpBoundK3", [kind, p.bound]) : -1;
+  }
+  note(boundK3, has("bound") ? "invalid_or_exceeded_bound" : "missing_bound");
+
+  let deadlineK3 = 0;
+  if (has("deadlineMs")) {
+    deadlineK3 = lpInt(p.deadlineMs) ? lpCall(ex, "lpDeadlineK3", [p.deadlineMs]) : -1;
+  }
+  note(deadlineK3, has("deadlineMs") ? "invalid_deadline" : "missing_deadline");
+
+  let callerK3 = 1;
+  if (!has("responsibleCaller")) callerK3 = 0;
+  else if (!lpName(p.responsibleCaller)) callerK3 = -1;
+  if (cs.state === 0 || !Object.hasOwn(c, "responsibleCaller")) {
+    if (callerK3 !== -1) callerK3 = 0;
+  } else if (!lpName(c.responsibleCaller)) {
+    callerK3 = -1;
+  } else if (has("responsibleCaller") && p.responsibleCaller !== c.responsibleCaller) {
+    callerK3 = -1; // lp-caller-binding
+  }
+  note(callerK3, "missing_or_mismatched_responsible_caller");
+
+  let terminalK3 = 0;
+  if (has("terminalOutcomes")) {
+    if (!Array.isArray(p.terminalOutcomes)) terminalK3 = -1;
+    else {
+      terminalK3 = lpCall(ex, "lpTerminalK3", [p.terminalOutcomes.length]);
+      if (terminalK3 === 1 && p.terminalOutcomes[0] !== LP_SUCCESS[kind - 1]) terminalK3 = -1;
+    }
+  }
+  note(terminalK3, has("terminalOutcomes") ? "invalid_terminal_outcomes" : "missing_terminal_outcomes");
+
+  let cleanupK3 = 1;
+  if (has("cleanupSteps")) {
+    if (kind === 9 || !lpInt(p.cleanupSteps)) cleanupK3 = -1;
+    else cleanupK3 = lpCall(ex, "lpCleanupK3", [4096, p.cleanupSteps, 1]);
+  }
+  note(cleanupK3, "invalid_cleanup");
+
+  let specificK3 = 1;
+  for (const k of specific) {
+    if (!has(k)) specificK3 = lpCall(ex, "lpAndK3", [specificK3, note(0, "missing_" + k)]);
+  }
+
+  // Validate the types of every present class-specific field before evaluating the class.
+  const numeric = ["operations", "operands", "callDepth", "calleeBound", "initialMeasure", "maxDepth", "attempts"];
+  for (const k of specific) {
+    if (has(k) && numeric.includes(k) && !lpInt(p[k])) specificK3 = note(-1, "invalid_" + k);
+  }
+
+  const complete = specific.every((k) => has(k)) && specificK3 === 1;
+  if (complete) {
+    const flag = (k, expected) => (p[k] === expected ? 1 : -1);
+    // A missing bound is already UNKNOWN; use the class cap only to check the remaining class evidence.
+    const bound = has("bound") && lpInt(p.bound) ? p.bound : ex.lpCap(kind);
+    let v = -1;
+    switch (kind) {
+      case 1:
+        v = lpCall(ex, "lpStraightK3", [bound, p.operations, flag("resultsConsumed", true)]);
+        break;
+      case 2: {
+        const op = p.operator === "and" ? 1 : p.operator === "or" ? 2 : 0;
+        v = lpCall(ex, "lpShortCircuitK3", [bound, p.operands, op, flag("skippedOperands", "not-evaluated")]);
+        break;
+      }
+      case 3:
+        v = lpCall(ex, "lpCallK3", [bound, p.callDepth, p.calleeBound, lpName(p.callee) ? 1 : -1]);
+        break;
+      case 4:
+        v = lpCall(ex, "lpLoopK3", [bound, p.initialMeasure, flag("noProgressExit", "stop")]);
+        break;
+      case 5: {
+        const mode = p.mode === "direct" ? 1 : p.mode === "mutual" ? 2 : 0;
+        const valid = lpNames(p.functions) && p.functions.includes(p.entry);
+        v = lpCall(ex, "lpRecursionK3", [bound, p.initialMeasure, p.maxDepth, valid ? p.functions.length : 0, mode, flag("measure", "decreasing")]);
+        break;
+      }
+      case 6:
+        v = lpCall(ex, "lpWaitK3", [flag("lostReplyExit", "timeout"), flag("lateCompletion", "ignore")]);
+        break;
+      case 7: {
+        if (!Array.isArray(p.backoffMs)) break;
+        const retryBound = has("bound") ? bound : p.backoffMs.length + 1;
+        v = lpCall(ex, "lpRetryK3", [retryBound, p.backoffMs.length, flag("indeterminateExit", "stop")]);
+        let previous = 0;
+        let elapsed = 0;
+        for (const delay of p.backoffMs) {
+          if (!lpInt(delay) || delay <= 0) {
+            v = lpCall(ex, "lpAndK3", [v, -1]);
+            break;
+          }
+          elapsed += delay;
+          const deadline = has("deadlineMs") && lpInt(p.deadlineMs) ? p.deadlineMs : 60000;
+          const checkElapsed = elapsed > 2147483647 ? 2147483647 : elapsed;
+          v = lpCall(ex, "lpAndK3", [v, lpCall(ex, "lpBackoffK3", [previous, delay, checkElapsed, deadline])]);
+          previous = delay;
+        }
+        break;
+      }
+      case 8: {
+        const g = lpStateGraph(p);
+        v = lpCall(ex, "lpStateK3", [bound, g.longest, g.acyclic, g.terminal]);
+        break;
+      }
+      case 9:
+        if (!lpNames(p.resources)) break;
+        v = lpCall(ex, "lpCleanupK3", [bound, p.resources.length, flag("failureExit", "cleanup_failed")]);
+        break;
+      case 10:
+        v = lpCall(ex, "lpRecoveryK3", [bound, p.attempts, flag("shutdownPreemption", "preempt")]);
+        break;
+      default:
+        v = -1;
+    }
+    specificK3 = note(v, "invalid_" + p.kind + "_path");
+  }
+
+  const verdict = lpCall(ex, "lpAdmitK3", [inputK3, boundK3, deadlineK3, callerK3, terminalK3, specificK3, cleanupK3]);
+  const record = {
+    kind: p.kind,
+    responsibleCaller: lpName(p.responsibleCaller) ? p.responsibleCaller : "",
+    reasons: Object.freeze(reasons),
+  };
+  if (lpInt(p.bound)) record.bound = p.bound;
+  if (lpInt(p.deadlineMs)) record.deadlineMs = p.deadlineMs;
+  if (verdict === 1) record.terminalOutcome = p.terminalOutcomes[0];
+  return {
+    proof: lpProof(verdict, firstDeny || firstUnknown || "invalid_path", record),
+    p,
+    kind,
+  };
+}
+
+export function proveLogicPath(input, context) {
+  const ex = lpLoadPolicy();
+  if (ex === undefined) return lpProof(-1, "wasm_integrity"); // lp-proof-integrity
+  try {
+    return lpEvaluate(ex, input, context).proof;
+  } catch {
+    return lpProof(-1, "policy_execution_error");
+  }
+}
+
+// Verify a nonempty collection. requireAllKinds additionally requires every logic-path class.
+export function proveLogicPaths(inputs, context, requireAllKinds = false) {
+  const ex = lpLoadPolicy();
+  if (ex === undefined) return Object.freeze({ ...lpProof(-1, "wasm_integrity"), paths: Object.freeze([]) });
+  try {
+    const s = lpSnapshot(inputs);
+    const c = lpSnapshot(context);
+    if (s.state !== 1 || c.state === -1) {
+      return Object.freeze({ ...lpProof(s.state === -1 || c.state === -1 ? -1 : 0, "invalid_or_missing_paths"), paths: Object.freeze([]) });
+    }
+    if (!Array.isArray(s.value) || (requireAllKinds !== true && requireAllKinds !== false)) {
+      return Object.freeze({ ...lpProof(-1, "invalid_paths"), paths: Object.freeze([]) });
+    }
+    let verdict = s.value.length > 0 ? 1 : 0;
+    const paths = [];
+    const seen = [];
+    for (const item of s.value) {
+      const r = lpEvaluate(ex, item, c.value).proof;
+      paths.push(r);
+      verdict = lpCall(ex, "lpAndK3", [verdict, r.verdict]);
+      if (r.record.kind !== undefined && !seen.includes(r.record.kind)) seen.push(r.record.kind);
+    }
+    if (requireAllKinds) {
+      for (const k of LOGIC_PATH_KINDS) {
+        if (!seen.includes(k)) verdict = lpCall(ex, "lpAndK3", [verdict, 0]);
+      }
+    }
+    return Object.freeze({ ...lpProof(verdict, "logic_paths_not_admitted"), paths: Object.freeze(paths) });
+  } catch {
+    return Object.freeze({ ...lpProof(-1, "policy_execution_error"), paths: Object.freeze([]) });
+  }
+}
+
+const lpAbortedGetter = Object.getOwnPropertyDescriptor(AbortSignal.prototype, "aborted").get;
+
+function lpCaptureHooks(hooks) {
+  const out = Object.create(null);
+  if (hooks === undefined) return out;
+  if (!lpRecord(hooks) || lpIsProxy(hooks)) return undefined;
+  const proto = Object.getPrototypeOf(hooks);
+  if (proto !== Object.prototype && proto !== null) return undefined;
+  for (const k of Reflect.ownKeys(hooks)) {
+    if (!["step", "cleanup", "signal", "onTerminal", "onLateCompletion"].includes(k)) return undefined;
+    const d = Object.getOwnPropertyDescriptor(hooks, k);
+    if (!d || !("value" in d)) return undefined;
+    const v = d.value;
+    if (k === "signal") {
+      if (lpIsProxy(v)) return undefined;
+      try {
+        lpAbortedGetter.call(v);
+      } catch {
+        return undefined;
+      }
+    } else if (typeof v !== "function" || lpIsProxy(v)) {
+      return undefined;
+    }
+    out[k] = v;
+  }
+  return out;
+}
+
+function lpRuntimeResult(p, verdict, outcome, steps, cleanup = "not-required", primaryOutcome = outcome, value = undefined) {
+  const r = {
+    verdict,
+    enforcementVerdict: verdict === 1 ? 1 : -1,
+    outcome,
+    primaryOutcome,
+    terminalOutcomes: Object.freeze([outcome]),
+    kind: p && typeof p.kind === "string" ? p.kind : "",
+    responsibleCaller: p && lpName(p.responsibleCaller) ? p.responsibleCaller : "",
+    steps,
+    cleanup,
+  };
+  if (p && lpInt(p.bound)) r.bound = p.bound;
+  if (value !== undefined) r.value = value;
+  return Object.freeze(r);
+}
+
+// Execute one admitted path. Asynchronous callbacks are preempted by the deadline or shutdown.
+// Synchronous callbacks must return control; they cannot be interrupted by the JavaScript event loop.
+export async function executeLogicPath(input, context, hooks = {}) {
+  const ex = lpLoadPolicy();
+  if (ex === undefined) return lpRuntimeResult(undefined, -1, "refused", 0); // lp-runtime-integrity
+  let evaluated;
+  let hk;
+  try {
+    evaluated = lpEvaluate(ex, input, context);
+    hk = lpCaptureHooks(hooks);
+  } catch {
+    return lpRuntimeResult(undefined, -1, "refused", 0);
+  }
+  const proof = evaluated.proof;
+  if (proof.verdict !== 1) { // lp-runtime-admission
+    return lpRuntimeResult(evaluated.p, proof.verdict, "refused", 0);
+  }
+  const p = evaluated.p;
+  const kind = evaluated.kind;
+  const attachedCleanup = Object.hasOwn(p, "cleanupSteps") ? p.cleanupSteps : 0;
+  if (hk === undefined || typeof hk.step !== "function" || (attachedCleanup > 0 && typeof hk.cleanup !== "function")) {
+    return lpRuntimeResult(p, -1, "refused", 0);
+  }
+
+  const signal = hk.signal;
+  const controller = new AbortController();
+  const cleanupController = new AbortController();
+  let steps = 0;
+
+  const phase = () => {
+    const start = performance.now();
+    return { elapsed: () => Math.max(0, Math.min(2147483647, Math.floor(performance.now() - start))) };
+  };
+  const main = phase();
+
+  const notifyLate = () => {
+    if (hk.onLateCompletion) {
+      try { hk.onLateCompletion(); } catch { /* Observer failures cannot change the terminal outcome. */ }
+    }
+  };
+
+  const waitFor = (invoke, clock, interruptible) => new Promise((resolve) => {
+    let closed = false;
+    let timer;
+    const close = (r) => {
+      if (closed) return;
+      closed = true;
+      clearTimeout(timer);
+      if (interruptible && signal) signal.removeEventListener("abort", onAbort);
+      resolve(r);
+    };
+    const onAbort = () => close({ status: "shutdown" });
+    const expired = () => lpCall(ex, "lpTimeK3", [clock.elapsed(), p.deadlineMs]) !== 1;
+
+    if (interruptible && signal && lpAbortedGetter.call(signal)) {
+      close({ status: "shutdown" });
+      return;
+    }
+    if (expired()) {
+      close({ status: "timeout" });
+      return;
+    }
+    if (interruptible && signal) signal.addEventListener("abort", onAbort, { once: true });
+
+    const arm = () => {
+      const remaining = p.deadlineMs - clock.elapsed();
+      timer = setTimeout(() => {
+        if (closed) return;
+        if (expired()) close({ status: "timeout" });
+        else arm();
+      }, Math.max(1, remaining));
+    };
+    arm();
+
+    let returned;
+    try {
+      returned = invoke();
+    } catch {
+      close({ status: "failed" });
+      return;
+    }
+    Promise.resolve(returned).then(
+      (value) => {
+        if (closed) {
+          notifyLate();
+          return;
+        }
+        if (lpCall(ex, "lpAcceptK3", [closed ? 1 : 0, clock.elapsed(), p.deadlineMs]) !== 1) { // lp-late-completion
+          close({ status: "timeout" });
+          notifyLate();
+          return;
+        }
+        close({ status: "ok", value });
+      },
+      () => {
+        if (closed) {
+          notifyLate();
+          return;
+        }
+        close({ status: "failed" });
+      }
+    );
+  });
+
+  const stop = (status) => {
+    if (status === "shutdown") return { verdict: -1, outcome: "shutdown" };
+    if (status === "timeout") return { verdict: -1, outcome: "timeout" };
+    if (status === "unknown") return { verdict: 0, outcome: "unknown" };
+    if (status === "no_progress") return { verdict: -1, outcome: "no_progress" };
+    if (status === "bound_exhausted") return { verdict: -1, outcome: "bound_exhausted" };
+    return { verdict: -1, outcome: "failed" };
+  };
+  const success = (outcome = LP_SUCCESS[kind - 1], value = undefined) => ({ verdict: 1, outcome, value });
+
+  // Sentinel used only inside this execution to unwind to the single settlement point.
+  const halt = (status) => { throw { lpHalt: stop(status) }; };
+
+  const invoke = async (info, count = true) => {
+    if (signal && lpAbortedGetter.call(signal)) halt("shutdown"); // lp-shutdown
+    if (lpCall(ex, "lpTimeK3", [main.elapsed(), p.deadlineMs]) !== 1) halt("timeout");
+    if (count) {
+      if (lpCall(ex, "lpRuntimeK3", [steps, p.bound, lpCall(ex, "lpTimeK3", [main.elapsed(), p.deadlineMs]), 0]) !== 1) { // lp-runtime-bound
+        halt("bound_exhausted");
+      }
+      steps += 1;
+    }
+    const r = await waitFor(() => hk.step(Object.freeze({ kind: p.kind, ...info, signal: controller.signal })), main, true);
+    if (r.status !== "ok") halt(r.status);
+    return r.value;
+  };
+
+  const k3Step = async (info) => {
+    const v = await invoke(info);
+    if (v !== -1 && v !== 0 && v !== 1) halt("failed");
+    return v;
+  };
+  const requireSuccess = (v) => {
+    if (v === -1) halt("failed");
+    if (v === 0) halt("unknown");
+  };
+
+  const runCleanup = async (count, fn, clock, resources) => {
+    let result = 1;
+    for (let i = count - 1; i >= 0; i -= 1) {
+      if (lpCall(ex, "lpTimeK3", [clock.elapsed(), p.deadlineMs]) !== 1) return -1;
+      const info = Object.freeze({
+        kind: "cleanup",
+        index: i,
+        resource: resources ? resources[i] : String(i),
+        signal: cleanupController.signal,
+      });
+      const r = await waitFor(() => fn(info), clock, false);
+      if (r.status === "timeout") {
+        cleanupController.abort();
+        return -1;
+      }
+      if (r.status !== "ok" || r.value !== 1) result = -1; // lp-cleanup-failure
+    }
+    return result;
+  };
+
+  let primary;
+  try {
+    switch (kind) {
+      case 1: {
+        for (let i = 0; i < p.operations; i += 1) requireSuccess(await k3Step({ index: i }));
+        primary = success();
+        break;
+      }
+      case 2: {
+        const op = p.operator === "and" ? 1 : 2;
+        let value = op === 1 ? 1 : -1;
+        for (let i = 0; i < p.operands; i += 1) {
+          const v = await k3Step({ index: i });
+          value = op === 1 ? lpCall(ex, "lpAndK3", [value, v]) : lpCall(ex, "k3Or", [value, v]);
+          const decided = lpCall(ex, "lpShortStopK3", [op, value]);
+          if (decided === 1) break; // lp-short-circuit
+          if (decided !== -1) halt("failed");
+        }
+        primary = success("completed", value);
+        break;
+      }
+      case 3: {
+        requireSuccess(await k3Step({ callee: p.callee, depth: p.callDepth, calleeBound: p.calleeBound }));
+        primary = success();
+        break;
+      }
+      case 4: {
+        let measure = p.initialMeasure;
+        if (measure === 0) {
+          primary = success("zero_iterations");
+          break;
+        }
+        while (measure > 0) {
+          const next = await invoke({ index: steps, measure });
+          if (!lpInt(next)) halt("failed");
+          if (lpCall(ex, "lpProgressK3", [measure, next]) !== 1) halt("no_progress"); // lp-loop-progress
+          measure = next;
+        }
+        primary = success();
+        break;
+      }
+      case 5: {
+        let measure = p.initialMeasure;
+        let current = p.entry;
+        let depth = 0;
+        while (measure > 0) {
+          if (depth >= p.maxDepth) halt("bound_exhausted"); // lp-recursion-depth
+          const raw = await invoke({ function: current, measure, depth });
+          const s = lpSnapshot(raw);
+          if (s.state !== 1 || !lpRecord(s.value)) halt("failed");
+          const next = s.value;
+          if (Object.keys(next).length !== 2 || !Object.hasOwn(next, "next") || !Object.hasOwn(next, "measure")) halt("failed");
+          if (!p.functions.includes(next.next)) halt("failed");
+          if (p.mode === "direct" && next.next !== current) halt("failed");
+          if (!lpInt(next.measure)) halt("failed");
+          if (lpCall(ex, "lpProgressK3", [measure, next.measure]) !== 1) halt("no_progress"); // lp-recursion-progress
+          current = next.next;
+          measure = next.measure;
+          depth += 1;
+        }
+        primary = success();
+        break;
+      }
+      case 6: {
+        requireSuccess(await k3Step({ index: 0 }));
+        primary = success();
+        break;
+      }
+      case 7: {
+        primary = { verdict: -1, outcome: "retry_exhausted" };
+        for (let attempt = 0; attempt < p.bound; attempt += 1) {
+          const v = await k3Step({ attempt });
+          if (v === 1) {
+            primary = success();
+            break;
+          }
+          if (lpCall(ex, "lpRetryAgainK3", [v]) !== 1) { // lp-retry-indeterminate
+            primary = stop(v === 0 ? "unknown" : "failed");
+            break;
+          }
+          if (attempt + 1 < p.bound) {
+            const delay = p.backoffMs[attempt];
+            let backoffTimer;
+            const r = await waitFor(() => new Promise((resolve) => {
+              backoffTimer = setTimeout(() => resolve(1), delay);
+            }), main, true);
+            clearTimeout(backoffTimer);
+            if (r.status !== "ok") halt(r.status);
+          }
+        }
+        break;
+      }
+      case 8: {
+        let state = p.initial;
+        while (!p.terminalStates.includes(state)) {
+          const next = await invoke({ index: steps, state });
+          const declared = p.transitions.some((e) => e.from === state && e.to === next);
+          if (!declared) halt("failed"); // lp-state-transition
+          state = next;
+        }
+        primary = success();
+        break;
+      }
+      case 9: {
+        const cleaned = await runCleanup(p.resources.length, (info) => {
+          steps += 1;
+          return hk.step(info);
+        }, main, p.resources);
+        primary = cleaned === 1 ? success("released") : { verdict: -1, outcome: "cleanup_failed" };
+        break;
+      }
+      case 10: {
+        primary = { verdict: -1, outcome: "recovery_exhausted" };
+        for (let attempt = 0; attempt < p.attempts; attempt += 1) {
+          const v = await k3Step({ attempt });
+          if (v === 1) {
+            primary = success("recovered");
+            break;
+          }
+          if (v === 0) {
+            primary = stop("unknown");
+            break;
+          }
+        }
+        break;
+      }
+      default:
+        primary = stop("failed");
+    }
+    if (primary.verdict === 1 && kind !== 9) {
+      if (signal && lpAbortedGetter.call(signal)) primary = stop("shutdown");
+      else if (lpCall(ex, "lpTimeK3", [main.elapsed(), p.deadlineMs]) !== 1) primary = stop("timeout");
+    }
+  } catch (err) {
+    primary = err && err.lpHalt ? err.lpHalt : stop("failed");
+  }
+
+  // Abort outstanding cooperative work before releasing resources.
+  if (primary.verdict !== 1) controller.abort();
+
+  let final = lpRuntimeResult(p, primary.verdict, primary.outcome, steps, kind === 9 ? (primary.verdict === 1 ? "released" : "failed") : "not-required", primary.outcome, primary.value);
+  if (attachedCleanup > 0) {
+    let cleaned = -1;
+    try {
+      cleaned = await runCleanup(attachedCleanup, hk.cleanup, phase(), undefined);
+    } catch {
+      cleaned = -1;
+    }
+    const verdict = lpCall(ex, "lpFinalK3", [primary.verdict, cleaned]);
+    final = cleaned === 1
+      ? lpRuntimeResult(p, verdict, primary.outcome, steps, "released", primary.outcome, primary.value)
+      : lpRuntimeResult(p, verdict, "cleanup_failed", steps, "failed", primary.outcome);
+  }
+
+  if (hk.onTerminal) {
+    try { hk.onTerminal(final); } catch { /* The returned terminal result remains authoritative. */ }
+  }
+  return final;
+}
+
+// Strict source-level proof: derive a record for every flow, loop, call and short circuit.
+// Unlike the legacy analyzer, this entry point never supplies a default responsible caller.
+export function proveSourceLogicPaths(sourceText, options = undefined) {
+  const fail = (verdict, reason) => Object.freeze({ ...lpProof(verdict, reason), paths: Object.freeze([]) });
+  const ex = lpLoadPolicy();
+  if (ex === undefined) return fail(-1, "wasm_integrity");
+  try {
+    const os = lpSnapshot(options);
+    if (os.state !== 1) return fail(os.state, "invalid_or_missing_options");
+    const o = os.value;
+    if (!lpRecord(o)) return fail(-1, "invalid_options");
+    for (const k of Object.keys(o)) {
+      if (!["responsibleCaller", "loopBoundCeiling", "deadlineMs", "recursionBound", "additionalPaths", "fileName"].includes(k)) {
+        return fail(-1, "unexpected_options");
+      }
+    }
+    if (typeof sourceText !== "string" || sourceText.length === 0) return fail(-1, "empty_or_non_string_source");
+
+    let initial = 1;
+    if (!Object.hasOwn(o, "responsibleCaller")) initial = 0;
+    else if (!lpName(o.responsibleCaller)) initial = -1;
+    if (!Object.hasOwn(o, "deadlineMs")) initial = lpCall(ex, "lpAndK3", [initial, 0]);
+    else initial = lpCall(ex, "lpAndK3", [initial, lpInt(o.deadlineMs) ? lpCall(ex, "lpDeadlineK3", [o.deadlineMs]) : -1]);
+
+    const legacyOptions = {};
+    if (lpName(o.responsibleCaller)) legacyOptions.responsibleCaller = o.responsibleCaller;
+    if (Object.hasOwn(o, "loopBoundCeiling")) {
+      if (!lpInt(o.loopBoundCeiling) || o.loopBoundCeiling <= 0) return fail(-1, "invalid_loop_bound");
+      legacyOptions.loopBoundCeiling = o.loopBoundCeiling;
+    }
+    if (Object.hasOwn(o, "fileName")) {
+      if (!lpName(o.fileName)) return fail(-1, "invalid_file_name");
+      legacyOptions.fileName = o.fileName;
+    }
+    const legacy = proveSourceTerminationAndBranchExits(sourceText, legacyOptions);
+    let verdict = lpCall(ex, "lpAndK3", [initial, legacy.verdict]);
+    if (legacy.reason !== undefined) return fail(verdict === 1 ? -1 : verdict, legacy.reason);
+
+    const parsed = parseProgram(sourceText, legacyOptions.fileName ?? "<memory.fungi>", { requireVersionHeader: true });
+    const nodes = Array.isArray(parsed.ast?.children) ? parsed.ast.children : [];
+    const flows = nodes.filter((n) => (n?.kind === "pureFlowDecl" || n?.kind === "flowDecl") && typeof n.value === "string");
+    const names = flows.map((n) => n.value);
+    const derived = [];
+    const caller = lpName(o.responsibleCaller) ? o.responsibleCaller : undefined;
+
+    const add = (flowName, kind, bound, fields, evidence = 1) => {
+      const item = { kind, deadlineMs: o.deadlineMs, terminalOutcomes: ["completed"], ...fields };
+      if (bound !== undefined) item.bound = bound;
+      if (caller !== undefined) item.responsibleCaller = caller;
+      if (item.deadlineMs === undefined) delete item.deadlineMs;
+      derived.push({ flow: flowName, item, evidence });
+    };
+
+    for (const fn of flows) {
+      const receipt = legacy.flows.find((r) => r.name === fn.value);
+      const block = Array.isArray(fn.children) ? fn.children.find((c) => c?.kind === "block") : undefined;
+      if (!block || !receipt) {
+        verdict = lpCall(ex, "lpAndK3", [verdict, -1]);
+        continue;
+      }
+      let count = 0;
+      const stack = [block];
+      const shorts = [];
+      const calls = [];
+      const loops = [];
+      while (stack.length > 0) {
+        const n = stack.pop();
+        if (!n || typeof n !== "object") continue;
+        count += 1;
+        if (count > 20000) return fail(-1, "source_analysis_limit");
+        if (n.kind === "binaryExpr" && (n.value === "&&" || n.value === "||")) shorts.push(n);
+        if (n.kind === "callExpr" && typeof n.value === "string") calls.push(n);
+        if (n.kind === "whileStmt") loops.push(n);
+        if (Array.isArray(n.children)) {
+          for (let i = n.children.length - 1; i >= 0; i -= 1) stack.push(n.children[i]);
+        }
+      }
+
+      add(fn.value, "straight-line", count, { operations: count, resultsConsumed: true }, receipt.branchExitK3);
+      for (const s of shorts) {
+        add(fn.value, "short-circuit", 2, {
+          operator: s.value === "&&" ? "and" : "or",
+          operands: Array.isArray(s.children) ? s.children.length : 0,
+          skippedOperands: "not-evaluated",
+        }, receipt.branchExitK3);
+      }
+      for (const c of calls) {
+        const target = resolveCallName(c);
+        const known = names.includes(target) || isBuiltinCallName(target);
+        add(fn.value, "call", 1, { callee: target, callDepth: 1, calleeBound: 1 }, known ? receipt.recursionK3 : 0);
+      }
+
+      for (let i = 0; i < loops.length; i += 1) {
+        // The legacy analyzer visits top-level loops and if branches in source order.
+        // Any loop it did not record remains UNKNOWN.
+        const lr = receipt.loops[i];
+        if (!lr || loops.length !== receipt.loops.length) {
+          add(fn.value, "loop", undefined, { initialMeasure: 0, noProgressExit: "stop" }, 0);
+        } else {
+          const bound = lr.hasPositiveBoundK3 === 1 && lr.boundValue > 0 ? lr.boundValue : undefined;
+          add(fn.value, "loop", bound, { initialMeasure: bound ?? 0, noProgressExit: "stop" }, lr.verdict);
+        }
+      }
+
+      if (receipt.inCycle) {
+        const members = flows.filter((other) => detectCallCycle(other.value, lpCallGraph(flows)) &&
+          (other.value === fn.value || (lpReaches(fn.value, other.value, lpCallGraph(flows)) && lpReaches(other.value, fn.value, lpCallGraph(flows)))))
+          .map((other) => other.value);
+        const rb = Object.hasOwn(o, "recursionBound") ? o.recursionBound : undefined;
+        if (rb !== undefined && (!lpInt(rb) || rb <= 0)) return fail(-1, "invalid_recursion_bound");
+        add(fn.value, "recursion", rb, {
+          mode: members.length > 1 ? "mutual" : "direct",
+          functions: members,
+          entry: fn.value,
+          initialMeasure: rb ?? 0,
+          maxDepth: rb ?? 1,
+          measure: "decreasing",
+        }, receipt.recursionK3);
+      }
+    }
+
+    const context = caller === undefined ? undefined : { responsibleCaller: caller };
+    const paths = [];
+    for (const d of derived) {
+      const r = lpEvaluate(ex, d.item, context).proof;
+      const v = lpCall(ex, "lpAndK3", [r.verdict, d.evidence]);
+      verdict = lpCall(ex, "lpAndK3", [verdict, v]);
+      paths.push(Object.freeze({ ...r, verdict: v, admit: v === 1, enforcementVerdict: v === 1 ? 1 : -1, flow: d.flow }));
+    }
+    if (Object.hasOwn(o, "additionalPaths")) {
+      if (!Array.isArray(o.additionalPaths)) return fail(-1, "invalid_additional_paths");
+      for (const item of o.additionalPaths) {
+        const r = lpEvaluate(ex, item, context).proof;
+        verdict = lpCall(ex, "lpAndK3", [verdict, r.verdict]);
+        paths.push(r);
+      }
+    }
+    if (paths.length === 0) verdict = lpCall(ex, "lpAndK3", [verdict, 0]);
+    return Object.freeze({ ...lpProof(verdict, "source_logic_paths_not_admitted"), paths: Object.freeze(paths) });
+  } catch {
+    return fail(-1, "source_analysis_error");
+  }
+}
+
+function lpCallGraph(flows) {
+  const graph = Object.create(null);
+  for (const f of flows) graph[f.value] = [];
+  for (const f of flows) {
+    const calls = [];
+    collectCallsInNode(f, calls);
+    for (const c of calls) {
+      const target = resolveCallName(c);
+      if (Object.hasOwn(graph, target) && !graph[f.value].includes(target)) graph[f.value].push(target);
+    }
+  }
+  return graph;
+}
+
+function lpReaches(from, to, graph) {
+  const seen = [];
+  const stack = [from];
+  while (stack.length > 0) {
+    const cur = stack.pop();
+    for (const next of graph[cur] ?? []) {
+      if (next === to) return true;
+      if (!seen.includes(next)) {
+        seen.push(next);
+        stack.push(next);
+      }
+    }
+  }
+  return false;
+}
+
+export function proveFileLogicPaths(filePath, options = undefined) {
+  try {
+    const sourceText = fs.readFileSync(filePath, "utf8").replaceAll("\r\n", "\n");
+    return proveSourceLogicPaths(sourceText, options);
+  } catch {
+    return Object.freeze({ ...lpProof(-1, "source_file_error"), paths: Object.freeze([]) });
+  }
 }

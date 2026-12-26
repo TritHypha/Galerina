@@ -435,3 +435,322 @@ contract {
   let d14: Int = k3And(d12, d34)
   return k3And(d14, d56)
 }
+
+// --- Slice 10: Full logic-path termination proofs and runtime enforcement ---
+// Classes: 1 straight-line, 2 short-circuit, 3 call, 4 loop, 5 recursion,
+// 6 wait, 7 retry, 8 state-change, 9 cleanup, 10 recovery.
+
+pure flow lpEvidenceK3(v: Int) -> Int
+contract {
+  intent { "Preserve K3 evidence; malformed evidence denies." }
+  effects {}
+}
+{
+  if v == 1 { return 1 }
+  if v == 0 { return 0 }
+  return -1
+}
+
+pure flow lpAndK3(a: Int, b: Int) -> Int
+contract {
+  intent { "Deny-dominant conjunction for logic-path proofs; malformed evidence denies." }
+  effects {}
+}
+{
+  let x: Int = lpEvidenceK3(a)
+  let y: Int = lpEvidenceK3(b)
+  if x == -1 { return -1 }
+  if y == -1 { return -1 }
+  if x == 0 { return 0 }
+  if y == 0 { return 0 }
+  return 1
+}
+
+pure flow lpCap(kind: Int) -> Int
+contract {
+  intent { "Return the fixed maximum step bound for a logic-path class, or -1 for an unknown class." }
+  effects {}
+}
+{
+  match kind {
+    1 => return 4096
+    2 => return 256
+    3 => return 256
+    4 => return 4096
+    5 => return 256
+    6 => return 1
+    7 => return 32
+    8 => return 4096
+    9 => return 4096
+    10 => return 32
+    _ => return -1
+  }
+}
+
+pure flow lpBoundK3(kind: Int, bound: Int) -> Int
+contract {
+  intent { "Require a positive bound within the fixed cap of the logic-path class." }
+  effects {}
+}
+{
+  let cap: Int = lpCap(kind)
+  if cap < 0 { return -1 }
+  if bound <= 0 { return -1 }
+  if bound > cap { return -1 }
+  return 1
+}
+
+pure flow lpDeadlineK3(deadline: Int) -> Int
+contract {
+  intent { "Require a positive deadline of at most 60000 milliseconds." }
+  effects {}
+}
+{
+  if deadline <= 0 { return -1 }
+  if deadline > 60000 { return -1 }
+  return 1
+}
+
+pure flow lpTerminalK3(count: Int) -> Int
+contract {
+  intent { "Require exactly one declared terminal outcome." }
+  effects {}
+}
+{
+  match count {
+    1 => return 1
+    _ => return -1
+  }
+}
+
+pure flow lpUsageK3(bound: Int, used: Int) -> Int
+contract {
+  intent { "Require a nonnegative amount of work that does not exceed the bound." }
+  effects {}
+}
+{
+  if used < 0 { return -1 }
+  if used > bound { return -1 }
+  return 1
+}
+
+pure flow lpStraightK3(bound: Int, operations: Int, consumedK3: Int) -> Int
+contract {
+  intent { "Straight-line work is finite and every result is consumed." }
+  effects {}
+}
+{
+  return lpAndK3(lpUsageK3(bound, operations), consumedK3)
+}
+
+pure flow lpShortCircuitK3(bound: Int, operands: Int, operator: Int, skipK3: Int) -> Int
+contract {
+  intent { "Short circuits evaluate a bounded number of operands and never evaluate skipped operands." }
+  effects {}
+}
+{
+  if operands < 2 { return -1 }
+  if operator < 1 { return -1 }
+  if operator > 2 { return -1 }
+  return lpAndK3(lpUsageK3(bound, operands), skipK3)
+}
+
+pure flow lpCallK3(bound: Int, callDepth: Int, calleeBound: Int, calleeK3: Int) -> Int
+contract {
+  intent { "Calls require a known callee, a bounded call depth and a bounded callee." }
+  effects {}
+}
+{
+  if callDepth <= 0 { return -1 }
+  if calleeBound <= 0 { return -1 }
+  if calleeBound > 4096 { return -1 }
+  return lpAndK3(lpUsageK3(bound, callDepth), calleeK3)
+}
+
+pure flow lpLoopK3(bound: Int, initialMeasure: Int, stopK3: Int) -> Int
+contract {
+  intent { "Loops start at a nonnegative measure within the bound, including zero iterations, and stop on no progress." }
+  effects {}
+}
+{
+  return lpAndK3(lpUsageK3(bound, initialMeasure), stopK3)
+}
+
+pure flow lpRecursionK3(bound: Int, initialMeasure: Int, maxDepth: Int, functionCount: Int, mode: Int, decreasingK3: Int) -> Int
+contract {
+  intent { "Direct and mutual recursion require a strictly decreasing measure and separate depth and work bounds." }
+  effects {}
+}
+{
+  if maxDepth <= 0 { return -1 }
+  if maxDepth > 256 { return -1 }
+  if initialMeasure > maxDepth { return -1 }
+  if mode == 1 {
+    if functionCount != 1 { return -1 }
+    return lpAndK3(lpUsageK3(bound, initialMeasure), decreasingK3)
+  }
+  if mode == 2 {
+    if functionCount < 2 { return -1 }
+    if functionCount > 256 { return -1 }
+    return lpAndK3(lpUsageK3(bound, initialMeasure), decreasingK3)
+  }
+  return -1
+}
+
+pure flow lpWaitK3(lostReplyExitK3: Int, lateIgnoredK3: Int) -> Int
+contract {
+  intent { "Waits exit on a lost reply and ignore late completion." }
+  effects {}
+}
+{
+  return lpAndK3(lostReplyExitK3, lateIgnoredK3)
+}
+
+pure flow lpRetryK3(bound: Int, backoffCount: Int, determinateK3: Int) -> Int
+contract {
+  intent { "Retries have one backoff between consecutive attempts and never retry an indeterminate effect." }
+  effects {}
+}
+{
+  if backoffCount < 0 { return -1 }
+  if bound <= 0 { return -1 }
+  if bound > 32 { return -1 }
+  if backoffCount != bound - 1 { return -1 }
+  return lpEvidenceK3(determinateK3)
+}
+
+pure flow lpBackoffK3(previous: Int, current: Int, elapsed: Int, deadline: Int) -> Int
+contract {
+  intent { "Backoff is positive and nondecreasing, and the accumulated backoff ends before the deadline." }
+  effects {}
+}
+{
+  if previous < 0 { return -1 }
+  if current <= 0 { return -1 }
+  if current < previous { return -1 }
+  if elapsed < 0 { return -1 }
+  if elapsed >= deadline { return -1 }
+  return 1
+}
+
+pure flow lpStateK3(bound: Int, longestPath: Int, acyclicK3: Int, terminalK3: Int) -> Int
+contract {
+  intent { "State changes are acyclic, bounded and reach a terminal state." }
+  effects {}
+}
+{
+  return lpAndK3(lpUsageK3(bound, longestPath), lpAndK3(acyclicK3, terminalK3))
+}
+
+pure flow lpCleanupK3(bound: Int, resources: Int, failureExitK3: Int) -> Int
+contract {
+  intent { "Cleanup releases a bounded set of resources and has a deterministic failure exit." }
+  effects {}
+}
+{
+  return lpAndK3(lpUsageK3(bound, resources), failureExitK3)
+}
+
+pure flow lpRecoveryK3(bound: Int, attempts: Int, preemptK3: Int) -> Int
+contract {
+  intent { "Recovery is bounded and can be preempted by shutdown." }
+  effects {}
+}
+{
+  if attempts <= 0 { return -1 }
+  return lpAndK3(lpUsageK3(bound, attempts), preemptK3)
+}
+
+pure flow lpAdmitK3(inputK3: Int, boundK3: Int, deadlineK3: Int, callerK3: Int, terminalK3: Int, specificK3: Int, cleanupK3: Int) -> Int
+contract {
+  intent { "Admit a logic path only when input, bound, deadline, responsible caller, single terminal outcome, class rules and cleanup all pass." }
+  effects {}
+}
+{
+  let a: Int = lpAndK3(inputK3, boundK3)
+  let b: Int = lpAndK3(deadlineK3, callerK3)
+  let c: Int = lpAndK3(terminalK3, specificK3)
+  return lpAndK3(lpAndK3(a, b), lpAndK3(c, cleanupK3))
+}
+
+pure flow lpProgressK3(before: Int, after: Int) -> Int
+contract {
+  intent { "Require a strictly decreasing nonnegative measure." }
+  effects {}
+}
+{
+  if after < 0 { return -1 }
+  if after >= before { return -1 }
+  return 1
+}
+
+pure flow lpRuntimeK3(used: Int, bound: Int, timeK3: Int, shutdown: Int) -> Int
+contract {
+  intent { "Continue runtime work only while work remains, time remains and shutdown has not started." }
+  effects {}
+}
+{
+  if shutdown == 1 { return -1 }
+  if shutdown != 0 { return -1 }
+  if used < 0 { return -1 }
+  if used >= bound { return -1 }
+  return lpEvidenceK3(timeK3)
+}
+
+pure flow lpTimeK3(elapsed: Int, deadline: Int) -> Int
+contract {
+  intent { "Time before the deadline permits continuation; reaching or passing the deadline denies." }
+  effects {}
+}
+{
+  if elapsed < 0 { return -1 }
+  if elapsed >= deadline { return -1 }
+  return 1
+}
+
+pure flow lpAcceptK3(settled: Int, elapsed: Int, deadline: Int) -> Int
+contract {
+  intent { "Accept a completion only once and only before the deadline." }
+  effects {}
+}
+{
+  if settled != 0 { return -1 }
+  return lpTimeK3(elapsed, deadline)
+}
+
+pure flow lpShortStopK3(operator: Int, value: Int) -> Int
+contract {
+  intent { "Return +1 when a short-circuit operator is decided by this operand, -1 to continue, and 0 for malformed input." }
+  effects {}
+}
+{
+  if isK3Token(value) == 0 { return 0 }
+  if operator == 1 {
+    if value == -1 { return 1 }
+    return -1
+  }
+  if operator == 2 {
+    if value == 1 { return 1 }
+    return -1
+  }
+  return 0
+}
+
+pure flow lpRetryAgainK3(result: Int) -> Int
+contract {
+  intent { "Retry only an explicit failure; success, indeterminate results and malformed results do not retry." }
+  effects {}
+}
+{
+  if result == -1 { return 1 }
+  return -1
+}
+
+pure flow lpFinalK3(primary: Int, cleanupK3: Int) -> Int
+contract {
+  intent { "Combine the primary runtime result with cleanup; cleanup failure or uncertainty withholds success." }
+  effects {}
+}
+{
+  return lpAndK3(primary, cleanupK3)
+}

@@ -18,6 +18,14 @@
     (local.get $r))
 
   ;; strict-trapping checked helper — signed overflow / non-finite float traps (unreachable)
+  (func $fungi_checked_sub_i32 (param $a i32) (param $b i32) (result i32)
+    (local $r i32)
+    (local.set $r (i32.sub (local.get $a) (local.get $b)))
+    ;; signed overflow iff (a^b) & (a^r) < 0
+    (if (i32.lt_s (i32.and (i32.xor (local.get $a) (local.get $b)) (i32.xor (local.get $a) (local.get $r))) (i32.const 0)) (then (global.set $__fungi_trap_reason (i32.const 2)) unreachable))
+    (local.get $r))
+
+  ;; strict-trapping checked helper — signed overflow / non-finite float traps (unreachable)
   (func $fungi_checked_mul_i32 (param $a i32) (param $b i32) (result i32)
     (local $r i64)
     (local.set $r (i64.mul (i64.extend_i32_s (local.get $a)) (i64.extend_i32_s (local.get $b))))
@@ -831,5 +839,564 @@
     (call $k3And (local.get $d14) (local.get $d56))
   )
   (export "composeTerminationProofK3" (func $composeTerminationProofK3))
+
+  ;; pure flow: lpEvidenceK3
+  (func $lpEvidenceK3 (param $p0 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (i32.const -1)
+  )
+  (export "lpEvidenceK3" (func $lpEvidenceK3))
+
+  ;; pure flow: lpAndK3
+  (func $lpAndK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (local $x i32)
+    (local $y i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (local.set $x (call $lpEvidenceK3 (local.get $p0)))
+    (local.set $y (call $lpEvidenceK3 (local.get $p1)))
+    (if (i32.eq (local.get $x) (i32.const -1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $y) (i32.const -1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $x) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $y) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "lpAndK3" (func $lpAndK3))
+
+  ;; pure flow: lpCap
+  (func $lpCap (param $p0 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 4096))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 2))
+      (then
+        (return (i32.const 256))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 3))
+      (then
+        (return (i32.const 256))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 4))
+      (then
+        (return (i32.const 4096))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 5))
+      (then
+        (return (i32.const 256))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 6))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 7))
+      (then
+        (return (i32.const 32))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 8))
+      (then
+        (return (i32.const 4096))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 9))
+      (then
+        (return (i32.const 4096))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 10))
+      (then
+        (return (i32.const 32))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+      )
+    )
+      )
+    )
+      )
+    )
+      )
+    )
+      )
+    )
+      )
+    )
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "lpCap" (func $lpCap))
+
+  ;; pure flow: lpBoundK3
+  (func $lpBoundK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (local $cap i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (local.set $cap (call $lpCap (local.get $p0)))
+    (if (i32.lt_s (local.get $cap) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.le_s (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p1) (local.get $cap))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "lpBoundK3" (func $lpBoundK3))
+
+  ;; pure flow: lpDeadlineK3
+  (func $lpDeadlineK3 (param $p0 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.le_s (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p0) (i32.const 60000))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "lpDeadlineK3" (func $lpDeadlineK3))
+
+  ;; pure flow: lpTerminalK3
+  (func $lpTerminalK3 (param $p0 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "lpTerminalK3" (func $lpTerminalK3))
+
+  ;; pure flow: lpUsageK3
+  (func $lpUsageK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.lt_s (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p1) (local.get $p0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "lpUsageK3" (func $lpUsageK3))
+
+  ;; pure flow: lpStraightK3
+  (func $lpStraightK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (call $lpAndK3 (call $lpUsageK3 (local.get $p0) (local.get $p1)) (local.get $p2))
+  )
+  (export "lpStraightK3" (func $lpStraightK3))
+
+  ;; pure flow: lpShortCircuitK3
+  (func $lpShortCircuitK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.lt_s (local.get $p1) (i32.const 2))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p2) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p2) (i32.const 2))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (call $lpAndK3 (call $lpUsageK3 (local.get $p0) (local.get $p1)) (local.get $p3))
+  )
+  (export "lpShortCircuitK3" (func $lpShortCircuitK3))
+
+  ;; pure flow: lpCallK3
+  (func $lpCallK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.le_s (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.le_s (local.get $p2) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p2) (i32.const 4096))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (call $lpAndK3 (call $lpUsageK3 (local.get $p0) (local.get $p1)) (local.get $p3))
+  )
+  (export "lpCallK3" (func $lpCallK3))
+
+  ;; pure flow: lpLoopK3
+  (func $lpLoopK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (call $lpAndK3 (call $lpUsageK3 (local.get $p0) (local.get $p1)) (local.get $p2))
+  )
+  (export "lpLoopK3" (func $lpLoopK3))
+
+  ;; pure flow: lpRecursionK3
+  (func $lpRecursionK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.le_s (local.get $p2) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p2) (i32.const 256))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p1) (local.get $p2))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p4) (i32.const 1))
+      (then
+        (if (i32.ne (local.get $p3) (i32.const 1))
+          (then
+            (return (i32.const -1))
+          )
+        )
+        (return (call $lpAndK3 (call $lpUsageK3 (local.get $p0) (local.get $p1)) (local.get $p5)))
+      )
+    )
+    (if (i32.eq (local.get $p4) (i32.const 2))
+      (then
+        (if (i32.lt_s (local.get $p3) (i32.const 2))
+          (then
+            (return (i32.const -1))
+          )
+        )
+        (if (i32.gt_s (local.get $p3) (i32.const 256))
+          (then
+            (return (i32.const -1))
+          )
+        )
+        (return (call $lpAndK3 (call $lpUsageK3 (local.get $p0) (local.get $p1)) (local.get $p5)))
+      )
+    )
+    (i32.const -1)
+  )
+  (export "lpRecursionK3" (func $lpRecursionK3))
+
+  ;; pure flow: lpWaitK3
+  (func $lpWaitK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (call $lpAndK3 (local.get $p0) (local.get $p1))
+  )
+  (export "lpWaitK3" (func $lpWaitK3))
+
+  ;; pure flow: lpRetryK3
+  (func $lpRetryK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.lt_s (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.le_s (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p0) (i32.const 32))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p1) (call $fungi_checked_sub_i32 (local.get $p0) (i32.const 1)))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (call $lpEvidenceK3 (local.get $p2))
+  )
+  (export "lpRetryK3" (func $lpRetryK3))
+
+  ;; pure flow: lpBackoffK3
+  (func $lpBackoffK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.lt_s (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.le_s (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p1) (local.get $p0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p2) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ge_s (local.get $p2) (local.get $p3))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "lpBackoffK3" (func $lpBackoffK3))
+
+  ;; pure flow: lpStateK3
+  (func $lpStateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (call $lpAndK3 (call $lpUsageK3 (local.get $p0) (local.get $p1)) (call $lpAndK3 (local.get $p2) (local.get $p3)))
+  )
+  (export "lpStateK3" (func $lpStateK3))
+
+  ;; pure flow: lpCleanupK3
+  (func $lpCleanupK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (call $lpAndK3 (call $lpUsageK3 (local.get $p0) (local.get $p1)) (local.get $p2))
+  )
+  (export "lpCleanupK3" (func $lpCleanupK3))
+
+  ;; pure flow: lpRecoveryK3
+  (func $lpRecoveryK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.le_s (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (call $lpAndK3 (call $lpUsageK3 (local.get $p0) (local.get $p1)) (local.get $p2))
+  )
+  (export "lpRecoveryK3" (func $lpRecoveryK3))
+
+  ;; pure flow: lpAdmitK3
+  (func $lpAdmitK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (result i32)
+    (local $a i32)
+    (local $b i32)
+    (local $c i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (local.set $a (call $lpAndK3 (local.get $p0) (local.get $p1)))
+    (local.set $b (call $lpAndK3 (local.get $p2) (local.get $p3)))
+    (local.set $c (call $lpAndK3 (local.get $p4) (local.get $p5)))
+    (call $lpAndK3 (call $lpAndK3 (local.get $a) (local.get $b)) (call $lpAndK3 (local.get $c) (local.get $p6)))
+  )
+  (export "lpAdmitK3" (func $lpAdmitK3))
+
+  ;; pure flow: lpProgressK3
+  (func $lpProgressK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.lt_s (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ge_s (local.get $p1) (local.get $p0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "lpProgressK3" (func $lpProgressK3))
+
+  ;; pure flow: lpRuntimeK3
+  (func $lpRuntimeK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p3) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p3) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ge_s (local.get $p0) (local.get $p1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (call $lpEvidenceK3 (local.get $p2))
+  )
+  (export "lpRuntimeK3" (func $lpRuntimeK3))
+
+  ;; pure flow: lpTimeK3
+  (func $lpTimeK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.lt_s (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ge_s (local.get $p0) (local.get $p1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "lpTimeK3" (func $lpTimeK3))
+
+  ;; pure flow: lpAcceptK3
+  (func $lpAcceptK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.ne (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (call $lpTimeK3 (local.get $p1) (local.get $p2))
+  )
+  (export "lpAcceptK3" (func $lpAcceptK3))
+
+  ;; pure flow: lpShortStopK3
+  (func $lpShortStopK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (call $isK3Token (local.get $p1)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (if (i32.eq (local.get $p1) (i32.const -1))
+          (then
+            (return (i32.const 1))
+          )
+        )
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 2))
+      (then
+        (if (i32.eq (local.get $p1) (i32.const 1))
+          (then
+            (return (i32.const 1))
+          )
+        )
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 0)
+  )
+  (export "lpShortStopK3" (func $lpShortStopK3))
+
+  ;; pure flow: lpRetryAgainK3
+  (func $lpRetryAgainK3 (param $p0 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const -1))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (i32.const -1)
+  )
+  (export "lpRetryAgainK3" (func $lpRetryAgainK3))
+
+  ;; pure flow: lpFinalK3
+  (func $lpFinalK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (call $lpAndK3 (local.get $p0) (local.get $p1))
+  )
+  (export "lpFinalK3" (func $lpFinalK3))
 
 )

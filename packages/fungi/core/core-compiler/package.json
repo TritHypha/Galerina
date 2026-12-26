@@ -47,6 +47,7 @@
     "test:optargus": "node --test --test-concurrency=1 tests/optargus.test.mjs",
     "build:admission-wasm": "node wasm/build-admission.mjs --write",
     "verify:admission-wasm": "node wasm/build-admission.mjs",
-    "test:admission": "node --test --test-concurrency=1 tests/compiler-admission.test.mjs"
+    "test:admission": "node --test --test-concurrency=1 tests/compiler-admission.test.mjs",
+    "test:termination": "node --test --test-concurrency=1 tests/termination-branch-proof.test.mjs"
   }
 }

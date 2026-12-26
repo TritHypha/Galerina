@@ -724,4 +724,11 @@ export {
   composeTerminationProofK3,
   proveSourceTerminationAndBranchExits,
   proveFileTerminationAndBranchExits,
+  LOGIC_PATH_KINDS,
+  LOGIC_PATH_WASM_PIN,
+  proveLogicPath,
+  proveLogicPaths,
+  executeLogicPath,
+  proveSourceLogicPaths,
+  proveFileLogicPaths,
 } from "./termination-branch-proof.mjs";
