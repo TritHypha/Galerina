@@ -1,0 +1,43 @@
+{
+  "schema": "galerina.loop-induction.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "liAndK3",
+    "liIntervalK3",
+    "liStepK3",
+    "liStabilityK3",
+    "liDistance",
+    "liTrips",
+    "liIndexBound",
+    "liTerminal",
+    "liMergeTerminal",
+    "liEqualK3",
+    "liAccessK3",
+    "liFuelK3",
+    "liMemberK3",
+    "liEndpoint",
+    "liUnsafeAccessK3",
+    "liUnsafeFuelK3",
+    "liReleaseK3",
+    "liAdmitK3",
+    "liRefuteK3",
+    "liEvidenceK3",
+    "liExitK3"
+  ],
+  "artifacts": {
+    "src/loop_induction.fungi": {
+      "bytes": 9158,
+      "sha256": "9e7d265f4e1e3dbf2406fdd617f4a3980275f692a5b8926999ac3a93b27600d5"
+    },
+    "wasm/loop_induction.wat": {
+      "bytes": 21752,
+      "sha256": "5a614ec3c514de44febef0ea996f9f8e2793f4b3ed4354b960f09bb410d0978e"
+    },
+    "wasm/loop_induction.wasm": {
+      "bytes": 2169,
+      "sha256": "213dcecfc47f7f1d33966588a42a68a4b80107d51aa7b2bcad2fc8efec938681"
+    }
+  }
+}

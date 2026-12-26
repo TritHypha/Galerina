@@ -1,0 +1,333 @@
+@version 1
+
+/// Slice 20: independent checker for symbolic ascending and descending array-loop induction.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. Runtime guards are always retained.
+
+pure flow liAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow liIntervalK3(lower: Int, upper: Int) -> Int
+contract {
+  intent { "Validate a nonempty interval of nonnegative bounded integer values." }
+  effects {}
+}
+{
+  if lower < 0 { return -1 }
+  if upper > 1000000 { return -1 }
+  if lower > upper { return -1 }
+  return 1
+}
+
+pure flow liStepK3(lower: Int, upper: Int) -> Int
+contract {
+  intent { "Require every possible loop step to make positive bounded progress." }
+  effects {}
+}
+{
+  if lower < 1 { return -1 }
+  if upper > 1000000 { return -1 }
+  if lower > upper { return -1 }
+  return 1
+}
+
+pure flow liStabilityK3(indexStable: Int, lengthStable: Int) -> Int
+contract {
+  intent { "Require evidence that the body neither rewrites the index nor changes the array length." }
+  effects {}
+}
+{
+  return liAndK3(indexStable, lengthStable)
+}
+
+pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Compute the distance to the loop limit; 2147483647 reports refusal." }
+  effects {}
+}
+{
+  if start < 0 { return 2147483647 }
+  if start > 1000000 { return 2147483647 }
+  if limit < 0 { return 2147483647 }
+  if limit > 1000000 { return 2147483647 }
+  if direction == 1 {
+    if start >= limit { return 0 }
+    let ascendingDistance: Int = limit - start
+    return ascendingDistance
+  }
+  if direction == 2 {
+    if start <= limit { return 0 }
+    let descendingDistance: Int = start - limit
+    return descendingDistance
+  }
+  return 2147483647
+}
+
+pure flow liTrips(distance: Int, step: Int) -> Int
+contract {
+  intent { "Compute the exact ceiling trip count; 2147483647 reports refusal." }
+  effects {}
+}
+{
+  if distance < 0 { return 2147483647 }
+  if distance > 1000000 { return 2147483647 }
+  if step < 1 { return 2147483647 }
+  if step > 1000000 { return 2147483647 }
+  let quotient: Int = distance / step
+  let remainder: Int = distance % step
+  if remainder == 0 { return quotient }
+  let rounded: Int = quotient + 1
+  return rounded
+}
+
+pure flow liIndexBound(direction: Int, selector: Int, start: Int, limit: Int) -> Int
+contract {
+  intent { "Derive an inductive body-index bound for a nonempty loop; selector 1 is lower and 2 is upper." }
+  effects {}
+}
+{
+  if limit < 0 { return 2147483647 }
+  if limit > 1000000 { return 2147483647 }
+  if liDistance(direction, start, limit) == 2147483647 { return 2147483647 }
+  if liDistance(direction, start, limit) == 0 { return 2147483647 }
+  if direction == 1 {
+    if selector == 1 { return start }
+    if selector == 2 {
+      let upperAscending: Int = limit - 1
+      return upperAscending
+    }
+    return 2147483647
+  }
+  if selector == 1 {
+    let lowerDescending: Int = limit + 1
+    return lowerDescending
+  }
+  if selector == 2 { return start }
+  return 2147483647
+}
+
+pure flow liTerminal(direction: Int, start: Int, limit: Int, step: Int) -> Int
+contract {
+  intent { "Derive a conservative terminal bound after the final update; 2147483647 reports refusal." }
+  effects {}
+}
+{
+  if limit < 0 { return 2147483647 }
+  if limit > 1000000 { return 2147483647 }
+  let distance: Int = liDistance(direction, start, limit)
+  if distance == 2147483647 { return 2147483647 }
+  if step < 1 { return 2147483647 }
+  if step > 1000000 { return 2147483647 }
+  if distance == 0 { return start }
+  if direction == 1 {
+    let upperTerminal: Int = limit - 1 + step
+    return upperTerminal
+  }
+  let lowerTerminal: Int = limit + 1 - step
+  return lowerTerminal
+}
+
+pure flow liMergeTerminal(direction: Int, initial: Int, terminal: Int) -> Int
+contract {
+  intent { "Merge the immediate-exit initial value with the terminal bound of executing loops." }
+  effects {}
+}
+{
+  if direction == 1 {
+    if initial > terminal { return initial }
+    return terminal
+  }
+  if direction == 2 {
+    if initial < terminal { return initial }
+    return terminal
+  }
+  return 2147483647
+}
+
+pure flow liEqualK3(actual: Int, proposed: Int) -> Int
+contract {
+  intent { "Require an exact match with the independently derived envelope value." }
+  effects {}
+}
+{
+  if actual == 2147483647 { return -1 }
+  if actual == proposed { return 1 }
+  return -1
+}
+
+pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int
+contract {
+  intent { "Verify an offset access over the whole inductive index interval; unproven access is unknown." }
+  effects {}
+}
+{
+  if trips < 0 { return -1 }
+  if trips > 1000000 { return -1 }
+  if lowerIndex < 0 { return -1 }
+  if upperIndex > 1000000 { return -1 }
+  if lowerIndex > upperIndex { return -1 }
+  if offset < -1000000 { return -1 }
+  if offset > 1000000 { return -1 }
+  if length < 0 { return -1 }
+  if length > 1000000 { return -1 }
+  if trips == 0 { return 1 }
+  let firstAccess: Int = lowerIndex + offset
+  let lastAccess: Int = upperIndex + offset
+  if firstAccess < 0 { return 0 }
+  if lastAccess >= length { return 0 }
+  return 1
+}
+
+pure flow liFuelK3(trips: Int, fuel: Int) -> Int
+contract {
+  intent { "Verify that the worst-case trip count fits within the iteration budget." }
+  effects {}
+}
+{
+  if trips < 0 { return -1 }
+  if trips > 1000000 { return -1 }
+  if fuel < 0 { return -1 }
+  if fuel > 1000000 { return -1 }
+  if trips <= fuel { return 1 }
+  return 0
+}
+
+pure flow liMemberK3(value: Int, lower: Int, upper: Int) -> Int
+contract {
+  intent { "Check that a concrete value belongs to its declared interval." }
+  effects {}
+}
+{
+  if liIntervalK3(lower, upper) != 1 { return -1 }
+  if value < lower { return -1 }
+  if value > upper { return -1 }
+  return 1
+}
+
+pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int
+contract {
+  intent { "Compute the first or last executed index without multiplying; 2147483647 reports refusal." }
+  effects {}
+}
+{
+  if limit < 0 { return 2147483647 }
+  if limit > 1000000 { return 2147483647 }
+  let distance: Int = liDistance(direction, start, limit)
+  if distance == 2147483647 { return 2147483647 }
+  if distance == 0 { return 2147483647 }
+  if step < 1 { return 2147483647 }
+  if step > 1000000 { return 2147483647 }
+  if endpoint == 1 { return start }
+  if endpoint == 2 {
+    let remainder: Int = distance % step
+    if direction == 1 {
+      if remainder == 0 {
+        let exactAscending: Int = limit - step
+        return exactAscending
+      }
+      let partialAscending: Int = limit - remainder
+      return partialAscending
+    }
+    if remainder == 0 {
+      let exactDescending: Int = limit + step
+      return exactDescending
+    }
+    let partialDescending: Int = limit + remainder
+    return partialDescending
+  }
+  return 2147483647
+}
+
+pure flow liUnsafeAccessK3(index: Int, offset: Int, length: Int) -> Int
+contract {
+  intent { "Verify that a concrete executed access is outside the array." }
+  effects {}
+}
+{
+  if index < 0 { return -1 }
+  if index > 1000000 { return -1 }
+  if offset < -1000000 { return -1 }
+  if offset > 1000000 { return -1 }
+  if length < 0 { return -1 }
+  if length > 1000000 { return -1 }
+  let accessed: Int = index + offset
+  if accessed < 0 { return 1 }
+  if accessed >= length { return 1 }
+  return -1
+}
+
+pure flow liUnsafeFuelK3(trips: Int, fuel: Int) -> Int
+contract {
+  intent { "Verify that a concrete execution exceeds its iteration budget." }
+  effects {}
+}
+{
+  if liFuelK3(trips, fuel) == 0 { return 1 }
+  return -1
+}
+
+pure flow liReleaseK3(verified: Int, binding: Int, stable: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require verification, problem binding, stability, fresh authorization and an active request." }
+  effects {}
+}
+{
+  return liAndK3(verified, liAndK3(binding, liAndK3(stable, liAndK3(authorized, active))))
+}
+
+pure flow liAdmitK3(kind: Int, certificate: Int) -> Int
+contract {
+  intent { "Admit only a verified induction certificate; preserve unknown counterexample evidence." }
+  effects {}
+}
+{
+  match kind {
+    1 => return liEvidenceK3(certificate)
+    2 => return liRefuteK3(certificate)
+    _ => return -1
+  }
+}
+
+pure flow liRefuteK3(certificate: Int) -> Int
+contract {
+  intent { "Preserve unknown counterexample evidence and deny every other counterexample result." }
+  effects {}
+}
+{
+  if certificate == 0 { return 0 }
+  return -1
+}
+
+pure flow liEvidenceK3(verdict: Int) -> Int
+contract {
+  intent { "Preserve K3 evidence and deny malformed evidence including wire -128." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  if verdict == 0 { return 0 }
+  return -1
+}
+
+pure flow liExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}

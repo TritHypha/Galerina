@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/loop-induction",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent zero-trust checking of symbolic ascending and descending array-loop induction certificates",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/loop-induction.test.mjs"
+  }
+}

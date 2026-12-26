@@ -1,0 +1,2491 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "loop-induction",
+      "source": "loop_induction.fungi",
+      "tests": [
+        {
+          "flow": "liAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAndK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liIntervalK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liIntervalK3",
+          "args": [
+            0,
+            1000000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liIntervalK3",
+          "args": [
+            1000000,
+            1000000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liIntervalK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liIntervalK3",
+          "args": [
+            0,
+            1000001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liIntervalK3",
+          "args": [
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liIntervalK3",
+          "args": [
+            -128,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liStepK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liStepK3",
+          "args": [
+            1,
+            1000000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liStepK3",
+          "args": [
+            1000000,
+            1000000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liStepK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liStepK3",
+          "args": [
+            1,
+            1000001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liStepK3",
+          "args": [
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liStepK3",
+          "args": [
+            -128,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liStabilityK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liStabilityK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liStabilityK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liStabilityK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liStabilityK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liStabilityK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liStabilityK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            1,
+            0,
+            1000000
+          ],
+          "expected": 1000000
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            1,
+            3,
+            10
+          ],
+          "expected": 7
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            1,
+            10,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            2,
+            10,
+            3
+          ],
+          "expected": 7
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            2,
+            1000000,
+            0
+          ],
+          "expected": 1000000
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            2,
+            3,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            2,
+            3,
+            10
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            0,
+            3,
+            10
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            3,
+            3,
+            10
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            1,
+            -1,
+            10
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            1,
+            1000001,
+            10
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            1,
+            0,
+            -1
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liDistance",
+          "args": [
+            2,
+            0,
+            1000001
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            6,
+            3
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            7,
+            3
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            1000000,
+            1
+          ],
+          "expected": 1000000
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            1000000,
+            1000000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            1,
+            1000000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            1000001,
+            1
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            5,
+            0
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            5,
+            1000001
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liTrips",
+          "args": [
+            5,
+            -128
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            1,
+            1,
+            2,
+            10
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            1,
+            2,
+            2,
+            10
+          ],
+          "expected": 9
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            2,
+            1,
+            10,
+            2
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            2,
+            2,
+            10,
+            2
+          ],
+          "expected": 10
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            1,
+            2,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            2,
+            1,
+            1000000,
+            999999
+          ],
+          "expected": 1000000
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            1,
+            3,
+            2,
+            10
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            2,
+            3,
+            10,
+            2
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            1,
+            1,
+            10,
+            10
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            2,
+            1,
+            2,
+            10
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            0,
+            1,
+            2,
+            10
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            1,
+            1,
+            -1,
+            10
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            1,
+            2,
+            2,
+            1000001
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liIndexBound",
+          "args": [
+            2,
+            1,
+            2,
+            -1
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            1,
+            2,
+            10,
+            3
+          ],
+          "expected": 12
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            2,
+            10,
+            2,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            1,
+            10,
+            10,
+            3
+          ],
+          "expected": 10
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            2,
+            2,
+            10,
+            3
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            1,
+            0,
+            1000000,
+            1000000
+          ],
+          "expected": 1999999
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            2,
+            1000000,
+            0,
+            1000000
+          ],
+          "expected": -999999
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            2,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            1,
+            2,
+            10,
+            0
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            2,
+            10,
+            2,
+            1000001
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            0,
+            2,
+            10,
+            3
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            1,
+            2,
+            -1,
+            3
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liTerminal",
+          "args": [
+            2,
+            2,
+            1000001,
+            3
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liMergeTerminal",
+          "args": [
+            1,
+            12,
+            10
+          ],
+          "expected": 12
+        },
+        {
+          "flow": "liMergeTerminal",
+          "args": [
+            1,
+            8,
+            10
+          ],
+          "expected": 10
+        },
+        {
+          "flow": "liMergeTerminal",
+          "args": [
+            1,
+            10,
+            10
+          ],
+          "expected": 10
+        },
+        {
+          "flow": "liMergeTerminal",
+          "args": [
+            2,
+            -2,
+            1
+          ],
+          "expected": -2
+        },
+        {
+          "flow": "liMergeTerminal",
+          "args": [
+            2,
+            -2,
+            -4
+          ],
+          "expected": -4
+        },
+        {
+          "flow": "liMergeTerminal",
+          "args": [
+            2,
+            3,
+            3
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "liMergeTerminal",
+          "args": [
+            0,
+            1,
+            2
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liEqualK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liEqualK3",
+          "args": [
+            -5,
+            -5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liEqualK3",
+          "args": [
+            3,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liEqualK3",
+          "args": [
+            2147483647,
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liEqualK3",
+          "args": [
+            2147483647,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            1,
+            0,
+            9,
+            0,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            1,
+            0,
+            9,
+            1,
+            10
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            1,
+            0,
+            9,
+            -1,
+            10
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            1,
+            2,
+            9,
+            -2,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            1000000,
+            0,
+            1000000,
+            -1000000,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            1,
+            1000000,
+            1000000,
+            -1000000,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            1,
+            0,
+            0,
+            1000000,
+            1000000
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            -1,
+            0,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            1000001,
+            0,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            0,
+            -1,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            0,
+            0,
+            1000001,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            0,
+            2,
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            0,
+            0,
+            0,
+            -1000001,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            0,
+            0,
+            0,
+            1000001,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            0,
+            0,
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            0,
+            0,
+            0,
+            0,
+            1000001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAccessK3",
+          "args": [
+            1,
+            0,
+            0,
+            0,
+            1000000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liFuelK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liFuelK3",
+          "args": [
+            5,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liFuelK3",
+          "args": [
+            6,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liFuelK3",
+          "args": [
+            1000000,
+            1000000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liFuelK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liFuelK3",
+          "args": [
+            1000001,
+            1000000
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liFuelK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liFuelK3",
+          "args": [
+            0,
+            1000001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liMemberK3",
+          "args": [
+            2,
+            2,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liMemberK3",
+          "args": [
+            5,
+            2,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liMemberK3",
+          "args": [
+            1,
+            2,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liMemberK3",
+          "args": [
+            6,
+            2,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liMemberK3",
+          "args": [
+            0,
+            -1,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liMemberK3",
+          "args": [
+            5,
+            6,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            1,
+            2,
+            8,
+            3,
+            1
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            1,
+            2,
+            8,
+            3,
+            2
+          ],
+          "expected": 5
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            1,
+            2,
+            9,
+            3,
+            2
+          ],
+          "expected": 8
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            1,
+            2,
+            10,
+            3,
+            2
+          ],
+          "expected": 8
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            2,
+            8,
+            2,
+            3,
+            1
+          ],
+          "expected": 8
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            2,
+            8,
+            2,
+            3,
+            2
+          ],
+          "expected": 5
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            2,
+            9,
+            2,
+            3,
+            2
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            2,
+            10,
+            2,
+            3,
+            2
+          ],
+          "expected": 4
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            1,
+            8,
+            8,
+            3,
+            1
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            2,
+            2,
+            8,
+            3,
+            2
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            1,
+            2,
+            8,
+            0,
+            1
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            1,
+            2,
+            8,
+            1000001,
+            1
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            1,
+            2,
+            8,
+            3,
+            0
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            0,
+            2,
+            8,
+            3,
+            1
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            1,
+            2,
+            -1,
+            3,
+            1
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liEndpoint",
+          "args": [
+            2,
+            2,
+            1000001,
+            3,
+            1
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            0,
+            -1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            9,
+            0,
+            10
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            9,
+            1,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            -1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            1000001,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            0,
+            -1000001,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            0,
+            1000001,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            0,
+            0,
+            1000001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liUnsafeAccessK3",
+          "args": [
+            1000000,
+            -1000000,
+            1000000
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liUnsafeFuelK3",
+          "args": [
+            6,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liUnsafeFuelK3",
+          "args": [
+            5,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liUnsafeFuelK3",
+          "args": [
+            -1,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liUnsafeFuelK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            -128,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            -128,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            1,
+            -128,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            1,
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            1,
+            1,
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liReleaseK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAdmitK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liAdmitK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liAdmitK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAdmitK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAdmitK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAdmitK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liAdmitK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAdmitK3",
+          "args": [
+            2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAdmitK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liAdmitK3",
+          "args": [
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liEvidenceK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "liEvidenceK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liEvidenceK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liEvidenceK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liEvidenceK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liRefuteK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "liRefuteK3",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liRefuteK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "liRefuteK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "claim": "liAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 0 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M02",
+          "claim": "liAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 0 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M03",
+          "claim": "liAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return 1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M04",
+          "claim": "liAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return 1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M05",
+          "claim": "liAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return 1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M06",
+          "claim": "liAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return 1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M07",
+          "claim": "liAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 1 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M08",
+          "claim": "liAndK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M09",
+          "claim": "liIntervalK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Validate a nonempty interval of nonnegative bounded integer values.\" }\n  effects {}\n}\n{\n  if lower < 0 { return -1 }\n  if upper > 1000000 { return -1 }\n  if lower > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow liIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Validate a nonempty interval of nonnegative bounded integer values.\" }\n  effects {}\n}\n{\n  if lower < -1 { return -1 }\n  if upper > 1000000 { return -1 }\n  if lower > upper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "liIntervalK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Validate a nonempty interval of nonnegative bounded integer values.\" }\n  effects {}\n}\n{\n  if lower < 0 { return -1 }\n  if upper > 1000000 { return -1 }\n  if lower > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow liIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Validate a nonempty interval of nonnegative bounded integer values.\" }\n  effects {}\n}\n{\n  if lower < 0 { return -1 }\n  if upper > 1000001 { return -1 }\n  if lower > upper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "liIntervalK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Validate a nonempty interval of nonnegative bounded integer values.\" }\n  effects {}\n}\n{\n  if lower < 0 { return -1 }\n  if upper > 1000000 { return -1 }\n  if lower > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow liIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Validate a nonempty interval of nonnegative bounded integer values.\" }\n  effects {}\n}\n{\n  if lower < 0 { return -1 }\n  if upper > 1000000 { return -1 }\n  if lower >= upper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "liStepK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liStepK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require every possible loop step to make positive bounded progress.\" }\n  effects {}\n}\n{\n  if lower < 1 { return -1 }\n  if upper > 1000000 { return -1 }\n  if lower > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow liStepK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require every possible loop step to make positive bounded progress.\" }\n  effects {}\n}\n{\n  if lower < 0 { return -1 }\n  if upper > 1000000 { return -1 }\n  if lower > upper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "liStepK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liStepK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require every possible loop step to make positive bounded progress.\" }\n  effects {}\n}\n{\n  if lower < 1 { return -1 }\n  if upper > 1000000 { return -1 }\n  if lower > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow liStepK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require every possible loop step to make positive bounded progress.\" }\n  effects {}\n}\n{\n  if lower < 1 { return -1 }\n  if upper >= 1000000 { return -1 }\n  if lower > upper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "liStepK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liStepK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require every possible loop step to make positive bounded progress.\" }\n  effects {}\n}\n{\n  if lower < 1 { return -1 }\n  if upper > 1000000 { return -1 }\n  if lower > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow liStepK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require every possible loop step to make positive bounded progress.\" }\n  effects {}\n}\n{\n  if lower < 1 { return -1 }\n  if upper > 1000000 { return -1 }\n  if lower > 1000000 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "liStabilityK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow liStabilityK3(indexStable: Int, lengthStable: Int) -> Int\ncontract {\n  intent { \"Require evidence that the body neither rewrites the index nor changes the array length.\" }\n  effects {}\n}\n{\n  return liAndK3(indexStable, lengthStable)\n}\n",
+          "replace": "pure flow liStabilityK3(indexStable: Int, lengthStable: Int) -> Int\ncontract {\n  intent { \"Require evidence that the body neither rewrites the index nor changes the array length.\" }\n  effects {}\n}\n{\n  return liAndK3(indexStable, indexStable)\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "liStabilityK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow liStabilityK3(indexStable: Int, lengthStable: Int) -> Int\ncontract {\n  intent { \"Require evidence that the body neither rewrites the index nor changes the array length.\" }\n  effects {}\n}\n{\n  return liAndK3(indexStable, lengthStable)\n}\n",
+          "replace": "pure flow liStabilityK3(indexStable: Int, lengthStable: Int) -> Int\ncontract {\n  intent { \"Require evidence that the body neither rewrites the index nor changes the array length.\" }\n  effects {}\n}\n{\n  return liAndK3(lengthStable, lengthStable)\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "liDistance",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < 0 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 0 }\n    let ascendingDistance: Int = limit - start\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 0 }\n    let descendingDistance: Int = start - limit\n    return descendingDistance\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < 0 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 1 }\n    let ascendingDistance: Int = limit - start\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 0 }\n    let descendingDistance: Int = start - limit\n    return descendingDistance\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "liDistance",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < 0 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 0 }\n    let ascendingDistance: Int = limit - start\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 0 }\n    let descendingDistance: Int = start - limit\n    return descendingDistance\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < 0 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 0 }\n    let ascendingDistance: Int = limit - start\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 1 }\n    let descendingDistance: Int = start - limit\n    return descendingDistance\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "liDistance",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < 0 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 0 }\n    let ascendingDistance: Int = limit - start\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 0 }\n    let descendingDistance: Int = start - limit\n    return descendingDistance\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < 0 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 0 }\n    let ascendingDistance: Int = limit\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 0 }\n    let descendingDistance: Int = start - limit\n    return descendingDistance\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "liDistance",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < 0 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 0 }\n    let ascendingDistance: Int = limit - start\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 0 }\n    let descendingDistance: Int = start - limit\n    return descendingDistance\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < 0 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 0 }\n    let ascendingDistance: Int = limit - start\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 0 }\n    let descendingDistance: Int = start\n    return descendingDistance\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "liDistance",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < 0 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 0 }\n    let ascendingDistance: Int = limit - start\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 0 }\n    let descendingDistance: Int = start - limit\n    return descendingDistance\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < -1 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 0 }\n    let ascendingDistance: Int = limit - start\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 0 }\n    let descendingDistance: Int = start - limit\n    return descendingDistance\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "liDistance",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < 0 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 0 }\n    let ascendingDistance: Int = limit - start\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 0 }\n    let descendingDistance: Int = start - limit\n    return descendingDistance\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liDistance(direction: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Compute the distance to the loop limit; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if start < 0 { return 2147483647 }\n  if start > 1000000 { return 2147483647 }\n  if limit < 0 { return 2147483647 }\n  if limit > 1000001 { return 2147483647 }\n  if direction == 1 {\n    if start >= limit { return 0 }\n    let ascendingDistance: Int = limit - start\n    return ascendingDistance\n  }\n  if direction == 2 {\n    if start <= limit { return 0 }\n    let descendingDistance: Int = start - limit\n    return descendingDistance\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "liTrips",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liTrips(distance: Int, step: Int) -> Int\ncontract {\n  intent { \"Compute the exact ceiling trip count; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if distance < 0 { return 2147483647 }\n  if distance > 1000000 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  let quotient: Int = distance / step\n  let remainder: Int = distance % step\n  if remainder == 0 { return quotient }\n  let rounded: Int = quotient + 1\n  return rounded\n}\n",
+          "replace": "pure flow liTrips(distance: Int, step: Int) -> Int\ncontract {\n  intent { \"Compute the exact ceiling trip count; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if distance < 0 { return 2147483647 }\n  if distance > 1000000 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  let quotient: Int = distance / step\n  let remainder: Int = distance % step\n  if remainder == 0 { return remainder }\n  let rounded: Int = quotient + 1\n  return rounded\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "liTrips",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liTrips(distance: Int, step: Int) -> Int\ncontract {\n  intent { \"Compute the exact ceiling trip count; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if distance < 0 { return 2147483647 }\n  if distance > 1000000 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  let quotient: Int = distance / step\n  let remainder: Int = distance % step\n  if remainder == 0 { return quotient }\n  let rounded: Int = quotient + 1\n  return rounded\n}\n",
+          "replace": "pure flow liTrips(distance: Int, step: Int) -> Int\ncontract {\n  intent { \"Compute the exact ceiling trip count; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if distance < 0 { return 2147483647 }\n  if distance > 1000000 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  let quotient: Int = distance / step\n  let remainder: Int = distance % step\n  if remainder == 0 { return quotient }\n  let rounded: Int = quotient + 0\n  return rounded\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "liTrips",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liTrips(distance: Int, step: Int) -> Int\ncontract {\n  intent { \"Compute the exact ceiling trip count; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if distance < 0 { return 2147483647 }\n  if distance > 1000000 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  let quotient: Int = distance / step\n  let remainder: Int = distance % step\n  if remainder == 0 { return quotient }\n  let rounded: Int = quotient + 1\n  return rounded\n}\n",
+          "replace": "pure flow liTrips(distance: Int, step: Int) -> Int\ncontract {\n  intent { \"Compute the exact ceiling trip count; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if distance < 0 { return 2147483647 }\n  if distance > 1000000 { return 2147483647 }\n  if step < 1 { return 0 }\n  if step > 1000000 { return 2147483647 }\n  let quotient: Int = distance / step\n  let remainder: Int = distance % step\n  if remainder == 0 { return quotient }\n  let rounded: Int = quotient + 1\n  return rounded\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "liTrips",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liTrips(distance: Int, step: Int) -> Int\ncontract {\n  intent { \"Compute the exact ceiling trip count; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if distance < 0 { return 2147483647 }\n  if distance > 1000000 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  let quotient: Int = distance / step\n  let remainder: Int = distance % step\n  if remainder == 0 { return quotient }\n  let rounded: Int = quotient + 1\n  return rounded\n}\n",
+          "replace": "pure flow liTrips(distance: Int, step: Int) -> Int\ncontract {\n  intent { \"Compute the exact ceiling trip count; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if distance < 0 { return 2147483647 }\n  if distance > 1000001 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  let quotient: Int = distance / step\n  let remainder: Int = distance % step\n  if remainder == 0 { return quotient }\n  let rounded: Int = quotient + 1\n  return rounded\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "liIndexBound",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liIndexBound(direction: Int, selector: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Derive an inductive body-index bound for a nonempty loop; selector 1 is lower and 2 is upper.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if liDistance(direction, start, limit) == 2147483647 { return 2147483647 }\n  if liDistance(direction, start, limit) == 0 { return 2147483647 }\n  if direction == 1 {\n    if selector == 1 { return start }\n    if selector == 2 {\n      let upperAscending: Int = limit - 1\n      return upperAscending\n    }\n    return 2147483647\n  }\n  if selector == 1 {\n    let lowerDescending: Int = limit + 1\n    return lowerDescending\n  }\n  if selector == 2 { return start }\n  return 2147483647\n}\n",
+          "replace": "pure flow liIndexBound(direction: Int, selector: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Derive an inductive body-index bound for a nonempty loop; selector 1 is lower and 2 is upper.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if liDistance(direction, start, limit) == 2147483647 { return 2147483647 }\n  if liDistance(direction, start, limit) == 0 { return 0 }\n  if direction == 1 {\n    if selector == 1 { return start }\n    if selector == 2 {\n      let upperAscending: Int = limit - 1\n      return upperAscending\n    }\n    return 2147483647\n  }\n  if selector == 1 {\n    let lowerDescending: Int = limit + 1\n    return lowerDescending\n  }\n  if selector == 2 { return start }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "liIndexBound",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liIndexBound(direction: Int, selector: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Derive an inductive body-index bound for a nonempty loop; selector 1 is lower and 2 is upper.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if liDistance(direction, start, limit) == 2147483647 { return 2147483647 }\n  if liDistance(direction, start, limit) == 0 { return 2147483647 }\n  if direction == 1 {\n    if selector == 1 { return start }\n    if selector == 2 {\n      let upperAscending: Int = limit - 1\n      return upperAscending\n    }\n    return 2147483647\n  }\n  if selector == 1 {\n    let lowerDescending: Int = limit + 1\n    return lowerDescending\n  }\n  if selector == 2 { return start }\n  return 2147483647\n}\n",
+          "replace": "pure flow liIndexBound(direction: Int, selector: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Derive an inductive body-index bound for a nonempty loop; selector 1 is lower and 2 is upper.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if liDistance(direction, start, limit) == 2147483647 { return 2147483647 }\n  if liDistance(direction, start, limit) == 0 { return 2147483647 }\n  if direction == 1 {\n    if selector == 1 { return start }\n    if selector == 2 {\n      let upperAscending: Int = limit - 0\n      return upperAscending\n    }\n    return 2147483647\n  }\n  if selector == 1 {\n    let lowerDescending: Int = limit + 1\n    return lowerDescending\n  }\n  if selector == 2 { return start }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "liIndexBound",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liIndexBound(direction: Int, selector: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Derive an inductive body-index bound for a nonempty loop; selector 1 is lower and 2 is upper.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if liDistance(direction, start, limit) == 2147483647 { return 2147483647 }\n  if liDistance(direction, start, limit) == 0 { return 2147483647 }\n  if direction == 1 {\n    if selector == 1 { return start }\n    if selector == 2 {\n      let upperAscending: Int = limit - 1\n      return upperAscending\n    }\n    return 2147483647\n  }\n  if selector == 1 {\n    let lowerDescending: Int = limit + 1\n    return lowerDescending\n  }\n  if selector == 2 { return start }\n  return 2147483647\n}\n",
+          "replace": "pure flow liIndexBound(direction: Int, selector: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Derive an inductive body-index bound for a nonempty loop; selector 1 is lower and 2 is upper.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if liDistance(direction, start, limit) == 2147483647 { return 2147483647 }\n  if liDistance(direction, start, limit) == 0 { return 2147483647 }\n  if direction == 1 {\n    if selector == 1 { return start }\n    if selector == 2 {\n      let upperAscending: Int = limit - 1\n      return upperAscending\n    }\n    return 2147483647\n  }\n  if selector == 1 {\n    let lowerDescending: Int = limit + 0\n    return lowerDescending\n  }\n  if selector == 2 { return start }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "liIndexBound",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liIndexBound(direction: Int, selector: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Derive an inductive body-index bound for a nonempty loop; selector 1 is lower and 2 is upper.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if liDistance(direction, start, limit) == 2147483647 { return 2147483647 }\n  if liDistance(direction, start, limit) == 0 { return 2147483647 }\n  if direction == 1 {\n    if selector == 1 { return start }\n    if selector == 2 {\n      let upperAscending: Int = limit - 1\n      return upperAscending\n    }\n    return 2147483647\n  }\n  if selector == 1 {\n    let lowerDescending: Int = limit + 1\n    return lowerDescending\n  }\n  if selector == 2 { return start }\n  return 2147483647\n}\n",
+          "replace": "pure flow liIndexBound(direction: Int, selector: Int, start: Int, limit: Int) -> Int\ncontract {\n  intent { \"Derive an inductive body-index bound for a nonempty loop; selector 1 is lower and 2 is upper.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  if liDistance(direction, start, limit) == 2147483647 { return 2147483647 }\n  if liDistance(direction, start, limit) == 0 { return 2147483647 }\n  if direction == 1 {\n    if selector == 1 { return start }\n    if selector == 2 {\n      let upperAscending: Int = limit - 1\n      return upperAscending\n    }\n    return 2147483647\n  }\n  if selector == 1 {\n    let lowerDescending: Int = limit + 1\n    return lowerDescending\n  }\n  if selector == 2 { return limit }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "liTerminal",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liTerminal(direction: Int, start: Int, limit: Int, step: Int) -> Int\ncontract {\n  intent { \"Derive a conservative terminal bound after the final update; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if distance == 0 { return start }\n  if direction == 1 {\n    let upperTerminal: Int = limit - 1 + step\n    return upperTerminal\n  }\n  let lowerTerminal: Int = limit + 1 - step\n  return lowerTerminal\n}\n",
+          "replace": "pure flow liTerminal(direction: Int, start: Int, limit: Int, step: Int) -> Int\ncontract {\n  intent { \"Derive a conservative terminal bound after the final update; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if distance == 0 { return limit }\n  if direction == 1 {\n    let upperTerminal: Int = limit - 1 + step\n    return upperTerminal\n  }\n  let lowerTerminal: Int = limit + 1 - step\n  return lowerTerminal\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "liTerminal",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liTerminal(direction: Int, start: Int, limit: Int, step: Int) -> Int\ncontract {\n  intent { \"Derive a conservative terminal bound after the final update; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if distance == 0 { return start }\n  if direction == 1 {\n    let upperTerminal: Int = limit - 1 + step\n    return upperTerminal\n  }\n  let lowerTerminal: Int = limit + 1 - step\n  return lowerTerminal\n}\n",
+          "replace": "pure flow liTerminal(direction: Int, start: Int, limit: Int, step: Int) -> Int\ncontract {\n  intent { \"Derive a conservative terminal bound after the final update; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if distance == 0 { return start }\n  if direction == 1 {\n    let upperTerminal: Int = limit - 1\n    return upperTerminal\n  }\n  let lowerTerminal: Int = limit + 1 - step\n  return lowerTerminal\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "liTerminal",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liTerminal(direction: Int, start: Int, limit: Int, step: Int) -> Int\ncontract {\n  intent { \"Derive a conservative terminal bound after the final update; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if distance == 0 { return start }\n  if direction == 1 {\n    let upperTerminal: Int = limit - 1 + step\n    return upperTerminal\n  }\n  let lowerTerminal: Int = limit + 1 - step\n  return lowerTerminal\n}\n",
+          "replace": "pure flow liTerminal(direction: Int, start: Int, limit: Int, step: Int) -> Int\ncontract {\n  intent { \"Derive a conservative terminal bound after the final update; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if distance == 0 { return start }\n  if direction == 1 {\n    let upperTerminal: Int = limit - 1 + step\n    return upperTerminal\n  }\n  let lowerTerminal: Int = limit + 1\n  return lowerTerminal\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "liTerminal",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liTerminal(direction: Int, start: Int, limit: Int, step: Int) -> Int\ncontract {\n  intent { \"Derive a conservative terminal bound after the final update; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if distance == 0 { return start }\n  if direction == 1 {\n    let upperTerminal: Int = limit - 1 + step\n    return upperTerminal\n  }\n  let lowerTerminal: Int = limit + 1 - step\n  return lowerTerminal\n}\n",
+          "replace": "pure flow liTerminal(direction: Int, start: Int, limit: Int, step: Int) -> Int\ncontract {\n  intent { \"Derive a conservative terminal bound after the final update; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if step < 1 { return 0 }\n  if step > 1000000 { return 2147483647 }\n  if distance == 0 { return start }\n  if direction == 1 {\n    let upperTerminal: Int = limit - 1 + step\n    return upperTerminal\n  }\n  let lowerTerminal: Int = limit + 1 - step\n  return lowerTerminal\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "liMergeTerminal",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liMergeTerminal(direction: Int, initial: Int, terminal: Int) -> Int\ncontract {\n  intent { \"Merge the immediate-exit initial value with the terminal bound of executing loops.\" }\n  effects {}\n}\n{\n  if direction == 1 {\n    if initial > terminal { return initial }\n    return terminal\n  }\n  if direction == 2 {\n    if initial < terminal { return initial }\n    return terminal\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liMergeTerminal(direction: Int, initial: Int, terminal: Int) -> Int\ncontract {\n  intent { \"Merge the immediate-exit initial value with the terminal bound of executing loops.\" }\n  effects {}\n}\n{\n  if direction == 1 {\n    if initial > terminal { return terminal }\n    return terminal\n  }\n  if direction == 2 {\n    if initial < terminal { return initial }\n    return terminal\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "liMergeTerminal",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liMergeTerminal(direction: Int, initial: Int, terminal: Int) -> Int\ncontract {\n  intent { \"Merge the immediate-exit initial value with the terminal bound of executing loops.\" }\n  effects {}\n}\n{\n  if direction == 1 {\n    if initial > terminal { return initial }\n    return terminal\n  }\n  if direction == 2 {\n    if initial < terminal { return initial }\n    return terminal\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liMergeTerminal(direction: Int, initial: Int, terminal: Int) -> Int\ncontract {\n  intent { \"Merge the immediate-exit initial value with the terminal bound of executing loops.\" }\n  effects {}\n}\n{\n  if direction == 1 {\n    if initial > terminal { return initial }\n    return terminal\n  }\n  if direction == 2 {\n    if initial < terminal { return terminal }\n    return terminal\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "liMergeTerminal",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liMergeTerminal(direction: Int, initial: Int, terminal: Int) -> Int\ncontract {\n  intent { \"Merge the immediate-exit initial value with the terminal bound of executing loops.\" }\n  effects {}\n}\n{\n  if direction == 1 {\n    if initial > terminal { return initial }\n    return terminal\n  }\n  if direction == 2 {\n    if initial < terminal { return initial }\n    return terminal\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liMergeTerminal(direction: Int, initial: Int, terminal: Int) -> Int\ncontract {\n  intent { \"Merge the immediate-exit initial value with the terminal bound of executing loops.\" }\n  effects {}\n}\n{\n  if direction == 1 {\n    if initial > terminal { return initial }\n    return terminal\n  }\n  if direction == 2 {\n    if initial < terminal { return initial }\n    return terminal\n  }\n  return 0\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "liEqualK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liEqualK3(actual: Int, proposed: Int) -> Int\ncontract {\n  intent { \"Require an exact match with the independently derived envelope value.\" }\n  effects {}\n}\n{\n  if actual == 2147483647 { return -1 }\n  if actual == proposed { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow liEqualK3(actual: Int, proposed: Int) -> Int\ncontract {\n  intent { \"Require an exact match with the independently derived envelope value.\" }\n  effects {}\n}\n{\n  if actual == 2147483647 { return 1 }\n  if actual == proposed { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "liEqualK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liEqualK3(actual: Int, proposed: Int) -> Int\ncontract {\n  intent { \"Require an exact match with the independently derived envelope value.\" }\n  effects {}\n}\n{\n  if actual == 2147483647 { return -1 }\n  if actual == proposed { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow liEqualK3(actual: Int, proposed: Int) -> Int\ncontract {\n  intent { \"Require an exact match with the independently derived envelope value.\" }\n  effects {}\n}\n{\n  if actual == 2147483647 { return -1 }\n  if actual <= proposed { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "liAccessK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 1 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess < 0 { return 0 }\n  if lastAccess >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 0 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess < 0 { return 0 }\n  if lastAccess >= length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "liAccessK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 1 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess < 0 { return 0 }\n  if lastAccess >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 1 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess <= 0 { return 0 }\n  if lastAccess >= length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "liAccessK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 1 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess < 0 { return 0 }\n  if lastAccess >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 1 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess < 0 { return 0 }\n  if lastAccess > length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "liAccessK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 1 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess < 0 { return 0 }\n  if lastAccess >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return 1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 1 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess < 0 { return 0 }\n  if lastAccess >= length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "liAccessK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 1 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess < 0 { return 0 }\n  if lastAccess >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return -1 }\n  if offset < -1000000 { return 1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 1 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess < 0 { return 0 }\n  if lastAccess >= length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "liAccessK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 1 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess < 0 { return 0 }\n  if lastAccess >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow liAccessK3(trips: Int, lowerIndex: Int, upperIndex: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify an offset access over the whole inductive index interval; unproven access is unknown.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if lowerIndex < 0 { return -1 }\n  if upperIndex > 1000000 { return -1 }\n  if lowerIndex > upperIndex { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return 1 }\n  if length > 1000000 { return -1 }\n  if trips == 0 { return 1 }\n  let firstAccess: Int = lowerIndex + offset\n  let lastAccess: Int = upperIndex + offset\n  if firstAccess < 0 { return 0 }\n  if lastAccess >= length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "liFuelK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liFuelK3(trips: Int, fuel: Int) -> Int\ncontract {\n  intent { \"Verify that the worst-case trip count fits within the iteration budget.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if fuel < 0 { return -1 }\n  if fuel > 1000000 { return -1 }\n  if trips <= fuel { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow liFuelK3(trips: Int, fuel: Int) -> Int\ncontract {\n  intent { \"Verify that the worst-case trip count fits within the iteration budget.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if fuel < 0 { return -1 }\n  if fuel > 1000000 { return -1 }\n  if trips < fuel { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "liFuelK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow liFuelK3(trips: Int, fuel: Int) -> Int\ncontract {\n  intent { \"Verify that the worst-case trip count fits within the iteration budget.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if fuel < 0 { return -1 }\n  if fuel > 1000000 { return -1 }\n  if trips <= fuel { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow liFuelK3(trips: Int, fuel: Int) -> Int\ncontract {\n  intent { \"Verify that the worst-case trip count fits within the iteration budget.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if fuel < 0 { return -1 }\n  if fuel > 1000000 { return -1 }\n  if trips <= fuel { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "liFuelK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liFuelK3(trips: Int, fuel: Int) -> Int\ncontract {\n  intent { \"Verify that the worst-case trip count fits within the iteration budget.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if fuel < 0 { return -1 }\n  if fuel > 1000000 { return -1 }\n  if trips <= fuel { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow liFuelK3(trips: Int, fuel: Int) -> Int\ncontract {\n  intent { \"Verify that the worst-case trip count fits within the iteration budget.\" }\n  effects {}\n}\n{\n  if trips < 0 { return -1 }\n  if trips > 1000000 { return -1 }\n  if fuel < 0 { return 0 }\n  if fuel > 1000000 { return -1 }\n  if trips <= fuel { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "liMemberK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check that a concrete value belongs to its declared interval.\" }\n  effects {}\n}\n{\n  if liIntervalK3(lower, upper) != 1 { return -1 }\n  if value < lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow liMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check that a concrete value belongs to its declared interval.\" }\n  effects {}\n}\n{\n  if liIntervalK3(lower, upper) != 1 { return -1 }\n  if value <= lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "liMemberK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check that a concrete value belongs to its declared interval.\" }\n  effects {}\n}\n{\n  if liIntervalK3(lower, upper) != 1 { return -1 }\n  if value < lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow liMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check that a concrete value belongs to its declared interval.\" }\n  effects {}\n}\n{\n  if liIntervalK3(lower, upper) != 1 { return -1 }\n  if value < lower { return -1 }\n  if value > upper { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "liMemberK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check that a concrete value belongs to its declared interval.\" }\n  effects {}\n}\n{\n  if liIntervalK3(lower, upper) != 1 { return -1 }\n  if value < lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow liMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check that a concrete value belongs to its declared interval.\" }\n  effects {}\n}\n{\n  if liIntervalK3(lower, upper) != 1 { return 1 }\n  if value < lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "liEndpoint",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return start }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - step\n        return exactAscending\n      }\n      let partialAscending: Int = limit - remainder\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + step\n      return exactDescending\n    }\n    let partialDescending: Int = limit + remainder\n    return partialDescending\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return limit }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - step\n        return exactAscending\n      }\n      let partialAscending: Int = limit - remainder\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + step\n      return exactDescending\n    }\n    let partialDescending: Int = limit + remainder\n    return partialDescending\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "liEndpoint",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return start }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - step\n        return exactAscending\n      }\n      let partialAscending: Int = limit - remainder\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + step\n      return exactDescending\n    }\n    let partialDescending: Int = limit + remainder\n    return partialDescending\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return start }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - 1\n        return exactAscending\n      }\n      let partialAscending: Int = limit - remainder\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + step\n      return exactDescending\n    }\n    let partialDescending: Int = limit + remainder\n    return partialDescending\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "liEndpoint",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return start }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - step\n        return exactAscending\n      }\n      let partialAscending: Int = limit - remainder\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + step\n      return exactDescending\n    }\n    let partialDescending: Int = limit + remainder\n    return partialDescending\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return start }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - step\n        return exactAscending\n      }\n      let partialAscending: Int = limit - 1\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + step\n      return exactDescending\n    }\n    let partialDescending: Int = limit + remainder\n    return partialDescending\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "liEndpoint",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return start }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - step\n        return exactAscending\n      }\n      let partialAscending: Int = limit - remainder\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + step\n      return exactDescending\n    }\n    let partialDescending: Int = limit + remainder\n    return partialDescending\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return start }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - step\n        return exactAscending\n      }\n      let partialAscending: Int = limit - remainder\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + 1\n      return exactDescending\n    }\n    let partialDescending: Int = limit + remainder\n    return partialDescending\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "liEndpoint",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return start }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - step\n        return exactAscending\n      }\n      let partialAscending: Int = limit - remainder\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + step\n      return exactDescending\n    }\n    let partialDescending: Int = limit + remainder\n    return partialDescending\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return start }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - step\n        return exactAscending\n      }\n      let partialAscending: Int = limit - remainder\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + step\n      return exactDescending\n    }\n    let partialDescending: Int = limit + 1\n    return partialDescending\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "liEndpoint",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 2147483647 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return start }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - step\n        return exactAscending\n      }\n      let partialAscending: Int = limit - remainder\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + step\n      return exactDescending\n    }\n    let partialDescending: Int = limit + remainder\n    return partialDescending\n  }\n  return 2147483647\n}\n",
+          "replace": "pure flow liEndpoint(direction: Int, start: Int, limit: Int, step: Int, endpoint: Int) -> Int\ncontract {\n  intent { \"Compute the first or last executed index without multiplying; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\n  if limit < 0 { return 2147483647 }\n  if limit > 1000000 { return 2147483647 }\n  let distance: Int = liDistance(direction, start, limit)\n  if distance == 2147483647 { return 2147483647 }\n  if distance == 0 { return 0 }\n  if step < 1 { return 2147483647 }\n  if step > 1000000 { return 2147483647 }\n  if endpoint == 1 { return start }\n  if endpoint == 2 {\n    let remainder: Int = distance % step\n    if direction == 1 {\n      if remainder == 0 {\n        let exactAscending: Int = limit - step\n        return exactAscending\n      }\n      let partialAscending: Int = limit - remainder\n      return partialAscending\n    }\n    if remainder == 0 {\n      let exactDescending: Int = limit + step\n      return exactDescending\n    }\n    let partialDescending: Int = limit + remainder\n    return partialDescending\n  }\n  return 2147483647\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "liUnsafeAccessK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liUnsafeAccessK3(index: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete executed access is outside the array.\" }\n  effects {}\n}\n{\n  if index < 0 { return -1 }\n  if index > 1000000 { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  let accessed: Int = index + offset\n  if accessed < 0 { return 1 }\n  if accessed >= length { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow liUnsafeAccessK3(index: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete executed access is outside the array.\" }\n  effects {}\n}\n{\n  if index < 0 { return -1 }\n  if index > 1000000 { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  let accessed: Int = index + offset\n  if accessed <= 0 { return 1 }\n  if accessed >= length { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "liUnsafeAccessK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow liUnsafeAccessK3(index: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete executed access is outside the array.\" }\n  effects {}\n}\n{\n  if index < 0 { return -1 }\n  if index > 1000000 { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  let accessed: Int = index + offset\n  if accessed < 0 { return 1 }\n  if accessed >= length { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow liUnsafeAccessK3(index: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete executed access is outside the array.\" }\n  effects {}\n}\n{\n  if index < 0 { return -1 }\n  if index > 1000000 { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  let accessed: Int = index + offset\n  if accessed < 0 { return 1 }\n  if accessed > length { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "liUnsafeAccessK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liUnsafeAccessK3(index: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete executed access is outside the array.\" }\n  effects {}\n}\n{\n  if index < 0 { return -1 }\n  if index > 1000000 { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  let accessed: Int = index + offset\n  if accessed < 0 { return 1 }\n  if accessed >= length { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow liUnsafeAccessK3(index: Int, offset: Int, length: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete executed access is outside the array.\" }\n  effects {}\n}\n{\n  if index < 0 { return 1 }\n  if index > 1000000 { return -1 }\n  if offset < -1000000 { return -1 }\n  if offset > 1000000 { return -1 }\n  if length < 0 { return -1 }\n  if length > 1000000 { return -1 }\n  let accessed: Int = index + offset\n  if accessed < 0 { return 1 }\n  if accessed >= length { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "liUnsafeFuelK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow liUnsafeFuelK3(trips: Int, fuel: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete execution exceeds its iteration budget.\" }\n  effects {}\n}\n{\n  if liFuelK3(trips, fuel) == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow liUnsafeFuelK3(trips: Int, fuel: Int) -> Int\ncontract {\n  intent { \"Verify that a concrete execution exceeds its iteration budget.\" }\n  effects {}\n}\n{\n  if liFuelK3(trips, fuel) != 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "liReleaseK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow liReleaseK3(verified: Int, binding: Int, stable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, stability, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return liAndK3(verified, liAndK3(binding, liAndK3(stable, liAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow liReleaseK3(verified: Int, binding: Int, stable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, stability, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return liAndK3(verified, liAndK3(binding, liAndK3(stable, liAndK3(authorized, authorized))))\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "liReleaseK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow liReleaseK3(verified: Int, binding: Int, stable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, stability, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return liAndK3(verified, liAndK3(binding, liAndK3(stable, liAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow liReleaseK3(verified: Int, binding: Int, stable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, stability, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return liAndK3(verified, liAndK3(binding, liAndK3(stable, liAndK3(active, active))))\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "liReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liReleaseK3(verified: Int, binding: Int, stable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, stability, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return liAndK3(verified, liAndK3(binding, liAndK3(stable, liAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow liReleaseK3(verified: Int, binding: Int, stable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, stability, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return liAndK3(verified, liAndK3(binding, liAndK3(1, liAndK3(authorized, active))))\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "liReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liReleaseK3(verified: Int, binding: Int, stable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, stability, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return liAndK3(verified, liAndK3(binding, liAndK3(stable, liAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow liReleaseK3(verified: Int, binding: Int, stable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, stability, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return liAndK3(verified, liAndK3(1, liAndK3(stable, liAndK3(authorized, active))))\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "liReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liReleaseK3(verified: Int, binding: Int, stable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, stability, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return liAndK3(verified, liAndK3(binding, liAndK3(stable, liAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow liReleaseK3(verified: Int, binding: Int, stable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, stability, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return liAndK3(1, liAndK3(binding, liAndK3(stable, liAndK3(authorized, active))))\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "liAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified induction certificate; preserve unknown counterexample evidence.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return liEvidenceK3(certificate)\n    2 => return liRefuteK3(certificate)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow liAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified induction certificate; preserve unknown counterexample evidence.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return liEvidenceK3(certificate)\n    2 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M68",
+          "claim": "liRefuteK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liRefuteK3(certificate: Int) -> Int\ncontract {\n  intent { \"Preserve unknown counterexample evidence and deny every other counterexample result.\" }\n  effects {}\n}\n{\n  if certificate == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow liRefuteK3(certificate: Int) -> Int\ncontract {\n  intent { \"Preserve unknown counterexample evidence and deny every other counterexample result.\" }\n  effects {}\n}\n{\n  if certificate == 0 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M69",
+          "claim": "liRefuteK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liRefuteK3(certificate: Int) -> Int\ncontract {\n  intent { \"Preserve unknown counterexample evidence and deny every other counterexample result.\" }\n  effects {}\n}\n{\n  if certificate == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow liRefuteK3(certificate: Int) -> Int\ncontract {\n  intent { \"Preserve unknown counterexample evidence and deny every other counterexample result.\" }\n  effects {}\n}\n{\n  if certificate == 0 { return 0 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M70",
+          "claim": "liAdmitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified induction certificate; preserve unknown counterexample evidence.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return liEvidenceK3(certificate)\n    2 => return liRefuteK3(certificate)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow liAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified induction certificate; preserve unknown counterexample evidence.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return liEvidenceK3(certificate)\n    2 => return liRefuteK3(certificate)\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M71",
+          "claim": "liEvidenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow liEvidenceK3(verdict: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow liEvidenceK3(verdict: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M72",
+          "claim": "liEvidenceK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow liEvidenceK3(verdict: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow liEvidenceK3(verdict: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M73",
+          "claim": "liExitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow liExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow liExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict >= 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "liExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow liExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow liExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ],
+      "requireAllClasses": true
+    }
+  ]
+}
