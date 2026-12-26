@@ -157,6 +157,46 @@ export function createGovernedMemory() {
     return recordFreshMemoryAclEffect(decision);
   }
 
+  // Slice 14: every allocation lifecycle operation rechecks the governed
+  // owner and a fresh ACL decision. The caller cannot supply its own authority.
+  async function openAllocations(id, accessorFlow, options, aclProvider) {
+    const refused = (k3, reason) => Object.freeze({ok: false, k3, reason});
+    if (typeof aclProvider !== "function") return refused(0, "governed-authority-unavailable");
+    if (!options || typeof options !== "object" || Array.isArray(options) ||
+        Object.getPrototypeOf(options) !== Object.prototype) return refused(-1, "invalid-options");
+    const descriptors = Object.getOwnPropertyDescriptors(options);
+    if (Reflect.ownKeys(options).some(k => typeof k !== "string" || !Object.hasOwn(descriptors[k], "value")) ||
+        Object.hasOwn(descriptors, "authorize")) return refused(-1, "invalid-options");
+    const copy = Object.fromEntries(Object.entries(descriptors).map(([k, d]) => [k, d.value]));
+    let lifecycle;
+    try {
+      lifecycle = await import(new URL("./allocation-lifecycle.mjs", import.meta.url).href);
+    } catch {
+      return refused(0, "lifecycle-unavailable");
+    }
+    copy.authorize = operation => {
+      const custody = canAccessK3(id, accessorFlow);
+      if (custody !== 1) return custody === -1 ? -1 : 0;
+      const supplied = aclProvider(operation);
+      const req = supplied && typeof supplied === "object" ? supplied : {};
+      const decision = evaluateFreshMemoryAclAuthority({
+        principal: accessorFlow,
+        resource: id,
+        action: "write",
+        aclSource: req.aclSource,
+        effectAuth: req.effectAuth,
+        cachedAuth: req.cachedAuth,
+        memoryCustodyVerdict: custody,
+        scratchBuffer: req.scratchBuffer,
+      }, verifyFreshGovernedCustody);
+      const loaded = lifecycle.loadAllocationLifecycleGate();
+      if (loaded.k3 !== 1) return loaded.k3;
+      const acl = isFreshMemoryAclAdmission(decision) ? 1 : decision?.verdict === -1 ? -1 : 0;
+      return loaded.gate.allocationLifecycleEvidenceK3(canAccessK3(id, accessorFlow), acl);
+    };
+    return lifecycle.openAllocationLifecycle(copy);
+  }
+
   function getAll() {
     return [...store.values()];
   }
@@ -172,6 +212,7 @@ export function createGovernedMemory() {
     canAccessK3,
     canAccessWithAclK3,
     accessWithAcl,
+    openAllocations,
     getAll,
     getAccessLog,
   });

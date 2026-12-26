@@ -76,7 +76,14 @@ const hexDigestPolicy=loadControl(new URL("../wasm/hex_digest.wasm",import.meta.
  "7af8e7c849c5a19a6222aaf8614326581c235800f7c17e350a289a6229140c18");
 const hostFailurePolicy=loadControl(new URL("../wasm/owner_host_failure_gate.wasm",import.meta.url),993,
  "e07093efd8c089a4b34ca97d33a886b02939befe314f51d0c646575cc35a3fd7");
-const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy,recovery,journalPolicy,ledgerFilePolicy,hexDigestPolicy,hostFailurePolicy];
+const allocationLifecyclePolicy=loadControl(new URL("../wasm/allocation_lifecycle_gate.wasm",import.meta.url),1946,
+ "89a3071f27402bc4860928e71b7787506404d36e9b684d3e631ecf6a7dfdc37d");
+function allocationLifecycleCall(name,...args){
+ if(!allocationLifecyclePolicy.ready)return 0;
+ const observed=observeHostIO(()=>allocationLifecyclePolicy.gate[name](...args));
+ return observed.ok?observed.value:0;
+}
+const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy,recovery,journalPolicy,ledgerFilePolicy,hexDigestPolicy,hostFailurePolicy,allocationLifecyclePolicy];
 const policyEvidence=controls.some(m=>m.evidence===-1)?-1:
  controls.every(m=>m.ready===true&&m.evidence===1)?1:0;
 const origin="0".repeat(64);
@@ -1570,7 +1577,14 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   .run(epoch,previous,cap,slots);
  if(fenced.changes!==1||db.prepare("UPDATE issuer.head SET epoch=? WHERE id=1 AND epoch=?")
     .run(epoch,previous).changes!==1)return abort();
- db.exec("UPDATE charges SET state=4 WHERE state IN (1,2,3);");
+ // Slice 14: the lifecycle gate decides every charge on restart.
+ const restartRows=db.prepare("SELECT epoch,allocation,generation,state FROM main.charges").all();
+ const restartUpdate=db.prepare("UPDATE main.charges SET state=? WHERE epoch=? AND allocation=? AND generation=? AND state=?");
+ for(const row of restartRows){
+  const next=allocationLifecycleCall("allocationLifecycleRestart",row.state,1);
+  if(next!==4&&next!==5)return abort(-1);
+  if(next!==row.state&&restartUpdate.run(next,row.epoch,row.allocation,row.generation,row.state).changes!==1)return abort(-1);
+ }
  if(proof.persist()!==1)return abort();
  const sealed=journalSetK3(db);
  if(witness.gate.ownerWitnessExit(sealed)!==1)return abort(sealed);
@@ -1865,6 +1879,11 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
    const checked=ownerPolicy.gate.k3LifeAnd(assessed,actual);
    decision=ownerPolicy.gate.k3LifeAnd(checked,historyEvidence(s));
    if(witness.gate.ownerWitnessExit(decision)!==1)return false;
+   const lifecyclePages=allocationLifecycleCall("allocationLifecyclePages",o.bytes,page);
+   const lifecycleBinding=allocationLifecycleCall("allocationLifecycleBindK3",o.owner,o.allocation,o.generation,epoch,o.allocation,o.generation);
+   const lifecycleProof=lifecyclePages>0&&lifecyclePages*page===chunk?1:-1;
+   const lifecycle=allocationLifecycleCall("allocationLifecycleTransitionK3",1,0,1,1,decision,lifecycleBinding,lifecycleProof);
+   if(lifecycle!==1){decision=lifecycle===-1?-1:0;return false;}
    return insert.run(...id,epoch,cap,slots,s.used,s.active).changes===1;
   }
   if(!commitChange("SEALED",debitOnce)){
@@ -1926,6 +1945,9 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   const cleanup=to===4||(from===1&&to===5);
   function move(){
    if(!cleanup&&!withinWindow())return false;
+   if(allocationLifecycleCall("allocationLifecycleOwnerNext",from,to,proof)!==1)return false;
+   const binding=allocationLifecycleCall("allocationLifecycleBindK3",id[0],id[1],id[2],epoch,id[1],id[2]);
+   if(binding!==1)return false;
    return change.run(to,...id,from).changes===1;
   }
   return commitChange("SEALED",move,!cleanup);
@@ -2046,4 +2068,31 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   scope:durableScope,noteLifecycle,journalLifecycle:lifecycleSnapshot,callerAdmission,
   failScope:()=>{scopeFailed=true;}
  });
+}
+
+// Open a full allocation lifecycle ledger whose every operation also requires
+// fresh admission from this owner port. The production owner still does not
+// dispatch its own reservations to an unqualified backend.
+export async function openOwnerAllocationLifecycle(port,options){
+ const refused=(k3,reason)=>Object.freeze({ok:false,k3,reason});
+ const account=accessPorts.get(port);
+ if(!account)return refused(-1,"owner-port-unknown");
+ if(!options||typeof options!=="object"||isProxy(options)||Object.getPrototypeOf(options)!==Object.prototype)
+  return refused(-1,"invalid-options");
+ const descriptors=Object.getOwnPropertyDescriptors(options);
+ if(Reflect.ownKeys(options).some(k=>typeof k!=="string"||!Object.hasOwn(descriptors[k],"value")))
+  return refused(-1,"invalid-options");
+ const copy=Object.fromEntries(Object.entries(descriptors).map(([k,d])=>[k,d.value]));
+ const authorize=copy.authorize;
+ if(typeof authorize!=="function"||isProxy(authorize))return refused(0,"owner-authority-unavailable");
+ const loaded=await import(new URL("./allocation-lifecycle.mjs",import.meta.url).href).then(value=>({ok:true,value}),()=>({ok:false}));
+ if(!loaded.ok)return refused(0,"lifecycle-unavailable");
+ copy.authorize=operation=>{
+  const raw=observeHostIO(()=>authorize(operation));
+  const caller=raw.ok?strictK3(raw.value):0;
+  const admitted=observeHostIO(()=>account.ledger.callerAdmission(caller));
+  if(!admitted.ok)return 0;
+  return allocationLifecycleCall("allocationLifecycleEvidenceK3",caller,strictK3(admitted.value));
+ };
+ return loaded.value.openAllocationLifecycle(copy);
 }

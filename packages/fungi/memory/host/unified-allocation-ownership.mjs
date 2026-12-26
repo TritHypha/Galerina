@@ -7,6 +7,7 @@
 import { createHash } from "node:crypto";
 import { closeSync, openSync, readSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
+import { loadAllocationLifecycleGate } from "./allocation-lifecycle.mjs";
 
 export const UAO_STATE = Object.freeze({
   RESERVED: 1,
@@ -1145,6 +1146,40 @@ export function openUnifiedAllocationOwner(options = {}) {
       pageSize: rowBefore.page_size,
     });
 
+    // Slice 14: durably record that binding started before calling the worker.
+    // worker_bound = 2 means binding started; such a reservation is never
+    // untouched, including after a crash or restart.
+    const bindingStarted = withImmediateTx(db, () => {
+      const check = verifyLedgerIntegrity(db);
+      if (check.integrityK3 !== 1 || !check.meta) {
+        return { commit: false, value: Object.freeze({ ok: false, k3: check.integrityK3, reason: "ledger-integrity-failed" }) };
+      }
+      const row = readAllocation(db, tuple.epoch, tuple.allocationId, tuple.generation);
+      const loaded = loadAllocationLifecycleGate();
+      if (loaded.k3 !== 1) {
+        return { commit: false, value: Object.freeze({ ok: false, k3: loaded.k3, reason: "lifecycle-gate-unavailable" }) };
+      }
+      const lc = loaded.gate;
+      const binding = row
+        ? lc.allocationLifecycleBindK3(tuple.epoch, tuple.allocationId, tuple.generation, check.meta.epoch, row.allocation_id, row.generation)
+        : -1;
+      const fencing = evaluateFencingGate(gate, req, check.meta, binding, requireFencingToken);
+      const permission = fencing.active ? fencing.k3 : 1;
+      const untouched = row && row.worker_bound === 0 ? 1 : -1;
+      const verdict = lc.allocationLifecycleTransitionK3(2, row ? row.state : 0, 6, check.integrityK3, permission, binding, untouched);
+      if (verdict !== 1) {
+        return { commit: false, value: Object.freeze({ ok: false, k3: verdict, reason: "binding-already-started-or-refused" }) };
+      }
+      if (!updateAllocationChecked(db, { ...row, worker_bound: 2 }, UAO_STATE.RESERVED)) {
+        return { commit: false, value: Object.freeze({ ok: false, k3: -1, reason: "bind-update-conflict" }) };
+      }
+      if (!updateMetaChecked(db, { ...check.meta, version: check.meta.version + 1 }, check.meta.version)) {
+        return { commit: false, value: Object.freeze({ ok: false, k3: -1, reason: "bind-meta-conflict" }) };
+      }
+      return { commit: true, value: Object.freeze({ ok: true, k3: 1 }) };
+    });
+    if (!bindingStarted.ok) return bindingStarted;
+
     let workerReply;
     try {
       if (!workerAdapter || typeof workerAdapter.bind !== "function") {
@@ -1204,7 +1239,10 @@ export function openUnifiedAllocationOwner(options = {}) {
         };
       }
       const row = readAllocation(db, tuple.epoch, tuple.allocationId, tuple.generation);
-      if (!row || callWasm(gate, "uaoTransitionK3", [row.state, UAO_STATE.BACKED_LIVE]) !== 1) {
+      const loaded = loadAllocationLifecycleGate();
+      if (!row || row.worker_bound !== 2 || loaded.k3 !== 1 ||
+          loaded.gate.allocationLifecycleTransitionK3(3, 6, 2, 1, 1, 1, 1) !== 1 ||
+          callWasm(gate, "uaoTransitionK3", [row.state, UAO_STATE.BACKED_LIVE]) !== 1) {
         return {
           commit: false,
           value: Object.freeze({ ok: false, k3: -1, reason: "bind-state-changed" }),
@@ -1805,6 +1843,25 @@ export function openUnifiedAllocationOwner(options = {}) {
         row.generation,
         1,
       ]);
+      const loaded = loadAllocationLifecycleGate();
+      const lifecycleCancel = loaded.k3 === 1
+        ? loaded.gate.allocationLifecycleTransitionK3(
+            8, row.state, 5, check.integrityK3, 1, tupleK3,
+            row.worker_bound === 0 ? (untouchedProof === 1 ? 1 : untouchedProof === -1 ? -1 : 0) : -1,
+          )
+        : loaded.k3;
+      if (lifecycleCancel !== 1) {
+        return {
+          commit: false,
+          value: Object.freeze({
+            ok: false,
+            k3: lifecycleCancel,
+            state: row.state,
+            reason: row.refunded === 1 ? "double-refund-denied" : "untouched-cancel-refused",
+            usedPages: meta.used_pages,
+          }),
+        };
+      }
       const refundK3 = callWasm(gate, "uaoRefundGateK3", [
         row.state,
         row.refunded,

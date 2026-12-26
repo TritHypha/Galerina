@@ -1,0 +1,35 @@
+{
+  "schema": "galerina.memory.allocation-lifecycle-gate.v1",
+  "rd": "TODO-3-4",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "allocationLifecycleEvidenceK3",
+    "allocationLifecyclePages",
+    "allocationLifecycleReserveK3",
+    "allocationLifecycleFrom",
+    "allocationLifecycleQuarantine",
+    "allocationLifecycleNext",
+    "allocationLifecycleTransitionK3",
+    "allocationLifecycleBindK3",
+    "allocationLifecycleWorkerK3",
+    "allocationLifecycleRestart",
+    "allocationLifecycleOwnerNext",
+    "allocationLifecycleOwnerReleaseK3"
+  ],
+  "artifacts": {
+    "src/allocation-lifecycle-gate.fungi": {
+      "bytes": 7425,
+      "sha256": "b2c66fe0e16ce2964fa1dbe27addfad5d0c89dec2b75b4e1bc9e0e44d2dd133e"
+    },
+    "wasm/allocation_lifecycle_gate.wat": {
+      "bytes": 18237,
+      "sha256": "05381aec54e58f09047759f42665d70843d9e1a0e246e481bd435bf08e4285e8"
+    },
+    "wasm/allocation_lifecycle_gate.wasm": {
+      "bytes": 1946,
+      "sha256": "89a3071f27402bc4860928e71b7787506404d36e9b684d3e631ecf6a7dfdc37d"
+    }
+  }
+}

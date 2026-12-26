@@ -1,0 +1,203 @@
+@version 1
+
+/// Slice 14: own every allocation from reservation through use to release.
+/// +1 verified, 0 unknown and withheld, -1 deny.
+/// Operations: 1 reserve, 2 begin bind, 3 finish bind, 4 begin use,
+/// 5 finish use, 6 begin release, 7 finish release, 8 cancel untouched,
+/// 9 quarantine, 10 owner-ledger dispatch.
+
+pure flow allocationLifecycleEvidenceK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine fresh evidence with denial dominance; only two verified values proceed." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left != 1 { return 0 }
+  if right != 1 { return 0 }
+  return 1
+}
+
+pure flow allocationLifecyclePages(bytes: Int, pageSize: Int) -> Int
+contract {
+  intent { "Compute the owner-authoritative page-rounded charge; return -1 for invalid or overflowing input." }
+  effects {}
+}
+{
+  if bytes < 1 { return -1 }
+  if pageSize < 4096 { return -1 }
+  if pageSize > 67108864 { return -1 }
+  if pageSize != 4096 && pageSize != 8192 && pageSize != 16384 && pageSize != 32768 && pageSize != 65536 && pageSize != 131072 && pageSize != 262144 && pageSize != 524288 && pageSize != 1048576 && pageSize != 2097152 && pageSize != 4194304 && pageSize != 8388608 && pageSize != 16777216 && pageSize != 33554432 && pageSize != 67108864 { return -1 }
+  if bytes > 2147483647 - (pageSize - 1) { return -1 }
+  let whole: Int = bytes / pageSize
+  let rem: Int = bytes % pageSize
+  if rem == 0 { return whole }
+  return whole + 1
+}
+
+pure flow allocationLifecycleReserveK3(bytes: Int, pageSize: Int, usedPages: Int, ceilingPages: Int, activeSlots: Int, maxSlots: Int, history: Int, previousGeneration: Int, generation: Int, outstanding: Int) -> Int
+contract {
+  intent { "Admit a reservation only within trusted capacity and for a strictly newer generation with no outstanding allocation of the same identity." }
+  effects {}
+}
+{
+  let pages: Int = allocationLifecyclePages(bytes, pageSize)
+  if pages < 1 { return -1 }
+  if ceilingPages < 1 { return -1 }
+  if ceilingPages > 65536 { return -1 }
+  if usedPages < 0 { return -1 }
+  if usedPages > ceilingPages { return -1 }
+  if maxSlots < 1 { return -1 }
+  if maxSlots > 4096 { return -1 }
+  if activeSlots < 0 { return -1 }
+  if activeSlots >= maxSlots { return -1 }
+  if history < 0 { return -1 }
+  if history >= 4096 { return -1 }
+  if previousGeneration < 0 { return -1 }
+  if generation < 1 { return -1 }
+  if generation <= previousGeneration { return -1 }
+  if outstanding != 0 { return -1 }
+  if pages > ceilingPages - usedPages { return -1 }
+  return 1
+}
+
+pure flow allocationLifecycleFrom(state: Int, expected: Int, next: Int) -> Int
+contract {
+  intent { "Return the next state only when the current state is exactly the expected state." }
+  effects {}
+}
+{
+  if state == expected { return next }
+  return -1
+}
+
+pure flow allocationLifecycleQuarantine(state: Int) -> Int
+contract {
+  intent { "Quarantine only an outstanding allocation; terminal states never change." }
+  effects {}
+}
+{
+  match state {
+    1 => return 4
+    2 => return 4
+    3 => return 4
+    6 => return 4
+    7 => return 4
+    _ => return -1
+  }
+}
+
+pure flow allocationLifecycleNext(operation: Int, state: Int) -> Int
+contract {
+  intent { "Return the only permitted next state for an operation, or -1. States: 0 absent, 1 reserved, 2 live, 3 wiping, 4 quarantined, 5 released, 6 binding, 7 using. Operation 10 is the owner ledger direct dispatch transition." }
+  effects {}
+}
+{
+  match operation {
+    1 => return allocationLifecycleFrom(state, 0, 1)
+    2 => return allocationLifecycleFrom(state, 1, 6)
+    3 => return allocationLifecycleFrom(state, 6, 2)
+    4 => return allocationLifecycleFrom(state, 2, 7)
+    5 => return allocationLifecycleFrom(state, 7, 2)
+    6 => return allocationLifecycleFrom(state, 2, 3)
+    7 => return allocationLifecycleFrom(state, 3, 5)
+    8 => return allocationLifecycleFrom(state, 1, 5)
+    9 => return allocationLifecycleQuarantine(state)
+    10 => return allocationLifecycleFrom(state, 1, 2)
+    _ => return -1
+  }
+}
+
+pure flow allocationLifecycleTransitionK3(operation: Int, state: Int, destination: Int, integrity: Int, permission: Int, binding: Int, proof: Int) -> Int
+contract {
+  intent { "Admit a transition only when its operation, current state and destination agree and integrity, permission, binding and proof are freshly verified." }
+  effects {}
+}
+{
+  let next: Int = allocationLifecycleNext(operation, state)
+  if next == -1 { return -1 }
+  if destination != next { return -1 }
+  let ledger: Int = allocationLifecycleEvidenceK3(integrity, binding)
+  let caller: Int = allocationLifecycleEvidenceK3(permission, proof)
+  return allocationLifecycleEvidenceK3(ledger, caller)
+}
+
+pure flow allocationLifecycleBindK3(epoch: Int, allocationId: Int, generation: Int, expectedEpoch: Int, expectedAllocationId: Int, expectedGeneration: Int) -> Int
+contract {
+  intent { "Bind an operation to the exact positive epoch, allocation and generation." }
+  effects {}
+}
+{
+  if expectedEpoch < 1 { return -1 }
+  if expectedAllocationId < 1 { return -1 }
+  if expectedGeneration < 1 { return -1 }
+  if epoch != expectedEpoch { return -1 }
+  if allocationId != expectedAllocationId { return -1 }
+  if generation != expectedGeneration { return -1 }
+  return 1
+}
+
+pure flow allocationLifecycleWorkerK3(alive: Int, binding: Int, wipe: Int, readBack: Int, unmapped: Int, closed: Int, operation: Int) -> Int
+contract {
+  intent { "Verify a fresh worker reply. Release additionally requires wipe, zero read-back, unmap and handle closure." }
+  effects {}
+}
+{
+  let base: Int = allocationLifecycleEvidenceK3(alive, binding)
+  if operation == 3 { return base }
+  if operation == 5 { return base }
+  if operation == 7 {
+    let erased: Int = allocationLifecycleEvidenceK3(wipe, readBack)
+    let freed: Int = allocationLifecycleEvidenceK3(unmapped, closed)
+    return allocationLifecycleEvidenceK3(base, allocationLifecycleEvidenceK3(erased, freed))
+  }
+  return -1
+}
+
+pure flow allocationLifecycleRestart(state: Int, integrity: Int) -> Int
+contract {
+  intent { "On restart retain terminal states and quarantine every outstanding allocation without refunding it. Return -1 when the ledger cannot be verified." }
+  effects {}
+}
+{
+  if integrity != 1 { return -1 }
+  match state {
+    1 => return 4
+    2 => return 4
+    3 => return 4
+    4 => return 4
+    5 => return 5
+    6 => return 4
+    7 => return 4
+    _ => return -1
+  }
+}
+
+pure flow allocationLifecycleOwnerNext(state: Int, destination: Int, proof: Int) -> Int
+contract {
+  intent { "Verify an existing owner-ledger transition against the lifecycle policy and return K3." }
+  effects {}
+}
+{
+  match destination {
+    2 => return allocationLifecycleTransitionK3(10, state, destination, 1, 1, 1, proof)
+    3 => return allocationLifecycleTransitionK3(6, state, destination, 1, 1, 1, proof)
+    4 => return allocationLifecycleTransitionK3(9, state, destination, 1, 1, 1, 1)
+    5 => return allocationLifecycleOwnerReleaseK3(state, proof)
+    _ => return -1
+  }
+}
+
+pure flow allocationLifecycleOwnerReleaseK3(state: Int, proof: Int) -> Int
+contract {
+  intent { "Verify owner-ledger cancellation of an untouched reservation or release after wiping." }
+  effects {}
+}
+{
+  match state {
+    1 => return allocationLifecycleTransitionK3(8, state, 5, 1, 1, 1, proof)
+    3 => return allocationLifecycleTransitionK3(7, state, 5, 1, 1, 1, proof)
+    _ => return -1
+  }
+}

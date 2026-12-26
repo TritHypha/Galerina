@@ -760,7 +760,7 @@ test("M05 detects altered residue, erase, quarantine, consumption and recovery d
   ["state",'quarantine(id,1,"CUSTODY",custody)','quarantine(id,2,"CUSTODY",custody)',1],
   ["charge","transition(id,state,4,0)","transition(id,state,5,0)",1],
   ["consumption","tickets.delete(ticket);\n  const life=ownerPolicy.gate;","const life=ownerPolicy.gate;",1],
-  ["restart","UPDATE charges SET state=4 WHERE state IN (1,2,3)","UPDATE charges SET state=5 WHERE state IN (1,2,3,4)",1]
+  ["restart",'const next=allocationLifecycleCall("allocationLifecycleRestart",row.state,1);','const next=5;',1]
  ];
  for(const [name,from,to,count] of variants){
   const api=await changedLedger(from,to);
