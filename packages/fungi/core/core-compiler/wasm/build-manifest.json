@@ -847,6 +847,84 @@
       "isSyncTierUnlowerableSignature",
       "detectIntRadix",
       "validateIntLiteralSyntax"
+    ],
+    "compiler_wat_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "unitAt",
+      "addSmall",
+      "orBit",
+      "bitIf",
+      "isAsciiLetterOrUnderscore",
+      "isAsciiDigit",
+      "isAsciiLowerOrDigit",
+      "isAsciiLowerDigitOrUnderscore",
+      "isAsciiWs",
+      "isWordBoundaryAt",
+      "eq3",
+      "eq4",
+      "eq5",
+      "eq6",
+      "eq7",
+      "isInt64Name",
+      "isUInt64Name",
+      "isFloatName",
+      "isDoubleName",
+      "isFloat64Name",
+      "isFloat32Name",
+      "isFloat16Name",
+      "isMoneyWatTypeName",
+      "galerinaTypeToWatCode",
+      "classifyWatTypeFamily",
+      "isRecordFieldTypeSupportedK3",
+      "binaryOpKind",
+      "binaryOpToWatOpcodeId",
+      "decodeI32TrapReasonCode",
+      "startsWithCallDollarFungi",
+      "matchChecked64Helper",
+      "matchSliceReadI64Helper",
+      "matchAssertFiniteF64Helper",
+      "matchRoundNarrowHelper",
+      "checkFungiHelperStackType",
+      "matchHostOptionValF64",
+      "matchHostUnwrapOrF64",
+      "checkHostF64StackType",
+      "matchPromoteF32",
+      "isComparisonOpHead",
+      "classifyPrefix3",
+      "watStackTypeCode",
+      "isSyntheticParamName",
+      "deriveArenaPages",
+      "admitPositiveBoundK3",
+      "verifyLoweredExitK3",
+      "checkAlignedArenaOffsetK3",
+      "isValidNarrowWidthK3"
+    ],
+    "compiler_wasm_encode": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "unitAt",
+      "byteAt",
+      "watValTypeByte",
+      "wasmSectionIdValidK3",
+      "wasmExportKindValidK3",
+      "wasmHeaderByte",
+      "wasmHeaderValidK3",
+      "uleb128ByteCount",
+      "uleb128ByteAt",
+      "sleb128ByteCount",
+      "slebStepLow7",
+      "slebStepNext",
+      "sleb128ByteAt",
+      "decodeUlebValue",
+      "decodeUlebLen",
+      "wasmSectionOrderRank",
+      "stepWasmSectionNextPos",
+      "stepWasmSectionRank",
+      "validateWasmBinaryStructureK3",
+      "readImportCountAtSection",
+      "countWasmImports",
+      "isWatIdentChar"
     ]
   },
   "artifacts": {
@@ -1029,6 +1107,30 @@
     "wasm/compiler_gir_lowering.wasm": {
       "bytes": 5779,
       "sha256": "0322aff33890ee312f2ab472a8feca24f850cec0fe7de879c0ca19e4181d6d5a"
+    },
+    "src/compiler_wat_policy.fungi": {
+      "bytes": 22551,
+      "sha256": "b6a3634752c9995c3193e703f12956cf7a5b81e15998e66bdab728bdeea1797f"
+    },
+    "wasm/compiler_wat_policy.wat": {
+      "bytes": 65341,
+      "sha256": "16305f4fd64ac660f87a9898b31903dd18966c78801b762db43a7a6bfe558270"
+    },
+    "wasm/compiler_wat_policy.wasm": {
+      "bytes": 6920,
+      "sha256": "d89f7c0b180a238a6530ca7ef2658f5e078e9d099f1c40cdfb97fb572ad5bde8"
+    },
+    "src/compiler_wasm_encode.fungi": {
+      "bytes": 12271,
+      "sha256": "38db4e90d0bc8573da7354b34d16767acbc255dad2c8fe15cc4047589ff203ff"
+    },
+    "wasm/compiler_wasm_encode.wat": {
+      "bytes": 36118,
+      "sha256": "8277b03684eaa265ece2a52ff5ad39052db0213d436fe799dbe0b760da4081c2"
+    },
+    "wasm/compiler_wasm_encode.wasm": {
+      "bytes": 3748,
+      "sha256": "f7135c3773491c71c85ade78eaa7b165b3ad8ab548e21cb7640369ae277586a3"
     }
   }
 }

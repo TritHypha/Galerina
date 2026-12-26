@@ -20,7 +20,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.equal(manifest.schema, "galerina.core-compiler.wasm-manifest.v1");
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
-    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state"],
+    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -1008,5 +1008,209 @@ test("Slice 5 gir-lowering: Phase 21 lowering plans, 64-bit numeric lowering, an
   const mem = new Uint8Array(gl.memory.buffer);
   for (let i = 0; i < mem.length; i++) {
     assert.equal(mem[i], 0, "girLowering linear memory must be zero-scrubbed at byte " + i);
+  }
+});
+
+test("Stage 2 Slice 6: compiler_wat_policy WASM + wat-policy.mjs type mapping, ops, stack-type, arena, and lowered-exit K3", () => {
+  const wp = coreCompiler.wasmModules.watPolicy;
+
+  // galerinaTypeToWAT & BK-2 fail-closed
+  assert.equal(coreCompiler.galerinaTypeToWAT("Int"), "i32");
+  assert.equal(coreCompiler.galerinaTypeToWAT("Bool"), "i32");
+  assert.equal(coreCompiler.galerinaTypeToWAT("Decimal"), "i32");
+  assert.equal(coreCompiler.galerinaTypeToWAT("Int64"), "i64");
+  assert.equal(coreCompiler.galerinaTypeToWAT("UInt64"), "i64");
+  assert.equal(coreCompiler.galerinaTypeToWAT("Float"), "f64");
+  assert.equal(coreCompiler.galerinaTypeToWAT("Float64"), "f64");
+  assert.equal(coreCompiler.galerinaTypeToWAT("Double"), "f64");
+  assert.equal(coreCompiler.galerinaTypeToWAT("Float32"), "f64");
+  assert.equal(coreCompiler.galerinaTypeToWAT("Float16"), "f64");
+  assert.equal(coreCompiler.galerinaTypeToWAT("MyRecord"), "i32");
+  assert.throws(() => coreCompiler.galerinaTypeToWAT(""), /BK-2/);
+  assert.throws(() => coreCompiler.galerinaTypeToWAT("   "), /BK-2/);
+  assert.throws(() => coreCompiler.galerinaTypeToWAT("123Bad"), /BK-2/);
+
+  // Type families & record field admission
+  assert.equal(coreCompiler.is64BitWatType("Int64"), true);
+  assert.equal(coreCompiler.is64BitWatType("UInt64"), true);
+  assert.equal(coreCompiler.is64BitWatType("Int"), false);
+  assert.equal(coreCompiler.isMoneyWatType("Money"), true);
+  assert.equal(coreCompiler.isMoneyWatType("Money<GBP>"), true);
+  assert.equal(coreCompiler.isMoneyWatType("MoneyBag"), false);
+  assert.equal(coreCompiler.isWATRecordFieldTypeSupported("Int"), true);
+  assert.equal(coreCompiler.isWATRecordFieldTypeSupported("Float32"), true);
+  assert.equal(coreCompiler.isWATRecordFieldTypeSupported("Float16"), false);
+
+  // Binary operator lowering across i32 / f64 / i64 / u64 families
+  assert.equal(coreCompiler.binaryOpToWatInstruction("+", 0), "call $fungi_checked_add_i32");
+  assert.equal(coreCompiler.binaryOpToWatInstruction("/", 0), "i32.div_s");
+  assert.equal(coreCompiler.binaryOpToWatInstruction("+", 1), "f64.add");
+  assert.equal(coreCompiler.binaryOpToWatInstruction("%", 1), undefined);
+  assert.equal(coreCompiler.binaryOpToWatInstruction("<", 2), "i64.lt_s");
+  assert.equal(coreCompiler.binaryOpToWatInstruction("<", 3), "i64.lt_u");
+  assert.equal(coreCompiler.binaryOpToWatInstruction("&&", 0), undefined);
+
+  // Zero-regex watStackType
+  assert.equal(coreCompiler.watStackType("(call $fungi_checked_add_i64 (local.get $a) (local.get $b))"), "i64");
+  assert.equal(coreCompiler.watStackType("(call $fungi_checked_mul_u64 (local.get $a) (local.get $b))"), "i64");
+  assert.equal(coreCompiler.watStackType("(call $fungi_slice_read_i64 (i32.const 0))"), "i64");
+  assert.equal(coreCompiler.watStackType("(call $fungi_assert_finite_f64 (f64.const 1))"), "f64");
+  assert.equal(coreCompiler.watStackType("(call $fungi_round_f32 (f64.const 1.5))"), "f64");
+  assert.equal(coreCompiler.watStackType("(call $fungi_round_f16 (f64.const 1.5))"), "f64");
+  assert.equal(coreCompiler.watStackType("(f64.promote_f32 (f32.const 1))"), "f64");
+  assert.equal(coreCompiler.watStackType("(call $host___option_value_f64_v2 (i32.const 1))"), "f64");
+  assert.equal(coreCompiler.watStackType("(call $host___unwrap_or_f64_v2 (i32.const 1) (f64.const 0))"), "f64");
+  assert.equal(coreCompiler.watStackType("  (f64.add (f64.const 1) (f64.const 2))"), "f64");
+  assert.equal(coreCompiler.watStackType("(f64.lt (f64.const 1) (f64.const 2))"), "i32");
+  assert.equal(coreCompiler.watStackType("(f32.load (i32.const 0))"), "f32");
+  assert.equal(coreCompiler.watStackType("(i64.const 42)"), "i64");
+  assert.equal(coreCompiler.watStackType("(i64.eq (i64.const 1) (i64.const 1))"), "i32");
+  assert.equal(coreCompiler.watStackType("(local.get $x)"), "i32");
+
+  // Trap reasons & narrow rounding
+  assert.equal(coreCompiler.decodeI32TrapReason(0), "none");
+  assert.equal(coreCompiler.decodeI32TrapReason(1), "i32_add_overflow");
+  assert.equal(coreCompiler.decodeI32TrapReason(4), "i32_neg_overflow");
+  assert.equal(coreCompiler.decodeI32TrapReason(99), "unknown_trap_99");
+  assert.equal(coreCompiler.emitNarrowRound(16, "(f64.const 1)"), "(call $fungi_round_f16 (f64.const 1))");
+  assert.equal(coreCompiler.emitNarrowRound(32, "(f64.const 1)"), "(call $fungi_round_f32 (f64.const 1))");
+  assert.throws(() => coreCompiler.emitNarrowRound(64, "(f64.const 1)"), RangeError);
+
+  // Synthetic param collision & lowered-exit K3 gate
+  assert.equal(coreCompiler.isSyntheticParamName("p0"), true);
+  assert.equal(coreCompiler.isSyntheticParamName("p12"), true);
+  assert.equal(coreCompiler.isSyntheticParamName("pos"), false);
+  assert.equal(coreCompiler.isSyntheticParamName("p"), false);
+
+  assert.equal(coreCompiler.verifyLoweredExitK3({
+    hasSingleExitBlock: true, hasReturnOrBr: true, hasParamCollision: false, hasUnadmittedWhere: false, schemaVerdictK3: 1,
+  }), 1);
+  assert.equal(coreCompiler.verifyLoweredExitK3({
+    hasSingleExitBlock: true, hasReturnOrBr: true, hasParamCollision: true, hasUnadmittedWhere: false, schemaVerdictK3: 1,
+  }), -1);
+  assert.equal(coreCompiler.verifyLoweredExitK3({
+    hasSingleExitBlock: true, hasReturnOrBr: true, hasParamCollision: false, hasUnadmittedWhere: true, schemaVerdictK3: 1,
+  }), -1);
+  assert.equal(coreCompiler.verifyLoweredExitK3({
+    hasSingleExitBlock: true, hasReturnOrBr: true, hasParamCollision: false, hasUnadmittedWhere: false, schemaVerdictK3: 0,
+  }), 0);
+  assert.equal(wp.verifyLoweredExitK3(2, 1, 0, 0, 1), 0);
+
+  // Arena pages, offset alignment, and string interning (null-prototype)
+  assert.equal(coreCompiler.deriveArenaPages(1), 16);
+  assert.equal(coreCompiler.deriveArenaPages(0.05), 2);
+  assert.equal(coreCompiler.deriveArenaPages(500), 2048);
+  assert.equal(coreCompiler.checkAlignedArenaOffsetK3(65536), 1);
+  assert.equal(coreCompiler.checkAlignedArenaOffsetK3(65538), -1);
+  assert.equal(coreCompiler.checkAlignedArenaOffsetK3(4), -1);
+
+  coreCompiler.resetStringTable();
+  assert.equal(coreCompiler.internString(""), 0);
+  assert.equal(coreCompiler.internString("constructor"), 1);
+  assert.equal(coreCompiler.internString("__proto__"), 2);
+  assert.equal(coreCompiler.internString("constructor"), 1);
+  assert.equal(coreCompiler.getInternedStrings().length, 3);
+  coreCompiler.resetStringTable();
+
+  // Linear memory zero-scrubbing
+  const mem = new Uint8Array(wp.memory.buffer);
+  for (let i = 0; i < mem.length; i++) {
+    assert.equal(mem[i], 0, "watPolicy linear memory must be zero-scrubbed at byte " + i);
+  }
+});
+
+test("Stage 2 Slice 6: compiler_wasm_encode WASM + wasm-encode.mjs LEB128, binary structure, zero-import check, and assembleWAT", async () => {
+  const we = coreCompiler.wasmModules.wasmEncode;
+
+  // Value type bytes & section/export K3 validation
+  assert.equal(coreCompiler.watTypeToByteStrict("i32"), 0x7f);
+  assert.equal(coreCompiler.watTypeToByteStrict("i64"), 0x7e);
+  assert.equal(coreCompiler.watTypeToByteStrict("f32"), 0x7d);
+  assert.equal(coreCompiler.watTypeToByteStrict("f64"), 0x7c);
+  assert.equal(coreCompiler.watTypeToByteStrict("externref"), 0x6f);
+  assert.equal(coreCompiler.watTypeToByteStrict("funcref"), 0x70);
+  assert.equal(coreCompiler.watTypeToByteStrict("v128"), -1);
+  assert.equal(coreCompiler.wasmSectionIdValidK3(0), 1);
+  assert.equal(coreCompiler.wasmSectionIdValidK3(12), 1);
+  assert.equal(coreCompiler.wasmSectionIdValidK3(13), -1);
+  assert.equal(coreCompiler.wasmExportKindValidK3(0), 1);
+  assert.equal(coreCompiler.wasmExportKindValidK3(4), -1);
+
+  // Unsigned LEB128 boundaries
+  assert.deepEqual(coreCompiler.encodeUleb128(0), [0x00]);
+  assert.deepEqual(coreCompiler.encodeUleb128(127), [0x7f]);
+  assert.deepEqual(coreCompiler.encodeUleb128(128), [0x80, 0x01]);
+  assert.deepEqual(coreCompiler.encodeUleb128(2048), [0x80, 0x10]);
+  assert.deepEqual(coreCompiler.encodeUleb128(16384), [0x80, 0x80, 0x01]);
+  assert.deepEqual(coreCompiler.encodeUleb128(2147483647), [0xff, 0xff, 0xff, 0xff, 0x07]);
+  assert.throws(() => coreCompiler.encodeUleb128(-1), RangeError);
+
+  // Signed LEB128 boundaries (including INT32_MIN and INT32_MAX)
+  assert.deepEqual(coreCompiler.encodeSleb128(0), [0x00]);
+  assert.deepEqual(coreCompiler.encodeSleb128(63), [0x3f]);
+  assert.deepEqual(coreCompiler.encodeSleb128(64), [0xc0, 0x00]);
+  assert.deepEqual(coreCompiler.encodeSleb128(-1), [0x7f]);
+  assert.deepEqual(coreCompiler.encodeSleb128(-64), [0x40]);
+  assert.deepEqual(coreCompiler.encodeSleb128(-65), [0xbf, 0x7f]);
+  assert.deepEqual(coreCompiler.encodeSleb128(-2147483648), [0x80, 0x80, 0x80, 0x80, 0x78]);
+  assert.deepEqual(coreCompiler.encodeSleb128(2147483647), [0xff, 0xff, 0xff, 0xff, 0x07]);
+
+  // Structural & zero-import validation across all 17 core-compiler WASM modules
+  const manifest = JSON.parse(fs.readFileSync(path.join(PKG_ROOT, "wasm", "build-manifest.json"), "utf8"));
+  for (const name of Object.keys(manifest.modules)) {
+    const bin = new Uint8Array(fs.readFileSync(path.join(PKG_ROOT, "wasm", name + ".wasm")));
+    assert.equal(coreCompiler.validateWasmHeaderK3(bin), 1, name + " header invalid");
+    assert.equal(coreCompiler.validateWasmBinaryStructureK3(bin), 1, name + " structure invalid");
+    assert.equal(coreCompiler.countWasmImports(bin), 0, name + " must report 0 imports");
+  }
+
+  // Malformed binary rejection (bad magic, truncated section, out-of-order section)
+  assert.equal(coreCompiler.validateWasmBinaryStructureK3(new Uint8Array([0, 97, 115, 109, 1, 0, 0])), -1);
+  assert.equal(coreCompiler.validateWasmBinaryStructureK3(new Uint8Array([0, 97, 115, 109, 2, 0, 0, 0])), -1);
+  assert.equal(coreCompiler.validateWasmBinaryStructureK3(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 0])), -1);
+  assert.equal(coreCompiler.validateWasmBinaryStructureK3(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 3, 0, 1, 0])), -1);
+  // Valid binary with 1 import in section 2
+  const withImport = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 2, 2, 1, 0]);
+  assert.equal(coreCompiler.validateWasmBinaryStructureK3(withImport), 1);
+  assert.equal(coreCompiler.countWasmImports(withImport), 1);
+
+  // Zero-regex comment stripping, A2 callee check, loop-fuel injection, encodeMinimalWASM & assembleWAT
+  const watWithCommentCall = "(module ;; (call $ghost)\n (; (call $ghost2) ;)\n  (func $f (result i32)\n    (i32.const 0)\n  )\n  (export \"f\" (func $f))\n)";
+  assert.deepEqual(coreCompiler.findUndefinedCallees(watWithCommentCall), []);
+  const watWithDangling = "(module (func $f (result i32) (call $missing)))";
+  assert.deepEqual(coreCompiler.findUndefinedCallees(watWithDangling), ["missing"]);
+
+  const badAsm = await coreCompiler.assembleWAT(watWithDangling);
+  assert.equal(badAsm.valid, false);
+  assert.ok(badAsm.diagnostics[0].message.includes("$missing"));
+
+  const minBin = coreCompiler.encodeMinimalWASM("(module\n  (func $id (param $p0 i32) (result i32)\n    (local.get $p0)\n  )\n)");
+  assert.equal(WebAssembly.validate(minBin), true);
+  assert.equal(coreCompiler.validateWasmBinaryStructureK3(minBin), 1);
+  assert.equal(coreCompiler.countWasmImports(minBin), 0);
+
+  const fueled = coreCompiler.injectLoopFuel("(module (func $f (result i32) (loop $L (br $L)) (i32.const 0)))", 100);
+  assert.ok(fueled.includes("$__fungi_fuel"));
+  assert.ok(fueled.includes("(i32.const 100)"));
+
+  const goodAsm = await coreCompiler.assembleWAT(watWithCommentCall);
+  assert.equal(goodAsm.valid, true);
+  assert.equal(WebAssembly.validate(goodAsm.wasm), true);
+  assert.equal(coreCompiler.validateWasmBinaryStructureK3(goodAsm.wasm), 1);
+  assert.equal(coreCompiler.countWasmImports(goodAsm.wasm), 0);
+
+  // Host hygiene: 0 JS regexes, 0 new Set/Map, 0 packages-ts imports in Slice 6 host modules
+  for (const rel of ["host/wat-policy.mjs", "host/wasm-encode.mjs"]) {
+    const src = fs.readFileSync(path.join(PKG_ROOT, rel), "utf8");
+    assert.equal(src.includes("new Set("), false, rel + " must not use new Set");
+    assert.equal(src.includes("new Map("), false, rel + " must not use new Map");
+    assert.equal(src.includes("new RegExp("), false, rel + " must not use RegExp");
+    assert.equal(src.includes("packages-ts"), false, rel + " must not import packages-ts");
+  }
+
+  // Linear memory zero-scrubbing
+  const mem = new Uint8Array(we.memory.buffer);
+  for (let i = 0; i < mem.length; i++) {
+    assert.equal(mem[i], 0, "wasmEncode linear memory must be zero-scrubbed at byte " + i);
   }
 });

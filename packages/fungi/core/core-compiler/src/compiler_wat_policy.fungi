@@ -1,0 +1,755 @@
+@version 1
+/// Zero-import WAT emission policy, type mapping, operator lowering, trap-reason decoding,
+/// stack-type classification, arena memory sizing, synthetic-param collision detection, and
+/// lowered-exit K3 verification kernels for @galerina/core-compiler-fungi (Stage 2 Slice 6).
+/// Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-16 code unit at index i in staged slice (len <= 256), or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 256 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow addSmall(a: Int, b: Int) -> Int
+contract {
+  intent { "Safely add bounded small integers in 0..1024." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 1024 { return 1024 }
+  if b < 0 { return a }
+  if b > 1024 { return 1024 }
+  return a + b
+}
+
+pure flow orBit(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == 1 or b == 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 || b == 1 { return 1 }
+  return 0
+}
+
+pure flow bitIf(cond: Int, val: Int) -> Int
+contract {
+  intent { "Return val when cond == 1, else 0." }
+  effects {}
+}
+{
+  if cond == 1 { return val }
+  return 0
+}
+
+pure flow isAsciiLetterOrUnderscore(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII A-Z, a-z, or underscore, else 0." }
+  effects {}
+}
+{
+  if cu >= 65 && cu <= 90 { return 1 }
+  if cu >= 97 && cu <= 122 { return 1 }
+  if cu == 95 { return 1 }
+  return 0
+}
+
+pure flow isAsciiDigit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII 0-9, else 0." }
+  effects {}
+}
+{
+  if cu >= 48 && cu <= 57 { return 1 }
+  return 0
+}
+
+pure flow isAsciiLowerOrDigit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII a-z or 0-9, else 0." }
+  effects {}
+}
+{
+  if cu >= 97 && cu <= 122 { return 1 }
+  if cu >= 48 && cu <= 57 { return 1 }
+  return 0
+}
+
+pure flow isAsciiLowerDigitOrUnderscore(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII a-z, 0-9, or underscore, else 0." }
+  effects {}
+}
+{
+  if cu >= 97 && cu <= 122 { return 1 }
+  if cu >= 48 && cu <= 57 { return 1 }
+  if cu == 95 { return 1 }
+  return 0
+}
+
+pure flow isAsciiWs(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII whitespace (space, tab, LF, CR), else 0." }
+  effects {}
+}
+{
+  if cu == 32 { return 1 }
+  if cu == 9 { return 1 }
+  if cu == 10 { return 1 }
+  if cu == 13 { return 1 }
+  return 0
+}
+
+pure flow isWordBoundaryAt(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff pos >= len or unitAt(pos) is NOT an ASCII word char [A-Za-z0-9_]." }
+  effects {}
+}
+{
+  if pos < 0 { return 0 }
+  if pos >= len { return 1 }
+  let cu: Int = unitAt(base, len, pos)
+  if cu >= 65 && cu <= 90 { return 0 }
+  if cu >= 97 && cu <= 122 { return 0 }
+  if cu >= 48 && cu <= 57 { return 0 }
+  if cu == 95 { return 0 }
+  return 1
+}
+
+pure flow eq3(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off..off+2 equals (c0, c1, c2)." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 250 { return 0 }
+  if len < off + 3 { return 0 }
+  if unitAt(base, len, off) != c0 { return 0 }
+  if unitAt(base, len, off + 1) != c1 { return 0 }
+  if unitAt(base, len, off + 2) != c2 { return 0 }
+  return 1
+}
+
+pure flow eq4(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off..off+3 equals (c0..c3)." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 250 { return 0 }
+  if len < off + 4 { return 0 }
+  if unitAt(base, len, off) != c0 { return 0 }
+  if unitAt(base, len, off + 1) != c1 { return 0 }
+  if unitAt(base, len, off + 2) != c2 { return 0 }
+  if unitAt(base, len, off + 3) != c3 { return 0 }
+  return 1
+}
+
+pure flow eq5(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off..off+4 equals (c0..c4)." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 248 { return 0 }
+  if len < off + 5 { return 0 }
+  if eq4(base, len, off, c0, c1, c2, c3) != 1 { return 0 }
+  if unitAt(base, len, off + 4) != c4 { return 0 }
+  return 1
+}
+
+pure flow eq6(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off..off+5 equals (c0..c5)." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 248 { return 0 }
+  if len < off + 6 { return 0 }
+  if eq5(base, len, off, c0, c1, c2, c3, c4) != 1 { return 0 }
+  if unitAt(base, len, off + 5) != c5 { return 0 }
+  return 1
+}
+
+pure flow eq7(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off..off+6 equals (c0..c6)." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 246 { return 0 }
+  if len < off + 7 { return 0 }
+  if eq6(base, len, off, c0, c1, c2, c3, c4, c5) != 1 { return 0 }
+  if unitAt(base, len, off + 6) != c6 { return 0 }
+  return 1
+}
+
+pure flow isInt64Name(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals Int64." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  return eq5(base, len, 0, 73, 110, 116, 54, 52)
+}
+
+pure flow isUInt64Name(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals UInt64." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  return eq6(base, len, 0, 85, 73, 110, 116, 54, 52)
+}
+
+pure flow isFloatName(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals Float." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  return eq5(base, len, 0, 70, 108, 111, 97, 116)
+}
+
+pure flow isDoubleName(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals Double." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  return eq6(base, len, 0, 68, 111, 117, 98, 108, 101)
+}
+
+pure flow isFloat64Name(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals Float64." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  return eq7(base, len, 0, 70, 108, 111, 97, 116, 54, 52)
+}
+
+pure flow isFloat32Name(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals Float32." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  return eq7(base, len, 0, 70, 108, 111, 97, 116, 51, 50)
+}
+
+pure flow isFloat16Name(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals Float16." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  return eq7(base, len, 0, 70, 108, 111, 97, 116, 49, 54)
+}
+
+pure flow isMoneyWatTypeName(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice is Money or starts with Money<, else 0." }
+  effects {}
+}
+{
+  if len < 5 { return 0 }
+  if len > 256 { return 0 }
+  if eq5(base, len, 0, 77, 111, 110, 101, 121) != 1 { return 0 }
+  if len == 5 { return 1 }
+  if unitAt(base, len, 5) == 60 { return 1 }
+  return 0
+}
+
+pure flow galerinaTypeToWatCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Map Galerina type name to WAT valtype code: 1=i32, 2=i64, 4=f64, -1=malformed (BK-2 fail-closed)." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 256 { return -1 }
+  if isInt64Name(base, len) == 1 { return 2 }
+  if isUInt64Name(base, len) == 1 { return 2 }
+  if isFloatName(base, len) == 1 { return 4 }
+  if isDoubleName(base, len) == 1 { return 4 }
+  if isFloat64Name(base, len) == 1 { return 4 }
+  if isFloat32Name(base, len) == 1 { return 4 }
+  if isFloat16Name(base, len) == 1 { return 4 }
+  let first: Int = unitAt(base, len, 0)
+  if isAsciiLetterOrUnderscore(first) != 1 { return -1 }
+  return 1
+}
+
+pure flow classifyWatTypeFamily(base: Int, len: Int) -> Int
+contract {
+  intent { "Return WAT type family bitmask: +1=FLOAT, +2=FLOAT_OPTION, +4=INT64, +8=UINT64, +16=MONEY." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 256 { return 0 }
+  let f0: Int = bitIf(isFloatName(base, len), 3)
+  let f1: Int = bitIf(isDoubleName(base, len), 3)
+  let f2: Int = bitIf(isFloat64Name(base, len), 3)
+  let f3: Int = bitIf(isFloat32Name(base, len), 1)
+  let f4: Int = bitIf(isFloat16Name(base, len), 1)
+  let f5: Int = bitIf(isInt64Name(base, len), 4)
+  let f6: Int = bitIf(isUInt64Name(base, len), 8)
+  let f7: Int = bitIf(isMoneyWatTypeName(base, len), 16)
+  return addSmall(addSmall(addSmall(f0, f1), addSmall(f2, f3)), addSmall(addSmall(f4, f5), addSmall(f6, f7)))
+}
+
+pure flow isRecordFieldTypeSupportedK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Return +1 if trimmed base type is supported as a WAT record field slot, -1 if refused (Float16/malformed), 0 if out of range." }
+  effects {}
+}
+{
+  if len <= 0 { return -1 }
+  if len > 256 { return 0 }
+  if isFloat16Name(base, len) == 1 { return -1 }
+  if isFloat32Name(base, len) == 1 { return 1 }
+  let code: Int = galerinaTypeToWatCode(base, len)
+  if code == 1 { return 1 }
+  if code == 2 { return 1 }
+  if code == 4 { return 1 }
+  return -1
+}
+
+pure flow binaryOpKind(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify binary operator token: 1=+, 2=-, 3=*, 4=/, 5=%, 6=<, 7=>, 8=<=, 9=>=, 10===, 11=!=, 0=unknown." }
+  effects {}
+}
+{
+  if len == 1 {
+    let c0: Int = unitAt(base, len, 0)
+    if c0 == 43 { return 1 }
+    if c0 == 45 { return 2 }
+    if c0 == 42 { return 3 }
+    if c0 == 47 { return 4 }
+    if c0 == 37 { return 5 }
+    if c0 == 60 { return 6 }
+    if c0 == 62 { return 7 }
+    return 0
+  }
+  if len == 2 {
+    let a: Int = unitAt(base, len, 0)
+    let b: Int = unitAt(base, len, 1)
+    if a == 60 && b == 61 { return 8 }
+    if a == 62 && b == 61 { return 9 }
+    if a == 61 && b == 61 { return 10 }
+    if a == 33 && b == 61 { return 11 }
+    return 0
+  }
+  return 0
+}
+
+pure flow binaryOpToWatOpcodeId(base: Int, len: Int, family: Int) -> Int
+contract {
+  intent { "Map binary operator + family (0=i32, 1=f64, 2=i64, 3=u64) to WAT instruction ID (1..41), or 0 if unsupported." }
+  effects {}
+}
+{
+  let op: Int = binaryOpKind(base, len)
+  if op == 0 { return 0 }
+  if family == 0 { return op }
+  if family == 1 {
+    if op == 1 { return 12 }
+    if op == 2 { return 13 }
+    if op == 3 { return 14 }
+    if op == 4 { return 15 }
+    if op == 10 { return 16 }
+    if op == 11 { return 17 }
+    if op == 6 { return 18 }
+    if op == 7 { return 19 }
+    if op == 8 { return 20 }
+    if op == 9 { return 21 }
+    return 0
+  }
+  if family == 2 {
+    if op == 1 { return 22 }
+    if op == 2 { return 23 }
+    if op == 3 { return 24 }
+    if op == 4 { return 25 }
+    if op == 5 { return 26 }
+    if op == 10 { return 27 }
+    if op == 11 { return 28 }
+    if op == 6 { return 29 }
+    if op == 7 { return 30 }
+    if op == 8 { return 31 }
+    if op == 9 { return 32 }
+    return 0
+  }
+  if family == 3 {
+    if op == 1 { return 33 }
+    if op == 2 { return 34 }
+    if op == 3 { return 35 }
+    if op == 4 { return 36 }
+    if op == 5 { return 37 }
+    if op == 10 { return 27 }
+    if op == 11 { return 28 }
+    if op == 6 { return 38 }
+    if op == 7 { return 39 }
+    if op == 8 { return 40 }
+    if op == 9 { return 41 }
+    return 0
+  }
+  return 0
+}
+
+pure flow decodeI32TrapReasonCode(code: Int) -> Int
+contract {
+  intent { "Validate I32_TRAP_REASON code: 0..4 pass through, any other value returns -1 (unknown)." }
+  effects {}
+}
+{
+  if code >= 0 && code <= 4 { return code }
+  return -1
+}
+
+pure flow startsWithCallDollarFungi(base: Int, len: Int, off: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off starts with '(call $fungi_' (13 chars)." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 230 { return 0 }
+  if len < off + 13 { return 0 }
+  if eq7(base, len, off, 40, 99, 97, 108, 108, 32, 36) != 1 { return 0 }
+  if eq6(base, len, off + 7, 102, 117, 110, 103, 105, 95) != 1 { return 0 }
+  return 1
+}
+
+pure flow matchChecked64Helper(base: Int, len: Int, after: Int) -> Int
+contract {
+  intent { "Return 1 iff slice at after matches 'checked_(add|sub|mul)_(i64|u64)' at word boundary." }
+  effects {}
+}
+{
+  if after < 0 { return 0 }
+  if after > 230 { return 0 }
+  if eq7(base, len, after, 99, 104, 101, 99, 107, 101, 100) != 1 { return 0 }
+  if unitAt(base, len, after + 7) != 95 { return 0 }
+  let opOff: Int = after + 8
+  let isOp: Int = orBit(orBit(eq4(base, len, opOff, 97, 100, 100, 95), eq4(base, len, opOff, 115, 117, 98, 95)), eq4(base, len, opOff, 109, 117, 108, 95))
+  if isOp != 1 { return 0 }
+  let tyOff: Int = opOff + 4
+  let isTy: Int = orBit(eq3(base, len, tyOff, 105, 54, 52), eq3(base, len, tyOff, 117, 54, 52))
+  if isTy != 1 { return 0 }
+  return isWordBoundaryAt(base, len, tyOff + 3)
+}
+
+pure flow matchSliceReadI64Helper(base: Int, len: Int, after: Int) -> Int
+contract {
+  intent { "Return 1 iff slice at after matches 'slice_read_i64' at word boundary." }
+  effects {}
+}
+{
+  if after < 0 { return 0 }
+  if after > 230 { return 0 }
+  if eq6(base, len, after, 115, 108, 105, 99, 101, 95) != 1 { return 0 }
+  if eq5(base, len, after + 6, 114, 101, 97, 100, 95) != 1 { return 0 }
+  if eq3(base, len, after + 11, 105, 54, 52) != 1 { return 0 }
+  return isWordBoundaryAt(base, len, after + 14)
+}
+
+pure flow matchAssertFiniteF64Helper(base: Int, len: Int, after: Int) -> Int
+contract {
+  intent { "Return 1 iff slice at after matches 'assert_finite_f64' at word boundary." }
+  effects {}
+}
+{
+  if after < 0 { return 0 }
+  if after > 230 { return 0 }
+  if eq7(base, len, after, 97, 115, 115, 101, 114, 116, 95) != 1 { return 0 }
+  if eq7(base, len, after + 7, 102, 105, 110, 105, 116, 101, 95) != 1 { return 0 }
+  if eq3(base, len, after + 14, 102, 54, 52) != 1 { return 0 }
+  return isWordBoundaryAt(base, len, after + 17)
+}
+
+pure flow matchRoundNarrowHelper(base: Int, len: Int, after: Int) -> Int
+contract {
+  intent { "Return 1 iff slice at after matches 'round_f32' or 'round_f16' at word boundary." }
+  effects {}
+}
+{
+  if after < 0 { return 0 }
+  if after > 230 { return 0 }
+  if eq7(base, len, after, 114, 111, 117, 110, 100, 95, 102) != 1 { return 0 }
+  let d0: Int = unitAt(base, len, after + 7)
+  let d1: Int = unitAt(base, len, after + 8)
+  if d0 == 51 && d1 == 50 { return isWordBoundaryAt(base, len, after + 9) }
+  if d0 == 49 && d1 == 54 { return isWordBoundaryAt(base, len, after + 9) }
+  return 0
+}
+
+pure flow checkFungiHelperStackType(base: Int, len: Int, off: Int) -> Int
+contract {
+  intent { "Classify '(call $fungi_...' helper stack type: 2=i64, 4=f64, 0=not matched." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 220 { return 0 }
+  if startsWithCallDollarFungi(base, len, off) != 1 { return 0 }
+  let after: Int = off + 13
+  if matchChecked64Helper(base, len, after) == 1 { return 2 }
+  if matchSliceReadI64Helper(base, len, after) == 1 { return 2 }
+  if matchAssertFiniteF64Helper(base, len, after) == 1 { return 4 }
+  if matchRoundNarrowHelper(base, len, after) == 1 { return 4 }
+  return 0
+}
+
+pure flow matchHostOptionValF64(base: Int, len: Int, after: Int) -> Int
+contract {
+  intent { "Return 1 iff slice at after matches 'option_value_f64_v2' at word boundary." }
+  effects {}
+}
+{
+  if after < 0 { return 0 }
+  if after > 220 { return 0 }
+  if eq7(base, len, after, 111, 112, 116, 105, 111, 110, 95) != 1 { return 0 }
+  if eq6(base, len, after + 7, 118, 97, 108, 117, 101, 95) != 1 { return 0 }
+  if eq6(base, len, after + 13, 102, 54, 52, 95, 118, 50) != 1 { return 0 }
+  return isWordBoundaryAt(base, len, after + 19)
+}
+
+pure flow matchHostUnwrapOrF64(base: Int, len: Int, after: Int) -> Int
+contract {
+  intent { "Return 1 iff slice at after matches 'unwrap_or_f64_v2' at word boundary." }
+  effects {}
+}
+{
+  if after < 0 { return 0 }
+  if after > 220 { return 0 }
+  if eq7(base, len, after, 117, 110, 119, 114, 97, 112, 95) != 1 { return 0 }
+  if eq3(base, len, after + 7, 111, 114, 95) != 1 { return 0 }
+  if eq6(base, len, after + 10, 102, 54, 52, 95, 118, 50) != 1 { return 0 }
+  return isWordBoundaryAt(base, len, after + 16)
+}
+
+pure flow checkHostF64StackType(base: Int, len: Int, off: Int) -> Int
+contract {
+  intent { "Return 4 (f64) iff staged slice at off starts with '(call $host___option_value_f64_v2' or '(call $host___unwrap_or_f64_v2'." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 210 { return 0 }
+  if len < off + 30 { return 0 }
+  if eq7(base, len, off, 40, 99, 97, 108, 108, 32, 36) != 1 { return 0 }
+  if eq7(base, len, off + 7, 104, 111, 115, 116, 95, 95, 95) != 1 { return 0 }
+  let after: Int = off + 14
+  if matchHostOptionValF64(base, len, after) == 1 { return 4 }
+  if matchHostUnwrapOrF64(base, len, after) == 1 { return 4 }
+  return 0
+}
+
+pure flow matchPromoteF32(base: Int, len: Int, off: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off starts with '(f64.promote_f32' at word boundary." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 230 { return 0 }
+  if len < off + 16 { return 0 }
+  if eq4(base, len, off, 40, 102, 54, 52) != 1 { return 0 }
+  if unitAt(base, len, off + 4) != 46 { return 0 }
+  if eq7(base, len, off + 5, 112, 114, 111, 109, 111, 116, 101) != 1 { return 0 }
+  if eq4(base, len, off + 12, 95, 102, 51, 50) != 1 { return 0 }
+  return isWordBoundaryAt(base, len, off + 16)
+}
+
+pure flow isComparisonOpHead(base: Int, len: Int, opStart: Int) -> Int
+contract {
+  intent { "Return 1 iff opcode name at opStart begins with eq, ne, lt, gt, le, or ge." }
+  effects {}
+}
+{
+  if opStart < 0 { return 0 }
+  if opStart > 250 { return 0 }
+  if len < opStart + 2 { return 0 }
+  let a: Int = unitAt(base, len, opStart)
+  let b: Int = unitAt(base, len, opStart + 1)
+  if a == 101 && b == 113 { return 1 }
+  if a == 110 && b == 101 { return 1 }
+  if a == 108 && b == 116 { return 1 }
+  if a == 103 && b == 116 { return 1 }
+  if a == 108 && b == 101 { return 1 }
+  if a == 103 && b == 101 { return 1 }
+  return 0
+}
+
+pure flow classifyPrefix3(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Classify 3-char WAT opcode prefix at start: 4=f64, 3=f32, 2=i64, 1=i32/other." }
+  effects {}
+}
+{
+  if eq3(base, len, start, 102, 54, 52) == 1 { return 4 }
+  if eq3(base, len, start, 102, 51, 50) == 1 { return 3 }
+  if eq3(base, len, start, 105, 54, 52) == 1 { return 2 }
+  return 1
+}
+
+pure flow watStackTypeCode(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify leading WAT expression stack type: 1=i32, 2=i64, 3=f32, 4=f64 (zero-regex)." }
+  effects {}
+}
+{
+  if len <= 0 { return 1 }
+  if len > 256 { return 1 }
+  mut off: Int = 0
+  while off < len && isAsciiWs(unitAt(base, len, off)) == 1 {
+    off = addSmall(off, 1)
+  }
+  if off < 0 { return 1 }
+  if off > 256 { return 1 }
+  if off >= len { return 1 }
+  if unitAt(base, len, off) != 40 { return 1 }
+  let h1: Int = checkFungiHelperStackType(base, len, off)
+  if h1 != 0 { return h1 }
+  let h2: Int = checkHostF64StackType(base, len, off)
+  if h2 != 0 { return h2 }
+  if matchPromoteF32(base, len, off) == 1 { return 4 }
+  let prefixStart: Int = off + 1
+  mut idx: Int = prefixStart
+  while idx < len && isAsciiLowerOrDigit(unitAt(base, len, idx)) == 1 {
+    idx = addSmall(idx, 1)
+  }
+  if idx < 0 { return 1 }
+  if idx > 256 { return 1 }
+  let prefixLen: Int = idx - prefixStart
+  if prefixLen <= 0 { return 1 }
+  if idx >= len { return 1 }
+  if unitAt(base, len, idx) != 46 { return 1 }
+  let opStart: Int = idx + 1
+  if opStart >= len { return 1 }
+  if isAsciiLowerDigitOrUnderscore(unitAt(base, len, opStart)) != 1 { return 1 }
+  if isComparisonOpHead(base, len, opStart) == 1 { return 1 }
+  if prefixLen == 3 { return classifyPrefix3(base, len, off + 1) }
+  return 1
+}
+
+pure flow isSyntheticParamName(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged identifier matches synthetic WAT param slot p0, p1, p2, ... (FUNGI-EXIT-LOWER collision)." }
+  effects {}
+}
+{
+  if len < 2 { return 0 }
+  if len > 256 { return 0 }
+  if unitAt(base, len, 0) != 112 { return 0 }
+  mut idx: Int = 1
+  while idx < len && isAsciiDigit(unitAt(base, len, idx)) == 1 {
+    idx = addSmall(idx, 1)
+  }
+  if idx == len { return 1 }
+  return 0
+}
+
+pure flow deriveArenaPages(mbMilli: Int, defaultMax: Int) -> Int
+contract {
+  intent { "Compute clamped WASM arena page count from megabytes*1000 (16 pages/MB, min 2, max defaultMax); -1 on invalid input." }
+  effects {}
+}
+{
+  if defaultMax < 2 { return -1 }
+  if defaultMax > 65536 { return -1 }
+  if mbMilli <= 0 { return -1 }
+  if mbMilli > 4096000 { return defaultMax }
+  let num: Int = mbMilli * 16 + 999
+  let rawPages: Int = num / 1000
+  if rawPages < 2 { return 2 }
+  if rawPages > defaultMax { return defaultMax }
+  return rawPages
+}
+
+pure flow admitPositiveBoundK3(raw: Int, maxBound: Int) -> Int
+contract {
+  intent { "K3 admission for positive execution bounds (deadlineMs / maxLoopBackedges): +1 admitted, -1 denied, 0 unknown." }
+  effects {}
+}
+{
+  if maxBound <= 0 { return 0 }
+  if raw <= 0 { return -1 }
+  if raw > maxBound { return -1 }
+  return 1
+}
+
+pure flow verifyLoweredExitK3(hasSingleExitBlock: Int, hasReturnOrBr: Int, hasParamCollision: Int, hasUnadmittedWhere: Int, schemaVerdictK3: Int) -> Int
+contract {
+  intent { "K3 lowered-exit and public WAT admission gate: +1 valid, -1 DENY, 0 UNKNOWN." }
+  effects {}
+}
+{
+  if hasSingleExitBlock != 0 && hasSingleExitBlock != 1 { return 0 }
+  if hasReturnOrBr != 0 && hasReturnOrBr != 1 { return 0 }
+  if hasParamCollision != 0 && hasParamCollision != 1 { return 0 }
+  if hasUnadmittedWhere != 0 && hasUnadmittedWhere != 1 { return 0 }
+  if schemaVerdictK3 != -1 && schemaVerdictK3 != 0 && schemaVerdictK3 != 1 { return 0 }
+  if schemaVerdictK3 == -1 { return -1 }
+  if hasUnadmittedWhere == 1 { return -1 }
+  if hasParamCollision == 1 { return -1 }
+  if hasSingleExitBlock == 0 { return -1 }
+  if hasReturnOrBr == 0 { return -1 }
+  if schemaVerdictK3 == 0 { return 0 }
+  return 1
+}
+
+pure flow checkAlignedArenaOffsetK3(byteOffset: Int, heapBase: Int) -> Int
+contract {
+  intent { "K3 check for 4-byte aligned arena field offset >= heapBase: +1 valid, -1 denied, 0 unknown." }
+  effects {}
+}
+{
+  if heapBase < 0 { return 0 }
+  if byteOffset < heapBase { return -1 }
+  let rem: Int = byteOffset % 4
+  if rem != 0 { return -1 }
+  return 1
+}
+
+pure flow isValidNarrowWidthK3(width: Int) -> Int
+contract {
+  intent { "K3 check for E5 narrow float width (16 or 32): +1 valid, -1 denied." }
+  effects {}
+}
+{
+  if width == 16 { return 1 }
+  if width == 32 { return 1 }
+  return -1
+}

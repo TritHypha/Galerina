@@ -24,6 +24,8 @@ const MODULES = [
   "compiler_value_state",
   "compiler_gir_policy",
   "compiler_gir_lowering",
+  "compiler_wat_policy",
+  "compiler_wasm_encode",
 ];
 
 function sha256(buf) {

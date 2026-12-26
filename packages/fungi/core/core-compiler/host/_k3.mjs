@@ -26,6 +26,8 @@ export const typePolicy = loadZeroImportWasm(new URL("../wasm/compiler_type_poli
 export const valueState = loadZeroImportWasm(new URL("../wasm/compiler_value_state.wasm", import.meta.url));
 export const girPolicy = loadZeroImportWasm(new URL("../wasm/compiler_gir_policy.wasm", import.meta.url));
 export const girLowering = loadZeroImportWasm(new URL("../wasm/compiler_gir_lowering.wasm", import.meta.url));
+export const watPolicy = loadZeroImportWasm(new URL("../wasm/compiler_wat_policy.wasm", import.meta.url));
+export const wasmEncode = loadZeroImportWasm(new URL("../wasm/compiler_wasm_encode.wasm", import.meta.url));
 
 export const wasmModules = Object.freeze({
   pipeline,
@@ -43,6 +45,8 @@ export const wasmModules = Object.freeze({
   valueState,
   girPolicy,
   girLowering,
+  watPolicy,
+  wasmEncode,
 });
 
 // Route a host-observed condition through the WASM K3 policy. Only +1 takes the branch.

@@ -1,0 +1,413 @@
+@version 1
+/// Zero-import WASM binary encoding, unsigned/signed LEB128, header/section/valtype validation,
+/// WASM binary structural & zero-import verification, and WAT identifier classification kernels
+/// for @galerina/core-compiler-fungi (Stage 2 Slice 6).
+/// Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-16 code unit at index i in staged slice (len <= 128), or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 128 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow byteAt(base: Int, byteLen: Int, i: Int) -> Int
+contract {
+  intent { "Return unsigned byte at index i in staged binary slice (byteLen <= 65536), or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if byteLen < 0 { return -1 }
+  if byteLen > 65536 { return -1 }
+  if i < 0 { return -1 }
+  if i >= byteLen { return -1 }
+  return Slice.readU8(base, byteLen, i)
+}
+
+pure flow watValTypeByte(base: Int, len: Int) -> Int
+contract {
+  intent { "Map WAT value type string to WASM binary type byte (0x7f..0x6f), or -1 if unknown (fail-closed)." }
+  effects {}
+}
+{
+  if len == 3 {
+    let c0: Int = unitAt(base, len, 0)
+    let c1: Int = unitAt(base, len, 1)
+    let c2: Int = unitAt(base, len, 2)
+    if c0 == 105 && c1 == 51 && c2 == 50 { return 127 }
+    if c0 == 105 && c1 == 54 && c2 == 52 { return 126 }
+    if c0 == 102 && c1 == 51 && c2 == 50 { return 125 }
+    if c0 == 102 && c1 == 54 && c2 == 52 { return 124 }
+    return -1
+  }
+  if len == 7 {
+    if unitAt(base, len, 0) == 102 && unitAt(base, len, 1) == 117 && unitAt(base, len, 2) == 110 && unitAt(base, len, 3) == 99 && unitAt(base, len, 4) == 114 && unitAt(base, len, 5) == 101 && unitAt(base, len, 6) == 102 {
+      return 112
+    }
+    return -1
+  }
+  if len == 9 {
+    if unitAt(base, len, 0) == 101 && unitAt(base, len, 1) == 120 && unitAt(base, len, 2) == 116 && unitAt(base, len, 3) == 101 && unitAt(base, len, 4) == 114 && unitAt(base, len, 5) == 110 && unitAt(base, len, 6) == 114 && unitAt(base, len, 7) == 101 && unitAt(base, len, 8) == 102 {
+      return 111
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow wasmSectionIdValidK3(secId: Int) -> Int
+contract {
+  intent { "K3 check for WASM binary section ID (0..12): +1 valid, -1 invalid." }
+  effects {}
+}
+{
+  if secId >= 0 && secId <= 12 { return 1 }
+  return -1
+}
+
+pure flow wasmExportKindValidK3(kind: Int) -> Int
+contract {
+  intent { "K3 check for WASM export descriptor kind (0=func, 1=table, 2=mem, 3=global): +1 valid, -1 invalid." }
+  effects {}
+}
+{
+  if kind >= 0 && kind <= 3 { return 1 }
+  return -1
+}
+
+pure flow wasmHeaderByte(index: Int) -> Int
+contract {
+  intent { "Return byte index (0..7) of canonical WASM v1 magic+version header, or -1 if out of range." }
+  effects {}
+}
+{
+  if index == 0 { return 0 }
+  if index == 1 { return 97 }
+  if index == 2 { return 115 }
+  if index == 3 { return 109 }
+  if index == 4 { return 1 }
+  if index == 5 { return 0 }
+  if index == 6 { return 0 }
+  if index == 7 { return 0 }
+  return -1
+}
+
+pure flow wasmHeaderValidK3(b0: Int, b1: Int, b2: Int, b3: Int, b4: Int, b5: Int, b6: Int, b7: Int, byteLen: Int) -> Int
+contract {
+  intent { "K3 check for WASM magic (00 61 73 6d) + version 1 (01 00 00 00) and byteLen >= 8." }
+  effects {}
+}
+{
+  if byteLen < 0 { return 0 }
+  if byteLen < 8 { return -1 }
+  if b0 != 0 { return -1 }
+  if b1 != 97 { return -1 }
+  if b2 != 115 { return -1 }
+  if b3 != 109 { return -1 }
+  if b4 != 1 { return -1 }
+  if b5 != 0 { return -1 }
+  if b6 != 0 { return -1 }
+  if b7 != 0 { return -1 }
+  return 1
+}
+
+pure flow uleb128ByteCount(value: Int) -> Int
+contract {
+  intent { "Return exact unsigned LEB128 byte count (1..5) for non-negative Int, or -1 if negative." }
+  effects {}
+}
+{
+  if value < 0 { return -1 }
+  if value < 128 { return 1 }
+  if value < 16384 { return 2 }
+  if value < 2097152 { return 3 }
+  if value < 268435456 { return 4 }
+  return 5
+}
+
+pure flow uleb128ByteAt(value: Int, byteIndex: Int) -> Int
+contract {
+  intent { "Return byteIndex-th byte (0..4) of unsigned LEB128 encoding for value >= 0, or -1 if out of range." }
+  effects {}
+}
+{
+  if value < 0 { return -1 }
+  if byteIndex < 0 { return -1 }
+  let count: Int = uleb128ByteCount(value)
+  if byteIndex >= count { return -1 }
+  mut v: Int = value
+  mut step: Int = 0
+  while step < byteIndex {
+    v = v / 128
+    step = step + 1
+  }
+  let low: Int = v % 128
+  if byteIndex + 1 < count { return low + 128 }
+  return low
+}
+
+pure flow sleb128ByteCount(value: Int) -> Int
+contract {
+  intent { "Return exact signed LEB128 byte count (1..5) for any 32-bit signed Int." }
+  effects {}
+}
+{
+  if value >= -64 && value <= 63 { return 1 }
+  if value >= -8192 && value <= 8191 { return 2 }
+  if value >= -1048576 && value <= 1048575 { return 3 }
+  if value >= -134217728 && value <= 134217727 { return 4 }
+  return 5
+}
+
+pure flow slebStepLow7(v: Int) -> Int
+contract {
+  intent { "Extract low 7 two's-complement bits (0..127) of signed Int v." }
+  effects {}
+}
+{
+  let rem: Int = v % 128
+  if rem < 0 { return rem + 128 }
+  return rem
+}
+
+pure flow slebStepNext(v: Int) -> Int
+contract {
+  intent { "Arithmetic right shift by 7 bits (floor(v / 128)) for any signed Int v without overflow." }
+  effects {}
+}
+{
+  let rem: Int = v % 128
+  let q: Int = v / 128
+  if rem < 0 { return q - 1 }
+  return q
+}
+
+pure flow sleb128ByteAt(value: Int, byteIndex: Int) -> Int
+contract {
+  intent { "Return byteIndex-th byte (0..4) of signed LEB128 encoding for any 32-bit signed Int, or -1 if out of range." }
+  effects {}
+}
+{
+  if byteIndex < 0 { return -1 }
+  let count: Int = sleb128ByteCount(value)
+  if byteIndex >= count { return -1 }
+  mut v: Int = value
+  mut step: Int = 0
+  while step < byteIndex {
+    v = slebStepNext(v)
+    step = step + 1
+  }
+  let low: Int = slebStepLow7(v)
+  if low < 0 { return -1 }
+  if low > 127 { return -1 }
+  if byteIndex + 1 < count { return low + 128 }
+  return low
+}
+
+pure flow decodeUlebValue(base: Int, byteLen: Int, start: Int) -> Int
+contract {
+  intent { "Decode ULEB128 non-negative value (<= 65536) at start in staged binary, or -1 on malformed/overflow." }
+  effects {}
+}
+{
+  if start < 0 { return -1 }
+  if start >= byteLen { return -1 }
+  if byteLen > 65536 { return -1 }
+  let b0: Int = byteAt(base, byteLen, start)
+  if b0 < 0 { return -1 }
+  if b0 > 255 { return -1 }
+  if b0 < 128 { return b0 }
+  if start + 1 >= byteLen { return -1 }
+  let b1: Int = byteAt(base, byteLen, start + 1)
+  if b1 < 0 { return -1 }
+  if b1 > 255 { return -1 }
+  let v1: Int = (b0 - 128) + (b1 % 128) * 128
+  if b1 < 128 { return v1 }
+  if start + 2 >= byteLen { return -1 }
+  let b2: Int = byteAt(base, byteLen, start + 2)
+  if b2 < 0 { return -1 }
+  if b2 >= 128 { return -1 }
+  if b2 > 4 { return -1 }
+  let v2: Int = v1 + b2 * 16384
+  if v2 > 65536 { return -1 }
+  return v2
+}
+
+pure flow decodeUlebLen(base: Int, byteLen: Int, start: Int) -> Int
+contract {
+  intent { "Return byte length (1..3) of ULEB128 value (<= 65536) at start in staged binary, or -1 if malformed." }
+  effects {}
+}
+{
+  if start < 0 { return -1 }
+  if start >= byteLen { return -1 }
+  if byteLen > 65536 { return -1 }
+  let b0: Int = byteAt(base, byteLen, start)
+  if b0 < 0 { return -1 }
+  if b0 < 128 { return 1 }
+  if start + 1 >= byteLen { return -1 }
+  let b1: Int = byteAt(base, byteLen, start + 1)
+  if b1 < 0 { return -1 }
+  if b1 < 128 { return 2 }
+  if start + 2 >= byteLen { return -1 }
+  let b2: Int = byteAt(base, byteLen, start + 2)
+  if b2 < 0 { return -1 }
+  if b2 >= 128 { return -1 }
+  if b2 > 4 { return -1 }
+  return 3
+}
+
+pure flow wasmSectionOrderRank(secId: Int) -> Int
+contract {
+  intent { "Return WASM spec canonical section ordering rank (1..12; datacount=12 sits before code=10), or 0 for custom, -1 invalid." }
+  effects {}
+}
+{
+  if secId == 0 { return 0 }
+  if secId >= 1 && secId <= 9 { return secId }
+  if secId == 12 { return 10 }
+  if secId == 10 { return 11 }
+  if secId == 11 { return 12 }
+  return -1
+}
+
+pure flow stepWasmSectionNextPos(base: Int, byteLen: Int, pos: Int, lastRank: Int) -> Int
+contract {
+  intent { "Advance past one WASM section at pos checking canonical rank > lastRank; returns nextPos or -1 if malformed." }
+  effects {}
+}
+{
+  if pos < 0 { return -1 }
+  if pos > 65536 { return -1 }
+  if pos >= byteLen { return -1 }
+  let secId: Int = byteAt(base, byteLen, pos)
+  if secId < 0 { return -1 }
+  let rank: Int = wasmSectionOrderRank(secId)
+  if rank < 0 { return -1 }
+  if rank > 0 && rank <= lastRank { return -1 }
+  let lenStart: Int = pos + 1
+  let lebLen: Int = decodeUlebLen(base, byteLen, lenStart)
+  if lebLen < 0 { return -1 }
+  if lebLen > 3 { return -1 }
+  let payloadLen: Int = decodeUlebValue(base, byteLen, lenStart)
+  if payloadLen < 0 { return -1 }
+  if payloadLen > 65536 { return -1 }
+  let nextPos: Int = lenStart + lebLen + payloadLen
+  if nextPos > byteLen { return -1 }
+  return nextPos
+}
+
+pure flow stepWasmSectionRank(base: Int, byteLen: Int, pos: Int, lastRank: Int) -> Int
+contract {
+  intent { "Return updated monotonic section rank after section at pos (custom section 0 preserves lastRank)." }
+  effects {}
+}
+{
+  let secId: Int = byteAt(base, byteLen, pos)
+  let rank: Int = wasmSectionOrderRank(secId)
+  if rank > 0 { return rank }
+  return lastRank
+}
+
+pure flow validateWasmBinaryStructureK3(base: Int, byteLen: Int) -> Int
+contract {
+  intent { "K3 structural validator for staged WASM v1 binary (<= 65536 bytes): +1 valid, -1 malformed, 0 out-of-bounds." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if byteLen < 0 { return 0 }
+  if byteLen > 65536 { return 0 }
+  if byteLen < 8 { return -1 }
+  let hv: Int = wasmHeaderValidK3(
+    byteAt(base, byteLen, 0),
+    byteAt(base, byteLen, 1),
+    byteAt(base, byteLen, 2),
+    byteAt(base, byteLen, 3),
+    byteAt(base, byteLen, 4),
+    byteAt(base, byteLen, 5),
+    byteAt(base, byteLen, 6),
+    byteAt(base, byteLen, 7),
+    byteLen
+  )
+  if hv != 1 { return -1 }
+  mut pos: Int = 8
+  mut lastRank: Int = 0
+  while pos >= 0 && pos < byteLen {
+    let nextRank: Int = stepWasmSectionRank(base, byteLen, pos, lastRank)
+    let nextPos: Int = stepWasmSectionNextPos(base, byteLen, pos, lastRank)
+    lastRank = nextRank
+    pos = nextPos
+  }
+  if pos == byteLen { return 1 }
+  return -1
+}
+
+pure flow readImportCountAtSection(base: Int, byteLen: Int, pos: Int) -> Int
+contract {
+  intent { "If section at pos is Import (id 2), return decoded import vector count (or -2 on empty/malformed), else -1 (not import)." }
+  effects {}
+}
+{
+  if pos < 0 { return -2 }
+  if pos > 65536 { return -2 }
+  let secId: Int = byteAt(base, byteLen, pos)
+  if secId != 2 { return -1 }
+  let lenStart: Int = pos + 1
+  let lebLen: Int = decodeUlebLen(base, byteLen, lenStart)
+  if lebLen < 0 { return -2 }
+  if lebLen > 3 { return -2 }
+  let payloadLen: Int = decodeUlebValue(base, byteLen, lenStart)
+  if payloadLen <= 0 { return -2 }
+  let cnt: Int = decodeUlebValue(base, byteLen, lenStart + lebLen)
+  if cnt < 0 { return -2 }
+  return cnt
+}
+
+pure flow countWasmImports(base: Int, byteLen: Int) -> Int
+contract {
+  intent { "Return exact import vector count from section 2 of a valid staged WASM binary (<= 65536 bytes), or -1 if malformed." }
+  effects {}
+}
+{
+  if validateWasmBinaryStructureK3(base, byteLen) != 1 { return -1 }
+  mut pos: Int = 8
+  mut found: Int = -1
+  while pos >= 0 && pos < byteLen && found == -1 {
+    found = readImportCountAtSection(base, byteLen, pos)
+    pos = stepWasmSectionNextPos(base, byteLen, pos, 0)
+  }
+  if found == -2 { return -1 }
+  if found >= 0 { return found }
+  return 0
+}
+
+pure flow isWatIdentChar(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is a valid WAT $identifier character [A-Za-z0-9_$.], else 0." }
+  effects {}
+}
+{
+  if cu >= 65 && cu <= 90 { return 1 }
+  if cu >= 97 && cu <= 122 { return 1 }
+  if cu >= 48 && cu <= 57 { return 1 }
+  if cu == 95 { return 1 }
+  if cu == 36 { return 1 }
+  if cu == 46 { return 1 }
+  return 0
+}
