@@ -28,3 +28,16 @@ contract {
       _ => return -1
   }
 }
+
+pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int
+contract {
+  intent { "Allow a compute block to introduce an output only when its documented conditions hold." }
+  effects {}
+}
+{
+  if direct != 1 { return -1 }
+  if knownTarget != 1 { return -1 }
+  if fallbackOk != 1 { return -1 }
+  if hasValue != 1 { return -1 }
+  return 1
+}

@@ -146,6 +146,326 @@
             2147483647
           ],
           "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            0,
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            0,
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            0,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            2147483647,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            -2147483648,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            2,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            2147483647,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            -2147483648,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            2147483647,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            -2147483648,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            1,
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibComputeOutputK3",
+          "args": [
+            1,
+            1,
+            1,
+            -2147483648
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -212,6 +532,46 @@
           "kind": "behavioral",
           "find": "pure flow ibExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Withhold output for every verdict other than verified.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
           "replace": "pure flow ibExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Withhold output for every verdict other than verified.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M9",
+          "claim": "ibComputeOutputK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if direct != 1 { return -1 }\n  if knownTarget != 1 { return -1 }\n  if fallbackOk != 1 { return -1 }\n  if hasValue != 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if knownTarget != 1 { return -1 }\n  if fallbackOk != 1 { return -1 }\n  if hasValue != 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "ibComputeOutputK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if direct != 1 { return -1 }\n  if knownTarget != 1 { return -1 }\n  if fallbackOk != 1 { return -1 }\n  if hasValue != 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if direct != 1 { return -1 }\n  if fallbackOk != 1 { return -1 }\n  if hasValue != 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "ibComputeOutputK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if direct != 1 { return -1 }\n  if knownTarget != 1 { return -1 }\n  if fallbackOk != 1 { return -1 }\n  if hasValue != 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if direct != 1 { return -1 }\n  if knownTarget != 1 { return -1 }\n  if hasValue != 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "ibComputeOutputK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if direct != 1 { return -1 }\n  if knownTarget != 1 { return -1 }\n  if fallbackOk != 1 { return -1 }\n  if hasValue != 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if direct != 1 { return -1 }\n  if knownTarget != 1 { return -1 }\n  if fallbackOk != 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "ibComputeOutputK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if direct != 1 { return -1 }\n  if knownTarget != 1 { return -1 }\n  if fallbackOk != 1 { return -1 }\n  if hasValue != 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if direct != 1 { return -1 }\n  if knownTarget != 1 { return -1 }\n  if fallbackOk != 1 { return -1 }\n  if hasValue != 1 { return -1 }\n  return -1\n}\n"
         }
       ]
     }

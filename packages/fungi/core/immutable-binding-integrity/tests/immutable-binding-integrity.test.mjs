@@ -108,6 +108,66 @@ test("mutable bindings and separate scopes remain valid", async () => {
   }
 });
 
+test("assignments to undeclared and out-of-scope names withhold GIR and WASM", async () => {
+  const cases = [
+    ["undeclared", program(["x = 2", "return left"]), "FUNGI-NAME-001"],
+    ["out of scope", program(["if left == 1 {", "mut x = 1", "return x", "}", "x = 2", "return left"]), "FUNGI-NAME-001"],
+    ["before declaration", program(["x = 2", "mut x = 1", "return x"]), "FUNGI-NAME-001"],
+    ["other flow", ["@version 1", "flow first() -> Int {", "mut x = 1", "return x", "}", "flow kernel() -> Int {", "x = 2", "return 1", "}", ""].join("\n"), "FUNGI-NAME-001"],
+    ["after loop", program(["for i in left {", "let y = i", "}", "i = 2", "return left"]), "FUNGI-NAME-001"],
+    ["after match", program(["match left {", "Some(v) => { return v }", "_ => return left", "}", "v = 2", "return left"]), "FUNGI-NAME-001"],
+    ["special name", program(["__proto__ = 2", "return left"]), "FUNGI-NAME-001"],
+    ["ordinary output", program(["output = 2", "return left"]), "FUNGI-NAME-001"],
+    ["missing fallback", program(["compute target gpu {", "output = left", "}", "return left"]), "FUNGI-TARGET-001"],
+    ["invalid fallback", program(["compute target gpu {", "fallback weird", "output = left", "}", "return left"]), "FUNGI-TARGET-001"],
+    ["unknown target", program(["compute target weird {", "fallback cpu", "output = left", "}", "return left"]), "FUNGI-NAME-001"],
+    ["remote target", program(["compute target remote {", "fallback cpu", "output = left", "}", "return left"]), "FUNGI-NAME-001"],
+    ["nested compute assignment", program(["compute target cpu {", "if left == 1 {", "output = left", "}", "}", "return left"]), "FUNGI-NAME-001"],
+    ["repeated compute output", program(["compute target cpu {", "output = left", "output = 2", "}", "return output"]), "FUNGI-BINDING-005"],
+    ["compute output after block", program(["compute target cpu {", "output = left", "}", "output = 2", "return output"]), "FUNGI-BINDING-005"],
+    ["compute overwrites immutable", program(["let output = 1", "compute target cpu {", "output = left", "}", "return output"]), "FUNGI-BINDING-005"],
+  ];
+  for (const [label, text, code] of cases) {
+    const parsed = parse(text);
+    assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), [], label + " " + JSON.stringify(parsed.diagnostics));
+    assert.throws(() => emitGIR(parsed.ast, parsed.flows, []), { code }, label);
+    assert.throws(() => emitGIR(structuredClone(parsed.ast), structuredClone(parsed.flows), [], {
+      source: text, file: "kernel.fungi", requireVersionHeader: true,
+    }), { code }, label);
+    for (const c of [
+      await compileSource(text, options),
+      await checkSource(text, options),
+      await compileSource(text, { ...options, target: "wasm-standalone", watSource: wat }),
+    ]) {
+      assert.equal(c.ok, false, label);
+      assert.equal(c.gir, null, label);
+      assert.equal(c.girHash, null, label);
+      assert.equal(c.wasm, null, label);
+      assert.ok(c.diagnostics.some(d => d.code === code && d.severity === "error"), label + " " + JSON.stringify(c.diagnostics));
+    }
+  }
+});
+
+test("documented compute outputs and mutable assignments remain valid", async () => {
+  const cases = [
+    program(["compute target gpu {", "fallback cpu", "output = left", "}", "return output"]),
+    program(["compute target best {", "fallback gpu", "fallback cpu", "score = left", "}", "return score"]),
+    program(["compute target cpu {", "score = left", "}", "return score"]),
+    program(["mut x = 1", "x = 2", "compute target cpu {", "x = 3", "}", "return x"]),
+    fs.readFileSync(path.resolve(root, "../../../..", "archive-ts-packages/galerina-core/examples/gpu-plan.fungi"), "utf8"),
+    fs.readFileSync(path.resolve(root, "../../../..", "archive-ts-packages/galerina-core/examples/photonic-plan.fungi"), "utf8"),
+  ];
+  for (const text of cases) {
+    const parsed = parse(text);
+    assert.deepEqual(checkImmutableBindings(parsed.ast), [], text);
+    assert.ok(emitGIR(parsed.ast, parsed.flows, []).gir, text);
+    const c = await compileSource(text, { ...options, target: "wasm-standalone", watSource: wat });
+    assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics));
+    assert.ok(c.gir, text);
+    assert.ok(c.wasm, text);
+  }
+});
+
 test("cyclic and missing syntax trees fail closed", () => {
   const ast = { kind: "program", children: [] };
   ast.children.push(ast);
@@ -150,8 +210,8 @@ test("passive mutation runner kills every targeted behavioural mutant", async ()
     configName: "immutable_binding_integrity.fungi.mutations.json",
   });
   assert.equal(r.verdict, 1, formatPassiveReport(r));
-  assert.equal(r.behavioral.total, 8);
-  assert.equal(r.behavioral.killed, 8);
+  assert.equal(r.behavioral.total, 13);
+  assert.equal(r.behavioral.killed, 13);
   assert.equal(r.behavioral.survived, 0);
   assert.equal(r.behavioral.unresolved, 0);
   assert.equal(r.integrity.sourcesUnchanged, true);

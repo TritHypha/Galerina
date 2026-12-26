@@ -37,4 +37,30 @@
   )
   (export "ibExitK3" (func $ibExitK3))
 
+  ;; pure flow: ibComputeOutputK3
+  (func $ibComputeOutputK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    (if (i32.ne (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p1) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p2) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p3) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "ibComputeOutputK3" (func $ibComputeOutputK3))
+
 )
