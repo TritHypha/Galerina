@@ -1,0 +1,115 @@
+{
+  "declarations": [
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function basename ( path : Str , ext ? : Str ) : Str ;",
+      "kind": "function",
+      "name": "basename",
+      "scope": "module:node:path",
+      "sourceSignature": "function basename ( path : string , ext ? : string ) : string ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function dirname ( path : Str ) : Str ;",
+      "kind": "function",
+      "name": "dirname",
+      "scope": "module:node:path",
+      "sourceSignature": "function dirname ( path : string ) : string ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function extname ( path : Str ) : Str ;",
+      "kind": "function",
+      "name": "extname",
+      "scope": "module:node:path",
+      "sourceSignature": "function extname ( path : string ) : string ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function isAbsolute ( path : Str ) : K3Bool ;",
+      "kind": "function",
+      "name": "isAbsolute",
+      "scope": "module:node:path",
+      "sourceSignature": "function isAbsolute ( path : string ) : boolean ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function join ( ... paths : Str [ ] ) : Str ;",
+      "kind": "function",
+      "name": "join",
+      "scope": "module:node:path",
+      "sourceSignature": "function join ( ... paths : string [ ] ) : string ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function relative ( from : Str , to : Str ) : Str ;",
+      "kind": "function",
+      "name": "relative",
+      "scope": "module:node:path",
+      "sourceSignature": "function relative ( from : string , to : string ) : string ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function resolve ( ... paths : Str [ ] ) : Str ;",
+      "kind": "function",
+      "name": "resolve",
+      "scope": "module:node:path",
+      "sourceSignature": "function resolve ( ... paths : string [ ] ) : string ;",
+      "unmappedExternalTypes": []
+    }
+  ],
+  "derivedSurface": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "derivedSurfaceVerdictK3": 1,
+    "k3OpaqueBoundaryCount": 0,
+    "k3OptionalMappedCount": 0,
+    "nanCount": 0,
+    "unmappedExternalTypeCount": 0,
+    "unmappedExternalTypes": [],
+    "unmappedNullUndefinedCount": 0
+  },
+  "fileVerdictK3": 1,
+  "integrity": {
+    "exportCount": 7,
+    "integrityVerdictK3": 1,
+    "isCanonicalSorted": true,
+    "schemaShaValid": true,
+    "schemaVersion": 1,
+    "sourceShaValid": true,
+    "wasmPinValid": true
+  },
+  "modules": [
+    "node:path"
+  ],
+  "namespaces": [],
+  "schemaFormat": "galerina.fungi-schema.v1",
+  "schemaId": "packages-ts__galerina-core-compiler__src__node-path-shim__d__ts",
+  "schemaSha256": "a68a6b6232e6fb8d68f1fcdb05daf8b6e1cf55a11acd5e8b4ae0cbccc70dfc39",
+  "schemaVersion": 1,
+  "sourceAudit": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "nanCount": 0,
+    "nullCount": 0,
+    "sourceSurfaceVerdictK3": 1,
+    "undefinedCount": 0,
+    "unknownCount": 0,
+    "unmappedExternalTypeCount": 0
+  },
+  "sourcePath": "packages-ts/galerina-core-compiler/src/node-path-shim.d.ts",
+  "sourceSha256": "844f1ea3cef5811977ae77302943b710cb3b53736adb0c20a45978d2175b718f"
+}

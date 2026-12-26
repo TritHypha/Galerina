@@ -1,0 +1,55 @@
+{
+  "declarations": [
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function createHash ( algorithm : Str ) : { update ( data : Bytes ) : { digest ( encoding : StrLit(\"hex\") ) : Str ; } ; } ;",
+      "kind": "function",
+      "name": "createHash",
+      "scope": "module:node:crypto",
+      "sourceSignature": "function createHash ( algorithm : string ) : { update ( data : Uint8Array ) : { digest ( encoding : \"hex\" ) : string ; } ; } ;",
+      "unmappedExternalTypes": []
+    }
+  ],
+  "derivedSurface": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "derivedSurfaceVerdictK3": 1,
+    "k3OpaqueBoundaryCount": 0,
+    "k3OptionalMappedCount": 0,
+    "nanCount": 0,
+    "unmappedExternalTypeCount": 0,
+    "unmappedExternalTypes": [],
+    "unmappedNullUndefinedCount": 0
+  },
+  "fileVerdictK3": 1,
+  "integrity": {
+    "exportCount": 1,
+    "integrityVerdictK3": 1,
+    "isCanonicalSorted": true,
+    "schemaShaValid": true,
+    "schemaVersion": 1,
+    "sourceShaValid": true,
+    "wasmPinValid": true
+  },
+  "modules": [
+    "node:crypto"
+  ],
+  "namespaces": [],
+  "schemaFormat": "galerina.fungi-schema.v1",
+  "schemaId": "archive-ts-packages__galerina-target-wasm__src__node-crypto__d__ts",
+  "schemaSha256": "ca4ed44052a39cdef69596ce5ccf7e51b455eaddb77620dba71c1da1a626f0dd",
+  "schemaVersion": 1,
+  "sourceAudit": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "nanCount": 0,
+    "nullCount": 0,
+    "sourceSurfaceVerdictK3": 1,
+    "undefinedCount": 0,
+    "unknownCount": 0,
+    "unmappedExternalTypeCount": 0
+  },
+  "sourcePath": "archive-ts-packages/galerina-target-wasm/src/node-crypto.d.ts",
+  "sourceSha256": "53cdae9e3f4c2988957d4297cd57931b631ff180bee8c455fa0b5a05598e7455"
+}

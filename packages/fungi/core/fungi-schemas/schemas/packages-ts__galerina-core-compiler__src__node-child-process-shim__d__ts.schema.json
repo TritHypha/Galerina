@@ -1,0 +1,85 @@
+{
+  "declarations": [
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function execSync ( command : Str , options ? : { readonly encoding ? : StrLit(\"utf8\") ; readonly timeout ? : Int } , ) : Str ;",
+      "kind": "function",
+      "name": "execSync",
+      "scope": "module:node:child_process",
+      "sourceSignature": "function execSync ( command : string , options ? : { readonly encoding ? : \"utf8\" ; readonly timeout ? : number } , ) : string ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function spawnSync ( command : Str , args ? : readonly Str [ ] , options ? : SpawnSyncOptions , ) : SpawnSyncResult ;",
+      "kind": "function",
+      "name": "spawnSync",
+      "scope": "module:node:child_process",
+      "sourceSignature": "function spawnSync ( command : string , args ? : readonly string [ ] , options ? : SpawnSyncOptions , ) : SpawnSyncResult ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "interface SpawnSyncOptions { readonly encoding ? : StrLit(\"utf8\") | StrLit(\"buffer\") ; readonly timeout ? : Int ; readonly cwd ? : Str ; readonly input ? : Str ; }",
+      "kind": "interface",
+      "name": "SpawnSyncOptions",
+      "scope": "module:node:child_process",
+      "sourceSignature": "interface SpawnSyncOptions { readonly encoding ? : \"utf8\" | \"buffer\" ; readonly timeout ? : number ; readonly cwd ? : string ; readonly input ? : string ; }",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "interface SpawnSyncResult { readonly status : Int | K3Optional ; readonly stdout : Str ; readonly stderr : Str ; readonly error ? : Error ; }",
+      "kind": "interface",
+      "name": "SpawnSyncResult",
+      "scope": "module:node:child_process",
+      "sourceSignature": "interface SpawnSyncResult { readonly status : number | null ; readonly stdout : string ; readonly stderr : string ; readonly error ? : Error ; }",
+      "unmappedExternalTypes": []
+    }
+  ],
+  "derivedSurface": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "derivedSurfaceVerdictK3": 1,
+    "k3OpaqueBoundaryCount": 0,
+    "k3OptionalMappedCount": 1,
+    "nanCount": 0,
+    "unmappedExternalTypeCount": 0,
+    "unmappedExternalTypes": [],
+    "unmappedNullUndefinedCount": 0
+  },
+  "fileVerdictK3": 1,
+  "integrity": {
+    "exportCount": 4,
+    "integrityVerdictK3": 1,
+    "isCanonicalSorted": true,
+    "schemaShaValid": true,
+    "schemaVersion": 1,
+    "sourceShaValid": true,
+    "wasmPinValid": true
+  },
+  "modules": [
+    "node:child_process"
+  ],
+  "namespaces": [],
+  "schemaFormat": "galerina.fungi-schema.v1",
+  "schemaId": "packages-ts__galerina-core-compiler__src__node-child-process-shim__d__ts",
+  "schemaSha256": "a54b776a5c2f7516fdb23acf2a776aada9006a058b7495e46cfa8a0e2f9c1822",
+  "schemaVersion": 1,
+  "sourceAudit": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "nanCount": 0,
+    "nullCount": 1,
+    "sourceSurfaceVerdictK3": -1,
+    "undefinedCount": 0,
+    "unknownCount": 0,
+    "unmappedExternalTypeCount": 0
+  },
+  "sourcePath": "packages-ts/galerina-core-compiler/src/node-child-process-shim.d.ts",
+  "sourceSha256": "0ce3d2849090ee8540cf6abb73f102803b1e686ee9f3d9b9e173ae1559762b59"
+}

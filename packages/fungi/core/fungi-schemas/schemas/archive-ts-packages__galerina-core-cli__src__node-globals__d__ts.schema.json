@@ -1,0 +1,198 @@
+{
+  "declarations": [
+    {
+      "ambient": true,
+      "exported": false,
+      "fungiSignature": "const process : { readonly argv : readonly Str [ ] ; readonly execPath : Str ; readonly platform : Str ; readonly env : Readonly < Record < Str , Str | K3Optional > > ; cwd ( ) : Str ; exitCode ? : Int ; } ;",
+      "kind": "const",
+      "name": "process",
+      "scope": "global",
+      "sourceSignature": "const process : { readonly argv : readonly string [ ] ; readonly execPath : string ; readonly platform : string ; readonly env : Readonly < Record < string , string | undefined > > ; cwd ( ) : string ; exitCode ? : number ; } ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function spawn ( command : Str , args : readonly Str [ ] , options : { readonly cwd : Str ; readonly windowsHide ? : K3Bool ; readonly stdio ? : readonly [ StrLit(\"ignore\") , StrLit(\"pipe\") , StrLit(\"pipe\") ] ; } , ) : ChildProcessLike ;",
+      "kind": "function",
+      "name": "spawn",
+      "scope": "module:node:child_process",
+      "sourceSignature": "function spawn ( command : string , args : readonly string [ ] , options : { readonly cwd : string ; readonly windowsHide ? : boolean ; readonly stdio ? : readonly [ \"ignore\" , \"pipe\" , \"pipe\" ] ; } , ) : ChildProcessLike ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "interface ChildProcessLike { readonly exitCode : Int | K3Optional ; readonly signalCode : Str | K3Optional ; readonly stdout : { setEncoding ( encoding : StrLit(\"utf8\") ) : Unit ; on ( event : StrLit(\"data\") , listener : ( chunk : Str ) => Unit ) : Unit ; } ; readonly stderr : { setEncoding ( encoding : StrLit(\"utf8\") ) : Unit ; on ( event : StrLit(\"data\") , listener : ( chunk : Str ) => Unit ) : Unit ; } ; on ( event : StrLit(\"error\") , listener : ( error : Error ) => Unit ) : Unit ; on ( event : StrLit(\"close\") , listener : ( code : Int | K3Optional ) => Unit ) : Unit ; kill ( ) : K3Bool ; }",
+      "kind": "interface",
+      "name": "ChildProcessLike",
+      "scope": "module:node:child_process",
+      "sourceSignature": "interface ChildProcessLike { readonly exitCode : number | null ; readonly signalCode : string | null ; readonly stdout : { setEncoding ( encoding : \"utf8\" ) : void ; on ( event : \"data\" , listener : ( chunk : string ) => void ) : void ; } ; readonly stderr : { setEncoding ( encoding : \"utf8\" ) : void ; on ( event : \"data\" , listener : ( chunk : string ) => void ) : void ; } ; on ( event : \"error\" , listener : ( error : Error ) => void ) : void ; on ( event : \"close\" , listener : ( code : number | null ) => void ) : void ; kill ( ) : boolean ; }",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function mkdir ( path : Str , options ? : { readonly recursive ? : K3Bool } ) : Promise < Unit > ;",
+      "kind": "function",
+      "name": "mkdir",
+      "scope": "module:node:fs/promises",
+      "sourceSignature": "function mkdir ( path : string , options ? : { readonly recursive ? : boolean } ) : Promise < void > ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function readFile ( path : Str , encoding : StrLit(\"utf8\") ) : Promise < Str > ;",
+      "kind": "function",
+      "name": "readFile",
+      "scope": "module:node:fs/promises",
+      "sourceSignature": "function readFile ( path : string , encoding : \"utf8\" ) : Promise < string > ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function readdir ( path : Str , options : { readonly withFileTypes : true } ) : Promise < Dirent [ ] > ;",
+      "kind": "function",
+      "name": "readdir",
+      "scope": "module:node:fs/promises",
+      "sourceSignature": "function readdir ( path : string , options : { readonly withFileTypes : true } ) : Promise < Dirent [ ] > ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function stat ( path : Str ) : Promise < Stats > ;",
+      "kind": "function",
+      "name": "stat",
+      "scope": "module:node:fs/promises",
+      "sourceSignature": "function stat ( path : string ) : Promise < Stats > ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function writeFile ( path : Str , data : Str , encoding : StrLit(\"utf8\") ) : Promise < Unit > ;",
+      "kind": "function",
+      "name": "writeFile",
+      "scope": "module:node:fs/promises",
+      "sourceSignature": "function writeFile ( path : string , data : string , encoding : \"utf8\" ) : Promise < void > ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "interface Dirent { readonly name : Str ; isDirectory ( ) : K3Bool ; }",
+      "kind": "interface",
+      "name": "Dirent",
+      "scope": "module:node:fs/promises",
+      "sourceSignature": "interface Dirent { readonly name : string ; isDirectory ( ) : boolean ; }",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "interface Stats { isDirectory ( ) : K3Bool ; isFile ( ) : K3Bool ; }",
+      "kind": "interface",
+      "name": "Stats",
+      "scope": "module:node:fs/promises",
+      "sourceSignature": "interface Stats { isDirectory ( ) : boolean ; isFile ( ) : boolean ; }",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function dirname ( path : Str ) : Str ;",
+      "kind": "function",
+      "name": "dirname",
+      "scope": "module:node:path",
+      "sourceSignature": "function dirname ( path : string ) : string ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function join ( ... paths : readonly Str [ ] ) : Str ;",
+      "kind": "function",
+      "name": "join",
+      "scope": "module:node:path",
+      "sourceSignature": "function join ( ... paths : readonly string [ ] ) : string ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function relative ( from : Str , to : Str ) : Str ;",
+      "kind": "function",
+      "name": "relative",
+      "scope": "module:node:path",
+      "sourceSignature": "function relative ( from : string , to : string ) : string ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function resolve ( ... paths : readonly Str [ ] ) : Str ;",
+      "kind": "function",
+      "name": "resolve",
+      "scope": "module:node:path",
+      "sourceSignature": "function resolve ( ... paths : readonly string [ ] ) : string ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function fileURLToPath ( url : Str ) : Str ;",
+      "kind": "function",
+      "name": "fileURLToPath",
+      "scope": "module:node:url",
+      "sourceSignature": "function fileURLToPath ( url : string ) : string ;",
+      "unmappedExternalTypes": []
+    }
+  ],
+  "derivedSurface": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "derivedSurfaceVerdictK3": 1,
+    "k3OpaqueBoundaryCount": 0,
+    "k3OptionalMappedCount": 4,
+    "nanCount": 0,
+    "unmappedExternalTypeCount": 0,
+    "unmappedExternalTypes": [],
+    "unmappedNullUndefinedCount": 0
+  },
+  "fileVerdictK3": 1,
+  "integrity": {
+    "exportCount": 15,
+    "integrityVerdictK3": 1,
+    "isCanonicalSorted": true,
+    "schemaShaValid": true,
+    "schemaVersion": 1,
+    "sourceShaValid": true,
+    "wasmPinValid": true
+  },
+  "modules": [
+    "node:child_process",
+    "node:fs/promises",
+    "node:path",
+    "node:url"
+  ],
+  "namespaces": [],
+  "schemaFormat": "galerina.fungi-schema.v1",
+  "schemaId": "archive-ts-packages__galerina-core-cli__src__node-globals__d__ts",
+  "schemaSha256": "d4561d6274adb5102144eeaf1fb7e73741ceff67931b429c3b78f2f4b303009e",
+  "schemaVersion": 1,
+  "sourceAudit": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "nanCount": 0,
+    "nullCount": 3,
+    "sourceSurfaceVerdictK3": -1,
+    "undefinedCount": 1,
+    "unknownCount": 0,
+    "unmappedExternalTypeCount": 0
+  },
+  "sourcePath": "archive-ts-packages/galerina-core-cli/src/node-globals.d.ts",
+  "sourceSha256": "943a7a6b770b3b2980e75b72579f857f7519380772eba3e20067a79eb71a4a4f"
+}

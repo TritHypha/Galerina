@@ -1,0 +1,73 @@
+{
+  "declarations": [
+    {
+      "ambient": true,
+      "exported": false,
+      "fungiSignature": "const Bytes : { from ( data : Str , encoding ? : Str ) : Bytes & { toString ( encoding : Str ) : Str } ; from ( data : Bytes | Bytes ) : Bytes & { toString ( encoding : Str ) : Str } ; isBuffer ( obj : K3Unknown ) : K3Bool ; concat ( arrays : readonly Bytes [ ] , totalLength ? : Int ) : Bytes & { toString ( encoding : Str ) : Str } ; } ;",
+      "kind": "const",
+      "name": "Buffer",
+      "scope": "global",
+      "sourceSignature": "const Buffer : { from ( data : string , encoding ? : string ) : Uint8Array & { toString ( encoding : string ) : string } ; from ( data : ArrayBuffer | Uint8Array ) : Uint8Array & { toString ( encoding : string ) : string } ; isBuffer ( obj : unknown ) : boolean ; concat ( arrays : readonly Uint8Array [ ] , totalLength ? : number ) : Uint8Array & { toString ( encoding : string ) : string } ; } ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": true,
+      "exported": false,
+      "fungiSignature": "const process : { readonly argv : readonly Str [ ] ; readonly env : Readonly < Record < Str , Str | K3Optional > > ; readonly stdout : { write ( data : Str ) : K3Bool } ; readonly stderr : { write ( data : Str ) : K3Bool } ; cwd ( ) : Str ; exit ( code ? : Int ) : Bottom ; } ;",
+      "kind": "const",
+      "name": "process",
+      "scope": "global",
+      "sourceSignature": "const process : { readonly argv : readonly string [ ] ; readonly env : Readonly < Record < string , string | undefined > > ; readonly stdout : { write ( data : string ) : boolean } ; readonly stderr : { write ( data : string ) : boolean } ; cwd ( ) : string ; exit ( code ? : number ) : never ; } ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": false,
+      "fungiSignature": "interface ImportMeta { readonly url : Str ; }",
+      "kind": "interface",
+      "name": "ImportMeta",
+      "scope": "global",
+      "sourceSignature": "interface ImportMeta { readonly url : string ; }",
+      "unmappedExternalTypes": []
+    }
+  ],
+  "derivedSurface": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "derivedSurfaceVerdictK3": 1,
+    "k3OpaqueBoundaryCount": 0,
+    "k3OptionalMappedCount": 1,
+    "nanCount": 0,
+    "unmappedExternalTypeCount": 0,
+    "unmappedExternalTypes": [],
+    "unmappedNullUndefinedCount": 0
+  },
+  "fileVerdictK3": 1,
+  "integrity": {
+    "exportCount": 3,
+    "integrityVerdictK3": 1,
+    "isCanonicalSorted": true,
+    "schemaShaValid": true,
+    "schemaVersion": 1,
+    "sourceShaValid": true,
+    "wasmPinValid": true
+  },
+  "modules": [],
+  "namespaces": [],
+  "schemaFormat": "galerina.fungi-schema.v1",
+  "schemaId": "packages-ts__galerina-core-compiler__src__globals__d__ts",
+  "schemaSha256": "a8769b7d8e392ef7723bd55cecae14b9a21b0c922036c5165ada173aac4ba035",
+  "schemaVersion": 1,
+  "sourceAudit": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "nanCount": 0,
+    "nullCount": 0,
+    "sourceSurfaceVerdictK3": -1,
+    "undefinedCount": 1,
+    "unknownCount": 1,
+    "unmappedExternalTypeCount": 0
+  },
+  "sourcePath": "packages-ts/galerina-core-compiler/src/globals.d.ts",
+  "sourceSha256": "90aefc531b667e760055521786890c3f7c6fc7113f5d03c877ebbe36fbd77d1d"
+}

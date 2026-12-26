@@ -1,0 +1,123 @@
+{
+  "declarations": [
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "const COMPILER_BUILD_EVIDENCE_SCHEMA : StrLit(\"fungi.compiler.build-evidence.v1\") ;",
+      "kind": "const",
+      "name": "COMPILER_BUILD_EVIDENCE_SCHEMA",
+      "scope": "global",
+      "sourceSignature": "const COMPILER_BUILD_EVIDENCE_SCHEMA : \"fungi.compiler.build-evidence.v1\" ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "const CONSUMED_COMPILER_OUTPUTS : readonly Str [ ] ;",
+      "kind": "const",
+      "name": "CONSUMED_COMPILER_OUTPUTS",
+      "scope": "global",
+      "sourceSignature": "const CONSUMED_COMPILER_OUTPUTS : readonly string [ ] ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function assertNoDuplicateJsonKeys ( json : Str ) : Unit ;",
+      "kind": "function",
+      "name": "assertNoDuplicateJsonKeys",
+      "scope": "global",
+      "sourceSignature": "function assertNoDuplicateJsonKeys ( json : string ) : void ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function createBuildEvidence ( root ? : Str , compiler ? : Str ) : CompilerBuildEvidence ;",
+      "kind": "function",
+      "name": "createBuildEvidence",
+      "scope": "global",
+      "sourceSignature": "function createBuildEvidence ( root ? : string , compiler ? : string ) : CompilerBuildEvidence ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function verifyBuildEvidence ( root : Str , compiler : Str , rawJson : Str , ) : | { readonly ok : true ; readonly evidence : CompilerBuildEvidence }",
+      "kind": "function",
+      "name": "verifyBuildEvidence",
+      "scope": "global",
+      "sourceSignature": "function verifyBuildEvidence ( root : string , compiler : string , rawJson : string , ) : | { readonly ok : true ; readonly evidence : CompilerBuildEvidence }",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function writeBuildEvidence ( root ? : Str , compiler ? : Str , output ? : Str , ) : CompilerBuildEvidence ;",
+      "kind": "function",
+      "name": "writeBuildEvidence",
+      "scope": "global",
+      "sourceSignature": "function writeBuildEvidence ( root ? : string , compiler ? : string , output ? : string , ) : CompilerBuildEvidence ;",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "interface BuildEvidenceFileRecord { readonly path : Str ; readonly bytes : Int ; readonly digest : Str ; }",
+      "kind": "interface",
+      "name": "BuildEvidenceFileRecord",
+      "scope": "global",
+      "sourceSignature": "interface BuildEvidenceFileRecord { readonly path : string ; readonly bytes : number ; readonly digest : string ; }",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "interface CompilerBuildEvidence { readonly schema : typeof COMPILER_BUILD_EVIDENCE_SCHEMA ; readonly algorithm : StrLit(\"sha256\") ; readonly package : Str ; readonly inputs : readonly BuildEvidenceFileRecord [ ] ; readonly config : { readonly tsconfigPath : Str ; readonly digest : Str ; readonly include : readonly Str [ ] ; } ; readonly toolchain : { readonly node : Str ; readonly typescript : Str ; } ; readonly outputs : readonly BuildEvidenceFileRecord [ ] ; readonly inputDigest : Str ; readonly outputDigest : Str ; }",
+      "kind": "interface",
+      "name": "CompilerBuildEvidence",
+      "scope": "global",
+      "sourceSignature": "interface CompilerBuildEvidence { readonly schema : typeof COMPILER_BUILD_EVIDENCE_SCHEMA ; readonly algorithm : \"sha256\" ; readonly package : string ; readonly inputs : readonly BuildEvidenceFileRecord [ ] ; readonly config : { readonly tsconfigPath : string ; readonly digest : string ; readonly include : readonly string [ ] ; } ; readonly toolchain : { readonly node : string ; readonly typescript : string ; } ; readonly outputs : readonly BuildEvidenceFileRecord [ ] ; readonly inputDigest : string ; readonly outputDigest : string ; }",
+      "unmappedExternalTypes": []
+    }
+  ],
+  "derivedSurface": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "derivedSurfaceVerdictK3": 1,
+    "k3OpaqueBoundaryCount": 0,
+    "k3OptionalMappedCount": 0,
+    "nanCount": 0,
+    "unmappedExternalTypeCount": 0,
+    "unmappedExternalTypes": [],
+    "unmappedNullUndefinedCount": 0
+  },
+  "fileVerdictK3": 1,
+  "integrity": {
+    "exportCount": 8,
+    "integrityVerdictK3": 1,
+    "isCanonicalSorted": true,
+    "schemaShaValid": true,
+    "schemaVersion": 1,
+    "sourceShaValid": true,
+    "wasmPinValid": true
+  },
+  "modules": [],
+  "namespaces": [],
+  "schemaFormat": "galerina.fungi-schema.v1",
+  "schemaId": "packages-ts__galerina-core-compiler__scripts__write-build-evidence__d__ts",
+  "schemaSha256": "3a94cfef42a22521d365ecd374c7ef40bff9878ef47488c13df11c725645eb58",
+  "schemaVersion": 1,
+  "sourceAudit": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "nanCount": 0,
+    "nullCount": 0,
+    "sourceSurfaceVerdictK3": 1,
+    "undefinedCount": 0,
+    "unknownCount": 0,
+    "unmappedExternalTypeCount": 0
+  },
+  "sourcePath": "packages-ts/galerina-core-compiler/scripts/write-build-evidence.d.ts",
+  "sourceSha256": "1f45c21af6de2090e3ef46719511d0ce8f6001b9baed17bebfb45a1ac4e8e68b"
+}

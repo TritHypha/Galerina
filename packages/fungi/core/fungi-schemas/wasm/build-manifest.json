@@ -1,0 +1,34 @@
+{
+  "package": "@galerina/fungi-schemas",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "schema_policy": {
+      "source": "src/schema_policy.fungi",
+      "sourceSha256": "326625a91dd60e91aec45fb50f34f6e7a823a44a64e60b99dfa9c335102b3443",
+      "wat": "wasm/schema_policy.wat",
+      "watSha256": "05e673538dba02eb47f490a2a24a9fd1dfb8c6bdc7a12796d7473006bea32c71",
+      "wasm": "wasm/schema_policy.wasm",
+      "wasmSha256": "4d54b3bd986a379ebeb52ac4b31626fc8cb9a75dbe74852db2c4263805b717a2",
+      "wasmBytes": 1020,
+      "importCount": 0,
+      "exports": [
+        "deletionAuthorizationK3",
+        "inventoryCoverageK3",
+        "isBinaryFlag",
+        "isK3Code",
+        "k3And",
+        "k3And3",
+        "retirementReadinessK3",
+        "schemaFileVerdictK3",
+        "schemaIntegrityK3",
+        "typeSurfaceAdmissionK3",
+        "typeTokenClassK3"
+      ]
+    }
+  }
+}

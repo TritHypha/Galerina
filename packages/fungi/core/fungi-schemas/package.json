@@ -1,0 +1,17 @@
+{
+  "name": "@galerina/fungi-schemas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-trust Fungi-derived schemas replacing tracked TypeScript .d.ts declarations (Stage 0 Decision 3): zero-import K3 schema policy WASM, canonical deterministic schema generator and verifier, and retirement-readiness gate.",
+  "exports": {
+    ".": "./host/fungi-schemas.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "generate:schemas": "node host/fungi-schemas.mjs --write",
+    "verify:schemas": "node host/fungi-schemas.mjs --verify",
+    "test": "node --test --test-concurrency=1 tests/fungi-schemas.test.mjs"
+  }
+}

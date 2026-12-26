@@ -1,0 +1,75 @@
+{
+  "declarations": [
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "interface Instance { readonly exports : Record < Str , K3Unknown > ; }",
+      "kind": "interface",
+      "name": "Instance",
+      "scope": "namespace:WebAssembly",
+      "sourceSignature": "interface Instance { readonly exports : Record < string , unknown > ; }",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "interface Memory { readonly buffer : Bytes ; grow ( delta : Int ) : Int ; }",
+      "kind": "interface",
+      "name": "Memory",
+      "scope": "namespace:WebAssembly",
+      "sourceSignature": "interface Memory { readonly buffer : ArrayBuffer ; grow ( delta : number ) : number ; }",
+      "unmappedExternalTypes": []
+    },
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "type Imports = Record < Str , Record < Str , K3Unknown > > ;",
+      "kind": "type",
+      "name": "Imports",
+      "scope": "namespace:WebAssembly",
+      "sourceSignature": "type Imports = Record < string , Record < string , unknown > > ;",
+      "unmappedExternalTypes": []
+    }
+  ],
+  "derivedSurface": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "derivedSurfaceVerdictK3": 1,
+    "k3OpaqueBoundaryCount": 0,
+    "k3OptionalMappedCount": 0,
+    "nanCount": 0,
+    "unmappedExternalTypeCount": 0,
+    "unmappedExternalTypes": [],
+    "unmappedNullUndefinedCount": 0
+  },
+  "fileVerdictK3": 1,
+  "integrity": {
+    "exportCount": 3,
+    "integrityVerdictK3": 1,
+    "isCanonicalSorted": true,
+    "schemaShaValid": true,
+    "schemaVersion": 1,
+    "sourceShaValid": true,
+    "wasmPinValid": true
+  },
+  "modules": [],
+  "namespaces": [
+    "WebAssembly"
+  ],
+  "schemaFormat": "galerina.fungi-schema.v1",
+  "schemaId": "archive-ts-packages__galerina-devtools-naming__src__webassembly-shim__d__ts",
+  "schemaSha256": "bce3e8e885d2be8335980557e7f80a6bfb2a30bd37a420b6223b164b3db8515d",
+  "schemaVersion": 1,
+  "sourceAudit": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "nanCount": 0,
+    "nullCount": 0,
+    "sourceSurfaceVerdictK3": 1,
+    "undefinedCount": 0,
+    "unknownCount": 2,
+    "unmappedExternalTypeCount": 0
+  },
+  "sourcePath": "archive-ts-packages/galerina-devtools-naming/src/webassembly-shim.d.ts",
+  "sourceSha256": "b78be4183f5403502a767079289cfd258c0fca3bf0a345ed170570a7c96f7f14"
+}

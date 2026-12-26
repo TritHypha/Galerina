@@ -1,0 +1,55 @@
+{
+  "declarations": [
+    {
+      "ambient": false,
+      "exported": true,
+      "fungiSignature": "function readFile ( path : Str , encoding : StrLit(\"utf8\") ) : Promise < Str > ;",
+      "kind": "function",
+      "name": "readFile",
+      "scope": "module:node:fs/promises",
+      "sourceSignature": "function readFile ( path : string , encoding : \"utf8\" ) : Promise < string > ;",
+      "unmappedExternalTypes": []
+    }
+  ],
+  "derivedSurface": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "derivedSurfaceVerdictK3": 1,
+    "k3OpaqueBoundaryCount": 0,
+    "k3OptionalMappedCount": 0,
+    "nanCount": 0,
+    "unmappedExternalTypeCount": 0,
+    "unmappedExternalTypes": [],
+    "unmappedNullUndefinedCount": 0
+  },
+  "fileVerdictK3": 1,
+  "integrity": {
+    "exportCount": 1,
+    "integrityVerdictK3": 1,
+    "isCanonicalSorted": true,
+    "schemaShaValid": true,
+    "schemaVersion": 1,
+    "sourceShaValid": true,
+    "wasmPinValid": true
+  },
+  "modules": [
+    "node:fs/promises"
+  ],
+  "namespaces": [],
+  "schemaFormat": "galerina.fungi-schema.v1",
+  "schemaId": "archive-ts-packages__galerina-core-tasks__src__node-globals__d__ts",
+  "schemaSha256": "2096410ae22786328c9302e4827473afa3d78398ed4b9d11d56a3d64a03a4a6c",
+  "schemaVersion": 1,
+  "sourceAudit": {
+    "ambientGlobalOrSideEffectCount": 0,
+    "anyCount": 0,
+    "nanCount": 0,
+    "nullCount": 0,
+    "sourceSurfaceVerdictK3": 1,
+    "undefinedCount": 0,
+    "unknownCount": 0,
+    "unmappedExternalTypeCount": 0
+  },
+  "sourcePath": "archive-ts-packages/galerina-core-tasks/src/node-globals.d.ts",
+  "sourceSha256": "cfc76bba3f7f6dea11cf45fdedae6d328adea835b2097d6edd9e5f10d096f633"
+}

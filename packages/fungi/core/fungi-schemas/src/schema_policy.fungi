@@ -1,0 +1,201 @@
+@version 1
+
+/// @file: schema_policy.fungi
+/// @purpose: Zero-trust fail-closed K3 admission, canonical schema integrity,
+///           inventory coverage, and .d.ts retirement-readiness policy for
+///           @galerina/fungi-schemas (Stage 0 Decision 3).
+///           K3 convention: +1 ALLOW, 0 UNKNOWN, -1 DENY.
+///           Strong Kleene dominance: DENY (-1) > UNKNOWN (0) > ALLOW (+1).
+
+pure flow isBinaryFlag(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is strictly 0 or 1; 0 otherwise." }
+  effects {}
+}
+{
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Code(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a valid K3 code (-1, 0, or 1); 0 otherwise." }
+  effects {}
+}
+{
+  if v < -1 { return 0 }
+  if v > 1 { return 0 }
+  return 1
+}
+
+pure flow k3And(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene conjunction: DENY (-1) dominates UNKNOWN (0) dominates ALLOW (+1); out-of-domain fails closed to -1." }
+  effects {}
+}
+{
+  if isK3Code(a) == 0 { return -1 }
+  if isK3Code(b) == 0 { return -1 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}
+
+pure flow k3And3(a: Int, b: Int, c: Int) -> Int
+contract {
+  intent { "Three-way strong Kleene conjunction preserving DENY > UNKNOWN > ALLOW and failing closed on out-of-domain inputs." }
+  effects {}
+}
+{
+  let ab: Int = k3And(a, b)
+  return k3And(ab, c)
+}
+
+/// Type token class closed vocabulary (1..8):
+///   1 = PRIMITIVE_SAFE (Int, Str, K3Bool, Unit, Bottom, Bytes, Literal)
+///   2 = STRUCTURAL_SAFE (Record, Interface, Function, Array, Union, Tuple)
+///   3 = K3_UNKNOWN_EXPLICIT (unknown, K3Unknown, K3OpaqueHandle)
+///   4 = ANY_ESCAPE_HATCH (any -> -1 DENY)
+///   5 = NULL_OR_UNDEFINED (null/undefined -> +1 iff hasK3UnknownMapping == 1, else -1 DENY)
+///   6 = NAN_ESCAPE_HATCH (NaN -> -1 DENY)
+///   7 = AMBIENT_GLOBAL_OR_SIDE_EFFECT (declare global / side-effect import -> -1 DENY)
+///   8 = UNMAPPED_EXTERNAL_TYPE (0 UNKNOWN preserved)
+pure flow typeTokenClassK3(tokenKind: Int, hasK3UnknownMapping: Int) -> Int
+contract {
+  intent { "Classify a single type token under zero-trust K3 rules, rejecting escape hatches and preserving UNKNOWN for unmapped external types." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasK3UnknownMapping) == 0 { return -1 }
+  match tokenKind {
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    4 => return -1
+    5 => {
+      if hasK3UnknownMapping == 1 { return 1 }
+      return -1
+    }
+    6 => return -1
+    7 => return -1
+    8 => return 0
+    _ => return -1
+  }
+}
+
+pure flow typeSurfaceAdmissionK3(
+  anyCount: Int,
+  unmappedNullUndefinedCount: Int,
+  nanCount: Int,
+  ambientGlobalOrSideEffectCount: Int,
+  unmappedExternalTypeCount: Int
+) -> Int
+contract {
+  intent { "Zero-trust type-surface admission: reject any, unmapped null/undefined, NaN, or declare-global/side-effect imports (-1); preserve UNKNOWN (0) for unmapped external types; allow (+1) only when all counts are zero." }
+  effects {}
+}
+{
+  if anyCount < 0 { return -1 }
+  if unmappedNullUndefinedCount < 0 { return -1 }
+  if nanCount < 0 { return -1 }
+  if ambientGlobalOrSideEffectCount < 0 { return -1 }
+  if unmappedExternalTypeCount < 0 { return -1 }
+  if anyCount > 0 { return -1 }
+  if unmappedNullUndefinedCount > 0 { return -1 }
+  if nanCount > 0 { return -1 }
+  if ambientGlobalOrSideEffectCount > 0 { return -1 }
+  if unmappedExternalTypeCount > 0 { return 0 }
+  return 1
+}
+
+pure flow schemaIntegrityK3(
+  schemaVersion: Int,
+  isCanonicalSorted: Int,
+  exportCount: Int,
+  sourceShaValid: Int,
+  schemaShaValid: Int,
+  wasmPinValid: Int
+) -> Int
+contract {
+  intent { "Verify canonical schema version 1, sorted exports, non-empty export count, and valid SHA-256 pins for source, schema, and WASM." }
+  effects {}
+}
+{
+  if isBinaryFlag(isCanonicalSorted) == 0 { return -1 }
+  if isBinaryFlag(sourceShaValid) == 0 { return -1 }
+  if isBinaryFlag(schemaShaValid) == 0 { return -1 }
+  if isBinaryFlag(wasmPinValid) == 0 { return -1 }
+  if schemaVersion != 1 { return -1 }
+  if isCanonicalSorted != 1 { return -1 }
+  if exportCount < 1 { return -1 }
+  if sourceShaValid != 1 { return -1 }
+  if schemaShaValid != 1 { return -1 }
+  if wasmPinValid != 1 { return -1 }
+  return 1
+}
+
+pure flow inventoryCoverageK3(
+  trackedCount: Int,
+  coveredCount: Int,
+  uncoveredCount: Int,
+  driftedCount: Int,
+  extraCount: Int
+) -> Int
+contract {
+  intent { "Verify exact 1-to-1 coverage against tracked .d.ts inventory with zero uncovered, zero drifted, and zero extra orphan schemas." }
+  effects {}
+}
+{
+  if trackedCount < 1 { return -1 }
+  if coveredCount < 0 { return -1 }
+  if uncoveredCount < 0 { return -1 }
+  if driftedCount < 0 { return -1 }
+  if extraCount < 0 { return -1 }
+  if uncoveredCount > 0 { return -1 }
+  if driftedCount > 0 { return -1 }
+  if extraCount > 0 { return -1 }
+  if coveredCount != trackedCount { return -1 }
+  return 1
+}
+
+pure flow schemaFileVerdictK3(surfaceK3: Int, integrityK3: Int) -> Int
+contract {
+  intent { "Compose per-file type-surface admission and schema integrity via strong Kleene K3." }
+  effects {}
+}
+{
+  return k3And(surfaceK3, integrityK3)
+}
+
+pure flow retirementReadinessK3(
+  coverageK3: Int,
+  integrityK3: Int,
+  surfaceK3: Int,
+  wasmPinValid: Int
+) -> Int
+contract {
+  intent { "Compose coverage, integrity, and zero-escape-hatch verdicts via strong Kleene K3 with WASM pin enforcement to prove .d.ts retirement readiness." }
+  effects {}
+}
+{
+  if isBinaryFlag(wasmPinValid) == 0 { return -1 }
+  if wasmPinValid != 1 { return -1 }
+  return k3And3(coverageK3, integrityK3, surfaceK3)
+}
+
+pure flow deletionAuthorizationK3(readinessK3: Int, explicitOwnerApproval: Int) -> Int
+contract {
+  intent { "Never authorize .d.ts deletion without both readiness (+1) and explicit owner approval (1); preserve UNKNOWN (0) while awaiting owner approval." }
+  effects {}
+}
+{
+  if isK3Code(readinessK3) == 0 { return -1 }
+  if isBinaryFlag(explicitOwnerApproval) == 0 { return -1 }
+  if readinessK3 == -1 { return -1 }
+  if readinessK3 == 0 { return 0 }
+  if explicitOwnerApproval == 1 { return 1 }
+  return 0
+}
