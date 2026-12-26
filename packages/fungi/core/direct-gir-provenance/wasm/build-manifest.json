@@ -1,0 +1,22 @@
+{
+  "schema": "galerina.direct-gir-provenance.v1",
+  "imports": 0,
+  "exports": [
+    "dpCheckK3",
+    "dpExitK3"
+  ],
+  "artifacts": {
+    "src/direct_gir_provenance.fungi": {
+      "bytes": 730,
+      "sha256": "c0b162ee91fd654fdd4429dab65f660d0122f64446372caecd04147e99f6d595"
+    },
+    "wasm/direct_gir_provenance.wat": {
+      "bytes": 995,
+      "sha256": "694e54f86cb3b320b2a4416132975791e2f530f394420f86304ca273eb964fe4"
+    },
+    "wasm/direct_gir_provenance.wasm": {
+      "bytes": 141,
+      "sha256": "347499ca404893219ca0ac3d876a39fda0af3382b4961533b703b30e8ce35dbf"
+    }
+  }
+}

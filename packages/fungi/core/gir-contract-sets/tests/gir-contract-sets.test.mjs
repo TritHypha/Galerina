@@ -82,6 +82,11 @@ function fixture(declarations = [decl("Shared", [id("audit:block")])], refs = [i
 function emit(ast) {
   return emitGIR(ast, [{ name: "kernel", qualifier: "pure", declaredEffects: [] }], []).gir;
 }
+function emitSource(source) {
+  const parsed = parseProgram(source, "kernel.fungi", { requireVersionHeader: true });
+  assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), []);
+  return emitGIR(parsed.ast, parsed.flows, []).gir;
+}
 
 test("WASM is deterministic, valid, pinned and has zero imports", async () => {
   const a = await buildGirContractSets();
@@ -212,12 +217,14 @@ test("only program-level declarations resolve and contract sets cannot grant eff
   const proto = fixture([], [id("use:__proto__")]);
   assert.throws(() => emit(proto), { code: "FUNGI-GOV-011" });
   const declaredProto = fixture([decl("__proto__", [id("audit:block")])], [id("use:__proto__")]);
-  assert.equal(emit(declaredProto).flows[0].contract.hasAuditRequirements, true);
+  assert.throws(() => emit(declaredProto), { code: "FUNGI-GIR-PROVENANCE" });
+  assert.equal(emitSource(text(set("__proto__"), flow(["use __proto__"]))).flows[0].contract.hasAuditRequirements, true);
 });
 
 test("flows without references retain their direct metadata", () => {
   const ast = fixture([decl("Shared", [id("effects:block")])], [id("privacy:block")]);
-  assert.deepEqual(emit(ast).flows[0].contract, meta({ hasPrivacy: true }));
+  assert.throws(() => emit(ast), { code: "FUNGI-GIR-PROVENANCE" });
+  assert.deepEqual(emitSource(text(set("Shared", []), flow(["privacy { secret }"]))).flows[0].contract, meta({ hasPrivacy: true }));
   const f = ast.children[1];
   const direct = meta({ hasPrivacy: true });
   assert.equal(createGirContractSetsReader(ast)(f, direct), direct);
@@ -227,7 +234,7 @@ test("reference and content limits are enforced", () => {
   const names = Array.from({ length: 65 }, (_, i) => "Set" + i);
   const declarations = names.map(n => decl(n));
   const refs = names.map(n => id("use:" + n));
-  assert.deepEqual(emit(fixture(declarations, refs.slice(0, 64))).flows[0].contract, base);
+  assert.deepEqual(emitSource(text(...names.slice(0, 64).map(n => set(n, [])), flow(names.slice(0, 64).map(n => "use " + n)))).flows[0].contract, base);
   assert.throws(() => emit(fixture(declarations, refs)), /reference limit/);
   const many = Array.from({ length: 4096 }, () => id("decl:deny network.read"));
   assert.throws(() => emit(fixture([decl("Shared", [id("rules:block", many)])])), /content limit/);

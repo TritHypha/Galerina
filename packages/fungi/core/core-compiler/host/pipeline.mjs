@@ -401,7 +401,7 @@ export async function runCompilerPipeline(source, options = {}) {
       ...(ovfResult.diagnostics ?? []),
     ];
     // Lowering still runs to preserve its diagnostics; its result is never released after an error.
-    girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries);
+    girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries, { strictUnknownAsError });
     if (diagnosticEmissionK3(beforeEmission) !== 1 || !govOk) throw diagnosticRefusal;
   } catch (error) {
     if (error !== diagnosticRefusal && !(error && error.diagnosticGate === true)) {

@@ -1,0 +1,29 @@
+@version 1
+
+/// Slice 56: direct GIR emission requires parser provenance and full validation.
+/// Verdicts: +1 verified, 0 UNKNOWN withhold, -1 DENY.
+
+pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int
+contract {
+  intent { "Allow direct GIR emission only for an unchanged parsed program that passes validation." }
+  effects {}
+}
+{
+  if provenance != 1 { return -1 }
+  if unchanged != 1 { return -1 }
+  if checked == 0 { return 0 }
+  if checked == 1 { return 1 }
+  return -1
+}
+
+pure flow dpExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  match verdict {
+      1 => return 1
+      _ => return -1
+  }
+}

@@ -32,6 +32,7 @@ import { findGenericArityErrors } from "../../type-assumption-integrity/host/ind
 import { readApiDeclaration, refuseGovernanceDeclaration } from "../../api-declaration-integrity/host/index.mjs";
 import { readPolicyDeclaration } from "../../policy-declaration-integrity/host/index.mjs";
 import { markParseErrors } from "../../diagnostic-emission-gate/host/index.mjs";
+import { recordParsedProgram } from "../../direct-gir-provenance/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -6586,7 +6587,7 @@ export function parseProgram(source, file, options) {
     const result = parser.parse();
     const diagnostics = [...headerDiagnostics, ...lexDiagnostics, ...result.diagnostics];
     return {
-        ast: markParseErrors(result.ast, diagnostics),
+        ast: recordParsedProgram(markParseErrors(result.ast, diagnostics), result.flows, source, file, options),
         diagnostics,
         flows: result.flows,
         versionHeader,

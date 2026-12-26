@@ -14,6 +14,7 @@ import {
 import { buildGirContractMetadata } from "../wasm/build-wasm.mjs";
 import { compileSource } from "../../core-compiler/host/pipeline.mjs";
 import { emitGIR } from "../../core-compiler/host/gir.mjs";
+import { parseProgram } from "../../core-compiler/host/parser.mjs";
 import { upgradeGirV1ToV2, computeGIRV2Hash } from "../../core-compiler/host/gir-v2.mjs";
 import { runPassiveMutations, formatPassiveReport } from "../../mutation-testing/host/passive-runner.mjs";
 
@@ -178,9 +179,11 @@ test("unrelated entries and nested content do not become contract declarations",
 
 test("emitter uses the corrected metadata for supplied syntax trees", () => {
   const f = flowOf([id("privacy:block"), id("effects:block", [id("effect:database.write")])]);
-  const { gir } = emitGIR({ kind: "program", children: [f] }, [
+  assert.throws(() => emitGIR({ kind: "program", children: [f] }, [
     { name: "kernel", qualifier: "pure", declaredEffects: [] },
-  ], []);
+  ], []), { code: "FUNGI-GIR-PROVENANCE" });
+  const parsed = parseProgram(source(["privacy { secret }", "effects { database.write }"]), "kernel.fungi", { requireVersionHeader: true });
+  const { gir } = emitGIR(parsed.ast, parsed.flows, []);
   assert.equal(gir.flows[0].contract.hasPrivacy, true);
   assert.equal(gir.flows[0].contract.effectCount, 1);
 });

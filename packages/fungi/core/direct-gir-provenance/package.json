@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/direct-gir-provenance",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Verified provenance and validation for direct GIR emission",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/direct-gir-provenance.test.mjs"
+  }
+}

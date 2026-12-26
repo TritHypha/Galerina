@@ -1,0 +1,712 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "direct-gir-provenance",
+      "source": "direct_gir_provenance.fungi",
+      "requireAllClasses": false,
+      "tests": [
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            -1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            0,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCheckK3",
+          "args": [
+            2,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpExitK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpExitK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpExitK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "dpCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M2",
+          "claim": "dpCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M3",
+          "claim": "dpCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance < 1 { return -1 }\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M4",
+          "claim": "dpCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if unchanged < 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M5",
+          "claim": "dpCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 1 }\n  if checked == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M6",
+          "claim": "dpCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M7",
+          "claim": "dpCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow dpCheckK3(provenance: Int, unchanged: Int, checked: Int) -> Int\ncontract {\n  intent { \"Allow direct GIR emission only for an unchanged parsed program that passes validation.\" }\n  effects {}\n}\n{\n  if provenance != 1 { return -1 }\n  if unchanged != 1 { return -1 }\n  if checked == 0 { return 0 }\n  if checked == 1 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M8",
+          "claim": "dpExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M9",
+          "claim": "dpExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return 1\n  }\n}\n"
+        }
+      ]
+    }
+  ]
+}

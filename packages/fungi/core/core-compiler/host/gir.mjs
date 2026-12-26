@@ -4,7 +4,8 @@
 // Pure zero-trust host adapter: no regexes, no internal Set/Map, no legacy TS imports.
 import { createHash } from "node:crypto";
 import { girPolicy, withStagedUtf16, mapSnapshot, isMapSnapshot, b } from "./_k3.mjs";
-import { NodeFlags } from "./parser.mjs";
+import { NodeFlags, parseProgram } from "./parser.mjs";
+import { verifyDirectEmission } from "../../direct-gir-provenance/host/index.mjs";
 import { effectsToFlags } from "./type-policy.mjs";
 import { buildTypedArrayLoweringPlan } from "./lowering-plan.mjs";
 import { createGirContractMetadataReader } from "../../gir-contract-metadata/host/index.mjs";
@@ -620,6 +621,19 @@ function accessContent(node) {
 }
 
 export function emitGIR(ast, flows, effectResults, opts = {}) {
+  return lowerGIR(ast, flows, effectResults, opts, true);
+}
+
+// Termination analysis checks lowering coverage only and never releases GIR.
+export function analyzeGirLowering(ast, flows) {
+  const result = lowerGIR(ast, flows, [], {}, false);
+  return Object.freeze({
+    diagnostics: Object.freeze([...result.diagnostics]),
+    flowCount: Array.isArray(result.gir?.flows) ? result.gir.flows.length : 0,
+  });
+}
+
+function lowerGIR(ast, flows, effectResults, opts, release) {
   assertAccessScope(ast);
   // Access blocks may also appear outside a contract, including at module level.
   const pending = [ast];
@@ -792,6 +806,7 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
 
   // Preserve the more specific refusals above; refuse every other parse error here.
   refuseParseErrors(ast);
+  if (release !== false) verifyDirectEmission(ast, flows, opts, parseProgram);
 
   return {
     gir: {

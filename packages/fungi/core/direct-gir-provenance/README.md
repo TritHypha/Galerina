@@ -1,0 +1,22 @@
+# @galerina/direct-gir-provenance
+
+Verified provenance and validation for direct `emitGIR` calls in `packages/fungi/core/core-compiler/host/gir.mjs`.
+
+- `parseProgram` privately records each program AST, its flows and its source. Emission refuses an AST without this record, or one whose AST or flows changed after parsing, with `FUNGI-GIR-PROVENANCE`.
+- A rebuilt AST can be emitted by passing `{ source, file, requireVersionHeader }` as the fourth argument to `emitGIR`. The source is parsed again and must produce the same AST and flows.
+- `analyzeGirLowering` is used by termination analysis. It returns only diagnostics and a flow count, never GIR, and still refuses parse errors.
+- Direct emission runs the same syntax-safety and integer range checks as the compiler pipeline. Pass `strictUnknownAsError: true` to treat unproven overflow as an error. Warnings still allow emission.
+
+The policy in `src/direct_gir_provenance.fungi` compiles to zero-import WASM. The host adapter verifies the pinned SHA-256 hashes of the source, WAT and WASM when the policy is first loaded.
+
+## Verify
+
+Run from this package directory:
+
+```text
+node ../../../../galerina.mjs check src/direct_gir_provenance.fungi --strict-types --strict-governance
+node wasm/build-wasm.mjs
+node --test --test-concurrency=1 tests/direct-gir-provenance.test.mjs
+```
+
+The build script compiles twice and compares the results with the committed artifacts. `node wasm/build-wasm.mjs --write` writes rebuilt artifacts; update the pins in `host/index.mjs` if they change. The tests include the passive mutation catalogue in `src/direct_gir_provenance.fungi.mutations.json`. `.gitattributes` preserves LF line endings.

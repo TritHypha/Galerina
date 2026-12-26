@@ -17,7 +17,7 @@ import { isProxy as lpIsProxy } from "node:util/types";
 import { terminationBranchPolicy, withStagedUtf16, b } from "./_k3.mjs";
 import { lex } from "./lexer.mjs";
 import { parseProgram } from "./parser.mjs";
-import { emitGIR } from "./gir.mjs";
+import { analyzeGirLowering } from "./gir.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_WASM_PATH = path.resolve(HERE, "../wasm/compiler_termination_branch_policy.wasm");
@@ -1015,9 +1015,9 @@ export function proveSourceTerminationAndBranchExits(sourceText, options = {}) {
   let girFlowCount = 0;
   if (sourceParseOkK3 === 1) {
     try {
-      const emitted = emitGIR(parsed.ast, parsed.flows, []);
+      const emitted = analyzeGirLowering(parsed.ast, parsed.flows);
       const girErrors = (emitted.diagnostics ?? []).filter((d) => d.severity === "error");
-      girFlowCount = Array.isArray(emitted.gir?.flows) ? emitted.gir.flows.length : 0;
+      girFlowCount = emitted.flowCount;
       girLoweringOkK3 = girErrors.length === 0 ? 1 : -1;
     } catch {
       girLoweringOkK3 = -1;
