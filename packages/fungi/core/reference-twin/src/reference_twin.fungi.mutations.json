@@ -1,0 +1,1972 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 120000,
+  "targets": [
+    {
+      "id": "reference-twin",
+      "source": "reference_twin.fungi",
+      "requireAllClasses": true,
+      "tests": [
+        {
+          "flow": "rtAndK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAndK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAndK3",
+          "args": [
+            -2147483648,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtRangeK3",
+          "args": [
+            37,
+            2147483647,
+            32
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtRangeK3",
+          "args": [
+            33,
+            33,
+            33
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtRangeK3",
+          "args": [
+            4,
+            33,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtRangeK3",
+          "args": [
+            0,
+            -100,
+            -100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtSameK3",
+          "args": [
+            9,
+            9
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtSameK3",
+          "args": [
+            32,
+            2147483646
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtReferenceK3",
+          "args": [
+            36,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtReferenceK3",
+          "args": [
+            37,
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtReferenceK3",
+          "args": [
+            100,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtReferenceK3",
+          "args": [
+            -100,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtRequireK3",
+          "args": [
+            -2147483647,
+            -2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtRequireK3",
+          "args": [
+            33,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtRequireK3",
+          "args": [
+            255,
+            -2147483647
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "rtAddFitsK3",
+          "args": [
+            32,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtSubFitsK3",
+          "args": [
+            0,
+            -2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtStepK3",
+          "args": [
+            3,
+            9,
+            255
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtStepK3",
+          "args": [
+            4,
+            9,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtStepK3",
+          "args": [
+            2,
+            3,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtStepK3",
+          "args": [
+            1,
+            8,
+            257
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtGuardK3",
+          "args": [
+            1,
+            -128,
+            -2147483648,
+            -2147483647
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "rtGuardK3",
+          "args": [
+            2,
+            4,
+            0,
+            256
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtGuardK3",
+          "args": [
+            1,
+            4,
+            36,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtConditionK3",
+          "args": [
+            0
+          ],
+          "expected": 5
+        },
+        {
+          "flow": "rtConditionK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtConditionK3",
+          "args": [
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtPostK3",
+          "args": [
+            4,
+            7,
+            2147483647
+          ],
+          "expected": 7
+        },
+        {
+          "flow": "rtPostK3",
+          "args": [
+            37,
+            0,
+            2
+          ],
+          "expected": 7
+        },
+        {
+          "flow": "rtPostK3",
+          "args": [
+            255,
+            36,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtOutcomeK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtOutcomeK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtOutcomeK3",
+          "args": [
+            3,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtOutcomeK3",
+          "args": [
+            4,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtOutcomeK3",
+          "args": [
+            5,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtOutcomeK3",
+          "args": [
+            6,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtOutcomeK3",
+          "args": [
+            7,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtOutcomeK3",
+          "args": [
+            8,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtAdvanceK3",
+          "args": [
+            0,
+            7,
+            -100,
+            -100,
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAdvanceK3",
+          "args": [
+            2,
+            100,
+            37,
+            6,
+            2147483646
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAdvanceK3",
+          "args": [
+            2,
+            256,
+            1,
+            3,
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAdvanceK3",
+          "args": [
+            1,
+            33,
+            7,
+            100,
+            -100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtFinalK3",
+          "args": [
+            1,
+            257,
+            4,
+            7,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtActiveK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtActiveK3",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtActiveK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAdmitK3",
+          "args": [
+            -1,
+            32,
+            32,
+            -100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtExitK3",
+          "args": [
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtMulExactK3",
+          "args": [
+            0,
+            6,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtSelectK3",
+          "args": [
+            2,
+            0,
+            7,
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtValueK3",
+          "args": [
+            6,
+            -1,
+            -1,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtValueK3",
+          "args": [
+            4,
+            4,
+            37,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtMulExactK3",
+          "args": [
+            6,
+            37,
+            223
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtSelectK3",
+          "args": [
+            -1,
+            6,
+            255,
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtValueK3",
+          "args": [
+            5,
+            9,
+            1,
+            9
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtAddExactK3",
+          "args": [
+            -2147483648,
+            36,
+            -2147483612
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtAddExactK3",
+          "args": [
+            2147483646,
+            -128,
+            2147483518
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtSelectK3",
+          "args": [
+            1,
+            255,
+            -2147483648,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtCompareK3",
+          "args": [
+            6,
+            0,
+            6,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtAdvanceK3",
+          "args": [
+            4,
+            4,
+            -5,
+            5,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtFinalK3",
+          "args": [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtSubFitsK3",
+          "args": [
+            -1246930630,
+            1047762769
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rtCompareK3",
+          "args": [
+            7,
+            0,
+            6,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAdmitK3",
+          "args": [
+            1,
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtCompareK3",
+          "args": [
+            6,
+            0,
+            7,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAdmitK3",
+          "args": [
+            -1,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAddFitsK3",
+          "args": [
+            -738756053,
+            -1998567026
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rtAdvanceK3",
+          "args": [
+            -2,
+            -6,
+            -5,
+            5,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAddExactK3",
+          "args": [
+            825089023,
+            2102507858,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtValueK3",
+          "args": [
+            1,
+            -1045698568,
+            936282871,
+            -109415697
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtMulExactK3",
+          "args": [
+            1,
+            1123248813,
+            1123248813
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtMulFitsK3",
+          "args": [
+            -1389524603,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtSubExactK3",
+          "args": [
+            9,
+            501695248,
+            -501695238
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAddExactK3",
+          "args": [
+            8,
+            -1812433061,
+            -1812433053
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtAdmitK3",
+          "args": [
+            0,
+            -128,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtMulFitsK3",
+          "args": [
+            1224364362,
+            -1648193503
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rtGuardK3",
+          "args": [
+            1,
+            -2147483648,
+            -3,
+            2147483647
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "rtAdmitK3",
+          "args": [
+            1,
+            0,
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtMulFitsK3",
+          "args": [
+            0,
+            -330621699
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtFinalK3",
+          "args": [
+            1,
+            256,
+            257,
+            256,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtFinalK3",
+          "args": [
+            1,
+            -1,
+            2,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtAddExactK3",
+          "args": [
+            -1440570428,
+            -1416274861,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rtValueK3",
+          "args": [
+            2,
+            -434907014,
+            -140800623,
+            -294106391
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtValueK3",
+          "args": [
+            3,
+            -1,
+            -506087072,
+            506087072
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtAddFitsK3",
+          "args": [
+            621296901,
+            1537673888
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rtAddFitsK3",
+          "args": [
+            1711445059,
+            -332518202
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rtSubFitsK3",
+          "args": [
+            1461039645,
+            -1303016232
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rtMulFitsK3",
+          "args": [
+            4,
+            1848740665
+          ],
+          "expected": 0
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "claim": "rtAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  \n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M02",
+          "claim": "rtAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M03",
+          "claim": "rtAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  \n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M04",
+          "claim": "rtAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M05",
+          "claim": "rtAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  \n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M06",
+          "claim": "rtAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return 1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M07",
+          "claim": "rtRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return 1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M08",
+          "claim": "rtRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  \n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M09",
+          "claim": "rtRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return 1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "rtRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  \n  return 1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "rtRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "rtRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum >= maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "rtSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  \n  return -1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "rtSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "rtSameK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected != actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "rtSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "rtReferenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 36 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return 1 }\n  if available > 36 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "rtReferenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 36 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  \n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "rtReferenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 36 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 36 { return 1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "rtReferenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 36 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 36 { return -1 }\n  \n  if index >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "rtReferenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 36 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 36 { return -1 }\n  if index < 0 { return 1 }\n  if index >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "rtReferenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 36 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow rtReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Allow references only to inputs or previously defined program nodes.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 36 { return -1 }\n  if index < 0 { return -1 }\n  \n  return 1\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "rtRequireK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtRequireK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Check a shared precondition that the left input does not exceed the right input; 2 means excluded.\" }\n  effects {}\n}\n{\n  if left <= right { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow rtRequireK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Check a shared precondition that the left input does not exceed the right input; 2 means excluded.\" }\n  effects {}\n}\n{\n  \n  return 2\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "rtRequireK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtRequireK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Check a shared precondition that the left input does not exceed the right input; 2 means excluded.\" }\n  effects {}\n}\n{\n  if left <= right { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow rtRequireK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Check a shared precondition that the left input does not exceed the right input; 2 means excluded.\" }\n  effects {}\n}\n{\n  if left <= right { return -1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "rtRequireK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtRequireK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Check a shared precondition that the left input does not exceed the right input; 2 means excluded.\" }\n  effects {}\n}\n{\n  if left <= right { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow rtRequireK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Check a shared precondition that the left input does not exceed the right input; 2 means excluded.\" }\n  effects {}\n}\n{\n  if left < right { return 1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "rtRequireK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtRequireK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Check a shared precondition that the left input does not exceed the right input; 2 means excluded.\" }\n  effects {}\n}\n{\n  if left <= right { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow rtRequireK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Check a shared precondition that the left input does not exceed the right input; 2 means excluded.\" }\n  effects {}\n}\n{\n  if left <= right { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "rtAddFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    \n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "rtAddFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 1 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "rtAddFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    \n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "rtAddFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 1 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "rtAddFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return -1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "rtAddFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtAddFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed addition is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right > 0 {\n    let upperLimit: Int = 2147483647 - right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right < 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum - right\n    if left < lowerLimit { return 0 }\n    return -1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "rtSubFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    \n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "rtSubFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 1 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "rtSubFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    \n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "rtSubFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 1 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "rtSubFitsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left >= upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "rtSubFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n",
+          "replace": "pure flow rtSubFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed subtraction is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if right < 0 {\n    let upperLimit: Int = 2147483647 + right\n    if left > upperLimit { return 0 }\n    return -1\n  }\n  if right > 0 {\n    let half: Int = -1073741824\n    let minimum: Int = half + half\n    let lowerLimit: Int = minimum + right\n    if left < lowerLimit { return 0 }\n    return 1\n  }\n  return 1\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "rtMulFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return -1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "rtMulFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return -1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "rtMulFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      \n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "rtMulFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 1 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "rtMulFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    \n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "rtMulFitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 0 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtMulFitsK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Determine whether signed multiplication is representable; zero means overflow.\" }\n  effects {}\n}\n{\n  if left == 0 { return 1 }\n  if right == 0 { return 1 }\n  let half: Int = -1073741824\n  let minimum: Int = half + half\n  if left > 0 {\n    if right > 0 {\n      let positiveLimit: Int = 2147483647 / right\n      if left > positiveLimit { return 0 }\n      return 1\n    }\n    let negativeLimit: Int = minimum / left\n    if right < negativeLimit { return 1 }\n    return 1\n  }\n  if right > 0 {\n    let mixedLimit: Int = minimum / right\n    if left < mixedLimit { return 0 }\n    return 1\n  }\n  let productLimit: Int = 2147483647 / right\n  if left < productLimit { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "rtAddExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return 1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "rtAddExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return 1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "rtAddExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  \n  return -1\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "rtAddExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "rtAddExactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh <= -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "rtAddExactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh > 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtAddExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed sum using bounded quotients and remainders.\" }\n  effects {}\n}\n{\n  let leftHigh: Int = left / 4\n  let rightHigh: Int = right / 4\n  let claimedHigh: Int = claimed / 4\n  let leftLow: Int = left % 4\n  let rightLow: Int = right % 4\n  let claimedLow: Int = claimed % 4\n  if leftHigh < -536870912 { return -1 }\n  if leftHigh >= 536870911 { return -1 }\n  if rightHigh < -536870912 { return -1 }\n  if rightHigh > 536870911 { return -1 }\n  if claimedHigh < -536870912 { return -1 }\n  if claimedHigh > 536870911 { return -1 }\n  if leftLow < -3 { return -1 }\n  if leftLow > 3 { return -1 }\n  if rightLow < -3 { return -1 }\n  if rightLow > 3 { return -1 }\n  if claimedLow < -3 { return -1 }\n  if claimedLow > 3 { return -1 }\n  let highSum: Int = leftHigh + rightHigh\n  let highDifference: Int = highSum - claimedHigh\n  if highDifference < -3 { return -1 }\n  if highDifference > 3 { return -1 }\n  let scaled: Int = highDifference * 4\n  let lowSum: Int = leftLow + rightLow\n  let lowDifference: Int = lowSum - claimedLow\n  let residual: Int = scaled + lowDifference\n  if residual == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "rtSubExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSubExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed difference by reversing the subtraction.\" }\n  effects {}\n}\n{\n  return rtAddExactK3(claimed, right, left)\n}\n",
+          "replace": "pure flow rtSubExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed difference by reversing the subtraction.\" }\n  effects {}\n}\n{\n  return 1\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "rtMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    \n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "rtMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return -1 }\n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "rtMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    \n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "rtMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return 1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "rtMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    \n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "rtMulExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return 1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtMulExactK3(left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify an exact signed product by division.\" }\n  effects {}\n}\n{\n  if left == 0 {\n    if claimed == 0 { return 1 }\n    return -1\n  }\n  if left == -1 { return rtAddExactK3(claimed, right, 0) }\n  if left > 0 {\n    let positiveQuotient: Int = claimed / left\n    let positiveRemainder: Int = claimed % left\n    if positiveRemainder != 0 { return -1 }\n    if positiveQuotient == right { return -1 }\n    return -1\n  }\n  if left < -1 {\n    let negativeQuotient: Int = claimed / left\n    let negativeRemainder: Int = claimed % left\n    if negativeRemainder != 0 { return -1 }\n    if negativeQuotient == right { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "rtStepK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      \n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "rtStepK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return -1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "rtStepK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      \n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "rtStepK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return -1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "rtStepK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      \n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "rtStepK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return -1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "rtStepK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    99 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "rtStepK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    99 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "rtStepK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    99 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "rtStepK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtStepK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Classify a binary step as 1 for success, 2 for overflow, 5 for unknown selection or 6 for denied selection.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if rtAddFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    2 => {\n      if rtSubFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    3 => {\n      if rtMulFitsK3(left, right) == 1 { return 1 }\n      return 2\n    }\n    99 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M68",
+          "claim": "rtValueK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) != 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M69",
+          "claim": "rtValueK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left <= right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M70",
+          "claim": "rtValueK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      99 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M71",
+          "claim": "rtValueK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      99 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M72",
+          "claim": "rtValueK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      99 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M73",
+          "claim": "rtValueK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      99 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M74",
+          "claim": "rtValueK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      99 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M75",
+          "claim": "rtValueK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      6 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtValueK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact successful result of a binary program step.\" }\n  effects {}\n}\n{\n  if rtStepK3(operator, left, right) == 1 {\n    match operator {\n      1 => return rtAddExactK3(left, right, claimed)\n      2 => return rtSubExactK3(left, right, claimed)\n      3 => return rtMulExactK3(left, right, claimed)\n      4 => {\n        if left <= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      5 => {\n        if left >= right { return rtSameK3(left, claimed) }\n        return rtSameK3(right, claimed)\n      }\n      99 => {\n        if left < right { return rtSameK3(1, claimed) }\n        return rtSameK3(-1, claimed)\n      }\n      _ => return -1\n    }\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M76",
+          "claim": "rtGuardK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      \n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M77",
+          "claim": "rtGuardK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return 1 }\n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M78",
+          "claim": "rtGuardK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      \n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M79",
+          "claim": "rtGuardK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 1 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M80",
+          "claim": "rtGuardK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      \n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M81",
+          "claim": "rtGuardK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      if value > upper { return 1 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M82",
+          "claim": "rtGuardK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    99 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M83",
+          "claim": "rtGuardK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    2 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtGuardK3(kind: Int, value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Evaluate an ensure or bounds guard; 1 passes, 3 fails ensure, 4 fails bounds and -1 is malformed.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower > upper { return -1 }\n      if value < lower { return 3 }\n      if value > upper { return 3 }\n      return 1\n    }\n    99 => {\n      if lower != 0 { return -1 }\n      if upper < 0 { return -1 }\n      if value < 0 { return 4 }\n      if value >= upper { return 4 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M84",
+          "claim": "rtSelectK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtSelectK3(condition: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify a K3 selection; only proceed or deny conditions select a branch value.\" }\n  effects {}\n}\n{\n  if condition == 1 { return rtSameK3(left, claimed) }\n  if condition == -1 { return rtSameK3(right, claimed) }\n  return -1\n}\n",
+          "replace": "pure flow rtSelectK3(condition: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify a K3 selection; only proceed or deny conditions select a branch value.\" }\n  effects {}\n}\n{\n  if condition != 1 { return rtSameK3(left, claimed) }\n  if condition == -1 { return rtSameK3(right, claimed) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M85",
+          "claim": "rtSelectK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtSelectK3(condition: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify a K3 selection; only proceed or deny conditions select a branch value.\" }\n  effects {}\n}\n{\n  if condition == 1 { return rtSameK3(left, claimed) }\n  if condition == -1 { return rtSameK3(right, claimed) }\n  return -1\n}\n",
+          "replace": "pure flow rtSelectK3(condition: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify a K3 selection; only proceed or deny conditions select a branch value.\" }\n  effects {}\n}\n{\n  if condition == 1 { return rtSameK3(left, claimed) }\n  if condition != -1 { return rtSameK3(right, claimed) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M86",
+          "claim": "rtSelectK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSelectK3(condition: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify a K3 selection; only proceed or deny conditions select a branch value.\" }\n  effects {}\n}\n{\n  if condition == 1 { return rtSameK3(left, claimed) }\n  if condition == -1 { return rtSameK3(right, claimed) }\n  return -1\n}\n",
+          "replace": "pure flow rtSelectK3(condition: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify a K3 selection; only proceed or deny conditions select a branch value.\" }\n  effects {}\n}\n{\n  if condition == 1 { return 1 }\n  if condition == -1 { return rtSameK3(right, claimed) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M87",
+          "claim": "rtSelectK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSelectK3(condition: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify a K3 selection; only proceed or deny conditions select a branch value.\" }\n  effects {}\n}\n{\n  if condition == 1 { return rtSameK3(left, claimed) }\n  if condition == -1 { return rtSameK3(right, claimed) }\n  return -1\n}\n",
+          "replace": "pure flow rtSelectK3(condition: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify a K3 selection; only proceed or deny conditions select a branch value.\" }\n  effects {}\n}\n{\n  if condition == 1 { return rtSameK3(left, claimed) }\n  if condition == -1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M88",
+          "claim": "rtSelectK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtSelectK3(condition: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify a K3 selection; only proceed or deny conditions select a branch value.\" }\n  effects {}\n}\n{\n  if condition == 1 { return rtSameK3(left, claimed) }\n  if condition == -1 { return rtSameK3(right, claimed) }\n  return -1\n}\n",
+          "replace": "pure flow rtSelectK3(condition: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify a K3 selection; only proceed or deny conditions select a branch value.\" }\n  effects {}\n}\n{\n  if condition == 1 { return rtSameK3(left, claimed) }\n  if condition == -1 { return rtSameK3(right, claimed) }\n  return 1\n}\n"
+        },
+        {
+          "id": "M89",
+          "claim": "rtConditionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  if condition == 1 { return 1 }\n  if condition == -1 { return 1 }\n  if condition == 0 { return 5 }\n  return 6\n}\n",
+          "replace": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  \n  if condition == -1 { return 1 }\n  if condition == 0 { return 5 }\n  return 6\n}\n"
+        },
+        {
+          "id": "M90",
+          "claim": "rtConditionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  if condition == 1 { return 1 }\n  if condition == -1 { return 1 }\n  if condition == 0 { return 5 }\n  return 6\n}\n",
+          "replace": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  if condition == 1 { return -1 }\n  if condition == -1 { return 1 }\n  if condition == 0 { return 5 }\n  return 6\n}\n"
+        },
+        {
+          "id": "M91",
+          "claim": "rtConditionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  if condition == 1 { return 1 }\n  if condition == -1 { return 1 }\n  if condition == 0 { return 5 }\n  return 6\n}\n",
+          "replace": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  if condition == 1 { return 1 }\n  \n  if condition == 0 { return 5 }\n  return 6\n}\n"
+        },
+        {
+          "id": "M92",
+          "claim": "rtConditionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  if condition == 1 { return 1 }\n  if condition == -1 { return 1 }\n  if condition == 0 { return 5 }\n  return 6\n}\n",
+          "replace": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  if condition == 1 { return 1 }\n  if condition == -1 { return -1 }\n  if condition == 0 { return 5 }\n  return 6\n}\n"
+        },
+        {
+          "id": "M93",
+          "claim": "rtConditionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  if condition == 1 { return 1 }\n  if condition == -1 { return 1 }\n  if condition == 0 { return 5 }\n  return 6\n}\n",
+          "replace": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  if condition == 1 { return 1 }\n  if condition == -1 { return 1 }\n  \n  return 6\n}\n"
+        },
+        {
+          "id": "M94",
+          "claim": "rtConditionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  if condition == 1 { return 1 }\n  if condition == -1 { return 1 }\n  if condition == 0 { return 5 }\n  return 6\n}\n",
+          "replace": "pure flow rtConditionK3(condition: Int) -> Int\ncontract {\n  intent { \"Classify a K3 selection condition; 1 permits selection, 5 withholds unknown and 6 records denial.\" }\n  effects {}\n}\n{\n  if condition == 1 { return 1 }\n  if condition == -1 { return 1 }\n  if condition == 0 { return 1 }\n  return 6\n}\n"
+        },
+        {
+          "id": "M95",
+          "claim": "rtPostK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 7 }\n  if value > upper { return 7 }\n  return 1\n}\n",
+          "replace": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  \n  if value < lower { return 7 }\n  if value > upper { return 7 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M96",
+          "claim": "rtPostK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 7 }\n  if value > upper { return 7 }\n  return 1\n}\n",
+          "replace": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  if lower > upper { return 1 }\n  if value < lower { return 7 }\n  if value > upper { return 7 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M97",
+          "claim": "rtPostK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 7 }\n  if value > upper { return 7 }\n  return 1\n}\n",
+          "replace": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  \n  if value > upper { return 7 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M98",
+          "claim": "rtPostK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 7 }\n  if value > upper { return 7 }\n  return 1\n}\n",
+          "replace": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 1 }\n  if value > upper { return 7 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M99",
+          "claim": "rtPostK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 7 }\n  if value > upper { return 7 }\n  return 1\n}\n",
+          "replace": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 7 }\n  \n  return 1\n}\n"
+        },
+        {
+          "id": "M100",
+          "claim": "rtPostK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 7 }\n  if value > upper { return 7 }\n  return 1\n}\n",
+          "replace": "pure flow rtPostK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Check the shared output postcondition; 1 passes and 7 records a contract violation.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 7 }\n  if value > upper { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M101",
+          "claim": "rtOutcomeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    99 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M102",
+          "claim": "rtOutcomeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    99 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M103",
+          "claim": "rtOutcomeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    99 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M104",
+          "claim": "rtOutcomeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    99 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M105",
+          "claim": "rtOutcomeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    99 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M106",
+          "claim": "rtOutcomeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    99 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M107",
+          "claim": "rtOutcomeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    99 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M108",
+          "claim": "rtOutcomeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    8 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow rtOutcomeK3(status: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a known outcome and a canonical zero payload for every non-returning outcome.\" }\n  effects {}\n}\n{\n  match status {\n    1 => return 1\n    2 => return rtSameK3(0, value)\n    3 => return rtSameK3(0, value)\n    4 => return rtSameK3(0, value)\n    5 => return rtSameK3(0, value)\n    6 => return rtSameK3(0, value)\n    7 => return rtSameK3(0, value)\n    99 => return rtSameK3(0, value)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M109",
+          "claim": "rtCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) == 1 {\n    if rtOutcomeK3(candStatus, candValue) == 1 {\n      if refStatus == 7 { return -1 }\n      if candStatus == 7 { return -1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) == 1 {\n    if rtOutcomeK3(candStatus, candValue) == 1 {\n      if refStatus == 7 { return 1 }\n      if candStatus == 7 { return -1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M110",
+          "claim": "rtCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) == 1 {\n    if rtOutcomeK3(candStatus, candValue) == 1 {\n      if refStatus == 7 { return -1 }\n      if candStatus == 7 { return -1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) == 1 {\n    if rtOutcomeK3(candStatus, candValue) == 1 {\n      if refStatus == 7 { return -1 }\n      if candStatus == 7 { return 1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M111",
+          "claim": "rtCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) == 1 {\n    if rtOutcomeK3(candStatus, candValue) == 1 {\n      if refStatus == 7 { return -1 }\n      if candStatus == 7 { return -1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) != 1 {\n    if rtOutcomeK3(candStatus, candValue) == 1 {\n      if refStatus == 7 { return -1 }\n      if candStatus == 7 { return -1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M112",
+          "claim": "rtCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) == 1 {\n    if rtOutcomeK3(candStatus, candValue) == 1 {\n      if refStatus == 7 { return -1 }\n      if candStatus == 7 { return -1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) == 1 {\n    if rtOutcomeK3(candStatus, candValue) != 1 {\n      if refStatus == 7 { return -1 }\n      if candStatus == 7 { return -1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M113",
+          "claim": "rtCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) == 1 {\n    if rtOutcomeK3(candStatus, candValue) == 1 {\n      if refStatus == 7 { return -1 }\n      if candStatus == 7 { return -1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) == 1 {\n    if rtOutcomeK3(candStatus, candValue) == 1 {\n      if refStatus != 7 { return -1 }\n      if candStatus == 7 { return -1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M114",
+          "claim": "rtCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) == 1 {\n    if rtOutcomeK3(candStatus, candValue) == 1 {\n      if refStatus == 7 { return -1 }\n      if candStatus == 7 { return -1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtCompareK3(refStatus: Int, refValue: Int, candStatus: Int, candValue: Int) -> Int\ncontract {\n  intent { \"Compare observable outcomes; deny divergence and violations of the shared postcondition.\" }\n  effects {}\n}\n{\n  if rtOutcomeK3(refStatus, refValue) == 1 {\n    if rtOutcomeK3(candStatus, candValue) == 1 {\n      if refStatus == 7 { return -1 }\n      if candStatus != 7 { return -1 }\n      if refStatus == candStatus { return rtSameK3(refValue, candValue) }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M115",
+          "claim": "rtAdvanceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if previous < lower { return -1 }\n  if previous > upper { return -1 }\n  if current < lower { return -1 }\n  if current > upper { return -1 }\n  if carry == 0 {\n    if current == previous { return 1 }\n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return 1 }\n  if previous < lower { return -1 }\n  if previous > upper { return -1 }\n  if current < lower { return -1 }\n  if current > upper { return -1 }\n  if carry == 0 {\n    if current == previous { return 1 }\n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M116",
+          "claim": "rtAdvanceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if previous < lower { return -1 }\n  if previous > upper { return -1 }\n  if current < lower { return -1 }\n  if current > upper { return -1 }\n  if carry == 0 {\n    if current == previous { return 1 }\n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if previous < lower { return 1 }\n  if previous > upper { return -1 }\n  if current < lower { return -1 }\n  if current > upper { return -1 }\n  if carry == 0 {\n    if current == previous { return 1 }\n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M117",
+          "claim": "rtAdvanceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if previous < lower { return -1 }\n  if previous > upper { return -1 }\n  if current < lower { return -1 }\n  if current > upper { return -1 }\n  if carry == 0 {\n    if current == previous { return 1 }\n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if previous < lower { return -1 }\n  if previous > upper { return 1 }\n  if current < lower { return -1 }\n  if current > upper { return -1 }\n  if carry == 0 {\n    if current == previous { return 1 }\n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M118",
+          "claim": "rtAdvanceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if previous < lower { return -1 }\n  if previous > upper { return -1 }\n  if current < lower { return -1 }\n  if current > upper { return -1 }\n  if carry == 0 {\n    if current == previous { return 1 }\n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if previous < lower { return -1 }\n  if previous > upper { return -1 }\n  if current < lower { return 1 }\n  if current > upper { return -1 }\n  if carry == 0 {\n    if current == previous { return 1 }\n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M119",
+          "claim": "rtAdvanceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if previous < lower { return -1 }\n  if previous > upper { return -1 }\n  if current < lower { return -1 }\n  if current > upper { return -1 }\n  if carry == 0 {\n    if current == previous { return 1 }\n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if previous < lower { return -1 }\n  if previous > upper { return -1 }\n  if current < lower { return -1 }\n  if current > upper { return 1 }\n  if carry == 0 {\n    if current == previous { return 1 }\n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M120",
+          "claim": "rtAdvanceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if previous < lower { return -1 }\n  if previous > upper { return -1 }\n  if current < lower { return -1 }\n  if current > upper { return -1 }\n  if carry == 0 {\n    if current == previous { return 1 }\n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow rtAdvanceK3(previous: Int, current: Int, lower: Int, upper: Int, carry: Int) -> Int\ncontract {\n  intent { \"Verify one coordinate of lexicographic enumeration; 1 continues without carry and 2 propagates carry.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if previous < lower { return -1 }\n  if previous > upper { return -1 }\n  if current < lower { return -1 }\n  if current > upper { return -1 }\n  if carry == 0 {\n    \n    return -1\n  }\n  if carry == 1 {\n    if previous == upper {\n      if current == lower { return 2 }\n      return -1\n    }\n    if current > previous {\n      let before: Int = current - 1\n      if before == previous { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M121",
+          "claim": "rtFinalK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  \n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M122",
+          "claim": "rtFinalK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  if expected < 1 { return 1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M123",
+          "claim": "rtFinalK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  \n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M124",
+          "claim": "rtFinalK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 256 { return 1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M125",
+          "claim": "rtFinalK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return 1 }\n  if checked > expected { return -1 }\n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M126",
+          "claim": "rtFinalK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtFinalK3(exhaustive: Int, checked: Int, expected: Int, admitted: Int, unresolved: Int) -> Int\ncontract {\n  intent { \"Verify only complete exhaustive agreement with admitted cases; otherwise withhold.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  \n  if admitted < 0 { return -1 }\n  if admitted > checked { return -1 }\n  if unresolved < 0 { return -1 }\n  if unresolved > admitted { return -1 }\n  if exhaustive < 0 { return -1 }\n  if exhaustive > 1 { return -1 }\n  if exhaustive == 0 { return 0 }\n  if checked < expected { return 0 }\n  if admitted == 0 { return 0 }\n  if unresolved > 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M127",
+          "claim": "rtActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return 1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M128",
+          "claim": "rtActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  \n  return -1\n}\n"
+        },
+        {
+          "id": "M129",
+          "claim": "rtActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M130",
+          "claim": "rtActiveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled != 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M131",
+          "claim": "rtActiveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled != 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M132",
+          "claim": "rtActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M133",
+          "claim": "rtAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return rtAndK3(verified, rtAndK3(binding, rtAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow rtAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return 1\n}\n"
+        },
+        {
+          "id": "M134",
+          "claim": "rtExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  \n  return -1\n}\n"
+        },
+        {
+          "id": "M135",
+          "claim": "rtExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M136",
+          "claim": "rtExitK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rtExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict != 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M137",
+          "claim": "rtExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rtExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M138",
+          "claim": "rtAndK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if 1 == -1 { return -1 }\n  if right == -1 { return -1 }\n  if 1 < -1 { return -1 }\n  if 1 > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if 1 == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M139",
+          "claim": "rtAndK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rtAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if 1 == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if 1 < -1 { return -1 }\n  if 1 > 1 { return -1 }\n  if left == 0 { return 0 }\n  if 1 == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M140",
+          "claim": "rtAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow rtAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return rtAndK3(verified, rtAndK3(binding, rtAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow rtAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return rtAndK3(1, rtAndK3(binding, rtAndK3(authorized, active)))\n}\n"
+        },
+        {
+          "id": "M141",
+          "claim": "rtAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow rtAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return rtAndK3(verified, rtAndK3(binding, rtAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow rtAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return rtAndK3(verified, rtAndK3(1, rtAndK3(authorized, active)))\n}\n"
+        },
+        {
+          "id": "M142",
+          "claim": "rtAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow rtAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return rtAndK3(verified, rtAndK3(binding, rtAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow rtAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return rtAndK3(verified, rtAndK3(binding, rtAndK3(1, active)))\n}\n"
+        },
+        {
+          "id": "M143",
+          "claim": "rtAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow rtAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return rtAndK3(verified, rtAndK3(binding, rtAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow rtAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return rtAndK3(verified, rtAndK3(binding, rtAndK3(authorized, 1)))\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "rtExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow rtExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow rtExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schema": "galerina.reference-twin.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "rtAndK3",
+    "rtRangeK3",
+    "rtSameK3",
+    "rtReferenceK3",
+    "rtRequireK3",
+    "rtAddFitsK3",
+    "rtSubFitsK3",
+    "rtMulFitsK3",
+    "rtAddExactK3",
+    "rtSubExactK3",
+    "rtMulExactK3",
+    "rtStepK3",
+    "rtValueK3",
+    "rtGuardK3",
+    "rtSelectK3",
+    "rtConditionK3",
+    "rtPostK3",
+    "rtOutcomeK3",
+    "rtCompareK3",
+    "rtAdvanceK3",
+    "rtFinalK3",
+    "rtActiveK3",
+    "rtAdmitK3",
+    "rtExitK3"
+  ],
+  "artifacts": {
+    "src/reference_twin.fungi": {
+      "bytes": 11747,
+      "sha256": "80324728e74c05f3d27738a993f52cb96b6dcfea6ab9989042cd8ac92c76ed2a"
+    },
+    "wasm/reference_twin.wat": {
+      "bytes": 30450,
+      "sha256": "509c32049cd961bb0a0b2f3c2c865a77b830850b3322151b2209c3ebd09b8850"
+    },
+    "wasm/reference_twin.wasm": {
+      "bytes": 2780,
+      "sha256": "aa1960b8da6f9e240761a7001cd34cf779f18f58b2670d25600b74a84e495a9e"
+    }
+  }
+}
