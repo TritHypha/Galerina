@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/wgsl-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent zero-trust verification of WGSL lowering and passive routing for lockstep-pure GIR v2 kernels",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/wgsl-backend.test.mjs"
+  }
+}

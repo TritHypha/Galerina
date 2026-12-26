@@ -1,0 +1,47 @@
+{
+  "schema": "galerina.wgsl-backend.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "wgAndK3",
+    "wgRangeK3",
+    "wgSameK3",
+    "wgReferenceK3",
+    "wgNodeK3",
+    "wgCustodyK3",
+    "wgGenerationK3",
+    "wgPurityK3",
+    "wgMatrixSizeK3",
+    "wgMatrixOpsK3",
+    "wgBytesK3",
+    "wgAddBytesK3",
+    "wgDispatchK3",
+    "wgBindingK3",
+    "wgParallelWorkK3",
+    "wgMatrixWorkK3",
+    "wgPlanK3",
+    "wgRouteK3",
+    "wgDecodeK3",
+    "wgStepK3",
+    "wgMatrixStepK3",
+    "wgCoverageK3",
+    "wgActiveK3",
+    "wgAdmitK3",
+    "wgExitK3"
+  ],
+  "artifacts": {
+    "src/wgsl_backend.fungi": {
+      "bytes": 10845,
+      "sha256": "14fa04ffc402aba1477505485deeb10c278f740f4ab1e28843a316db163eca85"
+    },
+    "wasm/wgsl_backend.wat": {
+      "bytes": 27736,
+      "sha256": "90701628eb918d2e585ac3ef5a989cd83b823fa6a654899b3d2712c7ad64b301"
+    },
+    "wasm/wgsl_backend.wasm": {
+      "bytes": 2701,
+      "sha256": "3c1e53c999f591e1a32ba3800698d5a160583fd15fef5a42d47bde821decce0e"
+    }
+  }
+}
