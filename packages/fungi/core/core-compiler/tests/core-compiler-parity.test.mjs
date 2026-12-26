@@ -20,7 +20,8 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.equal(manifest.schema, "galerina.core-compiler.wasm-manifest.v1");
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
-    ["compiler_diagnostics_policy", "compiler_driver_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_gir_v2_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_self_hosted_fixpoint", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
+    ["compiler_diagnostics_policy", "compiler_driver_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_gir_v2_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_self_hosted_fixpoint", "compiler_syntax_safety", "compiler_type_policy",
+    "compiler_v2_lowering_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -1569,7 +1570,7 @@ test("Slice 8: compiler_driver_policy.wasm & host/pipeline.mjs K3 truth tables, 
   assert.equal(chk.girHash, r.girHash);
 });
 
-test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergence, 22-WASM self-compile, RD-0528 gate, and host hygiene", async () => {
+test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergence, 23-WASM self-compile, RD-0528 gate, and host hygiene", async () => {
   const fpMod = coreCompiler.wasmModules.selfHostedFixpoint;
 
   // K3 truth tables
@@ -1609,7 +1610,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   // Live 21-module core-compiler WASM self-compile fixpoint
   const sc = await coreCompiler.runSelfCompileWasmFixpoint({ coreCompilerDir: PKG_ROOT });
   assert.equal(sc.converged, true);
-  assert.equal(sc.moduleCount, 22);
+  assert.equal(sc.moduleCount, 23);
 
   // RD-0528 Tier 1 / Tier 2 & Stage 0 Decision 2 gate
   const rdCurrent = coreCompiler.evaluateRd0528Gate({
@@ -1650,7 +1651,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
-  assert.equal(hygiene.wasmModuleCount, 22);
+  assert.equal(hygiene.wasmModuleCount, 23);
 });
 
 test("Slice V2-1: compiler_gir_v2_policy.wasm dual schema gate, 7 GIR v2 node families, budget K3, lossless v1->v2->v1 round-trip, canonical hash, and 23-file host hygiene", async () => {
@@ -1831,9 +1832,245 @@ test("Slice V2-1: compiler_gir_v2_policy.wasm dual schema gate, 7 GIR v2 node fa
 
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
-  assert.equal(hygiene.hostModuleCount, 23);
-  assert.equal(hygiene.wasmModuleCount, 22);
+  assert.equal(hygiene.hostModuleCount, 24);
+  assert.equal(hygiene.wasmModuleCount, 23);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
+});
+
+test("Slice V2-2: compiler_v2_lowering_policy.wasm FUNGI-INT-OVF-002 v2 narrowing, certificates, hygienic locals, BitOps32, Slice.equals, and structured else { continue }", async () => {
+  // 1. Zero-import WASM module & export surface check
+  const wasmBytes = fs.readFileSync(path.join(PKG_ROOT, "wasm", "compiler_v2_lowering_policy.wasm"));
+  const mod = new WebAssembly.Module(wasmBytes);
+  assert.equal(WebAssembly.Module.imports(mod).length, 0);
+  const v2Low = coreCompiler.wasmModules.v2LoweringPolicy;
+  assert.equal(typeof v2Low.narrowRelBoundVerdictK3, "function");
+  assert.equal(typeof v2Low.narrowCompoundGateK3, "function");
+  assert.equal(typeof v2Low.loopAccumulatorGateK3, "function");
+  assert.equal(typeof v2Low.certificateElideGateK3, "function");
+  assert.equal(typeof v2Low.hygienicSlotCollisionGateK3, "function");
+  assert.equal(typeof v2Low.bitops32LoweringGateK3, "function");
+  assert.equal(typeof v2Low.sliceEqualsBytesK3, "function");
+  assert.equal(typeof v2Low.structuredLoopContinueGateK3, "function");
+
+  // 2. FUNGI-INT-OVF-002 v2: path-sensitive relational, &&, || (De Morgan), and loop accumulators
+  const env0 = {
+    x: { lo: -100n, hi: 1000n },
+    lim: { lo: 0n, hi: 256n },
+    dot: { lo: 0n, hi: 500n },
+    len: { lo: 1n, hi: 128n },
+  };
+  // x >= 0 && x <= lim
+  const conjTrue = coreCompiler.narrowByConditionV2(env0, {
+    kind: "and",
+    left: { kind: "rel", left: "x", op: ">=", right: 0n },
+    right: { kind: "rel", left: "x", op: "<=", right: "lim" },
+  }, true);
+  assert.equal(conjTrue.verdict, 1);
+  assert.equal(conjTrue.env.x.lo, 0n);
+  assert.equal(conjTrue.env.x.hi, 256n);
+
+  // Linear offset relational bound: dot < len - 1
+  const relOffset = coreCompiler.narrowByConditionV2(env0, {
+    kind: "rel",
+    left: "dot",
+    op: "<",
+    right: "len",
+    offset: -1n,
+  }, true);
+  assert.equal(relOffset.verdict, 1);
+  assert.equal(relOffset.env.dot.hi, 126n);
+
+  // De Morgan false branch of (x < 0 || x >= 100) => (x >= 0 && x < 100)
+  const disjFalse = coreCompiler.narrowByConditionV2(env0, {
+    kind: "or",
+    left: { kind: "rel", left: "x", op: "<", right: 0n },
+    right: { kind: "rel", left: "x", op: ">=", right: 100n },
+  }, false);
+  assert.equal(disjFalse.verdict, 1);
+  assert.equal(disjFalse.env.x.lo, 0n);
+  assert.equal(disjFalse.env.x.hi, 99n);
+
+  // Bounded loop-accumulator inductive proof (eliminates stickyDiffFlag / addPos friction)
+  const accOk = coreCompiler.proveLoopAccumulatorV2({
+    accLo: 0n,
+    accHi: 0n,
+    maxIters: 32768n,
+    deltaLo: 0n,
+    deltaHi: 1n,
+  });
+  assert.equal(accOk.verdict, 1);
+  assert.equal(accOk.minAcc, 0n);
+  assert.equal(accOk.maxAcc, 32768n);
+
+  // Advisory interval certificate v2 (galerina.k3.interval-certificate.v2)
+  assert.equal(coreCompiler.solverClaimAloneK3(1), 0);
+  const validCert = {
+    schema: coreCompiler.INTERVAL_CERTIFICATE_V2_SCHEMA,
+    obligation: "slice_v2_2.loop_acc.diffCount",
+    lo: 0n,
+    hi: 32768n,
+    boundLo: 0n,
+    boundHi: 65536n,
+    claimed: 1,
+    digest: "",
+  };
+  validCert.digest = coreCompiler.computeIntervalCertificateV2Digest(validCert);
+  const certRes = coreCompiler.verifyIntervalCertificateV2(validCert);
+  assert.equal(certRes.verdict, 1);
+  assert.equal(certRes.bindingValid, true);
+  assert.equal(certRes.recheckValid, true);
+
+  // 3. Hygienic local lowering ($u_<name> vs $param_<idx>_<name>, no $pN collisions)
+  assert.equal(coreCompiler.isLegacySyntheticParamNameWasm("p0"), true);
+  assert.equal(coreCompiler.isLegacySyntheticParamNameWasm("$p3"), true);
+  assert.equal(coreCompiler.isLegacySyntheticParamNameWasm("$u_p0"), false);
+  const localSlot = coreCompiler.mangleHygienicLocal("p0");
+  const scopedSlot = coreCompiler.mangleHygienicLocal("p0", "s1");
+  const paramSlot = coreCompiler.mangleHygienicParam(0, "p0");
+  assert.equal(localSlot, "$u_p0");
+  assert.equal(scopedSlot, "$u_s1_p0");
+  assert.equal(paramSlot, "$param_0_p0");
+  assert.equal(coreCompiler.validateHygienicSlotsK3([paramSlot, localSlot, scopedSlot]), 1);
+
+  // 4. BitOps32 (WebAssembly Core Spec 0x71..0x78) & Slice.equals constant-scan equality
+  assert.equal(coreCompiler.bitops32OpcodeByte("and32"), 0x71);
+  assert.equal(coreCompiler.bitops32OpcodeByte("or32"), 0x72);
+  assert.equal(coreCompiler.bitops32OpcodeByte("xor32"), 0x73);
+  assert.equal(coreCompiler.bitops32OpcodeByte("shl32"), 0x74);
+  assert.equal(coreCompiler.bitops32OpcodeByte("shrS32"), 0x75);
+  assert.equal(coreCompiler.bitops32OpcodeByte("shrU32"), 0x76);
+  assert.equal(coreCompiler.bitops32OpcodeByte("rotl32"), 0x77);
+  assert.equal(coreCompiler.bitops32OpcodeByte("rotr32"), 0x78);
+
+  assert.equal(coreCompiler.evalBitOps32("and32", 0xF0F0, 0x0FF0).value, 0x00F0);
+  assert.equal(coreCompiler.evalBitOps32("or32", 0xF000, 0x000F).value, 0xF00F);
+  assert.equal(coreCompiler.evalBitOps32("xor32", 0xAAAA, 0xFFFF).value, 0x5555);
+  assert.equal(coreCompiler.evalBitOps32("shl32", 1, 5).value, 32);
+  assert.equal(coreCompiler.evalBitOps32("shrS32", -16, 2).value, -4);
+  assert.equal(coreCompiler.evalBitOps32("shrU32", -16, 2).value, 1073741820);
+  assert.equal(coreCompiler.evalBitOps32("rotl32", 1, 31).value, -2147483648);
+  assert.equal(coreCompiler.evalBitOps32("rotr32", 1, 1).value, -2147483648);
+  // Explicitly masked shift count (> 31) is admitted with mod-32 semantics
+  assert.equal(coreCompiler.evalBitOps32("shl32", 1, 35, { isExplicitlyMasked: true }).value, 8);
+
+  // Slice.equals constant-footprint byte equality in zero-import WASM
+  const encUtf8 = new TextEncoder();
+  assert.equal(coreCompiler.sliceEqualsBytesK3(new Uint8Array(0), new Uint8Array(0)), 1);
+  assert.equal(coreCompiler.sliceEqualsBytesK3(encUtf8.encode("fungi.gir.v2"), encUtf8.encode("fungi.gir.v2")), 1);
+  assert.equal(coreCompiler.sliceEqualsBytesK3(encUtf8.encode("fungi.gir.v2"), encUtf8.encode("fungi.gir.v1")), -1);
+  assert.equal(coreCompiler.sliceEqualsBytesK3(encUtf8.encode("abc"), encUtf8.encode("abcd")), -1);
+
+  // 5. Structured loop continuation (else { continue }) with explicit K3 exit preservation
+  const loopSpec = {
+    inBoundedWhile: true,
+    hasProvenBound: true,
+    thenArmKind: coreCompiler.STRUCTURED_ARM_KIND.RETURN,
+    elseArmKind: coreCompiler.STRUCTURED_ARM_KIND.CONTINUE,
+    hasBreak: false,
+    hasElseIf: false,
+    hasTryCatch: false,
+    hasNullOrNaN: false,
+    loopLabel: "scan",
+  };
+  assert.equal(coreCompiler.validateStructuredLoopContinueK3(loopSpec), 1);
+  const lowered = coreCompiler.lowerStructuredWhileContinueWat(loopSpec);
+  assert.equal(lowered.verdict, 1);
+  assert.ok(lowered.wat.includes("(loop $loop_scan"));
+  assert.ok(lowered.wat.includes("(else (br $loop_scan))"));
+
+  // 6. Linear-memory zero-scrubbing & 24-file host hygiene audit
+  const memAfter = new Uint8Array(v2Low.memory.buffer).subarray(0, 256);
+  assert.ok(memAfter.every((byte) => byte === 0), "v2LoweringPolicy linear memory must be zero-scrubbed");
+
+  const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
+  assert.equal(hygiene.ok, true);
+  assert.equal(hygiene.hostModuleCount, 24);
+  assert.equal(hygiene.wasmModuleCount, 23);
+  assert.equal(hygiene.tsImportCount, 0);
+  assert.equal(hygiene.regexCount, 0);
+  assert.equal(hygiene.setMapCount, 0);
+});
+
+test("Slice V2-2 mutation tests: dropping/bypassing K3 exits, bounds, overflow, taint, hygiene, or certificate checks fails closed", async () => {
+  const validLoop = {
+    inBoundedWhile: true,
+    hasProvenBound: true,
+    thenArmKind: coreCompiler.STRUCTURED_ARM_KIND.RETURN,
+    elseArmKind: coreCompiler.STRUCTURED_ARM_KIND.CONTINUE,
+    hasBreak: false,
+    hasElseIf: false,
+    hasTryCatch: false,
+    hasNullOrNaN: false,
+  };
+
+  // Mutation A: dropped/bypassed K3 exit or forbidden control flow -> must fail closed (-1 or 0)
+  assert.equal(coreCompiler.validateStructuredLoopContinueK3({ ...validLoop, elseArmKind: coreCompiler.STRUCTURED_ARM_KIND.FALLTHROUGH }), -1);
+  assert.equal(coreCompiler.validateStructuredLoopContinueK3({ ...validLoop, thenArmKind: coreCompiler.STRUCTURED_ARM_KIND.FALLTHROUGH }), -1);
+  assert.equal(coreCompiler.validateStructuredLoopContinueK3({ ...validLoop, inBoundedWhile: false }), -1);
+  assert.equal(coreCompiler.validateStructuredLoopContinueK3({ ...validLoop, hasBreak: true }), -1);
+  assert.equal(coreCompiler.validateStructuredLoopContinueK3({ ...validLoop, hasElseIf: true }), -1);
+  assert.equal(coreCompiler.validateStructuredLoopContinueK3({ ...validLoop, hasTryCatch: true }), -1);
+  assert.equal(coreCompiler.validateStructuredLoopContinueK3({ ...validLoop, hasNullOrNaN: true }), -1);
+  assert.equal(coreCompiler.validateStructuredLoopContinueK3({ ...validLoop, hasProvenBound: false }), 0);
+
+  // Mutation B: bypassed Slice.equals bounds or trust checks -> must fail closed (-1 or 0)
+  assert.equal(coreCompiler.sliceEqualsContractGateK3(-1, 4, 32768, 1, 1), -1);
+  assert.equal(coreCompiler.sliceEqualsContractGateK3(32769, 32769, 32768, 1, 1), -1);
+  assert.equal(coreCompiler.sliceEqualsBytesK3(new Uint8Array([1, 2]), new Uint8Array([1, 2]), { trustAK3: 0 }), 0);
+  assert.equal(coreCompiler.sliceEqualsBytesK3(new Uint8Array([1, 2]), new Uint8Array([1, 2]), { trustBK3: -1 }), -1);
+  // Single-byte mutations at first, middle, and last positions
+  const baseBytes = new Uint8Array([10, 20, 30, 40, 50]);
+  for (const pos of [0, 2, 4]) {
+    const mutated = new Uint8Array(baseBytes);
+    mutated[pos] = mutated[pos] ^ 1;
+    assert.equal(coreCompiler.sliceEqualsBytesK3(baseBytes, mutated), -1);
+  }
+
+  // Mutation C: bypassed overflow, shift-count, or secret-taint checks -> must fail closed (-1 or 0)
+  assert.equal(coreCompiler.proveLoopAccumulatorV2({ accLo: 2147483640n, accHi: 2147483640n, maxIters: 8n, deltaLo: 0n, deltaHi: 1n }).verdict, -1);
+  assert.equal(coreCompiler.proveLoopAccumulatorV2({ accLo: -2147483640n, accHi: -2147483640n, maxIters: 9n, deltaLo: -1n, deltaHi: 0n }).verdict, -1);
+  assert.equal(coreCompiler.proveLoopAccumulatorV2({ accLo: 0n, accHi: 0n, maxIters: undefined, deltaLo: 0n, deltaHi: 1n }).verdict, 0);
+  assert.equal(coreCompiler.evalBitOps32("shl32", 1, 32).verdict, -1);
+  assert.equal(coreCompiler.evalBitOps32("shl32", 1, -1).verdict, -1);
+  assert.equal(coreCompiler.evalBitOps32("xor32", 1, 2, { secretTaintK3: 1, isAuditedCryptoModule: false }).verdict, -1);
+  assert.equal(coreCompiler.evalBitOps32("xor32", 1, 2, { secretTaintK3: 0, isAuditedCryptoModule: false }).verdict, 0);
+  assert.equal(coreCompiler.evalBitOps32("xor32", 1, 2, { secretTaintK3: 1, isAuditedCryptoModule: true }).verdict, 1);
+
+  // Mutation D: bypassed interval-certificate v2 checks -> must fail closed (-1 or 0)
+  const goodCert = {
+    schema: coreCompiler.INTERVAL_CERTIFICATE_V2_SCHEMA,
+    obligation: "mutation.check",
+    lo: 0n,
+    hi: 100n,
+    boundLo: 0n,
+    boundHi: 1000n,
+    claimed: 1,
+    digest: "",
+  };
+  goodCert.digest = coreCompiler.computeIntervalCertificateV2Digest(goodCert);
+  assert.equal(coreCompiler.verifyIntervalCertificateV2(goodCert).verdict, 1);
+
+  // D1: tampered digest
+  const badDigestCert = { ...goodCert, digest: goodCert.digest.slice(0, -1) + (goodCert.digest.endsWith("0") ? "1" : "0") };
+  assert.equal(coreCompiler.verifyIntervalCertificateV2(badDigestCert).verdict, 0);
+  // D2: overflowed hi with recomputed digest (independent BigInt re-check must catch!)
+  const ovfCert = { ...goodCert, hi: 2147483648n, boundHi: 2147483648n };
+  ovfCert.digest = coreCompiler.computeIntervalCertificateV2Digest(ovfCert);
+  assert.equal(coreCompiler.verifyIntervalCertificateV2(ovfCert).verdict, 0);
+  // D3: refused --unproved bypass (unprovedFlag = 1 or 0)
+  assert.equal(coreCompiler.verifyIntervalCertificateV2(goodCert, { unprovedFlag: 1 }).verdict, 0);
+  assert.equal(coreCompiler.verifyIntervalCertificateV2(goodCert, { unprovedFlag: 0 }).verdict, 0);
+  // D4: skipped re-check
+  assert.equal(coreCompiler.verifyIntervalCertificateV2(goodCert, { skipRecheck: true }).verdict, 0);
+  // D5: out-of-domain K3 token (2 or wire -128) returns UNKNOWN (0)
+  assert.equal(coreCompiler.verifyIntervalCertificateV2(goodCert, { trustedVerdict: 2 }).verdict, 0);
+  assert.equal(coreCompiler.verifyIntervalCertificateV2(goodCert, { trustedVerdict: -128 }).verdict, 0);
+  // D6: trusted deny (-1) returns DENY (-1)
+  assert.equal(coreCompiler.verifyIntervalCertificateV2(goodCert, { trustedVerdict: -1 }).verdict, -1);
+
+  // Mutation E: hygienic slot collision -> must fail closed (-1)
+  assert.equal(coreCompiler.validateHygienicSlotsK3(["$param_0_x", "$p0"]), -1);
+  assert.equal(coreCompiler.validateHygienicSlotsK3(["$param_0_x", "$u_x", "$u_x"]), -1);
 });

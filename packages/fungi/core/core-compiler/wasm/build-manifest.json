@@ -1073,6 +1073,39 @@
       "validateUpgradePreservationK3",
       "validateDowngradeEligibilityK3",
       "validateGirV2ProgramInvariantsK3"
+    ],
+    "compiler_v2_lowering_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "isK3Token",
+      "k3And",
+      "k3Or",
+      "unitAt",
+      "isDigitCode",
+      "isIdentCharCode",
+      "stickyFlagFail",
+      "legacyDigitStartIdx",
+      "stickyByteDiff",
+      "refinedIntervalValidK3",
+      "narrowRelBoundVerdictK3",
+      "narrowCompoundGateK3",
+      "loopAccumulatorGateK3",
+      "solverClaimAloneK3",
+      "certificateElideGateK3",
+      "isLegacySyntheticParamName",
+      "isHygienicUserLocalName",
+      "isHygienicParamName",
+      "hygienicSlotCollisionGateK3",
+      "bitops32OpcodeByte",
+      "bitops32IsShiftOrRotate",
+      "bitops32ShiftCountGateK3",
+      "bitops32SecretTaintGateK3",
+      "bitops32LoweringGateK3",
+      "sliceEqualsContractGateK3",
+      "sliceEqualsBytesK3",
+      "structuredArmExitValidK3",
+      "structuredLoopContinueGateK3"
     ]
   },
   "artifacts": {
@@ -1339,6 +1372,18 @@
     "wasm/compiler_gir_v2_policy.wasm": {
       "bytes": 4363,
       "sha256": "f4d31c93570de4e8c7f3eb411bd1fc89f3ced41867c691dd48180861014c4f6e"
+    },
+    "src/compiler_v2_lowering_policy.fungi": {
+      "bytes": 15900,
+      "sha256": "2ee1ee091ca04a1810a402fa70b4fd651a30c6134555d48461907e64c5125549"
+    },
+    "wasm/compiler_v2_lowering_policy.wat": {
+      "bytes": 37021,
+      "sha256": "9a9c2a045b4cecf4487bbca288c5cc0bbd8a5fe115d70dfe7b9dbce433cf4ecd"
+    },
+    "wasm/compiler_v2_lowering_policy.wasm": {
+      "bytes": 3798,
+      "sha256": "517f25c50064dd92ddbd17202eb67e4908d2f8fefb1b8c9b490929171ea26e7b"
     }
   }
 }

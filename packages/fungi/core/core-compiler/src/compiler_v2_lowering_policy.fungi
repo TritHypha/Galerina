@@ -1,0 +1,555 @@
+@version 1
+
+// compiler_v2_lowering_policy.fungi
+// Slice V2-2 pure .fungi/WASM kernel for:
+//   1. FUNGI-INT-OVF-002 v2 path-sensitive interval narrowing, bounded loop-accumulator
+//      inductive bounds, and advisory interval-certificate re-check gates.
+//   2. Hygienic local/param slot lowering (eliminating $p0..$pN collisions).
+//   3. BitOps32 WASM opcode/shift-count/secret-taint gates and Slice.equals constant-scan equality.
+//   4. Structured loop continuation (else { continue }) with strict K3 explicit-exit preservation.
+// Zero WASM imports. Every decision returns K3: +1 (admit), -1 (deny), 0 (UNKNOWN).
+
+pure flow isBinaryFlag(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Token(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is an in-domain K3 token (-1, 0, or 1), else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow k3And(a: Int, b: Int) -> Int
+contract {
+  intent { "Kleene K3 conjunction: out-of-domain returns 0, -1 dominates, then 0, else +1." }
+  effects {}
+}
+{
+  if isK3Token(a) == 0 { return 0 }
+  if isK3Token(b) == 0 { return 0 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}
+
+pure flow k3Or(a: Int, b: Int) -> Int
+contract {
+  intent { "Kleene K3 disjunction: out-of-domain returns 0, +1 dominates, then 0, else -1." }
+  effects {}
+}
+{
+  if isK3Token(a) == 0 { return 0 }
+  if isK3Token(b) == 0 { return 0 }
+  if a == 1 { return 1 }
+  if b == 1 { return 1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return -1
+}
+
+pure flow unitAt(base: Int, len: Int, idx: Int) -> Int
+contract {
+  intent { "Read UTF-16LE code unit idx from staged linear memory slice at base with length len." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 128 { return -1 }
+  if idx < 0 { return -1 }
+  if idx >= len { return -1 }
+  let off: Int = idx * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow isDigitCode(ch: Int) -> Int
+contract {
+  intent { "Return 1 iff ch is ASCII digit 0..9." }
+  effects {}
+}
+{
+  if ch < 48 { return 0 }
+  if ch > 57 { return 0 }
+  return 1
+}
+
+pure flow isIdentCharCode(ch: Int) -> Int
+contract {
+  intent { "Return 1 iff ch is ASCII A..Z, a..z, 0..9, or underscore." }
+  effects {}
+}
+{
+  if ch == 95 { return 1 }
+  if isDigitCode(ch) == 1 { return 1 }
+  if ch >= 65 && ch <= 90 { return 1 }
+  if ch >= 97 && ch <= 122 { return 1 }
+  return 0
+}
+
+pure flow stickyFlagFail(prevBad: Int, okFlag: Int) -> Int
+contract {
+  intent { "Return 1 if prevBad is nonzero or okFlag is 0, else 0." }
+  effects {}
+}
+{
+  if prevBad != 0 { return 1 }
+  if okFlag == 1 { return 0 }
+  return 1
+}
+
+pure flow legacyDigitStartIdx(firstCh: Int, secondCh: Int, len: Int) -> Int
+contract {
+  intent { "Return starting index of digits for p<digits> (1) or $p<digits> (2), else -1." }
+  effects {}
+}
+{
+  if firstCh == 112 { return 1 }
+  if firstCh == 36 && len >= 3 && secondCh == 112 { return 2 }
+  return -1
+}
+
+pure flow stickyByteDiff(prevDiff: Int, leftByte: Int, rightByte: Int) -> Int
+contract {
+  intent { "Return 1 if prevDiff is nonzero or leftByte differs from rightByte, else 0." }
+  effects {}
+}
+{
+  if prevDiff != 0 { return 1 }
+  if leftByte == rightByte { return 0 }
+  return 1
+}
+
+// --- 1. FUNGI-INT-OVF-002 v2: Interval Narrowing, Loop Accumulators & Certificates ---
+
+pure flow refinedIntervalValidK3(lo: Int, hi: Int) -> Int
+contract {
+  intent { "Return +1 iff i32 interval [lo, hi] is non-empty (lo <= hi), else -1." }
+  effects {}
+}
+{
+  if lo <= hi { return 1 }
+  return -1
+}
+
+// opCode: 1=<, 2=<=, 3=>, 4=>=, 5===, 6=!=
+pure flow narrowRelBoundVerdictK3(
+  opCode: Int,
+  xLo: Int,
+  xHi: Int,
+  yLo: Int,
+  yHi: Int,
+  offsetValid: Int
+) -> Int
+contract {
+  intent { "Return +1 iff relational bound between intervals [xLo, xHi] and [yLo, yHi] is satisfiable, -1 if contradictory, 0 if unknown." }
+  effects {}
+}
+{
+  if opCode < 1 { return 0 }
+  if opCode > 6 { return 0 }
+  if isBinaryFlag(offsetValid) == 0 { return 0 }
+  if offsetValid == 0 { return 0 }
+  if xLo > xHi { return -1 }
+  if yLo > yHi { return -1 }
+  if opCode == 1 {
+    if xLo >= yHi { return -1 }
+    return 1
+  }
+  if opCode == 2 {
+    if xLo > yHi { return -1 }
+    return 1
+  }
+  if opCode == 3 {
+    if xHi <= yLo { return -1 }
+    return 1
+  }
+  if opCode == 4 {
+    if xHi < yLo { return -1 }
+    return 1
+  }
+  if opCode == 5 {
+    if xHi < yLo { return -1 }
+    if yHi < xLo { return -1 }
+    return 1
+  }
+  if xLo == xHi && yLo == yHi && xLo == yLo { return -1 }
+  return 1
+}
+
+// combOp: 1=&&, 2=||; negated: 0=true branch, 1=false branch (De Morgan)
+pure flow narrowCompoundGateK3(
+  combOp: Int,
+  leftVerdict: Int,
+  rightVerdict: Int,
+  negated: Int
+) -> Int
+contract {
+  intent { "Combine two branch narrowing K3 verdicts under && or || with De Morgan negation." }
+  effects {}
+}
+{
+  if isBinaryFlag(negated) == 0 { return 0 }
+  if isK3Token(leftVerdict) == 0 { return 0 }
+  if isK3Token(rightVerdict) == 0 { return 0 }
+  if combOp == 1 {
+    if negated == 0 { return k3And(leftVerdict, rightVerdict) }
+    return k3Or(leftVerdict, rightVerdict)
+  }
+  if combOp == 2 {
+    if negated == 0 { return k3Or(leftVerdict, rightVerdict) }
+    return k3And(leftVerdict, rightVerdict)
+  }
+  return 0
+}
+
+pure flow loopAccumulatorGateK3(
+  hasProvenCap: Int,
+  capNonNegative: Int,
+  minFitsI32: Int,
+  maxFitsI32: Int
+) -> Int
+contract {
+  intent { "Return +1 iff bounded loop accumulator has a proven non-negative cap and both extrema fit i32; 0 if unbounded; -1 on overflow or negative cap." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasProvenCap) == 0 { return 0 }
+  if isBinaryFlag(capNonNegative) == 0 { return 0 }
+  if isBinaryFlag(minFitsI32) == 0 { return 0 }
+  if isBinaryFlag(maxFitsI32) == 0 { return 0 }
+  if hasProvenCap == 0 { return 0 }
+  if capNonNegative == 0 { return -1 }
+  if minFitsI32 == 1 && maxFitsI32 == 1 { return 1 }
+  return -1
+}
+
+pure flow solverClaimAloneK3(solverClaim: Int) -> Int
+contract {
+  intent { "An external solver claim alone is strictly advisory and always returns UNKNOWN (0)." }
+  effects {}
+}
+{
+  if solverClaim == 1 { return 0 }
+  return 0
+}
+
+pure flow certificateElideGateK3(
+  trustedVerdict: Int,
+  solverClaim: Int,
+  bindingValid: Int,
+  recheckVerdict: Int,
+  unprovedFlag: Int
+) -> Int
+contract {
+  intent { "Admit overflow-trap elision (+1) only on trusted +1, claim +1, valid binding +1, trusted recheck +1, and unproved -1; out-of-domain returns 0 before deny." }
+  effects {}
+}
+{
+  if isK3Token(trustedVerdict) == 0 { return 0 }
+  if isK3Token(solverClaim) == 0 { return 0 }
+  if isK3Token(bindingValid) == 0 { return 0 }
+  if isK3Token(recheckVerdict) == 0 { return 0 }
+  if isK3Token(unprovedFlag) == 0 { return 0 }
+  if trustedVerdict == -1 { return -1 }
+  if trustedVerdict != 1 { return 0 }
+  if solverClaim != 1 { return 0 }
+  if bindingValid != 1 { return 0 }
+  if recheckVerdict != 1 { return 0 }
+  if unprovedFlag != -1 { return 0 }
+  return 1
+}
+
+// --- 2. Hygienic Local & Parameter Slot Lowering ---
+
+pure flow isLegacySyntheticParamName(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16LE name matches legacy synthetic WAT param p<digits> or $p<digits>." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 2 { return 0 }
+  if len > 64 { return 0 }
+  let firstCh: Int = unitAt(base, len, 0)
+  let secondCh: Int = unitAt(base, len, 1)
+  let startIdx: Int = legacyDigitStartIdx(firstCh, secondCh, len)
+  if startIdx < 1 { return 0 }
+  mut scanIdx: Int = startIdx
+  mut badChar: Int = 0
+  while scanIdx < len {
+    let curCh: Int = unitAt(base, len, scanIdx)
+    badChar = stickyFlagFail(badChar, isDigitCode(curCh))
+    scanIdx = scanIdx + 1
+  }
+  if badChar == 0 { return 1 }
+  return 0
+}
+
+pure flow isHygienicUserLocalName(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16LE name has hygienic user-local prefix $u_ followed by identifier chars." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 4 { return 0 }
+  if len > 128 { return 0 }
+  if unitAt(base, len, 0) != 36 { return 0 }
+  if unitAt(base, len, 1) != 117 { return 0 }
+  if unitAt(base, len, 2) != 95 { return 0 }
+  mut scanIdx: Int = 3
+  mut badChar: Int = 0
+  while scanIdx < len {
+    let curCh: Int = unitAt(base, len, scanIdx)
+    badChar = stickyFlagFail(badChar, isIdentCharCode(curCh))
+    scanIdx = scanIdx + 1
+  }
+  if badChar == 0 { return 1 }
+  return 0
+}
+
+pure flow isHygienicParamName(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16LE name has hygienic parameter prefix $param_ followed by identifier chars." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 8 { return 0 }
+  if len > 128 { return 0 }
+  if unitAt(base, len, 0) != 36 { return 0 }
+  if unitAt(base, len, 1) != 112 { return 0 }
+  if unitAt(base, len, 2) != 97 { return 0 }
+  if unitAt(base, len, 3) != 114 { return 0 }
+  if unitAt(base, len, 4) != 97 { return 0 }
+  if unitAt(base, len, 5) != 109 { return 0 }
+  if unitAt(base, len, 6) != 95 { return 0 }
+  mut scanIdx: Int = 7
+  mut badChar: Int = 0
+  while scanIdx < len {
+    let curCh: Int = unitAt(base, len, scanIdx)
+    badChar = stickyFlagFail(badChar, isIdentCharCode(curCh))
+    scanIdx = scanIdx + 1
+  }
+  if badChar == 0 { return 1 }
+  return 0
+}
+
+pure flow hygienicSlotCollisionGateK3(
+  isLegacySynthetic: Int,
+  isHygienicLocal: Int,
+  isHygienicParam: Int,
+  hasDuplicateSlot: Int
+) -> Int
+contract {
+  intent { "Return +1 iff WAT slot is hygienically namespaced and collision-free, -1 on legacy $pN or duplicate collision, 0 if unclassified." }
+  effects {}
+}
+{
+  if isBinaryFlag(isLegacySynthetic) == 0 { return 0 }
+  if isBinaryFlag(isHygienicLocal) == 0 { return 0 }
+  if isBinaryFlag(isHygienicParam) == 0 { return 0 }
+  if isBinaryFlag(hasDuplicateSlot) == 0 { return 0 }
+  if hasDuplicateSlot == 1 { return -1 }
+  if isLegacySynthetic == 1 { return -1 }
+  if isHygienicLocal == 1 && isHygienicParam == 1 { return -1 }
+  if isHygienicLocal == 1 { return 1 }
+  if isHygienicParam == 1 { return 1 }
+  return 0
+}
+
+// --- 3. BitOps32 & Slice.equals Primitive Lowering ---
+
+// opCode: 1=and32, 2=or32, 3=xor32, 4=shl32, 5=shrS32, 6=shrU32, 7=rotl32, 8=rotr32
+pure flow bitops32OpcodeByte(opCode: Int) -> Int
+contract {
+  intent { "Map canonical BitOps32 opCode 1..8 to WebAssembly core i32 binary opcode byte (0x71..0x78), else -1." }
+  effects {}
+}
+{
+  if opCode == 1 { return 113 }
+  if opCode == 2 { return 114 }
+  if opCode == 3 { return 115 }
+  if opCode == 4 { return 116 }
+  if opCode == 5 { return 117 }
+  if opCode == 6 { return 118 }
+  if opCode == 7 { return 119 }
+  if opCode == 8 { return 120 }
+  return -1
+}
+
+pure flow bitops32IsShiftOrRotate(opCode: Int) -> Int
+contract {
+  intent { "Return 1 iff BitOps32 opCode is a shift or rotate (4..8), else 0." }
+  effects {}
+}
+{
+  if opCode < 4 { return 0 }
+  if opCode > 8 { return 0 }
+  return 1
+}
+
+pure flow bitops32ShiftCountGateK3(shiftCount: Int, isExplicitlyMasked: Int) -> Int
+contract {
+  intent { "Admit BitOps32 shift/rotate count (+1) iff statically in 0..31 or explicitly masked (& 31); deny (-1) unmasked out-of-range." }
+  effects {}
+}
+{
+  if isBinaryFlag(isExplicitlyMasked) == 0 { return 0 }
+  if shiftCount >= 0 && shiftCount <= 31 { return 1 }
+  if isExplicitlyMasked == 1 { return 1 }
+  return -1
+}
+
+pure flow bitops32SecretTaintGateK3(secretTaintK3: Int, isAuditedCryptoModule: Int) -> Int
+contract {
+  intent { "Admit BitOps32 (+1) on clean values (-1) or audited constant-time crypto modules; deny (-1) secret-tainted values outside crypto; 0 on unknown taint." }
+  effects {}
+}
+{
+  if isK3Token(secretTaintK3) == 0 { return 0 }
+  if isBinaryFlag(isAuditedCryptoModule) == 0 { return 0 }
+  if secretTaintK3 == 0 { return 0 }
+  if secretTaintK3 == -1 { return 1 }
+  if isAuditedCryptoModule == 1 { return 1 }
+  return -1
+}
+
+pure flow bitops32LoweringGateK3(
+  opCode: Int,
+  shiftCount: Int,
+  isExplicitlyMasked: Int,
+  secretTaintK3: Int,
+  isAuditedCryptoModule: Int
+) -> Int
+contract {
+  intent { "Evaluate full BitOps32 lowering gate combining valid opcode, shift/rotate range policy, and secret-taint isolation." }
+  effects {}
+}
+{
+  if bitops32OpcodeByte(opCode) < 0 { return -1 }
+  let taintV: Int = bitops32SecretTaintGateK3(secretTaintK3, isAuditedCryptoModule)
+  if bitops32IsShiftOrRotate(opCode) == 0 { return taintV }
+  let shiftV: Int = bitops32ShiftCountGateK3(shiftCount, isExplicitlyMasked)
+  return k3And(taintV, shiftV)
+}
+
+pure flow sliceEqualsContractGateK3(
+  lenA: Int,
+  lenB: Int,
+  maxFootprint: Int,
+  trustAK3: Int,
+  trustBK3: Int
+) -> Int
+contract {
+  intent { "Admit Slice.equals (+1) iff both slices are trusted (+1) and lengths are in 0..maxFootprint; fail closed otherwise." }
+  effects {}
+}
+{
+  let trustV: Int = k3And(trustAK3, trustBK3)
+  if trustV != 1 { return trustV }
+  if maxFootprint <= 0 { return 0 }
+  if maxFootprint > 32768 { return 0 }
+  if lenA < 0 { return -1 }
+  if lenB < 0 { return -1 }
+  if lenA > maxFootprint { return -1 }
+  if lenB > maxFootprint { return -1 }
+  return 1
+}
+
+pure flow sliceEqualsBytesK3(lenA: Int, lenB: Int) -> Int
+contract {
+  intent { "Full-length constant-scan byte-slice equality over staged linear memory [0..lenA) and [lenA..lenA+lenB). Returns +1 equal, -1 unequal, 0 invalid." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 32768 { return 0 }
+  if lenB > 32768 { return 0 }
+  if lenA != lenB { return -1 }
+  if lenA == 0 { return 1 }
+  mut idx: Int = 0
+  mut diffFlag: Int = 0
+  while idx < lenA {
+    let byteA: Int = Slice.readU8(0, lenA, idx)
+    let byteB: Int = Slice.readU8(lenA, lenA, idx)
+    diffFlag = stickyByteDiff(diffFlag, byteA, byteB)
+    idx = idx + 1
+  }
+  if diffFlag == 0 { return 1 }
+  return -1
+}
+
+// --- 4. Structured Loop Continuation (else { continue }) & Explicit-Exit Preservation ---
+
+// armKind: 1=return, 2=continue, 0=fallthrough/missing, -1=forbidden
+pure flow structuredArmExitValidK3(armKind: Int, inBoundedWhile: Int) -> Int
+contract {
+  intent { "Return +1 iff branch arm has valid explicit exit (return, or continue inside bounded while), -1 if fallthrough or forbidden, 0 if unknown." }
+  effects {}
+}
+{
+  if isBinaryFlag(inBoundedWhile) == 0 { return 0 }
+  if armKind == 1 { return 1 }
+  if armKind == 2 {
+    if inBoundedWhile == 1 { return 1 }
+    return -1
+  }
+  if armKind == 0 { return -1 }
+  if armKind == -1 { return -1 }
+  return 0
+}
+
+pure flow structuredLoopContinueGateK3(
+  inBoundedWhile: Int,
+  hasProvenBound: Int,
+  thenArmKind: Int,
+  elseArmKind: Int,
+  hasBreak: Int,
+  hasElseIf: Int,
+  hasTryCatch: Int,
+  hasNullOrNaN: Int
+) -> Int
+contract {
+  intent { "Admit structured if/else { continue } (+1) inside proven bounded while while rejecting break, elseif, try/catch, NULL/NaN, and fallthrough arms." }
+  effects {}
+}
+{
+  if isBinaryFlag(inBoundedWhile) == 0 { return 0 }
+  if isBinaryFlag(hasProvenBound) == 0 { return 0 }
+  if isBinaryFlag(hasBreak) == 0 { return 0 }
+  if isBinaryFlag(hasElseIf) == 0 { return 0 }
+  if isBinaryFlag(hasTryCatch) == 0 { return 0 }
+  if isBinaryFlag(hasNullOrNaN) == 0 { return 0 }
+  if hasBreak == 1 { return -1 }
+  if hasElseIf == 1 { return -1 }
+  if hasTryCatch == 1 { return -1 }
+  if hasNullOrNaN == 1 { return -1 }
+  if inBoundedWhile == 1 && hasProvenBound == 0 { return 0 }
+  let thenV: Int = structuredArmExitValidK3(thenArmKind, inBoundedWhile)
+  let elseV: Int = structuredArmExitValidK3(elseArmKind, inBoundedWhile)
+  return k3And(thenV, elseV)
+}

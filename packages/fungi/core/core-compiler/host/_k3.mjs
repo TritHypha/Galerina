@@ -33,6 +33,7 @@ export const interpreterOps = loadZeroImportWasm(new URL("../wasm/compiler_inter
 export const driverPolicy = loadZeroImportWasm(new URL("../wasm/compiler_driver_policy.wasm", import.meta.url));
 export const selfHostedFixpoint = loadZeroImportWasm(new URL("../wasm/compiler_self_hosted_fixpoint.wasm", import.meta.url));
 export const girV2Policy = loadZeroImportWasm(new URL("../wasm/compiler_gir_v2_policy.wasm", import.meta.url));
+export const v2LoweringPolicy = loadZeroImportWasm(new URL("../wasm/compiler_v2_lowering_policy.wasm", import.meta.url));
 
 export const wasmModules = Object.freeze({
   pipeline,
@@ -57,6 +58,7 @@ export const wasmModules = Object.freeze({
   driverPolicy,
   selfHostedFixpoint,
   girV2Policy,
+  v2LoweringPolicy,
 });
 
 // Route a host-observed condition through the WASM K3 policy. Only +1 takes the branch.

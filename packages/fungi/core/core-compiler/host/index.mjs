@@ -281,8 +281,6 @@ export {
 export {
   I32_MIN,
   I32_MAX,
-  I32_MIN_BIG,
-  I32_MAX_BIG,
   FUNGI_INT_OVF_DEFINITE,
   FUNGI_INT_OVF_UNPROVEN,
   isI32Trap,
@@ -598,3 +596,34 @@ export {
   downgradeGirV2ToV1,
   computeGIRV2Hash,
 } from "./gir-v2.mjs";
+
+// Slice V2-2 — FUNGI-INT-OVF-002 v2, Hygienic Locals, BitOps32/Slice.equals & Structured Loop Continue (WASM-backed)
+export {
+  INTERVAL_CERTIFICATE_V2_SCHEMA,
+  I32_MIN_BIG,
+  I32_MAX_BIG,
+  SLICE_EQUALS_MAX_FOOTPRINT,
+  REL_OP_CODE,
+  BITOPS32_OPS,
+  BITOPS32_WAT_MNEMONIC,
+  STRUCTURED_ARM_KIND,
+  narrowIntervalRelV2,
+  narrowByConditionV2,
+  proveLoopAccumulatorV2,
+  solverClaimAloneK3,
+  computeIntervalCertificateV2Digest,
+  verifyIntervalCertificateV2,
+  isLegacySyntheticParamNameWasm,
+  isHygienicUserLocalNameWasm,
+  isHygienicParamNameWasm,
+  mangleHygienicLocal,
+  mangleHygienicParam,
+  validateHygienicSlotsK3,
+  bitops32OpcodeByte,
+  bitops32LoweringGateK3,
+  evalBitOps32,
+  sliceEqualsContractGateK3,
+  sliceEqualsBytesK3,
+  validateStructuredLoopContinueK3,
+  lowerStructuredWhileContinueWat,
+} from "./v2-lowering.mjs";
