@@ -652,3 +652,25 @@ export {
   validateLinkTable,
   combineMemoryLinkVerdictsK3,
 } from "./v2-memory-link.mjs";
+
+// Slice V2-4 — Post-Quantum Constant-Time Primitives & Hardware/Thermal/Fuel Budget Gates (WASM-backed)
+export {
+  CT_SLICE_MAX_FOOTPRINT,
+  PQ_ALG_FAMILY,
+  PQ_PARAM_SETS,
+  CORE_THERMAL_LIMITS,
+  ctSecretTaintGateK3,
+  ctSelectGateK3,
+  ctSliceCompareContractGateK3,
+  ctSliceEqualsBytesK3,
+  validatePqParamSetK3,
+  validateFixedArrayContractK3,
+  validateThermalThresholdsK3,
+  thermalTelemetryValidityK3,
+  thermalHysteresisGateK3,
+  evaluateThermalPolicy,
+  hardwareWorkAdmissionGateK3,
+  wasmtimeBudgetEnvelopeGateK3,
+  wasmtimeFuelExhaustionExitK3,
+  combinePqThermalVerdictsK3,
+} from "./v2-pq-thermal.mjs";

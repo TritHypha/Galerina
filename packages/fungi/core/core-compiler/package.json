@@ -27,7 +27,8 @@
     "./pipeline": "./host/pipeline.mjs",
     "./fixpoint": "./host/fixpoint.mjs",
     "./gir-v2": "./host/gir-v2.mjs",
-    "./v2-memory-link": "./host/v2-memory-link.mjs"
+    "./v2-memory-link": "./host/v2-memory-link.mjs",
+    "./v2-pq-thermal": "./host/v2-pq-thermal.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",

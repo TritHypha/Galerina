@@ -1,0 +1,420 @@
+@version 1
+// compiler_v2_pq_thermal_policy.fungi - Slice V2-4 pure K3 gates for:
+//   1) Post-quantum constant-time & secret-taint isolation (gir.ct.*, gir.slice.ct_eq, gir.array.fixed_*)
+//   2) NIST FIPS 203/204/205 (ML-KEM, ML-DSA, SLH-DSA) fixed parameter & zero-heap array contracts
+//   3) Hardware thermal hysteresis, multi-sensor telemetry, Lyth-Weaver CPU/GPU work admission,
+//      and Wasmtime fuel & epoch-deadline budget enforcement (gir.budget.*, RD-0513, RD-0711)
+
+pure flow isBinaryFlag(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a strict binary flag (0 or 1); 0 otherwise." }
+  effects {}
+}
+{
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Token(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a strict Kleene K3 token (-1, 0, or 1); 0 otherwise." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow k3And(a: Int, b: Int) -> Int
+contract {
+  intent { "Strict Kleene K3 conjunction: invalid domain -> 0, any -1 -> -1, both +1 -> +1, else 0." }
+  effects {}
+}
+{
+  if isK3Token(a) == 0 { return 0 }
+  if isK3Token(b) == 0 { return 0 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 1 && b == 1 { return 1 }
+  return 0
+}
+
+pure flow ctStickyDiff(prevDiff: Int, byteA: Int, byteB: Int) -> Int
+contract {
+  intent { "Sticky difference accumulator for constant-scan byte equality without early exit." }
+  effects {}
+}
+{
+  if prevDiff != 0 { return 1 }
+  if byteA != byteB { return 1 }
+  return 0
+}
+
+// ============================================================================
+// 1. Post-Quantum Constant-Time & Secret-Taint Isolation (gir.ct.*, ct_eq)
+// ============================================================================
+
+pure flow ctSecretTaintGateK3(
+  secretBranch: Int,
+  secretIndex: Int,
+  secretVarTimeOp: Int,
+  secretEarlyExit: Int
+) -> Int
+contract {
+  intent { "Reject secret-dependent branches, secret-indexed lookups, variable-time ops, and early-exit secret compares." }
+  effects {}
+}
+{
+  if isBinaryFlag(secretBranch) == 0 { return 0 }
+  if isBinaryFlag(secretIndex) == 0 { return 0 }
+  if isBinaryFlag(secretVarTimeOp) == 0 { return 0 }
+  if isBinaryFlag(secretEarlyExit) == 0 { return 0 }
+  if secretBranch == 1 { return -1 }
+  if secretIndex == 1 { return -1 }
+  if secretVarTimeOp == 1 { return -1 }
+  if secretEarlyExit == 1 { return -1 }
+  return 1
+}
+
+pure flow ctSelectGateK3(
+  condMask: Int,
+  operandSecretTaint: Int,
+  hasBranchlessLowering: Int
+) -> Int
+contract {
+  intent { "Admit gir.ct.select (+1) iff condMask is canonical (0 or 1) and secret operands use branchless lowering." }
+  effects {}
+}
+{
+  if isBinaryFlag(operandSecretTaint) == 0 { return 0 }
+  if isBinaryFlag(hasBranchlessLowering) == 0 { return 0 }
+  if condMask != 0 && condMask != 1 { return -1 }
+  if operandSecretTaint == 1 && hasBranchlessLowering == 0 { return -1 }
+  return 1
+}
+
+pure flow ctSliceCompareContractGateK3(
+  lenA: Int,
+  lenB: Int,
+  maxFootprint: Int,
+  secretTainted: Int,
+  usesCtKernel: Int,
+  scrubOnExit: Int
+) -> Int
+contract {
+  intent { "Admit Slice.ctEq (+1) iff footprint is bounded and secret-tainted slices use the CT kernel with exit scrub." }
+  effects {}
+}
+{
+  if isBinaryFlag(secretTainted) == 0 { return 0 }
+  if isBinaryFlag(usesCtKernel) == 0 { return 0 }
+  if isBinaryFlag(scrubOnExit) == 0 { return 0 }
+  if maxFootprint <= 0 { return 0 }
+  if maxFootprint > 32768 { return 0 }
+  if lenA < 0 { return -1 }
+  if lenB < 0 { return -1 }
+  if lenA > maxFootprint { return -1 }
+  if lenB > maxFootprint { return -1 }
+  if secretTainted == 1 && usesCtKernel == 0 { return -1 }
+  if secretTainted == 1 && scrubOnExit == 0 { return -1 }
+  return 1
+}
+
+pure flow ctSliceEqualsBytesK3(lenA: Int, lenB: Int) -> Int
+contract {
+  intent { "Constant-scan byte-slice equality over staged linear memory [0..lenA) and [lenA..lenA+lenB) without early exit. Returns +1 equal, -1 unequal, 0 invalid." }
+  effects {}
+}
+{
+  if lenA < 0 { return 0 }
+  if lenB < 0 { return 0 }
+  if lenA > 32768 { return 0 }
+  if lenB > 32768 { return 0 }
+  if lenA != lenB { return -1 }
+  if lenA == 0 { return 1 }
+  mut idx: Int = 0
+  mut diffFlag: Int = 0
+  while idx < lenA {
+    let byteA: Int = Slice.readU8(0, lenA, idx)
+    let byteB: Int = Slice.readU8(lenA, lenA, idx)
+    diffFlag = ctStickyDiff(diffFlag, byteA, byteB)
+    idx = idx + 1
+  }
+  if diffFlag == 0 { return 1 }
+  return -1
+}
+
+// ============================================================================
+// 2. NIST FIPS 203 / 204 / 205 Parameter Sets & Fixed-Array Contracts
+// ============================================================================
+
+// algFamily: 1=FIPS 203 ML-KEM, 2=FIPS 204 ML-DSA, 3=FIPS 205 SLH-DSA
+pure flow validatePqParamSetK3(
+  algFamily: Int,
+  paramSetId: Int,
+  pkBytes: Int,
+  skBytes: Int,
+  ctOrSigBytes: Int
+) -> Int
+contract {
+  intent { "Validate exact NIST FIPS 203/204/205 parameter set byte sizes; fail closed on unknown family or size drift." }
+  effects {}
+}
+{
+  if algFamily < 1 { return 0 }
+  if algFamily > 3 { return 0 }
+  if pkBytes < 0 { return 0 }
+  if skBytes < 0 { return 0 }
+  if ctOrSigBytes < 0 { return 0 }
+
+  if algFamily == 1 {
+    if paramSetId == 512 {
+      if pkBytes == 800 && skBytes == 1632 && ctOrSigBytes == 768 { return 1 }
+      return -1
+    }
+    if paramSetId == 768 {
+      if pkBytes == 1184 && skBytes == 2400 && ctOrSigBytes == 1088 { return 1 }
+      return -1
+    }
+    if paramSetId == 1024 {
+      if pkBytes == 1568 && skBytes == 3168 && ctOrSigBytes == 1568 { return 1 }
+      return -1
+    }
+    return -1
+  }
+
+  if algFamily == 2 {
+    if paramSetId == 44 {
+      if pkBytes == 1312 && skBytes == 2560 && ctOrSigBytes == 2420 { return 1 }
+      return -1
+    }
+    if paramSetId == 65 {
+      if pkBytes == 1952 && skBytes == 4032 && ctOrSigBytes == 3309 { return 1 }
+      return -1
+    }
+    if paramSetId == 87 {
+      if pkBytes == 2592 && skBytes == 4896 && ctOrSigBytes == 4627 { return 1 }
+      return -1
+    }
+    return -1
+  }
+
+  if paramSetId == 128 {
+    if pkBytes == 32 && skBytes == 64 && ctOrSigBytes == 7856 { return 1 }
+    return -1
+  }
+  if paramSetId == 192 {
+    if pkBytes == 48 && skBytes == 96 && ctOrSigBytes == 16224 { return 1 }
+    return -1
+  }
+  if paramSetId == 256 {
+    if pkBytes == 64 && skBytes == 128 && ctOrSigBytes == 29792 { return 1 }
+    return -1
+  }
+  return -1
+}
+
+pure flow validateFixedArrayContractK3(
+  elemSizeBytes: Int,
+  fixedLen: Int,
+  maxTotalBytes: Int,
+  dynamicHeapAlloc: Int,
+  indexVerified: Int
+) -> Int
+contract {
+  intent { "Admit gir.array.fixed_* (Bytes<N>/Int32[N]) iff zero dynamic heap allocation, total bytes fit cap, and index bounds are verified." }
+  effects {}
+}
+{
+  if isBinaryFlag(dynamicHeapAlloc) == 0 { return 0 }
+  if isBinaryFlag(indexVerified) == 0 { return 0 }
+  if elemSizeBytes <= 0 { return 0 }
+  if elemSizeBytes > 64 { return 0 }
+  if fixedLen < 0 { return 0 }
+  if fixedLen > 65536 { return 0 }
+  if maxTotalBytes <= 0 { return 0 }
+  if maxTotalBytes > 4194304 { return 0 }
+  if fixedLen == 0 { return -1 }
+  if dynamicHeapAlloc == 1 { return -1 }
+  let totalBytes: Int = elemSizeBytes * fixedLen
+  if totalBytes > maxTotalBytes { return -1 }
+  if indexVerified == 0 { return 0 }
+  return 1
+}
+
+// ============================================================================
+// 3. Hardware Thermal Hysteresis, Power/Thread Admission & Fuel/Epoch Budgets
+// ============================================================================
+
+pure flow validateThermalThresholdsK3(
+  resumeTenthsC: Int,
+  pauseTenthsC: Int,
+  hardStopTenthsC: Int
+) -> Int
+contract {
+  intent { "Validate thermal hysteresis invariant resume < pause < hard_stop within core-governance caps (<=70C, <=75C, <=90C)." }
+  effects {}
+}
+{
+  if resumeTenthsC < 0 { return 0 }
+  if resumeTenthsC > 1200 { return 0 }
+  if pauseTenthsC < 0 { return 0 }
+  if pauseTenthsC > 1200 { return 0 }
+  if hardStopTenthsC < 0 { return 0 }
+  if hardStopTenthsC > 1200 { return 0 }
+  if hardStopTenthsC > 900 { return -1 }
+  if pauseTenthsC > 750 { return -1 }
+  if resumeTenthsC > 700 { return -1 }
+  if resumeTenthsC >= pauseTenthsC { return -1 }
+  if pauseTenthsC >= hardStopTenthsC { return -1 }
+  return 1
+}
+
+pure flow thermalTelemetryValidityK3(
+  sensorPresent: Int,
+  tempTenthsC: Int,
+  sensorAgeMs: Int,
+  maxSensorAgeMs: Int,
+  sensorDeltaTenthsC: Int,
+  maxDeltaTenthsC: Int
+) -> Int
+contract {
+  intent { "Validate thermal telemetry presence, range, freshness, and multi-sensor consistency; fail closed (0 or -1) on any defect." }
+  effects {}
+}
+{
+  if isBinaryFlag(sensorPresent) == 0 { return 0 }
+  if maxSensorAgeMs <= 0 { return 0 }
+  if maxSensorAgeMs > 60000 { return 0 }
+  if maxDeltaTenthsC < 0 { return 0 }
+  if maxDeltaTenthsC > 200 { return 0 }
+  if sensorPresent == 0 { return 0 }
+  if tempTenthsC < 0 { return -1 }
+  if tempTenthsC > 1500 { return -1 }
+  if sensorAgeMs < 0 { return -1 }
+  if sensorAgeMs > maxSensorAgeMs { return 0 }
+  if sensorDeltaTenthsC < 0 { return -1 }
+  if sensorDeltaTenthsC > maxDeltaTenthsC { return -1 }
+  return 1
+}
+
+pure flow thermalHysteresisGateK3(
+  tempTenthsC: Int,
+  wasPaused: Int,
+  resumeTenthsC: Int,
+  pauseTenthsC: Int,
+  hardStopTenthsC: Int,
+  telemetryVerdict: Int
+) -> Int
+contract {
+  intent { "Enforce CPU thermal hysteresis: >=hard_stop -> -1 halt, >=pause -> 0 pause, hysteresis band holds paused state until <=resume." }
+  effects {}
+}
+{
+  if isBinaryFlag(wasPaused) == 0 { return 0 }
+  if isK3Token(telemetryVerdict) == 0 { return 0 }
+  let threshV: Int = validateThermalThresholdsK3(resumeTenthsC, pauseTenthsC, hardStopTenthsC)
+  if threshV != 1 { return threshV }
+  if telemetryVerdict != 1 { return telemetryVerdict }
+  if tempTenthsC >= hardStopTenthsC { return -1 }
+  if tempTenthsC >= pauseTenthsC { return 0 }
+  if wasPaused == 1 && tempTenthsC > resumeTenthsC { return 0 }
+  return 1
+}
+
+pure flow hardwareWorkAdmissionGateK3(
+  totalLogicalThreads: Int,
+  requestedThreads: Int,
+  minFreeThreads: Int,
+  gpuPowerLimitW: Int,
+  requestedGpuPowerW: Int,
+  modifiesHardwareSettings: Int
+) -> Int
+contract {
+  intent { "Admit bounded CPU/GPU work iff >=1 logical CPU thread remains free, GPU power stays within ceiling, and hardware settings are untouched." }
+  effects {}
+}
+{
+  if isBinaryFlag(modifiesHardwareSettings) == 0 { return 0 }
+  if modifiesHardwareSettings == 1 { return -1 }
+  if totalLogicalThreads <= 0 { return 0 }
+  if totalLogicalThreads > 1024 { return 0 }
+  if totalLogicalThreads == 1 { return -1 }
+  if minFreeThreads > 1024 { return 0 }
+  if minFreeThreads < 1 { return -1 }
+  if requestedThreads > 1024 { return 0 }
+  if requestedThreads <= 0 { return -1 }
+  if requestedThreads + minFreeThreads > totalLogicalThreads { return -1 }
+  if gpuPowerLimitW < 0 { return 0 }
+  if gpuPowerLimitW > 1000 { return 0 }
+  if requestedGpuPowerW < 0 { return 0 }
+  if requestedGpuPowerW > 1000 { return 0 }
+  if requestedGpuPowerW > gpuPowerLimitW { return -1 }
+  return 1
+}
+
+pure flow wasmtimeBudgetEnvelopeGateK3(
+  consumeFuelEnabled: Int,
+  maxFuel: Int,
+  fuelConsumed: Int,
+  epochInterruptionEnabled: Int,
+  epochDeadlineTicks: Int,
+  elapsedEpochTicks: Int,
+  loweredDeadlineInFlight: Int
+) -> Int
+contract {
+  intent { "Enforce Wasmtime consume_fuel + epoch_interruption bounds: 0 on missing/unlimited budgets, -1 on exceeded/invalid envelopes or in-flight deadline lowering." }
+  effects {}
+}
+{
+  if isBinaryFlag(consumeFuelEnabled) == 0 { return 0 }
+  if isBinaryFlag(epochInterruptionEnabled) == 0 { return 0 }
+  if isBinaryFlag(loweredDeadlineInFlight) == 0 { return 0 }
+  if loweredDeadlineInFlight == 1 { return -1 }
+  if consumeFuelEnabled == 0 { return 0 }
+  if epochInterruptionEnabled == 0 { return 0 }
+  if maxFuel <= 0 { return 0 }
+  if epochDeadlineTicks <= 0 { return 0 }
+  if fuelConsumed < 0 { return -1 }
+  if elapsedEpochTicks < 0 { return -1 }
+  if fuelConsumed > maxFuel { return -1 }
+  if elapsedEpochTicks > epochDeadlineTicks { return -1 }
+  return 1
+}
+
+pure flow wasmtimeFuelExhaustionExitK3(
+  fuelRemaining: Int,
+  epochRemaining: Int
+) -> Int
+contract {
+  intent { "Clean K3 exit gate on Wasmtime fuel/epoch exhaustion: +1 continue, 0 clean K3 halt on exact exhaustion (0 traps), -1 on negative overrun." }
+  effects {}
+}
+{
+  if fuelRemaining < 0 { return -1 }
+  if epochRemaining < 0 { return -1 }
+  if fuelRemaining == 0 { return 0 }
+  if epochRemaining == 0 { return 0 }
+  return 1
+}
+
+pure flow combinePqThermalVerdictsK3(
+  ctV: Int,
+  pqV: Int,
+  thermalV: Int,
+  hwV: Int,
+  budgetV: Int
+) -> Int
+contract {
+  intent { "Combine all five Slice V2-4 domain verdicts under strict Kleene K3 conjunction." }
+  effects {}
+}
+{
+  let ab: Int = k3And(ctV, pqV)
+  let cd: Int = k3And(thermalV, hwV)
+  let abcd: Int = k3And(ab, cd)
+  return k3And(abcd, budgetV)
+}

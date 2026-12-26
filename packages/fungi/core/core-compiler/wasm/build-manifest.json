@@ -1127,6 +1127,27 @@
       "validateLinkEntryK3",
       "validateLinkDagK3",
       "combineMemoryLinkVerdictsK3"
+    ],
+    "compiler_v2_pq_thermal_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "isK3Token",
+      "k3And",
+      "ctStickyDiff",
+      "ctSecretTaintGateK3",
+      "ctSelectGateK3",
+      "ctSliceCompareContractGateK3",
+      "ctSliceEqualsBytesK3",
+      "validatePqParamSetK3",
+      "validateFixedArrayContractK3",
+      "validateThermalThresholdsK3",
+      "thermalTelemetryValidityK3",
+      "thermalHysteresisGateK3",
+      "hardwareWorkAdmissionGateK3",
+      "wasmtimeBudgetEnvelopeGateK3",
+      "wasmtimeFuelExhaustionExitK3",
+      "combinePqThermalVerdictsK3"
     ]
   },
   "artifacts": {
@@ -1417,6 +1438,18 @@
     "wasm/compiler_v2_memory_link_policy.wasm": {
       "bytes": 2845,
       "sha256": "4188c97c1cc195703ffed3953884ae8b636e0a9e26e38b65438de371f3cebdd3"
+    },
+    "src/compiler_v2_pq_thermal_policy.fungi": {
+      "bytes": 12853,
+      "sha256": "3aab804e5d02b2474c5c223155215a3d20eff001cc3524c24ad24af85703792e"
+    },
+    "wasm/compiler_v2_pq_thermal_policy.wat": {
+      "bytes": 27954,
+      "sha256": "c069fe01e5e158e47e9194f4ff643e192aea070e814af804a02243d66471bbe6"
+    },
+    "wasm/compiler_v2_pq_thermal_policy.wasm": {
+      "bytes": 2949,
+      "sha256": "4641b23896fa32eb6fc31e4451c943f0262ad205971049992f2e1602712f4afe"
     }
   }
 }

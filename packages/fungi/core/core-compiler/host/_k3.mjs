@@ -35,6 +35,7 @@ export const selfHostedFixpoint = loadZeroImportWasm(new URL("../wasm/compiler_s
 export const girV2Policy = loadZeroImportWasm(new URL("../wasm/compiler_gir_v2_policy.wasm", import.meta.url));
 export const v2LoweringPolicy = loadZeroImportWasm(new URL("../wasm/compiler_v2_lowering_policy.wasm", import.meta.url));
 export const v2MemoryLinkPolicy = loadZeroImportWasm(new URL("../wasm/compiler_v2_memory_link_policy.wasm", import.meta.url));
+export const v2PqThermalPolicy = loadZeroImportWasm(new URL("../wasm/compiler_v2_pq_thermal_policy.wasm", import.meta.url));
 
 export const wasmModules = Object.freeze({
   pipeline,
@@ -61,6 +62,7 @@ export const wasmModules = Object.freeze({
   girV2Policy,
   v2LoweringPolicy,
   v2MemoryLinkPolicy,
+  v2PqThermalPolicy,
 });
 
 // Route a host-observed condition through the WASM K3 policy. Only +1 takes the branch.

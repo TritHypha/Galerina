@@ -21,7 +21,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
     ["compiler_diagnostics_policy", "compiler_driver_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_gir_v2_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_self_hosted_fixpoint", "compiler_syntax_safety", "compiler_type_policy",
-    "compiler_v2_lowering_policy", "compiler_v2_memory_link_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
+    "compiler_v2_lowering_policy", "compiler_v2_memory_link_policy", "compiler_v2_pq_thermal_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -1610,7 +1610,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   // Live 21-module core-compiler WASM self-compile fixpoint
   const sc = await coreCompiler.runSelfCompileWasmFixpoint({ coreCompilerDir: PKG_ROOT });
   assert.equal(sc.converged, true);
-  assert.equal(sc.moduleCount, 24);
+  assert.equal(sc.moduleCount, 25);
 
   // RD-0528 Tier 1 / Tier 2 & Stage 0 Decision 2 gate
   const rdCurrent = coreCompiler.evaluateRd0528Gate({
@@ -1651,7 +1651,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
-  assert.equal(hygiene.wasmModuleCount, 24);
+  assert.equal(hygiene.wasmModuleCount, 25);
 });
 
 test("Slice V2-1: compiler_gir_v2_policy.wasm dual schema gate, 7 GIR v2 node families, budget K3, lossless v1->v2->v1 round-trip, canonical hash, and 23-file host hygiene", async () => {
@@ -1832,8 +1832,8 @@ test("Slice V2-1: compiler_gir_v2_policy.wasm dual schema gate, 7 GIR v2 node fa
 
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
-  assert.equal(hygiene.hostModuleCount, 25);
-  assert.equal(hygiene.wasmModuleCount, 24);
+  assert.equal(hygiene.hostModuleCount, 26);
+  assert.equal(hygiene.wasmModuleCount, 25);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -1986,8 +1986,8 @@ test("Slice V2-2: compiler_v2_lowering_policy.wasm FUNGI-INT-OVF-002 v2 narrowin
 
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
-  assert.equal(hygiene.hostModuleCount, 25);
-  assert.equal(hygiene.wasmModuleCount, 24);
+  assert.equal(hygiene.hostModuleCount, 26);
+  assert.equal(hygiene.wasmModuleCount, 25);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -2235,8 +2235,8 @@ test("Slice V2-3: compiler_v2_memory_link_policy.wasm Region/CapPtr/SecretBuf ha
   // 8. Host hygiene audit (25 host files, 24 zero-import WASM modules)
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.verdict, 1);
-  assert.equal(hygiene.hostModuleCount, 25);
-  assert.equal(hygiene.wasmModuleCount, 24);
+  assert.equal(hygiene.hostModuleCount, 26);
+  assert.equal(hygiene.wasmModuleCount, 25);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -2370,4 +2370,232 @@ test("Slice V2-3 mutation tests: dropping/bypassing generation, owner token, bou
   assert.equal(cycleRes.verdict, -1);
   assert.equal(cycleRes.dagVerdict, -1);
   assert.equal(cycleRes.hasCycle, true);
+});
+
+test("Slice V2-4: compiler_v2_pq_thermal_policy.wasm PQ constant-time, FIPS 203-205, fixed arrays, thermal hysteresis, Lyth-Weaver work admission, and Wasmtime fuel/epoch budgets", () => {
+  const wasmBytes = fs.readFileSync(path.join(PKG_ROOT, "wasm", "compiler_v2_pq_thermal_policy.wasm"));
+  const wasmMod = new WebAssembly.Module(wasmBytes);
+  assert.equal(WebAssembly.Module.imports(wasmMod).length, 0);
+
+  // 1. Constant-time & secret-taint isolation gates (gir.ct.*, gir.slice.ct_eq)
+  assert.equal(coreCompiler.ctSecretTaintGateK3({
+    secretBranch: false, secretIndex: false, secretVarTimeOp: false, secretEarlyExit: false,
+  }), 1);
+  assert.equal(coreCompiler.ctSelectGateK3({
+    condMask: 0, operandSecretTaint: true, hasBranchlessLowering: true,
+  }), 1);
+  assert.equal(coreCompiler.ctSelectGateK3({
+    condMask: 1, operandSecretTaint: true, hasBranchlessLowering: true,
+  }), 1);
+  assert.equal(coreCompiler.ctSliceCompareContractGateK3({
+    lenA: 32, lenB: 32, maxFootprint: 4096, secretTainted: true, usesCtKernel: true, scrubOnExit: true,
+  }), 1);
+
+  const keyA = Uint8Array.from([0xde, 0xad, 0xbe, 0xef, 0x11, 0x22, 0x33, 0x44]);
+  const keyB = Uint8Array.from([0xde, 0xad, 0xbe, 0xef, 0x11, 0x22, 0x33, 0x44]);
+  const keyDiffFirst = Uint8Array.from([0xdf, 0xad, 0xbe, 0xef, 0x11, 0x22, 0x33, 0x44]);
+  const keyDiffLast = Uint8Array.from([0xde, 0xad, 0xbe, 0xef, 0x11, 0x22, 0x33, 0x45]);
+  assert.equal(coreCompiler.ctSliceEqualsBytesK3(keyA, keyB), 1);
+  assert.equal(coreCompiler.ctSliceEqualsBytesK3(keyA, keyDiffFirst), -1);
+  assert.equal(coreCompiler.ctSliceEqualsBytesK3(keyA, keyDiffLast), -1);
+  assert.equal(coreCompiler.ctSliceEqualsBytesK3(keyA, keyA.slice(0, 7)), -1);
+  assert.equal(coreCompiler.ctSliceEqualsBytesK3(new Uint8Array(0), new Uint8Array(0)), 1);
+  assert.equal(coreCompiler.ctSliceEqualsBytesK3("not-bytes", keyB), 0);
+
+  // Verify linear memory zero-scrubbing after CT slice compare
+  const pqMem = new Uint8Array(coreCompiler.wasmModules.v2PqThermalPolicy.memory.buffer);
+  let nonZeroBytes = 0;
+  for (let i = 0; i < 128; i++) {
+    if (pqMem[i] !== 0) nonZeroBytes++;
+  }
+  assert.equal(nonZeroBytes, 0);
+
+  // 2. All 9 NIST FIPS 203 / 204 / 205 parameter sets (exact byte sizes)
+  for (const [name, spec] of Object.entries(coreCompiler.PQ_PARAM_SETS)) {
+    assert.equal(coreCompiler.validatePqParamSetK3(spec), 1, name + " must admit");
+  }
+  assert.equal(coreCompiler.validatePqParamSetK3({
+    algFamily: "ML-KEM", paramSetId: 768, pkBytes: 1184, skBytes: 2400, ctOrSigBytes: 1088,
+  }), 1);
+  assert.equal(coreCompiler.validatePqParamSetK3({
+    algFamily: "ML-DSA", paramSetId: 65, pkBytes: 1952, skBytes: 4032, ctOrSigBytes: 3309,
+  }), 1);
+  assert.equal(coreCompiler.validatePqParamSetK3({
+    algFamily: "SLH-DSA", paramSetId: 128, pkBytes: 32, skBytes: 64, ctOrSigBytes: 7856,
+  }), 1);
+
+  // 3. Fixed-array contracts (Bytes<N>, Int32[N], zero dynamic heap allocation)
+  assert.equal(coreCompiler.validateFixedArrayContractK3({
+    elemSizeBytes: 1, fixedLen: 1184, maxTotalBytes: 4096, dynamicHeapAlloc: false, indexVerified: true,
+  }), 1);
+  assert.equal(coreCompiler.validateFixedArrayContractK3({
+    elemSizeBytes: 4, fixedLen: 256, maxTotalBytes: 1024, dynamicHeapAlloc: false, indexVerified: true,
+  }), 1);
+
+  // 4. Thermal hysteresis & telemetry validity (RD-0513, RD-0711: 70C resume, 75C pause, 90C hard-stop)
+  assert.equal(coreCompiler.validateThermalThresholdsK3(), 1);
+  assert.equal(coreCompiler.thermalTelemetryValidityK3({
+    sensorPresent: true, tempTenthsC: 650, sensorAgeMs: 250, maxSensorAgeMs: 5000, sensorDeltaTenthsC: 15, maxDeltaTenthsC: 50,
+  }), 1);
+
+  const cool = coreCompiler.evaluateThermalPolicy({ tempTenthsC: 650, wasPaused: false, sensorAgeMs: 200 });
+  assert.equal(cool.verdict, 1);
+  assert.equal(cool.admit, true);
+
+  const paused = coreCompiler.evaluateThermalPolicy({ tempTenthsC: 750, wasPaused: false, sensorAgeMs: 200 });
+  assert.equal(paused.verdict, 0);
+  assert.equal(paused.shouldPause, true);
+
+  const hystHold = coreCompiler.evaluateThermalPolicy({ tempTenthsC: 725, wasPaused: true, sensorAgeMs: 200 });
+  assert.equal(hystHold.verdict, 0);
+  assert.equal(hystHold.shouldPause, true);
+
+  const hystNotPaused = coreCompiler.evaluateThermalPolicy({ tempTenthsC: 725, wasPaused: false, sensorAgeMs: 200 });
+  assert.equal(hystNotPaused.verdict, 1);
+
+  const resumed = coreCompiler.evaluateThermalPolicy({ tempTenthsC: 700, wasPaused: true, sensorAgeMs: 200 });
+  assert.equal(resumed.verdict, 1);
+  assert.equal(resumed.admit, true);
+
+  const hardStop = coreCompiler.evaluateThermalPolicy({ tempTenthsC: 900, wasPaused: false, sensorAgeMs: 200 });
+  assert.equal(hardStop.verdict, -1);
+  assert.equal(hardStop.shouldHardStop, true);
+
+  // 5. Lyth-Weaver CPU/GPU work admission
+  assert.equal(coreCompiler.hardwareWorkAdmissionGateK3({
+    totalLogicalThreads: 16, requestedThreads: 15, minFreeThreads: 1, gpuPowerLimitW: 300, requestedGpuPowerW: 250, modifiesHardwareSettings: false,
+  }), 1);
+
+  // 6. Wasmtime fuel & epoch interruption budgets
+  assert.equal(coreCompiler.wasmtimeBudgetEnvelopeGateK3({
+    consumeFuelEnabled: true, maxFuel: 1000000, fuelConsumed: 250000,
+    epochInterruptionEnabled: true, epochDeadlineTicks: 100, elapsedEpochTicks: 10, loweredDeadlineInFlight: false,
+  }), 1);
+  assert.equal(coreCompiler.wasmtimeFuelExhaustionExitK3({ fuelRemaining: 500, epochRemaining: 10 }), 1);
+  assert.equal(coreCompiler.wasmtimeFuelExhaustionExitK3({ fuelRemaining: 0, epochRemaining: 10 }), 0);
+  assert.equal(coreCompiler.wasmtimeFuelExhaustionExitK3({ fuelRemaining: 500, epochRemaining: 0 }), 0);
+
+  // 7. Combined K3 conjunction & 25-module host hygiene audit
+  assert.equal(coreCompiler.combinePqThermalVerdictsK3({ ctV: 1, pqV: 1, thermalV: 1, hwV: 1, budgetV: 1 }), 1);
+  assert.equal(coreCompiler.combinePqThermalVerdictsK3({ ctV: 1, pqV: 1, thermalV: 0, hwV: 1, budgetV: 1 }), 0);
+  assert.equal(coreCompiler.combinePqThermalVerdictsK3({ ctV: 1, pqV: -1, thermalV: 0, hwV: 1, budgetV: 1 }), -1);
+
+  const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
+  assert.equal(hygiene.ok, true);
+  assert.equal(hygiene.verdict, 1);
+  assert.equal(hygiene.hostModuleCount, 26);
+  assert.equal(hygiene.wasmModuleCount, 25);
+  assert.equal(hygiene.tsImportCount, 0);
+  assert.equal(hygiene.regexCount, 0);
+  assert.equal(hygiene.setMapCount, 0);
+});
+
+test("Slice V2-4 mutation suite: bypassing CT taint, PQ params, fixed-array, thermal hysteresis, telemetry, CPU/GPU, or Wasmtime fuel/epoch gates fails closed", () => {
+  // M1: Secret-dependent branch, secret-indexed lookup, variable-time op, early-exit compare, and non-canonical ctSelect -> DENY (-1)
+  assert.equal(coreCompiler.ctSecretTaintGateK3({ secretBranch: true }), -1);
+  assert.equal(coreCompiler.ctSecretTaintGateK3({ secretIndex: true }), -1);
+  assert.equal(coreCompiler.ctSecretTaintGateK3({ secretVarTimeOp: true }), -1);
+  assert.equal(coreCompiler.ctSecretTaintGateK3({ secretEarlyExit: true }), -1);
+  assert.equal(coreCompiler.ctSecretTaintGateK3({ secretBranch: 2 }), 0); // out-of-domain -> UNKNOWN (0)
+  assert.equal(coreCompiler.ctSelectGateK3({ condMask: 2, operandSecretTaint: true, hasBranchlessLowering: true }), -1);
+  assert.equal(coreCompiler.ctSelectGateK3({ condMask: 1, operandSecretTaint: true, hasBranchlessLowering: false }), -1);
+
+  // M2: Non-CT compare on secret slice or missing scrub -> DENY (-1)
+  assert.equal(coreCompiler.ctSliceCompareContractGateK3({
+    lenA: 32, lenB: 32, maxFootprint: 4096, secretTainted: true, usesCtKernel: false, scrubOnExit: true,
+  }), -1);
+  assert.equal(coreCompiler.ctSliceCompareContractGateK3({
+    lenA: 32, lenB: 32, maxFootprint: 4096, secretTainted: true, usesCtKernel: true, scrubOnExit: false,
+  }), -1);
+  assert.equal(coreCompiler.ctSliceCompareContractGateK3({
+    lenA: 32769, lenB: 32769, maxFootprint: 32768, secretTainted: false, usesCtKernel: true, scrubOnExit: true,
+  }), -1);
+
+  // M3: Invalid / drifted NIST FIPS 203-205 PQ parameter sets -> fail closed
+  assert.equal(coreCompiler.validatePqParamSetK3({
+    algFamily: 4, paramSetId: 768, pkBytes: 1184, skBytes: 2400, ctOrSigBytes: 1088,
+  }), 0); // unknown family -> 0
+  assert.equal(coreCompiler.validatePqParamSetK3({
+    algFamily: "ML-KEM", paramSetId: 256, pkBytes: 800, skBytes: 1632, ctOrSigBytes: 768,
+  }), -1); // unsupported parameter set
+  assert.equal(coreCompiler.validatePqParamSetK3({
+    algFamily: "ML-KEM", paramSetId: 768, pkBytes: 1185, skBytes: 2400, ctOrSigBytes: 1088,
+  }), -1); // pk drift
+  assert.equal(coreCompiler.validatePqParamSetK3({
+    algFamily: "ML-DSA", paramSetId: 65, pkBytes: 1952, skBytes: 4032, ctOrSigBytes: 3308,
+  }), -1); // sig drift
+  assert.equal(coreCompiler.validatePqParamSetK3({
+    algFamily: "SLH-DSA", paramSetId: 128, pkBytes: 32, skBytes: 63, ctOrSigBytes: 7856,
+  }), -1); // sk drift
+
+  // M4: Fixed-array dynamic heap alloc, zero length, overrun, unverified index -> fail closed
+  assert.equal(coreCompiler.validateFixedArrayContractK3({
+    elemSizeBytes: 1, fixedLen: 1184, maxTotalBytes: 4096, dynamicHeapAlloc: true, indexVerified: true,
+  }), -1);
+  assert.equal(coreCompiler.validateFixedArrayContractK3({
+    elemSizeBytes: 4, fixedLen: 0, maxTotalBytes: 4096, dynamicHeapAlloc: false, indexVerified: true,
+  }), -1);
+  assert.equal(coreCompiler.validateFixedArrayContractK3({
+    elemSizeBytes: 4, fixedLen: 2048, maxTotalBytes: 4096, dynamicHeapAlloc: false, indexVerified: true,
+  }), -1);
+  assert.equal(coreCompiler.validateFixedArrayContractK3({
+    elemSizeBytes: 4, fixedLen: 256, maxTotalBytes: 4096, dynamicHeapAlloc: false, indexVerified: false,
+  }), 0);
+
+  // M5: Thermal threshold cap & ordering bypasses -> DENY (-1)
+  assert.equal(coreCompiler.validateThermalThresholdsK3({ resumeTenthsC: 700, pauseTenthsC: 750, hardStopTenthsC: 910 }), -1);
+  assert.equal(coreCompiler.validateThermalThresholdsK3({ resumeTenthsC: 700, pauseTenthsC: 760, hardStopTenthsC: 900 }), -1);
+  assert.equal(coreCompiler.validateThermalThresholdsK3({ resumeTenthsC: 710, pauseTenthsC: 750, hardStopTenthsC: 900 }), -1);
+  assert.equal(coreCompiler.validateThermalThresholdsK3({ resumeTenthsC: 750, pauseTenthsC: 750, hardStopTenthsC: 900 }), -1);
+  assert.equal(coreCompiler.validateThermalThresholdsK3({ resumeTenthsC: 700, pauseTenthsC: 900, hardStopTenthsC: 900 }), -1);
+
+  // M6: Missing, stale, out-of-range, or inconsistent thermal sensors -> never +1
+  assert.equal(coreCompiler.evaluateThermalPolicy({ sensorPresent: false, tempTenthsC: 500 }).verdict, 0);
+  assert.equal(coreCompiler.evaluateThermalPolicy({ sensorPresent: true, tempTenthsC: 500, sensorAgeMs: 5001, maxSensorAgeMs: 5000 }).verdict, 0);
+  assert.equal(coreCompiler.evaluateThermalPolicy({ sensorPresent: true, tempTenthsC: -10 }).verdict, -1);
+  assert.equal(coreCompiler.evaluateThermalPolicy({ sensorPresent: true, tempTenthsC: 1600 }).verdict, -1);
+  assert.equal(coreCompiler.evaluateThermalPolicy({ sensorPresent: true, tempTenthsC: 600, sensorAgeMs: -1 }).verdict, -1);
+  assert.equal(coreCompiler.evaluateThermalPolicy({ sensorPresent: true, tempTenthsC: 600, sensorDeltaTenthsC: 51, maxDeltaTenthsC: 50 }).verdict, -1);
+
+  // M7: CPU free-thread reservation, GPU power ceiling, and hardware-modification bypasses -> DENY (-1)
+  assert.equal(coreCompiler.hardwareWorkAdmissionGateK3({
+    totalLogicalThreads: 16, requestedThreads: 15, minFreeThreads: 1, gpuPowerLimitW: 300, requestedGpuPowerW: 250, modifiesHardwareSettings: true,
+  }), -1);
+  assert.equal(coreCompiler.hardwareWorkAdmissionGateK3({
+    totalLogicalThreads: 16, requestedThreads: 16, minFreeThreads: 0, gpuPowerLimitW: 300, requestedGpuPowerW: 250, modifiesHardwareSettings: false,
+  }), -1);
+  assert.equal(coreCompiler.hardwareWorkAdmissionGateK3({
+    totalLogicalThreads: 16, requestedThreads: 16, minFreeThreads: 1, gpuPowerLimitW: 300, requestedGpuPowerW: 250, modifiesHardwareSettings: false,
+  }), -1);
+  assert.equal(coreCompiler.hardwareWorkAdmissionGateK3({
+    totalLogicalThreads: 1, requestedThreads: 1, minFreeThreads: 1, gpuPowerLimitW: 0, requestedGpuPowerW: 0, modifiesHardwareSettings: false,
+  }), -1);
+  assert.equal(coreCompiler.hardwareWorkAdmissionGateK3({
+    totalLogicalThreads: 16, requestedThreads: 8, minFreeThreads: 1, gpuPowerLimitW: 300, requestedGpuPowerW: 301, modifiesHardwareSettings: false,
+  }), -1);
+
+  // M8: Wasmtime fuel & epoch budget bypasses & in-flight deadline lowering -> fail closed
+  assert.equal(coreCompiler.wasmtimeBudgetEnvelopeGateK3({
+    consumeFuelEnabled: false, maxFuel: 1000, fuelConsumed: 10, epochInterruptionEnabled: true, epochDeadlineTicks: 10, elapsedEpochTicks: 1,
+  }), 0);
+  assert.equal(coreCompiler.wasmtimeBudgetEnvelopeGateK3({
+    consumeFuelEnabled: true, maxFuel: 1000, fuelConsumed: 10, epochInterruptionEnabled: false, epochDeadlineTicks: 10, elapsedEpochTicks: 1,
+  }), 0);
+  assert.equal(coreCompiler.wasmtimeBudgetEnvelopeGateK3({
+    consumeFuelEnabled: true, maxFuel: 0, fuelConsumed: 0, epochInterruptionEnabled: true, epochDeadlineTicks: 10, elapsedEpochTicks: 1,
+  }), 0);
+  assert.equal(coreCompiler.wasmtimeBudgetEnvelopeGateK3({
+    consumeFuelEnabled: true, maxFuel: 1000, fuelConsumed: 10, epochInterruptionEnabled: true, epochDeadlineTicks: 0, elapsedEpochTicks: 0,
+  }), 0);
+  assert.equal(coreCompiler.wasmtimeBudgetEnvelopeGateK3({
+    consumeFuelEnabled: true, maxFuel: 1000, fuelConsumed: 1001, epochInterruptionEnabled: true, epochDeadlineTicks: 10, elapsedEpochTicks: 1,
+  }), -1);
+  assert.equal(coreCompiler.wasmtimeBudgetEnvelopeGateK3({
+    consumeFuelEnabled: true, maxFuel: 1000, fuelConsumed: 10, epochInterruptionEnabled: true, epochDeadlineTicks: 10, elapsedEpochTicks: 11,
+  }), -1);
+  assert.equal(coreCompiler.wasmtimeBudgetEnvelopeGateK3({
+    consumeFuelEnabled: true, maxFuel: 1000, fuelConsumed: 10, epochInterruptionEnabled: true, epochDeadlineTicks: 10, elapsedEpochTicks: 1, loweredDeadlineInFlight: true,
+  }), -1);
+  assert.equal(coreCompiler.wasmtimeFuelExhaustionExitK3({ fuelRemaining: -1, epochRemaining: 1 }), -1);
+  assert.equal(coreCompiler.wasmtimeFuelExhaustionExitK3({ fuelRemaining: 1, epochRemaining: -1 }), -1);
 });

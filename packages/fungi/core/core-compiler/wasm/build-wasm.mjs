@@ -33,6 +33,7 @@ const MODULES = [
   "compiler_gir_v2_policy",
   "compiler_v2_lowering_policy",
   "compiler_v2_memory_link_policy",
+  "compiler_v2_pq_thermal_policy",
 ];
 
 function sha256(buf) {
