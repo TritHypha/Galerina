@@ -38,6 +38,8 @@ Slice 18 (`5794967f4183bde26204653b1a16c93584f2b955`) adds the RD-3998 rounding-
 
 Slice 19 (`228b014f22a65e297f3a4b86179dd4ab53006d39`) adds a bounded integer difference-constraint solver and an independent certificate checker in `packages/fungi/core/relational-proof/`. The checker verifies entailment paths, counterexamples and inconsistent assumptions, including integer branch conditions, and always retains runtime guards. `packages/fungi/core/relational-proof/wasm/relational_proof.wasm` is 1572 B, 0 imports, SHA-256 `c52946c138f94d285c23ec3600be14165a39d6ef10fe06473b530f835a112b41`, valid WASM and byte-identical across two builds; its 16 flows pass strict type and governance checks. Targeted sequential tests passed 15/15 twice. The passive mutation runner killed 81/81 behavioural mutants using 119 behavioural assertions, with 1 declared equivalent mutant reported separately. Bounded synthetic engineering evidence only: support is limited to 16 variables and bounded difference constraints, and the package is not wired into the compiler pipeline. General relational solving and compiler integration remain open. DEPLOYMENT HOLD, Step Y and Step Z are unchanged.
 
+Slice 20 (`75130ae1ea65e4ff93a6314b2d4a0bc66e4507bb`) adds symbolic induction certificates for ascending and descending array loops in `packages/fungi/core/loop-induction/`. The checker independently verifies index intervals, offset array accesses, iteration budgets, and evidence that the index and array length are otherwise unchanged, and always retains runtime guards. `packages/fungi/core/loop-induction/wasm/loop_induction.wasm` is 2169 B, 0 imports, SHA-256 `213dcecfc47f7f1d33966588a42a68a4b80107d51aa7b2bcad2fc8efec938681`, valid WASM and byte-identical across two builds; its 21 flows pass strict type and governance checks. Targeted sequential tests passed 17/17 twice. The passive mutation runner killed 73/73 behavioural mutants using 206 behavioural assertions, with 1 declared equivalent mutant reported separately. Bounded synthetic engineering evidence only: the checker accepts a caller-supplied loop description with bounded integer intervals and is not wired into the compiler pipeline. Extracting loops and stability evidence from source and compiler integration remain open. DEPLOYMENT HOLD, Step Y and Step Z are unchanged.
+
 Open research follow-ups:
 
 - RD-3998 AutoPrize follow-ups: retain the rounding witness as a regression check against direct multiplication, and run separate layout, alignment, scratch-padding and prefetch experiments with fresh paired runs before changing the default. Bounded synthetic implementation recorded in Slice 18 (`5794967f4183bde26204653b1a16c93584f2b955`); the baseline default remains unchanged and broader promotion evidence remains open.
@@ -472,6 +474,8 @@ Work driver stays paused, local commits stay unpushed).
    - **P3 (Low):** Reference-twin differential conformance testing
      (`test-generator.ts`, `stage-b-parity.ts`).
 Bounded follow-up: Slice 19 (`228b014f22a65e297f3a4b86179dd4ab53006d39`) implements a standalone difference-constraint checker for part of P1; see the Slice 19 record above. No compiler runtime check is removed.
+
+Bounded follow-up: Slice 20 (`75130ae1ea65e4ff93a6314b2d4a0bc66e4507bb`) implements a standalone symbolic loop-induction checker for part of P1; see the Slice 20 record above. No compiler runtime check is removed.
 
 5. **Zero-trust guardrails (Rattle anti-patterns explicitly barred).**
    - Never add an `--unproved` mode that makes safe `.fungi` code
