@@ -1044,6 +1044,35 @@
       "fixpointRd0528Tier1K3",
       "fixpointRd0528Tier2K3",
       "fixpointDispositionDecisionK3"
+    ],
+    "compiler_gir_v2_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "unitAt",
+      "eq2",
+      "eq3",
+      "eq4",
+      "eq5",
+      "eq6",
+      "eq8",
+      "girSchemaVersionClass",
+      "girDualSchemaVersionK3",
+      "girV2StrictSchemaVersionK3",
+      "isRegionCapOpcode",
+      "isK3ControlOpcode",
+      "isRefinedArithBitopsOpcode",
+      "isCtPqOpcode",
+      "isBudgetHwOpcode",
+      "isSimdHwOpcode",
+      "isLinkTableOpcode",
+      "classifyGirV2OpcodeFamily",
+      "validateGirV2NodeFamilyK3",
+      "validateBudgetEnvelopeK3",
+      "validateBudgetPresenceK3",
+      "validateUpgradeEligibilityK3",
+      "validateUpgradePreservationK3",
+      "validateDowngradeEligibilityK3",
+      "validateGirV2ProgramInvariantsK3"
     ]
   },
   "artifacts": {
@@ -1298,6 +1327,18 @@
     "wasm/compiler_self_hosted_fixpoint.wasm": {
       "bytes": 1627,
       "sha256": "ba58c0a21bdd834cf2b8c84734099506f89f9f72af29aeada5267c19916622c5"
+    },
+    "src/compiler_gir_v2_policy.fungi": {
+      "bytes": 14849,
+      "sha256": "048b357ae772a5e30dda00978d6a163604b412c0fdbfd849c3452f12e4ffe366"
+    },
+    "wasm/compiler_gir_v2_policy.wat": {
+      "bytes": 39093,
+      "sha256": "78d16a3392394e6ea00f161a051181e865426647e4b83bdce6ac703efb58614e"
+    },
+    "wasm/compiler_gir_v2_policy.wasm": {
+      "bytes": 4363,
+      "sha256": "f4d31c93570de4e8c7f3eb411bd1fc89f3ced41867c691dd48180861014c4f6e"
     }
   }
 }

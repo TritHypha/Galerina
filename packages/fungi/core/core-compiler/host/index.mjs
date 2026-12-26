@@ -578,3 +578,23 @@ export {
   runSelfCompileWasmFixpoint,
   evaluateRd0528Gate,
 } from "./fixpoint.mjs";
+
+// Slice V2-1 — GIR v2 Schema, BK-4/A4 Dual Version Gate, Canonical Hash & Lossless v1->v2 Upgrader (WASM-backed)
+export {
+  GIR_V2_SCHEMA_VERSION,
+  SUPPORTED_GIR_SCHEMA_VERSIONS,
+  GIR_V2_NODE_FAMILIES,
+  DEFAULT_GIR_V2_BUDGET_ENVELOPE,
+  classifyGirSchemaVersion,
+  validateGirV2SchemaVersionK3,
+  validateGirV2StrictSchemaVersionK3,
+  assertGirV2OrV1SchemaVersion,
+  classifyGirV2OpcodeFamily,
+  validateGirV2NodeFamilyK3,
+  validateBudgetEnvelopeK3,
+  validateGirV2ProgramInvariantsK3,
+  upgradeGirV1ToV2,
+  validateDowngradeEligibilityK3,
+  downgradeGirV2ToV1,
+  computeGIRV2Hash,
+} from "./gir-v2.mjs";

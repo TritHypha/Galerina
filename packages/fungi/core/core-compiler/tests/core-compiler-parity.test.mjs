@@ -20,7 +20,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.equal(manifest.schema, "galerina.core-compiler.wasm-manifest.v1");
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
-    ["compiler_diagnostics_policy", "compiler_driver_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_self_hosted_fixpoint", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
+    ["compiler_diagnostics_policy", "compiler_driver_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_gir_v2_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_self_hosted_fixpoint", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -1569,7 +1569,7 @@ test("Slice 8: compiler_driver_policy.wasm & host/pipeline.mjs K3 truth tables, 
   assert.equal(chk.girHash, r.girHash);
 });
 
-test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergence, 21-WASM self-compile, RD-0528 gate, and host hygiene", async () => {
+test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergence, 22-WASM self-compile, RD-0528 gate, and host hygiene", async () => {
   const fpMod = coreCompiler.wasmModules.selfHostedFixpoint;
 
   // K3 truth tables
@@ -1609,7 +1609,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   // Live 21-module core-compiler WASM self-compile fixpoint
   const sc = await coreCompiler.runSelfCompileWasmFixpoint({ coreCompilerDir: PKG_ROOT });
   assert.equal(sc.converged, true);
-  assert.equal(sc.moduleCount, 21);
+  assert.equal(sc.moduleCount, 22);
 
   // RD-0528 Tier 1 / Tier 2 & Stage 0 Decision 2 gate
   const rdCurrent = coreCompiler.evaluateRd0528Gate({
@@ -1650,5 +1650,190 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
-  assert.equal(hygiene.wasmModuleCount, 21);
+  assert.equal(hygiene.wasmModuleCount, 22);
+});
+
+test("Slice V2-1: compiler_gir_v2_policy.wasm dual schema gate, 7 GIR v2 node families, budget K3, lossless v1->v2->v1 round-trip, canonical hash, and 23-file host hygiene", async () => {
+  const v2Mod = coreCompiler.wasmModules.girV2Policy;
+  assert.ok(v2Mod, "girV2Policy WASM module must be loaded");
+  assert.equal(coreCompiler.GIR_V2_SCHEMA_VERSION, "fungi.gir.v2");
+  assert.deepEqual(coreCompiler.SUPPORTED_GIR_SCHEMA_VERSIONS, ["fungi.gir.v1", "fungi.gir.v2"]);
+
+  // 1. Dual v1/v2 version gate (BK-4/A4)
+  assert.equal(coreCompiler.validateGirV2SchemaVersionK3("fungi.gir.v1"), 1);
+  assert.equal(coreCompiler.validateGirV2SchemaVersionK3("fungi.gir.v2"), 1);
+  assert.equal(coreCompiler.validateGirV2StrictSchemaVersionK3("fungi.gir.v2"), 1);
+  assert.equal(coreCompiler.validateGirV2StrictSchemaVersionK3("fungi.gir.v1"), -1);
+  assert.equal(coreCompiler.validateGirV2SchemaVersionK3("fungi.gir.v3"), -1);
+  assert.equal(coreCompiler.validateGirV2SchemaVersionK3("fungi.gir.v0"), -1);
+  assert.equal(coreCompiler.validateGirV2SchemaVersionK3(""), 0);
+  assert.equal(coreCompiler.validateGirV2SchemaVersionK3(undefined), 0);
+  assert.equal(coreCompiler.validateGirV2SchemaVersionK3(null), 0);
+  assert.equal(coreCompiler.validateGirV2SchemaVersionK3("__proto__"), -1);
+  assert.equal(coreCompiler.validateGirV2SchemaVersionK3("constructor"), -1);
+  assert.equal(coreCompiler.validateGirV2SchemaVersionK3("toString"), -1);
+  assert.equal(coreCompiler.validateGirV2SchemaVersionK3("x".repeat(200)), -1);
+
+  assert.equal(coreCompiler.classifyGirSchemaVersion("fungi.gir.v1"), "v1");
+  assert.equal(coreCompiler.classifyGirSchemaVersion("fungi.gir.v2"), "v2");
+  assert.equal(coreCompiler.classifyGirSchemaVersion(""), "absent");
+  assert.equal(coreCompiler.classifyGirSchemaVersion(undefined), "absent");
+  assert.equal(coreCompiler.classifyGirSchemaVersion("fungi.gir.v9"), "unsupported");
+
+  assert.doesNotThrow(() => coreCompiler.assertGirV2OrV1SchemaVersion("fungi.gir.v1"));
+  assert.doesNotThrow(() => coreCompiler.assertGirV2OrV1SchemaVersion("fungi.gir.v2"));
+  assert.throws(() => coreCompiler.assertGirV2OrV1SchemaVersion("fungi.gir.v3"), /fail-closed/);
+  assert.throws(() => coreCompiler.assertGirV2OrV1SchemaVersion(undefined), /MISSING/);
+
+  // 2. All 7 GIR v2 node families: opcode classification & K3 invariant validation
+  const opcodeSamples = [
+    ["gir.region.enter", 1, "region_cap"],
+    ["gir.cap.alloc", 1, "region_cap"],
+    ["gir.scrub", 1, "region_cap"],
+    ["gir.k3.gate", 2, "k3_control"],
+    ["gir.select.pure", 2, "k3_control"],
+    ["gir.match.bytes", 2, "k3_control"],
+    ["gir.loop.bounded", 2, "k3_control"],
+    ["gir.exit", 2, "k3_control"],
+    ["gir.i32.proven_add", 3, "refined_arith_bitops"],
+    ["gir.i64.extend_i32_s", 3, "refined_arith_bitops"],
+    ["gir.bit32.and", 3, "refined_arith_bitops"],
+    ["gir.capmask.has", 3, "refined_arith_bitops"],
+    ["gir.codec.leb128", 3, "refined_arith_bitops"],
+    ["gir.slice.equals", 3, "refined_arith_bitops"],
+    ["gir.ct.eq", 4, "ct_pq"],
+    ["gir.slice.ct_eq", 4, "ct_pq"],
+    ["gir.array.fixed_load", 4, "ct_pq"],
+    ["gir.port.call", 4, "ct_pq"],
+    ["gir.budget.fuel_tick", 5, "budget_hw"],
+    ["gir.budget.thermal_check", 5, "budget_hw"],
+    ["gir.simd.v128.add", 6, "simd_hw"],
+    ["gir.simd.v256.add", 6, "simd_hw"],
+    ["gir.hw.sha256_round", 6, "simd_hw"],
+    ["gir.link.import_pure", 7, "link_table"],
+    ["gir.link.digest_pin", 7, "link_table"],
+  ];
+  for (const [op, expectedId, expectedName] of opcodeSamples) {
+    const cls = coreCompiler.classifyGirV2OpcodeFamily(op);
+    assert.ok(cls, "opcode should classify: " + op);
+    assert.equal(cls.id, expectedId, "family id for " + op);
+    assert.equal(cls.name, expectedName, "family name for " + op);
+  }
+  assert.equal(coreCompiler.classifyGirV2OpcodeFamily("gir.unknown.op"), null);
+  assert.equal(coreCompiler.classifyGirV2OpcodeFamily("__proto__"), null);
+
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ opcode: "gir.scrub", hasRequiredProof: 1, hasScrubOnAllExits: 1 }), 1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ opcode: "gir.scrub", hasRequiredProof: 1, hasScrubOnAllExits: 0 }), 0);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ opcode: "gir.scrub", hasRequiredProof: 1, hasScrubOnAllExits: -1 }), -1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ family: "k3_control", hasRequiredProof: 1 }), 1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ family: "refined_arith_bitops", hasRequiredProof: 1 }), 1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ family: "ct_pq", isPureOnly: 1, hasRequiredProof: 1 }), 1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ family: "ct_pq", isPureOnly: 0, hasRequiredProof: 1 }), -1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ family: "budget_hw", hasValidBudget: 1 }), 1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ family: "simd_hw", isPureOnly: 1, hasRequiredProof: 1 }), 1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ family: "simd_hw", isPureOnly: 0, hasRequiredProof: 1 }), -1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ family: "link_table", isPureOnly: 1, isAcyclicLink: 1 }), 1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ family: "link_table", isPureOnly: 1, isAcyclicLink: -1 }), -1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ family: "__proto__", hasRequiredProof: 1 }), -1);
+  assert.equal(coreCompiler.validateGirV2NodeFamilyK3({ family: "constructor", hasRequiredProof: 1 }), -1);
+
+  // 3. Hardware/thermal/fuel budget envelope K3 validation
+  assert.equal(coreCompiler.validateBudgetEnvelopeK3(coreCompiler.DEFAULT_GIR_V2_BUDGET_ENVELOPE), 1);
+  assert.equal(coreCompiler.validateBudgetEnvelopeK3({
+    fuel: 50000,
+    mem_bytes: 1048576,
+    temp_resume_c: 60,
+    temp_pause_c: 72,
+    temp_hard_stop_c: 85,
+    cpu_cap_pct: 80,
+    telemetry_max_age_ms: 2000,
+  }), 1);
+  assert.equal(coreCompiler.validateBudgetEnvelopeK3(null), 0);
+  assert.equal(coreCompiler.validateBudgetEnvelopeK3(undefined), 0);
+  // Inverted thermal thresholds
+  assert.equal(coreCompiler.validateBudgetEnvelopeK3({ ...coreCompiler.DEFAULT_GIR_V2_BUDGET_ENVELOPE, tempResumeC: 80, tempPauseC: 75, tempHardStopC: 85 }), -1);
+  assert.equal(coreCompiler.validateBudgetEnvelopeK3({ ...coreCompiler.DEFAULT_GIR_V2_BUDGET_ENVELOPE, tempResumeC: 65, tempPauseC: 85, tempHardStopC: 85 }), -1);
+  // Out-of-range cpuCapPct & negative fuel
+  assert.equal(coreCompiler.validateBudgetEnvelopeK3({ ...coreCompiler.DEFAULT_GIR_V2_BUDGET_ENVELOPE, cpuCapPct: 0 }), -1);
+  assert.equal(coreCompiler.validateBudgetEnvelopeK3({ ...coreCompiler.DEFAULT_GIR_V2_BUDGET_ENVELOPE, cpuCapPct: 101 }), -1);
+  assert.equal(coreCompiler.validateBudgetEnvelopeK3({ ...coreCompiler.DEFAULT_GIR_V2_BUDGET_ENVELOPE, fuel: -5 }), -1);
+  assert.equal(coreCompiler.validateBudgetEnvelopeK3({ ...coreCompiler.DEFAULT_GIR_V2_BUDGET_ENVELOPE, fuel: 0 }), -1);
+
+  // 4. Lossless upgradeGirV1ToV2 -> downgradeGirV2ToV1 round-trip preserving exact computeGIRHash
+  const sampleSrc = "@version 1\npure flow addOne(x: Int) -> Int contract { effects {} } { if x < 0 { return 0 } if x > 1000 { return 1000 } return x + 1 }\n";
+  const pipeRes = await coreCompiler.runCompilerPipeline(sampleSrc, {
+    file: "v2_sample.fungi",
+    requireVersionHeader: true,
+    strictUnknownAsError: true,
+    target: "gir",
+  });
+  assert.equal(pipeRes.ok, true);
+  const v1Gir = pipeRes.gir;
+  const v1Hash = coreCompiler.computeGIRHash(v1Gir);
+
+  const v2Gir = coreCompiler.upgradeGirV1ToV2(v1Gir);
+  assert.equal(v2Gir.schemaVersion, "fungi.gir.v2");
+  assert.equal(v2Gir.upgradedFrom, "fungi.gir.v1");
+  assert.equal(v2Gir.sourceV1Hash, v1Hash);
+  assert.equal(coreCompiler.validateGirV2ProgramInvariantsK3(v2Gir), 1);
+
+  const roundTrippedV1 = coreCompiler.downgradeGirV2ToV1(v2Gir);
+  assert.equal(roundTrippedV1.schemaVersion, "fungi.gir.v1");
+  assert.equal(coreCompiler.computeGIRHash(roundTrippedV1), v1Hash);
+
+  // 5. Deterministic computeGIRV2Hash across key-order permutations
+  const h1 = coreCompiler.computeGIRV2Hash(v2Gir);
+  const permutedV2 = {
+    budgetEnvelope: {
+      telemetryMaxAgeMs: v2Gir.budgetEnvelope.telemetryMaxAgeMs,
+      cpuCapPct: v2Gir.budgetEnvelope.cpuCapPct,
+      tempHardStopC: v2Gir.budgetEnvelope.tempHardStopC,
+      tempPauseC: v2Gir.budgetEnvelope.tempPauseC,
+      tempResumeC: v2Gir.budgetEnvelope.tempResumeC,
+      memBytes: v2Gir.budgetEnvelope.memBytes,
+      fuel: v2Gir.budgetEnvelope.fuel,
+      isDefault: true,
+    },
+    linkTable: [],
+    regions: [],
+    entryPoints: v2Gir.entryPoints,
+    flows: v2Gir.flows,
+    sourceV1Hash: v2Gir.sourceV1Hash,
+    upgradedFrom: v2Gir.upgradedFrom,
+    schemaVersion: v2Gir.schemaVersion,
+    generatedAt: "2099-01-01T00:00:00.000Z",
+  };
+  const h2 = coreCompiler.computeGIRV2Hash(permutedV2);
+  assert.equal(h1, h2);
+  assert.equal(h1.startsWith("sha256:") && h1.length, 71);
+
+  // 6. Fail-closed downgradeGirV2ToV1 when v2-only regions/budgets/linkTable/opcodes exist
+  const withRegion = { ...v2Gir, regions: [{ id: "r0", secret: true }] };
+  assert.equal(coreCompiler.validateDowngradeEligibilityK3(withRegion), -1);
+  assert.throws(() => coreCompiler.downgradeGirV2ToV1(withRegion), /K3 verdict -1/);
+
+  const withLink = { ...v2Gir, linkTable: [{ name: "helper", digest: "sha256:abc" }] };
+  assert.equal(coreCompiler.validateDowngradeEligibilityK3(withLink), -1);
+  assert.throws(() => coreCompiler.downgradeGirV2ToV1(withLink), /K3 verdict -1/);
+
+  const withCustomBudget = { ...v2Gir, budgetEnvelope: { ...coreCompiler.DEFAULT_GIR_V2_BUDGET_ENVELOPE, cpuCapPct: 50, isDefault: false } };
+  assert.equal(coreCompiler.validateDowngradeEligibilityK3(withCustomBudget), -1);
+  assert.throws(() => coreCompiler.downgradeGirV2ToV1(withCustomBudget), /K3 verdict -1/);
+
+  const withV2Node = { ...v2Gir, v2Nodes: [{ opcode: "gir.scrub", hasRequiredProof: 1, hasScrubOnAllExits: 1 }] };
+  assert.equal(coreCompiler.validateGirV2ProgramInvariantsK3(withV2Node), 1);
+  assert.equal(coreCompiler.validateDowngradeEligibilityK3(withV2Node), -1);
+  assert.throws(() => coreCompiler.downgradeGirV2ToV1(withV2Node), /K3 verdict -1/);
+
+  // 7. Linear-memory zero-scrubbing & 23-file host hygiene audit
+  const v2MemAfter = new Uint8Array(v2Mod.memory.buffer).subarray(0, 256);
+  assert.ok(v2MemAfter.every((byte) => byte === 0), "girV2Policy linear memory must be zero-scrubbed");
+
+  const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
+  assert.equal(hygiene.ok, true);
+  assert.equal(hygiene.hostModuleCount, 23);
+  assert.equal(hygiene.wasmModuleCount, 22);
+  assert.equal(hygiene.tsImportCount, 0);
+  assert.equal(hygiene.regexCount, 0);
+  assert.equal(hygiene.setMapCount, 0);
 });

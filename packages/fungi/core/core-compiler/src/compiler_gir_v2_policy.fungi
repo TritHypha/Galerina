@@ -1,0 +1,461 @@
+@version 1
+
+/// GIR v2 schema version gates (BK-4/A4 dual v1/v2 & strict v2), 7 GIR v2 node-family
+/// opcode classifiers & invariant validators, hardware/thermal/fuel budget envelope K3
+/// validator, lossless gir_v1_to_v2 upgrade & v2-to-v1 downgrade K3 gates, and GIR v2
+/// program invariant checker for @galerina/core-compiler-fungi (Slice V2-1).
+/// Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-16 code unit at index i in staged slice (len <= 128), or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 128 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow eq2(base: Int, len: Int, off: Int, c0: Int, c1: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 2 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 126 { return 0 }
+  if unitAt(base, len, off) != c0 { return 0 }
+  if unitAt(base, len, off + 1) != c1 { return 0 }
+  return 1
+}
+
+pure flow eq3(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 3 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 125 { return 0 }
+  if unitAt(base, len, off) != c0 { return 0 }
+  if unitAt(base, len, off + 1) != c1 { return 0 }
+  if unitAt(base, len, off + 2) != c2 { return 0 }
+  return 1
+}
+
+pure flow eq4(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 4 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 124 { return 0 }
+  if unitAt(base, len, off) != c0 { return 0 }
+  if unitAt(base, len, off + 1) != c1 { return 0 }
+  if unitAt(base, len, off + 2) != c2 { return 0 }
+  if unitAt(base, len, off + 3) != c3 { return 0 }
+  return 1
+}
+
+pure flow eq5(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 5 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 123 { return 0 }
+  if eq4(base, len, off, c0, c1, c2, c3) != 1 { return 0 }
+  if unitAt(base, len, off + 4) != c4 { return 0 }
+  return 1
+}
+
+pure flow eq6(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 6 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 122 { return 0 }
+  if eq4(base, len, off, c0, c1, c2, c3) != 1 { return 0 }
+  if eq2(base, len, off + 4, c4, c5) != 1 { return 0 }
+  return 1
+}
+
+pure flow eq8(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int, c7: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 8 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 120 { return 0 }
+  if eq4(base, len, off, c0, c1, c2, c3) != 1 { return 0 }
+  if eq4(base, len, off + 4, c4, c5, c6, c7) != 1 { return 0 }
+  return 1
+}
+
+// --- 1. BK-4/A4 Dual GIR v1 / v2 Schema Version Gate ---
+
+pure flow girSchemaVersionClass(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify GIR schemaVersion: 1=fungi.gir.v1, 2=fungi.gir.v2, 0=empty/absent, -1=unsupported." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len <= 0 { return 0 }
+  if len > 128 { return -1 }
+  if len != 12 { return -1 }
+  if eq8(base, len, 0, 102, 117, 110, 103, 105, 46, 103, 105) != 1 { return -1 }
+  if eq3(base, len, 8, 114, 46, 118) != 1 { return -1 }
+  let verChar: Int = unitAt(base, len, 11)
+  if verChar == 49 { return 1 }
+  if verChar == 50 { return 2 }
+  return -1
+}
+
+pure flow girDualSchemaVersionK3(base: Int, len: Int) -> Int
+contract {
+  intent { "BK-4/A4 dual schema gate: +1 iff exact fungi.gir.v1 or fungi.gir.v2, 0 iff absent/empty, -1 iff unsupported." }
+  effects {}
+}
+{
+  let cls: Int = girSchemaVersionClass(base, len)
+  if cls == 1 { return 1 }
+  if cls == 2 { return 1 }
+  if cls == 0 { return 0 }
+  return -1
+}
+
+pure flow girV2StrictSchemaVersionK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Strict GIR v2 schema gate: +1 iff exact fungi.gir.v2, 0 iff absent/empty, -1 otherwise (including v1)." }
+  effects {}
+}
+{
+  let cls: Int = girSchemaVersionClass(base, len)
+  if cls == 2 { return 1 }
+  if cls == 0 { return 0 }
+  return -1
+}
+
+// --- 2. GIR v2 Node-Family Opcode Classifier (7 Families) ---
+
+pure flow isRegionCapOpcode(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged opcode belongs to GIR v2 Family 1 (Region & Capability Ops)." }
+  effects {}
+}
+{
+  if len > 11 && eq6(base, len, 4, 114, 101, 103, 105, 111, 110) == 1 && unitAt(base, len, 10) == 46 { return 1 }
+  if len > 8 && eq4(base, len, 4, 99, 97, 112, 46) == 1 { return 1 }
+  if len == 9 && eq5(base, len, 4, 115, 99, 114, 117, 98) == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3ControlOpcode(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged opcode belongs to GIR v2 Family 2 (K3 & Explicit-Exit Control)." }
+  effects {}
+}
+{
+  if len > 7 && eq3(base, len, 4, 107, 51, 46) == 1 { return 1 }
+  if len == 8 && eq4(base, len, 4, 101, 120, 105, 116) == 1 { return 1 }
+  if len == 15 && eq8(base, len, 4, 115, 101, 108, 101, 99, 116, 46, 112) == 1 && eq3(base, len, 12, 117, 114, 101) == 1 { return 1 }
+  if len == 15 && eq8(base, len, 4, 109, 97, 116, 99, 104, 46, 98, 121) == 1 && eq3(base, len, 12, 116, 101, 115) == 1 { return 1 }
+  if len == 16 && eq8(base, len, 4, 108, 111, 111, 112, 46, 98, 111, 117) == 1 && eq4(base, len, 12, 110, 100, 101, 100) == 1 { return 1 }
+  return 0
+}
+
+pure flow isRefinedArithBitopsOpcode(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged opcode belongs to GIR v2 Family 3 (Refined Arithmetic & BitOps)." }
+  effects {}
+}
+{
+  if len > 8 && eq4(base, len, 4, 105, 51, 50, 46) == 1 { return 1 }
+  if len > 8 && eq4(base, len, 4, 105, 54, 52, 46) == 1 { return 1 }
+  if len > 10 && eq6(base, len, 4, 98, 105, 116, 51, 50, 46) == 1 { return 1 }
+  if len > 10 && eq6(base, len, 4, 99, 111, 100, 101, 99, 46) == 1 { return 1 }
+  if len > 12 && eq8(base, len, 4, 99, 97, 112, 109, 97, 115, 107, 46) == 1 { return 1 }
+  if len == 16 && eq8(base, len, 4, 115, 108, 105, 99, 101, 46, 101, 113) == 1 && eq4(base, len, 12, 117, 97, 108, 115) == 1 { return 1 }
+  return 0
+}
+
+pure flow isCtPqOpcode(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged opcode belongs to GIR v2 Family 4 (Constant-Time & PQ Ops)." }
+  effects {}
+}
+{
+  if len > 7 && eq3(base, len, 4, 99, 116, 46) == 1 { return 1 }
+  if len == 13 && eq8(base, len, 4, 112, 111, 114, 116, 46, 99, 97, 108) == 1 && unitAt(base, len, 12) == 108 { return 1 }
+  if len == 15 && eq8(base, len, 4, 115, 108, 105, 99, 101, 46, 99, 116) == 1 && eq3(base, len, 12, 95, 101, 113) == 1 { return 1 }
+  if len > 16 && eq8(base, len, 4, 97, 114, 114, 97, 121, 46, 102, 105) == 1 && eq4(base, len, 12, 120, 101, 100, 95) == 1 { return 1 }
+  return 0
+}
+
+pure flow isBudgetHwOpcode(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged opcode belongs to GIR v2 Family 5 (Budget & Hardware Envelopes)." }
+  effects {}
+}
+{
+  if len > 11 && eq6(base, len, 4, 98, 117, 100, 103, 101, 116) == 1 && unitAt(base, len, 10) == 46 { return 1 }
+  return 0
+}
+
+pure flow isSimdHwOpcode(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged opcode belongs to GIR v2 Family 6 (Admitted SIMD & Hardware Intrinsics)." }
+  effects {}
+}
+{
+  if len > 14 && eq6(base, len, 4, 115, 105, 109, 100, 46, 118) == 1 && eq4(base, len, 10, 49, 50, 56, 46) == 1 { return 1 }
+  if len > 14 && eq6(base, len, 4, 115, 105, 109, 100, 46, 118) == 1 && eq4(base, len, 10, 50, 53, 54, 46) == 1 { return 1 }
+  if len == 19 && eq8(base, len, 4, 104, 119, 46, 115, 104, 97, 50, 53) == 1 && eq6(base, len, 12, 54, 95, 114, 111, 117, 110) == 1 && unitAt(base, len, 18) == 100 { return 1 }
+  return 0
+}
+
+pure flow isLinkTableOpcode(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff staged opcode belongs to GIR v2 Family 7 (Multi-Module Link Table)." }
+  effects {}
+}
+{
+  if len > 9 && eq5(base, len, 4, 108, 105, 110, 107, 46) == 1 { return 1 }
+  return 0
+}
+
+pure flow classifyGirV2OpcodeFamily(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify a staged GIR v2 opcode into family ID 1..7, or 0 if unknown/invalid." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 8 { return 0 }
+  if len > 128 { return 0 }
+  if eq4(base, len, 0, 103, 105, 114, 46) != 1 { return 0 }
+  if isRegionCapOpcode(base, len) == 1 { return 1 }
+  if isK3ControlOpcode(base, len) == 1 { return 2 }
+  if isRefinedArithBitopsOpcode(base, len) == 1 { return 3 }
+  if isCtPqOpcode(base, len) == 1 { return 4 }
+  if isBudgetHwOpcode(base, len) == 1 { return 5 }
+  if isSimdHwOpcode(base, len) == 1 { return 6 }
+  if isLinkTableOpcode(base, len) == 1 { return 7 }
+  return 0
+}
+
+pure flow validateGirV2NodeFamilyK3(
+  familyId: Int,
+  isPureOnly: Int,
+  hasRequiredProof: Int,
+  hasScrubOnAllExits: Int,
+  hasValidBudget: Int,
+  isAcyclicLink: Int
+) -> Int
+contract {
+  intent { "Validate GIR v2 node-family zero-trust invariants: +1 verified, 0 unknown/unverified, -1 violation." }
+  effects {}
+}
+{
+  if familyId < 1 { return -1 }
+  if familyId > 7 { return -1 }
+  if familyId == 1 {
+    if hasScrubOnAllExits == -1 { return -1 }
+    if hasRequiredProof == -1 { return -1 }
+    if hasScrubOnAllExits != 1 { return 0 }
+    if hasRequiredProof != 1 { return 0 }
+    return 1
+  }
+  if familyId == 2 {
+    if hasRequiredProof == -1 { return -1 }
+    if hasRequiredProof != 1 { return 0 }
+    return 1
+  }
+  if familyId == 3 {
+    if hasRequiredProof == -1 { return -1 }
+    if hasRequiredProof != 1 { return 0 }
+    return 1
+  }
+  if familyId == 4 {
+    if isPureOnly == -1 { return -1 }
+    if hasRequiredProof == -1 { return -1 }
+    if isPureOnly != 1 { return -1 }
+    if hasRequiredProof != 1 { return 0 }
+    return 1
+  }
+  if familyId == 5 {
+    if hasValidBudget == -1 { return -1 }
+    if hasValidBudget != 1 { return 0 }
+    return 1
+  }
+  if familyId == 6 {
+    if isPureOnly != 1 { return -1 }
+    if hasRequiredProof == -1 { return -1 }
+    if hasRequiredProof != 1 { return 0 }
+    return 1
+  }
+  if isPureOnly != 1 { return -1 }
+  if isAcyclicLink == -1 { return -1 }
+  if isAcyclicLink != 1 { return 0 }
+  return 1
+}
+
+// --- 3. Hardware, Thermal & Fuel Budget Envelope K3 Gate ---
+
+pure flow validateBudgetEnvelopeK3(
+  fuel: Int,
+  memBytes: Int,
+  tempResumeC: Int,
+  tempPauseC: Int,
+  tempHardStopC: Int,
+  cpuCapPct: Int,
+  telemetryMaxAgeMs: Int
+) -> Int
+contract {
+  intent { "Validate GIR v2 budget envelope: +1 iff bounded fuel/mem, resume < pause < hard_stop, cpuCapPct in 1..100, telemetryMaxAgeMs in 1..60000; else -1." }
+  effects {}
+}
+{
+  if fuel < 1 { return -1 }
+  if fuel > 1000000000 { return -1 }
+  if memBytes < 1 { return -1 }
+  if memBytes > 1073741824 { return -1 }
+  if tempResumeC < 0 { return -1 }
+  if tempResumeC > 120 { return -1 }
+  if tempPauseC < 1 { return -1 }
+  if tempPauseC > 125 { return -1 }
+  if tempHardStopC < 2 { return -1 }
+  if tempHardStopC > 130 { return -1 }
+  if tempResumeC >= tempPauseC { return -1 }
+  if tempPauseC >= tempHardStopC { return -1 }
+  if cpuCapPct < 1 { return -1 }
+  if cpuCapPct > 100 { return -1 }
+  if telemetryMaxAgeMs < 1 { return -1 }
+  if telemetryMaxAgeMs > 60000 { return -1 }
+  return 1
+}
+
+pure flow validateBudgetPresenceK3(isPresent: Int, envelopeK3: Int) -> Int
+contract {
+  intent { "Combine budget envelope presence (1=present, 0=absent/default-omitted) with envelope K3 verdict." }
+  effects {}
+}
+{
+  if isPresent == 0 { return 0 }
+  if isPresent != 1 { return -1 }
+  if envelopeK3 == 1 { return 1 }
+  if envelopeK3 == 0 { return 0 }
+  return -1
+}
+
+// --- 4. Lossless gir_v1_to_v2 Upgrade & Downgrade K3 Gates ---
+
+pure flow validateUpgradeEligibilityK3(v1SchemaK3: Int, v1ProgramK3: Int, hasSourceHash: Int) -> Int
+contract {
+  intent { "K3 gate for gir_v1_to_v2 upgrade eligibility: +1 iff valid v1 schema, valid v1 program, and sourceV1Hash present." }
+  effects {}
+}
+{
+  if v1SchemaK3 == -1 { return -1 }
+  if v1ProgramK3 == -1 { return -1 }
+  if v1SchemaK3 != 1 { return 0 }
+  if v1ProgramK3 != 1 { return 0 }
+  if hasSourceHash != 1 { return 0 }
+  return 1
+}
+
+pure flow validateUpgradePreservationK3(
+  v1FlowCount: Int,
+  v2FlowCount: Int,
+  v1EntryCount: Int,
+  v2EntryCount: Int,
+  capabilityWidened: Int,
+  postureChanged: Int,
+  sourceHashPreserved: Int
+) -> Int
+contract {
+  intent { "K3 gate verifying lossless v1->v2 upgrade preservation without capability widening or posture drift." }
+  effects {}
+}
+{
+  if v1FlowCount < 0 { return -1 }
+  if v2FlowCount < 0 { return -1 }
+  if v1EntryCount < 0 { return -1 }
+  if v2EntryCount < 0 { return -1 }
+  if v1FlowCount != v2FlowCount { return -1 }
+  if v1EntryCount != v2EntryCount { return -1 }
+  if capabilityWidened != 0 { return -1 }
+  if postureChanged != 0 { return -1 }
+  if sourceHashPreserved != 1 { return -1 }
+  return 1
+}
+
+pure flow validateDowngradeEligibilityK3(
+  v2SchemaK3: Int,
+  regionCount: Int,
+  linkTableCount: Int,
+  hasNonDefaultBudget: Int,
+  v2OnlyOpcodeCount: Int
+) -> Int
+contract {
+  intent { "K3 gate for lossless v2->v1 downgrade: +1 iff strict v2 schema and zero v2-only regions, link entries, non-default budgets, or v2-only opcodes." }
+  effects {}
+}
+{
+  if v2SchemaK3 == 0 { return 0 }
+  if v2SchemaK3 != 1 { return -1 }
+  if regionCount != 0 { return -1 }
+  if linkTableCount != 0 { return -1 }
+  if hasNonDefaultBudget != 0 { return -1 }
+  if v2OnlyOpcodeCount != 0 { return -1 }
+  return 1
+}
+
+// --- 5. GIR v2 Program Invariants K3 Gate ---
+
+pure flow validateGirV2ProgramInvariantsK3(
+  schemaK3: Int,
+  hasFlows: Int,
+  hasEntryPoints: Int,
+  invalidFlowCount: Int,
+  hasRegionsArray: Int,
+  hasLinkTableArray: Int,
+  budgetK3: Int,
+  invalidNodeCount: Int
+) -> Int
+contract {
+  intent { "Validate full GIR v2 program invariants: +1 iff strict v2 schema, valid flows/entryPoints, regions/linkTable arrays, valid budget, and 0 invalid v2 nodes." }
+  effects {}
+}
+{
+  if schemaK3 == -1 { return -1 }
+  if schemaK3 == 0 { return 0 }
+  if schemaK3 != 1 { return -1 }
+  if hasFlows != 1 { return 0 }
+  if hasEntryPoints != 1 { return 0 }
+  if invalidFlowCount != 0 { return -1 }
+  if hasRegionsArray != 1 { return -1 }
+  if hasLinkTableArray != 1 { return -1 }
+  if budgetK3 == -1 { return -1 }
+  if budgetK3 == 0 { return 0 }
+  if budgetK3 != 1 { return -1 }
+  if invalidNodeCount != 0 { return -1 }
+  return 1
+}

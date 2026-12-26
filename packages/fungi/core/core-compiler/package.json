@@ -25,7 +25,8 @@
     "./runtime-policy": "./host/runtime-policy.mjs",
     "./interpreter-ops": "./host/interpreter-ops.mjs",
     "./pipeline": "./host/pipeline.mjs",
-    "./fixpoint": "./host/fixpoint.mjs"
+    "./fixpoint": "./host/fixpoint.mjs",
+    "./gir-v2": "./host/gir-v2.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",
