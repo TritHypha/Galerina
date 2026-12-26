@@ -19,6 +19,7 @@
 import { lex } from "./lexer.mjs";
 import { createContractRequirementReader } from "../../contract-requirements/host/index.mjs";
 import { createRequestParameterReader } from "../../request-parameters/host/index.mjs";
+import { createResponseContractReader } from "../../response-contract/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -4476,6 +4477,25 @@ class Parser {
             this.skipNewlines();
         }
         this.expect("symbol", "}");
+        const responses = children.filter(c => c.kind === "identifier" && c.value === "response:block");
+        if (responses.length > 1) {
+            const exposed = [];
+            const denied = [];
+            for (const response of responses) {
+                for (const entry of response.children ?? []) {
+                    if (entry.kind !== "identifier" || typeof entry.value !== "string") continue;
+                    if (entry.value.startsWith("exposes:")) exposed.push(entry.value.slice(8));
+                    if (entry.value.startsWith("denies:")) denied.push(entry.value.slice(7));
+                }
+            }
+            if (exposed.length > 0 && denied.length > 0) {
+                if (this.responseContractReader === undefined)
+                    this.responseContractReader = createResponseContractReader();
+                if (this.responseContractReader.conflicts(exposed, denied) !== 1) {
+                    this.emit("FUNGI-CONTRACT-024", "RESPONSE_CONTRACT_INVALID", "A field cannot be both exposed and denied by the same response contract.", loc, "List each field in only one of exposes or denies.");
+                }
+            }
+        }
         return { kind: "contractDecl", location: loc, children, ...(conformsTo !== undefined && { conformsTo }) };
     }
     /**
@@ -4948,103 +4968,74 @@ class Parser {
                 this.skipNewlines();
                 continue;
             }
-            // `returns TypeName` or `returns { ... }` inside response/errors blocks
-            if ((tok.kind === "identifier" || tok.kind === "keyword") && tok.value === "returns") {
+            // `returns TypeName`, `returns { ... }`, `exposes { ... }` and `denies { ... }`
+            if ((tok.kind === "identifier" || tok.kind === "keyword") &&
+                (tok.value === "returns" || tok.value === "exposes" || tok.value === "denies")) {
+                const directive = tok.value;
                 const loc = this.loc();
-                this.advance(); // consume "returns"
+                this.advance();
                 this.skipNewlines();
+                const tokens = [];
+                let malformed = false;
+                let mode = 1;
+                const captureToken = () => {
+                    const token = this.current();
+                    if (tokens.length <= 1024)
+                        tokens.push({ kind: token.kind, value: token.value, location: this.loc() });
+                    else
+                        malformed = true;
+                    this.advance();
+                };
                 if (this.currentIs("symbol", "{")) {
-                    // Block form: returns { Variant1, Variant2, ... }
-                    const returnChildren = [];
-                    this.advance(); // consume {
-                    this.skipNewlines();
-                    while (!this.currentIs("symbol", "}") && !this.isEof()) {
-                        const rt = this.current();
-                        if (rt.kind === "identifier" || rt.kind === "keyword") {
-                            // Collect the full dot-path or qualified name on this line
-                            let variantName = rt.value;
+                    this.advance();
+                    let braces = 0;
+                    while (!this.isEof() && (braces > 0 || !this.currentIs("symbol", "}"))) {
+                        const token = this.current();
+                        if (token.kind === "comment" || token.kind === "docComment" ||
+                            token.kind === "govComment" || token.kind === "genComment") {
                             this.advance();
-                            while (this.currentIs("symbol", ".")) {
-                                this.advance();
-                                const next = this.current();
-                                if (next.kind === "identifier" || next.kind === "keyword") {
-                                    variantName += "." + next.value;
-                                    this.advance();
-                                }
-                                else
-                                    break;
-                            }
-                            returnChildren.push({ kind: "identifier", value: `returns:${variantName}`, location: this.loc() });
+                            continue;
                         }
-                        else {
-                            this.advance();
+                        if (this.currentIs("symbol", "{")) {
+                            braces++;
+                            malformed = true;
+                        } else if (this.currentIs("symbol", "}")) {
+                            braces--;
                         }
-                        this.skipNewlines();
+                        captureToken();
                     }
+                    if (this.isEof()) malformed = true;
                     this.expect("symbol", "}");
-                    children.push({ kind: "identifier", value: "returns:block", location: loc, children: returnChildren });
-                }
-                else {
-                    const typeName = (this.current().kind === "identifier" || this.current().kind === "keyword")
-                        ? this.current().value : "";
-                    if (typeName !== "")
-                        this.advance();
-                    children.push({ kind: "identifier", value: `returns:${typeName}`, location: loc });
-                }
-                this.skipNewlines();
-                continue;
-            }
-            // `exposes { field field }` inside response blocks
-            if ((tok.kind === "identifier" || tok.kind === "keyword") && tok.value === "exposes") {
-                const subLoc = this.loc();
-                this.advance(); // consume "exposes"
-                this.skipNewlines();
-                const exposeChildren = [];
-                if (this.currentIs("symbol", "{")) {
-                    this.advance(); // consume {
-                    this.skipNewlines();
-                    while (!this.currentIs("symbol", "}") && !this.isEof()) {
-                        const ft = this.current();
-                        if (ft.kind === "identifier" || ft.kind === "keyword") {
-                            exposeChildren.push({ kind: "identifier", value: `exposes:${ft.value}`, location: this.loc() });
-                            this.advance();
-                        }
-                        else {
-                            this.advance();
-                        }
-                        this.skipNewlines();
+                } else if (directive === "returns") {
+                    mode = 2;
+                    while (!this.isEof() && this.current().kind !== "newline" && !this.currentIs("symbol", "}")) {
+                        const kind = this.current().kind;
+                        if (kind === "comment" || kind === "docComment" || kind === "govComment" || kind === "genComment") break;
+                        captureToken();
                     }
-                    this.expect("symbol", "}");
+                } else {
+                    malformed = true;
                 }
-                children.push(...exposeChildren);
-                this.skipNewlines();
-                continue;
-            }
-            // `denies { field field }` inside response blocks
-            if ((tok.kind === "identifier" || tok.kind === "keyword") && tok.value === "denies") {
-                const subLoc = this.loc();
-                this.advance(); // consume "denies"
-                this.skipNewlines();
-                const denyChildren = [];
-                if (this.currentIs("symbol", "{")) {
-                    this.advance(); // consume {
-                    this.skipNewlines();
-                    while (!this.currentIs("symbol", "}") && !this.isEof()) {
-                        const ft = this.current();
-                        if (ft.kind === "identifier" || ft.kind === "keyword") {
-                            denyChildren.push({ kind: "identifier", value: `denies:${ft.value}`, location: this.loc() });
-                            this.advance();
-                        }
-                        else {
-                            this.advance();
-                        }
-                        this.skipNewlines();
+                const opposite = [];
+                if (directive === "exposes" || directive === "denies") {
+                    const prefix = directive === "exposes" ? "denies:" : "exposes:";
+                    for (const existing of children) {
+                        if (existing.kind === "identifier" && typeof existing.value === "string" && existing.value.startsWith(prefix))
+                            opposite.push(existing.value.slice(prefix.length));
                     }
-                    this.expect("symbol", "}");
                 }
-                children.push(...denyChildren);
+                if (this.responseContractReader === undefined)
+                    this.responseContractReader = createResponseContractReader();
+                const parsed = this.responseContractReader(directive, subBlockName, malformed ? [null] : tokens, mode, opposite);
+                if (malformed || parsed.verdict !== 1) {
+                    this.emit("FUNGI-CONTRACT-024", "RESPONSE_CONTRACT_INVALID", "A response or error contract declaration contains unsupported, malformed or conflicting content.", loc, "Use: returns { ApiError.NotFound }, exposes { name } or denies { email } in the appropriate response or errors section.");
+                    children.push({ kind: "identifier", value: "unsupported:response-contract", location: loc });
+                } else if (directive === "returns" && mode === 1) {
+                    children.push({ kind: "identifier", value: "returns:block", location: loc, children: parsed.entries });
+                } else {
+                    children.push(...parsed.entries);
+                }
                 this.skipNewlines();
-                void subLoc;
                 continue;
             }
             // `uses TypeName` inside model blocks

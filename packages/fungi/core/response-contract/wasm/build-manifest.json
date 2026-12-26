@@ -1,0 +1,26 @@
+{
+  "schema": "galerina.response-contract.v1",
+  "imports": 0,
+  "exports": [
+    "rcStep",
+    "rcCharK3",
+    "rcFinishK3",
+    "rcContextK3",
+    "rcConflictK3",
+    "rcExitK3"
+  ],
+  "artifacts": {
+    "src/response_contract.fungi": {
+      "bytes": 2767,
+      "sha256": "17e6e66b224e0b4b7377a63db82d5254e62de8511fb8469155a433e058bd6876"
+    },
+    "wasm/response_contract.wat": {
+      "bytes": 5707,
+      "sha256": "77e1a28fbdd9c4e8ade6c048e65511345f7825b8dd604938d799708a946a6bbf"
+    },
+    "wasm/response_contract.wasm": {
+      "bytes": 594,
+      "sha256": "66fe2fc5de78e0b026c636e9875c8e9045d650b7305542de066f4482f4b8ec10"
+    }
+  }
+}

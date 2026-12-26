@@ -1,0 +1,1073 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "response-contract",
+      "source": "response_contract.fungi",
+      "tests": [
+        {
+          "flow": "rcStep",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            0,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            1,
+            2,
+            1
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            1,
+            3,
+            1
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            2,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            2,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            2,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            2,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            3,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            3,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            3,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            3,
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            0,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            0,
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            0,
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcStep",
+          "args": [
+            -2147483648,
+            -2147483648,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcCharK3",
+          "args": [
+            48,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcCharK3",
+          "args": [
+            48,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcCharK3",
+          "args": [
+            65,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcCharK3",
+          "args": [
+            48,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcCharK3",
+          "args": [
+            -2147483648,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcCharK3",
+          "args": [
+            58,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcCharK3",
+          "args": [
+            48,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcCharK3",
+          "args": [
+            91,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcCharK3",
+          "args": [
+            95,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcCharK3",
+          "args": [
+            97,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcCharK3",
+          "args": [
+            123,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcFinishK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcFinishK3",
+          "args": [
+            0,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcFinishK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rcFinishK3",
+          "args": [
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcFinishK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcFinishK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcContextK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcContextK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcContextK3",
+          "args": [
+            1,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcContextK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcContextK3",
+          "args": [
+            2,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcContextK3",
+          "args": [
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcContextK3",
+          "args": [
+            3,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcContextK3",
+          "args": [
+            -2147483648,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcConflictK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcConflictK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rcExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rcExitK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 2 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M2",
+          "claim": "rcStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M3",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 1 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M4",
+          "claim": "rcStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M5",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      99 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M6",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 2 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M7",
+          "claim": "rcStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M8",
+          "claim": "rcStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return 1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M9",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      99 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M10",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 3 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M11",
+          "claim": "rcStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M12",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 2 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M13",
+          "claim": "rcStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode >= -2147483647 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M14",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 2 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M15",
+          "claim": "rcStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M16",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 4 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M17",
+          "claim": "rcStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M18",
+          "claim": "rcStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return 1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M19",
+          "claim": "rcStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return 1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M20",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      99 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M21",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 2 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M22",
+          "claim": "rcStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M23",
+          "claim": "rcStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return 1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M24",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      99 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M25",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 2 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M26",
+          "claim": "rcStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M27",
+          "claim": "rcStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return 1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M28",
+          "claim": "rcStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  match state {\n      0 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      1 => {\n        if token == 2 { return 2 }\n        if mode == 1 {\n          if token == 1 { return 1 }\n          if token == 3 { return 3 }\n          return -1\n        }\n        return -1\n      }\n      2 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if token == 1 { return 1 }\n        return -1\n      }\n      _ => return 1\n  }\n}\n\n"
+        },
+        {
+          "id": "M29",
+          "claim": "rcCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 1 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M30",
+          "claim": "rcCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M31",
+          "claim": "rcCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 0 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M32",
+          "claim": "rcCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M33",
+          "claim": "rcCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 49 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M34",
+          "claim": "rcCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M35",
+          "claim": "rcCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 58 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M36",
+          "claim": "rcCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code >= -2147483647 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M37",
+          "claim": "rcCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 2 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M38",
+          "claim": "rcCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M39",
+          "claim": "rcCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 66 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M40",
+          "claim": "rcCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M41",
+          "claim": "rcCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 91 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M42",
+          "claim": "rcCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M43",
+          "claim": "rcCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 96 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M44",
+          "claim": "rcCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M45",
+          "claim": "rcCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 98 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M46",
+          "claim": "rcCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n\n  if code <= 122 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M47",
+          "claim": "rcCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 123 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M48",
+          "claim": "rcCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M49",
+          "claim": "rcCharK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow rcCharK3(code: Int, first: Int) -> Int\ncontract {\n  intent { \"Admit ASCII identifier characters and refuse a digit at the beginning of a word.\" }\n  effects {}\n}\n{\n  if first < 0 { return -1 }\n  if first > 1 { return -1 }\n  if code < 48 { return -1 }\n  if code <= 57 {\n      if first == 1 { return -1 }\n      return 1\n  }\n  if code < 65 { return -1 }\n  if code <= 90 { return 1 }\n  if code == 95 { return 1 }\n  if code < 97 { return -1 }\n  if code <= 122 { return 1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M50",
+          "claim": "rcFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 2 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M51",
+          "claim": "rcFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M52",
+          "claim": "rcFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 1 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M53",
+          "claim": "rcFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M54",
+          "claim": "rcFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 2 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M55",
+          "claim": "rcFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M56",
+          "claim": "rcFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 1 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M57",
+          "claim": "rcFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state >= -2147483647 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M58",
+          "claim": "rcFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 2 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M59",
+          "claim": "rcFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n\n      return 0\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M60",
+          "claim": "rcFinishK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rcFinishK3(state: Int, mode: Int) -> Int\ncontract {\n  intent { \"Finish only a complete response declaration; an empty inline declaration is unknown and is withheld.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }\n  if state == 1 { return 1 }\n  if state == 0 {\n      if mode == 1 { return 1 }\n      return 0\n  }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M61",
+          "claim": "rcContextK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      99 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M62",
+          "claim": "rcContextK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 2 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M63",
+          "claim": "rcContextK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M64",
+          "claim": "rcContextK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 3 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M65",
+          "claim": "rcContextK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M66",
+          "claim": "rcContextK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return 1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M67",
+          "claim": "rcContextK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      99 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M68",
+          "claim": "rcContextK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 2 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M69",
+          "claim": "rcContextK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M70",
+          "claim": "rcContextK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return 1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M71",
+          "claim": "rcContextK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      99 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M72",
+          "claim": "rcContextK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 2 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M73",
+          "claim": "rcContextK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M74",
+          "claim": "rcContextK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return 1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M75",
+          "claim": "rcContextK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcContextK3(directive: Int, section: Int) -> Int\ncontract {\n  intent { \"Admit returns in response and errors sections, and exposes and denies only in response sections.\" }\n  effects {}\n}\n{\n  match directive {\n      1 => {\n        if section == 1 { return 1 }\n        if section == 2 { return 1 }\n        return -1\n      }\n      2 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      3 => {\n        if section == 1 { return 1 }\n        return -1\n      }\n      _ => return 1\n  }\n}\n\n"
+        },
+        {
+          "id": "M76",
+          "claim": "rcConflictK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcConflictK3(conflict: Int) -> Int\ncontract {\n  intent { \"Refuse a field that is both exposed and denied by the same response contract.\" }\n  effects {}\n}\n{\n  match conflict {\n      0 => return 1\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcConflictK3(conflict: Int) -> Int\ncontract {\n  intent { \"Refuse a field that is both exposed and denied by the same response contract.\" }\n  effects {}\n}\n{\n  match conflict {\n      0 => return -1\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M77",
+          "claim": "rcConflictK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcConflictK3(conflict: Int) -> Int\ncontract {\n  intent { \"Refuse a field that is both exposed and denied by the same response contract.\" }\n  effects {}\n}\n{\n  match conflict {\n      0 => return 1\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rcConflictK3(conflict: Int) -> Int\ncontract {\n  intent { \"Refuse a field that is both exposed and denied by the same response contract.\" }\n  effects {}\n}\n{\n  match conflict {\n      0 => return 1\n      _ => return 1\n  }\n}\n\n"
+        },
+        {
+          "id": "M78",
+          "claim": "rcExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rcExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow rcExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M79",
+          "claim": "rcExitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rcExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow rcExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "rcStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "equivalent",
+          "find": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode > 2 { return -1 }",
+          "replace": "pure flow rcStep(state: Int, token: Int, mode: Int) -> Int\ncontract {\n  intent { \"Advance the response declaration grammar for names, dotted paths and comma separators.\" }\n  effects {}\n}\n{\n  if mode < 1 { return -1 }\n  if mode >= 3 { return -1 }",
+          "reason": "For integer inputs, mode > 2 and mode >= 3 are identical."
+        }
+      ],
+      "requireAllClasses": false
+    }
+  ]
+}
