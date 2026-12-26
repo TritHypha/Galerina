@@ -20,7 +20,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.equal(manifest.schema, "galerina.core-compiler.wasm-manifest.v1");
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
-    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
+    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -1212,5 +1212,263 @@ test("Stage 2 Slice 6: compiler_wasm_encode WASM + wasm-encode.mjs LEB128, binar
   const mem = new Uint8Array(we.memory.buffer);
   for (let i = 0; i < mem.length; i++) {
     assert.equal(mem[i], 0, "wasmEncode linear memory must be zero-scrubbed at byte " + i);
+  }
+});
+
+test("Slice 7: compiler_runtime_policy.wasm & host/runtime-policy.mjs parity, fail-closed K3, and zero-scrubbing", async () => {
+  const rp = coreCompiler.wasmModules.runtimePolicy;
+  assert.ok(rp, "runtimePolicy WASM module must be loaded");
+
+  // Limit grammar recognition (all 9 recognized kinds + negative typos)
+  const validDecls = [
+    "max request size 5 MB",
+    "max batch size 100",
+    "max memory 256 MB",
+    "max prompt 4096 chars",
+    "max results 50",
+    "max query length 500 characters",
+    "max amount 99.50",
+    "concurrent_tasks 16",
+    "concurrent tasks 8",
+    "rate 60 per minute per actor",
+    "rate 100 per sec per ip",
+    "rate 1000 per day per global",
+    "rate 10 per hour",
+  ];
+  for (const d of validDecls) {
+    assert.equal(coreCompiler.isRecognizedLimitDecl(d), true, "should recognize: " + d);
+  }
+  for (const bad of ["", "max_request_size 5 MB", "max bogus 10", "rate 10 per fortnight", "concurrent_tasks abc"]) {
+    assert.equal(coreCompiler.isRecognizedLimitDecl(bad), false, "should reject: " + bad);
+  }
+
+  // Parse limit config + threshold checks
+  const contractNode = {
+    kind: "contractDecl",
+    children: [
+      {
+        kind: "contractSetDecl",
+        value: "limits:block",
+        children: [
+          { kind: "identifier", value: "decl:max request size 2 KB" },
+          { kind: "identifier", value: "decl:max batch size 10" },
+          { kind: "identifier", value: "decl:max results 5" },
+          { kind: "identifier", value: "decl:max query length 20 chars" },
+          { kind: "identifier", value: "decl:max amount 100.5" },
+          { kind: "identifier", value: "decl:concurrent_tasks 3" },
+          { kind: "identifier", value: "decl:rate 10 per minute per ip" },
+        ],
+      },
+      {
+        kind: "contractSetDecl",
+        value: "retries:block",
+        children: [
+          { kind: "identifier", value: "decl:database . read attempts 3 strategy exponential_backoff delay 10 ms" },
+          { kind: "identifier", value: "decl:network.outbound attempts 99 strategy linear delay 5 ms" },
+        ],
+      },
+      {
+        kind: "contractSetDecl",
+        value: "timeouts:block",
+        children: [
+          { kind: "identifier", value: "decl:deadline 5 seconds" },
+          { kind: "identifier", value: "decl:database.read timeout 250 ms" },
+        ],
+      },
+    ],
+  };
+
+  const compiled = coreCompiler.compileContract(contractNode);
+  assert.equal(compiled.limitConfig.maxRequestSizeBytes, 2048);
+  assert.equal(compiled.limitConfig.maxBatchSize, 10);
+  assert.equal(compiled.limitConfig.maxResults, 5);
+  assert.equal(compiled.limitConfig.maxQueryLengthChars, 20);
+  assert.equal(compiled.limitConfig.maxAmount, 100.5);
+  assert.equal(compiled.limitConfig.maxConcurrentTasks, 3);
+  assert.deepEqual(compiled.limitConfig.rate, { count: 10, periodMs: 60000, scope: "ip" });
+
+  // Retry bounds fail-closed (attempts 99 rejected; database.read accepted)
+  assert.equal(coreCompiler.MAX_RETRY_ATTEMPTS, 8);
+  assert.equal(coreCompiler.MAX_RETRY_DELAY_MS, 30000);
+  assert.deepEqual(compiled.retryPolicy.policies.get("database.read"), {
+    maxAttempts: 3,
+    strategy: "exponential_backoff",
+    delayMs: 10,
+  });
+  assert.equal(compiled.retryPolicy.policies.get("network.outbound"), undefined);
+  assert.equal(rp.computeRetryDelayMs(3, 10000, 4), 30000);
+
+  // Timeout config
+  assert.equal(compiled.timeoutConfig.deadlineMs, 5000);
+  assert.equal(compiled.timeoutConfig.perOperationMs.get("database.read"), 250);
+
+  // Contract enforcer + report
+  const enforcer = coreCompiler.createContractEnforcer(contractNode, "orderFlow", { compiled });
+  enforcer.checkRequestSize(2048);
+  assert.throws(() => enforcer.checkRequestSize(2049), RangeError);
+  assert.throws(() => enforcer.checkBatchSize(11), RangeError);
+  assert.throws(() => enforcer.checkResultCount(6), RangeError);
+  assert.throws(() => enforcer.checkQueryLength(21), RangeError);
+  assert.throws(() => enforcer.checkAmount(101), RangeError);
+  assert.throws(() => enforcer.checkConcurrentTasks(4), RangeError);
+  assert.throws(() => enforcer.checkRate(11), RangeError);
+  enforcer.recordRetry("database.read", 2, 3);
+  const formatted = coreCompiler.formatEnforcementRecord(enforcer.enforcementRecord);
+  assert.ok(formatted.includes("flow: orderFlow"));
+  assert.ok(formatted.includes("request_size: actual=2049 exceeded limit=2048"));
+
+  // Runtime manifest fail-closed K3
+  assert.equal(coreCompiler.verifyRuntimeManifestHash({ verified: true, governanceFlagsMask: 1, flow: "f", allowedEffects: ["database.read"] }, "h"), true);
+  assert.equal(coreCompiler.verifyRuntimeManifestHash({ verified: false, governanceFlagsMask: 1, flow: "f", allowedEffects: ["database.read"] }, "h"), false);
+  assert.equal(coreCompiler.verifyRuntimeManifestHash({ verified: true, governanceFlagsMask: 0, flow: "f", allowedEffects: ["database.read"] }, "h"), false);
+  assert.equal(coreCompiler.verifyRuntimeManifestHash({ verified: true, governanceFlagsMask: 1, flow: "  ", allowedEffects: ["database.read"] }, "h"), false);
+  assert.equal(coreCompiler.verifyRuntimeManifestHash({ verified: true, governanceFlagsMask: 1, flow: "f", allowedEffects: [] }, "h"), false);
+
+  // Governed memory fail-closed K3 + prototype-key safety
+  const mem = coreCompiler.createGovernedMemory();
+  const tag = mem.register("ownerFlow", "protected", "Email");
+  assert.equal(mem.canAccess(tag.id, "ownerFlow"), true);
+  assert.equal(mem.canAccess(tag.id, "otherFlow"), false);
+  assert.equal(mem.canAccess(tag.id, ""), false);
+  assert.equal(mem.canAccess("gv-999", "ownerFlow"), false);
+  assert.equal(mem.canAccess("__proto__", "ownerFlow"), false);
+  assert.equal(mem.canAccess("constructor", "ownerFlow"), false);
+
+  // Capability host: declared/granted/deadline/NET-001/NET-002/RUNTIME-006
+  const expiredEnforcer = coreCompiler.createContractEnforcer(undefined, "expiredFlow", { deadlineMs: Date.now() - 1000 });
+  const capHost = coreCompiler.createCapabilityHost({
+    declaredEffects: { has: (e) => e === "network.outbound" || e === "database.read" },
+    grantedEffects: { has: (e) => e === "network.outbound" },
+    enforcer: coreCompiler.createContractEnforcer(undefined, "netFlow"),
+    networkPolicy: coreCompiler.parseNetworkDestinationPolicy([
+      { value: "decl:allow host api.example.com" },
+      { value: "decl:deny private_ranges" },
+    ]),
+    networkCallLimit: 1,
+  });
+  const ctx = coreCompiler.createContext("netFlow");
+  assert.equal(capHost.check({ capabilityId: "c1", effect: "email.send", args: [], context: ctx }).allowed, false);
+  assert.equal(capHost.check({ capabilityId: "c2", effect: "database.read", args: [], context: ctx }).allowed, false);
+  assert.equal(capHost.check({ capabilityId: "c3", effect: "network.outbound", args: [{ __tag: "string", value: "https://evil.test/x" }], context: ctx }).reason.includes("FUNGI-NET-001"), true);
+  const ssrfHost = coreCompiler.createCapabilityHost({
+    declaredEffects: { has: (e) => e === "network.outbound" },
+    enforcer: coreCompiler.createContractEnforcer(undefined, "ssrfFlow"),
+  });
+  for (const url of ["http://localhost/a", "http://10.0.0.1/a", "http://172.16.0.1/a", "http://172.31.255.1/a", "http://192.168.1.1/a", "http://127.0.0.1/a", "http://169.254.169.254/a"]) {
+    const r = ssrfHost.check({ capabilityId: "s", effect: "network.outbound", args: [{ __tag: "string", value: url }], context: ctx });
+    assert.equal(r.allowed, false, "SSRF must deny: " + url);
+    assert.ok(r.reason.includes("FUNGI-NET-002"), "must cite FUNGI-NET-002: " + url);
+  }
+  const expHost = coreCompiler.createCapabilityHost({
+    declaredEffects: { has: (e) => e === "network.outbound" },
+    enforcer: expiredEnforcer,
+  });
+  assert.equal(expHost.check({ capabilityId: "e", effect: "network.outbound", args: [], context: ctx }).reason, "Flow deadline exceeded");
+
+  // Call counter gate (FUNGI-RUNTIME-006)
+  const r1 = await capHost.execute({ capabilityId: "n1", effect: "network.outbound", args: [{ __tag: "string", value: "https://api.example.com/v1" }], context: ctx }, async () => coreCompiler.FUNGI_VOID);
+  assert.equal(r1.value.__tag, "void");
+  const r2 = await capHost.execute({ capabilityId: "n2", effect: "network.outbound", args: [{ __tag: "string", value: "https://api.example.com/v2" }], context: ctx }, async () => coreCompiler.FUNGI_VOID);
+  assert.equal(r2.value.__tag, "err");
+  assert.ok(r2.value.error.value.includes("FUNGI-RUNTIME-006"));
+
+  // Root capability authority separation
+  const rootProv = coreCompiler.createRootCapabilityProvider();
+  const compHost = rootProv.createCompilerHost(coreCompiler.COMPILER_MINIMUM_CAPABILITIES);
+  assert.equal(compHost.check("storage.read"), true);
+  assert.equal(compHost.check("network.outbound"), false);
+  assert.throws(() => compHost.use("network.outbound", "x"));
+  compHost.use("storage.read", "a.fungi");
+  assert.equal(rootProv.getAuditLog().length, 1);
+
+  // Gate-v3 budget ceiling & runtime mode K3
+  assert.equal(coreCompiler.checkGateV3BudgetCeiling(10, 10), true);
+  assert.equal(coreCompiler.checkGateV3BudgetCeiling(11, 10), false);
+  assert.equal(coreCompiler.runtimeModeValidK3("production"), 1);
+  assert.equal(coreCompiler.runtimeModeValidK3("bogus"), -1);
+
+  // Host hygiene + zero-scrubbing
+  const src = fs.readFileSync(path.join(PKG_ROOT, "host/runtime-policy.mjs"), "utf8");
+  assert.equal(src.includes("new Set("), false, "host/runtime-policy.mjs must not use new Set");
+  assert.equal(src.includes("new Map("), false, "host/runtime-policy.mjs must not use new Map");
+  assert.equal(src.includes("new RegExp("), false, "host/runtime-policy.mjs must not use RegExp");
+  assert.equal(src.includes("packages-ts"), false, "host/runtime-policy.mjs must not import packages-ts");
+  const rpMem = new Uint8Array(rp.memory.buffer);
+  for (let i = 0; i < rpMem.length; i++) {
+    assert.equal(rpMem[i], 0, "runtimePolicy linear memory must be zero-scrubbed at byte " + i);
+  }
+});
+
+test("Slice 7: compiler_interpreter_ops.wasm & host/interpreter-ops.mjs parity, bytecode VM, and zero-scrubbing", () => {
+  const io = coreCompiler.wasmModules.interpreterOps;
+  assert.ok(io, "interpreterOps WASM module must be loaded");
+
+  // Dispatch tag & key parity
+  const tagMap = [
+    ["int", 1], ["float", 2], ["string", 3], ["bool", 4], ["int64", 5],
+    ["uint64", 6], ["decimal", 7], ["char", 8], ["record", 9], ["list", 10],
+    ["verdict", 0], ["unknown", 0],
+  ];
+  for (const [tag, expected] of tagMap) {
+    assert.equal(coreCompiler.dispatchTagId(tag), expected, "tag: " + tag);
+  }
+  assert.equal(coreCompiler.dispatchKey("int", "+", "int"), (1 << 8) | (1 << 4) | 1);
+  assert.equal(coreCompiler.dispatchKey("decimal", "==", "decimal"), (7 << 8) | (10 << 4) | 7);
+  assert.equal(coreCompiler.dispatchKey("record", "!=", "record"), (9 << 8) | (11 << 4) | 9);
+  assert.equal(coreCompiler.dispatchKey("bool", "and", "bool"), (4 << 8) | (12 << 4) | 4);
+  assert.equal(coreCompiler.dispatchKey("bool", "or", "bool"), (4 << 8) | (13 << 4) | 4);
+
+  // 31-bit tagged int boxing parity
+  assert.equal(coreCompiler.MAX_TAGGED, 1073741823);
+  assert.equal(coreCompiler.MIN_TAGGED, -1073741824);
+  for (const n of [coreCompiler.MIN_TAGGED, -100, -1, 0, 1, 42, coreCompiler.MAX_TAGGED]) {
+    assert.equal(coreCompiler.fitsTagged(n), true, "fitsTagged: " + n);
+    const t = coreCompiler.tagInt(n);
+    assert.equal(coreCompiler.isTagged(t), true, "isTagged: " + n);
+    assert.equal(coreCompiler.untag(t), n, "untag roundtrip: " + n);
+  }
+  assert.equal(coreCompiler.fitsTagged(coreCompiler.MAX_TAGGED + 1), false);
+  assert.equal(coreCompiler.fitsTagged(coreCompiler.MIN_TAGGED - 1), false);
+  assert.equal(coreCompiler.fitsTagged(1.5), false);
+  assert.equal(coreCompiler.isTagged(2), false);
+
+  // Bytecode VM: compile & run pure flow, checked i32 trap, K3 logic, liveness trap, corrupt opcode trap
+  const parsed = coreCompiler.parseProgram(
+    "@version 1\npure flow sumTo(n: Int) -> Int contract { intent { \"sum\" } effects {} } { mut i: Int = 0\n mut acc: Int = 0\n while i < n { i = i + 1\n acc = acc + i }\n return acc }",
+    "sum.fungi",
+    { requireVersionHeader: true },
+  );
+  const prog = coreCompiler.compileToBytecode(parsed.ast, "sumTo");
+  assert.ok(prog !== null, "sumTo must compile to bytecode");
+  assert.equal(coreCompiler.runBytecode(prog, [10]), 55);
+  assert.equal(coreCompiler.tryRunBytecode(parsed.ast, parsed.flows, "sumTo", [100]), 5050);
+
+  // Liveness trap
+  assert.throws(() => coreCompiler.runBytecode(prog, [1000], 50), /maximum iteration count/);
+  // Corrupt opcode fail-closed trap
+  assert.throws(() => coreCompiler.runBytecode({ code: Int32Array.from([77]), localCount: 0, paramNames: [], flowName: "bad" }, []), /Unknown bytecode opcode 77/);
+  // K3 AND/OR algebra: AND(-1, 1) = -1, OR(-1, 0) = 0
+  assert.equal(coreCompiler.runBytecode({ code: Int32Array.from([coreCompiler.Op.LOAD_CONST, -1, coreCompiler.Op.LOAD_CONST, 1, coreCompiler.Op.AND, coreCompiler.Op.RETURN]), localCount: 0, paramNames: [], flowName: "k3and" }, []), -1);
+  assert.equal(coreCompiler.runBytecode({ code: Int32Array.from([coreCompiler.Op.LOAD_CONST, -1, coreCompiler.Op.LOAD_CONST, 0, coreCompiler.Op.OR, coreCompiler.Op.RETURN]), localCount: 0, paramNames: [], flowName: "k3or" }, []), 0);
+  // Strict-trapping i32 overflow in bytecode VM
+  assert.throws(() => coreCompiler.runBytecode({ code: Int32Array.from([coreCompiler.Op.LOAD_CONST, 2147483647, coreCompiler.Op.LOAD_CONST, 1, coreCompiler.Op.ADD, coreCompiler.Op.RETURN]), localCount: 0, paramNames: [], flowName: "ovf" }, []), /IntegerOverflow/);
+
+  // Register VM opcodes
+  for (const op of ["LOAD_CONST", "LOAD_LOCAL", "STORE_LOCAL", "CALL", "RETURN", "ADD", "SUB", "MUL", "DIV", "MOD", "EQ", "NEQ", "LT", "LTE", "GT", "GTE", "JUMP", "JUMP_IF_FALSE", "CAPABILITY_CALL", "AUDIT_WRITE", "UNREACHABLE"]) {
+    assert.equal(coreCompiler.isValidRegisterOpcode(op), true, "valid register op: " + op);
+  }
+  assert.equal(coreCompiler.isValidRegisterOpcode("INVALID_OP"), false);
+
+  coreCompiler.clearBytecodeCache();
+
+  // Host hygiene + zero-scrubbing
+  const src = fs.readFileSync(path.join(PKG_ROOT, "host/interpreter-ops.mjs"), "utf8");
+  assert.equal(src.includes("new Set("), false, "host/interpreter-ops.mjs must not use new Set");
+  assert.equal(src.includes("new Map("), false, "host/interpreter-ops.mjs must not use new Map");
+  assert.equal(src.includes("new RegExp("), false, "host/interpreter-ops.mjs must not use RegExp");
+  assert.equal(src.includes("packages-ts"), false, "host/interpreter-ops.mjs must not import packages-ts");
+  const ioMem = new Uint8Array(io.memory.buffer);
+  for (let i = 0; i < ioMem.length; i++) {
+    assert.equal(ioMem[i], 0, "interpreterOps linear memory must be zero-scrubbed at byte " + i);
   }
 });

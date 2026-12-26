@@ -1,0 +1,905 @@
+@version 1
+/// Zero-import runtime policy, contract enforcement, limit grammar recognizer, retry/timeout bounds,
+/// manifest verification, governed memory K3, capability host gate, SSRF private-prefix detector,
+/// root capability authority, and gate-v3 budget ceiling kernels for @galerina/core-compiler-fungi (Stage 2 Slice 7).
+/// Zero imports.
+
+pure flow addSmall(a: Int, b: Int) -> Int
+contract {
+  intent { "Safely add bounded small integers in 0..1024." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 1024 { return 1024 }
+  if b < 0 { return a }
+  if b > 1024 { return 1024 }
+  return a + b
+}
+
+pure flow subSmall(a: Int, b: Int) -> Int
+contract {
+  intent { "Safely subtract bounded small integers in 0..1024." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 1024 { return 1024 }
+  if b < 0 { return a }
+  if b > 1024 { return 0 }
+  if b > a { return 0 }
+  return a - b
+}
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-16 code unit at index i in staged slice (len <= 512), or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 512 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow toLowerAscii(cu: Int) -> Int
+contract {
+  intent { "Convert ASCII A-Z to a-z; leave all other code units unchanged." }
+  effects {}
+}
+{
+  if cu < 65 { return cu }
+  if cu > 90 { return cu }
+  return cu + 32
+}
+
+pure flow lowerAt(len: Int, i: Int) -> Int
+contract {
+  intent { "Return lowercased ASCII UTF-16 code unit at index i in staged slice, or -1 if out of bounds." }
+  effects {}
+}
+{
+  let cu: Int = unitAt(0, len, i)
+  if cu < 0 { return -1 }
+  return toLowerAscii(cu)
+}
+
+pure flow isAsciiWs(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII whitespace (space, tab, LF, CR, VT, FF), else 0." }
+  effects {}
+}
+{
+  if cu == 32 { return 1 }
+  if cu == 9 { return 1 }
+  if cu == 10 { return 1 }
+  if cu == 13 { return 1 }
+  if cu == 11 { return 1 }
+  if cu == 12 { return 1 }
+  return 0
+}
+
+pure flow isAsciiDigit(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII 0-9, else 0." }
+  effects {}
+}
+{
+  if cu < 48 { return 0 }
+  if cu > 57 { return 0 }
+  return 1
+}
+
+pure flow skipWs(len: Int, startPos: Int) -> Int
+contract {
+  intent { "Advance past zero or more ASCII whitespace characters starting at startPos." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 512 { return -1 }
+  if startPos < 0 { return len }
+  if startPos > len { return len }
+  mut idx: Int = startPos
+  while idx < len && isAsciiWs(unitAt(0, len, idx)) == 1 {
+    idx = addSmall(idx, 1)
+  }
+  return idx
+}
+
+pure flow skipReqWs(len: Int, startPos: Int) -> Int
+contract {
+  intent { "Advance past one or more ASCII whitespace characters, or return -1 if none found." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 512 { return -1 }
+  if startPos < 0 { return -1 }
+  if startPos >= len { return -1 }
+  let nextPos: Int = skipWs(len, startPos)
+  if nextPos <= startPos { return -1 }
+  return nextPos
+}
+
+pure flow skipDigits(len: Int, startPos: Int) -> Int
+contract {
+  intent { "Advance past one or more ASCII digits, or return -1 if none found." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 512 { return -1 }
+  if startPos < 0 { return -1 }
+  if startPos >= len { return -1 }
+  mut idx: Int = startPos
+  while idx < len && isAsciiDigit(unitAt(0, len, idx)) == 1 {
+    idx = addSmall(idx, 1)
+  }
+  if idx <= startPos { return -1 }
+  return idx
+}
+
+pure flow skipDecimal(len: Int, startPos: Int) -> Int
+contract {
+  intent { "Advance past \d+(?:\.\d+)? starting at startPos, or return -1 if invalid." }
+  effects {}
+}
+{
+  let afterInt: Int = skipDigits(len, startPos)
+  if afterInt < 0 { return -1 }
+  if afterInt < len && unitAt(0, len, afterInt) == 46 {
+    let afterFrac: Int = skipDigits(len, addSmall(afterInt, 1))
+    if afterFrac < 0 { return -1 }
+    return afterFrac
+  }
+  return afterInt
+}
+
+pure flow eqCI2At(len: Int, pos: Int, c0: Int, c1: Int) -> Int
+contract {
+  intent { "Return 1 iff lowercased staged slice at pos matches 2 ASCII chars." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 512 { return 0 }
+  if pos < 0 { return 0 }
+  if pos > 510 { return 0 }
+  if addSmall(pos, 2) > len { return 0 }
+  if lowerAt(len, pos) != c0 { return 0 }
+  if lowerAt(len, addSmall(pos, 1)) != c1 { return 0 }
+  return 1
+}
+
+pure flow eqCI3At(len: Int, pos: Int, c0: Int, c1: Int, c2: Int) -> Int
+contract {
+  intent { "Return 1 iff lowercased staged slice at pos matches 3 ASCII chars." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 512 { return 0 }
+  if pos < 0 { return 0 }
+  if pos > 509 { return 0 }
+  if addSmall(pos, 3) > len { return 0 }
+  if lowerAt(len, pos) != c0 { return 0 }
+  if lowerAt(len, addSmall(pos, 1)) != c1 { return 0 }
+  if lowerAt(len, addSmall(pos, 2)) != c2 { return 0 }
+  return 1
+}
+
+pure flow eqCI4At(len: Int, pos: Int, c0: Int, c1: Int, c2: Int, c3: Int) -> Int
+contract {
+  intent { "Return 1 iff lowercased staged slice at pos matches 4 ASCII chars." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 512 { return 0 }
+  if pos < 0 { return 0 }
+  if pos > 508 { return 0 }
+  if addSmall(pos, 4) > len { return 0 }
+  if lowerAt(len, pos) != c0 { return 0 }
+  if lowerAt(len, addSmall(pos, 1)) != c1 { return 0 }
+  if lowerAt(len, addSmall(pos, 2)) != c2 { return 0 }
+  if lowerAt(len, addSmall(pos, 3)) != c3 { return 0 }
+  return 1
+}
+
+pure flow eqCI5At(len: Int, pos: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int) -> Int
+contract {
+  intent { "Return 1 iff lowercased staged slice at pos matches 5 ASCII chars." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 512 { return 0 }
+  if pos < 0 { return 0 }
+  if pos > 507 { return 0 }
+  if addSmall(pos, 5) > len { return 0 }
+  if lowerAt(len, pos) != c0 { return 0 }
+  if lowerAt(len, addSmall(pos, 1)) != c1 { return 0 }
+  if lowerAt(len, addSmall(pos, 2)) != c2 { return 0 }
+  if lowerAt(len, addSmall(pos, 3)) != c3 { return 0 }
+  if lowerAt(len, addSmall(pos, 4)) != c4 { return 0 }
+  return 1
+}
+
+pure flow eqCI6At(len: Int, pos: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int) -> Int
+contract {
+  intent { "Return 1 iff lowercased staged slice at pos matches 6 ASCII chars." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 512 { return 0 }
+  if pos < 0 { return 0 }
+  if pos > 506 { return 0 }
+  if addSmall(pos, 6) > len { return 0 }
+  if lowerAt(len, pos) != c0 { return 0 }
+  if lowerAt(len, addSmall(pos, 1)) != c1 { return 0 }
+  if lowerAt(len, addSmall(pos, 2)) != c2 { return 0 }
+  if lowerAt(len, addSmall(pos, 3)) != c3 { return 0 }
+  if lowerAt(len, addSmall(pos, 4)) != c4 { return 0 }
+  if lowerAt(len, addSmall(pos, 5)) != c5 { return 0 }
+  return 1
+}
+
+pure flow eqCI7At(len: Int, pos: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int) -> Int
+contract {
+  intent { "Return 1 iff lowercased staged slice at pos matches 7 ASCII chars." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 512 { return 0 }
+  if pos < 0 { return 0 }
+  if pos > 505 { return 0 }
+  if addSmall(pos, 7) > len { return 0 }
+  if lowerAt(len, pos) != c0 { return 0 }
+  if lowerAt(len, addSmall(pos, 1)) != c1 { return 0 }
+  if lowerAt(len, addSmall(pos, 2)) != c2 { return 0 }
+  if lowerAt(len, addSmall(pos, 3)) != c3 { return 0 }
+  if lowerAt(len, addSmall(pos, 4)) != c4 { return 0 }
+  if lowerAt(len, addSmall(pos, 5)) != c5 { return 0 }
+  if lowerAt(len, addSmall(pos, 6)) != c6 { return 0 }
+  return 1
+}
+
+pure flow matchByteUnitAtEnd(len: Int, pos: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice from pos to len is byte|bytes|kb|mb|gb (case-insensitive)." }
+  effects {}
+}
+{
+  if len < 0 { return 0 }
+  if len > 512 { return 0 }
+  if pos < 0 { return 0 }
+  if pos >= len { return 0 }
+  let rem: Int = subSmall(len, pos)
+  if rem == 2 {
+    if eqCI2At(len, pos, 107, 98) == 1 { return 1 }
+    if eqCI2At(len, pos, 109, 98) == 1 { return 1 }
+    if eqCI2At(len, pos, 103, 98) == 1 { return 1 }
+    return 0
+  }
+  if rem == 4 {
+    return eqCI4At(len, pos, 98, 121, 116, 101)
+  }
+  if rem == 5 {
+    return eqCI5At(len, pos, 98, 121, 116, 101, 115)
+  }
+  return 0
+}
+
+pure flow matchRatePeriodAt(len: Int, pos: Int) -> Int
+contract {
+  intent { "Return end offset after seconds?|sec|minutes?|min|hours?|hr|days? at pos, or -1 if no match." }
+  effects {}
+}
+{
+  if len < 0 { return -1 }
+  if len > 512 { return -1 }
+  if pos < 0 { return -1 }
+  if pos >= len { return -1 }
+  if eqCI7At(len, pos, 115, 101, 99, 111, 110, 100, 115) == 1 { return addSmall(pos, 7) }
+  if eqCI6At(len, pos, 115, 101, 99, 111, 110, 100) == 1 { return addSmall(pos, 6) }
+  if eqCI3At(len, pos, 115, 101, 99) == 1 { return addSmall(pos, 3) }
+  if eqCI7At(len, pos, 109, 105, 110, 117, 116, 101, 115) == 1 { return addSmall(pos, 7) }
+  if eqCI6At(len, pos, 109, 105, 110, 117, 116, 101) == 1 { return addSmall(pos, 6) }
+  if eqCI3At(len, pos, 109, 105, 110) == 1 { return addSmall(pos, 3) }
+  if eqCI5At(len, pos, 104, 111, 117, 114, 115) == 1 { return addSmall(pos, 5) }
+  if eqCI4At(len, pos, 104, 111, 117, 114) == 1 { return addSmall(pos, 4) }
+  if eqCI2At(len, pos, 104, 114) == 1 { return addSmall(pos, 2) }
+  if eqCI4At(len, pos, 100, 97, 121, 115) == 1 { return addSmall(pos, 4) }
+  if eqCI3At(len, pos, 100, 97, 121) == 1 { return addSmall(pos, 3) }
+  return -1
+}
+
+pure flow matchLimitMaxRequestSize(len: Int, afterMaxWs: Int) -> Int
+contract {
+  intent { "Match 'request <ws> size <ws> <decimal> <ws*> <byteUnit>' at afterMaxWs; return 1 if exact match to len." }
+  effects {}
+}
+{
+  if eqCI7At(len, afterMaxWs, 114, 101, 113, 117, 101, 115, 116) != 1 { return 0 }
+  let w1: Int = skipReqWs(len, addSmall(afterMaxWs, 7))
+  if w1 < 0 { return 0 }
+  if eqCI4At(len, w1, 115, 105, 122, 101) != 1 { return 0 }
+  let w2: Int = skipReqWs(len, addSmall(w1, 4))
+  if w2 < 0 { return 0 }
+  let afterNum: Int = skipDecimal(len, w2)
+  if afterNum < 0 { return 0 }
+  let unitPos: Int = skipWs(len, afterNum)
+  return matchByteUnitAtEnd(len, unitPos)
+}
+
+pure flow matchLimitMaxBatchSize(len: Int, afterMaxWs: Int) -> Int
+contract {
+  intent { "Match 'batch <ws> size <ws> <digits>' at afterMaxWs; return 1 if exact match to len." }
+  effects {}
+}
+{
+  if eqCI5At(len, afterMaxWs, 98, 97, 116, 99, 104) != 1 { return 0 }
+  let w1: Int = skipReqWs(len, addSmall(afterMaxWs, 5))
+  if w1 < 0 { return 0 }
+  if eqCI4At(len, w1, 115, 105, 122, 101) != 1 { return 0 }
+  let w2: Int = skipReqWs(len, addSmall(w1, 4))
+  if w2 < 0 { return 0 }
+  let afterNum: Int = skipDigits(len, w2)
+  if afterNum == len { return 1 }
+  return 0
+}
+
+pure flow matchLimitMaxMemory(len: Int, afterMaxWs: Int) -> Int
+contract {
+  intent { "Match 'memory <ws> <decimal> <ws*> <byteUnit>' at afterMaxWs; return 1 if exact match to len." }
+  effects {}
+}
+{
+  if eqCI6At(len, afterMaxWs, 109, 101, 109, 111, 114, 121) != 1 { return 0 }
+  let w1: Int = skipReqWs(len, addSmall(afterMaxWs, 6))
+  if w1 < 0 { return 0 }
+  let afterNum: Int = skipDecimal(len, w1)
+  if afterNum < 0 { return 0 }
+  let unitPos: Int = skipWs(len, afterNum)
+  return matchByteUnitAtEnd(len, unitPos)
+}
+
+pure flow matchLimitMaxPrompt(len: Int, afterMaxWs: Int) -> Int
+contract {
+  intent { "Match 'prompt <ws> <digits> [<ws*> chars?]' at afterMaxWs; return 1 if exact match to len." }
+  effects {}
+}
+{
+  if eqCI6At(len, afterMaxWs, 112, 114, 111, 109, 112, 116) != 1 { return 0 }
+  let w1: Int = skipReqWs(len, addSmall(afterMaxWs, 6))
+  if w1 < 0 { return 0 }
+  let afterNum: Int = skipDigits(len, w1)
+  if afterNum < 0 { return 0 }
+  let tailPos: Int = skipWs(len, afterNum)
+  if tailPos == len { return 1 }
+  let rem: Int = subSmall(len, tailPos)
+  if rem == 4 { return eqCI4At(len, tailPos, 99, 104, 97, 114) }
+  if rem == 5 { return eqCI5At(len, tailPos, 99, 104, 97, 114, 115) }
+  return 0
+}
+
+pure flow matchLimitMaxResults(len: Int, afterMaxWs: Int) -> Int
+contract {
+  intent { "Match 'results <ws> <digits>' at afterMaxWs; return 1 if exact match to len." }
+  effects {}
+}
+{
+  if eqCI7At(len, afterMaxWs, 114, 101, 115, 117, 108, 116, 115) != 1 { return 0 }
+  let w1: Int = skipReqWs(len, addSmall(afterMaxWs, 7))
+  if w1 < 0 { return 0 }
+  let afterNum: Int = skipDigits(len, w1)
+  if afterNum == len { return 1 }
+  return 0
+}
+
+pure flow matchLimitMaxQueryLength(len: Int, afterMaxWs: Int) -> Int
+contract {
+  intent { "Match 'query <ws> length <ws> <digits> [<ws*> (characters?|chars?)]' at afterMaxWs." }
+  effects {}
+}
+{
+  if eqCI5At(len, afterMaxWs, 113, 117, 101, 114, 121) != 1 { return 0 }
+  let w1: Int = skipReqWs(len, addSmall(afterMaxWs, 5))
+  if w1 < 0 { return 0 }
+  if eqCI6At(len, w1, 108, 101, 110, 103, 116, 104) != 1 { return 0 }
+  let w2: Int = skipReqWs(len, addSmall(w1, 6))
+  if w2 < 0 { return 0 }
+  let afterNum: Int = skipDigits(len, w2)
+  if afterNum < 0 { return 0 }
+  let tailPos: Int = skipWs(len, afterNum)
+  if tailPos == len { return 1 }
+  let rem: Int = subSmall(len, tailPos)
+  if rem == 4 { return eqCI4At(len, tailPos, 99, 104, 97, 114) }
+  if rem == 5 { return eqCI5At(len, tailPos, 99, 104, 97, 114, 115) }
+  if rem == 9 {
+    if eqCI5At(len, tailPos, 99, 104, 97, 114, 97) == 1 && eqCI4At(len, addSmall(tailPos, 5), 99, 116, 101, 114) == 1 { return 1 }
+    return 0
+  }
+  if rem == 10 {
+    if eqCI5At(len, tailPos, 99, 104, 97, 114, 97) == 1 && eqCI5At(len, addSmall(tailPos, 5), 99, 116, 101, 114, 115) == 1 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow matchLimitMaxAmount(len: Int, afterMaxWs: Int) -> Int
+contract {
+  intent { "Match 'amount <ws> <decimal>' at afterMaxWs; return 1 if exact match to len." }
+  effects {}
+}
+{
+  if eqCI6At(len, afterMaxWs, 97, 109, 111, 117, 110, 116) != 1 { return 0 }
+  let w1: Int = skipReqWs(len, addSmall(afterMaxWs, 6))
+  if w1 < 0 { return 0 }
+  let afterNum: Int = skipDecimal(len, w1)
+  if afterNum == len { return 1 }
+  return 0
+}
+
+pure flow matchLimitConcurrent(len: Int) -> Int
+contract {
+  intent { "Match 'concurrent[_\s]tasks <ws> <digits>' from 0 to len." }
+  effects {}
+}
+{
+  if len < 18 { return 0 }
+  if len > 512 { return 0 }
+  if eqCI5At(len, 0, 99, 111, 110, 99, 117) != 1 { return 0 }
+  if eqCI5At(len, 5, 114, 114, 101, 110, 116) != 1 { return 0 }
+  let sep: Int = unitAt(0, len, 10)
+  if sep != 95 && isAsciiWs(sep) != 1 { return 0 }
+  if eqCI5At(len, 11, 116, 97, 115, 107, 115) != 1 { return 0 }
+  let w1: Int = skipReqWs(len, 16)
+  if w1 < 0 { return 0 }
+  let afterNum: Int = skipDigits(len, w1)
+  if afterNum == len { return 1 }
+  return 0
+}
+
+pure flow matchLimitRate(len: Int) -> Int
+contract {
+  intent { "Match 'rate <ws> <digits> <ws> per <ws> <period> [<ws> per <ws> (actor|ip|global)]' from 0 to len." }
+  effects {}
+}
+{
+  if len < 12 { return 0 }
+  if len > 512 { return 0 }
+  if eqCI4At(len, 0, 114, 97, 116, 101) != 1 { return 0 }
+  let w1: Int = skipReqWs(len, 4)
+  if w1 < 0 { return 0 }
+  let afterNum: Int = skipDigits(len, w1)
+  if afterNum < 0 { return 0 }
+  let w2: Int = skipReqWs(len, afterNum)
+  if w2 < 0 { return 0 }
+  if eqCI3At(len, w2, 112, 101, 114) != 1 { return 0 }
+  let w3: Int = skipReqWs(len, addSmall(w2, 3))
+  if w3 < 0 { return 0 }
+  let afterPeriod: Int = matchRatePeriodAt(len, w3)
+  if afterPeriod < 0 { return 0 }
+  if afterPeriod == len { return 1 }
+  let w4: Int = skipReqWs(len, afterPeriod)
+  if w4 < 0 { return 0 }
+  if eqCI3At(len, w4, 112, 101, 114) != 1 { return 0 }
+  let w5: Int = skipReqWs(len, addSmall(w4, 3))
+  if w5 < 0 { return 0 }
+  let rem: Int = subSmall(len, w5)
+  if rem == 2 { return eqCI2At(len, w5, 105, 112) }
+  if rem == 5 { return eqCI5At(len, w5, 97, 99, 116, 111, 114) }
+  if rem == 6 { return eqCI6At(len, w5, 103, 108, 111, 98, 97, 108) }
+  return 0
+}
+
+pure flow isLimitDeclRecognizedK3(len: Int) -> Int
+contract {
+  intent { "Recognize trimmed limits {} declaration in staged UTF-16LE memory; return kind 1..9 or 0 if unrecognized." }
+  effects {}
+}
+{
+  if len <= 0 { return 0 }
+  if len > 512 { return 0 }
+  if eqCI3At(len, 0, 109, 97, 120) == 1 {
+    let afterMaxWs: Int = skipReqWs(len, 3)
+    if afterMaxWs < 0 { return 0 }
+    if matchLimitMaxRequestSize(len, afterMaxWs) == 1 { return 1 }
+    if matchLimitMaxBatchSize(len, afterMaxWs) == 1 { return 2 }
+    if matchLimitMaxMemory(len, afterMaxWs) == 1 { return 3 }
+    if matchLimitMaxPrompt(len, afterMaxWs) == 1 { return 4 }
+    if matchLimitMaxResults(len, afterMaxWs) == 1 { return 5 }
+    if matchLimitMaxQueryLength(len, afterMaxWs) == 1 { return 6 }
+    if matchLimitMaxAmount(len, afterMaxWs) == 1 { return 7 }
+    return 0
+  }
+  if matchLimitConcurrent(len) == 1 { return 8 }
+  if matchLimitRate(len) == 1 { return 9 }
+  return 0
+}
+
+pure flow limitUnitMultiplier(unitCode: Int) -> Int
+contract {
+  intent { "Return byte multiplier for limit size unit code (1=byte, 2=kb, 3=mb, 4=gb), else 0." }
+  effects {}
+}
+{
+  if unitCode == 1 { return 1 }
+  if unitCode == 2 { return 1024 }
+  if unitCode == 3 { return 1048576 }
+  if unitCode == 4 { return 1073741824 }
+  return 0
+}
+
+pure flow ratePeriodMs(periodCode: Int) -> Int
+contract {
+  intent { "Return window period in ms for rate period code (1=sec, 2=min, 3=hr, 4=day); conservative default 1000." }
+  effects {}
+}
+{
+  if periodCode == 1 { return 1000 }
+  if periodCode == 2 { return 60000 }
+  if periodCode == 3 { return 3600000 }
+  if periodCode == 4 { return 86400000 }
+  return 1000
+}
+
+pure flow rateScopeCode(len: Int) -> Int
+contract {
+  intent { "Return rate scope code (1=actor default, 2=ip, 3=global) from staged UTF-16LE memory." }
+  effects {}
+}
+{
+  if len == 2 && eqCI2At(len, 0, 105, 112) == 1 { return 2 }
+  if len == 6 && eqCI6At(len, 0, 103, 108, 111, 98, 97, 108) == 1 { return 3 }
+  return 1
+}
+
+pure flow checkLimitThresholdK3(hasLimit: Int, actualExceedsLimit: Int) -> Int
+contract {
+  intent { "Return +1 if no limit or within limit, -1 if actual exceeds limit, 0 if invalid flags." }
+  effects {}
+}
+{
+  if hasLimit == 0 { return 1 }
+  if hasLimit != 1 { return 0 }
+  if actualExceedsLimit == 0 { return 1 }
+  if actualExceedsLimit == 1 { return -1 }
+  return 0
+}
+
+pure flow maxRetryAttemptsConst() -> Int
+contract {
+  intent { "Return host-owned ceiling MAX_RETRY_ATTEMPTS = 8." }
+  effects {}
+}
+{
+  return 8
+}
+
+pure flow maxRetryDelayMsConst() -> Int
+contract {
+  intent { "Return host-owned ceiling MAX_RETRY_DELAY_MS = 30000." }
+  effects {}
+}
+{
+  return 30000
+}
+
+pure flow retryStrategyCode(len: Int) -> Int
+contract {
+  intent { "Map retry strategy name in staged UTF-16LE memory: none=1, linear=2, exponential_backoff=3, else 0." }
+  effects {}
+}
+{
+  if len == 4 && eqCI4At(len, 0, 110, 111, 110, 101) == 1 { return 1 }
+  if len == 6 && eqCI6At(len, 0, 108, 105, 110, 101, 97, 114) == 1 { return 2 }
+  if len == 19 {
+    if eqCI6At(len, 0, 101, 120, 112, 111, 110, 101) == 1 && eqCI6At(len, 6, 110, 116, 105, 97, 108, 95) == 1 && eqCI7At(len, 12, 98, 97, 99, 107, 111, 102, 102) == 1 {
+      return 3
+    }
+    return 0
+  }
+  return 0
+}
+
+pure flow retryAttemptsValidK3(attempts: Int) -> Int
+contract {
+  intent { "Return +1 iff attempts is in [1, 8], else -1." }
+  effects {}
+}
+{
+  if attempts < 1 { return -1 }
+  if attempts > 8 { return -1 }
+  return 1
+}
+
+pure flow retryDelayValidK3(delayMs: Int) -> Int
+contract {
+  intent { "Return +1 iff delayMs is in [0, 30000], else -1." }
+  effects {}
+}
+{
+  if delayMs < 0 { return -1 }
+  if delayMs > 30000 { return -1 }
+  return 1
+}
+
+pure flow clampRetryAttempts(attempts: Int) -> Int
+contract {
+  intent { "Clamp runtime retry attempts to [1, 8]." }
+  effects {}
+}
+{
+  if attempts < 1 { return 1 }
+  if attempts > 8 { return 8 }
+  return attempts
+}
+
+pure flow doubleCapped30k(cur: Int) -> Int
+contract {
+  intent { "Double cur safely, saturating at MAX_RETRY_DELAY_MS (30000)." }
+  effects {}
+}
+{
+  if cur <= 0 { return 0 }
+  if cur >= 15000 { return 30000 }
+  return cur * 2
+}
+
+pure flow clampAttemptCap16(attemptIdx: Int) -> Int
+contract {
+  intent { "Clamp attemptIdx into 1..16 for bounded exponential backoff stepping." }
+  effects {}
+}
+{
+  if attemptIdx < 1 { return 1 }
+  if attemptIdx > 16 { return 16 }
+  return attemptIdx
+}
+
+pure flow computeRetryDelayMs(strategyCode: Int, baseDelayMs: Int, attemptIdx: Int) -> Int
+contract {
+  intent { "Compute bounded retry delay in ms capped at MAX_RETRY_DELAY_MS (30000)." }
+  effects {}
+}
+{
+  if strategyCode == 1 { return 0 }
+  if baseDelayMs <= 0 { return 0 }
+  if baseDelayMs >= 30000 { return 30000 }
+  if strategyCode != 3 { return baseDelayMs }
+  if attemptIdx <= 1 { return baseDelayMs }
+  mut cur: Int = baseDelayMs
+  mut step: Int = 1
+  let cap: Int = clampAttemptCap16(attemptIdx)
+  while step < cap {
+    cur = doubleCapped30k(cur)
+    step = addSmall(step, 1)
+  }
+  if cur > 30000 { return 30000 }
+  return cur
+}
+
+pure flow timeoutUnitMs(unitCode: Int) -> Int
+contract {
+  intent { "Return ms per timeout unit code (1=ms, 2=second, 3=minute), else 0." }
+  effects {}
+}
+{
+  if unitCode == 1 { return 1 }
+  if unitCode == 2 { return 1000 }
+  if unitCode == 3 { return 60000 }
+  return 0
+}
+
+pure flow deadlineVerdictK3(hasDeadline: Int, expired: Int) -> Int
+contract {
+  intent { "Return +1 if ok, -1 if deadline exceeded, 0 on invalid flags." }
+  effects {}
+}
+{
+  if hasDeadline == 0 { return 1 }
+  if hasDeadline != 1 { return 0 }
+  if expired == 1 { return -1 }
+  if expired == 0 { return 1 }
+  return 0
+}
+
+pure flow runtimeModeCode(len: Int) -> Int
+contract {
+  intent { "Map RuntimeMode string in staged UTF-16LE memory: check-only=1, dev=2, production=3, deterministic=4, else 0." }
+  effects {}
+}
+{
+  if len == 3 && eqCI3At(len, 0, 100, 101, 118) == 1 { return 2 }
+  if len == 10 {
+    if eqCI5At(len, 0, 99, 104, 101, 99, 107) == 1 && eqCI5At(len, 5, 45, 111, 110, 108, 121) == 1 { return 1 }
+    if eqCI5At(len, 0, 112, 114, 111, 100, 117) == 1 && eqCI5At(len, 5, 99, 116, 105, 111, 110) == 1 { return 3 }
+    return 0
+  }
+  if len == 13 {
+    if eqCI7At(len, 0, 100, 101, 116, 101, 114, 109, 105) == 1 && eqCI6At(len, 7, 110, 105, 115, 116, 105, 99) == 1 { return 4 }
+    return 0
+  }
+  return 0
+}
+
+pure flow runtimeModeValidK3(modeCode: Int) -> Int
+contract {
+  intent { "Return +1 iff modeCode is in 1..4, else -1." }
+  effects {}
+}
+{
+  if modeCode < 1 { return -1 }
+  if modeCode > 4 { return -1 }
+  return 1
+}
+
+pure flow verifyRuntimeManifestK3(verified: Int, flagsMask: Int, flowNonEmpty: Int, effectsCount: Int) -> Int
+contract {
+  intent { "Fail-closed K3 structural verification of RuntimeManifest (R6B / Phase 33)." }
+  effects {}
+}
+{
+  if verified != 1 { return -1 }
+  if flagsMask <= 0 { return -1 }
+  if flowNonEmpty != 1 { return -1 }
+  if flagsMask % 2 != 0 && effectsCount <= 0 { return -1 }
+  return 1
+}
+
+pure flow governedMemoryAccessK3(tagExists: Int, accessorNonEmpty: Int, ownerMatches: Int) -> Int
+contract {
+  intent { "Fail-closed K3 governed memory access gate (RD-0236 finding #9): +1 only if tag exists, accessor non-empty, and owner matches." }
+  effects {}
+}
+{
+  if tagExists != 1 { return -1 }
+  if accessorNonEmpty != 1 { return -1 }
+  if ownerMatches != 1 { return -1 }
+  return 1
+}
+
+pure flow capabilityDenyReasonCode(effectDeclared: Int, hasHostGrants: Int, effectGranted: Int, deadlineOk: Int, netPolicyAllowed: Int, isPrivateIp: Int) -> Int
+contract {
+  intent { "Return 0 if capability call allowed, else denial reason code: 1=undeclared, 2=ungranted, 3=deadline, 4=net-policy(NET-001), 5=private-ip(NET-002)." }
+  effects {}
+}
+{
+  if effectDeclared != 1 { return 1 }
+  if hasHostGrants == 1 && effectGranted != 1 { return 2 }
+  if deadlineOk != 1 { return 3 }
+  if netPolicyAllowed != 1 { return 4 }
+  if isPrivateIp == 1 { return 5 }
+  return 0
+}
+
+pure flow capabilityGateK3(effectDeclared: Int, hasHostGrants: Int, effectGranted: Int, deadlineOk: Int, netPolicyAllowed: Int, isPrivateIp: Int) -> Int
+contract {
+  intent { "Fail-closed K3 verdict for capability host check: +1 allowed, -1 denied." }
+  effects {}
+}
+{
+  let code: Int = capabilityDenyReasonCode(effectDeclared, hasHostGrants, effectGranted, deadlineOk, netPolicyAllowed, isPrivateIp)
+  if code == 0 { return 1 }
+  return -1
+}
+
+pure flow callCounterGateK3(hasLimit: Int, nextCount: Int, maxCount: Int) -> Int
+contract {
+  intent { "Return +1 if call counter within limit (or no limit), else -1 (FUNGI-RUNTIME-006)." }
+  effects {}
+}
+{
+  if hasLimit == 0 { return 1 }
+  if hasLimit != 1 { return -1 }
+  if nextCount > maxCount { return -1 }
+  return 1
+}
+
+pure flow isPrivateHostPrefixK3(len: Int) -> Int
+contract {
+  intent { "Return +1 iff staged UTF-16LE hostname matches localhost or RFC1918/loopback/link-local/ULA prefix (FUNGI-NET-002), else -1." }
+  effects {}
+}
+{
+  if len <= 0 { return -1 }
+  if len > 512 { return -1 }
+  if len == 9 && eqCI5At(len, 0, 108, 111, 99, 97, 108) == 1 && eqCI4At(len, 5, 104, 111, 115, 116) == 1 { return 1 }
+  if eqCI3At(len, 0, 49, 48, 46) == 1 { return 1 }
+  if eqCI4At(len, 0, 49, 50, 55, 46) == 1 { return 1 }
+  if eqCI4At(len, 0, 49, 57, 50, 46) == 1 && eqCI4At(len, 4, 49, 54, 56, 46) == 1 { return 1 }
+  if eqCI4At(len, 0, 49, 54, 57, 46) == 1 && eqCI4At(len, 4, 50, 53, 52, 46) == 1 { return 1 }
+  if len >= 7 && eqCI4At(len, 0, 49, 55, 50, 46) == 1 && unitAt(0, len, 6) == 46 {
+    let d1: Int = unitAt(0, len, 4)
+    let d2: Int = unitAt(0, len, 5)
+    if d1 == 49 && d2 >= 54 && d2 <= 57 { return 1 }
+    if d1 == 50 && d2 >= 48 && d2 <= 57 { return 1 }
+    if d1 == 51 && (d2 == 48 || d2 == 49) { return 1 }
+    return -1
+  }
+  if eqCI3At(len, 0, 58, 58, 49) == 1 { return 1 }
+  if eqCI2At(len, 0, 102, 99) == 1 { return 1 }
+  if eqCI2At(len, 0, 102, 100) == 1 { return 1 }
+  return -1
+}
+
+pure flow networkHostPolicyK3(hasAllowlist: Int, inAllowlist: Int, denyWildcard: Int) -> Int
+contract {
+  intent { "Evaluate NetworkDestinationPolicy host verdict: +1 allowed, -1 denied (FUNGI-NET-001)." }
+  effects {}
+}
+{
+  if hasAllowlist == 1 {
+    if inAllowlist == 1 { return 1 }
+    return -1
+  }
+  if denyWildcard == 1 { return -1 }
+  return 1
+}
+
+pure flow rootCapabilityDomainCode(len: Int) -> Int
+contract {
+  intent { "Map CapabilityDomain name in staged UTF-16LE memory to code 1..5, else 0." }
+  effects {}
+}
+{
+  if len == 5 && eqCI5At(len, 0, 98, 117, 105, 108, 100) == 1 { return 3 }
+  if len == 7 && eqCI7At(len, 0, 114, 117, 110, 116, 105, 109, 101) == 1 { return 5 }
+  if len == 8 && eqCI4At(len, 0, 99, 111, 109, 112) == 1 && eqCI4At(len, 4, 105, 108, 101, 114) == 1 { return 2 }
+  if len == 9 && eqCI4At(len, 0, 98, 111, 111, 116) == 1 && eqCI5At(len, 4, 115, 116, 114, 97, 112) == 1 { return 1 }
+  if len == 12 && eqCI5At(len, 0, 117, 115, 101, 114, 95) == 1 && eqCI7At(len, 5, 112, 114, 111, 103, 114, 97, 109) == 1 { return 4 }
+  return 0
+}
+
+pure flow compilerMinCapabilityCode(len: Int) -> Int
+contract {
+  intent { "Recognize the 7 COMPILER_MINIMUM_CAPABILITIES in staged UTF-16LE memory (1..7), else 0." }
+  effects {}
+}
+{
+  if len == 12 {
+    if eqCI7At(len, 0, 115, 116, 111, 114, 97, 103, 101) == 1 && eqCI5At(len, 7, 46, 114, 101, 97, 100) == 1 { return 1 }
+    if eqCI7At(len, 0, 112, 97, 99, 107, 97, 103, 101) == 1 && eqCI5At(len, 7, 46, 114, 101, 97, 100) == 1 { return 3 }
+    if eqCI6At(len, 0, 114, 101, 112, 111, 114, 116) == 1 && eqCI6At(len, 6, 46, 119, 114, 105, 116, 101) == 1 { return 5 }
+    return 0
+  }
+  if len == 13 {
+    if eqCI7At(len, 0, 115, 116, 111, 114, 97, 103, 101) == 1 && eqCI6At(len, 7, 46, 119, 114, 105, 116, 101) == 1 { return 2 }
+    if eqCI7At(len, 0, 109, 97, 110, 105, 102, 101, 115) == 1 && eqCI6At(len, 7, 116, 46, 114, 101, 97, 100) == 1 { return 4 }
+    return 0
+  }
+  if len == 19 {
+    if eqCI7At(len, 0, 99, 111, 109, 112, 105, 108, 101) == 1 && eqCI7At(len, 7, 114, 46, 103, 114, 97, 112, 104) == 1 && eqCI5At(len, 14, 46, 114, 101, 97, 100) == 1 { return 6 }
+    return 0
+  }
+  if len == 20 {
+    if eqCI7At(len, 0, 99, 111, 109, 112, 105, 108, 101) == 1 && eqCI7At(len, 7, 114, 46, 103, 114, 97, 112, 104) == 1 && eqCI6At(len, 14, 46, 119, 114, 105, 116, 101) == 1 { return 7 }
+    return 0
+  }
+  return 0
+}
+
+pure flow gateV3BudgetVerdictK3(worstBudget: Int, ceilingVal: Int) -> Int
+contract {
+  intent { "Return +1 iff composed worst-case wire budget <= ceilingVal (non-negative), else -1 (GATE-SEM-006)." }
+  effects {}
+}
+{
+  if worstBudget < 0 { return -1 }
+  if ceilingVal < 0 { return -1 }
+  if worstBudget > ceilingVal { return -1 }
+  return 1
+}

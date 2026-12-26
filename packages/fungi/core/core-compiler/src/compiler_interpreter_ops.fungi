@@ -1,0 +1,449 @@
+@version 1
+/// Zero-import interpreter dispatch, 31-bit tagged-int boxing, bytecode VM opcode/comparison/K3-logic/liveness,
+/// and register VM opcode kernels for @galerina/core-compiler-fungi (Stage 2 Slice 7).
+/// Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-16 code unit at index i in staged slice (len <= 256), or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 256 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow eq3(len: Int, c0: Int, c1: Int, c2: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals 3-char ASCII literal." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(0, len, 0) != c0 { return 0 }
+  if unitAt(0, len, 1) != c1 { return 0 }
+  if unitAt(0, len, 2) != c2 { return 0 }
+  return 1
+}
+
+pure flow eq4(len: Int, c0: Int, c1: Int, c2: Int, c3: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals 4-char ASCII literal." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(0, len, 0) != c0 { return 0 }
+  if unitAt(0, len, 1) != c1 { return 0 }
+  if unitAt(0, len, 2) != c2 { return 0 }
+  if unitAt(0, len, 3) != c3 { return 0 }
+  return 1
+}
+
+pure flow eq5(len: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals 5-char ASCII literal." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(0, len, 0) != c0 { return 0 }
+  if unitAt(0, len, 1) != c1 { return 0 }
+  if unitAt(0, len, 2) != c2 { return 0 }
+  if unitAt(0, len, 3) != c3 { return 0 }
+  if unitAt(0, len, 4) != c4 { return 0 }
+  return 1
+}
+
+pure flow eq6(len: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals 6-char ASCII literal." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(0, len, 0) != c0 { return 0 }
+  if unitAt(0, len, 1) != c1 { return 0 }
+  if unitAt(0, len, 2) != c2 { return 0 }
+  if unitAt(0, len, 3) != c3 { return 0 }
+  if unitAt(0, len, 4) != c4 { return 0 }
+  if unitAt(0, len, 5) != c5 { return 0 }
+  return 1
+}
+
+pure flow eq7(len: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice equals 7-char ASCII literal." }
+  effects {}
+}
+{
+  if len != 7 { return 0 }
+  if unitAt(0, len, 0) != c0 { return 0 }
+  if unitAt(0, len, 1) != c1 { return 0 }
+  if unitAt(0, len, 2) != c2 { return 0 }
+  if unitAt(0, len, 3) != c3 { return 0 }
+  if unitAt(0, len, 4) != c4 { return 0 }
+  if unitAt(0, len, 5) != c5 { return 0 }
+  if unitAt(0, len, 6) != c6 { return 0 }
+  return 1
+}
+
+pure flow dispatchTagId(len: Int) -> Int
+contract {
+  intent { "Map GalerinaValue tag string in staged UTF-16LE memory to distinct dispatch id (1..10), or 0 wildcard." }
+  effects {}
+}
+{
+  if len < 3 || len > 7 { return 0 }
+  if eq3(len, 105, 110, 116) == 1 { return 1 }
+  if eq5(len, 102, 108, 111, 97, 116) == 1 { return 2 }
+  if eq6(len, 115, 116, 114, 105, 110, 103) == 1 { return 3 }
+  if eq4(len, 98, 111, 111, 108) == 1 { return 4 }
+  if eq5(len, 105, 110, 116, 54, 52) == 1 { return 5 }
+  if eq6(len, 117, 105, 110, 116, 54, 52) == 1 { return 6 }
+  if eq7(len, 100, 101, 99, 105, 109, 97, 108) == 1 { return 7 }
+  if eq4(len, 99, 104, 97, 114) == 1 { return 8 }
+  if eq6(len, 114, 101, 99, 111, 114, 100) == 1 { return 9 }
+  if eq4(len, 108, 105, 115, 116) == 1 { return 10 }
+  return 0
+}
+
+pure flow dispatchOpId(len: Int) -> Int
+contract {
+  intent { "Map binary operator string in staged UTF-16LE memory to dispatch op id (1..13), or 0 if unknown." }
+  effects {}
+}
+{
+  if len == 1 {
+    let c0: Int = unitAt(0, len, 0)
+    if c0 == 43 { return 1 }
+    if c0 == 45 { return 2 }
+    if c0 == 42 { return 3 }
+    if c0 == 47 { return 4 }
+    if c0 == 37 { return 5 }
+    if c0 == 60 { return 6 }
+    if c0 == 62 { return 8 }
+    return 0
+  }
+  if len == 2 {
+    let c0: Int = unitAt(0, len, 0)
+    let c1: Int = unitAt(0, len, 1)
+    if c0 == 60 && c1 == 61 { return 7 }
+    if c0 == 62 && c1 == 61 { return 9 }
+    if c0 == 61 && c1 == 61 { return 10 }
+    if c0 == 33 && c1 == 61 { return 11 }
+    if c0 == 38 && c1 == 38 { return 12 }
+    if c0 == 124 && c1 == 124 { return 13 }
+    if c0 == 111 && c1 == 114 { return 13 }
+    return 0
+  }
+  if eq3(len, 97, 110, 100) == 1 { return 12 }
+  return 0
+}
+
+pure flow packDispatchKey(leftTagId: Int, opId: Int, rightTagId: Int) -> Int
+contract {
+  intent { "Pack (leftTagId, opId, rightTagId) in 0..15 into 12-bit dispatch key (l<<8)|(o<<4)|r, or -1 on out-of-range." }
+  effects {}
+}
+{
+  if leftTagId < 0 { return -1 }
+  if leftTagId > 15 { return -1 }
+  if opId < 0 { return -1 }
+  if opId > 15 { return -1 }
+  if rightTagId < 0 { return -1 }
+  if rightTagId > 15 { return -1 }
+  return leftTagId * 256 + opId * 16 + rightTagId
+}
+
+pure flow maxTaggedInt() -> Int
+contract {
+  intent { "Return MAX_TAGGED (2^30 - 1 = 1073741823)." }
+  effects {}
+}
+{
+  return 1073741823
+}
+
+pure flow minTaggedInt() -> Int
+contract {
+  intent { "Return MIN_TAGGED (-2^30 = -1073741824)." }
+  effects {}
+}
+{
+  return -1073741824
+}
+
+pure flow fitsTaggedIntK3(n: Int) -> Int
+contract {
+  intent { "Return +1 iff n fits in 31-bit signed tagged range [-1073741824, 1073741823], else -1." }
+  effects {}
+}
+{
+  if n < -1073741824 { return -1 }
+  if n > 1073741823 { return -1 }
+  return 1
+}
+
+pure flow tagIntSigned(n: Int) -> Int
+contract {
+  intent { "Encode signed 31-bit integer n into signed i32 bit pattern (n << 1) | 1; returns 0 if out of range." }
+  effects {}
+}
+{
+  if n < -1073741824 { return 0 }
+  if n > 1073741823 { return 0 }
+  let doubled: Int = n * 2
+  return doubled + 1
+}
+
+pure flow isTaggedIntK3(v: Int) -> Int
+contract {
+  intent { "Return +1 iff i32 value has LSB = 1 (tagged small int), else -1." }
+  effects {}
+}
+{
+  if v % 2 != 0 { return 1 }
+  return -1
+}
+
+pure flow untagInt(v: Int) -> Int
+contract {
+  intent { "Arithmetic right shift by 1 for tagged i32 integer decoding (v >> 1)." }
+  effects {}
+}
+{
+  if v >= 0 { return v / 2 }
+  if v % 2 == 0 { return v / 2 }
+  if v <= -2147483647 { return -1073741824 }
+  return (v - 1) / 2
+}
+
+pure flow bytecodeOpValidK3(op: Int) -> Int
+contract {
+  intent { "Return +1 iff op is a recognized Galerina bytecode VM opcode, else -1 (fail-closed)." }
+  effects {}
+}
+{
+  if op >= 1 && op <= 3 { return 1 }
+  if op >= 10 && op <= 14 { return 1 }
+  if op >= 20 && op <= 25 { return 1 }
+  if op >= 30 && op <= 33 { return 1 }
+  if op == 40 || op == 41 { return 1 }
+  if op == 50 || op == 60 || op == 99 { return 1 }
+  return -1
+}
+
+pure flow bytecodeOpArity(op: Int) -> Int
+contract {
+  intent { "Return immediate operand count for bytecode VM opcode, or -1 if invalid." }
+  effects {}
+}
+{
+  if op >= 1 && op <= 3 { return 1 }
+  if op == 40 || op == 41 { return 1 }
+  if op == 50 { return 2 }
+  if bytecodeOpValidK3(op) == 1 { return 0 }
+  return -1
+}
+
+pure flow bytecodeBinopFromStr(len: Int) -> Int
+contract {
+  intent { "Map binary operator string in staged UTF-16LE memory to bytecode Op code, or 0 if unsupported." }
+  effects {}
+}
+{
+  let oid: Int = dispatchOpId(len)
+  if oid == 1 { return 10 }
+  if oid == 2 { return 11 }
+  if oid == 3 { return 12 }
+  if oid == 4 { return 13 }
+  if oid == 5 { return 14 }
+  if oid == 6 { return 20 }
+  if oid == 7 { return 21 }
+  if oid == 8 { return 22 }
+  if oid == 9 { return 23 }
+  if oid == 10 { return 24 }
+  if oid == 11 { return 25 }
+  if oid == 12 { return 30 }
+  if oid == 13 { return 31 }
+  return 0
+}
+
+pure flow bytecodeCmpOp(op: Int, lhs: Int, rhs: Int) -> Int
+contract {
+  intent { "Evaluate bytecode comparison opcode (20..25) returning 1 or 0, or -1 on invalid opcode." }
+  effects {}
+}
+{
+  if op == 20 {
+    if lhs < rhs { return 1 }
+    return 0
+  }
+  if op == 21 {
+    if lhs <= rhs { return 1 }
+    return 0
+  }
+  if op == 22 {
+    if lhs > rhs { return 1 }
+    return 0
+  }
+  if op == 23 {
+    if lhs >= rhs { return 1 }
+    return 0
+  }
+  if op == 24 {
+    if lhs == rhs { return 1 }
+    return 0
+  }
+  if op == 25 {
+    if lhs != rhs { return 1 }
+    return 0
+  }
+  return -1
+}
+
+pure flow bytecodeLogicOp(op: Int, lhs: Int, rhs: Int) -> Int
+contract {
+  intent { "Evaluate bytecode K3 AND(30)=min, K3 OR(31)=max, and boolean NOT(32), or -1 on invalid opcode." }
+  effects {}
+}
+{
+  if op == 30 {
+    if lhs <= rhs { return lhs }
+    return rhs
+  }
+  if op == 31 {
+    if lhs >= rhs { return lhs }
+    return rhs
+  }
+  if op == 32 {
+    if lhs == 0 { return 1 }
+    return 0
+  }
+  return -1
+}
+
+pure flow bytecodeBackEdgeGateK3(jumpDest: Int, pc: Int, nextBackEdges: Int, maxIterations: Int) -> Int
+contract {
+  intent { "Return +1 if bytecode jump back-edge is within liveness iteration budget, else -1 (fail-closed trap)." }
+  effects {}
+}
+{
+  if maxIterations < 0 { return -1 }
+  if jumpDest < pc && nextBackEdges > maxIterations { return -1 }
+  return 1
+}
+
+pure flow bytecodeIntTypeValidK3(len: Int) -> Int
+contract {
+  intent { "Return +1 iff staged UTF-16LE type name is an integer/bool scalar eligible for i32 bytecode VM, else -1." }
+  effects {}
+}
+{
+  if eq3(len, 73, 110, 116) == 1 { return 1 }
+  if eq4(len, 73, 110, 116, 56) == 1 { return 1 }
+  if eq5(len, 73, 110, 116, 49, 54) == 1 { return 1 }
+  if eq5(len, 73, 110, 116, 51, 50) == 1 { return 1 }
+  if eq4(len, 66, 111, 111, 108) == 1 { return 1 }
+  if eq4(len, 66, 121, 116, 101) == 1 { return 1 }
+  return -1
+}
+
+pure flow bytecodeFlowKindValidK3(len: Int) -> Int
+contract {
+  intent { "Return +1 iff staged UTF-16LE AST kind is bytecode-VM eligible (excludes governedFlowDecl), else -1." }
+  effects {}
+}
+{
+  if len == 8 {
+    if unitAt(0, len, 0) == 102 && unitAt(0, len, 1) == 108 && unitAt(0, len, 2) == 111 && unitAt(0, len, 3) == 119 && unitAt(0, len, 4) == 68 && unitAt(0, len, 5) == 101 && unitAt(0, len, 6) == 99 && unitAt(0, len, 7) == 108 {
+      return 1
+    }
+    return -1
+  }
+  if len == 12 {
+    if unitAt(0, len, 0) == 112 && unitAt(0, len, 1) == 117 && unitAt(0, len, 2) == 114 && unitAt(0, len, 3) == 101 && unitAt(0, len, 4) == 70 && unitAt(0, len, 5) == 108 && unitAt(0, len, 6) == 111 && unitAt(0, len, 7) == 119 && unitAt(0, len, 8) == 68 && unitAt(0, len, 9) == 101 && unitAt(0, len, 10) == 99 && unitAt(0, len, 11) == 108 {
+      return 1
+    }
+    return -1
+  }
+  if len == 14 {
+    if unitAt(0, len, 0) == 115 && unitAt(0, len, 1) == 101 && unitAt(0, len, 2) == 99 && unitAt(0, len, 3) == 117 && unitAt(0, len, 4) == 114 && unitAt(0, len, 5) == 101 && unitAt(0, len, 6) == 70 && unitAt(0, len, 7) == 108 && unitAt(0, len, 8) == 111 && unitAt(0, len, 9) == 119 && unitAt(0, len, 10) == 68 && unitAt(0, len, 11) == 101 && unitAt(0, len, 12) == 99 && unitAt(0, len, 13) == 108 {
+      return 1
+    }
+    return -1
+  }
+  if len == 15 {
+    if unitAt(0, len, 0) == 103 && unitAt(0, len, 1) == 117 && unitAt(0, len, 2) == 97 && unitAt(0, len, 3) == 114 && unitAt(0, len, 4) == 100 && unitAt(0, len, 5) == 101 && unitAt(0, len, 6) == 100 && unitAt(0, len, 7) == 70 && unitAt(0, len, 8) == 108 && unitAt(0, len, 9) == 111 && unitAt(0, len, 10) == 119 && unitAt(0, len, 11) == 68 && unitAt(0, len, 12) == 101 && unitAt(0, len, 13) == 99 && unitAt(0, len, 14) == 108 {
+      return 1
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow registerOpcodeCode(len: Int) -> Int
+contract {
+  intent { "Map RegisterOpcode name in staged UTF-16LE memory to code 1..21, or 0 if unrecognized." }
+  effects {}
+}
+{
+  if len == 2 {
+    let c0: Int = unitAt(0, len, 0)
+    let c1: Int = unitAt(0, len, 1)
+    if c0 == 69 && c1 == 81 { return 11 }
+    if c0 == 76 && c1 == 84 { return 13 }
+    if c0 == 71 && c1 == 84 { return 15 }
+    return 0
+  }
+  if len == 3 {
+    if eq3(len, 65, 68, 68) == 1 { return 6 }
+    if eq3(len, 83, 85, 66) == 1 { return 7 }
+    if eq3(len, 77, 85, 76) == 1 { return 8 }
+    if eq3(len, 68, 73, 86) == 1 { return 9 }
+    if eq3(len, 77, 79, 68) == 1 { return 10 }
+    if eq3(len, 78, 69, 81) == 1 { return 12 }
+    if eq3(len, 76, 84, 69) == 1 { return 14 }
+    if eq3(len, 71, 84, 69) == 1 { return 16 }
+    return 0
+  }
+  if len == 4 {
+    if eq4(len, 67, 65, 76, 76) == 1 { return 4 }
+    if eq4(len, 74, 85, 77, 80) == 1 { return 17 }
+    return 0
+  }
+  if eq6(len, 82, 69, 84, 85, 82, 78) == 1 { return 5 }
+  if len == 10 {
+    if unitAt(0, len, 0) == 76 && unitAt(0, len, 1) == 79 && unitAt(0, len, 2) == 65 && unitAt(0, len, 3) == 68 && unitAt(0, len, 4) == 95 {
+      if unitAt(0, len, 5) == 67 && unitAt(0, len, 6) == 79 && unitAt(0, len, 7) == 78 && unitAt(0, len, 8) == 83 && unitAt(0, len, 9) == 84 { return 1 }
+      if unitAt(0, len, 5) == 76 && unitAt(0, len, 6) == 79 && unitAt(0, len, 7) == 67 && unitAt(0, len, 8) == 65 && unitAt(0, len, 9) == 76 { return 2 }
+      return 0
+    }
+    return 0
+  }
+  if len == 11 {
+    if unitAt(0, len, 0) == 83 && unitAt(0, len, 1) == 84 && unitAt(0, len, 2) == 79 && unitAt(0, len, 3) == 82 && unitAt(0, len, 4) == 69 && unitAt(0, len, 5) == 95 && unitAt(0, len, 6) == 76 && unitAt(0, len, 7) == 79 && unitAt(0, len, 8) == 67 && unitAt(0, len, 9) == 65 && unitAt(0, len, 10) == 76 { return 3 }
+    if unitAt(0, len, 0) == 65 && unitAt(0, len, 1) == 85 && unitAt(0, len, 2) == 68 && unitAt(0, len, 3) == 73 && unitAt(0, len, 4) == 84 && unitAt(0, len, 5) == 95 && unitAt(0, len, 6) == 87 && unitAt(0, len, 7) == 82 && unitAt(0, len, 8) == 73 && unitAt(0, len, 9) == 84 && unitAt(0, len, 10) == 69 { return 20 }
+    if unitAt(0, len, 0) == 85 && unitAt(0, len, 1) == 78 && unitAt(0, len, 2) == 82 && unitAt(0, len, 3) == 69 && unitAt(0, len, 4) == 65 && unitAt(0, len, 5) == 67 && unitAt(0, len, 6) == 72 && unitAt(0, len, 7) == 65 && unitAt(0, len, 8) == 66 && unitAt(0, len, 9) == 76 && unitAt(0, len, 10) == 69 { return 21 }
+    return 0
+  }
+  if len == 13 {
+    if unitAt(0, len, 0) == 74 && unitAt(0, len, 1) == 85 && unitAt(0, len, 2) == 77 && unitAt(0, len, 3) == 80 && unitAt(0, len, 4) == 95 && unitAt(0, len, 5) == 73 && unitAt(0, len, 6) == 70 && unitAt(0, len, 7) == 95 && unitAt(0, len, 8) == 70 && unitAt(0, len, 9) == 65 && unitAt(0, len, 10) == 76 && unitAt(0, len, 11) == 83 && unitAt(0, len, 12) == 69 { return 18 }
+    return 0
+  }
+  if len == 15 {
+    if unitAt(0, len, 0) == 67 && unitAt(0, len, 1) == 65 && unitAt(0, len, 2) == 80 && unitAt(0, len, 3) == 65 && unitAt(0, len, 4) == 66 && unitAt(0, len, 5) == 73 && unitAt(0, len, 6) == 76 && unitAt(0, len, 7) == 73 && unitAt(0, len, 8) == 84 && unitAt(0, len, 9) == 89 && unitAt(0, len, 10) == 95 && unitAt(0, len, 11) == 67 && unitAt(0, len, 12) == 65 && unitAt(0, len, 13) == 76 && unitAt(0, len, 14) == 76 { return 19 }
+    return 0
+  }
+  return 0
+}

@@ -925,6 +925,94 @@
       "readImportCountAtSection",
       "countWasmImports",
       "isWatIdentChar"
+    ],
+    "compiler_runtime_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "addSmall",
+      "subSmall",
+      "unitAt",
+      "toLowerAscii",
+      "lowerAt",
+      "isAsciiWs",
+      "isAsciiDigit",
+      "skipWs",
+      "skipReqWs",
+      "skipDigits",
+      "skipDecimal",
+      "eqCI2At",
+      "eqCI3At",
+      "eqCI4At",
+      "eqCI5At",
+      "eqCI6At",
+      "eqCI7At",
+      "matchByteUnitAtEnd",
+      "matchRatePeriodAt",
+      "matchLimitMaxRequestSize",
+      "matchLimitMaxBatchSize",
+      "matchLimitMaxMemory",
+      "matchLimitMaxPrompt",
+      "matchLimitMaxResults",
+      "matchLimitMaxQueryLength",
+      "matchLimitMaxAmount",
+      "matchLimitConcurrent",
+      "matchLimitRate",
+      "isLimitDeclRecognizedK3",
+      "limitUnitMultiplier",
+      "ratePeriodMs",
+      "rateScopeCode",
+      "checkLimitThresholdK3",
+      "maxRetryAttemptsConst",
+      "maxRetryDelayMsConst",
+      "retryStrategyCode",
+      "retryAttemptsValidK3",
+      "retryDelayValidK3",
+      "clampRetryAttempts",
+      "doubleCapped30k",
+      "clampAttemptCap16",
+      "computeRetryDelayMs",
+      "timeoutUnitMs",
+      "deadlineVerdictK3",
+      "runtimeModeCode",
+      "runtimeModeValidK3",
+      "verifyRuntimeManifestK3",
+      "governedMemoryAccessK3",
+      "capabilityDenyReasonCode",
+      "capabilityGateK3",
+      "callCounterGateK3",
+      "isPrivateHostPrefixK3",
+      "networkHostPolicyK3",
+      "rootCapabilityDomainCode",
+      "compilerMinCapabilityCode",
+      "gateV3BudgetVerdictK3"
+    ],
+    "compiler_interpreter_ops": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "unitAt",
+      "eq3",
+      "eq4",
+      "eq5",
+      "eq6",
+      "eq7",
+      "dispatchTagId",
+      "dispatchOpId",
+      "packDispatchKey",
+      "maxTaggedInt",
+      "minTaggedInt",
+      "fitsTaggedIntK3",
+      "tagIntSigned",
+      "isTaggedIntK3",
+      "untagInt",
+      "bytecodeOpValidK3",
+      "bytecodeOpArity",
+      "bytecodeBinopFromStr",
+      "bytecodeCmpOp",
+      "bytecodeLogicOp",
+      "bytecodeBackEdgeGateK3",
+      "bytecodeIntTypeValidK3",
+      "bytecodeFlowKindValidK3",
+      "registerOpcodeCode"
     ]
   },
   "artifacts": {
@@ -1131,6 +1219,30 @@
     "wasm/compiler_wasm_encode.wasm": {
       "bytes": 3748,
       "sha256": "f7135c3773491c71c85ade78eaa7b165b3ad8ab548e21cb7640369ae277586a3"
+    },
+    "src/compiler_runtime_policy.fungi": {
+      "bytes": 28455,
+      "sha256": "15c0ddffe52c0886d5415ec1058b54502858ce1e536182da24c95210a50d7949"
+    },
+    "wasm/compiler_runtime_policy.wat": {
+      "bytes": 77528,
+      "sha256": "80956bf787468cea12d680ce9d8d5d0f04d89cc2d8764c2aa376f36aba6b9375"
+    },
+    "wasm/compiler_runtime_policy.wasm": {
+      "bytes": 8627,
+      "sha256": "6be4c3a56ede7a8acb332b17f7c012ac4b762c252672f9d8d10795ba24d8f0e8"
+    },
+    "src/compiler_interpreter_ops.fungi": {
+      "bytes": 14816,
+      "sha256": "16e6eab1260ad0e3a743688c057ffb4e54988b230f56b5984a482c5298a7aae1"
+    },
+    "wasm/compiler_interpreter_ops.wat": {
+      "bytes": 50551,
+      "sha256": "7a679ce613b0e7011e7fe822b56112c4263ec06cff27ee398789b136fb76f95d"
+    },
+    "wasm/compiler_interpreter_ops.wasm": {
+      "bytes": 5903,
+      "sha256": "67d0c14211ab548dbc9ea35ed355e3f5d6810f47659c57a17ac531af9d91d322"
     }
   }
 }
