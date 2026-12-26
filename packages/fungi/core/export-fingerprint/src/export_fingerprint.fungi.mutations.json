@@ -1,0 +1,2141 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 120000,
+  "targets": [
+    {
+      "id": "export-fingerprint",
+      "source": "export_fingerprint.fungi",
+      "tests": [
+        {
+          "flow": "efAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efRangeK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efSameK3",
+          "args": [
+            -2147483648,
+            -2147483648
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efInlineK3",
+          "args": [
+            -1,
+            -1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efExpandK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efExportedK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efDigestK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efCompareK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efMergeK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efContextK3",
+          "args": [
+            -2147483648,
+            -2147483648
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efActionK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efCoverageK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efSavedK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efActiveK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efInlineK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            2,
+            2,
+            2,
+            0
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "efMergeK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "efSavedK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "efExpandK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "efExpandK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efDigestK3",
+          "args": [
+            65535,
+            65535
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efCompareK3",
+          "args": [
+            0,
+            65535
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "efCoverageK3",
+          "args": [
+            0,
+            32
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "efAndK3",
+          "args": [
+            -2147483648,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efAndK3",
+          "args": [
+            -2147483648,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efAndK3",
+          "args": [
+            -1,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efAndK3",
+          "args": [
+            0,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efAndK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "efAndK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efAndK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "efAndK3",
+          "args": [
+            2,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efRangeK3",
+          "args": [
+            -2147483648,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efRangeK3",
+          "args": [
+            -2147483648,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efRangeK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efSameK3",
+          "args": [
+            -2147483648,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efInlineK3",
+          "args": [
+            -2,
+            -2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efInlineK3",
+          "args": [
+            -1,
+            -2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efInlineK3",
+          "args": [
+            -1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efInlineK3",
+          "args": [
+            -1,
+            -1,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efInlineK3",
+          "args": [
+            -1,
+            -1,
+            9
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efInlineK3",
+          "args": [
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efInlineK3",
+          "args": [
+            -1,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efInlineK3",
+          "args": [
+            1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efInlineK3",
+          "args": [
+            2,
+            -2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efExpandK3",
+          "args": [
+            -1,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efExpandK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efExpandK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efExportedK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efDigestK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efDigestK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efDigestK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efDigestK3",
+          "args": [
+            0,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efDigestK3",
+          "args": [
+            65536,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efCompareK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efCompareK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efCompareK3",
+          "args": [
+            0,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efCompareK3",
+          "args": [
+            65535,
+            0
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "efCompareK3",
+          "args": [
+            65536,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efMergeK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efMergeK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efMergeK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "efMergeK3",
+          "args": [
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efMergeK3",
+          "args": [
+            3,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efContextK3",
+          "args": [
+            -2147483648,
+            0
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            0,
+            0,
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            1,
+            0,
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            1,
+            1,
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            1,
+            1,
+            1,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            1,
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            1,
+            1,
+            2,
+            1
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            1,
+            1,
+            3,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            1,
+            2,
+            1,
+            1
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            1,
+            3,
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "efPlanK3",
+          "args": [
+            3,
+            0,
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efActionK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efActionK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efActionK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "efActionK3",
+          "args": [
+            3,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efCoverageK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efCoverageK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efCoverageK3",
+          "args": [
+            -1,
+            33
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efCoverageK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efSavedK3",
+          "args": [
+            -1,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efSavedK3",
+          "args": [
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efSavedK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "efSavedK3",
+          "args": [
+            32,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "efSavedK3",
+          "args": [
+            33,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efActiveK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efActiveK3",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efExitK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efAdmitK3",
+          "args": [
+            -1,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efAdmitK3",
+          "args": [
+            0,
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efAdmitK3",
+          "args": [
+            0,
+            0,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "efAdmitK3",
+          "args": [
+            0,
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "claim": "efAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M02",
+          "claim": "efAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left != -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M03",
+          "claim": "efAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M04",
+          "claim": "efAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right != -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M05",
+          "claim": "efAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return 1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M06",
+          "claim": "efAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return 1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M07",
+          "claim": "efAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left >= 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M08",
+          "claim": "efAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return 1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M09",
+          "claim": "efAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return 1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "efAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right >= 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "efAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 1 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "efAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left != 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "efAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "efAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right != 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "efAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "efRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return 1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "efRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum >= maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "efRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return 1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "efRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value <= minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "efRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "efRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value >= maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "efRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "efSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "efSameK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected != actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "efSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "efInlineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return 1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "efInlineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining <= -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "efInlineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return 1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "efInlineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining >= 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "efInlineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return 1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "efInlineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity <= -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "efInlineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return 1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "efInlineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity >= 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "efInlineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return 1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "efInlineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount <= 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "efInlineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return 1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "efInlineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount >= 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "efInlineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity != 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "efInlineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return -1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "efInlineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount != 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "efInlineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return 1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "efInlineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "efInlineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining != 1 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "efInlineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Allow declared inlining only for verified pure flows without effects.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if purity == 1 {\n    if effectCount == 0 { return 1 }\n    return -1\n  }\n  if inlining == 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "efExpandK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return 1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "efExpandK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining <= -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "efExpandK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return 1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "efExpandK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining >= 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "efExpandK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 1 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "efExpandK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining != -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "efExpandK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return -1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "efExpandK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return -1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "efExpandK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow efExpandK3(visibility: Int, inlining: Int) -> Int\ncontract {\n  intent { \"Return 1 to include a body and its calls, or 2 to include only the interface.\" }\n  effects {}\n}\n{\n  if inlining < -1 { return -1 }\n  if inlining > 1 { return -1 }\n  match visibility {\n    1 => {\n      if inlining == -1 { return 2 }\n      return 1\n    }\n    2 => return 1\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "efExportedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efExportedK3(visibility: Int) -> Int\ncontract {\n  intent { \"Require consumers to import only exported flows.\" }\n  effects {}\n}\n{\n  match visibility {\n    1 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow efExportedK3(visibility: Int) -> Int\ncontract {\n  intent { \"Require consumers to import only exported flows.\" }\n  effects {}\n}\n{\n  match visibility {\n    1 => return -1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "efExportedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efExportedK3(visibility: Int) -> Int\ncontract {\n  intent { \"Require consumers to import only exported flows.\" }\n  effects {}\n}\n{\n  match visibility {\n    1 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow efExportedK3(visibility: Int) -> Int\ncontract {\n  intent { \"Require consumers to import only exported flows.\" }\n  effects {}\n}\n{\n  match visibility {\n    1 => return 1\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "efDigestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return 1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "efDigestK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected <= 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "efDigestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return 1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "efDigestK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected >= 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "efDigestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return 1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "efDigestK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual <= 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "efDigestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return 1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "efDigestK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual >= 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "efDigestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "efDigestK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected != actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "efDigestK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efDigestK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement of two 16-bit SHA-256 chunks.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65535 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65535 { return -1 }\n  if expected == actual { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "efCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return 1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M68",
+          "claim": "efCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous <= 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M69",
+          "claim": "efCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return 1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M70",
+          "claim": "efCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous >= 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M71",
+          "claim": "efCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return 1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M72",
+          "claim": "efCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current <= 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M73",
+          "claim": "efCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return 1 }\n  if previous == current { return 1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M74",
+          "claim": "efCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current >= 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M75",
+          "claim": "efCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return -1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M76",
+          "claim": "efCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous != current { return 1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M77",
+          "claim": "efCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efCompareK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65535 { return -1 }\n  if current < 0 { return -1 }\n  if current > 65535 { return -1 }\n  if previous == current { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M78",
+          "claim": "efMergeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return 1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M79",
+          "claim": "efMergeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left <= 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M80",
+          "claim": "efMergeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return 1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M81",
+          "claim": "efMergeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left >= 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M82",
+          "claim": "efMergeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return 1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M83",
+          "claim": "efMergeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right <= 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M84",
+          "claim": "efMergeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return 1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M85",
+          "claim": "efMergeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right >= 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M86",
+          "claim": "efMergeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 1 }\n  if right == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M87",
+          "claim": "efMergeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left != 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M88",
+          "claim": "efMergeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M89",
+          "claim": "efMergeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right != 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M90",
+          "claim": "efMergeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efMergeK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine digest chunk comparisons; malformed comparisons deny.\" }\n  effects {}\n}\n{\n  if left < 1 { return -1 }\n  if left > 2 { return -1 }\n  if right < 1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 2 { return 2 }\n  if right == 2 { return 2 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M91",
+          "claim": "efContextK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efContextK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare compiler or policy context; 1 means unchanged and 2 means changed.\" }\n  effects {}\n}\n{\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efContextK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare compiler or policy context; 1 means unchanged and 2 means changed.\" }\n  effects {}\n}\n{\n  if previous == current { return -1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M92",
+          "claim": "efContextK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efContextK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare compiler or policy context; 1 means unchanged and 2 means changed.\" }\n  effects {}\n}\n{\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efContextK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare compiler or policy context; 1 means unchanged and 2 means changed.\" }\n  effects {}\n}\n{\n  if previous != current { return 1 }\n  return 2\n}\n"
+        },
+        {
+          "id": "M93",
+          "claim": "efContextK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efContextK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare compiler or policy context; 1 means unchanged and 2 means changed.\" }\n  effects {}\n}\n{\n  if previous == current { return 1 }\n  return 2\n}\n",
+          "replace": "pure flow efContextK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Compare compiler or policy context; 1 means unchanged and 2 means changed.\" }\n  effects {}\n}\n{\n  if previous == current { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M94",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return 1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M95",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints <= 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M96",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return 1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M97",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints >= 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M98",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return 1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M99",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context <= 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M100",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return 1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M101",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context >= 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M102",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return 1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M103",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available <= 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M104",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return 1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M105",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available >= 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M106",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return 1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M107",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked != -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M108",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return 1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M109",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return 1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M110",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked >= 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M111",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 1 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M112",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked != 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M113",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 1 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M114",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints != 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M115",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 1 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M116",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context != 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M117",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M118",
+          "claim": "efPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available != 2 { return 2 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M119",
+          "claim": "efPlanK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return 1\n}\n",
+          "replace": "pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int\ncontract {\n  intent { \"Return 1 to skip a downstream rebuild or 2 to require one.\" }\n  effects {}\n}\n{\n  if fingerprints < 1 { return -1 }\n  if fingerprints > 2 { return -1 }\n  if context < 1 { return -1 }\n  if context > 2 { return -1 }\n  if available < 1 { return -1 }\n  if available > 2 { return -1 }\n  if checked == -1 { return -1 }\n  if checked < -1 { return -1 }\n  if checked > 1 { return -1 }\n  if checked == 0 { return 2 }\n  if fingerprints == 2 { return 2 }\n  if context == 2 { return 2 }\n  if available == 2 { return 2 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M120",
+          "claim": "efActionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2 { return -1 }\n  if expected == claimed { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return 1 }\n  if expected > 2 { return -1 }\n  if expected == claimed { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M121",
+          "claim": "efActionK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2 { return -1 }\n  if expected == claimed { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected <= 1 { return -1 }\n  if expected > 2 { return -1 }\n  if expected == claimed { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M122",
+          "claim": "efActionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2 { return -1 }\n  if expected == claimed { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2 { return 1 }\n  if expected == claimed { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M123",
+          "claim": "efActionK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2 { return -1 }\n  if expected == claimed { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected >= 2 { return -1 }\n  if expected == claimed { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M124",
+          "claim": "efActionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2 { return -1 }\n  if expected == claimed { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2 { return -1 }\n  if expected == claimed { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M125",
+          "claim": "efActionK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2 { return -1 }\n  if expected == claimed { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2 { return -1 }\n  if expected != claimed { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M126",
+          "claim": "efActionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2 { return -1 }\n  if expected == claimed { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActionK3(expected: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the proposed consumer action to match the independently derived action.\" }\n  effects {}\n}\n{\n  if expected < 1 { return -1 }\n  if expected > 2 { return -1 }\n  if expected == claimed { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M127",
+          "claim": "efCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return 1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M128",
+          "claim": "efCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected <= 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M129",
+          "claim": "efCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return 1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M130",
+          "claim": "efCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected >= 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M131",
+          "claim": "efCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return 1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M132",
+          "claim": "efCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked <= 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M133",
+          "claim": "efCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return 1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M134",
+          "claim": "efCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked >= expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M135",
+          "claim": "efCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M136",
+          "claim": "efCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked <= expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M137",
+          "claim": "efCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow efCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 32 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M138",
+          "claim": "efSavedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return 1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M139",
+          "claim": "efSavedK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped <= 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M140",
+          "claim": "efSavedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return 1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M141",
+          "claim": "efSavedK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped >= 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M142",
+          "claim": "efSavedK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked != 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M143",
+          "claim": "efSavedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 1 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M144",
+          "claim": "efSavedK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped != 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M145",
+          "claim": "efSavedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return -1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M146",
+          "claim": "efSavedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M147",
+          "claim": "efSavedK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked != 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M148",
+          "claim": "efSavedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow efSavedK3(skipped: Int, checked: Int) -> Int\ncontract {\n  intent { \"Withhold success when no downstream rebuild can be skipped or checking is unknown.\" }\n  effects {}\n}\n{\n  if skipped < 0 { return -1 }\n  if skipped > 32 { return -1 }\n  if checked == 1 {\n    if skipped == 0 { return 0 }\n    return 1\n  }\n  if checked == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M149",
+          "claim": "efActiveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return 1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M150",
+          "claim": "efActiveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled != 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M151",
+          "claim": "efActiveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M152",
+          "claim": "efActiveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled != 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M153",
+          "claim": "efActiveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Deny a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M154",
+          "claim": "efExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M155",
+          "claim": "efExitK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow efExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict != 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M156",
+          "claim": "efExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M157",
+          "claim": "efAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return efAndK3(verified, efAndK3(binding, efAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow efAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return efAndK3(1, efAndK3(binding, efAndK3(authorized, active)))\n}\n"
+        },
+        {
+          "id": "M158",
+          "claim": "efAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return efAndK3(verified, efAndK3(binding, efAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow efAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return efAndK3(verified, efAndK3(1, efAndK3(authorized, active)))\n}\n"
+        },
+        {
+          "id": "M159",
+          "claim": "efAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return efAndK3(verified, efAndK3(binding, efAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow efAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return efAndK3(verified, efAndK3(binding, efAndK3(1, active)))\n}\n"
+        },
+        {
+          "id": "M160",
+          "claim": "efAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow efAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return efAndK3(verified, efAndK3(binding, efAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow efAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing results.\" }\n  effects {}\n}\n{\n  return efAndK3(verified, efAndK3(binding, efAndK3(authorized, 1)))\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "efExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow efExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow efExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ]
+    }
+  ]
+}

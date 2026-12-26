@@ -1,0 +1,241 @@
+@version 1
+
+/// Slice 30: verified export fingerprints for incremental downstream builds.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. Runtime guards are always retained.
+/// Expansion, comparison and planning flows return 2 for their second non-verdict outcome.
+
+pure flow efAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow efRangeK3(value: Int, minimum: Int, maximum: Int) -> Int
+contract {
+  intent { "Require an integer within its declared inclusive bounds." }
+  effects {}
+}
+{
+  if minimum > maximum { return -1 }
+  if value < minimum { return -1 }
+  if value > maximum { return -1 }
+  return 1
+}
+
+pure flow efSameK3(expected: Int, actual: Int) -> Int
+contract {
+  intent { "Require exact agreement between independently derived values." }
+  effects {}
+}
+{
+  if expected == actual { return 1 }
+  return -1
+}
+
+pure flow efInlineK3(inlining: Int, purity: Int, effectCount: Int) -> Int
+contract {
+  intent { "Allow declared inlining only for verified pure flows without effects." }
+  effects {}
+}
+{
+  if inlining < -1 { return -1 }
+  if inlining > 1 { return -1 }
+  if purity < -1 { return -1 }
+  if purity > 1 { return -1 }
+  if effectCount < 0 { return -1 }
+  if effectCount > 8 { return -1 }
+  if purity == 1 {
+    if effectCount == 0 { return 1 }
+    return -1
+  }
+  if inlining == 1 { return -1 }
+  return 1
+}
+
+pure flow efExpandK3(visibility: Int, inlining: Int) -> Int
+contract {
+  intent { "Return 1 to include a body and its calls, or 2 to include only the interface." }
+  effects {}
+}
+{
+  if inlining < -1 { return -1 }
+  if inlining > 1 { return -1 }
+  match visibility {
+    1 => {
+      if inlining == -1 { return 2 }
+      return 1
+    }
+    2 => return 1
+    _ => return -1
+  }
+}
+
+pure flow efExportedK3(visibility: Int) -> Int
+contract {
+  intent { "Require consumers to import only exported flows." }
+  effects {}
+}
+{
+  match visibility {
+    1 => return 1
+    _ => return -1
+  }
+}
+
+pure flow efDigestK3(expected: Int, actual: Int) -> Int
+contract {
+  intent { "Require exact agreement of two 16-bit SHA-256 chunks." }
+  effects {}
+}
+{
+  if expected < 0 { return -1 }
+  if expected > 65535 { return -1 }
+  if actual < 0 { return -1 }
+  if actual > 65535 { return -1 }
+  if expected == actual { return 1 }
+  return -1
+}
+
+pure flow efCompareK3(previous: Int, current: Int) -> Int
+contract {
+  intent { "Compare two digest chunks; 1 means equal, 2 means changed and -1 means malformed." }
+  effects {}
+}
+{
+  if previous < 0 { return -1 }
+  if previous > 65535 { return -1 }
+  if current < 0 { return -1 }
+  if current > 65535 { return -1 }
+  if previous == current { return 1 }
+  return 2
+}
+
+pure flow efMergeK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine digest chunk comparisons; malformed comparisons deny." }
+  effects {}
+}
+{
+  if left < 1 { return -1 }
+  if left > 2 { return -1 }
+  if right < 1 { return -1 }
+  if right > 2 { return -1 }
+  if left == 2 { return 2 }
+  if right == 2 { return 2 }
+  return 1
+}
+
+pure flow efContextK3(previous: Int, current: Int) -> Int
+contract {
+  intent { "Compare compiler or policy context; 1 means unchanged and 2 means changed." }
+  effects {}
+}
+{
+  if previous == current { return 1 }
+  return 2
+}
+
+pure flow efPlanK3(fingerprints: Int, context: Int, available: Int, checked: Int) -> Int
+contract {
+  intent { "Return 1 to skip a downstream rebuild or 2 to require one." }
+  effects {}
+}
+{
+  if fingerprints < 1 { return -1 }
+  if fingerprints > 2 { return -1 }
+  if context < 1 { return -1 }
+  if context > 2 { return -1 }
+  if available < 1 { return -1 }
+  if available > 2 { return -1 }
+  if checked == -1 { return -1 }
+  if checked < -1 { return -1 }
+  if checked > 1 { return -1 }
+  if checked == 0 { return 2 }
+  if fingerprints == 2 { return 2 }
+  if context == 2 { return 2 }
+  if available == 2 { return 2 }
+  return 1
+}
+
+pure flow efActionK3(expected: Int, claimed: Int) -> Int
+contract {
+  intent { "Require the proposed consumer action to match the independently derived action." }
+  effects {}
+}
+{
+  if expected < 1 { return -1 }
+  if expected > 2 { return -1 }
+  if expected == claimed { return 1 }
+  return -1
+}
+
+pure flow efCoverageK3(checked: Int, expected: Int) -> Int
+contract {
+  intent { "Require complete certificate coverage; partial coverage is unknown." }
+  effects {}
+}
+{
+  if expected < 0 { return -1 }
+  if expected > 32 { return -1 }
+  if checked < 0 { return -1 }
+  if checked > expected { return -1 }
+  if checked < expected { return 0 }
+  return 1
+}
+
+pure flow efSavedK3(skipped: Int, checked: Int) -> Int
+contract {
+  intent { "Withhold success when no downstream rebuild can be skipped or checking is unknown." }
+  effects {}
+}
+{
+  if skipped < 0 { return -1 }
+  if skipped > 32 { return -1 }
+  if checked == 1 {
+    if skipped == 0 { return 0 }
+    return 1
+  }
+  if checked == 0 { return 0 }
+  return -1
+}
+
+pure flow efActiveK3(cancelled: Int) -> Int
+contract {
+  intent { "Deny a cancelled request." }
+  effects {}
+}
+{
+  if cancelled == 1 { return -1 }
+  if cancelled == 0 { return 1 }
+  return -1
+}
+
+pure flow efAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require verification, binding, fresh authorization and an active request before releasing results." }
+  effects {}
+}
+{
+  return efAndK3(verified, efAndK3(binding, efAndK3(authorized, active)))
+}
+
+pure flow efExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}

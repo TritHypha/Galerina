@@ -1,0 +1,37 @@
+{
+  "schema": "galerina.export-fingerprint.v1",
+  "imports": 0,
+  "exports": [
+    "efAndK3",
+    "efRangeK3",
+    "efSameK3",
+    "efInlineK3",
+    "efExpandK3",
+    "efExportedK3",
+    "efDigestK3",
+    "efCompareK3",
+    "efMergeK3",
+    "efContextK3",
+    "efPlanK3",
+    "efActionK3",
+    "efCoverageK3",
+    "efSavedK3",
+    "efActiveK3",
+    "efAdmitK3",
+    "efExitK3"
+  ],
+  "artifacts": {
+    "src/export_fingerprint.fungi": {
+      "bytes": 5897,
+      "sha256": "1293ab88b44eae8114c27167ac2b20db308c1d8c89fd5007b5d8daa8dcab0349"
+    },
+    "wasm/export_fingerprint.wat": {
+      "bytes": 10944,
+      "sha256": "0be5f001457be16fc4a20627cba22d79102927076c9e472243338b837d05795b"
+    },
+    "wasm/export_fingerprint.wasm": {
+      "bytes": 1211,
+      "sha256": "fa79dc9768e7455328c671d538bf526dc86f863463bb454bdc55a11f2072da02"
+    }
+  }
+}
