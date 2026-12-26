@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/witness-diagnostics",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent zero-trust verification of prefix-selected flow checks and minimal witness diagnostics",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/witness-diagnostics.test.mjs"
+  }
+}

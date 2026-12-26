@@ -1,0 +1,1251 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "witness-diagnostics",
+      "source": "witness_diagnostics.fungi",
+      "tests": [
+        {
+          "flow": "wdAndK3",
+          "args": [
+            -1,
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdAndK3",
+          "args": [
+            -2147483648,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdAndK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "wdCountK3",
+          "args": [
+            1,
+            -1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdCountK3",
+          "args": [
+            -2,
+            64,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdCountK3",
+          "args": [
+            1,
+            6,
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdCountK3",
+          "args": [
+            96,
+            1,
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdLetterK3",
+          "args": [
+            65
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdLetterK3",
+          "args": [
+            97
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdCharK3",
+          "args": [
+            65,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdCharK3",
+          "args": [
+            97,
+            31
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdCharK3",
+          "args": [
+            95,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdCharK3",
+          "args": [
+            27,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdPrefixLengthK3",
+          "args": [
+            -2147483648,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdPrefixLengthK3",
+          "args": [
+            97,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdPrefixLengthK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdPrefixLengthK3",
+          "args": [
+            32,
+            32
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdPrefixCharK3",
+          "args": [
+            27,
+            27,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdPrefixCharK3",
+          "args": [
+            65,
+            65,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdDependencyK3",
+          "args": [
+            3,
+            -3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdDependencyK3",
+          "args": [
+            1,
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdDependencyK3",
+          "args": [
+            -3,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdDependencyK3",
+          "args": [
+            57,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdScopeK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdScopeK3",
+          "args": [
+            -1,
+            6,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdScopeK3",
+          "args": [
+            -1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdScopeK3",
+          "args": [
+            1,
+            -1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdClosureK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdClosureK3",
+          "args": [
+            -2147483648,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdClosureK3",
+          "args": [
+            6,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdIntervalK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdRangeK3",
+          "args": [
+            5,
+            4,
+            0,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdRangeK3",
+          "args": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdRangeK3",
+          "args": [
+            6,
+            8,
+            0,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdBoundsK3",
+          "args": [
+            3,
+            2,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdBoundsK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdBoundsK3",
+          "args": [
+            -1,
+            4,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "wdObligationK3",
+          "args": [
+            1,
+            0,
+            95,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "wdObligationK3",
+          "args": [
+            2,
+            -1,
+            0,
+            -3,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdObligationK3",
+          "args": [
+            3,
+            -2,
+            0,
+            48,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "wdObligationK3",
+          "args": [
+            -1,
+            3,
+            7,
+            7,
+            256
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdClaimK3",
+          "args": [
+            -2,
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdClaimK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdClaimK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdLowerFactK3",
+          "args": [
+            1,
+            4,
+            6
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdLowerFactK3",
+          "args": [
+            1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdLowerFactK3",
+          "args": [
+            2,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdLowerFactK3",
+          "args": [
+            3,
+            0,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdUpperFactK3",
+          "args": [
+            1,
+            32,
+            257,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdUpperFactK3",
+          "args": [
+            1,
+            7,
+            6,
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdUpperFactK3",
+          "args": [
+            2,
+            2,
+            4,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdUpperFactK3",
+          "args": [
+            3,
+            122,
+            122,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdEvidenceFactK3",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdEvidenceFactK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdNonemptyK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdNonemptyK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "wdNonemptyK3",
+          "args": [
+            256
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdCoverageK3",
+          "args": [
+            6,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdCoverageK3",
+          "args": [
+            6,
+            257
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdCoverageK3",
+          "args": [
+            0,
+            6
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "wdCoverageK3",
+          "args": [
+            7,
+            7
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdAdmitK3",
+          "args": [
+            0,
+            1,
+            0,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdAdmitK3",
+          "args": [
+            0,
+            1,
+            5,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdAdmitK3",
+          "args": [
+            1,
+            65,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdExitK3",
+          "args": [
+            257
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdExitK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "wdRangeK3",
+          "args": [
+            -2147483648,
+            2147483647,
+            -2147483648,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "wdAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "claim": "wdAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M02",
+          "claim": "wdAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return 1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M03",
+          "claim": "wdAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left != 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M04",
+          "claim": "wdCountK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow wdCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return 1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M05",
+          "claim": "wdCountK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow wdCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return 1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M06",
+          "claim": "wdCountK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow wdCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return 1 }\n  if count > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M07",
+          "claim": "wdCountK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow wdCountK3(count: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require a collection size within its declared bounds.\" }\n  effects {}\n}\n{\n  if minimum < 0 { return -1 }\n  if maximum < minimum { return -1 }\n  if count < minimum { return -1 }\n  if count > maximum { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M08",
+          "claim": "wdLetterK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdLetterK3(code: Int) -> Int\ncontract {\n  intent { \"Accept ASCII letters used to begin an identifier.\" }\n  effects {}\n}\n{\n  if code >= 65 {\n    if code <= 90 { return 1 }\n    if code >= 97 {\n      if code <= 122 { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow wdLetterK3(code: Int) -> Int\ncontract {\n  intent { \"Accept ASCII letters used to begin an identifier.\" }\n  effects {}\n}\n{\n  if code > 65 {\n    if code <= 90 { return 1 }\n    if code >= 97 {\n      if code <= 122 { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M09",
+          "claim": "wdLetterK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdLetterK3(code: Int) -> Int\ncontract {\n  intent { \"Accept ASCII letters used to begin an identifier.\" }\n  effects {}\n}\n{\n  if code >= 65 {\n    if code <= 90 { return 1 }\n    if code >= 97 {\n      if code <= 122 { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow wdLetterK3(code: Int) -> Int\ncontract {\n  intent { \"Accept ASCII letters used to begin an identifier.\" }\n  effects {}\n}\n{\n  if code >= 65 {\n    if code <= 90 { return -1 }\n    if code >= 97 {\n      if code <= 122 { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "wdLetterK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdLetterK3(code: Int) -> Int\ncontract {\n  intent { \"Accept ASCII letters used to begin an identifier.\" }\n  effects {}\n}\n{\n  if code >= 65 {\n    if code <= 90 { return 1 }\n    if code >= 97 {\n      if code <= 122 { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow wdLetterK3(code: Int) -> Int\ncontract {\n  intent { \"Accept ASCII letters used to begin an identifier.\" }\n  effects {}\n}\n{\n  if code >= 65 {\n    if code <= 90 { return 1 }\n    if code > 97 {\n      if code <= 122 { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "wdLetterK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdLetterK3(code: Int) -> Int\ncontract {\n  intent { \"Accept ASCII letters used to begin an identifier.\" }\n  effects {}\n}\n{\n  if code >= 65 {\n    if code <= 90 { return 1 }\n    if code >= 97 {\n      if code <= 122 { return 1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow wdLetterK3(code: Int) -> Int\ncontract {\n  intent { \"Accept ASCII letters used to begin an identifier.\" }\n  effects {}\n}\n{\n  if code >= 65 {\n    if code <= 90 { return 1 }\n    if code >= 97 {\n      if code <= 122 { return -1 }\n      return -1\n    }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "wdCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdCharK3(code: Int, position: Int) -> Int\ncontract {\n  intent { \"Accept safe identifier characters and refuse terminal control characters.\" }\n  effects {}\n}\n{\n  if position < 0 { return -1 }\n  if position > 31 { return -1 }\n  if wdLetterK3(code) == 1 { return 1 }\n  if position == 0 { return -1 }\n  if code == 95 { return 1 }\n  if code < 48 { return -1 }\n  if code <= 57 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdCharK3(code: Int, position: Int) -> Int\ncontract {\n  intent { \"Accept safe identifier characters and refuse terminal control characters.\" }\n  effects {}\n}\n{\n  if position < 0 { return 1 }\n  if position > 31 { return -1 }\n  if wdLetterK3(code) == 1 { return 1 }\n  if position == 0 { return -1 }\n  if code == 95 { return 1 }\n  if code < 48 { return -1 }\n  if code <= 57 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "wdCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdCharK3(code: Int, position: Int) -> Int\ncontract {\n  intent { \"Accept safe identifier characters and refuse terminal control characters.\" }\n  effects {}\n}\n{\n  if position < 0 { return -1 }\n  if position > 31 { return -1 }\n  if wdLetterK3(code) == 1 { return 1 }\n  if position == 0 { return -1 }\n  if code == 95 { return 1 }\n  if code < 48 { return -1 }\n  if code <= 57 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdCharK3(code: Int, position: Int) -> Int\ncontract {\n  intent { \"Accept safe identifier characters and refuse terminal control characters.\" }\n  effects {}\n}\n{\n  if position < 0 { return -1 }\n  if position >= 31 { return -1 }\n  if wdLetterK3(code) == 1 { return 1 }\n  if position == 0 { return -1 }\n  if code == 95 { return 1 }\n  if code < 48 { return -1 }\n  if code <= 57 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "wdCharK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdCharK3(code: Int, position: Int) -> Int\ncontract {\n  intent { \"Accept safe identifier characters and refuse terminal control characters.\" }\n  effects {}\n}\n{\n  if position < 0 { return -1 }\n  if position > 31 { return -1 }\n  if wdLetterK3(code) == 1 { return 1 }\n  if position == 0 { return -1 }\n  if code == 95 { return 1 }\n  if code < 48 { return -1 }\n  if code <= 57 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdCharK3(code: Int, position: Int) -> Int\ncontract {\n  intent { \"Accept safe identifier characters and refuse terminal control characters.\" }\n  effects {}\n}\n{\n  if position < 0 { return -1 }\n  if position > 31 { return -1 }\n  if wdLetterK3(code) == 1 { return 1 }\n  if position != 0 { return -1 }\n  if code == 95 { return 1 }\n  if code < 48 { return -1 }\n  if code <= 57 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "wdCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdCharK3(code: Int, position: Int) -> Int\ncontract {\n  intent { \"Accept safe identifier characters and refuse terminal control characters.\" }\n  effects {}\n}\n{\n  if position < 0 { return -1 }\n  if position > 31 { return -1 }\n  if wdLetterK3(code) == 1 { return 1 }\n  if position == 0 { return -1 }\n  if code == 95 { return 1 }\n  if code < 48 { return -1 }\n  if code <= 57 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdCharK3(code: Int, position: Int) -> Int\ncontract {\n  intent { \"Accept safe identifier characters and refuse terminal control characters.\" }\n  effects {}\n}\n{\n  if position < 0 { return -1 }\n  if position > 31 { return -1 }\n  if wdLetterK3(code) == 1 { return 1 }\n  if position == 0 { return -1 }\n  if code == 95 { return 1 }\n  if code < 48 { return 1 }\n  if code <= 57 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "wdPrefixLengthK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdPrefixLengthK3(prefixLength: Int, nameLength: Int) -> Int\ncontract {\n  intent { \"Determine whether a nonempty prefix can fit within a flow name.\" }\n  effects {}\n}\n{\n  if prefixLength < 1 { return -1 }\n  if prefixLength > 32 { return -1 }\n  if nameLength < 1 { return -1 }\n  if nameLength > 32 { return -1 }\n  if prefixLength <= nameLength { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdPrefixLengthK3(prefixLength: Int, nameLength: Int) -> Int\ncontract {\n  intent { \"Determine whether a nonempty prefix can fit within a flow name.\" }\n  effects {}\n}\n{\n  if prefixLength < 1 { return 1 }\n  if prefixLength > 32 { return -1 }\n  if nameLength < 1 { return -1 }\n  if nameLength > 32 { return -1 }\n  if prefixLength <= nameLength { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "wdPrefixLengthK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdPrefixLengthK3(prefixLength: Int, nameLength: Int) -> Int\ncontract {\n  intent { \"Determine whether a nonempty prefix can fit within a flow name.\" }\n  effects {}\n}\n{\n  if prefixLength < 1 { return -1 }\n  if prefixLength > 32 { return -1 }\n  if nameLength < 1 { return -1 }\n  if nameLength > 32 { return -1 }\n  if prefixLength <= nameLength { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdPrefixLengthK3(prefixLength: Int, nameLength: Int) -> Int\ncontract {\n  intent { \"Determine whether a nonempty prefix can fit within a flow name.\" }\n  effects {}\n}\n{\n  if prefixLength < 1 { return -1 }\n  if prefixLength > 32 { return 1 }\n  if nameLength < 1 { return -1 }\n  if nameLength > 32 { return -1 }\n  if prefixLength <= nameLength { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "wdPrefixLengthK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdPrefixLengthK3(prefixLength: Int, nameLength: Int) -> Int\ncontract {\n  intent { \"Determine whether a nonempty prefix can fit within a flow name.\" }\n  effects {}\n}\n{\n  if prefixLength < 1 { return -1 }\n  if prefixLength > 32 { return -1 }\n  if nameLength < 1 { return -1 }\n  if nameLength > 32 { return -1 }\n  if prefixLength <= nameLength { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdPrefixLengthK3(prefixLength: Int, nameLength: Int) -> Int\ncontract {\n  intent { \"Determine whether a nonempty prefix can fit within a flow name.\" }\n  effects {}\n}\n{\n  if prefixLength < 1 { return -1 }\n  if prefixLength > 32 { return -1 }\n  if nameLength <= 1 { return -1 }\n  if nameLength > 32 { return -1 }\n  if prefixLength <= nameLength { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "wdPrefixLengthK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdPrefixLengthK3(prefixLength: Int, nameLength: Int) -> Int\ncontract {\n  intent { \"Determine whether a nonempty prefix can fit within a flow name.\" }\n  effects {}\n}\n{\n  if prefixLength < 1 { return -1 }\n  if prefixLength > 32 { return -1 }\n  if nameLength < 1 { return -1 }\n  if nameLength > 32 { return -1 }\n  if prefixLength <= nameLength { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdPrefixLengthK3(prefixLength: Int, nameLength: Int) -> Int\ncontract {\n  intent { \"Determine whether a nonempty prefix can fit within a flow name.\" }\n  effects {}\n}\n{\n  if prefixLength < 1 { return -1 }\n  if prefixLength > 32 { return -1 }\n  if nameLength < 1 { return -1 }\n  if nameLength >= 32 { return -1 }\n  if prefixLength <= nameLength { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "wdPrefixCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdPrefixCharK3(prefixCode: Int, nameCode: Int, position: Int) -> Int\ncontract {\n  intent { \"Compare one case-sensitive prefix character with the corresponding name character.\" }\n  effects {}\n}\n{\n  if wdCharK3(prefixCode, position) != 1 { return -1 }\n  if wdCharK3(nameCode, position) != 1 { return -1 }\n  if prefixCode == nameCode { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdPrefixCharK3(prefixCode: Int, nameCode: Int, position: Int) -> Int\ncontract {\n  intent { \"Compare one case-sensitive prefix character with the corresponding name character.\" }\n  effects {}\n}\n{\n  if wdCharK3(prefixCode, position) != 1 { return 1 }\n  if wdCharK3(nameCode, position) != 1 { return -1 }\n  if prefixCode == nameCode { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "wdPrefixCharK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdPrefixCharK3(prefixCode: Int, nameCode: Int, position: Int) -> Int\ncontract {\n  intent { \"Compare one case-sensitive prefix character with the corresponding name character.\" }\n  effects {}\n}\n{\n  if wdCharK3(prefixCode, position) != 1 { return -1 }\n  if wdCharK3(nameCode, position) != 1 { return -1 }\n  if prefixCode == nameCode { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdPrefixCharK3(prefixCode: Int, nameCode: Int, position: Int) -> Int\ncontract {\n  intent { \"Compare one case-sensitive prefix character with the corresponding name character.\" }\n  effects {}\n}\n{\n  if wdCharK3(prefixCode, position) == 1 { return -1 }\n  if wdCharK3(nameCode, position) != 1 { return -1 }\n  if prefixCode == nameCode { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "wdPrefixCharK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdPrefixCharK3(prefixCode: Int, nameCode: Int, position: Int) -> Int\ncontract {\n  intent { \"Compare one case-sensitive prefix character with the corresponding name character.\" }\n  effects {}\n}\n{\n  if wdCharK3(prefixCode, position) != 1 { return -1 }\n  if wdCharK3(nameCode, position) != 1 { return -1 }\n  if prefixCode == nameCode { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdPrefixCharK3(prefixCode: Int, nameCode: Int, position: Int) -> Int\ncontract {\n  intent { \"Compare one case-sensitive prefix character with the corresponding name character.\" }\n  effects {}\n}\n{\n  if wdCharK3(prefixCode, position) != 1 { return -1 }\n  if wdCharK3(nameCode, position) == 1 { return -1 }\n  if prefixCode == nameCode { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "wdPrefixCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdPrefixCharK3(prefixCode: Int, nameCode: Int, position: Int) -> Int\ncontract {\n  intent { \"Compare one case-sensitive prefix character with the corresponding name character.\" }\n  effects {}\n}\n{\n  if wdCharK3(prefixCode, position) != 1 { return -1 }\n  if wdCharK3(nameCode, position) != 1 { return -1 }\n  if prefixCode == nameCode { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdPrefixCharK3(prefixCode: Int, nameCode: Int, position: Int) -> Int\ncontract {\n  intent { \"Compare one case-sensitive prefix character with the corresponding name character.\" }\n  effects {}\n}\n{\n  if wdCharK3(prefixCode, position) != 1 { return -1 }\n  if wdCharK3(nameCode, position) != 1 { return -1 }\n  if prefixCode == nameCode { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "wdDependencyK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdDependencyK3(dependency: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow dependencies and value references only to earlier or existing preceding slots.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 16 { return -1 }\n  if dependency < 0 { return -1 }\n  if dependency >= owner { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow wdDependencyK3(dependency: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow dependencies and value references only to earlier or existing preceding slots.\" }\n  effects {}\n}\n{\n  if owner < 0 { return 1 }\n  if owner > 16 { return -1 }\n  if dependency < 0 { return -1 }\n  if dependency >= owner { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "wdDependencyK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdDependencyK3(dependency: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow dependencies and value references only to earlier or existing preceding slots.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 16 { return -1 }\n  if dependency < 0 { return -1 }\n  if dependency >= owner { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow wdDependencyK3(dependency: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow dependencies and value references only to earlier or existing preceding slots.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 16 { return 1 }\n  if dependency < 0 { return -1 }\n  if dependency >= owner { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "wdDependencyK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdDependencyK3(dependency: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow dependencies and value references only to earlier or existing preceding slots.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 16 { return -1 }\n  if dependency < 0 { return -1 }\n  if dependency >= owner { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow wdDependencyK3(dependency: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow dependencies and value references only to earlier or existing preceding slots.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 16 { return -1 }\n  if dependency < 0 { return 1 }\n  if dependency >= owner { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "wdDependencyK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdDependencyK3(dependency: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow dependencies and value references only to earlier or existing preceding slots.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 16 { return -1 }\n  if dependency < 0 { return -1 }\n  if dependency >= owner { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow wdDependencyK3(dependency: Int, owner: Int) -> Int\ncontract {\n  intent { \"Allow dependencies and value references only to earlier or existing preceding slots.\" }\n  effects {}\n}\n{\n  if owner < 0 { return -1 }\n  if owner > 16 { return -1 }\n  if dependency < 0 { return -1 }\n  if dependency >= owner { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "wdScopeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdScopeK3(direct: Int, supported: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify that a flow is included exactly when selected or needed by an included dependent.\" }\n  effects {}\n}\n{\n  if direct != 1 {\n    if direct != -1 { return -1 }\n    if supported != 1 {\n      if supported != -1 { return -1 }\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if supported != 1 {\n    if supported != -1 { return -1 }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdScopeK3(direct: Int, supported: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify that a flow is included exactly when selected or needed by an included dependent.\" }\n  effects {}\n}\n{\n  if direct == 1 {\n    if direct != -1 { return -1 }\n    if supported != 1 {\n      if supported != -1 { return -1 }\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if supported != 1 {\n    if supported != -1 { return -1 }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "wdScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdScopeK3(direct: Int, supported: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify that a flow is included exactly when selected or needed by an included dependent.\" }\n  effects {}\n}\n{\n  if direct != 1 {\n    if direct != -1 { return -1 }\n    if supported != 1 {\n      if supported != -1 { return -1 }\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if supported != 1 {\n    if supported != -1 { return -1 }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdScopeK3(direct: Int, supported: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify that a flow is included exactly when selected or needed by an included dependent.\" }\n  effects {}\n}\n{\n  if direct != 1 {\n    if direct != -1 { return -1 }\n    if supported != 1 {\n      if supported != -1 { return 1 }\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if supported != 1 {\n    if supported != -1 { return -1 }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "wdScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdScopeK3(direct: Int, supported: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify that a flow is included exactly when selected or needed by an included dependent.\" }\n  effects {}\n}\n{\n  if direct != 1 {\n    if direct != -1 { return -1 }\n    if supported != 1 {\n      if supported != -1 { return -1 }\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if supported != 1 {\n    if supported != -1 { return -1 }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdScopeK3(direct: Int, supported: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify that a flow is included exactly when selected or needed by an included dependent.\" }\n  effects {}\n}\n{\n  if direct != 1 {\n    if direct != -1 { return -1 }\n    if supported != 1 {\n      if supported != -1 { return -1 }\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    if claimed == 1 { return -1 }\n    return -1\n  }\n  if supported != 1 {\n    if supported != -1 { return -1 }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "wdScopeK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdScopeK3(direct: Int, supported: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify that a flow is included exactly when selected or needed by an included dependent.\" }\n  effects {}\n}\n{\n  if direct != 1 {\n    if direct != -1 { return -1 }\n    if supported != 1 {\n      if supported != -1 { return -1 }\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if supported != 1 {\n    if supported != -1 { return -1 }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdScopeK3(direct: Int, supported: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify that a flow is included exactly when selected or needed by an included dependent.\" }\n  effects {}\n}\n{\n  if direct != 1 {\n    if direct != -1 { return -1 }\n    if supported != 1 {\n      if supported != -1 { return -1 }\n      if claimed == 2 { return 1 }\n      return -1\n    }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if supported != 1 {\n    if supported == -1 { return -1 }\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "wdClosureK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdClosureK3(ownerScope: Int, dependencyScope: Int) -> Int\ncontract {\n  intent { \"Require every dependency of an included flow to be included.\" }\n  effects {}\n}\n{\n  if dependencyScope != 1 {\n    if dependencyScope != 2 { return -1 }\n    if ownerScope == 2 { return 1 }\n    return -1\n  }\n  if ownerScope == 1 { return 1 }\n  if ownerScope == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdClosureK3(ownerScope: Int, dependencyScope: Int) -> Int\ncontract {\n  intent { \"Require every dependency of an included flow to be included.\" }\n  effects {}\n}\n{\n  if dependencyScope == 1 {\n    if dependencyScope != 2 { return -1 }\n    if ownerScope == 2 { return 1 }\n    return -1\n  }\n  if ownerScope == 1 { return 1 }\n  if ownerScope == 2 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "wdClosureK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdClosureK3(ownerScope: Int, dependencyScope: Int) -> Int\ncontract {\n  intent { \"Require every dependency of an included flow to be included.\" }\n  effects {}\n}\n{\n  if dependencyScope != 1 {\n    if dependencyScope != 2 { return -1 }\n    if ownerScope == 2 { return 1 }\n    return -1\n  }\n  if ownerScope == 1 { return 1 }\n  if ownerScope == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdClosureK3(ownerScope: Int, dependencyScope: Int) -> Int\ncontract {\n  intent { \"Require every dependency of an included flow to be included.\" }\n  effects {}\n}\n{\n  if dependencyScope != 1 {\n    if dependencyScope == 2 { return -1 }\n    if ownerScope == 2 { return 1 }\n    return -1\n  }\n  if ownerScope == 1 { return 1 }\n  if ownerScope == 2 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "wdClosureK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdClosureK3(ownerScope: Int, dependencyScope: Int) -> Int\ncontract {\n  intent { \"Require every dependency of an included flow to be included.\" }\n  effects {}\n}\n{\n  if dependencyScope != 1 {\n    if dependencyScope != 2 { return -1 }\n    if ownerScope == 2 { return 1 }\n    return -1\n  }\n  if ownerScope == 1 { return 1 }\n  if ownerScope == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdClosureK3(ownerScope: Int, dependencyScope: Int) -> Int\ncontract {\n  intent { \"Require every dependency of an included flow to be included.\" }\n  effects {}\n}\n{\n  if dependencyScope != 1 {\n    if dependencyScope != 2 { return -1 }\n    if ownerScope != 2 { return 1 }\n    return -1\n  }\n  if ownerScope == 1 { return 1 }\n  if ownerScope == 2 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "wdClosureK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdClosureK3(ownerScope: Int, dependencyScope: Int) -> Int\ncontract {\n  intent { \"Require every dependency of an included flow to be included.\" }\n  effects {}\n}\n{\n  if dependencyScope != 1 {\n    if dependencyScope != 2 { return -1 }\n    if ownerScope == 2 { return 1 }\n    return -1\n  }\n  if ownerScope == 1 { return 1 }\n  if ownerScope == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdClosureK3(ownerScope: Int, dependencyScope: Int) -> Int\ncontract {\n  intent { \"Require every dependency of an included flow to be included.\" }\n  effects {}\n}\n{\n  if dependencyScope != 1 {\n    if dependencyScope != 2 { return -1 }\n    if ownerScope == 2 { return 1 }\n    return -1\n  }\n  if ownerScope != 1 { return 1 }\n  if ownerScope == 2 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "wdIntervalK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty signed 32-bit integer interval.\" }\n  effects {}\n}\n{\n  if lower <= upper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty signed 32-bit integer interval.\" }\n  effects {}\n}\n{\n  if lower <= upper { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "wdIntervalK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty signed 32-bit integer interval.\" }\n  effects {}\n}\n{\n  if lower <= upper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty signed 32-bit integer interval.\" }\n  effects {}\n}\n{\n  if lower < upper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "wdRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Classify an interval as proven, partially overlapping or completely outside its requirement.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if upper < requiredLower { return -1 }\n  if lower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Classify an interval as proven, partially overlapping or completely outside its requirement.\" }\n  effects {}\n}\n{\n  if lower > upper { return 1 }\n  if requiredLower > requiredUpper { return -1 }\n  if upper < requiredLower { return -1 }\n  if lower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "wdRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Classify an interval as proven, partially overlapping or completely outside its requirement.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if upper < requiredLower { return -1 }\n  if lower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Classify an interval as proven, partially overlapping or completely outside its requirement.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower >= requiredUpper { return -1 }\n  if upper < requiredLower { return -1 }\n  if lower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "wdRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Classify an interval as proven, partially overlapping or completely outside its requirement.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if upper < requiredLower { return -1 }\n  if lower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Classify an interval as proven, partially overlapping or completely outside its requirement.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if upper < requiredLower { return -1 }\n  if lower > requiredUpper { return 1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "wdRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Classify an interval as proven, partially overlapping or completely outside its requirement.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if upper < requiredLower { return -1 }\n  if lower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Classify an interval as proven, partially overlapping or completely outside its requirement.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if upper < requiredLower { return -1 }\n  if lower > requiredUpper { return -1 }\n  if lower <= requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "wdBoundsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Classify an index interval against an array length, including empty arrays.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return -1 }\n  if length == 0 { return -1 }\n  if upper < 0 { return -1 }\n  if lower >= length { return -1 }\n  if lower < 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Classify an index interval against an array length, including empty arrays.\" }\n  effects {}\n}\n{\n  if lower > upper { return 1 }\n  if length < 0 { return -1 }\n  if length == 0 { return -1 }\n  if upper < 0 { return -1 }\n  if lower >= length { return -1 }\n  if lower < 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "wdBoundsK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Classify an index interval against an array length, including empty arrays.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return -1 }\n  if length == 0 { return -1 }\n  if upper < 0 { return -1 }\n  if lower >= length { return -1 }\n  if lower < 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Classify an index interval against an array length, including empty arrays.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return -1 }\n  if length == 0 { return -1 }\n  if upper <= 0 { return -1 }\n  if lower >= length { return -1 }\n  if lower < 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "wdBoundsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Classify an index interval against an array length, including empty arrays.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return -1 }\n  if length == 0 { return -1 }\n  if upper < 0 { return -1 }\n  if lower >= length { return -1 }\n  if lower < 0 { return 0 }\n  if upper >= length { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdBoundsK3(lower: Int, upper: Int, length: Int) -> Int\ncontract {\n  intent { \"Classify an index interval against an array length, including empty arrays.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if length < 0 { return -1 }\n  if length == 0 { return -1 }\n  if upper < 0 { return -1 }\n  if lower >= length { return -1 }\n  if lower < 0 { return 1 }\n  if upper >= length { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "wdObligationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdObligationK3(kind: Int, lower: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Evaluate a require, ensure or bounds obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return wdRangeK3(lower, upper, first, second)\n    2 => return wdRangeK3(lower, upper, first, second)\n    3 => return wdBoundsK3(lower, upper, first)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdObligationK3(kind: Int, lower: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Evaluate a require, ensure or bounds obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return -1\n    2 => return wdRangeK3(lower, upper, first, second)\n    3 => return wdBoundsK3(lower, upper, first)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "wdObligationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdObligationK3(kind: Int, lower: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Evaluate a require, ensure or bounds obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return wdRangeK3(lower, upper, first, second)\n    2 => return wdRangeK3(lower, upper, first, second)\n    3 => return wdBoundsK3(lower, upper, first)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdObligationK3(kind: Int, lower: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Evaluate a require, ensure or bounds obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return wdRangeK3(lower, upper, first, second)\n    2 => return -1\n    3 => return wdBoundsK3(lower, upper, first)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "wdObligationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdObligationK3(kind: Int, lower: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Evaluate a require, ensure or bounds obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return wdRangeK3(lower, upper, first, second)\n    2 => return wdRangeK3(lower, upper, first, second)\n    3 => return wdBoundsK3(lower, upper, first)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdObligationK3(kind: Int, lower: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Evaluate a require, ensure or bounds obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return wdRangeK3(lower, upper, first, second)\n    2 => return wdRangeK3(lower, upper, first, second)\n    3 => return -1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "wdObligationK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdObligationK3(kind: Int, lower: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Evaluate a require, ensure or bounds obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return wdRangeK3(lower, upper, first, second)\n    2 => return wdRangeK3(lower, upper, first, second)\n    3 => return wdBoundsK3(lower, upper, first)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdObligationK3(kind: Int, lower: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Evaluate a require, ensure or bounds obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return wdRangeK3(lower, upper, first, second)\n    2 => return wdRangeK3(lower, upper, first, second)\n    3 => return wdBoundsK3(lower, upper, first)\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "wdClaimK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdClaimK3(actual: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate to state the exact independently computed K3 result.\" }\n  effects {}\n}\n{\n  if actual < -1 { return -1 }\n  if actual > 1 { return -1 }\n  if claimed == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdClaimK3(actual: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate to state the exact independently computed K3 result.\" }\n  effects {}\n}\n{\n  if actual < -1 { return 1 }\n  if actual > 1 { return -1 }\n  if claimed == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "wdClaimK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdClaimK3(actual: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate to state the exact independently computed K3 result.\" }\n  effects {}\n}\n{\n  if actual < -1 { return -1 }\n  if actual > 1 { return -1 }\n  if claimed == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdClaimK3(actual: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate to state the exact independently computed K3 result.\" }\n  effects {}\n}\n{\n  if actual <= -1 { return -1 }\n  if actual > 1 { return -1 }\n  if claimed == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "wdClaimK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdClaimK3(actual: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate to state the exact independently computed K3 result.\" }\n  effects {}\n}\n{\n  if actual < -1 { return -1 }\n  if actual > 1 { return -1 }\n  if claimed == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdClaimK3(actual: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate to state the exact independently computed K3 result.\" }\n  effects {}\n}\n{\n  if actual < -1 { return -1 }\n  if actual >= 1 { return -1 }\n  if claimed == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "wdClaimK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdClaimK3(actual: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate to state the exact independently computed K3 result.\" }\n  effects {}\n}\n{\n  if actual < -1 { return -1 }\n  if actual > 1 { return -1 }\n  if claimed == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdClaimK3(actual: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the certificate to state the exact independently computed K3 result.\" }\n  effects {}\n}\n{\n  if actual < -1 { return -1 }\n  if actual > 1 { return -1 }\n  if claimed == actual { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "wdLowerFactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdLowerFactK3(kind: Int, lower: Int, first: Int) -> Int\ncontract {\n  intent { \"Identify a missing lower-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    2 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    3 => {\n      if lower < 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdLowerFactK3(kind: Int, lower: Int, first: Int) -> Int\ncontract {\n  intent { \"Identify a missing lower-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower < first { return -1 }\n      return -1\n    }\n    2 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    3 => {\n      if lower < 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "wdLowerFactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdLowerFactK3(kind: Int, lower: Int, first: Int) -> Int\ncontract {\n  intent { \"Identify a missing lower-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    2 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    3 => {\n      if lower < 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdLowerFactK3(kind: Int, lower: Int, first: Int) -> Int\ncontract {\n  intent { \"Identify a missing lower-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower <= first { return 1 }\n      return -1\n    }\n    2 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    3 => {\n      if lower < 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "wdLowerFactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdLowerFactK3(kind: Int, lower: Int, first: Int) -> Int\ncontract {\n  intent { \"Identify a missing lower-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    2 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    3 => {\n      if lower < 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdLowerFactK3(kind: Int, lower: Int, first: Int) -> Int\ncontract {\n  intent { \"Identify a missing lower-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    2 => {\n      if lower <= first { return 1 }\n      return -1\n    }\n    3 => {\n      if lower < 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "wdLowerFactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdLowerFactK3(kind: Int, lower: Int, first: Int) -> Int\ncontract {\n  intent { \"Identify a missing lower-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    2 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    3 => {\n      if lower < 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdLowerFactK3(kind: Int, lower: Int, first: Int) -> Int\ncontract {\n  intent { \"Identify a missing lower-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    2 => {\n      if lower < first { return 1 }\n      return -1\n    }\n    3 => {\n      if lower <= 0 { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "wdUpperFactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdUpperFactK3(kind: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Identify a missing upper-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    2 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    3 => {\n      if upper >= first { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdUpperFactK3(kind: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Identify a missing upper-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if upper > second { return -1 }\n      return -1\n    }\n    2 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    3 => {\n      if upper >= first { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "wdUpperFactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdUpperFactK3(kind: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Identify a missing upper-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    2 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    3 => {\n      if upper >= first { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdUpperFactK3(kind: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Identify a missing upper-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if upper >= second { return 1 }\n      return -1\n    }\n    2 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    3 => {\n      if upper >= first { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "wdUpperFactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdUpperFactK3(kind: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Identify a missing upper-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    2 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    3 => {\n      if upper >= first { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdUpperFactK3(kind: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Identify a missing upper-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    2 => {\n      if upper >= second { return 1 }\n      return -1\n    }\n    3 => {\n      if upper >= first { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "wdUpperFactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdUpperFactK3(kind: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Identify a missing upper-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    2 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    3 => {\n      if upper >= first { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow wdUpperFactK3(kind: Int, upper: Int, first: Int, second: Int) -> Int\ncontract {\n  intent { \"Identify a missing upper-bound fact for an unresolved obligation.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    2 => {\n      if upper > second { return 1 }\n      return -1\n    }\n    3 => {\n      if upper > first { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "wdEvidenceFactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdEvidenceFactK3(evidence: Int) -> Int\ncontract {\n  intent { \"Identify missing taint or capability evidence without treating denial as unknown.\" }\n  effects {}\n}\n{\n  if evidence == 1 { return -1 }\n  if evidence == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdEvidenceFactK3(evidence: Int) -> Int\ncontract {\n  intent { \"Identify missing taint or capability evidence without treating denial as unknown.\" }\n  effects {}\n}\n{\n  if evidence == 1 { return 1 }\n  if evidence == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "wdEvidenceFactK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdEvidenceFactK3(evidence: Int) -> Int\ncontract {\n  intent { \"Identify missing taint or capability evidence without treating denial as unknown.\" }\n  effects {}\n}\n{\n  if evidence == 1 { return -1 }\n  if evidence == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdEvidenceFactK3(evidence: Int) -> Int\ncontract {\n  intent { \"Identify missing taint or capability evidence without treating denial as unknown.\" }\n  effects {}\n}\n{\n  if evidence != 1 { return -1 }\n  if evidence == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "wdEvidenceFactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdEvidenceFactK3(evidence: Int) -> Int\ncontract {\n  intent { \"Identify missing taint or capability evidence without treating denial as unknown.\" }\n  effects {}\n}\n{\n  if evidence == 1 { return -1 }\n  if evidence == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdEvidenceFactK3(evidence: Int) -> Int\ncontract {\n  intent { \"Identify missing taint or capability evidence without treating denial as unknown.\" }\n  effects {}\n}\n{\n  if evidence == 1 { return -1 }\n  if evidence == 0 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "wdEvidenceFactK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdEvidenceFactK3(evidence: Int) -> Int\ncontract {\n  intent { \"Identify missing taint or capability evidence without treating denial as unknown.\" }\n  effects {}\n}\n{\n  if evidence == 1 { return -1 }\n  if evidence == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdEvidenceFactK3(evidence: Int) -> Int\ncontract {\n  intent { \"Identify missing taint or capability evidence without treating denial as unknown.\" }\n  effects {}\n}\n{\n  if evidence == 1 { return -1 }\n  if evidence != 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "wdNonemptyK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdNonemptyK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold success when no flow or no proof obligation was selected.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 256 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdNonemptyK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold success when no flow or no proof obligation was selected.\" }\n  effects {}\n}\n{\n  if count < 0 { return 1 }\n  if count > 256 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "wdNonemptyK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdNonemptyK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold success when no flow or no proof obligation was selected.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 256 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdNonemptyK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold success when no flow or no proof obligation was selected.\" }\n  effects {}\n}\n{\n  if count <= 0 { return -1 }\n  if count > 256 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "wdNonemptyK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdNonemptyK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold success when no flow or no proof obligation was selected.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 256 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdNonemptyK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold success when no flow or no proof obligation was selected.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count >= 256 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M68",
+          "claim": "wdNonemptyK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdNonemptyK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold success when no flow or no proof obligation was selected.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 256 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdNonemptyK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold success when no flow or no proof obligation was selected.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 256 { return -1 }\n  if count == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M69",
+          "claim": "wdCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 16 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return 1 }\n  if expected > 16 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M70",
+          "claim": "wdCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 16 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 16 { return 1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M71",
+          "claim": "wdCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 16 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 16 { return -1 }\n  if checked <= 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M72",
+          "claim": "wdCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow wdCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 16 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 16 { return -1 }\n  if checked < 0 { return -1 }\n  if checked >= expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M73",
+          "claim": "wdAdmitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow wdAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing diagnostics.\" }\n  effects {}\n}\n{\n  return wdAndK3(verified, wdAndK3(binding, wdAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow wdAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing diagnostics.\" }\n  effects {}\n}\n{\n  return wdAndK3(verified, wdAndK3(binding, authorized))\n}\n"
+        },
+        {
+          "id": "M74",
+          "claim": "wdAdmitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow wdAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing diagnostics.\" }\n  effects {}\n}\n{\n  return wdAndK3(verified, wdAndK3(binding, wdAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow wdAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing diagnostics.\" }\n  effects {}\n}\n{\n  return wdAndK3(verified, wdAndK3(binding, active))\n}\n"
+        },
+        {
+          "id": "M75",
+          "claim": "wdAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow wdAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing diagnostics.\" }\n  effects {}\n}\n{\n  return wdAndK3(verified, wdAndK3(binding, wdAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow wdAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing diagnostics.\" }\n  effects {}\n}\n{\n  return wdAndK3(verified, wdAndK3(authorized, active))\n}\n"
+        },
+        {
+          "id": "M76",
+          "claim": "wdExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow wdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M77",
+          "claim": "wdExitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow wdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict != 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M78",
+          "claim": "wdAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow wdAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 0 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M79",
+          "claim": "wdAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow wdAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow wdAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 0 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "wdExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow wdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow wdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ],
+      "requireAllClasses": true
+    }
+  ]
+}

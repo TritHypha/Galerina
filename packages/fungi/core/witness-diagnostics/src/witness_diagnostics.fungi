@@ -1,0 +1,317 @@
+@version 1
+
+/// Slice 26: prefix-selected flow checks and minimal witness diagnostics.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. Runtime guards are always retained.
+/// Obligation codes: 1 require, 2 ensure, 3 bounds. Scope codes: 1 included, 2 excluded.
+
+pure flow wdAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow wdCountK3(count: Int, minimum: Int, maximum: Int) -> Int
+contract {
+  intent { "Require a collection size within its declared bounds." }
+  effects {}
+}
+{
+  if minimum < 0 { return -1 }
+  if maximum < minimum { return -1 }
+  if count < minimum { return -1 }
+  if count > maximum { return -1 }
+  return 1
+}
+
+pure flow wdLetterK3(code: Int) -> Int
+contract {
+  intent { "Accept ASCII letters used to begin an identifier." }
+  effects {}
+}
+{
+  if code >= 65 {
+    if code <= 90 { return 1 }
+    if code >= 97 {
+      if code <= 122 { return 1 }
+      return -1
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow wdCharK3(code: Int, position: Int) -> Int
+contract {
+  intent { "Accept safe identifier characters and refuse terminal control characters." }
+  effects {}
+}
+{
+  if position < 0 { return -1 }
+  if position > 31 { return -1 }
+  if wdLetterK3(code) == 1 { return 1 }
+  if position == 0 { return -1 }
+  if code == 95 { return 1 }
+  if code < 48 { return -1 }
+  if code <= 57 { return 1 }
+  return -1
+}
+
+pure flow wdPrefixLengthK3(prefixLength: Int, nameLength: Int) -> Int
+contract {
+  intent { "Determine whether a nonempty prefix can fit within a flow name." }
+  effects {}
+}
+{
+  if prefixLength < 1 { return -1 }
+  if prefixLength > 32 { return -1 }
+  if nameLength < 1 { return -1 }
+  if nameLength > 32 { return -1 }
+  if prefixLength <= nameLength { return 1 }
+  return -1
+}
+
+pure flow wdPrefixCharK3(prefixCode: Int, nameCode: Int, position: Int) -> Int
+contract {
+  intent { "Compare one case-sensitive prefix character with the corresponding name character." }
+  effects {}
+}
+{
+  if wdCharK3(prefixCode, position) != 1 { return -1 }
+  if wdCharK3(nameCode, position) != 1 { return -1 }
+  if prefixCode == nameCode { return 1 }
+  return -1
+}
+
+pure flow wdDependencyK3(dependency: Int, owner: Int) -> Int
+contract {
+  intent { "Allow dependencies and value references only to earlier or existing preceding slots." }
+  effects {}
+}
+{
+  if owner < 0 { return -1 }
+  if owner > 16 { return -1 }
+  if dependency < 0 { return -1 }
+  if dependency >= owner { return -1 }
+  return 1
+}
+
+pure flow wdScopeK3(direct: Int, supported: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify that a flow is included exactly when selected or needed by an included dependent." }
+  effects {}
+}
+{
+  if direct != 1 {
+    if direct != -1 { return -1 }
+    if supported != 1 {
+      if supported != -1 { return -1 }
+      if claimed == 2 { return 1 }
+      return -1
+    }
+    if claimed == 1 { return 1 }
+    return -1
+  }
+  if supported != 1 {
+    if supported != -1 { return -1 }
+    if claimed == 1 { return 1 }
+    return -1
+  }
+  if claimed == 1 { return 1 }
+  return -1
+}
+
+pure flow wdClosureK3(ownerScope: Int, dependencyScope: Int) -> Int
+contract {
+  intent { "Require every dependency of an included flow to be included." }
+  effects {}
+}
+{
+  if dependencyScope != 1 {
+    if dependencyScope != 2 { return -1 }
+    if ownerScope == 2 { return 1 }
+    return -1
+  }
+  if ownerScope == 1 { return 1 }
+  if ownerScope == 2 { return 1 }
+  return -1
+}
+
+pure flow wdIntervalK3(lower: Int, upper: Int) -> Int
+contract {
+  intent { "Require a nonempty signed 32-bit integer interval." }
+  effects {}
+}
+{
+  if lower <= upper { return 1 }
+  return -1
+}
+
+pure flow wdRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int
+contract {
+  intent { "Classify an interval as proven, partially overlapping or completely outside its requirement." }
+  effects {}
+}
+{
+  if lower > upper { return -1 }
+  if requiredLower > requiredUpper { return -1 }
+  if upper < requiredLower { return -1 }
+  if lower > requiredUpper { return -1 }
+  if lower < requiredLower { return 0 }
+  if upper > requiredUpper { return 0 }
+  return 1
+}
+
+pure flow wdBoundsK3(lower: Int, upper: Int, length: Int) -> Int
+contract {
+  intent { "Classify an index interval against an array length, including empty arrays." }
+  effects {}
+}
+{
+  if lower > upper { return -1 }
+  if length < 0 { return -1 }
+  if length == 0 { return -1 }
+  if upper < 0 { return -1 }
+  if lower >= length { return -1 }
+  if lower < 0 { return 0 }
+  if upper >= length { return 0 }
+  return 1
+}
+
+pure flow wdObligationK3(kind: Int, lower: Int, upper: Int, first: Int, second: Int) -> Int
+contract {
+  intent { "Evaluate a require, ensure or bounds obligation." }
+  effects {}
+}
+{
+  match kind {
+    1 => return wdRangeK3(lower, upper, first, second)
+    2 => return wdRangeK3(lower, upper, first, second)
+    3 => return wdBoundsK3(lower, upper, first)
+    _ => return -1
+  }
+}
+
+pure flow wdClaimK3(actual: Int, claimed: Int) -> Int
+contract {
+  intent { "Require the certificate to state the exact independently computed K3 result." }
+  effects {}
+}
+{
+  if actual < -1 { return -1 }
+  if actual > 1 { return -1 }
+  if claimed == actual { return 1 }
+  return -1
+}
+
+pure flow wdLowerFactK3(kind: Int, lower: Int, first: Int) -> Int
+contract {
+  intent { "Identify a missing lower-bound fact for an unresolved obligation." }
+  effects {}
+}
+{
+  match kind {
+    1 => {
+      if lower < first { return 1 }
+      return -1
+    }
+    2 => {
+      if lower < first { return 1 }
+      return -1
+    }
+    3 => {
+      if lower < 0 { return 1 }
+      return -1
+    }
+    _ => return -1
+  }
+}
+
+pure flow wdUpperFactK3(kind: Int, upper: Int, first: Int, second: Int) -> Int
+contract {
+  intent { "Identify a missing upper-bound fact for an unresolved obligation." }
+  effects {}
+}
+{
+  match kind {
+    1 => {
+      if upper > second { return 1 }
+      return -1
+    }
+    2 => {
+      if upper > second { return 1 }
+      return -1
+    }
+    3 => {
+      if upper >= first { return 1 }
+      return -1
+    }
+    _ => return -1
+  }
+}
+
+pure flow wdEvidenceFactK3(evidence: Int) -> Int
+contract {
+  intent { "Identify missing taint or capability evidence without treating denial as unknown." }
+  effects {}
+}
+{
+  if evidence == 1 { return -1 }
+  if evidence == 0 { return 1 }
+  return -1
+}
+
+pure flow wdNonemptyK3(count: Int) -> Int
+contract {
+  intent { "Withhold success when no flow or no proof obligation was selected." }
+  effects {}
+}
+{
+  if count < 0 { return -1 }
+  if count > 256 { return -1 }
+  if count == 0 { return 0 }
+  return 1
+}
+
+pure flow wdCoverageK3(checked: Int, expected: Int) -> Int
+contract {
+  intent { "Require complete certificate coverage; partial coverage is unknown." }
+  effects {}
+}
+{
+  if expected < 0 { return -1 }
+  if expected > 16 { return -1 }
+  if checked < 0 { return -1 }
+  if checked > expected { return -1 }
+  if checked < expected { return 0 }
+  return 1
+}
+
+pure flow wdAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require verification, binding, fresh authorization and an active request before releasing diagnostics." }
+  effects {}
+}
+{
+  return wdAndK3(verified, wdAndK3(binding, wdAndK3(authorized, active)))
+}
+
+pure flow wdExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}

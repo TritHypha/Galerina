@@ -1,0 +1,41 @@
+{
+  "schema": "galerina.witness-diagnostics.v1",
+  "imports": 0,
+  "exports": [
+    "wdAndK3",
+    "wdCountK3",
+    "wdLetterK3",
+    "wdCharK3",
+    "wdPrefixLengthK3",
+    "wdPrefixCharK3",
+    "wdDependencyK3",
+    "wdScopeK3",
+    "wdClosureK3",
+    "wdIntervalK3",
+    "wdRangeK3",
+    "wdBoundsK3",
+    "wdObligationK3",
+    "wdClaimK3",
+    "wdLowerFactK3",
+    "wdUpperFactK3",
+    "wdEvidenceFactK3",
+    "wdNonemptyK3",
+    "wdCoverageK3",
+    "wdAdmitK3",
+    "wdExitK3"
+  ],
+  "artifacts": {
+    "src/witness_diagnostics.fungi": {
+      "bytes": 7745,
+      "sha256": "1a4d6dd5008c68bc67f827c486fe06a825f276eb7451cca26013ac166aff13e7"
+    },
+    "wasm/witness_diagnostics.wat": {
+      "bytes": 14793,
+      "sha256": "9aff6bc0129b287fed99d5766c97cefd15a0a0843f30d600fe357b64fd491220"
+    },
+    "wasm/witness_diagnostics.wasm": {
+      "bytes": 1585,
+      "sha256": "85b48be9941a88a471b3f6b61512a74ec05c90414e81f593d095f20735300c69"
+    }
+  }
+}

@@ -1,0 +1,3 @@
+# Preserve the exact bytes checked by the witness diagnostics build and host pins.
+* text eol=lf
+*.wasm binary
