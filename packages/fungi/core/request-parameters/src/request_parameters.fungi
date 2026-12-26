@@ -1,0 +1,139 @@
+@version 1
+
+/// Slice 40: preserve typed request parameters and refuse malformed declarations.
+/// Verdicts: +1 verified, 0 UNKNOWN withhold, -1 DENY.
+/// rpStep returns a positive parser state or -1 when denied.
+
+pure flow rpStep(state: Int, token: Int, depth: Int) -> Int
+contract {
+  intent { "Advance the typed request parameter grammar, including security labels and bounded generic types." }
+  effects {}
+}
+{
+  if depth < 0 { return -1 }
+  if depth > 8 { return -1 }
+  match state {
+      0 => {
+        if token == 1 { return 1 }
+        return -1
+      }
+      1 => {
+        if token == 2 { return 2 }
+        return -1
+      }
+      2 => {
+        if token == 1 { return 4 }
+        if token == 3 { return 3 }
+        return -1
+      }
+      3 => {
+        if token == 1 { return 4 }
+        return -1
+      }
+      4 => {
+        if token == 4 { return 5 }
+        if token == 5 {
+          if depth < 8 { return 2 }
+          return -1
+        }
+        if token == 6 {
+          if depth > 0 { return 7 }
+          return -1
+        }
+        if token == 7 {
+          if depth > 0 { return 2 }
+          return -1
+        }
+        return -1
+      }
+      5 => {
+        if token == 1 { return 4 }
+        return -1
+      }
+      7 => {
+        if token == 6 {
+          if depth > 0 { return 7 }
+          return -1
+        }
+        if token == 7 {
+          if depth > 0 { return 2 }
+          return -1
+        }
+        return -1
+      }
+      _ => return -1
+  }
+}
+
+pure flow rpCharK3(code: Int, first: Int) -> Int
+contract {
+  intent { "Admit ASCII identifier characters and refuse a digit at the beginning of a word." }
+  effects {}
+}
+{
+  if first < 0 { return -1 }
+  if first > 1 { return -1 }
+  if code < 48 { return -1 }
+  if code <= 57 {
+      if first == 1 { return -1 }
+      return 1
+  }
+  if code < 65 { return -1 }
+  if code <= 90 { return 1 }
+  if code == 95 { return 1 }
+  if code < 97 { return -1 }
+  if code <= 122 { return 1 }
+  return -1
+}
+
+pure flow rpFinishK3(state: Int, depth: Int, duplicate: Int) -> Int
+contract {
+  intent { "Finish only a complete unique request parameter; missing input is unknown and is withheld." }
+  effects {}
+}
+{
+  if state < 0 { return -1 }
+  if depth < 0 { return -1 }
+  if depth > 8 { return -1 }
+  if duplicate < 0 { return -1 }
+  if duplicate > 1 { return -1 }
+  if duplicate == 1 { return -1 }
+  if state == 0 {
+      if depth == 0 { return 0 }
+      return -1
+  }
+  if depth != 0 { return -1 }
+  if state == 4 { return 1 }
+  if state == 7 { return 1 }
+  return -1
+}
+
+pure flow rpRestriction(label: Int) -> Int
+contract {
+  intent { "Classify request parameter security labels as unrestricted, sensitive or private." }
+  effects {}
+}
+{
+  match label {
+      0 => return 0
+      1 => return 0
+      2 => return 1
+      3 => return 1
+      4 => return 2
+      5 => return 2
+      6 => return 2
+      _ => return -1
+  }
+}
+
+pure flow rpExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  match verdict {
+      1 => return 1
+      _ => return -1
+  }
+}

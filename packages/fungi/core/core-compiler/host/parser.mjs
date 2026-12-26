@@ -18,6 +18,7 @@
 // Pure zero-trust host adapter: no regexes, no internal Set/Map, no legacy TS imports.
 import { lex } from "./lexer.mjs";
 import { createContractRequirementReader } from "../../contract-requirements/host/index.mjs";
+import { createRequestParameterReader } from "../../request-parameters/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -4874,6 +4875,9 @@ class Parser {
                 this.advance(); // consume "params"
                 this.skipNewlines();
                 const paramChildren = [];
+                if (subBlockName !== "request") {
+                    this.emit("FUNGI-CONTRACT-023", "REQUEST_PARAMETER_INVALID", "A params block is only supported inside request { }.", subLoc, "Use: request { params { id: unsafe String } }");
+                }
                 if (this.currentIs("symbol", "{")) {
                     this.advance(); // consume {
                     this.skipNewlines();
@@ -4885,11 +4889,60 @@ class Parser {
                             paramChildren.push(this.parseContractRequirement(reqLoc));
                         }
                         else {
-                            this.advance();
+                            const paramLoc = this.loc();
+                            const declarations = [[]];
+                            let depth = 0;
+                            let braces = 0;
+                            let count = 0;
+                            let malformed = false;
+                            while (!this.isEof() && this.current().kind !== "newline" &&
+                                   (braces > 0 || !this.currentIs("symbol", "}"))) {
+                                const token = this.current();
+                                count++;
+                                if (this.currentIs("symbol", "{")) {
+                                    braces++;
+                                    malformed = true;
+                                } else if (this.currentIs("symbol", "}")) {
+                                    braces--;
+                                }
+                                const punctuation = token.kind === "operator" || token.kind === "symbol";
+                                if (punctuation && token.value === "<") depth++;
+                                if (punctuation && token.value === ">") depth--;
+                                if (punctuation && token.value === "," && depth === 0 && braces === 0) {
+                                    declarations.push([]);
+                                } else if (count <= 1024) {
+                                    declarations[declarations.length - 1].push({ kind: token.kind, value: token.value });
+                                } else {
+                                    malformed = true;
+                                }
+                                this.advance();
+                            }
+                            if (this.requestParameterReader === undefined)
+                                this.requestParameterReader = createRequestParameterReader();
+                            for (const declaration of declarations) {
+                                const names = [];
+                                for (const section of [...children, { value: "params:block", children: paramChildren }]) {
+                                    if (section.value === "params:block") {
+                                        for (const existing of section.children ?? []) {
+                                            if (existing.kind === "requestParamDecl") names.push(existing.name);
+                                        }
+                                    }
+                                }
+                                const parsed = this.requestParameterReader(declaration, names);
+                                if (malformed || parsed.verdict !== 1) {
+                                    this.emit("FUNGI-CONTRACT-023", "REQUEST_PARAMETER_INVALID", "A request params block accepts only require clauses and unique typed parameter declarations.", paramLoc, "Use: require patientId or id: unsafe String");
+                                    paramChildren.push({ kind: "identifier", value: "unsupported:request-parameter", location: paramLoc });
+                                    break;
+                                }
+                                paramChildren.push({ ...parsed.parameter, location: paramLoc });
+                            }
                         }
                         this.skipNewlines();
                     }
                     this.expect("symbol", "}");
+                }
+                else {
+                    this.emit("FUNGI-CONTRACT-023", "REQUEST_PARAMETER_INVALID", "A request params declaration requires a block.", subLoc, "Use: params { id: unsafe String }");
                 }
                 children.push({ kind: "identifier", value: "params:block", location: subLoc, children: paramChildren });
                 this.skipNewlines();

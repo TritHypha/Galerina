@@ -1,0 +1,25 @@
+{
+  "schema": "galerina.request-parameters.v1",
+  "imports": 0,
+  "exports": [
+    "rpStep",
+    "rpCharK3",
+    "rpFinishK3",
+    "rpRestriction",
+    "rpExitK3"
+  ],
+  "artifacts": {
+    "src/request_parameters.fungi": {
+      "bytes": 3121,
+      "sha256": "890d658c992347f2b529deda6c1f0f5b0b1f0f03a6c9bb87d85add67b058bea2"
+    },
+    "wasm/request_parameters.wat": {
+      "bytes": 7674,
+      "sha256": "0879cb97764517798ffd1ce684072e701ad7c43459bef7194e6cf868d60ccf61"
+    },
+    "wasm/request_parameters.wasm": {
+      "bytes": 777,
+      "sha256": "9a3eeaa608894048dc5b198e53652ce246e2d686c437408b2b1b5a36c08ffe56"
+    }
+  }
+}

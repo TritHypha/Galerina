@@ -239,21 +239,23 @@ test("effect counts above the supported bound are denied", () => {
 test("tampered policy artifacts are refused on every load", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-slice35-"));
   try {
-    for (const sub of ["src", "host", "wasm"]) fs.mkdirSync(path.join(dir, sub));
+    const copy = path.join(dir, "gir-contract-metadata");
+    for (const sub of ["src", "host", "wasm"]) fs.mkdirSync(path.join(copy, sub), { recursive: true });
+    fs.cpSync(path.resolve(root, "..", "request-parameters"), path.join(dir, "request-parameters"), { recursive: true });
     const files = ["host/index.mjs", "src/gir_contract_metadata.fungi",
       "wasm/gir_contract_metadata.wat", "wasm/gir_contract_metadata.wasm"];
-    for (const f of files) fs.copyFileSync(path.join(root, f), path.join(dir, f));
-    const isolated = await import(pathToFileURL(path.join(dir, "host", "index.mjs")).href);
+    for (const f of files) fs.copyFileSync(path.join(root, f), path.join(copy, f));
+    const isolated = await import(pathToFileURL(path.join(copy, "host", "index.mjs")).href);
     const f = flowOf([id("privacy:block")]);
     assert.equal(isolated.deriveGirContractMetadata(f).hasPrivacy, true);
     for (const name of files.slice(1)) {
-      const original = fs.readFileSync(path.join(dir, name));
+      const original = fs.readFileSync(path.join(copy, name));
       const changed = Buffer.from(original);
       changed[changed.length - 1] ^= 1;
-      fs.writeFileSync(path.join(dir, name), changed);
+      fs.writeFileSync(path.join(copy, name), changed);
       assert.throws(() => isolated.deriveGirContractMetadata(f), /artifact pin mismatch/);
       verdict(isolated.verifyGirContractMetadata({ flowNode: f, contract: {}, upgradedContract: {} }), -1);
-      fs.writeFileSync(path.join(dir, name), original);
+      fs.writeFileSync(path.join(copy, name), original);
     }
     assert.equal(isolated.deriveGirContractMetadata(f).hasPrivacy, true);
   } finally {

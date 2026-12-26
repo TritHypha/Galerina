@@ -292,6 +292,7 @@ test("tampered policy artifacts are refused on every load", async () => {
     const copy = path.join(dir, "gir-contract-sets");
     for (const sub of ["src", "host", "wasm"]) fs.mkdirSync(path.join(copy, sub), { recursive: true });
     fs.cpSync(path.resolve(root, "..", "gir-contract-metadata"), path.join(dir, "gir-contract-metadata"), { recursive: true });
+    fs.cpSync(path.resolve(root, "..", "request-parameters"), path.join(dir, "request-parameters"), { recursive: true });
     const files = ["host/index.mjs", "src/gir_contract_sets.fungi", "wasm/gir_contract_sets.wat", "wasm/gir_contract_sets.wasm"];
     for (const f of files) fs.copyFileSync(path.join(root, f), path.join(copy, f));
     const isolated = await import(pathToFileURL(path.join(copy, "host", "index.mjs")).href);

@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { isProxy } from "node:util/types";
+import { createRequestParameterRestrictionReader } from "../../request-parameters/host/index.mjs";
 
 export const GIR_CONTRACT_METADATA_WASM_PIN = Object.freeze({
   bytes: 1097,
@@ -126,6 +127,7 @@ export function deriveGirContractMetadata(flowNode, suppliedPolicy) {
   }
   if (contracts.length === 0) return undefined;
   const policy = suppliedPolicy ?? loadGirContractMetadataPolicy();
+  const readRestrictions = createRequestParameterRestrictionReader();
   const flags = [0, 0, 0, 0];
   let effectCount = 0;
   let entries = 0;
@@ -141,6 +143,9 @@ export function deriveGirContractMetadata(flowNode, suppliedPolicy) {
       const count = isEffects === 1 ? list(field(entry, "children")).length : 0;
       effectCount = data(policy.cmEffectCount(effectCount, representation, category, count));
     }
+    const restriction = readRestrictions(contract);
+    if (restriction >= 1) flags[3] = 1;
+    if (restriction === 2) flags[1] = 1;
   }
   return {
     hasIntent: flags[0] === 1,
