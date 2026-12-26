@@ -151,7 +151,7 @@ test("2a Domains 2-6: bounded loops, recursion, waits, retries, cleanup/recovery
   assert.equal(coreCompiler.enforceTerminationFailClosedK3(42), -1);
 });
 
-test("2a Live Golden 011, 001, 003, 004, 008 & 30-file core-compiler corpus verification", () => {
+test("2a Live Golden 011, 001, 003, 004, 008 & 31-file core-compiler corpus verification", () => {
   // Golden 011: canonical record declaration, named out-of-order construction, declaration-ordered field access
   const g011 = coreCompiler.proveFileTerminationAndBranchExits(path.join(GOLDEN_DIR, "011-canonical-record.fungi"));
   assert.equal(g011.verdict, 1);
@@ -190,10 +190,10 @@ test("2a Live Golden 011, 001, 003, 004, 008 & 30-file core-compiler corpus veri
   assert.equal(g008Bounded.verdict, 1);
   assert.equal(g008Bounded.enforcementVerdict, 1);
 
-  // Full 30-file core-compiler .fungi corpus
+  // Full 31-file core-compiler .fungi corpus
   const srcDir = path.join(PKG_ROOT, "src");
   const files = fs.readdirSync(srcDir).filter((x) => x.endsWith(".fungi")).sort();
-  assert.equal(files.length, 30);
+  assert.equal(files.length, 31);
   let allowCount = 0;
   let unknownCount = 0;
   let denyCount = 0;
@@ -206,9 +206,9 @@ test("2a Live Golden 011, 001, 003, 004, 008 & 30-file core-compiler corpus veri
     else if (r.verdict === 0) unknownCount += 1;
     else denyCount += 1;
   }
-  assert.equal(denyCount, 0, "0 denials across 30 core-compiler .fungi files under 16M cap");
-  assert.ok(allowCount >= 18, "at least 18/30 core-compiler files must prove +1");
-  assert.equal(allowCount + unknownCount, 30);
+  assert.equal(denyCount, 0, "0 denials across 31 core-compiler .fungi files under 16M cap");
+  assert.ok(allowCount >= 18, "at least 18/31 core-compiler files must prove +1");
+  assert.equal(allowCount + unknownCount, 31);
 
   // Self-proof: compiler_termination_branch_policy.fungi itself proves +1 across all 6 domains
   const selfProof = coreCompiler.proveFileTerminationAndBranchExits(SRC_PATH);

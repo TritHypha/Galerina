@@ -1,0 +1,36 @@
+{
+  "schema": "galerina.core-compiler.slide-compat-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "compiler_slide_compat_policy": [
+      "scEvidenceK3",
+      "scAndK3",
+      "scEncodingK3",
+      "scBudgetK3",
+      "scInt32K3",
+      "scSlotK3",
+      "scAdmissionK3",
+      "scResultK3"
+    ]
+  },
+  "imports": 0,
+  "artifacts": {
+    "src/compiler_slide_compat_policy.fungi": {
+      "bytes": 3236,
+      "sha256": "4920eb62be70bea01eec4f5e43b76a6d1fc5ea82843281d92c37ff14d214fead"
+    },
+    "wasm/compiler_slide_compat_policy.wat": {
+      "bytes": 4794,
+      "sha256": "ea5806170924ca492d5fd0d30c0169441d578dd188afb37d2da8b88e9411ea7a"
+    },
+    "wasm/compiler_slide_compat_policy.wasm": {
+      "bytes": 560,
+      "sha256": "51538784e951f8eba202abc5139f6ae4077c54804649ffaeadb98feecb9f47f5"
+    }
+  }
+}

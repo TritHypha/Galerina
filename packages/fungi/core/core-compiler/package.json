@@ -34,12 +34,13 @@
     "./autoprize": "./host/autoprize.mjs",
     "./optargus": "./host/optargus.mjs",
     "./admission": "./host/pipeline.mjs",
-    "./branch-exit-lowering": "./host/branch-exit-lowering.mjs"
+    "./branch-exit-lowering": "./host/branch-exit-lowering.mjs",
+    "./slide-compat": "./host/slide-compat.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",
     "verify:wasm": "node wasm/build-wasm.mjs",
-    "test": "node --test --test-concurrency=1 tests/core-compiler-parity.test.mjs tests/branch-exit-lowering.test.mjs",
+    "test": "node --test --test-concurrency=1 tests/core-compiler-parity.test.mjs tests/branch-exit-lowering.test.mjs tests/slide-compat.test.mjs",
     "build:autoprize-wasm": "node wasm/build-autoprize.mjs --write",
     "verify:autoprize-wasm": "node wasm/build-autoprize.mjs",
     "test:autoprize": "node --test --test-concurrency=1 tests/autoprize.test.mjs",
@@ -50,6 +51,9 @@
     "verify:admission-wasm": "node wasm/build-admission.mjs",
     "test:admission": "node --test --test-concurrency=1 tests/compiler-admission.test.mjs",
     "test:termination": "node --test --test-concurrency=1 tests/termination-branch-proof.test.mjs",
-    "test:branch-exits": "node --test --test-concurrency=1 tests/branch-exit-lowering.test.mjs"
+    "test:branch-exits": "node --test --test-concurrency=1 tests/branch-exit-lowering.test.mjs",
+    "build:slide-compat-wasm": "node wasm/build-slide-compat.mjs --write",
+    "verify:slide-compat-wasm": "node wasm/build-slide-compat.mjs",
+    "test:slide-compat": "node --test --test-concurrency=1 tests/slide-compat.test.mjs"
   }
 }

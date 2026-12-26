@@ -1,0 +1,109 @@
+@version 1
+
+/// @file: compiler_slide_compat_policy.fungi
+/// @purpose: Gate bounded SLIDE V2-A/C/D compatibility verification without exposing raw public execution.
+///           Integer-only, zero imports. K3: +1 verified proceed, 0 UNKNOWN withhold, -1 DENY.
+///           Verification does not release authority or authorize deployment.
+
+pure flow scEvidenceK3(v: Int) -> Int
+contract {
+  intent { "Normalize evidence: +1 proceeds, 0 withholds, and every other value denies." }
+  effects {}
+}
+{
+  match v {
+    1 => return 1
+    0 => return 0
+    _ => return -1
+  }
+}
+
+pure flow scAndK3(a: Int, b: Int) -> Int
+contract {
+  intent { "Deny-dominant K3 conjunction." }
+  effects {}
+}
+{
+  let x: Int = scEvidenceK3(a)
+  let y: Int = scEvidenceK3(b)
+  if x == -1 { return -1 }
+  if y == -1 { return -1 }
+  if x == 0 { return 0 }
+  if y == 0 { return 0 }
+  return 1
+}
+
+pure flow scEncodingK3(optionReaders: Int, sentinelFree: Int) -> Int
+contract {
+  intent { "Require Option<Int> readers and the absence of the retired integer sentinel." }
+  effects {}
+}
+{
+  return scAndK3(optionReaders, sentinelFree)
+}
+
+pure flow scBudgetK3(steps: Int, copies: Int, depth: Int, memory: Int, guards: Int) -> Int
+contract {
+  intent { "Admit only finite caller budgets within the verification ceilings." }
+  effects {}
+}
+{
+  if steps < 1 or steps > 112 { return -1 }
+  if copies < 0 or copies > 4096 { return -1 }
+  if depth < 0 or depth > 4 { return -1 }
+  if memory < 0 or memory > 12 { return -1 }
+  if guards < 0 or guards > 1 { return -1 }
+  return 1
+}
+
+pure flow scInt32K3(carrier: Int) -> Int
+contract {
+  intent { "Admit an exact Int32 carrier only; 1 is in-range Int, 0 is missing, and other carriers deny." }
+  effects {}
+}
+{
+  return scEvidenceK3(carrier)
+}
+
+pure flow scSlotK3(encoding: Int, present: Int, expectedPresent: Int, actual: Int, expected: Int) -> Int
+contract {
+  intent { "Check an observed Option<Int> slot against explicit presence and the exact Int32 value." }
+  effects {}
+}
+{
+  let e: Int = scEvidenceK3(encoding)
+  if e != 1 { return e }
+  if expectedPresent == 0 {
+    if present == 0 { return 1 }
+    return -1
+  }
+  if expectedPresent == 1 {
+    if present == 1 {
+      if actual == expected { return 1 }
+      return -1
+    }
+    return -1
+  }
+  return -1
+}
+
+pure flow scAdmissionK3(passivePublic: Int, optionReaders: Int, sentinelFree: Int, sourceBinding: Int, fixtureBinding: Int, integrity: Int, budget: Int, authorization: Int) -> Int
+contract {
+  intent { "Admit bounded verification only when every independently checked requirement is +1." }
+  effects {}
+}
+{
+  let boundary: Int = scAndK3(passivePublic, scEncodingK3(optionReaders, sentinelFree))
+  let binding: Int = scAndK3(scAndK3(sourceBinding, fixtureBinding), integrity)
+  let permission: Int = scAndK3(budget, authorization)
+  return scAndK3(scAndK3(boundary, binding), permission)
+}
+
+pure flow scResultK3(verification: Int, authorityWithheld: Int, passivePublic: Int, authorization: Int) -> Int
+contract {
+  intent { "Release a verification result only with fresh authorization, an intact public boundary, and no released authority." }
+  effects {}
+}
+{
+  return scAndK3(scAndK3(verification, authorityWithheld), scAndK3(passivePublic, authorization))
+}

@@ -741,3 +741,8 @@ export {
   proveBranchExitLowering,
   enforceBranchExitLowering,
 } from "./branch-exit-lowering.mjs";
+export {
+  SLIDE_COMPAT_WASM_PIN,
+  SLIDE_COMPAT_DEFAULT_BUDGETS,
+  runSlideCompatibility,
+} from "./slide-compat.mjs";
