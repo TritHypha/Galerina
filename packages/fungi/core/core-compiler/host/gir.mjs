@@ -14,6 +14,7 @@ import { checkResponseDenials } from "../../response-denial/host/index.mjs";
 import { assertAccessScope } from "../../module-access-scope/host/index.mjs";
 import { copyModuleTypeDeclarations, validModuleTypeDeclarations } from "../../record-enum-integrity/host/index.mjs";
 import { copyApiDeclarations, validApiDeclarations } from "../../api-declaration-integrity/host/index.mjs";
+import { copyPolicyDeclarations, validPolicyDeclarations, refusePolicyDeclaration } from "../../policy-declaration-integrity/host/index.mjs";
 
 export const GIR_SCHEMA_VERSION = "fungi.gir.v1";
 
@@ -101,6 +102,7 @@ export function validateGirProgramInvariantsK3(gir) {
   if (!gir || typeof gir !== "object") return 0;
   if (!validModuleTypeDeclarations(gir)) return -1;
   if (!validApiDeclarations(gir)) return -1;
+  if (!validPolicyDeclarations(gir)) return -1;
   const schemaK3 = validateGirSchemaVersionK3(gir.schemaVersion);
   const hasFlows = Array.isArray(gir.flows);
   const hasEntryPoints = Array.isArray(gir.entryPoints);
@@ -620,6 +622,7 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
   assertAccessScope(ast);
   // Access blocks may also appear outside a contract, including at module level.
   const pending = [ast];
+  const policyNodes = [];
   while (pending.length > 0) {
     const node = pending.pop();
     if (!node || typeof node !== "object") continue;
@@ -628,6 +631,8 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
       error.code = "FUNGI-CONTRACT-033";
       throw error;
     }
+    if (node.kind === "identifier" && node.value === "unsupported:policy-declaration-integrity") refusePolicyDeclaration();
+    if (node.kind === "policyDecl") policyNodes.push(node);
     if (node.kind === "governanceDecl") {
       const error = new Error("inert governance declaration");
       error.code = "FUNGI-CONTRACT-033";
@@ -673,6 +678,10 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
   }
 
   const typeDeclarations = copyModuleTypeDeclarations((ast?.children ?? []).filter(child => child && ["typeDecl", "recordDecl", "enumDecl"].includes(child.kind)), true);
+
+  const modulePolicies = (ast?.children ?? []).filter(child => child && child.kind === "policyDecl");
+  const policyDeclarations = copyPolicyDeclarations(modulePolicies, true);
+  const emittedPolicies = [...modulePolicies];
 
   const apiDeclarations = copyApiDeclarations((ast?.children ?? []).filter(child => child && child.kind === "apiDecl"), true);
 
@@ -745,6 +754,10 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
 
     const standaloneAccess = flowNode === undefined ? [] :
       (flowNode.children ?? []).filter(child => child.kind === "accessDecl").map(accessContent);
+    const flowPolicyNodes = flowNode === undefined ? [] :
+      (flowNode.children ?? []).filter(child => child && child.kind === "policyDecl");
+    const flowPolicies = copyPolicyDeclarations(flowPolicyNodes, true);
+    for (const policyNode of flowPolicyNodes) emittedPolicies.push(policyNode);
     const faultHandlers = flowNode === undefined ? [] : extractFaultHandlers(flowNode);
     const hasDeclaredFault = faultHandlers.some((h) => h.source === "declared");
 
@@ -763,12 +776,18 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
       ...(contractMeta !== undefined ? { contract: contractMeta } : {}),
       ...(contractContent !== undefined ? { contractContent } : {}),
       ...(standaloneAccess.length > 0 ? { access: standaloneAccess } : {}),
+      ...(flowPolicies.length > 0 ? { policies: flowPolicies } : {}),
       allowedEffectsMask,
       ...(loweringPlan.entries.length > 0 ? { typedArrayLoweringPlan: loweringPlan } : {}),
       ...(paramTypes !== undefined && paramTypes.length > 0 ? { paramTypes } : {}),
       ...(hasDeclaredFault ? { faultHandlers } : {}),
     };
   });
+
+  // Every policy must be carried into GIR; never emit a program that loses one.
+  for (const policyNode of policyNodes) {
+    if (!emittedPolicies.includes(policyNode)) refusePolicyDeclaration();
+  }
 
   return {
     gir: {
@@ -778,6 +797,7 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
       entryPoints,
       ...(typeDeclarations.length > 0 ? { typeDeclarations } : {}),
       ...(apiDeclarations.length > 0 ? { apiDeclarations } : {}),
+      ...(policyDeclarations.length > 0 ? { policyDeclarations } : {}),
       ...(opts.sourceHash !== undefined ? { sourceHash: opts.sourceHash } : {}),
     },
     diagnostics: [],

@@ -1,0 +1,22 @@
+{
+  "schema": "galerina.policy-declaration-integrity.v1",
+  "imports": 0,
+  "exports": [
+    "pdCheckK3",
+    "pdExitK3"
+  ],
+  "artifacts": {
+    "src/policy_declaration_integrity.fungi": {
+      "bytes": 671,
+      "sha256": "8614b140218ac2eab99f669254ff0b8a17110111adb167731420db48cd744872"
+    },
+    "wasm/policy_declaration_integrity.wat": {
+      "bytes": 1104,
+      "sha256": "2227a53e2e8dd499bc7c5dbaa978c25b0e469e1d497c47402552eefc6100a818"
+    },
+    "wasm/policy_declaration_integrity.wasm": {
+      "bytes": 152,
+      "sha256": "990d057e7bd5cd72fff3ebb4ca28282dcb5a2fc864cbd61b16ad044d18e5d793"
+    }
+  }
+}

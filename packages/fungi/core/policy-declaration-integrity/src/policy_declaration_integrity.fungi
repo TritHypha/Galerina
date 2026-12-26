@@ -1,0 +1,30 @@
+@version 1
+
+/// Slice 54: verified policy declarations.
+/// Verdicts: +1 verified, 0 UNKNOWN withhold, -1 DENY.
+
+pure flow pdCheckK3(part: Int, valid: Int, complete: Int) -> Int
+contract {
+  intent { "Admit policy declarations only when valid and complete." }
+  effects {}
+}
+{
+  if part < 1 { return -1 }
+  if part > 1 { return -1 }
+  if valid != 1 { return -1 }
+  if complete == 0 { return 0 }
+  if complete == 1 { return 1 }
+  return -1
+}
+
+pure flow pdExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  match verdict {
+      1 => return 1
+      _ => return -1
+  }
+}

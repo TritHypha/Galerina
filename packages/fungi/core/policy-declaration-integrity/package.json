@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/policy-declaration-integrity",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Verified preservation of policy declaration integrity",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/policy-declaration-integrity.test.mjs"
+  }
+}

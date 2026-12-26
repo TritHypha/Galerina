@@ -7,6 +7,7 @@ import { createGirContractContentUpgradeCheck } from "../../gir-contract-content
 import { assertNoModuleAccessInGir, hasUnscopedGirAccess } from "../../module-access-scope/host/index.mjs";
 import { copyModuleTypeDeclarations as copyTypeDeclarations, validModuleTypeDeclarations } from "../../record-enum-integrity/host/index.mjs";
 import { copyApiDeclarations, validApiDeclarations } from "../../api-declaration-integrity/host/index.mjs";
+import { copyPolicyDeclarations, validPolicyDeclarations, checkStoredPolicies } from "../../policy-declaration-integrity/host/index.mjs";
 import { girV2Policy, withStagedUtf16, isMapSnapshot, mapSnapshot, b } from "./_k3.mjs";
 import {
   GIR_SCHEMA_VERSION,
@@ -246,6 +247,7 @@ export function validateGirV2ProgramInvariantsK3(girV2) {
   if (!girV2 || typeof girV2 !== "object") return 0;
   if (!validModuleTypeDeclarations(girV2)) return -1;
   if (!validApiDeclarations(girV2)) return -1;
+  if (!validPolicyDeclarations(girV2)) return -1;
   if (hasUnscopedGirAccess(girV2)) return -1;
   const schemaK3 = validateGirV2StrictSchemaVersionK3(girV2.schemaVersion);
   const hasFlows = Array.isArray(girV2.flows);
@@ -305,6 +307,7 @@ export function upgradeGirV1ToV2(v1Gir) {
   }
   if (v1Gir.typeDeclarations !== undefined) copyTypeDeclarations(v1Gir.typeDeclarations);
   if (v1Gir.apiDeclarations !== undefined) copyApiDeclarations(v1Gir.apiDeclarations);
+  checkStoredPolicies(v1Gir);
   const v1SchemaK3 = validateGirSchemaVersionK3(v1Gir.schemaVersion);
   const v1ProgramK3 = validateGirProgramInvariantsK3(v1Gir);
   const sourceV1Hash = v1SchemaK3 === 1 && v1ProgramK3 === 1 ? computeGIRHash(v1Gir) : "";
@@ -338,6 +341,7 @@ export function upgradeGirV1ToV2(v1Gir) {
     entryPoints: upgradedEntryPoints,
     ...(v1Gir.typeDeclarations !== undefined ? { typeDeclarations: copyTypeDeclarations(v1Gir.typeDeclarations) } : {}),
     ...(v1Gir.apiDeclarations !== undefined ? { apiDeclarations: copyApiDeclarations(v1Gir.apiDeclarations) } : {}),
+    ...(v1Gir.policyDeclarations !== undefined ? { policyDeclarations: copyPolicyDeclarations(v1Gir.policyDeclarations) } : {}),
     regions: [],
     linkTable: [],
     budgetEnvelope: { ...DEFAULT_GIR_V2_BUDGET_ENVELOPE },
@@ -377,6 +381,7 @@ export function validateDowngradeEligibilityK3(v2Gir) {
   if (!v2Gir || typeof v2Gir !== "object") return 0;
   if (!validModuleTypeDeclarations(v2Gir)) return -1;
   if (!validApiDeclarations(v2Gir)) return -1;
+  if (!validPolicyDeclarations(v2Gir)) return -1;
   if (hasUnscopedGirAccess(v2Gir)) return -1;
   const v2SchemaK3 = validateGirV2StrictSchemaVersionK3(v2Gir.schemaVersion);
   const regionCount = Array.isArray(v2Gir.regions) ? v2Gir.regions.length : -1;
@@ -397,6 +402,7 @@ export function validateDowngradeEligibilityK3(v2Gir) {
 export function downgradeGirV2ToV1(v2Gir) {
   if (v2Gir && typeof v2Gir === "object" && v2Gir.typeDeclarations !== undefined) copyTypeDeclarations(v2Gir.typeDeclarations);
   if (v2Gir && typeof v2Gir === "object" && v2Gir.apiDeclarations !== undefined) copyApiDeclarations(v2Gir.apiDeclarations);
+  checkStoredPolicies(v2Gir);
   const eligK3 = validateDowngradeEligibilityK3(v2Gir);
   if (eligK3 !== 1) {
     throw new Error(
@@ -419,6 +425,7 @@ export function downgradeGirV2ToV1(v2Gir) {
     entryPoints: [...v2Gir.entryPoints],
     ...(v2Gir.typeDeclarations !== undefined ? { typeDeclarations: copyTypeDeclarations(v2Gir.typeDeclarations) } : {}),
     ...(v2Gir.apiDeclarations !== undefined ? { apiDeclarations: copyApiDeclarations(v2Gir.apiDeclarations) } : {}),
+    ...(v2Gir.policyDeclarations !== undefined ? { policyDeclarations: copyPolicyDeclarations(v2Gir.policyDeclarations) } : {}),
     ...(v2Gir.sourceHash !== undefined ? { sourceHash: v2Gir.sourceHash } : {}),
   };
 }

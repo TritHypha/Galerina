@@ -181,7 +181,7 @@ function refuseUnsupportedNested(roots) {
   while (stack.length > 0) {
     const node = stack.pop();
     if (!node || typeof node !== "object") continue;
-    if (node.kind === "identifier" && (node.value === "unsupported:nested-contract" || node.value === "unsupported:contract-section-content" || node.value === "unsupported:access-secrets-contract" || node.value === "unsupported:contract-declaration" || node.value === "unsupported:contract-subblock-integrity" || node.value === "unsupported:type-assumption-integrity" || node.value === "unsupported:record-enum-integrity" || node.value === "unsupported:api-declaration-integrity"))
+    if (node.kind === "identifier" && (node.value === "unsupported:nested-contract" || node.value === "unsupported:contract-section-content" || node.value === "unsupported:access-secrets-contract" || node.value === "unsupported:contract-declaration" || node.value === "unsupported:contract-subblock-integrity" || node.value === "unsupported:type-assumption-integrity" || node.value === "unsupported:record-enum-integrity" || node.value === "unsupported:api-declaration-integrity" || node.value === "unsupported:policy-declaration-integrity"))
       fail("unsupported or malformed nested contract content");
     for (const child of node.children ?? []) stack.push(child);
   }

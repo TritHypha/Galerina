@@ -30,6 +30,7 @@ import { createTypeAssumptionIntegrityReader, isTypeComment } from "../../type-a
 import { createRecordEnumIntegrityReader } from "../../record-enum-integrity/host/index.mjs";
 import { findGenericArityErrors } from "../../type-assumption-integrity/host/index.mjs";
 import { readApiDeclaration, refuseGovernanceDeclaration } from "../../api-declaration-integrity/host/index.mjs";
+import { readPolicyDeclaration } from "../../policy-declaration-integrity/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -676,7 +677,7 @@ class Parser {
             // Will emit FUNGI-SYNTAX-LEGACY-003 advisory in a future version.
             // For now: silently accept and delegate to parsePolicyBlock().
             if (this.currentIs("keyword", "policy")) {
-                flowClauses.push(this.parsePolicyBlock()); // existing handler, kept for compat
+                flowClauses.push(this.parsePolicyBlock(true)); // deprecated alias, preserved in GIR
                 continue;
             }
             // Bare `effects [...]` after contract block
@@ -3091,157 +3092,68 @@ class Parser {
      *
      * Stored as: { kind: "policyDecl", value: "policy", children: [...clauses] }
      */
-    parsePolicyBlock() {
+    parsePolicyBlock(inline = false) {
         const loc = this.loc();
+        const start = this.pos;
         this.advance(); // consume "policy"
-        this.skipNewlines();
-        const children = [];
-        // Optional name after keyword
         let policyName = "policy";
         if (this.current().kind === "identifier") {
             policyName = this.current().value;
             this.advance();
+        }
+        let offset = 0;
+        while (this.peek(offset).kind === "newline" || isTypeComment(this.peek(offset))) offset++;
+        const opening = this.peek(offset);
+        let opened = false;
+        let closed = false;
+        if (opening.kind === "symbol" && opening.value === "{") {
             this.skipNewlines();
+            this.advance();
+            opened = true;
+            let depth = 1;
+            while (!this.isEof()) {
+                if (this.currentIs("symbol", "{")) depth++;
+                if (this.currentIs("symbol", "}")) depth--;
+                this.advance();
+                if (depth === 0) {
+                    closed = true;
+                    break;
+                }
+            }
         }
-        if (!this.currentIs("symbol", "{")) {
-            return { kind: "policyDecl", value: policyName, location: loc, children };
+        const refuse = message => {
+            this.emit("FUNGI-CONTRACT-034", "POLICY_DECLARATION_INVALID",
+                "Policy declaration '" + policyName + "': " + message,
+                loc, "Use a complete, documented policy declaration, or migrate to access {} or guard Name {}.");
+            return { kind: "policyDecl", value: policyName, location: loc,
+                children: [{ kind: "identifier", value: "unsupported:policy-declaration-integrity", location: loc }] };
+        };
+        if (!opened) {
+            this.discardTypeAssumptionLine();
+            return refuse("expected 'policy [Name] { ... }' with no other header content.");
         }
-        this.advance(); // consume {
-        this.skipNewlines();
-        while (!this.currentIs("symbol", "}") && !this.isEof()) {
-            const tok = this.current();
-            const clauseLoc = this.loc();
-            // purpose "machine-readable-tag"
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "purpose") {
-                this.advance();
-                this.skipNewlines();
-                let purposeText = "";
-                if (this.current().kind === "string") {
-                    const raw = this.current().value;
-                    purposeText = raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw;
-                    this.advance();
-                }
-                else if (this.current().kind === "identifier" || this.current().kind === "keyword") {
-                    purposeText = this.current().value;
-                    this.advance();
-                }
-                children.push({ kind: "identifier", value: `purpose:${purposeText}`, location: clauseLoc });
-                this.skipNewlines();
-                continue;
-            }
-            // allow TypeRef [to "action"]
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "allow") {
-                this.advance();
-                this.skipNewlines();
-                const typeRef = this.parseTypeRef();
-                let action = "";
-                this.skipNewlines();
-                if ((this.current().kind === "keyword" || this.current().kind === "identifier") && this.current().value === "to") {
-                    this.advance();
-                    this.skipNewlines();
-                    if (this.current().kind === "string") {
-                        const raw = this.current().value;
-                        action = raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw;
-                        this.advance();
-                    }
-                }
-                children.push({ kind: "typeRef", value: `allow:${typeRef.value ?? ""}${action !== "" ? ` to ${action}` : ""}`, location: clauseLoc });
-                this.skipNewlines();
-                continue;
-            }
-            // deny TypeRef
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "deny") {
-                this.advance();
-                this.skipNewlines();
-                const typeRef = this.parseTypeRef();
-                children.push({ kind: "typeRef", value: `deny:${typeRef.value ?? ""}`, location: clauseLoc });
-                this.skipNewlines();
-                continue;
-            }
-            // require effectName
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "require") {
-                this.advance();
-                this.skipNewlines();
-                let req = "";
-                // Consume a dot-path identifier (e.g. payment.write → "payment" "." "write")
-                if (this.current().kind === "identifier" || this.current().kind === "keyword") {
-                    req = this.current().value;
-                    this.advance();
-                    while (this.currentIs("symbol", ".")) {
-                        this.advance(); // consume "."
-                        if (this.current().kind === "identifier" || this.current().kind === "keyword") {
-                            req += "." + this.current().value;
-                            this.advance();
-                        }
-                        else
-                            break;
-                    }
-                }
-                children.push({ kind: "effectRef", value: req.trim(), location: clauseLoc });
-                this.skipNewlines();
-                continue;
-            }
-            // Hierarchical Policy Inheritance: parent_policy: ParentPolicyName (task #72)
-            // Declares that this policy INHERITS from a parent policy ceiling.
-            // The governance verifier enforces: child permitted_effects ⊆ parent permitted_effects.
-            // This prevents privilege escalation through policy derivation.
-            // Syntax: parent_policy: FinanceDomainGuard
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "parent_policy") {
-                this.advance(); // consume "parent_policy"
-                this.skipNewlines();
-                // consume optional colon
-                if (this.currentIs("symbol", ":")) {
-                    this.advance();
-                    this.skipNewlines();
-                }
-                let parentName = "";
-                if (this.current().kind === "identifier") {
-                    parentName = this.current().value;
-                    this.advance();
-                }
-                children.push({ kind: "identifier", value: `parent_policy:${parentName}`, location: clauseLoc });
-                this.skipNewlines();
-                continue;
-            }
-            // Domain Guard Policy: permitted_effects { effect.name, ... }
-            // Stores each effect name as an effectRef child of a "permitted_effects" sub-block.
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "permitted_effects") {
-                children.push(this.parseDomainGuardList("permitted_effects"));
-                this.skipNewlines();
-                continue;
-            }
-            // Domain Guard Policy: permitted_capabilities { SystemCapability.X(...) }
-            // Stored as a generic sub-block for now; full structured parsing in DRCM Phase 4.
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "permitted_capabilities") {
-                children.push(this.parseContractSubBlock("permitted_capabilities"));
-                this.skipNewlines();
-                continue;
-            }
-            // Domain Guard Policy: enforced_limits { max_memory_ceiling: 4MB, ... }
-            // Stores each limit as an identifier child: "max_memory_ceiling:4MB" etc.
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "enforced_limits") {
-                children.push(this.parseDomainGuardLimits());
-                this.skipNewlines();
-                continue;
-            }
-            // Emergency overlay: emergency { on X { deny Y } }
-            // DRCM Phase 4 (task #39): delegate to parseEmergencyBlock() for structured AST.
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "emergency") {
-                children.push(this.parseEmergencyBlock());
-                this.skipNewlines();
-                continue;
-            }
-            // A23: an unknown BLOCK inside policy {} is rejected, never drained
-            if (this.currentIs("symbol", "{")) {
-                this.rejectUnknownBlockIn("policy { }");
-            }
-            else {
-                this.advance();
-            }
-            this.skipNewlines();
+        const tokens = this.tokens.slice(start, this.pos)
+            .filter(t => !isTypeComment(t))
+            .map(t => ({ kind: t.kind, value: t.value }));
+        const result = readPolicyDeclaration(tokens, closed);
+        if (result.verdict !== 1) return refuse(result.message);
+        let after = 0;
+        while (isTypeComment(this.peek(after))) after++;
+        const next = this.peek(after);
+        let boundary = next.kind === "eof" || next.kind === "newline";
+        if (inline && !boundary) {
+            // An inline policy may be followed on the same line by the flow body
+            // or by another flow-level clause.
+            if (next.kind === "symbol" && next.value === "{") boundary = true;
+            if (next.kind === "keyword" &&
+                ["contract", "compute", "prefer", "with", "authority", "access", "policy", "effects"].includes(next.value)) boundary = true;
+            if (next.kind === "identifier" && next.value === "access") boundary = true;
         }
-        this.expect("symbol", "}");
-        return { kind: "policyDecl", value: policyName, location: loc, children };
+        if (!boundary) {
+            this.discardTypeAssumptionLine();
+            return refuse("unexpected content follows the closing brace.");
+        }
+        return { ...result.node, location: loc, policyTokens: tokens };
     }
     /**
      * Parse: guard Name { permitted_effects {} enforced_limits {} parent_policy: X emergency {} }
