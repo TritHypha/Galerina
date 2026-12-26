@@ -26,6 +26,7 @@ import { createAccessSecretsContractReader } from "../../access-secrets-contract
 import { findUnscopedAccess } from "../../module-access-scope/host/index.mjs";
 import { createContractDeclarationReader } from "../../contract-declaration/host/index.mjs";
 import { createContractSubblockIntegrityReader } from "../../contract-subblock-integrity/host/index.mjs";
+import { createTypeAssumptionIntegrityReader, isTypeComment } from "../../type-assumption-integrity/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -4522,55 +4523,74 @@ class Parser {
         const loc = this.loc();
         this.advance(); // consume "assuming"
         this.skipNewlines();
-        let flowRef = "";
-        let claim = "";
-        // Parse (flowRef, "claim") argument list
+        const start = this.pos;
+        let closed = true;
         if (this.currentIs("symbol", "(")) {
-            this.advance(); // consume (
-            this.skipNewlines();
-            // flowRef — identifier
-            if (this.current().kind === "identifier") {
-                flowRef = this.current().value;
+            this.advance();
+            closed = false;
+            while (!this.isEof()) {
+                if (this.currentIs("symbol", ")")) {
+                    this.advance();
+                    closed = true;
+                    break;
+                }
+                if (this.currentIs("symbol", "{") || this.currentIs("symbol", "}")) break;
+                if (this.current().kind === "newline") {
+                    let i = this.pos + 1;
+                    while (i < this.tokens.length && (this.tokens[i].kind === "newline" || isTypeComment(this.tokens[i]))) i++;
+                    const next = this.tokens[i];
+                    const after = this.tokens[i + 1];
+                    // Continue only when the next line can continue the argument list.
+                    if (!next || !((next.kind === "symbol" && [",", ")"].includes(next.value)) ||
+                        next.kind === "string" ||
+                        (next.kind === "identifier" && next.value !== "assuming" &&
+                         !(after && after.kind === "symbol" && after.value === "{")))) break;
+                }
                 this.advance();
-            }
-            this.skipNewlines();
-            // comma separator
-            if (this.currentIs("symbol", ",")) {
-                this.advance();
-                this.skipNewlines();
-            }
-            // claim — string literal
-            if (this.current().kind === "string") {
-                claim = this.current().value;
-                this.advance();
-            }
-            this.skipNewlines();
-            if (this.currentIs("symbol", ")")) {
-                this.advance(); // consume )
-                this.skipNewlines();
             }
         }
-        // Optional body block { notes or sub-expressions }
-        const children = [];
-        if (this.currentIs("symbol", "{")) {
-            this.advance(); // consume {
+        let offset = 0;
+        while (this.peek(offset).kind === "newline" || isTypeComment(this.peek(offset))) offset++;
+        const following = this.peek(offset);
+        const previous = this.peek(-1);
+        if (following.kind === "symbol" && following.value === "{" &&
+            (offset === 0 || (previous.kind === "symbol" && previous.value === ")"))) {
             this.skipNewlines();
-            while (!this.currentIs("symbol", "}") && !this.isEof()) {
-                // Consume any content inside the body as plain identifiers/strings
-                children.push({ kind: "identifier", value: this.current().value ?? "", location: this.loc() });
+            this.advance();
+            let bodyClosed = false;
+            let depth = 0;
+            while (!this.isEof()) {
+                if (this.currentIs("symbol", "}")) {
+                    if (depth === 0) {
+                        this.advance();
+                        bodyClosed = true;
+                        break;
+                    }
+                    depth--;
+                } else if (this.currentIs("symbol", "{")) {
+                    depth++;
+                }
                 this.advance();
-                this.skipNewlines();
             }
-            if (this.currentIs("symbol", "}")) {
-                this.advance(); // consume }
-            }
+            if (!bodyClosed) closed = false;
+        }
+        const tokens = this.tokens.slice(start, this.pos).filter(t => t.kind !== "newline" && !isTypeComment(t));
+        if (this.typeAssumptionPolicy().assumption(tokens, closed) !== 1) {
+            this.discardTypeAssumptionLine();
+            return this.refuseTypeAssumption(loc, 'Assumption must use assuming(flowRef, "claim") with an optional body of names and strings.');
         }
         return {
             kind: "assumingDecl",
-            flowRef,
-            claim,
+            flowRef: tokens[1].value,
+            claim: tokens[3].value,
             location: loc,
-            children,
+            children: tokens.slice(6, tokens.length > 5 ? tokens.length - 1 : 6).map(token => ({
+                kind: "identifier", value: token.value, location: {
+                    file: this.file, line: token.line, column: token.column, offset: token.start,
+                    endLine: token.endLine, endColumn: token.endColumn, endOffset: token.end,
+                    length: token.end - token.start,
+                },
+            })),
         };
     }
     /**
@@ -4943,7 +4963,7 @@ class Parser {
             }
             if (tok.kind === "keyword" && tok.value === "type") {
                 // Type alias inside contract.types — parse like a normal typeDecl
-                const typeNode = this.parseTypeDecl();
+                const typeNode = this.parseTypeDecl(true);
                 children.push(typeNode);
                 this.skipNewlines();
                 continue;
@@ -6046,21 +6066,83 @@ class Parser {
         }
         return { kind: "typeDecl", value: name, location: loc, linear: true };
     }
-    parseTypeDecl() {
+    typeAssumptionPolicy() {
+        if (this.typeAssumptionIntegrityReader === undefined)
+            this.typeAssumptionIntegrityReader = createTypeAssumptionIntegrityReader();
+        return this.typeAssumptionIntegrityReader;
+    }
+    refuseTypeAssumption(loc, message) {
+        this.emit("FUNGI-CONTRACT-031", "TYPE_ASSUMPTION_INVALID", message, loc,
+            "Use a complete type alias or assuming(flowRef, \"claim\") declaration.");
+        return { kind: "identifier", value: "unsupported:type-assumption-integrity", location: loc };
+    }
+    discardTypeAssumptionLine() {
+        let depth = 0;
+        while (!this.isEof()) {
+            const t = this.current();
+            if (depth === 0 && (t.kind === "newline" || this.currentIs("symbol", "}"))) break;
+            if (this.currentIs("symbol", "{")) depth++;
+            if (this.currentIs("symbol", "}")) depth--;
+            this.advance();
+        }
+    }
+    nextLineStartsDeclaration(index) {
+        let i = index + 1;
+        while (i < this.tokens.length && (this.tokens[i].kind === "newline" || isTypeComment(this.tokens[i]))) i++;
+        const t = this.tokens[i];
+        return !!t && t.kind === "keyword" &&
+            ["type", "record", "enum", "flow", "pure", "secure", "guarded", "import", "export"].includes(t.value);
+    }
+    parseBoundedAliasType() {
+        const saved = this.tokens;
+        let angles = 0;
+        let parens = 0;
+        let limit = saved.length;
+        const first = this.current();
+        const isView = (first.kind === "identifier" || first.kind === "keyword") && first.value === "view";
+        for (let i = this.pos; i < saved.length; i++) {
+            const t = saved[i];
+            if (t.kind === "eof" || (t.kind === "symbol" && (t.value === "{" || t.value === "}"))) {
+                limit = i;
+                break;
+            }
+            if (t.kind === "newline") {
+                if (angles <= 0 && parens <= 0) {
+                    limit = i;
+                    break;
+                }
+                if (this.nextLineStartsDeclaration(i)) {
+                    limit = i;
+                    break;
+                }
+            }
+            if (t.kind === "operator" && t.value === "<") angles++;
+            if (t.kind === "operator" && t.value === ">") angles--;
+            if (isView && t.kind === "symbol" && t.value === "(") parens++;
+            if (isView && t.kind === "symbol" && t.value === ")") parens--;
+        }
+        const end = saved[limit] ?? { kind: "eof", value: "", line: 0, column: 0, endLine: 0, endColumn: 0, start: 0, end: 0 };
+        try {
+            this.tokens = saved.slice(0, limit);
+            this.tokens.push({ ...end, kind: "eof" });
+            return this.parseTypeRef();
+        } finally {
+            this.tokens = saved;
+        }
+    }
+    parseTypeDecl(nested = false) {
         const loc = this.loc();
         this.advance(); // consume "type"
-        const name = this.current().kind === "identifier" ? this.current().value : "<unknown>";
-        if (this.current().kind === "identifier")
+        const nameToken = this.current().kind === "identifier" ? this.current() : undefined;
+        const name = nameToken !== undefined ? nameToken.value : "<unknown>";
+        if (nameToken !== undefined)
             this.advance();
         // Block-bodied product types are declared with `record`, never `type`.
-        // The old branch silently discarded every field and returned a usable,
-        // fieldless typeDecl. That was a fail-open semantic erasure: later passes
-        // could accept the name while having no schema to check. Consume the body
-        // once for recovery, but return a non-authorizing error node.
         if (this.currentIs("symbol", "{")) {
-            this.emit("FUNGI-PARSE-007", "BLOCK_TYPE_REQUIRES_RECORD", `Block-bodied type '${name}' is not a type alias. Write 'record ${name} { ... }' for a product type.`, loc, `Replace 'type ${name} { ... }' with 'record ${name} { ... }', or write 'type ${name} = TypeRef'.`);
+            this.emit("FUNGI-PARSE-007", "BLOCK_TYPE_REQUIRES_RECORD", "Block-bodied type '" + name + "' is not a type alias. Write 'record " + name + " { ... }' for a product type.", loc, "Replace 'type " + name + " { ... }' with 'record " + name + " { ... }', or write 'type " + name + " = TypeRef'.");
             this.skipBalancedBraces();
-            return { kind: "identifier", value: `invalid:type:${name}`, location: loc };
+            return { kind: "identifier", value: "invalid:type:" + name, location: loc,
+                children: [{ kind: "identifier", value: "unsupported:type-assumption-integrity", location: loc }] };
         }
         // `type Name = TypeRef` — alias form; capture the RHS as a child typeRef
         // This is critical for Phase 9A-2 branded type detection:
@@ -6068,18 +6150,63 @@ class Parser {
         if (this.currentIs("operator", "=")) {
             this.advance(); // consume "="
             this.skipNewlines();
-            const aliasType = this.parseTypeRef();
-            // Skip any remaining tokens on this line (trailing comments, etc.)
-            while (!this.isEof() && this.current().kind !== "newline") {
+            const start = this.pos;
+            const aliasType = this.parseBoundedAliasType();
+            const input = this.tokens.slice(start, this.pos);
+            let verdict;
+            if ((aliasType.value === "enum" || aliasType.value === "record") && this.currentIs("symbol", "{")) {
                 this.advance();
+                const bodyStart = this.pos;
+                let depth = 0;
+                let closed = false;
+                while (!this.isEof()) {
+                    if (this.currentIs("symbol", "}")) {
+                        if (depth === 0) {
+                            closed = true;
+                            break;
+                        }
+                        depth--;
+                    } else if (this.currentIs("symbol", "{")) {
+                        depth++;
+                    } else if (this.current().kind === "newline" && this.nextLineStartsDeclaration(this.pos)) {
+                        break;
+                    }
+                    this.advance();
+                }
+                const body = this.tokens.slice(bodyStart, this.pos);
+                if (closed) this.advance();
+                const result = this.typeAssumptionPolicy().inline(aliasType.value, nameToken, body, this.subblockNextToken(), nested, closed);
+                verdict = result.verdict;
+                if (verdict === 1) {
+                    aliasType.children = result.members.map(member => {
+                        const { token, ...rest } = member;
+                        return { ...rest, location: {
+                            file: this.file, line: token.line, column: token.column, offset: token.start,
+                            endLine: token.endLine, endColumn: token.endColumn, endOffset: token.end,
+                            length: token.end - token.start,
+                        } };
+                    });
+                }
+                if (aliasType.value === "record" && body.length > 0) {
+                    let fields = 0;
+                    for (const t of body) if (t.kind === "symbol" && t.value === ":") fields++;
+                    if (fields > MAX_RECORD_FIELDS)
+                        this.emit("FUNGI-PARSE-008", "RECORD_FIELD_CEILING",
+                            "Type declaration '" + name + "' exceeds the maximum of " + MAX_RECORD_FIELDS + " fields; surplus fields are non-authorizing.",
+                            loc, "Split the record into bounded components of at most 64 fields.");
+                }
+            } else {
+                verdict = this.typeAssumptionPolicy().alias(nameToken, input, this.subblockNextToken(), nested);
             }
+            if (verdict !== 1) {
+                this.discardTypeAssumptionLine();
+                return this.refuseTypeAssumption(loc, "Type declaration '" + name + "' must define one complete type alias without unrecognized or trailing content.");
+            }
+            while (isTypeComment(this.current())) this.advance();
             return { kind: "typeDecl", value: name, location: loc, children: [aliasType] };
         }
-        // Fallback: skip to end of line
-        while (!this.isEof() && this.current().kind !== "newline") {
-            this.advance();
-        }
-        return { kind: "typeDecl", value: name, location: loc };
+        this.discardTypeAssumptionLine();
+        return this.refuseTypeAssumption(loc, "Type declaration '" + name + "' must use 'type Name = TypeRef'.");
     }
     parseRecordDecl() {
         const loc = this.loc();

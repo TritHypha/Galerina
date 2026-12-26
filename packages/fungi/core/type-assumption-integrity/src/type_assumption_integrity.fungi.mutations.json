@@ -1,0 +1,1130 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "type-assumption-integrity",
+      "source": "type_assumption_integrity.fungi",
+      "tests": [
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            -1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            0,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            2,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            3,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            4,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taCheckK3",
+          "args": [
+            5,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taExitK3",
+          "args": [
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "taExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "taExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "taCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M2",
+          "claim": "taCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M3",
+          "claim": "taCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 3 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M4",
+          "claim": "taCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M5",
+          "claim": "taCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 1 }\n  if complete == 1 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M6",
+          "claim": "taCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M7",
+          "claim": "taCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow taCheckK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit type aliases, inline type bodies and assumptions only when valid and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M8",
+          "claim": "taExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow taExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow taExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M9",
+          "claim": "taExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow taExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow taExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return 1\n  }\n}\n"
+        }
+      ],
+      "requireAllClasses": false
+    }
+  ]
+}

@@ -12,6 +12,7 @@ import { createGirContractSetsReader } from "../../gir-contract-sets/host/index.
 import { createGirContractContentReader } from "../../gir-contract-content/host/index.mjs";
 import { checkResponseDenials } from "../../response-denial/host/index.mjs";
 import { assertAccessScope } from "../../module-access-scope/host/index.mjs";
+import { copyTypeDeclarations } from "../../type-assumption-integrity/host/index.mjs";
 
 export const GIR_SCHEMA_VERSION = "fungi.gir.v1";
 
@@ -619,6 +620,11 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
   while (pending.length > 0) {
     const node = pending.pop();
     if (!node || typeof node !== "object") continue;
+    if (node.kind === "identifier" && node.value === "unsupported:type-assumption-integrity") {
+      const error = new Error("unsupported or malformed type or assumption declaration");
+      error.code = "FUNGI-CONTRACT-031";
+      throw error;
+    }
     if (node.kind === "identifier" && node.value === "unsupported:contract-subblock-integrity") {
       const error = new Error("unsupported or malformed contract section content");
       error.code = "FUNGI-CONTRACT-030";
@@ -647,6 +653,8 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
   for (const r of effectResults ?? []) {
     if (r && typeof r.flowName === "string") resultByFlow[r.flowName] = r;
   }
+
+  const typeDeclarations = copyTypeDeclarations((ast?.children ?? []).filter(child => child && child.kind === "typeDecl"), true);
 
   const entryPoints = [];
   for (const child of ast?.children ?? []) {
@@ -748,6 +756,7 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
       generatedAt: new Date().toISOString(),
       flows: girFlows,
       entryPoints,
+      ...(typeDeclarations.length > 0 ? { typeDeclarations } : {}),
       ...(opts.sourceHash !== undefined ? { sourceHash: opts.sourceHash } : {}),
     },
     diagnostics: [],

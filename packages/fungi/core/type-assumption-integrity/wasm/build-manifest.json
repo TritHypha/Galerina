@@ -1,0 +1,22 @@
+{
+  "schema": "galerina.type-assumption-integrity.v1",
+  "imports": 0,
+  "exports": [
+    "taCheckK3",
+    "taExitK3"
+  ],
+  "artifacts": {
+    "src/type_assumption_integrity.fungi": {
+      "bytes": 721,
+      "sha256": "9f6c04ef40710fde4d48cd0b902fb1c171a561cb19f37d19676a778f8a44df12"
+    },
+    "wasm/type_assumption_integrity.wat": {
+      "bytes": 1104,
+      "sha256": "1bdff18ca26c0a3bb7dc6a129d0eaf1c86f3dc34e0b9475837770e474a0f848c"
+    },
+    "wasm/type_assumption_integrity.wasm": {
+      "bytes": 152,
+      "sha256": "878beed07bc621012a66bdc2b14abf31d950a26e731cbfe2f74be0afac204bd1"
+    }
+  }
+}

@@ -5,6 +5,7 @@
 import { createHash } from "node:crypto";
 import { createGirContractContentUpgradeCheck } from "../../gir-contract-content/host/index.mjs";
 import { assertNoModuleAccessInGir, hasUnscopedGirAccess } from "../../module-access-scope/host/index.mjs";
+import { copyTypeDeclarations } from "../../type-assumption-integrity/host/index.mjs";
 import { girV2Policy, withStagedUtf16, isMapSnapshot, mapSnapshot, b } from "./_k3.mjs";
 import {
   GIR_SCHEMA_VERSION,
@@ -330,6 +331,7 @@ export function upgradeGirV1ToV2(v1Gir) {
     ...(v1Gir.sourceHash !== undefined ? { sourceHash: v1Gir.sourceHash } : {}),
     flows: upgradedFlows,
     entryPoints: upgradedEntryPoints,
+    ...(v1Gir.typeDeclarations !== undefined ? { typeDeclarations: copyTypeDeclarations(v1Gir.typeDeclarations) } : {}),
     regions: [],
     linkTable: [],
     budgetEnvelope: { ...DEFAULT_GIR_V2_BUDGET_ENVELOPE },
@@ -405,6 +407,7 @@ export function downgradeGirV2ToV1(v2Gir) {
     ...(v2Gir.generatedAt !== undefined ? { generatedAt: v2Gir.generatedAt } : {}),
     flows: v1Flows,
     entryPoints: [...v2Gir.entryPoints],
+    ...(v2Gir.typeDeclarations !== undefined ? { typeDeclarations: copyTypeDeclarations(v2Gir.typeDeclarations) } : {}),
     ...(v2Gir.sourceHash !== undefined ? { sourceHash: v2Gir.sourceHash } : {}),
   };
 }
