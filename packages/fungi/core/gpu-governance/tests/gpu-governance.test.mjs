@@ -297,8 +297,8 @@ describe("7. Anti-Vacuity Mutants (Every Core Guard Must Be Caught)", () => {
     },
     {
       name: "M4: drop early soft-taper thermal shrink (t1204u)",
-      find: "if tempC > taperStartTempC {",
-      replace: "if tempC > maxTempC { // MUTANT M4: early taper disabled",
+      find: "if tempC <= taperStartTempC { return 100 }",
+      replace: "if tempC <= maxTempC { return 100 } // MUTANT M4: early taper disabled",
       probe: (exp) => {
         const atStart = exp.planGpuDispatchSlice(1, 60, 60, 68, 90, 120, 16, 16);
         const nearCap = exp.planGpuDispatchSlice(1, 67, 60, 68, 90, 120, 16, 16);

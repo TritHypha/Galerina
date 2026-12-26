@@ -1,0 +1,107 @@
+{
+  "schema": "galerina.wasm-manifest.v1",
+  "package": "@galerina/runtime-invariants",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "artifacts": {
+    "wasm/hardware_supervisor.wasm": {
+      "bytes": 494,
+      "sha256": "40f7b958e2eb495fbf7e498b85a61977b46a2e4cc7e7178f3dee6d81d3209563",
+      "imports": 0,
+      "source": "hardware_supervisor.fungi",
+      "sourceSha256": "ba3502bd10bb1a49eeacb86a06b3ed2a74eea8b5ea54837386b8528f48884810"
+    },
+    "wasm/job_snapshot_epoch.wasm": {
+      "bytes": 416,
+      "sha256": "5006fde26ee822732be30a573a9ed8b5e5045f4b922d2478ba28e0c3a4d37165",
+      "imports": 0,
+      "source": "job_snapshot_epoch.fungi",
+      "sourceSha256": "8e73276ac84a4c08528bad8928e1fee3922bd4e4c9c527ee274172ed0ba9403b"
+    },
+    "wasm/k3_external_effect.wasm": {
+      "bytes": 646,
+      "sha256": "2db53634898a968ea58b3b07c616cc6ab4084514be46569ff9a8c96273eb663a",
+      "imports": 0,
+      "source": "k3_external_effect.fungi",
+      "sourceSha256": "5bff3e7a727ed88dd6309b4c6ad60c48950e67fa709127025b574164b25a4cb1"
+    },
+    "wasm/receipt_ledger.wasm": {
+      "bytes": 676,
+      "sha256": "dbd76e22ea1a3c3ac03c37dc50c4823ae07c8d88fbaf4e5100656d92673605d1",
+      "imports": 0,
+      "source": "receipt_ledger.fungi",
+      "sourceSha256": "75b4225f6fbf0f90e78957c0436926a795a677eda52569237a282dd8ded66461"
+    },
+    "wasm/scoped_worker_group.wasm": {
+      "bytes": 868,
+      "sha256": "ed6bf20e37188aedfa2dd8a8bda78765a538cdc37ab5cc53d2662d22807f0587",
+      "imports": 0,
+      "source": "scoped_worker_group.fungi",
+      "sourceSha256": "799b62353c53e120301e3b9e460da1b719d241310ee6c37867bf2b945e5a9a52"
+    },
+    "wasm/tagged_metric_clocks.wasm": {
+      "bytes": 860,
+      "sha256": "31c45e8113e727d54230197a8693d8a7297d9f46f774258176944a73d6362227",
+      "imports": 0,
+      "source": "tagged_metric_clocks.fungi",
+      "sourceSha256": "91319c67de06d1a7268276da5d970a8fa7e850ddc4d8b672590cd85f19a181ab"
+    },
+    "wasm/test_attestation_gate.wasm": {
+      "bytes": 336,
+      "sha256": "d51bae4dba9badc2f8b16e69989d60ffda0afbccabe28e8b08ceef85fc0c712b",
+      "imports": 0,
+      "source": "test_attestation_gate.fungi",
+      "sourceSha256": "9718d1494f86b59bb11699044cb6fae61f3d5845d82ec6287ecd5873f8a9c49a"
+    }
+  },
+  "modules": {
+    "hardware_supervisor": [
+      "admitWorkerTokenK3",
+      "evaluateSupervisorTreeK3",
+      "nextSupervisorLatchState",
+      "supervisorWorkerExit"
+    ],
+    "job_snapshot_epoch": [
+      "admitSnapshotVerificationK3",
+      "checkExternalEpochFreshnessK3",
+      "validateJobSnapshotTokenK3"
+    ],
+    "k3_external_effect": [
+      "admitConfirmedLedgerWriteK3",
+      "classifyExternalEffectOutcomeK3",
+      "reconcileExternalEffectK3",
+      "validateFinalEffectStatusK3"
+    ],
+    "receipt_ledger": [
+      "__fungi_trap_reason_clear",
+      "__fungi_trap_reason_get",
+      "routeReceiptStorageBucketK3",
+      "validatePauseHistogramConservationK3",
+      "validateReceiptCompletenessK3"
+    ],
+    "scoped_worker_group": [
+      "__fungi_trap_reason_clear",
+      "__fungi_trap_reason_get",
+      "admitComputeDispatchInScopeK3",
+      "admitFinalReceiptWriteK3",
+      "scheduleVerificationLaneK3",
+      "validateScopePhaseTransitionK3"
+    ],
+    "tagged_metric_clocks": [
+      "__fungi_trap_reason_clear",
+      "__fungi_trap_reason_get",
+      "computeCombinedWallRate",
+      "computeTaggedRatePerSec",
+      "computeWorkerActiveDutyPct",
+      "validateRateUnitBindingK3"
+    ],
+    "test_attestation_gate": [
+      "evaluatePrivilegedExecutionGateK3",
+      "verifyAttestationK3"
+    ]
+  }
+}

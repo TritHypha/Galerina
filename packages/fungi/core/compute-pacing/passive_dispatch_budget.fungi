@@ -33,16 +33,12 @@ contract {
   if sliceMs > 100 { return -1 }
   if thermal == -1 { return -1 }
   if thermal == 0 { return 0 }
-  if requestedCpu == 0 {
-    if requestedGpu == 0 { return -1 }
-  }
+  if requestedCpu == 0 && requestedGpu == 0 { return -1 }
   if activeCpu + requestedCpu > logicalThreads / 2 { return -1 }
   if cpuLoadPct > 50 { return -1 }
   if (activeCpu + requestedCpu) * 100 > (50 - cpuLoadPct) * logicalThreads { return -1 }
   if activeGpu + requestedGpu > 1 { return -1 }
-  if requestedGpu == 1 {
-    if sliceMs > 20 { return -1 }
-  }
+  if requestedGpu == 1 && sliceMs > 20 { return -1 }
   return 1
 }
 

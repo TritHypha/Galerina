@@ -173,48 +173,18 @@ contract {
   if maxPowerW > 2000 { return 0 }
   if powerW > maxPowerW { return 0 }
 
-  mut baseSliceMs: Int = requestedSliceMs
-  if baseSliceMs > maxSliceMs {
-    baseSliceMs = maxSliceMs
-  }
-
-  mut thermalScalePct: Int = 100
-  if tempC > taperStartTempC {
-    let taperSpan: Int = maxTempC - taperStartTempC
-    let remaining: Int = maxTempC - tempC
-    if taperSpan >= 1 {
-      let scaled: Int = remaining * 75
-      thermalScalePct = 25 + scaled / taperSpan
-    }
-  }
-
-  mut powerScalePct: Int = 100
-  let powerTaperStartW: Int = (maxPowerW * 80) / 100
-  if powerW > powerTaperStartW {
-    let powerSpan: Int = maxPowerW - powerTaperStartW
-    let powerRem: Int = maxPowerW - powerW
-    if powerSpan >= 1 {
-      let pScaled: Int = powerRem * 50
-      powerScalePct = 50 + pScaled / powerSpan
-    }
-    if powerSpan < 1 {
-      powerScalePct = 50
-    }
-  }
-
-  mut effectiveScalePct: Int = thermalScalePct
-  if powerScalePct < effectiveScalePct {
-    effectiveScalePct = powerScalePct
-  }
-
-  mut plannedMs: Int = (baseSliceMs * effectiveScalePct) / 100
-  if plannedMs < 1 {
-    plannedMs = 1
-  }
-  if plannedMs > baseSliceMs {
-    plannedMs = baseSliceMs
-  }
-  return plannedMs
+  let baseSliceMs: Int = gpuMinInt(requestedSliceMs, maxSliceMs)
+  let thermalScalePct: Int = gpuThermalScalePct(tempC, taperStartTempC, maxTempC)
+  let powerScalePct: Int = gpuPowerScalePct(powerW, maxPowerW)
+  if baseSliceMs < 1 { return 0 }
+  if baseSliceMs > 20 { return 0 }
+  let effectiveScalePct: Int = gpuMinInt(thermalScalePct, powerScalePct)
+  if effectiveScalePct < 1 { return 0 }
+  if effectiveScalePct > 100 { return 0 }
+  let rawPlannedMs: Int = (baseSliceMs * effectiveScalePct) / 100
+  if rawPlannedMs < 1 { return 1 }
+  if rawPlannedMs > baseSliceMs { return baseSliceMs }
+  return rawPlannedMs
 }
 
 /// recommendGpuDutyGapMs — Mandatory inter-slice duty-cycle gap (>= 5 ms) so
@@ -259,37 +229,11 @@ contract {
   if utilPct > maxUtilPct { return backoffGapMs }
 
   let extraSpan: Int = backoffGapMs - minGapMs
-  mut thermalGapMs: Int = minGapMs
-  if tempC > taperStartTempC {
-    let taperSpan: Int = maxTempC - taperStartTempC
-    let excess: Int = tempC - taperStartTempC
-    if taperSpan >= 1 {
-      let scaled: Int = excess * extraSpan
-      thermalGapMs = minGapMs + scaled / taperSpan
-    }
-  }
-
-  mut utilGapMs: Int = minGapMs
-  let utilTaperStart: Int = (maxUtilPct * 75) / 100
-  if utilPct > utilTaperStart {
-    let utilSpan: Int = maxUtilPct - utilTaperStart
-    let utilExcess: Int = utilPct - utilTaperStart
-    if utilSpan >= 1 {
-      let uScaled: Int = utilExcess * extraSpan
-      utilGapMs = minGapMs + (uScaled / utilSpan) / 2
-    }
-  }
-
-  mut gapMs: Int = thermalGapMs
-  if utilGapMs > gapMs {
-    gapMs = utilGapMs
-  }
-  if gapMs < minGapMs {
-    gapMs = minGapMs
-  }
-  if gapMs > backoffGapMs {
-    gapMs = backoffGapMs
-  }
+  let thermalGapMs: Int = gpuThermalGapMs(tempC, taperStartTempC, maxTempC, minGapMs, extraSpan)
+  let utilGapMs: Int = gpuUtilGapMs(utilPct, maxUtilPct, minGapMs, extraSpan)
+  let gapMs: Int = gpuMaxInt(thermalGapMs, utilGapMs)
+  if gapMs < minGapMs { return minGapMs }
+  if gapMs > backoffGapMs { return backoffGapMs }
   return gapMs
 }
 
@@ -387,9 +331,7 @@ contract {
 
   if sliceMs > 20 { return -1 }
   if dutyGapMs < 5 { return -1 }
-  if suspendWhileDesktopInUse == 1 {
-    if desktopInUse == 1 { return -1 }
-  }
+  if suspendWhileDesktopInUse == 1 && desktopInUse == 1 { return -1 }
   if nonWorkerCpuLoadPct > maxNonWorkerCpuPct { return -1 }
 
   return 1
@@ -420,9 +362,7 @@ contract {
 
   let energyTenUj: Int = avgPowerDeciW * elapsedTenthMs
   let intensity: Int = energyTenUj / functionalUnitsR
-  if avgPowerDeciW > 0 {
-    if intensity == 0 { return 1 }
-  }
+  if avgPowerDeciW > 0 && intensity == 0 { return 1 }
   return intensity
 }
 
@@ -489,4 +429,125 @@ contract {
   if wireVerdict == -1 { return -1 }
   if wireVerdict == -128 { return 0 }
   return 0
+}
+
+pure flow gpuMinInt(a: Int, b: Int) -> Int
+contract {
+  intent { "Return the smaller of two integers with explicit branch exits." }
+  effects {}
+}
+{
+  if a <= b { return a }
+  return b
+}
+
+pure flow gpuMaxInt(a: Int, b: Int) -> Int
+contract {
+  intent { "Return the larger of two integers with explicit branch exits." }
+  effects {}
+}
+{
+  if a >= b { return a }
+  return b
+}
+
+pure flow gpuThermalScalePct(tempC: Int, taperStartTempC: Int, maxTempC: Int) -> Int
+contract {
+  intent { "Compute thermal slice scale percentage (25..100) with explicit branch exits." }
+  effects {}
+}
+{
+  if tempC < 0 { return 25 }
+  if tempC > 130 { return 25 }
+  if taperStartTempC < 30 { return 25 }
+  if taperStartTempC > 110 { return 25 }
+  if maxTempC < 34 { return 25 }
+  if maxTempC > 115 { return 25 }
+  if tempC <= taperStartTempC { return 100 }
+  let taperSpan: Int = maxTempC - taperStartTempC
+  if taperSpan < 1 { return 100 }
+  if tempC >= maxTempC { return 25 }
+  let remaining: Int = maxTempC - tempC
+  let scaled: Int = remaining * 75
+  return 25 + scaled / taperSpan
+}
+
+pure flow gpuPowerScalePct(powerW: Int, maxPowerW: Int) -> Int
+contract {
+  intent { "Compute power slice scale percentage (50..100) with explicit branch exits." }
+  effects {}
+}
+{
+  if powerW < 0 { return 50 }
+  if powerW > 2000 { return 50 }
+  if maxPowerW < 1 { return 50 }
+  if maxPowerW > 2000 { return 50 }
+  if powerW > maxPowerW { return 50 }
+  let powerTaperStartW: Int = (maxPowerW * 80) / 100
+  if powerW <= powerTaperStartW { return 100 }
+  let powerSpan: Int = maxPowerW - powerTaperStartW
+  if powerSpan < 1 { return 50 }
+  let powerRem: Int = maxPowerW - powerW
+  let pScaled: Int = powerRem * 50
+  return 50 + pScaled / powerSpan
+}
+
+pure flow gpuThermalGapMs(
+  tempC: Int,
+  taperStartTempC: Int,
+  maxTempC: Int,
+  minGapMs: Int,
+  extraSpan: Int,
+) -> Int
+contract {
+  intent { "Compute thermal duty-cycle gap in ms with explicit branch exits." }
+  effects {}
+}
+{
+  if minGapMs < 5 { return 5000 }
+  if minGapMs > 5000 { return 5000 }
+  if extraSpan < 0 { return minGapMs }
+  if extraSpan > 30000 { return minGapMs }
+  if tempC < 0 { return minGapMs }
+  if tempC > 130 { return minGapMs }
+  if taperStartTempC < 30 { return minGapMs }
+  if taperStartTempC > 110 { return minGapMs }
+  if maxTempC < 34 { return minGapMs }
+  if maxTempC > 115 { return minGapMs }
+  if tempC <= taperStartTempC { return minGapMs }
+  let taperSpan: Int = maxTempC - taperStartTempC
+  if taperSpan < 1 { return minGapMs }
+  if tempC >= maxTempC { return minGapMs + extraSpan }
+  let excess: Int = tempC - taperStartTempC
+  let scaled: Int = excess * extraSpan
+  return minGapMs + scaled / taperSpan
+}
+
+pure flow gpuUtilGapMs(
+  utilPct: Int,
+  maxUtilPct: Int,
+  minGapMs: Int,
+  extraSpan: Int,
+) -> Int
+contract {
+  intent { "Compute utilization duty-cycle gap in ms with explicit branch exits." }
+  effects {}
+}
+{
+  if minGapMs < 5 { return 5000 }
+  if minGapMs > 5000 { return 5000 }
+  if extraSpan < 0 { return minGapMs }
+  if extraSpan > 30000 { return minGapMs }
+  if utilPct < 0 { return minGapMs }
+  if utilPct > 100 { return minGapMs }
+  if maxUtilPct < 1 { return minGapMs }
+  if maxUtilPct > 65 { return minGapMs }
+  if utilPct > maxUtilPct { return minGapMs }
+  let utilTaperStart: Int = (maxUtilPct * 75) / 100
+  if utilPct <= utilTaperStart { return minGapMs }
+  let utilSpan: Int = maxUtilPct - utilTaperStart
+  if utilSpan < 1 { return minGapMs }
+  let utilExcess: Int = utilPct - utilTaperStart
+  let uScaled: Int = utilExcess * extraSpan
+  return minGapMs + (uScaled / utilSpan) / 2
 }

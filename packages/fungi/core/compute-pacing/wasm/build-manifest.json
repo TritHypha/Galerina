@@ -1,0 +1,111 @@
+{
+  "schema": "galerina.wasm-manifest.v1",
+  "package": "@galerina/compute-pacing",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "artifacts": {
+    "wasm/async_epoch_thermal.wasm": {
+      "bytes": 617,
+      "sha256": "9aa1ea482cb402b8ec5d32cfe8984b7e81769435a611e394dac5392fcb711140",
+      "imports": 0,
+      "source": "async_epoch_thermal.fungi",
+      "sourceSha256": "c15d07e9e1f2ca057878d3222012e77db55d140d4a8e884cfbdf49f05b1add24"
+    },
+    "wasm/kernel_chunk_guard.wasm": {
+      "bytes": 683,
+      "sha256": "3f68abb83d3d4474710177aa13c62c782fe1753a5c10665cd6ee5bd69ad993d7",
+      "imports": 0,
+      "source": "kernel_chunk_guard.fungi",
+      "sourceSha256": "961f2fe183ff74851b939009febd1c86e3b1c46010b402fa62f5d9296b0edfc2"
+    },
+    "wasm/passive_dispatch_budget.wasm": {
+      "bytes": 792,
+      "sha256": "b6c472ae9d84032a6aa393fb8dc80929bf4aec3bc5351641397d3d5bd384afc2",
+      "imports": 0,
+      "source": "passive_dispatch_budget.fungi",
+      "sourceSha256": "3baf12ae15743f05433b4a5b228c0a1a094b513664fbcc50d04976a495be2e49"
+    },
+    "wasm/thermal_taper_controller.wasm": {
+      "bytes": 1175,
+      "sha256": "148911a74b37422438ee9158c423c77a31fe0af0edf8fa6bb0fee5816886aef6",
+      "imports": 0,
+      "source": "thermal_taper_controller.fungi",
+      "sourceSha256": "6a432e12939f2176ed55b25b3a5253e5a89052257ad8e3cbc28e83add4696217"
+    },
+    "wasm/thread_quota_politeness.wasm": {
+      "bytes": 1017,
+      "sha256": "9729ca3b53eca85f5b64249a195842081175c9d8aac664368d062b3c4e6eb96a",
+      "imports": 0,
+      "source": "thread_quota_politeness.fungi",
+      "sourceSha256": "e6f24220e3e4257d8a70e1e91aa7215d2c0b99992703a5e6f3646a263ce7c1b2"
+    },
+    "wasm/time_budget_slice.wasm": {
+      "bytes": 1008,
+      "sha256": "388db98a61bde0a076b44889fae40fe889e2357e979e7098b247849c8bac34c9",
+      "imports": 0,
+      "source": "time_budget_slice.fungi",
+      "sourceSha256": "343cd5eca5d2e2564d846ee61cbe96563426a4f23459747c8fe37434bb1f368b"
+    },
+    "wasm/worker_coordination.wasm": {
+      "bytes": 835,
+      "sha256": "359ee40fbe3d4ea3fd2110449b9d2e0ad24bd652b2a64f652f999342de46fc7c",
+      "imports": 0,
+      "source": "worker_coordination.fungi",
+      "sourceSha256": "86d0f21024d38a55d43bb2142f3388d02190dad4fae258f10a9fb29067db5f5c"
+    }
+  },
+  "modules": {
+    "async_epoch_thermal": [
+      "__fungi_trap_reason_clear",
+      "__fungi_trap_reason_get",
+      "admitWorkerBatchFromSnapshotK3",
+      "readAsyncSnapshotK3",
+      "validatePollCadenceK3"
+    ],
+    "kernel_chunk_guard": [
+      "__fungi_trap_reason_clear",
+      "__fungi_trap_reason_get",
+      "composeChunkAdmissionK3",
+      "validateChunkBoundsK3",
+      "validateControlPlaneOverheadK3"
+    ],
+    "passive_dispatch_budget": [
+      "__fungi_trap_reason_clear",
+      "__fungi_trap_reason_get",
+      "admitPassiveDispatchBudgetK3",
+      "validatePassiveSessionCadenceK3"
+    ],
+    "thermal_taper_controller": [
+      "__fungi_trap_reason_clear",
+      "__fungi_trap_reason_get",
+      "computeEffectiveTempC",
+      "evaluateThermalTaperVerdictK3",
+      "nextThermalHoldLatch",
+      "planThermalSleepMs",
+      "validateThermalTaperPolicyK3"
+    ],
+    "thread_quota_politeness": [
+      "__fungi_trap_reason_clear",
+      "__fungi_trap_reason_get",
+      "computeProjectedSystemCpuPct",
+      "planAllocatedWorkerThreads",
+      "validatePolitenessPolicyK3",
+      "validateThreadAllocationK3"
+    ],
+    "time_budget_slice": [
+      "__fungi_trap_reason_clear",
+      "__fungi_trap_reason_get",
+      "planTimeBudgetSliceUnits",
+      "validateBatchOverheadK3",
+      "validateTimeBudgetPolicyK3"
+    ],
+    "worker_coordination": [
+      "assessWorkerCoordinationK3",
+      "planLythWorkerQuotaK3"
+    ]
+  }
+}

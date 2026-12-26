@@ -1,0 +1,56 @@
+{
+  "schema": "galerina.wasm-manifest.v1",
+  "package": "@galerina/gpu-governance",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "artifacts": {
+    "wasm/gpu_governance.wasm": {
+      "bytes": 3280,
+      "sha256": "8abd044d1cffbea863e1ae606123d6f0c49a024fffdb0d93cf8fe83e7585e20f",
+      "imports": 0,
+      "source": "gpu_governance.fungi",
+      "sourceSha256": "184fba295270a1eda694fcaa986e7bcf798602e198443d2ed1d1d17f6fd88ce4"
+    },
+    "wasm/operational_energy.wasm": {
+      "bytes": 611,
+      "sha256": "6d5da804001704fdc9c22bfa2d03a9097a4f19f5a5bbea2f8f4c88aa348ab962",
+      "imports": 0,
+      "source": "review/operational_energy.fungi",
+      "sourceSha256": "ec028c899eb42c061550d65c9e2f816f0f7c65d34440f83613218792ec95efc6"
+    }
+  },
+  "modules": {
+    "gpu_governance": [
+      "__fungi_trap_reason_clear",
+      "__fungi_trap_reason_get",
+      "admitGpuCandidateK3",
+      "admitGpuVramBudget",
+      "auditCourteousComputeK3",
+      "auditOperationalEnergyBudgetK3",
+      "computeEnergyIntensity10uJ",
+      "evaluateGpuTelemetryK3",
+      "gpuMaxInt",
+      "gpuMinInt",
+      "gpuPowerScalePct",
+      "gpuThermalGapMs",
+      "gpuThermalScalePct",
+      "gpuUtilGapMs",
+      "internalVerdictToK3Wire",
+      "k3WireToInternalVerdict",
+      "planGpuDispatchSlice",
+      "recommendGpuDutyGapMs",
+      "validateGpuThermalPolicyK3"
+    ],
+    "operational_energy": [
+      "__fungi_trap_reason_clear",
+      "__fungi_trap_reason_get",
+      "energyReviewEvidenceK3",
+      "energyReviewExit",
+      "exactEnergyBudgetK3"
+    ]
+  }
+}

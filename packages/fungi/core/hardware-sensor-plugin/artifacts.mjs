@@ -9,7 +9,7 @@ function checked(file,hash){
  if(createHash("sha256").update(data).digest("hex")!==hash)throw Error("pin failure "+file);
  return data;
 }
-const ids=Object.freeze(JSON.parse(checked("native/manifest.json","019fb279ce1b21b4721d364632ae07d737bc77dc1d0abce55e88c8b9598b3489")).artifacts);
+const ids=Object.freeze(JSON.parse(checked("native/manifest.json","fb827d333d95626df37e1ee77fd516af3865784df8dec58a01f2e75ceb78e921")).artifacts);
 export function worker(){
  const file="native/sensor_worker.exe";checked(file,ids[file]);
  return fileURLToPath(new URL(file,import.meta.url));

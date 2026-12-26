@@ -6,7 +6,7 @@ import { availableParallelism } from 'node:os';
 import { isMainThread } from 'node:worker_threads';
 import { sensors } from '../hardware-sensor-plugin/index.mjs';
 
-const pin = '882e1f27bf11286c96c844aaa458b640695932cc4876583ae262bb89368738f7';
+const pin = 'b6c472ae9d84032a6aa393fb8dc80929bf4aec3bc5351641397d3d5bd384afc2';
 const bytes = readFileSync(new URL('./passive_dispatch_budget.wasm', import.meta.url));
 if (createHash('sha256').update(bytes).digest('hex') !== pin) throw Error('passive policy pin');
 const module = new WebAssembly.Module(bytes);

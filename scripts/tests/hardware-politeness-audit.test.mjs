@@ -48,7 +48,7 @@ test('aggregate dispatch budget is pinned to its source and fails closed', async
   const stored = readFileSync(new URL('compute-pacing/passive_dispatch_budget.wasm', core));
   const compiled = await compile(source, 'passive_dispatch_budget.fungi');
   assert.equal(sha(compiled.wasm), sha(stored));
-  assert.equal(sha(stored), '882e1f27bf11286c96c844aaa458b640695932cc4876583ae262bb89368738f7');
+  assert.equal(sha(stored), 'b6c472ae9d84032a6aa393fb8dc80929bf4aec3bc5351641397d3d5bd384afc2');
   const decide = compiled.exports.admitPassiveDispatchBudgetK3;
   const cadence = compiled.exports.validatePassiveSessionCadenceK3;
   assert.equal(typeof cadence, 'function');

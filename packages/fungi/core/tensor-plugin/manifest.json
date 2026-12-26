@@ -36,7 +36,13 @@
       "computeEnergyIntensity10uJ",
       "auditOperationalEnergyBudgetK3",
       "internalVerdictToK3Wire",
-      "k3WireToInternalVerdict"
+      "k3WireToInternalVerdict",
+      "gpuMinInt",
+      "gpuMaxInt",
+      "gpuThermalScalePct",
+      "gpuPowerScalePct",
+      "gpuThermalGapMs",
+      "gpuUtilGapMs"
     ],
     "memory_envelope": [
       "__fungi_trap_reason_get",
@@ -92,16 +98,16 @@
       "sha256": "9d037210ab744c56a939112eb9f9df081166452a653319c324d45bef5f9b7b72"
     },
     "../gpu-governance/gpu_governance.fungi": {
-      "bytes": 16583,
-      "sha256": "d88550c0ab579a6653cd41950a9219487de6d83e3a4c6c06a1a6ab65b0ee008b"
+      "bytes": 19130,
+      "sha256": "184fba295270a1eda694fcaa986e7bcf798602e198443d2ed1d1d17f6fd88ce4"
     },
     "wasm/gpu_governance.wat": {
-      "bytes": 26812,
-      "sha256": "4721d3aa09fcddd8c255fae93626ebc63a5b2a052fc04f440e7981792421e3ac"
+      "bytes": 32613,
+      "sha256": "c2e16ab57a628d90eedbb5cb028e4cd2f42f9394c69c5a4b21870c2d88aaf844"
     },
     "wasm/gpu_governance.wasm": {
-      "bytes": 2665,
-      "sha256": "77874244d7726c59fb55265e5c6249813d421cb536035c510bda1a43369d2f37"
+      "bytes": 3280,
+      "sha256": "8abd044d1cffbea863e1ae606123d6f0c49a024fffdb0d93cf8fe83e7585e20f"
     },
     "../memory-envelope/src/memory_envelope.fungi": {
       "bytes": 7006,
