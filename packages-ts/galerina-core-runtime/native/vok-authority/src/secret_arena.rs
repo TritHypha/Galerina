@@ -463,6 +463,108 @@ impl Drop for SecretArena {
     }
 }
 
+/// Process-wide accounting for secret arenas. The kernel's locked-memory
+/// counter is not relied upon: some kernels admit a second mapping without
+/// reporting any locked bytes.
+#[cfg(any(
+    test,
+    all(
+        target_os = "linux",
+        target_pointer_width = "64",
+        any(target_arch = "x86_64", target_arch = "aarch64")
+    )
+))]
+mod reservation_budget {
+    use super::{SecretArenaError, MAX_SECRET_ARENA_BYTES};
+    use std::sync::Mutex;
+
+    pub(super) struct Budget {
+        pub(super) charged: Mutex<usize>,
+    }
+
+    pub(super) fn rounded_charge(length: usize, page: usize) -> Result<usize, SecretArenaError> {
+        if length == 0 || length > MAX_SECRET_ARENA_BYTES {
+            return Err(SecretArenaError::InvalidLength);
+        }
+        if page == 0 {
+            return Err(SecretArenaError::PageSizeRefused);
+        }
+        let pages = length / page + usize::from(length % page != 0);
+        pages
+            .checked_mul(page)
+            .ok_or(SecretArenaError::InvalidLength)
+    }
+
+    pub(super) fn parse_limit(text: &str) -> Result<usize, SecretArenaError> {
+        let mut found = None;
+        for line in text.lines() {
+            if let Some(rest) = line.strip_prefix("Max locked memory") {
+                if !rest.starts_with(char::is_whitespace) || found.is_some() {
+                    return Err(SecretArenaError::MapRefused);
+                }
+                let fields: Vec<_> = rest.split_whitespace().collect();
+                if fields.len() != 3 || fields[2] != "bytes" {
+                    return Err(SecretArenaError::MapRefused);
+                }
+                let parse = |value: &str| -> Result<u64, SecretArenaError> {
+                    if value == "unlimited" {
+                        return Ok(u64::MAX);
+                    }
+                    if value.is_empty() || !value.bytes().all(|b| b.is_ascii_digit()) {
+                        return Err(SecretArenaError::MapRefused);
+                    }
+                    value.parse::<u64>().map_err(|_| SecretArenaError::MapRefused)
+                };
+                let soft = parse(fields[0])?;
+                let hard = parse(fields[1])?;
+                if soft > hard {
+                    return Err(SecretArenaError::MapRefused);
+                }
+                found = Some(usize::try_from(soft).unwrap_or(usize::MAX).min(MAX_SECRET_ARENA_BYTES));
+            }
+        }
+        found.ok_or(SecretArenaError::MapRefused)
+    }
+
+    impl Budget {
+        pub(super) const fn new() -> Self {
+            Self {
+                charged: Mutex::new(0),
+            }
+        }
+
+        pub(super) fn charge(&self, bytes: usize, limit: usize) -> Result<(), SecretArenaError> {
+            let mut charged = self
+                .charged
+                .lock()
+                .map_err(|_| SecretArenaError::MapRefused)?;
+            if bytes == 0 {
+                return Err(SecretArenaError::MapRefused);
+            }
+            let next = charged
+                .checked_add(bytes)
+                .ok_or(SecretArenaError::MapRefused)?;
+            if next > limit.min(MAX_SECRET_ARENA_BYTES) {
+                return Err(SecretArenaError::MapRefused);
+            }
+            *charged = next;
+            Ok(())
+        }
+
+        pub(super) fn refund(&self, bytes: usize) -> Result<(), ()> {
+            let mut charged = self.charged.lock().map_err(|_| ())?;
+            if bytes == 0 {
+                return Err(());
+            }
+            let next = charged.checked_sub(bytes).ok_or(())?;
+            *charged = next;
+            Ok(())
+        }
+    }
+
+    pub(super) static PROCESS: Budget = Budget::new();
+}
+
 #[cfg(all(
     target_os = "linux",
     target_pointer_width = "64",
@@ -501,10 +603,30 @@ mod linux {
         length: usize,
         fd: c_int,
         close_failed: bool,
+        charge: usize,
     }
 
     impl SecretMapping {
         pub(crate) fn reserve(length: usize) -> Result<Self, SecretArenaError> {
+            let charge = super::reservation_budget::rounded_charge(length, page_size()?)?;
+            let limits = std::fs::read_to_string("/proc/self/limits")
+                .map_err(|_| SecretArenaError::MapRefused)?;
+            let limit = super::reservation_budget::parse_limit(&limits)?;
+            super::reservation_budget::PROCESS.charge(charge, limit)?;
+            match Self::reserve_mapping(length, charge) {
+                Ok(mapping) => Ok(mapping),
+                Err(error) => {
+                    // A failed constructor aborts if it cannot close its own
+                    // descriptor, so its mapping is no longer retained here.
+                    if super::reservation_budget::PROCESS.refund(charge).is_err() {
+                        std::process::abort();
+                    }
+                    Err(error)
+                }
+            }
+        }
+
+        fn reserve_mapping(length: usize, charge: usize) -> Result<Self, SecretArenaError> {
             // SAFETY: Linux syscall 447 is memfd_secret on the two supported
             // 64-bit ABIs; O_CLOEXEC requests close-on-exec and takes no pointers.
             let fd = unsafe { syscall(SYS_MEMFD_SECRET, O_CLOEXEC) };
@@ -555,6 +677,7 @@ mod linux {
                 length,
                 fd,
                 close_failed: false,
+                charge,
             })
         }
 
@@ -627,6 +750,8 @@ mod linux {
                 self.close_failed = true;
                 return Err(());
             }
+            super::reservation_budget::PROCESS.refund(self.charge)?;
+            self.charge = 0;
             Ok(())
         }
     }
@@ -735,5 +860,98 @@ mod cleanup_history_tests {
             arena.record_cleanup_success(),
             Err(SecretArenaError::CleanupFailed)
         );
+    }
+}
+
+#[cfg(test)]
+mod reservation_budget_tests {
+    use super::reservation_budget::{parse_limit, rounded_charge, Budget};
+    use super::{SecretArenaError, MAX_SECRET_ARENA_BYTES};
+    use std::sync::{Arc, Barrier};
+
+    #[test]
+    fn reservation_charges_are_page_rounded_and_bounded() {
+        assert_eq!(rounded_charge(1, 4096), Ok(4096));
+        assert_eq!(rounded_charge(4096, 4096), Ok(4096));
+        assert_eq!(rounded_charge(4097, 4096), Ok(8192));
+        assert_eq!(rounded_charge(MAX_SECRET_ARENA_BYTES, 4096), Ok(MAX_SECRET_ARENA_BYTES));
+        assert_eq!(rounded_charge(0, 4096), Err(SecretArenaError::InvalidLength));
+        assert_eq!(rounded_charge(MAX_SECRET_ARENA_BYTES + 1, 4096), Err(SecretArenaError::InvalidLength));
+        assert_eq!(rounded_charge(1, 0), Err(SecretArenaError::PageSizeRefused));
+    }
+
+    #[test]
+    fn reservation_limits_fail_closed_on_missing_or_malformed_evidence() {
+        assert_eq!(parse_limit("Max locked memory         8192  16384 bytes\n"), Ok(8192));
+        assert_eq!(parse_limit("Max locked memory unlimited unlimited bytes\n"), Ok(MAX_SECRET_ARENA_BYTES));
+        assert_eq!(parse_limit("Max locked memory 134217728 134217728 bytes\n"), Ok(MAX_SECRET_ARENA_BYTES));
+        assert_eq!(parse_limit("Max locked memory 0 0 bytes\n"), Ok(0));
+        for bad in [
+            "",
+            "Max locked memory 1 bytes",
+            "Max locked memory -1 8 bytes",
+            "Max locked memory 9 8 bytes",
+            "Max locked memory 1 8 pages",
+            "Max locked memory 1 8 bytes\nMax locked memory 1 8 bytes",
+            "Max locked memory 999999999999999999999 8 bytes",
+        ] {
+            assert_eq!(parse_limit(bad), Err(SecretArenaError::MapRefused), "{bad}");
+        }
+    }
+
+    #[test]
+    fn reservation_budget_retains_charges_until_refund_and_refuses_excess() {
+        let budget = Budget::new();
+        assert_eq!(budget.charge(8192, 12288), Ok(()));
+        assert_eq!(budget.charge(8192, 12288), Err(SecretArenaError::MapRefused));
+        assert_eq!(budget.charge(4096, 12288), Ok(()));
+        assert_eq!(budget.charge(1, 12288), Err(SecretArenaError::MapRefused));
+        assert_eq!(budget.refund(12289), Err(()));
+        assert_eq!(budget.refund(0), Err(()));
+        assert_eq!(budget.charge(4096, 8192), Err(SecretArenaError::MapRefused));
+        assert_eq!(budget.refund(8192), Ok(()));
+        assert_eq!(budget.charge(8192, 12288), Ok(()));
+        assert_eq!(budget.refund(12288), Ok(()));
+        assert_eq!(budget.charge(MAX_SECRET_ARENA_BYTES, usize::MAX), Ok(()));
+        assert_eq!(budget.charge(1, usize::MAX), Err(SecretArenaError::MapRefused));
+        assert_eq!(budget.charge(usize::MAX, usize::MAX), Err(SecretArenaError::MapRefused));
+        assert_eq!(budget.refund(MAX_SECRET_ARENA_BYTES), Ok(()));
+    }
+
+    #[test]
+    fn concurrent_reservations_admit_only_one_full_arena() {
+        let budget = Arc::new(Budget::new());
+        let start = Arc::new(Barrier::new(8));
+        let workers: Vec<_> = (0..8)
+            .map(|_| {
+                let budget = Arc::clone(&budget);
+                let start = Arc::clone(&start);
+                std::thread::spawn(move || {
+                    start.wait();
+                    budget.charge(MAX_SECRET_ARENA_BYTES, MAX_SECRET_ARENA_BYTES).is_ok()
+                })
+            })
+            .collect();
+        let admitted = workers
+            .into_iter()
+            .map(|worker| usize::from(worker.join().expect("reservation worker")))
+            .sum::<usize>();
+        assert_eq!(admitted, 1);
+        assert_eq!(budget.refund(MAX_SECRET_ARENA_BYTES), Ok(()));
+    }
+
+    #[test]
+    fn poisoned_reservation_budget_refuses_new_charges_and_refunds() {
+        let budget = Arc::new(Budget::new());
+        assert_eq!(budget.charge(4096, 8192), Ok(()));
+        let other = Arc::clone(&budget);
+        let result = std::thread::spawn(move || {
+            let _guard = other.charged.lock().expect("lock budget");
+            panic!("poison reservation budget");
+        })
+        .join();
+        assert!(result.is_err());
+        assert_eq!(budget.charge(4096, 8192), Err(SecretArenaError::MapRefused));
+        assert_eq!(budget.refund(4096), Err(()));
     }
 }

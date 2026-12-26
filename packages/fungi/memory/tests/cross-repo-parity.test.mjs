@@ -195,8 +195,15 @@ test("live read-only M01-M20 cross-repo parity (Galerina <-> SLIDE <-> lyth-weav
   assert.equal(report.lythHeadMatchesExpected, true);
   assert.equal(report.k3WireChecked, 4);
   assert.equal(report.mInvariantsChecked, 20);
-  assert.equal(report.mDefinedCount, 7);
-  assert.equal(report.mHonestUnknownCount, 13);
+  assert.equal(report.mDefinedCount, 4);
+  assert.equal(report.mHonestUnknownCount, 16);
+  assert.equal(report.behaviouralClosure, 1);
+  assert.ok(report.liveCrossRepositoryChecks > 0);
+  assert.equal(report.fullLifecycleParity, 0);
+  for (const row of report.invariants) {
+    assert.equal(row.localBehaviour, 1, row.code);
+    assert.ok(row.localChecks > 0, row.code);
+  }
   assert.equal(report.mismatches, 0);
   assert.equal(report.verdict, 1);
 

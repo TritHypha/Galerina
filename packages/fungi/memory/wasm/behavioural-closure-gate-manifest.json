@@ -1,0 +1,36 @@
+{
+  "schema": "galerina.memory.behavioural-closure-gate.v1",
+  "rd": "TODO-5-6",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "closureCombineK3",
+    "closureCompareK3",
+    "closureStepK3",
+    "closureRangeK3",
+    "closureWidthContainsK3",
+    "closureWidthK3",
+    "closureDecodeTritK3",
+    "closureTritCanonicalK3",
+    "closureCopyAdmitK3",
+    "closureWipeK3",
+    "closureReleaseK3",
+    "closureFinishK3",
+    "closureHistoricalPinK3"
+  ],
+  "artifacts": {
+    "src/behavioural-closure-gate.fungi": {
+      "bytes": 5156,
+      "sha256": "69ee7e1edf2049e6b5f35ec3dcc1b8900528ecb355c3312e6a8c8a98fff4c373"
+    },
+    "wasm/behavioural_closure_gate.wat": {
+      "bytes": 12599,
+      "sha256": "efe2dc00e9fdbb552df0c843d6dce963f42eb0647002bfad34fb56ef2880017a"
+    },
+    "wasm/behavioural_closure_gate.wasm": {
+      "bytes": 1302,
+      "sha256": "4a7a710891ca71bc0d02dac99aa64f88b3c5ee4bb7e94da1c5df98aeeeccfcd0"
+    }
+  }
+}

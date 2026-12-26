@@ -1,0 +1,182 @@
+@version 1
+
+/// Slice 15: bounded behavioural reconciliation. Verification only; grants no deployment authority.
+/// +1 verified, 0 unknown and withheld, -1 deny.
+
+pure flow closureCombineK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine verification evidence; denial dominates and only two verified values proceed." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left != 1 { return 0 }
+  if right != 1 { return 0 }
+  return 1
+}
+
+pure flow closureCompareK3(actual: Int, expected: Int) -> Int
+contract {
+  intent { "Verify agreement between two K3 verdicts; agreement about a refusal does not admit the underlying operation." }
+  effects {}
+}
+{
+  if actual < -1 { return -1 }
+  if actual > 1 { return -1 }
+  if expected < -1 { return -1 }
+  if expected > 1 { return -1 }
+  if actual != expected { return -1 }
+  return 1
+}
+
+pure flow closureStepK3(previous: Int, id: Int, checked: Int) -> Int
+contract {
+  intent { "Require each lifecycle obligation once, in order, with at least one executed comparison." }
+  effects {}
+}
+{
+  if previous < 0 { return -1 }
+  if previous >= 20 { return -1 }
+  if id != previous + 1 { return -1 }
+  if checked < 1 { return 0 }
+  return 1
+}
+
+pure flow closureRangeK3(value: Int, low: Int, high: Int) -> Int
+contract {
+  intent { "Check inclusive integer bounds." }
+  effects {}
+}
+{
+  if value < low { return -1 }
+  if value > high { return -1 }
+  return 1
+}
+
+pure flow closureWidthContainsK3(value: Int, width: Int) -> Int
+contract {
+  intent { "Check a value against a supported signed width; unsupported widths remain unknown." }
+  effects {}
+}
+{
+  match width {
+    8 => return closureRangeK3(value, -128, 127)
+    16 => return closureRangeK3(value, -32768, 32767)
+    32 => return 1
+    _ => return 0
+  }
+}
+
+pure flow closureWidthK3(value: Int, source: Int, destination: Int, evidence: Int) -> Int
+contract {
+  intent { "Admit a width conversion only when both source and destination represent the exact value." }
+  effects {}
+}
+{
+  if evidence != 1 { return 0 }
+  let fromV: Int = closureWidthContainsK3(value, source)
+  if fromV != 1 { return fromV }
+  return closureWidthContainsK3(value, destination)
+}
+
+pure flow closureDecodeTritK3(byte: Int) -> Int
+contract {
+  intent { "Decode one unsigned wire byte; malformed bytes withhold as unknown." }
+  effects {}
+}
+{
+  match byte {
+    1 => return 1
+    255 => return -1
+    _ => return 0
+  }
+}
+
+pure flow closureTritCanonicalK3(byte: Int) -> Int
+contract {
+  intent { "Distinguish the three canonical wire bytes, including canonical unknown, from malformed bytes." }
+  effects {}
+}
+{
+  match byte {
+    1 => return 1
+    128 => return 1
+    255 => return 1
+    _ => return -1
+  }
+}
+
+pure flow closureCopyAdmitK3(identity: Int, active: Int, bytes: Int, usedBytes: Int, maxBytes: Int, copies: Int, maxCopies: Int) -> Int
+contract {
+  intent { "Admit a tracked copy only for the live bound owner and within byte and copy limits." }
+  effects {}
+}
+{
+  if identity == -1 { return -1 }
+  if identity != 1 { return 0 }
+  if active != 1 { return -1 }
+  if bytes < 1 { return -1 }
+  if maxBytes < 1 { return -1 }
+  if usedBytes < 0 { return -1 }
+  if usedBytes > maxBytes { return -1 }
+  if maxCopies < 1 { return -1 }
+  if copies < 0 { return -1 }
+  if copies >= maxCopies { return -1 }
+  if bytes > maxBytes - usedBytes { return -1 }
+  return 1
+}
+
+pure flow closureWipeK3(identity: Int, active: Int, zeroReadback: Int) -> Int
+contract {
+  intent { "Retire a copy only for the bound active identity after every byte reads back as zero." }
+  effects {}
+}
+{
+  if identity == -1 { return -1 }
+  if identity != 1 { return 0 }
+  if active != 1 { return -1 }
+  if zeroReadback == -1 { return -1 }
+  if zeroReadback != 1 { return 0 }
+  return 1
+}
+
+pure flow closureReleaseK3(identity: Int, active: Int, outstanding: Int) -> Int
+contract {
+  intent { "Release the original only when the bound identity is active and no copy remains outstanding." }
+  effects {}
+}
+{
+  if identity == -1 { return -1 }
+  if identity != 1 { return 0 }
+  if active != 1 { return -1 }
+  if outstanding != 0 { return -1 }
+  return 1
+}
+
+pure flow closureFinishK3(covered: Int, lifecycle: Int, widths: Int, trits: Int, custody: Int) -> Int
+contract {
+  intent { "Confirm bounded local reconciliation only after all twenty obligations and every additional category are verified." }
+  effects {}
+}
+{
+  if lifecycle == -1 { return -1 }
+  if widths == -1 { return -1 }
+  if trits == -1 { return -1 }
+  if custody == -1 { return -1 }
+  if covered != 20 { return 0 }
+  return closureCombineK3(closureCombineK3(lifecycle, widths), closureCombineK3(trits, custody))
+}
+
+pure flow closureHistoricalPinK3(shipped: Int, normalized: Int, reproducible: Int, addedExports: Int) -> Int
+contract {
+  intent { "Confirm that a historical shipped pin is retained and that the rebuilt difference is limited to the two diagnostic exports." }
+  effects {}
+}
+{
+  if shipped == -1 { return -1 }
+  if normalized == -1 { return -1 }
+  if reproducible == -1 { return -1 }
+  if addedExports != 2 { return -1 }
+  return closureCombineK3(shipped, closureCombineK3(normalized, reproducible))
+}

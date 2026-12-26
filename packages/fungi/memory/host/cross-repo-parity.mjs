@@ -735,15 +735,53 @@ export async function verifyM01ToM20CrossRepoParity(options = {}) {
     if (m05Admit !== 1 || m05UntrackedDeny !== -1) mismatches += 1;
     if (m08Admit !== 1 || m08OverBoundDeny !== -1) mismatches += 1;
 
-    // 3. Full M01-M20 parity matrix (20 rows; honest UNKNOWN for undefined cross-repo predicates)
+    // 3. Live M01-M20 reconciliation. External repositories do not define
+    // every local lifecycle predicate; those rows remain UNKNOWN.
+    const closure = await import("./behavioural-closure.mjs");
+    const local = closure.runBehaviouralClosure();
+    const external = await closure.runCrossRepositoryClosure({ slideRoot, lythRoot });
+    if (local.k3 !== 1 || external.k3 !== 1) mismatches += 1;
+
+    const modules = closure.loadBehaviouralClosureModules();
+    if (modules.k3 !== 1) throw new Error("closure modules refused");
+    const lythManifest = await import(pathToFileURL(join(lythRoot, "tools/admission/manifests.ts")).href);
+    const encodedLimit = lythManifest.encodeWorkloadResourceCeiling({
+      resources: [
+        { resourceKind: "bytes", ceiling: 65536 },
+        { resourceKind: "steps", ceiling: 8 },
+      ],
+    });
+    if (encodedLimit.outcome !== "OK") throw new Error("Lyth resource ceiling refused");
+    const decodedLimit = lythManifest.decodeWorkloadResourceCeiling(encodedLimit.bytes);
+    if (decodedLimit.outcome !== "OK") throw new Error("Lyth resource ceiling refused");
+    let liveBytes = -1;
+    let liveSteps = -1;
+    for (const resource of decodedLimit.value.resources) {
+      if (resource.resourceKind === "bytes") liveBytes = resource.ceiling;
+      if (resource.resourceKind === "steps") liveSteps = resource.ceiling;
+    }
+    if (liveBytes !== 65536 || liveSteps !== 8) throw new Error("Lyth resource ceiling mismatch");
+
+    const bounded = (value, limit) => value <= limit ? 1 : -1;
+    const slideRange = (length, limit) => slideBounds.checkLinearRange({
+      indexType: "i32", start: 0n, length: BigInt(length), memoryBytes: BigInt(limit),
+    }).verdict;
+
+    // Shared numeric bounds only; no shared ownership or physical erasure.
     const definedSpecs = [
-      { id: 1, name: "M01_fail_closed_auth_refusal", predicateDefined: 1, gal: -1, slide: -1, lyth: -1, expectedParity: 1 },
-      { id: 3, name: "M03_owner_issued_generation_identity", predicateDefined: 1, gal: m03Admit, slide: 1, lyth: 1, expectedParity: 1 },
-      { id: 4, name: "M04_erase_on_free_evidence", predicateDefined: 1, gal: 1, slide: 1, lyth: 1, expectedParity: 1 },
-      { id: 5, name: "M05_operation_secret_custody", predicateDefined: 1, gal: m05Admit, slide: 1, lyth: 1, expectedParity: 1 },
-      { id: 8, name: "M08_consumed_handle_retention", predicateDefined: 1, gal: m08Admit, slide: slideRangeAdmit.verdict, lyth: 1, expectedParity: 1 },
-      { id: 18, name: "M18_quarantine_retention_bound", predicateDefined: 1, gal: m08OverBoundDeny, slide: slideRangeDeny.verdict, lyth: -1, expectedParity: 1 },
-      { id: 19, name: "M19_mixed_issuance_ceiling", predicateDefined: 1, gal: m08Admit, slide: slideRangeAdmit.verdict, lyth: 1, expectedParity: 1 },
+      { id: 5, name: "M05_copy_custody_shared_bound", predicateDefined: 1,
+        gal: modules.owner.k3LifeM05Custody(1, 64, liveBytes, 1),
+        slide: slideBounds.checkLinearCopy({ indexType: "i32", destination: 0n, source: 0n, length: 64n, memoryBytes: BigInt(liveBytes) }).verdict,
+        lyth: bounded(64, liveBytes), expectedParity: 1 },
+      { id: 8, name: "M08_retention_shared_bound", predicateDefined: 1,
+        gal: modules.owner.k3LifeM08Retention(liveBytes + 1, 1, liveBytes, 1, 1),
+        slide: slideRange(liveBytes + 1, liveBytes), lyth: bounded(liveBytes + 1, liveBytes), expectedParity: 1 },
+      { id: 18, name: "M18_consumed_handles_shared_bound", predicateDefined: 1,
+        gal: modules.owner.k3LifeM18Consumed(9, liveSteps, 1),
+        slide: slideRange(9, liveSteps), lyth: bounded(9, liveSteps), expectedParity: 1 },
+      { id: 19, name: "M19_quarantine_shared_bound", predicateDefined: 1,
+        gal: modules.owner.k3LifeM19Quarantine(liveBytes, liveBytes, 1),
+        slide: slideRange(liveBytes, liveBytes), lyth: bounded(liveBytes, liveBytes), expectedParity: 1 },
     ];
 
     const invariants = [];
@@ -775,9 +813,12 @@ export async function verifyM01ToM20CrossRepoParity(options = {}) {
       );
       const ok = parityVerdict === expectedParity;
       if (!ok) mismatches += 1;
+      const localRow = local.lifecycle?.rows[id - 1];
       invariants.push(Object.freeze({
         id,
         code: label,
+        localBehaviour: localRow ? localRow.k3 : 0,
+        localChecks: localRow ? localRow.checked : 0,
         name: spec ? spec.name : label + "_unassigned_cross_repo_predicate",
         predicateDefined: predicateDefined === 1,
         galerinaVerdict: gal,
@@ -811,6 +852,9 @@ export async function verifyM01ToM20CrossRepoParity(options = {}) {
       slideHeadMatchesExpected: slideHead === CROSS_REPO_PARITY_REFS.slide.expectedCommit,
       lythHeadMatchesExpected: lythHead === CROSS_REPO_PARITY_REFS.lythWeaver.expectedCommit,
       k3WireChecked: k3WireCases.length,
+      behaviouralClosure: local.k3,
+      liveCrossRepositoryChecks: external.checked ?? 0,
+      fullLifecycleParity: 0,
       mInvariantsChecked: invariants.length,
       mDefinedCount: definedSpecs.length,
       mHonestUnknownCount: 20 - definedSpecs.length,

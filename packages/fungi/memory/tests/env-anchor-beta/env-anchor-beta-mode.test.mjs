@@ -1,7 +1,9 @@
 // ENV-ANCHOR-BETA host mode tests (gcw-k3u109). Mutant-killer for surviving host mutant HM9 "open mode ignored":
 // written after the shim and recorded as such in the ENVANCHOR plan addendum. Synthetic .env files only.
 // Zero-trust rule under test: the worse of the caller's typed modeClass and the shim's own lstat wins.
-import { test } from "node:test";
+import { test as nodeTest } from "node:test";
+import { platformHostTest } from "./platform-host-test.mjs";
+const test = platformHostTest(nodeTest, import.meta.url);
 import assert from "node:assert/strict";
 import { writeFileSync, mkdtempSync, rmSync, chmodSync, symlinkSync } from "node:fs";
 import { dirname, join } from "node:path";

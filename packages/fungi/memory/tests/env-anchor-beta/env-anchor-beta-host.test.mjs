@@ -16,7 +16,9 @@
 //   On refusal it throws EnvAnchorRefused with { code, key, rule } only. code is the native packed code.
 // Synthetic data only: every .env here is written to a fresh temp dir with random canary bytes.
 // The real .env is NEVER read. NON_AUTHORIZING.
-import { test } from "node:test";
+import { test as nodeTest } from "node:test";
+import { platformHostTest } from "./platform-host-test.mjs";
+const platformTest = platformHostTest(nodeTest, import.meta.url);
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync, chmodSync } from "node:fs";
 import { spawnSync } from "node:child_process";
@@ -88,7 +90,7 @@ async function refusal(mod, opts) {
 }
 
 // ---------------- EA-R6 / M6: value never in errors, audit or stderr ----------------
-test("EA-R6/M6 malformed, duplicate and unknown-key refusals carry key and rule only, never the value", async () => {
+platformTest("EA-R6/M6 malformed, duplicate and unknown-key refusals carry key and rule only, never the value", async () => {
   const mod = await host();
   const a = canaryHex(32);
   const b = canaryHex(16);
@@ -109,7 +111,7 @@ test("EA-R6/M6 malformed, duplicate and unknown-key refusals carry key and rule 
   }
 });
 
-test("EA-R6 audit events after a good boot and a use never carry the value", async () => {
+platformTest("EA-R6 audit events after a good boot and a use never carry the value", async () => {
   const mod = await host();
   const a = canaryHex(32);
   const b = canaryHex(16);
@@ -124,7 +126,7 @@ test("EA-R6 audit events after a good boot and a use never carry the value", asy
   });
 });
 
-test("EA-R6 an uncaught refusal in a child process prints no value to stderr or stdout", () => {
+platformTest("EA-R6 an uncaught refusal in a child process prints no value to stderr or stdout", () => {
   const bad = canaryHex(31);
   const dir = mkdtempSync(join(tmpdir(), "eabh-"));
   try {
@@ -146,7 +148,7 @@ test("EA-R6 an uncaught refusal in a child process prints no value to stderr or 
 });
 
 // ---------------- EA-R7 / M7: no ambient env, no defaults, undeclared hidden ----------------
-test("EA-R7/M7 a key missing from the file refuses 175 even when process.env carries it; no default field accepted", async () => {
+platformTest("EA-R7/M7 a key missing from the file refuses 175 even when process.env carries it; no default field accepted", async () => {
   const mod = await host();
   const ambient = canaryHex(16);
   process.env[NAME_B] = ambient;
@@ -167,7 +169,7 @@ test("EA-R7/M7 a key missing from the file refuses 175 even when process.env car
   });
 });
 
-test("EA-R7 boot never writes process.env; undeclared name is hidden; static shim has no process.env or process.argv", async () => {
+platformTest("EA-R7 boot never writes process.env; undeclared name is hidden; static shim has no process.env or process.argv", async () => {
   const mod = await host();
   await withEnv(NAME_A + "=" + canaryHex(32) + "\n" + NAME_B + "=" + canaryHex(16) + "\n", async (envPath) => {
     const r = await mod.loadEnvAnchorBeta(base({ envPath }));
@@ -186,14 +188,14 @@ test("EA-R7 boot never writes process.env; undeclared name is hidden; static shi
   }
 });
 
-test("EA-R9 host: a manifest name in argv refuses 182 before the file is read", async () => {
+nodeTest("EA-R9 host: a manifest name in argv refuses 182 before the file is read", async () => {
   const mod = await host();
   const err = await refusal(mod, base({ envPath: join(tmpdir(), "eabh-does-not-exist-" + canaryHex(6)), argv: ["node", "app", "--" + NAME_A + "=x"] }));
   assert.equal(err.code, 182);
 });
 
 // ---------------- EA-R11: fault after boot ----------------
-test("EA-R11 a fault after boot latches: has() false, use() silent, epoch advances, gate admit() refuses secret_unavailable", async () => {
+platformTest("EA-R11 a fault after boot latches: has() false, use() silent, epoch advances, gate admit() refuses secret_unavailable", async () => {
   const mod = await host();
   const kernel = await import(pathToFileURL(KERNEL).href);
   assert.equal(typeof kernel.createSecretGate, "function", "app-kernel dist exports createSecretGate");
@@ -225,7 +227,7 @@ test("EA-R11 a fault after boot latches: has() false, use() silent, epoch advanc
 // RED FIRST: on 2b11725e1 the fatal TextDecoder silently strips a leading BOM, so a BOM-prefixed file is admitted.
 // Zero-trust choice: refuse 111 (structural), like any other byte the line grammar does not allow.
 // Rejected: silent strip (the native and SLIDE byte parsers would disagree with the host), strip-and-count (a lenient path to remove later).
-test("EA-R13 a leading UTF-8 byte-order mark refuses 111 with no key and no value", async () => {
+platformTest("EA-R13 a leading UTF-8 byte-order mark refuses 111 with no key and no value", async () => {
   const mod = await host();
   const a = canaryHex(32);
   const b = canaryHex(16);

@@ -8,13 +8,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..", "..", "..", "..", "..");
-const APP = join(REPO, "packages-ts", "galerina-framework-example-app");
+const APP = join(REPO, "packages", "fungi", "core", "framework-example-app");
 const GREETING = join(APP, "packages", "greeting");
 const MANIFEST = join(GREETING, "dist", "greeting.lmanifest.json");
 const GOV = join(REPO, "governance");
@@ -24,6 +25,9 @@ const sig = JSON.parse(readFileSync(MANIFEST, "utf8")).governanceSignature;
 const tracked = spawnSync("git", ["-C", REPO, "ls-files", "governance"], { encoding: "utf8" });
 const names = tracked.status === 0 ? tracked.stdout.split("\n").map((s) => s.trim().replace(/^governance\//, "")) : [];
 const pubTracked = typeof sig?.keyId === "string" && names.includes(`signing-key-${sig.keyId}.pub.pem`);
+// Missing-public-file and registry cases use an isolated empty verification directory.
+const EMPTY_GOV = mkdtempSync(join(tmpdir(), "greeting-no-verifier-"));
+test.after(() => rmSync(EMPTY_GOV, { recursive: true, force: true }));
 // synthetic name-pinned registry: exact ALLOW for "greeting" only
 const registryCheck = (pkg) => ({ ok: pkg.name === "greeting" });
 
@@ -35,20 +39,20 @@ test("S6-D2-D1 the greeting manifest carries a real Ed25519 signature (not a pla
   assert.equal(typeof sig?.signature, "string");
 });
 
-test("S6-D2-D2 public half missing => fuse refuses UNSIGNED for the NO-PUBKEY reason (dev and production posture)", { skip: pubTracked ? "public half is tracked; D-2 closed, see D3" : false }, async () => {
+test("S6-D2-D2 public half missing => fuse refuses UNSIGNED for the NO-PUBKEY reason (dev and production posture)", async () => {
   const lines = [];
   await assert.rejects(
-    () => fusePackage(GREETING, { governanceDir: GOV, registryCheck, warn: (m) => lines.push(m) }),
+    () => fusePackage(GREETING, { governanceDir: EMPTY_GOV, registryCheck, warn: (m) => lines.push(m) }),
     /FUNGI-FUSE-UNSIGNED/,
   );
   assert.ok(lines.some((l) => l.includes("FUNGI-FUSE-NO-PUBKEY") && l.includes(sig.keyId)), "refusal reason is the missing public half: " + lines.join(" | "));
   await assert.rejects(
-    () => fusePackage(GREETING, { governanceDir: GOV, registryCheck, warn: () => {}, requireSignature: true, revocationCheck: () => false }),
+    () => fusePackage(GREETING, { governanceDir: EMPTY_GOV, registryCheck, warn: () => {}, requireSignature: true, revocationCheck: () => false }),
     /FUNGI-FUSE-UNSIGNED/,
   );
   // allowUnsigned never rescues a production posture
   await assert.rejects(
-    () => fusePackage(GREETING, { governanceDir: GOV, registryCheck, warn: () => {}, requireSignature: true, allowUnsigned: true, revocationCheck: () => false }),
+    () => fusePackage(GREETING, { governanceDir: EMPTY_GOV, registryCheck, warn: () => {}, requireSignature: true, allowUnsigned: true, revocationCheck: () => false }),
     /FUNGI-FUSE-UNSIGNED/,
   );
 });
@@ -62,9 +66,39 @@ test("S6-D2-D3 D-2 closed: greeting fuses VERIFIED with no allowUnsigned", { tod
 test("S6-D2-D4 registry still gates: a verdict that is not exactly ok === true refuses before instantiation", async () => {
   for (const verdict of [{ ok: false }, { ok: 1 }, { ok: "true" }, {}, null]) {
     await assert.rejects(
-      () => fusePackage(GREETING, { governanceDir: GOV, registryCheck: () => verdict, allowUnsigned: true, warn: () => {} }),
+      () => fusePackage(GREETING, { governanceDir: EMPTY_GOV, registryCheck: () => verdict, allowUnsigned: true, warn: () => {} }),
       /FUNGI-FUSE-REGISTRY|REGISTRY/,
       JSON.stringify(verdict),
     );
+  }
+});
+
+test("S6-D2-D5 repository governance verification refuses or authenticates before the registry", async () => {
+  const probe = async (allowUnsigned) => {
+    let calls = 0;
+    let outcome = "ADMITTED";
+    try {
+      await fusePackage(GREETING, {
+        governanceDir: GOV,
+        registryCheck: () => { calls += 1; return { ok: false }; },
+        allowUnsigned,
+        warn: () => {},
+      });
+    } catch (error) {
+      outcome = String(error?.message);
+    }
+    return { calls, outcome };
+  };
+  const strict = await probe(false);
+  assert.match(strict.outcome, /FUNGI-FUSE-(SIG-INVALID|SIG-ERROR|UNSIGNED|REGISTRY)/);
+  if (/FUNGI-FUSE-REGISTRY/.test(strict.outcome)) {
+    assert.equal(strict.calls, 1);
+  } else {
+    assert.equal(strict.calls, 0, "an unverified manifest never reaches the registry");
+  }
+  if (/FUNGI-FUSE-SIG-/.test(strict.outcome)) {
+    const permissive = await probe(true);
+    assert.match(permissive.outcome, /FUNGI-FUSE-SIG-(INVALID|ERROR)/);
+    assert.equal(permissive.calls, 0, "allowUnsigned cannot bypass an invalid signature");
   }
 });

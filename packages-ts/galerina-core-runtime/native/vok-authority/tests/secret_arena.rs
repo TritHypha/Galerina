@@ -195,3 +195,44 @@ fn valid_length_secret_arena_refuses_unsupported_platform() {
         Err(SecretArenaError::UnsupportedPlatform)
     ));
 }
+
+#[cfg(all(
+    target_os = "linux",
+    target_pointer_width = "64",
+    any(target_arch = "x86_64", target_arch = "aarch64")
+))]
+#[test]
+#[ignore = "requires a memfd_secret-enabled 64-bit Linux kernel; run explicitly on the target"]
+fn linux_secret_arena_counts_unallocated_and_page_rounded_reservations() {
+    let _guard = LINUX_SECRET_ARENA_TEST_LOCK
+        .lock()
+        .expect("serialize Linux secretmem arena tests");
+    const FULL: usize = 64 * 1024 * 1024;
+    // A reservation is charged before any page is touched. Dropping it after
+    // successful cleanup returns the whole charge.
+    let first = SecretArena::reserve(FULL).expect("reserve full secret arena");
+    assert_eq!(first.status(), MemoryStatus::Reserved);
+    assert!(matches!(
+        SecretArena::reserve(1),
+        Err(SecretArenaError::MapRefused)
+    ));
+    drop(first);
+
+    let mut partial = SecretArena::reserve(FULL - 4096).expect("reserve partial secret arena");
+    let mut last = SecretArena::reserve(1).expect("reserve the last page");
+    assert!(matches!(
+        SecretArena::reserve(1),
+        Err(SecretArenaError::MapRefused)
+    ));
+    last.cleanup().expect("clean last page");
+    last.cleanup().expect("repeated cleanup does not refund twice");
+    let mut again = SecretArena::reserve(4096).expect("reuse the last page");
+    assert!(matches!(
+        SecretArena::reserve(1),
+        Err(SecretArenaError::MapRefused)
+    ));
+    again.cleanup().expect("clean reused page");
+    partial.cleanup().expect("clean partial arena");
+    let mut full = SecretArena::reserve(FULL).expect("full allowance restored");
+    full.cleanup().expect("clean full arena");
+}
