@@ -1,0 +1,44 @@
+{
+  "schema": "galerina.soa-scratch.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "ssAndK3",
+    "ssRangeK3",
+    "ssIndexK3",
+    "ssSameK3",
+    "ssOrderK3",
+    "ssLifetimeK3",
+    "ssValueK3",
+    "ssLayoutK3",
+    "ssModeK3",
+    "ssFitK3",
+    "ssPlacementK3",
+    "ssLiveK3",
+    "ssDisjointK3",
+    "ssAccessK3",
+    "ssAddressK3",
+    "ssInitializedK3",
+    "ssClearK3",
+    "ssCoverageK3",
+    "ssReusedK3",
+    "ssActiveK3",
+    "ssAdmitK3",
+    "ssExitK3"
+  ],
+  "artifacts": {
+    "src/soa_scratch.fungi": {
+      "bytes": 7215,
+      "sha256": "fcad96471636124c03123a07acd5cff169ec8c997fdd7d51c774df78627a636a"
+    },
+    "wasm/soa_scratch.wat": {
+      "bytes": 18754,
+      "sha256": "b5127cf1105df0d5194f48ed92919d5bdd94dca1f073ee07fee6eab4445a755b"
+    },
+    "wasm/soa_scratch.wasm": {
+      "bytes": 1799,
+      "sha256": "ba0b6590fd03ceb3a74e43b2dea5b17a668d2d045abbb637ca04f78c43e7150c"
+    }
+  }
+}

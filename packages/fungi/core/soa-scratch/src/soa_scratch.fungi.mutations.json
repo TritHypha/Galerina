@@ -1,0 +1,1950 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 120000,
+  "targets": [
+    {
+      "id": "soa-scratch",
+      "source": "soa_scratch.fungi",
+      "tests": [
+        {
+          "flow": "ssAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssRangeK3",
+          "args": [
+            2,
+            1,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssIndexK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssSameK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssOrderK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssLifetimeK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssValueK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssLayoutK3",
+          "args": [
+            3,
+            2,
+            4,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssModeK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssFitK3",
+          "args": [
+            0,
+            4,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssPlacementK3",
+          "args": [
+            1,
+            0,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssLiveK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssDisjointK3",
+          "args": [
+            0,
+            4,
+            4,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssAccessK3",
+          "args": [
+            1,
+            1,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssAddressK3",
+          "args": [
+            0,
+            0,
+            4,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssInitializedK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssClearK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssCoverageK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssReusedK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssActiveK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssRangeK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssValueK3",
+          "args": [
+            1,
+            -129
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAccessK3",
+          "args": [
+            3,
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAddressK3",
+          "args": [
+            0,
+            2,
+            6,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssCoverageK3",
+          "args": [
+            2,
+            128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "ssAndK3",
+          "args": [
+            -2147483648,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAndK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAndK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "ssAndK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAndK3",
+          "args": [
+            1,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAndK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAndK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "ssAndK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssRangeK3",
+          "args": [
+            -2147483648,
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssRangeK3",
+          "args": [
+            4,
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssRangeK3",
+          "args": [
+            2,
+            4,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssIndexK3",
+          "args": [
+            -2147483648,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssIndexK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssIndexK3",
+          "args": [
+            0,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssIndexK3",
+          "args": [
+            0,
+            256
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssIndexK3",
+          "args": [
+            0,
+            257
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssSameK3",
+          "args": [
+            -2147483648,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssOrderK3",
+          "args": [
+            -2147483648,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssOrderK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssOrderK3",
+          "args": [
+            65,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssOrderK3",
+          "args": [
+            0,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssOrderK3",
+          "args": [
+            0,
+            65
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLifetimeK3",
+          "args": [
+            -2147483648,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLifetimeK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLifetimeK3",
+          "args": [
+            0,
+            64
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssLifetimeK3",
+          "args": [
+            0,
+            65
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssValueK3",
+          "args": [
+            -2147483648,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssValueK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssValueK3",
+          "args": [
+            3,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssValueK3",
+          "args": [
+            1,
+            128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssValueK3",
+          "args": [
+            2,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssValueK3",
+          "args": [
+            2,
+            32768
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLayoutK3",
+          "args": [
+            -2147483648,
+            2,
+            4,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLayoutK3",
+          "args": [
+            5,
+            2,
+            4,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLayoutK3",
+          "args": [
+            33,
+            2,
+            4,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLayoutK3",
+          "args": [
+            3,
+            -2147483648,
+            4,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLayoutK3",
+          "args": [
+            3,
+            1,
+            4,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLayoutK3",
+          "args": [
+            3,
+            15,
+            4,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssModeK3",
+          "args": [
+            -2147483648,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssModeK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssModeK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssModeK3",
+          "args": [
+            1,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssModeK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssFitK3",
+          "args": [
+            -2147483648,
+            4,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssFitK3",
+          "args": [
+            1,
+            4,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssFitK3",
+          "args": [
+            4,
+            4,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssFitK3",
+          "args": [
+            5,
+            4,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssFitK3",
+          "args": [
+            0,
+            -2147483648,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssFitK3",
+          "args": [
+            0,
+            257,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssFitK3",
+          "args": [
+            0,
+            4,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssFitK3",
+          "args": [
+            0,
+            4,
+            256
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssFitK3",
+          "args": [
+            0,
+            4,
+            257
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssPlacementK3",
+          "args": [
+            -2147483648,
+            0,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssPlacementK3",
+          "args": [
+            2,
+            0,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssPlacementK3",
+          "args": [
+            1,
+            -2147483648,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssPlacementK3",
+          "args": [
+            1,
+            5,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssPlacementK3",
+          "args": [
+            2,
+            4,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssLiveK3",
+          "args": [
+            -2147483648,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLiveK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "ssLiveK3",
+          "args": [
+            65,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLiveK3",
+          "args": [
+            2,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssLiveK3",
+          "args": [
+            2,
+            65
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssDisjointK3",
+          "args": [
+            0,
+            5,
+            4,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssDisjointK3",
+          "args": [
+            4,
+            8,
+            0,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssAccessK3",
+          "args": [
+            -2147483648,
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAddressK3",
+          "args": [
+            -2147483648,
+            0,
+            4,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAddressK3",
+          "args": [
+            256,
+            0,
+            4,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAddressK3",
+          "args": [
+            0,
+            -2147483648,
+            4,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAddressK3",
+          "args": [
+            0,
+            8,
+            4,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAddressK3",
+          "args": [
+            0,
+            0,
+            -2147483648,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAddressK3",
+          "args": [
+            0,
+            0,
+            33,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAddressK3",
+          "args": [
+            0,
+            0,
+            4,
+            -2147483648,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssAddressK3",
+          "args": [
+            0,
+            0,
+            4,
+            4,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssInitializedK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssClearK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssCoverageK3",
+          "args": [
+            -2147483648,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssCoverageK3",
+          "args": [
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssCoverageK3",
+          "args": [
+            2,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssCoverageK3",
+          "args": [
+            2,
+            255
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssCoverageK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ssReusedK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssReusedK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "ssReusedK3",
+          "args": [
+            17
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssActiveK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssActiveK3",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ssExitK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "claim": "ssAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M02",
+          "claim": "ssAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M03",
+          "claim": "ssAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return 1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M04",
+          "claim": "ssAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return 1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M05",
+          "claim": "ssAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return 1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M06",
+          "claim": "ssAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return 1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M07",
+          "claim": "ssAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 1 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M08",
+          "claim": "ssAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M09",
+          "claim": "ssAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "ssRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return 1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "ssRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return 1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "ssRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "ssRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "ssIndexK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return 1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "ssIndexK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return 1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "ssIndexK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return 1 }\n  if index >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "ssIndexK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "ssIndexK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "ssSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement with independently derived ownership, generation or layout.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement with independently derived ownership, generation or layout.\" }\n  effects {}\n}\n{\n  if expected == actual { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "ssSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement with independently derived ownership, generation or layout.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement with independently derived ownership, generation or layout.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "ssOrderK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 64 { return -1 }\n  if previous < 0 { return -1 }\n  if previous > 64 { return -1 }\n  if current < previous { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return 1 }\n  if current > 64 { return -1 }\n  if previous < 0 { return -1 }\n  if previous > 64 { return -1 }\n  if current < previous { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "ssOrderK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 64 { return -1 }\n  if previous < 0 { return -1 }\n  if previous > 64 { return -1 }\n  if current < previous { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 64 { return 1 }\n  if previous < 0 { return -1 }\n  if previous > 64 { return -1 }\n  if current < previous { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "ssOrderK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 64 { return -1 }\n  if previous < 0 { return -1 }\n  if previous > 64 { return -1 }\n  if current < previous { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 64 { return -1 }\n  if previous < 0 { return 1 }\n  if previous > 64 { return -1 }\n  if current < previous { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "ssOrderK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 64 { return -1 }\n  if previous < 0 { return -1 }\n  if previous > 64 { return -1 }\n  if current < previous { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 64 { return -1 }\n  if previous < 0 { return -1 }\n  if previous > 64 { return 1 }\n  if current < previous { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "ssOrderK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 64 { return -1 }\n  if previous < 0 { return -1 }\n  if previous > 64 { return -1 }\n  if current < previous { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 64 { return -1 }\n  if previous < 0 { return -1 }\n  if previous > 64 { return -1 }\n  if current < previous { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "ssOrderK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 64 { return -1 }\n  if previous < 0 { return -1 }\n  if previous > 64 { return -1 }\n  if current < previous { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssOrderK3(previous: Int, current: Int) -> Int\ncontract {\n  intent { \"Require nondecreasing logical time within the bounded schedule.\" }\n  effects {}\n}\n{\n  if current < 0 { return -1 }\n  if current > 64 { return -1 }\n  if previous < 0 { return -1 }\n  if previous > 64 { return -1 }\n  if current < previous { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "ssLifetimeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin < 0 { return -1 }\n  if end > 64 { return -1 }\n  if end <= begin { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin < 0 { return 1 }\n  if end > 64 { return -1 }\n  if end <= begin { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "ssLifetimeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin < 0 { return -1 }\n  if end > 64 { return -1 }\n  if end <= begin { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin < 0 { return -1 }\n  if end > 64 { return 1 }\n  if end <= begin { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "ssLifetimeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin < 0 { return -1 }\n  if end > 64 { return -1 }\n  if end <= begin { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin < 0 { return -1 }\n  if end > 64 { return -1 }\n  if end <= begin { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "ssLifetimeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin < 0 { return -1 }\n  if end > 64 { return -1 }\n  if end <= begin { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin < 0 { return -1 }\n  if end > 64 { return -1 }\n  if end <= begin { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "ssValueK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return 1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "ssValueK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return 1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "ssValueK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return -1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "ssValueK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return 1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "ssValueK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return 1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "ssValueK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return -1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "ssValueK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return -1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "ssValueK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "ssLayoutK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return 1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "ssLayoutK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return 1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "ssLayoutK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return 1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "ssLayoutK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return 1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "ssLayoutK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return 1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "ssLayoutK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "ssLayoutK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLayoutK3(rows: Int, columns: Int, stride: Int, length: Int) -> Int\ncontract {\n  intent { \"Require contiguous columns padded to four cells and the exact total length.\" }\n  effects {}\n}\n{\n  if rows < 1 { return -1 }\n  if rows > 32 { return -1 }\n  if columns < 1 { return -1 }\n  if columns > 8 { return -1 }\n  let aligned: Int = ((rows + 3) / 4) * 4\n  if stride != aligned { return -1 }\n  if length != aligned * columns { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "ssModeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return -1 }\n  if reuse > 1 { return -1 }\n  if reuse == 1 {\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return 1 }\n  if reuse > 1 { return -1 }\n  if reuse == 1 {\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 2 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "ssModeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return -1 }\n  if reuse > 1 { return -1 }\n  if reuse == 1 {\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return -1 }\n  if reuse > 1 { return 1 }\n  if reuse == 1 {\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 2 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "ssModeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return -1 }\n  if reuse > 1 { return -1 }\n  if reuse == 1 {\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return -1 }\n  if reuse > 1 { return -1 }\n  if reuse == 1 {\n    if claimed == 1 { return -1 }\n    return -1\n  }\n  if claimed == 2 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "ssModeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return -1 }\n  if reuse > 1 { return -1 }\n  if reuse == 1 {\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return -1 }\n  if reuse > 1 { return -1 }\n  if reuse == 1 {\n    if claimed == 1 { return 1 }\n    return 1\n  }\n  if claimed == 2 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "ssModeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return -1 }\n  if reuse > 1 { return -1 }\n  if reuse == 1 {\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return -1 }\n  if reuse > 1 { return -1 }\n  if reuse == 1 {\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 2 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "ssModeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return -1 }\n  if reuse > 1 { return -1 }\n  if reuse == 1 {\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssModeK3(reuse: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Permit reuse only with verified reuse evidence; otherwise require fresh cells.\" }\n  effects {}\n}\n{\n  if reuse < -1 { return -1 }\n  if reuse > 1 { return -1 }\n  if reuse == 1 {\n    if claimed == 1 { return 1 }\n    return -1\n  }\n  if claimed == 2 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "ssFitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return 1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "ssFitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return 1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "ssFitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return 1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "ssFitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return 1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "ssFitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return 1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "ssFitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return 1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "ssFitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return 1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "ssFitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "ssFitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "ssPlacementK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return -1 }\n      if offset > highWater { return -1 }\n      return 1\n    }\n    2 => {\n      if offset == highWater { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return 1 }\n      if offset > highWater { return -1 }\n      return 1\n    }\n    2 => {\n      if offset == highWater { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "ssPlacementK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return -1 }\n      if offset > highWater { return -1 }\n      return 1\n    }\n    2 => {\n      if offset == highWater { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return -1 }\n      if offset > highWater { return 1 }\n      return 1\n    }\n    2 => {\n      if offset == highWater { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "ssPlacementK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return -1 }\n      if offset > highWater { return -1 }\n      return 1\n    }\n    2 => {\n      if offset == highWater { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return -1 }\n      if offset > highWater { return -1 }\n      return -1\n    }\n    2 => {\n      if offset == highWater { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "ssPlacementK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return -1 }\n      if offset > highWater { return -1 }\n      return 1\n    }\n    2 => {\n      if offset == highWater { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return -1 }\n      if offset > highWater { return -1 }\n      return 1\n    }\n    2 => {\n      if offset == highWater { return -1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "ssPlacementK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return -1 }\n      if offset > highWater { return -1 }\n      return 1\n    }\n    2 => {\n      if offset == highWater { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return -1 }\n      if offset > highWater { return -1 }\n      return 1\n    }\n    2 => {\n      if offset == highWater { return 1 }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "ssPlacementK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return -1 }\n      if offset > highWater { return -1 }\n      return 1\n    }\n    2 => {\n      if offset == highWater { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssPlacementK3(mode: Int, offset: Int, highWater: Int) -> Int\ncontract {\n  intent { \"Require fresh leases to start exactly at the worker high-water mark.\" }\n  effects {}\n}\n{\n  match mode {\n    1 => {\n      if offset < 0 { return -1 }\n      if offset > highWater { return -1 }\n      return 1\n    }\n    2 => {\n      if offset == highWater { return 1 }\n      return -1\n    }\n    _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "ssLiveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return -1 }\n  if previousEnd > 64 { return -1 }\n  if begin < 0 { return -1 }\n  if begin > 64 { return -1 }\n  if previousEnd <= begin { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return 1 }\n  if previousEnd > 64 { return -1 }\n  if begin < 0 { return -1 }\n  if begin > 64 { return -1 }\n  if previousEnd <= begin { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M68",
+          "claim": "ssLiveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return -1 }\n  if previousEnd > 64 { return -1 }\n  if begin < 0 { return -1 }\n  if begin > 64 { return -1 }\n  if previousEnd <= begin { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return -1 }\n  if previousEnd > 64 { return 1 }\n  if begin < 0 { return -1 }\n  if begin > 64 { return -1 }\n  if previousEnd <= begin { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M69",
+          "claim": "ssLiveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return -1 }\n  if previousEnd > 64 { return -1 }\n  if begin < 0 { return -1 }\n  if begin > 64 { return -1 }\n  if previousEnd <= begin { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return -1 }\n  if previousEnd > 64 { return -1 }\n  if begin < 0 { return 1 }\n  if begin > 64 { return -1 }\n  if previousEnd <= begin { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M70",
+          "claim": "ssLiveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return -1 }\n  if previousEnd > 64 { return -1 }\n  if begin < 0 { return -1 }\n  if begin > 64 { return -1 }\n  if previousEnd <= begin { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return -1 }\n  if previousEnd > 64 { return -1 }\n  if begin < 0 { return -1 }\n  if begin > 64 { return 1 }\n  if previousEnd <= begin { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M71",
+          "claim": "ssLiveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return -1 }\n  if previousEnd > 64 { return -1 }\n  if begin < 0 { return -1 }\n  if begin > 64 { return -1 }\n  if previousEnd <= begin { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return -1 }\n  if previousEnd > 64 { return -1 }\n  if begin < 0 { return -1 }\n  if begin > 64 { return -1 }\n  if previousEnd <= begin { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M72",
+          "claim": "ssLiveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return -1 }\n  if previousEnd > 64 { return -1 }\n  if begin < 0 { return -1 }\n  if begin > 64 { return -1 }\n  if previousEnd <= begin { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssLiveK3(previousEnd: Int, begin: Int) -> Int\ncontract {\n  intent { \"Determine whether an earlier lease is still live; expiry occurs at its end.\" }\n  effects {}\n}\n{\n  if previousEnd < 1 { return -1 }\n  if previousEnd > 64 { return -1 }\n  if begin < 0 { return -1 }\n  if begin > 64 { return -1 }\n  if previousEnd <= begin { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M73",
+          "claim": "ssDisjointK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssDisjointK3(leftStart: Int, leftEnd: Int, rightStart: Int, rightEnd: Int) -> Int\ncontract {\n  intent { \"Deny overlapping half-open regions.\" }\n  effects {}\n}\n{\n  if leftEnd <= rightStart { return 1 }\n  if rightEnd <= leftStart { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssDisjointK3(leftStart: Int, leftEnd: Int, rightStart: Int, rightEnd: Int) -> Int\ncontract {\n  intent { \"Deny overlapping half-open regions.\" }\n  effects {}\n}\n{\n  if leftEnd <= rightStart { return -1 }\n  if rightEnd <= leftStart { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M74",
+          "claim": "ssDisjointK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssDisjointK3(leftStart: Int, leftEnd: Int, rightStart: Int, rightEnd: Int) -> Int\ncontract {\n  intent { \"Deny overlapping half-open regions.\" }\n  effects {}\n}\n{\n  if leftEnd <= rightStart { return 1 }\n  if rightEnd <= leftStart { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssDisjointK3(leftStart: Int, leftEnd: Int, rightStart: Int, rightEnd: Int) -> Int\ncontract {\n  intent { \"Deny overlapping half-open regions.\" }\n  effects {}\n}\n{\n  if leftEnd <= rightStart { return 1 }\n  if rightEnd <= leftStart { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M75",
+          "claim": "ssDisjointK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssDisjointK3(leftStart: Int, leftEnd: Int, rightStart: Int, rightEnd: Int) -> Int\ncontract {\n  intent { \"Deny overlapping half-open regions.\" }\n  effects {}\n}\n{\n  if leftEnd <= rightStart { return 1 }\n  if rightEnd <= leftStart { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssDisjointK3(leftStart: Int, leftEnd: Int, rightStart: Int, rightEnd: Int) -> Int\ncontract {\n  intent { \"Deny overlapping half-open regions.\" }\n  effects {}\n}\n{\n  if leftEnd <= rightStart { return 1 }\n  if rightEnd <= leftStart { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M76",
+          "claim": "ssAccessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAccessK3(time: Int, begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Deny access before a lease begins and at or after its release.\" }\n  effects {}\n}\n{\n  if time < begin { return -1 }\n  if time >= end { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAccessK3(time: Int, begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Deny access before a lease begins and at or after its release.\" }\n  effects {}\n}\n{\n  if time < begin { return 1 }\n  if time >= end { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M77",
+          "claim": "ssAccessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAccessK3(time: Int, begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Deny access before a lease begins and at or after its release.\" }\n  effects {}\n}\n{\n  if time < begin { return -1 }\n  if time >= end { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAccessK3(time: Int, begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Deny access before a lease begins and at or after its release.\" }\n  effects {}\n}\n{\n  if time < begin { return -1 }\n  if time >= end { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M78",
+          "claim": "ssAccessK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAccessK3(time: Int, begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Deny access before a lease begins and at or after its release.\" }\n  effects {}\n}\n{\n  if time < begin { return -1 }\n  if time >= end { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAccessK3(time: Int, begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Deny access before a lease begins and at or after its release.\" }\n  effects {}\n}\n{\n  if time < begin { return -1 }\n  if time >= end { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M79",
+          "claim": "ssAddressK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return 1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M80",
+          "claim": "ssAddressK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return 1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M81",
+          "claim": "ssAddressK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return 1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M82",
+          "claim": "ssAddressK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return 1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M83",
+          "claim": "ssAddressK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return 1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M84",
+          "claim": "ssAddressK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return 1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M85",
+          "claim": "ssAddressK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return 1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M86",
+          "claim": "ssAddressK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return 1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M87",
+          "claim": "ssAddressK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M88",
+          "claim": "ssAddressK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M89",
+          "claim": "ssInitializedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssInitializedK3(initialized: Int) -> Int\ncontract {\n  intent { \"Deny reads of cells that the current lease has not written.\" }\n  effects {}\n}\n{\n  if initialized == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssInitializedK3(initialized: Int) -> Int\ncontract {\n  intent { \"Deny reads of cells that the current lease has not written.\" }\n  effects {}\n}\n{\n  if initialized == 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M90",
+          "claim": "ssInitializedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssInitializedK3(initialized: Int) -> Int\ncontract {\n  intent { \"Deny reads of cells that the current lease has not written.\" }\n  effects {}\n}\n{\n  if initialized == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssInitializedK3(initialized: Int) -> Int\ncontract {\n  intent { \"Deny reads of cells that the current lease has not written.\" }\n  effects {}\n}\n{\n  if initialized == 1 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M91",
+          "claim": "ssClearK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssClearK3(value: Int) -> Int\ncontract {\n  intent { \"Require released cells and padding to contain zero.\" }\n  effects {}\n}\n{\n  if value == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssClearK3(value: Int) -> Int\ncontract {\n  intent { \"Require released cells and padding to contain zero.\" }\n  effects {}\n}\n{\n  if value == 0 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M92",
+          "claim": "ssClearK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssClearK3(value: Int) -> Int\ncontract {\n  intent { \"Require released cells and padding to contain zero.\" }\n  effects {}\n}\n{\n  if value == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssClearK3(value: Int) -> Int\ncontract {\n  intent { \"Require released cells and padding to contain zero.\" }\n  effects {}\n}\n{\n  if value == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M93",
+          "claim": "ssCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return 1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M94",
+          "claim": "ssCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return 1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M95",
+          "claim": "ssCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return 1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M96",
+          "claim": "ssCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return 1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M97",
+          "claim": "ssCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M98",
+          "claim": "ssCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M99",
+          "claim": "ssReusedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssReusedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no lease reuses scratch cells.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 16 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssReusedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no lease reuses scratch cells.\" }\n  effects {}\n}\n{\n  if count < 0 { return 1 }\n  if count > 16 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M100",
+          "claim": "ssReusedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssReusedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no lease reuses scratch cells.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 16 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssReusedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no lease reuses scratch cells.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 16 { return 1 }\n  if count == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M101",
+          "claim": "ssReusedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssReusedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no lease reuses scratch cells.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 16 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssReusedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no lease reuses scratch cells.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 16 { return -1 }\n  if count == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M102",
+          "claim": "ssReusedK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssReusedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no lease reuses scratch cells.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 16 { return -1 }\n  if count == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssReusedK3(count: Int) -> Int\ncontract {\n  intent { \"Withhold optimization success when no lease reuses scratch cells.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 16 { return -1 }\n  if count == 0 { return 0 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M103",
+          "claim": "ssActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow ssActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return 1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M104",
+          "claim": "ssActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow ssActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M105",
+          "claim": "ssActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow ssActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M106",
+          "claim": "ssExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M107",
+          "claim": "ssExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ssExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M108",
+          "claim": "ssRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum >= maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M109",
+          "claim": "ssRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value <= minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M110",
+          "claim": "ssIndexK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count <= 1 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M111",
+          "claim": "ssIndexK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index inside the declared collection.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count >= 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M112",
+          "claim": "ssLifetimeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin < 0 { return -1 }\n  if end > 64 { return -1 }\n  if end <= begin { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin <= 0 { return -1 }\n  if end > 64 { return -1 }\n  if end <= begin { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M113",
+          "claim": "ssLifetimeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin < 0 { return -1 }\n  if end > 64 { return -1 }\n  if end <= begin { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssLifetimeK3(begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Require a nonempty half-open lease lifetime.\" }\n  effects {}\n}\n{\n  if begin < 0 { return -1 }\n  if end >= 64 { return -1 }\n  if end <= begin { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M114",
+          "claim": "ssFitK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity > 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssFitK3(offset: Int, length: Int, capacity: Int) -> Int\ncontract {\n  intent { \"Require an aligned region completely inside the worker pool.\" }\n  effects {}\n}\n{\n  if capacity < 0 { return -1 }\n  if capacity >= 256 { return -1 }\n  if offset < 0 { return -1 }\n  if offset > capacity { return -1 }\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if offset % 4 != 0 { return -1 }\n  if length > capacity - offset { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M115",
+          "claim": "ssAccessK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ssAccessK3(time: Int, begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Deny access before a lease begins and at or after its release.\" }\n  effects {}\n}\n{\n  if time < begin { return -1 }\n  if time >= end { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAccessK3(time: Int, begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Deny access before a lease begins and at or after its release.\" }\n  effects {}\n}\n{\n  if time <= begin { return -1 }\n  if time >= end { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M116",
+          "claim": "ssAccessK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ssAccessK3(time: Int, begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Deny access before a lease begins and at or after its release.\" }\n  effects {}\n}\n{\n  if time < begin { return -1 }\n  if time >= end { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAccessK3(time: Int, begin: Int, end: Int) -> Int\ncontract {\n  intent { \"Deny access before a lease begins and at or after its release.\" }\n  effects {}\n}\n{\n  if time < begin { return -1 }\n  if time > end { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M117",
+          "claim": "ssCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected <= 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M118",
+          "claim": "ssCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow ssCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected >= 128 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M119",
+          "claim": "ssAddressK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column * stride + row { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow ssAddressK3(offset: Int, column: Int, stride: Int, row: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Require the exact column-major address of a cell.\" }\n  effects {}\n}\n{\n  if offset < 0 { return -1 }\n  if offset > 255 { return -1 }\n  if column < 0 { return -1 }\n  if column > 7 { return -1 }\n  if stride < 4 { return -1 }\n  if stride > 32 { return -1 }\n  if row < 0 { return -1 }\n  if row >= stride { return -1 }\n  if claimed != offset + column + stride * row { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M120",
+          "claim": "ssValueK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -128 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow ssValueK3(kind: Int, value: Int) -> Int\ncontract {\n  intent { \"Require a stored integer to fit its declared column type.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => {\n      if value < -129 { return -1 }\n      if value > 127 { return -1 }\n      return 1\n    }\n    2 => {\n      if value < -32768 { return -1 }\n      if value > 32767 { return -1 }\n      return 1\n    }\n    3 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "ssExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow ssExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow ssExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ]
+    }
+  ]
+}

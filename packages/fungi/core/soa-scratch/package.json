@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/soa-scratch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent zero-trust verification of reusable flat SoA scratch pools",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/soa-scratch.test.mjs"
+  }
+}
