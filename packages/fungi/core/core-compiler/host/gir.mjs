@@ -10,6 +10,7 @@ import { buildTypedArrayLoweringPlan } from "./lowering-plan.mjs";
 import { createGirContractMetadataReader } from "../../gir-contract-metadata/host/index.mjs";
 import { createGirContractSetsReader } from "../../gir-contract-sets/host/index.mjs";
 import { createGirContractContentReader } from "../../gir-contract-content/host/index.mjs";
+import { checkResponseDenials } from "../../response-denial/host/index.mjs";
 
 export const GIR_SCHEMA_VERSION = "fungi.gir.v1";
 
@@ -603,6 +604,13 @@ function resolveEffectCapability(effectName) {
 }
 
 export function emitGIR(ast, flows, effectResults, opts = {}) {
+  const responseDenials = checkResponseDenials(ast);
+  if (responseDenials.length > 0) {
+    const error = new Error(responseDenials.map(d => d.message).join(" "));
+    error.code = "FUNGI-GOV-003";
+    error.diagnostics = responseDenials;
+    throw error;
+  }
   const resultByFlow = Object.create(null);
   for (const r of effectResults ?? []) {
     if (r && typeof r.flowName === "string") resultByFlow[r.flowName] = r;

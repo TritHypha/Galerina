@@ -293,7 +293,19 @@ test("documented request parameter examples retain every declaration", async () 
   ];
   for (const [name, expected] of examples) {
     const file = path.resolve(root, "../../../../docs/examples", name, "example.fungi");
-    const c = await compile(fs.readFileSync(file, "utf8"));
+    let text = fs.readFileSync(file, "utf8");
+    if (name === "Level-9-Enterprise/470-contract-healthcare-search") {
+      // The original returns an opaque search result, which response denial enforcement refuses.
+      const rejected = await compileSource(text, options);
+      assert.equal(rejected.ok, false, name);
+      assert.equal(rejected.gir, null, name);
+      assert.equal(rejected.wasm, null, name);
+      assert.ok(rejected.diagnostics.some(d => d.code === "FUNGI-GOV-003"), name);
+      const original = "return Ok(Response.okJson(results))";
+      assert.ok(text.includes(original), name);
+      text = text.replace(original, "return Ok(Response.okJson({ count: 0 }))");
+    }
+    const c = await compile(text);
     const flow = c.gir.flows.find(f => f.contractContent?.direct?.[0]?.children.some(n => n.value === "request:block"));
     assert.ok(flow, name);
     assert.deepEqual(paramsOf(flow).map(n => n.value), expected, name);

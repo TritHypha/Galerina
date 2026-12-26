@@ -293,6 +293,30 @@ test("documented response and error examples retain every declaration", async ()
     }
     if (expected.length === 0) continue;
     checked++;
+    const normalized = file.replaceAll("\\", "/");
+    const refused = normalized.includes("/219-response-denies/") ||
+      normalized.includes("/467-protected-response-body/") ||
+      normalized.includes("/470-contract-healthcare-search/");
+    if (refused) {
+      // These examples return denied data or an opaque result; check preservation in the AST.
+      const parsed = parseProgram(text, file, { requireVersionHeader: true });
+      const actual = [];
+      const visit = n => {
+        if (!n || typeof n !== "object") return;
+        if (n.kind === "identifier" && (n.value === "response:block" || n.value === "errors:block")) {
+          actual.push(...values((n.children ?? []).filter(e =>
+            e.value.startsWith("returns:") || e.value.startsWith("exposes:") || e.value.startsWith("denies:"))));
+          return;
+        }
+        for (const child of n.children ?? []) visit(child);
+      };
+      visit(parsed.ast);
+      assert.deepEqual(actual, expected, file);
+      const rejected = await compileSource(text, options);
+      withheld(rejected, file);
+      assert.ok(rejected.diagnostics.some(d => d.code === "FUNGI-GOV-003"), file);
+      continue;
+    }
     const c = await compile(text);
     const collect = gir => gir.flows.flatMap(f => f.contractContent ? sections(f).flatMap(s => values(s.children.filter(n =>
           n.value.startsWith("returns:") || n.value.startsWith("exposes:") || n.value.startsWith("denies:")))) : []);

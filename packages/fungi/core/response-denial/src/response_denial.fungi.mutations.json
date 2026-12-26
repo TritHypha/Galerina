@@ -1,0 +1,667 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "response-denial",
+      "source": "response_denial.fungi",
+      "tests": [
+        {
+          "flow": "rdCombineK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdCombineK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdCombineK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdCombineK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdCombineK3",
+          "args": [
+            1,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdCombineK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdCombineK3",
+          "args": [
+            0,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdReleaseK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdReleaseK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdReleaseK3",
+          "args": [
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdReleaseK3",
+          "args": [
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdReleaseK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdFieldK3",
+          "args": [
+            0,
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdFieldK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdFieldK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdFieldK3",
+          "args": [
+            0,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdFieldK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdFieldK3",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdFieldK3",
+          "args": [
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdFieldK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdFieldK3",
+          "args": [
+            -1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdFieldK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdFinishK3",
+          "args": [
+            -2147483648,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdFinishK3",
+          "args": [
+            0,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdFinishK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdFinishK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdFinishK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdFinishK3",
+          "args": [
+            -2147483648,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdExitK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "rdCombineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == 0 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M2",
+          "claim": "rdCombineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == 0 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M3",
+          "claim": "rdCombineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 2 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M4",
+          "claim": "rdCombineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left >= -2147483647 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M5",
+          "claim": "rdCombineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 2 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M6",
+          "claim": "rdCombineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M7",
+          "claim": "rdCombineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 1 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M8",
+          "claim": "rdCombineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M9",
+          "claim": "rdCombineK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return 1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M10",
+          "claim": "rdCombineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 1 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M11",
+          "claim": "rdCombineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left >= -2147483647 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M12",
+          "claim": "rdCombineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 2 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M13",
+          "claim": "rdCombineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M14",
+          "claim": "rdCombineK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 1 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M15",
+          "claim": "rdCombineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M16",
+          "claim": "rdCombineK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return 1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M17",
+          "claim": "rdCombineK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine response checks so that denial dominates unknown and unknown withholds.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left == 1 {\n    if right == 1 { return 1 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  if left == 0 {\n    if right == 1 { return 0 }\n    if right == 0 { return 0 }\n    return -1\n  }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M18",
+          "claim": "rdReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdReleaseK3(kind: Int) -> Int\ncontract {\n  intent { \"Release only safe values; deny protected data and withhold opaque or unknown values.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rdReleaseK3(kind: Int) -> Int\ncontract {\n  intent { \"Release only safe values; deny protected data and withhold opaque or unknown values.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return -1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M19",
+          "claim": "rdReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdReleaseK3(kind: Int) -> Int\ncontract {\n  intent { \"Release only safe values; deny protected data and withhold opaque or unknown values.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rdReleaseK3(kind: Int) -> Int\ncontract {\n  intent { \"Release only safe values; deny protected data and withhold opaque or unknown values.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return 1\n      3 => return 0\n      4 => return 0\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M20",
+          "claim": "rdReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdReleaseK3(kind: Int) -> Int\ncontract {\n  intent { \"Release only safe values; deny protected data and withhold opaque or unknown values.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rdReleaseK3(kind: Int) -> Int\ncontract {\n  intent { \"Release only safe values; deny protected data and withhold opaque or unknown values.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 1\n      4 => return 0\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M21",
+          "claim": "rdReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdReleaseK3(kind: Int) -> Int\ncontract {\n  intent { \"Release only safe values; deny protected data and withhold opaque or unknown values.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rdReleaseK3(kind: Int) -> Int\ncontract {\n  intent { \"Release only safe values; deny protected data and withhold opaque or unknown values.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 1\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M22",
+          "claim": "rdReleaseK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rdReleaseK3(kind: Int) -> Int\ncontract {\n  intent { \"Release only safe values; deny protected data and withhold opaque or unknown values.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow rdReleaseK3(kind: Int) -> Int\ncontract {\n  intent { \"Release only safe values; deny protected data and withhold opaque or unknown values.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      _ => return 1\n  }\n}\n\n"
+        },
+        {
+          "id": "M23",
+          "claim": "rdFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M24",
+          "claim": "rdFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 0 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M25",
+          "claim": "rdFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M26",
+          "claim": "rdFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 1 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M27",
+          "claim": "rdFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M28",
+          "claim": "rdFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 0 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M29",
+          "claim": "rdFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M30",
+          "claim": "rdFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 1 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M31",
+          "claim": "rdFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied >= -2147483647 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M32",
+          "claim": "rdFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 2 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M33",
+          "claim": "rdFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied >= -2147483647 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M34",
+          "claim": "rdFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 2 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M35",
+          "claim": "rdFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked >= -2147483647 { return value }\n    return -1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M36",
+          "claim": "rdFieldK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return 1\n  }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M37",
+          "claim": "rdFieldK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFieldK3(denied: Int, masked: Int, value: Int) -> Int\ncontract {\n  intent { \"Refuse a denied output field unless its value is explicitly masked.\" }\n  effects {}\n}\n{\n  if value < -1 { return -1 }\n  if value > 1 { return -1 }\n  if masked < 0 { return -1 }\n  if masked > 1 { return -1 }\n  if denied == 0 { return value }\n  if denied == 1 {\n    if masked == 1 { return value }\n    return -1\n  }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M38",
+          "claim": "rdFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 1 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M39",
+          "claim": "rdFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M40",
+          "claim": "rdFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == 0 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M41",
+          "claim": "rdFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M42",
+          "claim": "rdFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 1 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M43",
+          "claim": "rdFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M44",
+          "claim": "rdFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 2 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M45",
+          "claim": "rdFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M46",
+          "claim": "rdFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 1 { return 0 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M47",
+          "claim": "rdFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M48",
+          "claim": "rdFinishK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n\n",
+          "replace": "pure flow rdFinishK3(verdict: Int, returns: Int) -> Int\ncontract {\n  intent { \"Withhold a flow that has no verifiable return; otherwise preserve its verdict.\" }\n  effects {}\n}\n{\n  if returns < 0 { return -1 }\n  if verdict == -1 { return -1 }\n  if returns == 0 { return 0 }\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M49",
+          "claim": "rdExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow rdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "rdExitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow rdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow rdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "rdFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "equivalent",
+          "find": "if value > 1 { return -1 }",
+          "replace": "if value >= 2 { return -1 }",
+          "reason": "For integer inputs, value > 1 and value >= 2 are identical."
+        }
+      ],
+      "requireAllClasses": false
+    }
+  ]
+}

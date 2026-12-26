@@ -1,0 +1,278 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { RESPONSE_DENIAL_WASM_PIN, checkResponseDenials } from "../host/index.mjs";
+import { buildResponseDenial } from "../wasm/build-wasm.mjs";
+import { compileSource, checkSource } from "../../core-compiler/host/pipeline.mjs";
+import { parseProgram } from "../../core-compiler/host/parser.mjs";
+import { emitGIR } from "../../core-compiler/host/gir.mjs";
+import { upgradeGirV1ToV2 } from "../../core-compiler/host/gir-v2.mjs";
+import { verifyGirV2ContractContent } from "../../gir-contract-content/host/index.mjs";
+import { checkGirKernelExtract } from "../../gir-kernel-extract/host/index.mjs";
+import { runPassiveMutations, formatPassiveReport } from "../../mutation-testing/host/passive-runner.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
+const catalogue = JSON.parse(fs.readFileSync(path.join(root, "src", "response_denial.fungi.mutations.json"), "utf8"));
+const options = { file: "kernel.fungi", requireVersionHeader: true, governanceMode: "production", target: "gir" };
+
+function source(body, { denied = "email nhsNumber", inherited = false, extra = "" } = {}) {
+  return [
+    "@version 1",
+    ...(inherited ? ["contract set Shared {", "audit {", "require audit.write", "}", "}"] : []),
+    extra,
+    "pure flow kernel(user: User, flag: Bool, left: Int) -> Int",
+    "contract {",
+    'intent { "Compute a value." }',
+    "effects {}",
+    ...(inherited ? ["use Shared"] : []),
+    "response {",
+    "denies { " + denied + " }",
+    "}",
+    "}",
+    "{",
+    body,
+    "}",
+    "",
+  ].join("\n");
+}
+function withheld(c, label) {
+  assert.equal(c.ok, false, label);
+  assert.equal(c.pipelineVerdict, -1, label);
+  assert.equal(c.gir, null, label);
+  assert.equal(c.girHash, null, label);
+  assert.equal(c.wasm, null, label);
+}
+async function refuses(body, verdict, opts) {
+  const text = source(body, opts);
+  const c = await compileSource(text, options);
+  withheld(c, text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
+  const ds = c.diagnostics.filter(d => d.code === "FUNGI-GOV-003");
+  assert.ok(ds.length > 0, text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
+  assert.ok(ds.some(d => d.verdict === verdict), text + "\n" + JSON.stringify(ds));
+  return c;
+}
+async function accepts(body, opts) {
+  const text = source(body, opts);
+  const c = await compileSource(text, options);
+  assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
+  return c;
+}
+
+test("WASM is deterministic, valid, pinned and has zero imports", async () => {
+  const a = await buildResponseDenial();
+  const b = await buildResponseDenial();
+  assert.deepEqual(a, b);
+  const bytes = fs.readFileSync(path.join(root, "wasm", "response_denial.wasm"));
+  assert.equal(WebAssembly.validate(bytes), true);
+  assert.equal(bytes.length, RESPONSE_DENIAL_WASM_PIN.bytes);
+  assert.equal(sha256(bytes), RESPONSE_DENIAL_WASM_PIN.sha256);
+  assert.equal(WebAssembly.Module.imports(new WebAssembly.Module(bytes)).length, 0);
+});
+
+test("policy agrees with reference assertions", () => {
+  const bytes = fs.readFileSync(path.join(root, "wasm", "response_denial.wasm"));
+  const ex = new WebAssembly.Instance(new WebAssembly.Module(bytes), {}).exports;
+  assert.ok(catalogue.targets[0].tests.length <= 256);
+  for (const t of catalogue.targets[0].tests) assert.equal(ex[t.flow](...t.args), t.expected, JSON.stringify(t));
+});
+
+test("safe returns compile and preserve denial rules in GIR v1 and v2", async () => {
+  for (const body of [
+    "return left",
+    "return { name: user.name, count: left + 1 }",
+    "let name = user.name\nreturn Ok(Response.ok({ name: name }))",
+    "let hidden = user.email\nreturn { name: user.name }",
+    "let record = { email: user.email, name: user.name }\nreturn { name: record.name }",
+    "if flag { return { name: user.name } }\nreturn { name: \"anonymous\" }",
+    "return match flag {\n1 => 1\n_ => 0\n}",
+    "return { email: redact(user.email), name: user.name }",
+    "return [left, 2, 3]",
+    "return { name: user.name.toString() }",
+  ]) await accepts(body);
+
+  const c = await accepts("return { name: user.name }", { inherited: true });
+  const v2 = upgradeGirV1ToV2(c.gir);
+  const flowNode = c.ast.children.find(n => n.kind === "pureFlowDecl");
+  assert.equal(verifyGirV2ContractContent({ program: c.ast, flowNode, gir: v2 }).verdict, 1);
+  for (const gir of [c.gir, v2]) {
+    const serialized = JSON.stringify(gir.flows[0].contractContent);
+    assert.ok(serialized.includes("denies:email"));
+    assert.ok(serialized.includes("denies:nhsNumber"));
+  }
+});
+
+test("direct, renamed and nested denied fields are refused", async () => {
+  for (const body of [
+    "return user.email",
+    "return { email: 1 }",
+    "return { contact: user.email }",
+    "let a = user.email\nreturn a",
+    "let a = user.email\nlet b = a\nreturn { contact: b }",
+    "readonly a = user.nhsNumber\nreturn [a]",
+    "return { outer: { inner: user.email } }",
+    "return Response.ok(email: 1)",
+    "return user.email.toString()",
+    "return user.email + 1",
+    "let r = Response.ok({ email: user.email })\nreturn 1",
+    "return helper(user.email)",
+  ]) await refuses(body, -1);
+
+  await refuses("return user.profile.email", -1, { denied: "user.profile.email" });
+  await refuses("return { profile: { code: 1 } }", -1, { denied: "profile.code" });
+});
+
+test("conditional branches, matches, assignments and loops are checked", async () => {
+  for (const body of [
+    "if flag { return user.email }\nreturn 1",
+    "if flag { return 1 }\nreturn user.email",
+    "if flag { return 1 } else { return user.email }",
+    "mut x = 1\nif flag {\nx = user.email\n}\nreturn x",
+    "mut x = 1\nwhile flag {\nx = user.email\n}\nreturn x",
+    "while flag {\nreturn user.email\n}\nreturn 1",
+    "match flag {\n1 => return user.email\n_ => return 0\n}",
+    "return match flag {\n1 => user.email\n_ => 0\n}",
+  ]) await refuses(body, -1);
+});
+
+test("unverifiable flows with denied fields fail closed", async () => {
+  for (const body of [
+    "return user",
+    "return helper(user)",
+    "return missing",
+    "let x = user.email\nforEach",
+    "return",
+    "let x = 1",
+  ]) await refuses(body, 0);
+
+  const extra = [
+    "pure flow redact(value: Int) -> Int",
+    "contract {",
+    'intent { "Return a value." }',
+    "effects {}",
+    "}",
+    "{",
+    "return value",
+    "}",
+  ].join("\n");
+  await refuses("return { email: redact(user.email) }", -1, { extra });
+
+  const text = source("return user.email");
+  const checked = await checkSource(text, options);
+  assert.equal(checked.ok, false);
+  assert.equal(checked.gir, null);
+  const wasm = await compileSource(text, { ...options, target: "wasm-standalone", watSource: "(module)" });
+  assert.equal(wasm.ok, false);
+  assert.equal(wasm.wasm, null);
+
+  const parsed = parseProgram(text, "kernel.fungi", { requireVersionHeader: true });
+  assert.throws(() => emitGIR(parsed.ast, parsed.flows ?? [], []), { code: "FUNGI-GOV-003" });
+  assert.ok(checkResponseDenials({ kind: "program", children: "invalid" }).length > 0);
+});
+
+test("inheritance and kernel extraction cannot bypass denied response fields", async () => {
+  await refuses("return user.email", -1, { inherited: true });
+
+  const inherited = [
+    "@version 1",
+    "contract set Shared {",
+    "response {",
+    "denies { email }",
+    "}",
+    "}",
+    "pure flow kernel(left: Int) -> Int",
+    "contract {",
+    'intent { "Compute a value." }',
+    "effects {}",
+    "use Shared",
+    "}",
+    "{",
+    "return left",
+    "}",
+    "",
+  ].join("\n");
+  withheld(await compileSource(inherited, options), inherited);
+
+  for (const body of ["return left", "return user.email"]) {
+    const r = await checkGirKernelExtract({
+      problem: {
+        source: source(body), flow: "kernel", length: 3, storage: "transient", publicData: 1,
+        generation: 7, currentGeneration: 7, byteBudget: 81920,
+      },
+      authorize: () => 1,
+    });
+    assert.notEqual(r.verdict, 1);
+    assert.equal(r.exit, -1);
+    assert.equal(Object.hasOwn(r, "report"), false);
+  }
+});
+
+test("documented examples distinguish leaking, safe and unverifiable responses", async () => {
+  const base = path.resolve(root, "../../../../docs/examples");
+  const cases = [
+    ["Level-5-Governance/219-response-denies", -1],
+    ["Level-5-Governance/224-contract-best-practices", 1],
+    ["Level-5-Governance/226-full-16-section-minimal", 1],
+    ["Level-7-AI/369-ai-classification-flow", 1],
+    ["Level-9-Enterprise/467-protected-response-body", -1],
+    ["Level-9-Enterprise/468-full-contract-model", 1],
+    ["Level-9-Enterprise/469-contract-financial-payment", 1],
+    ["Level-9-Enterprise/470-contract-healthcare-search", 0],
+    ["Level-9-Enterprise/471-medical-medication-check", 1],
+  ];
+  for (const [name, expected] of cases) {
+    const text = fs.readFileSync(path.join(base, name, "example.fungi"), "utf8");
+    const c = await compileSource(text, options);
+    if (expected === 1) assert.equal(c.ok, true, name + ": " + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
+    else {
+      withheld(c, name);
+      assert.ok(c.diagnostics.some(d => d.code === "FUNGI-GOV-003" && d.verdict === expected), name + ": " + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
+    }
+  }
+});
+
+test("tampered policy artifacts are refused", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-response-denial-"));
+  try {
+    const copy = path.join(dir, "response-denial");
+    for (const sub of ["src", "host", "wasm"]) fs.mkdirSync(path.join(copy, sub), { recursive: true });
+    const files = ["host/index.mjs", "src/response_denial.fungi", "wasm/response_denial.wat", "wasm/response_denial.wasm"];
+    for (const f of files) fs.copyFileSync(path.join(root, f), path.join(copy, f));
+    const isolated = await import(pathToFileURL(path.join(copy, "host", "index.mjs")).href);
+    const parsed = parseProgram(source("return left"), "kernel.fungi", { requireVersionHeader: true });
+    assert.deepEqual(isolated.checkResponseDenials(parsed.ast), []);
+    for (const name of files.slice(1)) {
+      const original = fs.readFileSync(path.join(copy, name));
+      const changed = Buffer.from(original);
+      changed[changed.length - 1] ^= 1;
+      fs.writeFileSync(path.join(copy, name), changed);
+      const ds = isolated.checkResponseDenials(parsed.ast);
+      assert.equal(ds.length, 1);
+      assert.equal(ds[0].code, "FUNGI-GOV-003");
+      assert.match(ds[0].message, /artifact pin mismatch/);
+      fs.writeFileSync(path.join(copy, name), original);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("passive mutation runner kills every targeted behavioural mutant", async () => {
+  const r = await runPassiveMutations({
+    root: path.join(root, "src"),
+    configName: "response_denial.fungi.mutations.json",
+  });
+  assert.equal(r.verdict, 1, formatPassiveReport(r));
+  assert.equal(r.behavioral.total, 50);
+  assert.equal(r.behavioral.killed, 50);
+  assert.equal(r.behavioral.survived, 0);
+  assert.equal(r.behavioral.unresolved, 0);
+  assert.equal(r.equivalent.total, 1);
+  assert.equal(r.equivalent.consistent, 1);
+  assert.equal(r.integrity.sourcesUnchanged, true);
+  assert.equal(r.integrity.temporaryDirectoriesRemoved, true);
+});
