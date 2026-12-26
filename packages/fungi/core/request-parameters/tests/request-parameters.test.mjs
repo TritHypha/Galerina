@@ -305,6 +305,24 @@ test("documented request parameter examples retain every declaration", async () 
       assert.ok(text.includes(original), name);
       text = text.replace(original, "return Ok(Response.okJson({ count: 0 }))");
     }
+    const replacements = [
+      ["Level-7-AI/369-ai-classification-flow", "label: label.toString()", "label: label.text"],
+      ["Level-7-AI/369-ai-classification-flow", "confidence: confidence.toString()", "confidence: confidence.text"],
+      ["Level-9-Enterprise/469-contract-financial-payment", "transactionId: payment.id", "transactionId: \"redacted\""],
+      ["Level-9-Enterprise/469-contract-financial-payment", "timestamp: payment.timestamp", "timestamp: \"redacted\""],
+    ].filter(r => r[0] === name);
+    if (replacements.length > 0) {
+      // The original converts an opaque result or projects a result derived from denied data.
+      const rejected = await compileSource(text, options);
+      assert.equal(rejected.ok, false, name);
+      assert.equal(rejected.gir, null, name);
+      assert.equal(rejected.wasm, null, name);
+      assert.ok(rejected.diagnostics.some(d => d.code === "FUNGI-GOV-003"), name);
+      for (const [, original, replacement] of replacements) {
+        assert.ok(text.includes(original), name);
+        text = text.split(original).join(replacement);
+      }
+    }
     const c = await compile(text);
     const flow = c.gir.flows.find(f => f.contractContent?.direct?.[0]?.children.some(n => n.value === "request:block"));
     assert.ok(flow, name);

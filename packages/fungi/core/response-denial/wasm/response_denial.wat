@@ -155,6 +155,89 @@
   )
   (export "rdFinishK3" (func $rdFinishK3))
 
+  ;; pure flow: rdHelperK3
+  (func $rdHelperK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    (if (i32.lt_s (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p1) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p2) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p1) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.ge_s (local.get $p2) (i32.const 8))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "rdHelperK3" (func $rdHelperK3))
+
+  ;; pure flow: rdConvertK3
+  (func $rdConvertK3 (param $p0 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 2))
+      (then
+        (return (i32.const -1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 3))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 4))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 5))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+      )
+    )
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "rdConvertK3" (func $rdConvertK3))
+
   ;; pure flow: rdExitK3
   (func $rdExitK3 (param $p0 i32) (result i32)
     (if (i32.eq (local.get $p0) (i32.const 1))

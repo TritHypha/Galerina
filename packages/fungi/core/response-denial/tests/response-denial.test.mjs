@@ -217,10 +217,10 @@ test("documented examples distinguish leaking, safe and unverifiable responses",
     ["Level-5-Governance/219-response-denies", -1],
     ["Level-5-Governance/224-contract-best-practices", 1],
     ["Level-5-Governance/226-full-16-section-minimal", 1],
-    ["Level-7-AI/369-ai-classification-flow", 1],
+    ["Level-7-AI/369-ai-classification-flow", 0],
     ["Level-9-Enterprise/467-protected-response-body", -1],
     ["Level-9-Enterprise/468-full-contract-model", 1],
-    ["Level-9-Enterprise/469-contract-financial-payment", 1],
+    ["Level-9-Enterprise/469-contract-financial-payment", -1],
     ["Level-9-Enterprise/470-contract-healthcare-search", 0],
     ["Level-9-Enterprise/471-medical-medication-check", 1],
   ];
@@ -233,6 +233,129 @@ test("documented examples distinguish leaking, safe and unverifiable responses",
       assert.ok(c.diagnostics.some(d => d.code === "FUNGI-GOV-003" && d.verdict === expected), name + ": " + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
     }
   }
+});
+
+function helper(name, params, body) {
+  return [
+    "pure flow " + name + "(" + params + ") -> Int",
+    "contract {",
+    'intent { "Return a value." }',
+    "effects {}",
+    "}",
+    "{",
+    body,
+    "}",
+    "",
+  ].join("\n");
+}
+
+test("local helper bodies are analyzed with positional and named arguments", async () => {
+  const identity = helper("h", "a: Int", "return a");
+  await accepts("return h(left)", { extra: identity });
+  await accepts("return h(a: left)", { extra: identity });
+  await accepts("return step h(left)", { extra: identity });
+  await accepts("return h(user)", { extra: helper("h", "a: User", "return { contact: a.name }") });
+  await accepts("return { email: h(user.email) }", { extra: helper("h", "a: Int", "return redact(a)") });
+  await accepts("return h(user)", {
+    extra: helper("h", "a: User", "return g(a)") + helper("g", "b: User", "return b.name"),
+  });
+  await accepts("return h(user)", {
+    extra: helper("h", "a: User", "let r = { email: a.email, name: a.name }\nreturn r.name"),
+  });
+
+  for (const [body, extra] of [
+    ["return h(user)", helper("h", "a: User", "return { contact: a.email }")],
+    ["return h(user).contact", helper("h", "a: User", "return { contact: a.email }")],
+    ["return h(user.email)", identity],
+    ["return step h(user.email)", identity],
+    ["return h(a: user.email)", identity],
+    ["return h(user)", helper("h", "a: User", "return g(a)") + helper("g", "b: User", "return { wrapped: b.email }")],
+    ["return h(user)", helper("h", "a: User", "if a.flag {\nreturn 1\n}\nreturn a.email")],
+    ["let z = h(left)\nreturn 1", helper("h", "a: Int", "let r = Response.ok({ email: a })\nreturn 1")],
+    ["return h(left)", helper("h", "email: Int", "return email")],
+  ]) await refuses(body, -1, { extra });
+});
+
+test("recursive, ambiguous and unverifiable helper calls fail closed", async () => {
+  const identity = helper("h", "a: Int", "return a");
+  for (const [body, extra] of [
+    ["return h(left)", helper("h", "a: Int", "return h(a)")],
+    ["return h(left)", helper("h", "a: Int", "return g(a)") + helper("g", "b: Int", "return h(b)")],
+    ["return kernel(user, flag, left)", ""],
+    ["let z = h(left)\nreturn 1", helper("h", "a: Int", "return h(a)")],
+    ["return h(left)", identity + identity],
+    ["let h = 1\nreturn h(left)", identity],
+    ["return h()", identity],
+    ["return h(left, left)", identity],
+    ["return h(b: left)", identity],
+    ["return h(a: left, a: left)", helper("h", "a: Int, b: Int", "return a")],
+    ["return h(left)", helper("h", "a: Int", "let x = a")],
+    ["return h(left)", helper("h", "a: Int", "return missing")],
+    ["return h(user)", helper("h", "a: User", "return a")],
+  ]) await refuses(body, 0, { extra });
+
+  let chain = "";
+  for (let i = 0; i < 9; i++) chain += helper("h" + i, "a: Int", i === 8 ? "return a" : "return h" + (i + 1) + "(a)");
+  await accepts("return h1(left)", { extra: chain });
+  await refuses("return h0(left)", 0, { extra: chain });
+});
+
+test("renamed, nested and updated record fields retain denied data", async () => {
+  for (const body of [
+    "let r = { contact: user.email }\nreturn r.contact",
+    "let r = { outer: { inner: [user.email] } }\nreturn r.outer.inner",
+    "let r = { contact: user.email }\nreturn { other: r }",
+    "let r = { name: left }\nlet s = { ...r, contact: user.email }\nreturn s.contact",
+    "let r = { contact: user.email }\nlet s = { ...r, name: left }\nreturn s.contact",
+    "let r = { name: left }\nlet s = { ...r, ...{ contact: user.email } }\nreturn s.contact",
+    "let r = { contact: user.email }\nreturn r.contact.toString()",
+  ]) await refuses(body, -1);
+
+  await accepts("let r = { name: left }\nlet s = { ...r, contact: user.email }\nreturn s.name");
+  await accepts("let r = { contact: user.email }\nlet s = { ...r, contact: left }\nreturn s.contact");
+  await refuses("let r = { ...user, name: left }\nreturn r.name", 0);
+
+  await refuses("let r = { profile: user.data }\nreturn r.profile.code", -1, { denied: "profile.code" });
+  await refuses("let profile = user.data\nreturn profile.code", -1, { denied: "profile.code" });
+  await refuses("let r = { profile: { code: user.data, other: left } }\nreturn r.profile", -1, { denied: "profile.code" });
+  await refuses("return h(user.data)", -1, { denied: "profile.code", extra: helper("h", "profile: User", "return profile.code") });
+  await accepts("let r = { profile: { code: user.data, other: left } }\nreturn r.profile.other", { denied: "profile.code" });
+});
+
+test("external results and conversions do not release denied or opaque data", async () => {
+  for (const body of [
+    "let x = External.make(user.email)\nreturn x.name",
+    "let x = External.make({ contact: user.email })\nreturn { other: x.name }",
+    "let x = External.make(user.email)\nlet y = External.other(x)\nreturn y.name",
+    "let x = user.email.transform()\nreturn x.name",
+    "let x = External.make({ email: 1 })\nreturn x.name",
+    "return External.make(email: left).name",
+    "let x = External.make(user.email)\nreturn x.toString()",
+    "let x = External.make(user.email)\nreturn x.length()",
+    "let x = External.make(user.email)\nreturn x.name + 1",
+  ]) await refuses(body, -1);
+
+  for (const body of [
+    "return user.toString()",
+    "return user.length()",
+    "let x = External.make(left)\nreturn x.toString()",
+    "let x = External.make(left)\nreturn x.length()",
+    "let x = { name: left }\nreturn x.toString()",
+    "let x = External.make(user)\nreturn x.name",
+    "let x = External.make({ wrapped: user })\nreturn x.name",
+    "let x = External.make(missing)\nreturn x.name",
+    "return missing.toString()",
+  ]) await refuses(body, 0);
+
+  for (const body of [
+    "return left.toString()",
+    "return user.name.toString()",
+    "return user.name.length()",
+    "return [left, 2].length()",
+    "let x = External.make(user.name)\nreturn x.name",
+    "let x = External.make(redact(user.email))\nreturn x.name",
+    "let x = External.make(left)\nlet y = External.other(x)\nreturn y.name",
+  ]) await accepts(body);
 });
 
 test("tampered policy artifacts are refused", async () => {
@@ -267,8 +390,8 @@ test("passive mutation runner kills every targeted behavioural mutant", async ()
     configName: "response_denial.fungi.mutations.json",
   });
   assert.equal(r.verdict, 1, formatPassiveReport(r));
-  assert.equal(r.behavioral.total, 50);
-  assert.equal(r.behavioral.killed, 50);
+  assert.equal(r.behavioral.total, 66);
+  assert.equal(r.behavioral.killed, 66);
   assert.equal(r.behavioral.survived, 0);
   assert.equal(r.behavioral.unresolved, 0);
   assert.equal(r.equivalent.total, 1);

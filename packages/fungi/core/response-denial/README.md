@@ -2,9 +2,11 @@
 
 Verified enforcement of `contract.response.denies` for the native compiler. `packages/fungi/core/core-compiler/host/pipeline.mjs` and `packages/fungi/core/core-compiler/host/gir.mjs` run this check before producing GIR or WASM.
 
-The analysis follows returned values through local bindings, assignments, records, lists, conditional branches, matches and loops. It also checks response objects constructed outside a return statement. A denied field produces `FUNGI-GOV-003` (`PROTECTED_DATA_IN_RESPONSE`). If a flow with denied fields cannot be verified, the same diagnostic is reported as `RESPONSE_DENIAL_UNVERIFIED`. Both cases withhold GIR and WASM.
+The analysis follows returned values through local bindings, assignments, records, record updates, lists, conditional branches, matches, loops and local helper flows, including `step` calls. Denied data remains denied when a helper returns it or when it is stored under a different record field name. Recursive, ambiguous or unverifiable helper calls are refused. It also checks response objects constructed outside a return statement. A denied field produces `FUNGI-GOV-003` (`PROTECTED_DATA_IN_RESPONSE`). If a flow with denied fields cannot be verified, the same diagnostic is reported as `RESPONSE_DENIAL_UNVERIFIED`. Both cases withhold GIR and WASM.
 
-Scalar values, allowed field projections and explicit records of allowed fields remain valid. The documented `redact()` and `seal()` functions discharge denied data unless they are shadowed by another declaration. Flows without denied response fields are not changed.
+Scalar values, allowed field projections and explicit records of allowed fields remain valid. If an external call receives denied data, every projection of its result is also denied. If it receives a whole input object or an unknown value, projections of its result are withheld. `toString()` and `length()` are allowed only for safe scalar values and allowed field projections; converting a whole object is withheld.
+
+Remaining limits: the analysis starts from field names. An allowed field projected from an external object is treated as safe when that object was not derived from denied or unverified input. External results can be passed to further external calls, and method or module calls are treated as external. `response.exposes` is not enforced as a whitelist. The documented `redact()` and `seal()` functions discharge denied data unless they are shadowed by another declaration. Flows without denied response fields are not changed.
 
 The policy in `src/response_denial.fungi` compiles to zero-import WASM. The host adapter verifies the pinned SHA-256 hashes of the source, WAT and WASM whenever a checked program contains denied response fields.
 

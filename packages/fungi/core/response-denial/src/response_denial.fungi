@@ -71,6 +71,38 @@ contract {
   return -1
 }
 
+pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int
+contract {
+  intent { "Analyze only a single local helper that is not recursive and is within the call depth limit." }
+  effects {}
+}
+{
+  if matches < 0 { return -1 }
+  if active < 0 { return -1 }
+  if active > 1 { return -1 }
+  if depth < 0 { return -1 }
+  if matches != 1 { return 0 }
+  if active == 1 { return 0 }
+  if depth >= 8 { return 0 }
+  return 1
+}
+
+pure flow rdConvertK3(kind: Int) -> Int
+contract {
+  intent { "Convert only safe values and allowed field projections; deny protected data and withhold whole objects." }
+  effects {}
+}
+{
+  match kind {
+      1 => return 1
+      2 => return -1
+      3 => return 0
+      4 => return 0
+      5 => return 1
+      _ => return -1
+  }
+}
+
 pure flow rdExitK3(verdict: Int) -> Int
 contract {
   intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }

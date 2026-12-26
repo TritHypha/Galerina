@@ -248,6 +248,200 @@
             -2147483648
           ],
           "expected": -1
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            1,
+            0,
+            7
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            1,
+            0,
+            8
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            1,
+            0,
+            9
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            2,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            1,
+            0,
+            2147483647
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdHelperK3",
+          "args": [
+            -2147483648,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdConvertK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdConvertK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdConvertK3",
+          "args": [
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdConvertK3",
+          "args": [
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdConvertK3",
+          "args": [
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdConvertK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdConvertK3",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdConvertK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdConvertK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdConvertK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdConvertK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -659,6 +853,134 @@
           "find": "if value > 1 { return -1 }",
           "replace": "if value >= 2 { return -1 }",
           "reason": "For integer inputs, value > 1 and value >= 2 are identical."
+        },
+        {
+          "id": "M51",
+          "claim": "rdHelperK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < -1 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "rdHelperK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < -1 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "rdHelperK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 2 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "rdHelperK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < -1 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "rdHelperK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches < 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "rdHelperK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 1 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "rdHelperK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 1 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "rdHelperK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth > 8 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "rdHelperK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 7 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "rdHelperK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow rdHelperK3(matches: Int, active: Int, depth: Int) -> Int\ncontract {\n  intent { \"Analyze only a single local helper that is not recursive and is within the call depth limit.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if active < 0 { return -1 }\n  if active > 1 { return -1 }\n  if depth < 0 { return -1 }\n  if matches != 1 { return 0 }\n  if active == 1 { return 0 }\n  if depth >= 8 { return 0 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "rdConvertK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      5 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 0\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      5 => return 1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "rdConvertK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      5 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return 1\n      3 => return 0\n      4 => return 0\n      5 => return 1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "rdConvertK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      5 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 1\n      4 => return 0\n      5 => return 1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "rdConvertK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      5 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 1\n      5 => return 1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "rdConvertK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      5 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      5 => return 0\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "rdConvertK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      5 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      5 => return 1\n      _ => return 1\n  }\n}\n"
         }
       ],
       "requireAllClasses": false

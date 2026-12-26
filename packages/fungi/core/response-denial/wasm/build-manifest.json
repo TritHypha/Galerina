@@ -6,20 +6,22 @@
     "rdReleaseK3",
     "rdFieldK3",
     "rdFinishK3",
+    "rdHelperK3",
+    "rdConvertK3",
     "rdExitK3"
   ],
   "artifacts": {
     "src/response_denial.fungi": {
-      "bytes": 1868,
-      "sha256": "6c8f281ea265ded3d4d6659cd277de34f1ba14278216af4ccb5a9436f220028b"
+      "bytes": 2626,
+      "sha256": "4e42471992c18c1b920b3f773e7e12703d4c90aa4a55f71b581cce95d265fde3"
     },
     "wasm/response_denial.wat": {
-      "bytes": 3840,
-      "sha256": "725198f01be1e59deddb4a791db3a9079dd7d7385b9eae26e8b956a0a4fb5eb8"
+      "bytes": 5612,
+      "sha256": "7e9b841702f4b3bf953524ca0395473f4c136d138514896a98204e0d6a926091"
     },
     "wasm/response_denial.wasm": {
-      "bytes": 433,
-      "sha256": "4195ea050959decfc3938a37329e99388b284788dd0781544868a8b499c07634"
+      "bytes": 611,
+      "sha256": "0385c3264cea799617bb743bf401c508bea82066502bd1dd802899ea708ffe54"
     }
   }
 }

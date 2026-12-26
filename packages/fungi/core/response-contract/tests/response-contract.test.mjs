@@ -296,7 +296,9 @@ test("documented response and error examples retain every declaration", async ()
     const normalized = file.replaceAll("\\", "/");
     const refused = normalized.includes("/219-response-denies/") ||
       normalized.includes("/467-protected-response-body/") ||
-      normalized.includes("/470-contract-healthcare-search/");
+      normalized.includes("/470-contract-healthcare-search/") ||
+      normalized.includes("/369-ai-classification-flow/") ||
+      normalized.includes("/469-contract-financial-payment/");
     if (refused) {
       // These examples return denied data or an opaque result; check preservation in the AST.
       const parsed = parseProgram(text, file, { requireVersionHeader: true });

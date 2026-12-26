@@ -3,14 +3,14 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 
 export const RESPONSE_DENIAL_WASM_PIN = Object.freeze({
-  bytes: 433,
-  sha256: "4195ea050959decfc3938a37329e99388b284788dd0781544868a8b499c07634",
+  bytes: 611,
+  sha256: "0385c3264cea799617bb743bf401c508bea82066502bd1dd802899ea708ffe54",
   imports: 0,
 });
 const PINS = Object.freeze({
-  "src/response_denial.fungi": "6c8f281ea265ded3d4d6659cd277de34f1ba14278216af4ccb5a9436f220028b",
-  "wasm/response_denial.wat": "725198f01be1e59deddb4a791db3a9079dd7d7385b9eae26e8b956a0a4fb5eb8",
-  "wasm/response_denial.wasm": "4195ea050959decfc3938a37329e99388b284788dd0781544868a8b499c07634"
+  "src/response_denial.fungi": "4e42471992c18c1b920b3f773e7e12703d4c90aa4a55f71b581cce95d265fde3",
+  "wasm/response_denial.wat": "7e9b841702f4b3bf953524ca0395473f4c136d138514896a98204e0d6a926091",
+  "wasm/response_denial.wasm": "0385c3264cea799617bb743bf401c508bea82066502bd1dd802899ea708ffe54"
 });
 
 export function loadResponseDenialPolicy() {
@@ -101,10 +101,10 @@ function merge(a, b) {
   });
 }
 
-function analyze(flow, denied, programFlows, p) {
+function analyze(flow, denied, programFlows, p, invocation = null) {
+  const ctx = invocation ?? { stack: [flow], budget: { steps: 0 } };
   let verdict = 1;
   let returns = 0;
-  let steps = 0;
   const findings = [];
   const combine = (a, b) => p.rdCombineK3(a, b);
   function report(v, node, message) {
@@ -114,8 +114,8 @@ function analyze(flow, denied, programFlows, p) {
     }
   }
   function tick(depth) {
-    steps++;
-    if (steps > 20000 || depth > 100) throw new Error("response analysis limit exceeded");
+    ctx.budget.steps++;
+    if (ctx.budget.steps > 20000 || depth > 100) throw new Error("response analysis limit exceeded");
   }
   function deniedPath(path) {
     for (const d of denied) {
@@ -126,21 +126,57 @@ function analyze(flow, denied, programFlows, p) {
   function shadowed(name, env) {
     return lookup(env, name) !== undefined || programFlows.some(f => f.value === name);
   }
-  function containsDenied(v) {
+  function isMasked(v) {
+    return v.k === "safe" && v.masked === true;
+  }
+  function containsDenied(v, path = "") {
     if (v.k === "denied") return v.field;
+    if ((v.k === "object" || v.k === "field") && v.deniedInput !== undefined) return v.deniedInput;
     if (v.k === "record") {
       for (const f of v.fields) {
-        const d = containsDenied(f.v);
+        const next = path === "" ? f.name : path + "." + f.name;
+        const label = deniedPath(next);
+        if (label !== null && !isMasked(f.v)) return label;
+        const d = containsDenied(f.v, next);
         if (d) return d;
       }
     }
     if (v.k === "union") {
       for (const x of v.values) {
-        const d = containsDenied(x);
+        const d = containsDenied(x, path);
         if (d) return d;
       }
     }
     return null;
+  }
+
+  // Preserve the path through which a value was extracted, including dotted denials.
+  function attachPath(v, prefix) {
+    if (v.k === "denied" || isMasked(v)) return v;
+    const d = deniedPath(prefix);
+    if (d !== null) return deniedValue(d);
+    if (v.k === "object" || v.k === "field") {
+      const aliases = [...(v.aliases ?? [])];
+      if (v.path !== prefix && !aliases.includes(prefix)) aliases.push(prefix);
+      if (aliases.length > 16) return unknown("too many field paths");
+      return aliases.length > 0 ? { ...v, aliases } : v;
+    }
+    if (v.k === "record") {
+      return { k: "record", fields: v.fields.map(f => ({ name: f.name, v: attachPath(f.v, prefix + "." + f.name) })) };
+    }
+    if (v.k === "union") {
+      let out;
+      for (const x of v.values) {
+        const y = attachPath(x, prefix);
+        out = out === undefined ? y : union(out, y);
+      }
+      return out ?? unknown("empty union");
+    }
+    return v;
+  }
+  function attachLocal(v, name) {
+    if (v.k === "safe") return v;
+    return attachPath(v, name);
   }
 
   function release(v, node, path = "") {
@@ -183,13 +219,18 @@ function analyze(flow, denied, programFlows, p) {
       if (fields.length !== 1) return unknown("record field '" + name + "' is unavailable or duplicated");
       const d = deniedPath(name);
       if (d !== null && !(fields[0].v.k === "safe" && fields[0].v.masked === true)) return deniedValue(d);
-      return fields[0].v;
+      return attachPath(fields[0].v, name);
     }
     if (base.k === "object" || base.k === "field") {
+      if (base.deniedInput !== undefined) return deniedValue(base.deniedInput);
       const path = base.path + "." + name;
-      const d = deniedPath(path);
-      if (d !== null) return deniedValue(d);
-      return { k: "field", path };
+      const aliases = (base.aliases ?? []).map(a => a + "." + name);
+      for (const candidate of [path, ...aliases]) {
+        const d = deniedPath(candidate);
+        if (d !== null) return deniedValue(d);
+      }
+      if (base.unverifiedInput !== undefined) return unknown(base.unverifiedInput);
+      return aliases.length > 0 ? { k: "field", path, aliases } : { k: "field", path };
     }
     if (base.k === "safe") {
       const d = deniedPath(name);
@@ -235,6 +276,131 @@ function analyze(flow, denied, programFlows, p) {
     const c = kids(n);
     return n.kind === "callExpr" && n.callStyle === "method" && c[0]?.kind === "identifier" &&
       c[0].value === "Response" && kids(c[0]).length === 0 && !shadowed("Response", env);
+  }
+
+  function convert(v) {
+    if (v.k === "union") {
+      if (v.values.length === 0) return unknown("empty union");
+      let out = SAFE;
+      for (const x of v.values) {
+        const y = convert(x);
+        if (y.k === "denied") return y;
+        if (y.k !== "safe") out = y;
+      }
+      return out;
+    }
+    const code = v.k === "safe" ? 1 : v.k === "denied" ? 2 : v.k === "unknown" ? 3 :
+      v.k === "object" ? 4 : v.k === "field" ? 5 : 6;
+    const decision = p.rdConvertK3(code);
+    if (decision === 1) return SAFE;
+    if (v.k === "denied") return v;
+    return unknown("conversion of an unverified value");
+  }
+
+  // Whole input objects and unknown values may carry denied data into an external result.
+  function unverifiedInput(v) {
+    if (v.k === "object") {
+      if (v.unverifiedInput !== undefined) return v.unverifiedInput;
+      if (v.inputObject === true) return "external call received whole input object '" + v.path + "'";
+      return null;
+    }
+    if (v.k === "unknown") return v.reason ?? "external call received an unknown value";
+    if (v.k === "record") {
+      for (const f of v.fields) {
+        const reason = unverifiedInput(f.v);
+        if (reason !== null) return reason;
+      }
+    }
+    if (v.k === "union") {
+      for (const x of v.values) {
+        const reason = unverifiedInput(x);
+        if (reason !== null) return reason;
+      }
+    }
+    return null;
+  }
+
+  function callHelper(n, callee, args, env) {
+    const fail = reason => {
+      report(0, n, "cannot verify helper '" + String(callee) + "' (" + reason + ")");
+      return unknown(reason);
+    };
+    if (lookup(env, callee)) return fail("helper is shadowed by a local binding");
+    if (n.callStyle !== undefined) return fail("unsupported helper call");
+    const matches = programFlows.filter(f => f.value === callee);
+    const helper = matches[0];
+    const active = helper !== undefined && ctx.stack.includes(helper) ? 1 : 0;
+    const decision = p.rdHelperK3(matches.length, active, ctx.stack.length - 1);
+    if (decision !== 1) {
+      if (active === 1) return fail("recursive helper call");
+      if (matches.length !== 1) return fail("helper declaration is missing or ambiguous");
+      return fail("helper call depth limit exceeded");
+    }
+    const params = kids(helper).filter(x => x.kind === "paramDecl");
+    if (params.length !== args.length) return fail("helper argument count does not match");
+    const names = params.map(x => bindingName(x.value));
+    for (let i = 0; i < names.length; i++) {
+      if (names[i] === null || names.indexOf(names[i]) !== i) return fail("invalid helper parameters");
+    }
+    const bound = [];
+    let named = false;
+    for (let i = 0; i < args.length; i++) {
+      const a = args[i];
+      let index = i;
+      if (a.label !== null) {
+        named = true;
+        index = names.indexOf(a.label);
+      } else if (named) return fail("positional argument follows a named argument");
+      if (index < 0 || bound[index] !== undefined) return fail("unknown or duplicate helper argument");
+      bound[index] = a.v;
+    }
+    for (let i = 0; i < params.length; i++) {
+      if (bound[i] === undefined) return fail("missing helper argument");
+    }
+    const sub = { stack: [...ctx.stack, helper], budget: ctx.budget, values: [], bound };
+    const result = analyze(helper, denied, programFlows, p, sub);
+    verdict = combine(verdict, result.verdict);
+    for (const f of result.findings) {
+      if (!findings.some(x => x.message === f.message)) findings.push(f);
+    }
+    if (result.verdict !== 1) return unknown("helper '" + String(callee) + "' could not be verified");
+    if (sub.values.length === 0) return fail("helper has no verifiable return");
+    let out = sub.values[0];
+    for (let i = 1; i < sub.values.length; i++) out = union(out, sub.values[i]);
+    return out;
+  }
+
+  function updateRecord(base, updates) {
+    if (base.k === "denied") return base;
+    if (base.k === "union") {
+      let out;
+      for (const x of base.values) {
+        const y = updateRecord(x, updates);
+        out = out === undefined ? y : union(out, y);
+      }
+      return out ?? unknown("empty union");
+    }
+    if (base.k !== "record") {
+      const d = containsDenied(base);
+      if (d !== null) return deniedValue(d);
+      return unknown("record update of an unverified value");
+    }
+    let fields = base.fields.map(f => ({ name: f.name, v: f.v }));
+    for (const u of updates) {
+      if (u.spread) {
+        if (u.v.k !== "record") {
+          const d = containsDenied(u.v);
+          return d !== null ? deniedValue(d) : unknown("record spread of an unverified value");
+        }
+        const merged = updateRecord({ k: "record", fields }, u.v.fields.map(f => ({ spread: false, name: f.name, v: f.v })));
+        if (merged.k !== "record") return merged;
+        fields = merged.fields;
+      } else {
+        fields = fields.filter(f => f.name !== u.name);
+        fields.push({ name: u.name, v: u.v });
+      }
+    }
+    return { k: "record", fields };
   }
 
   function expr(n, env, depth = 0) {
@@ -318,24 +484,44 @@ function analyze(flow, denied, programFlows, p) {
           expr(c[0], env, depth + 1);
           return { k: "safe", masked: true };
         }
+        if (n.value === "#record-update") {
+          if (c.length === 0 || c[0].kind !== "identifier" || c[0].value !== "#spread" || kids(c[0]).length !== 1)
+            return unknown("invalid record update");
+          const base = expr(kids(c[0])[0], env, depth + 1);
+          const updates = [];
+          for (const f of c.slice(1)) {
+            if (f.kind !== "identifier" || kids(f).length !== 1) return unknown("unsupported record update");
+            if (f.value === "#spread") updates.push({ spread: true, v: expr(kids(f)[0], env, depth + 1) });
+            else if (word(f.value)) updates.push({ spread: false, name: f.value, v: expr(kids(f)[0], env, depth + 1) });
+            else return unknown("unsupported record update");
+          }
+          return updateRecord(base, updates);
+        }
         if (method && (n.value === "toString" || n.value === "length") && c.length === 1) {
           const base = expr(c[0], env, depth + 1);
           const d = containsDenied(base);
           if (d !== null) return deniedValue(d);
-          const parts = base.k === "union" ? base.values : [base];
-          // Documented example 369 converts named external results with toString().
-          if (parts.every(x => x.k === "safe" || x.k === "field" || (x.k === "object" && x.deniedInput === undefined))) return SAFE;
-          return unknown("conversion of an unverified value");
+          return convert(base);
         }
         const args = c.map(a => argument(a, env, depth));
-        for (const a of args) {
-          const d = containsDenied(a.v);
+        if (!method && typeof n.value === "string") {
+          const callee = n.value.startsWith("step:") ? n.value.slice(5) : n.value;
+          if (programFlows.some(f => f.value === callee)) return callHelper(n, callee, args, env);
+        }
+        let unverified = null;
+        for (let i = 0; i < args.length; i++) {
+          const a = args[i];
+          let d = containsDenied(a.v);
+          if (d === null && a.label !== null && !isMasked(a.v)) d = deniedPath(a.label);
           if (d !== null) {
-            // Preserve the distinction between an external result's individual fields
-            // and the denied inputs used to obtain that result.
+            // An external result derived from denied data remains denied in every projection.
             return { k: "object", path: String(n.value), deniedInput: d };
           }
+          const receiver = method && i === 0 && c[0].kind === "identifier" &&
+            kids(c[0]).length === 0 && !lookup(env, c[0].value);
+          if (!receiver && unverified === null) unverified = unverifiedInput(a.v);
         }
+        if (unverified !== null) return { k: "object", path: String(n.value), unverifiedInput: unverified };
         return { k: "object", path: String(n.value) };
       }
       case "matchExpr": {
@@ -406,7 +592,7 @@ function analyze(flow, denied, programFlows, p) {
           report(0, n, "cannot verify a local binding in a flow with denied response fields");
           return;
         }
-        const v = expr(c[0], env, depth + 1);
+        const v = attachLocal(expr(c[0], env, depth + 1), name);
         const scope = env[env.length - 1];
         const existing = scope.find(b => b.name === name);
         if (existing) existing.v = v;
@@ -419,7 +605,7 @@ function analyze(flow, denied, programFlows, p) {
           report(0, n, "cannot verify an assignment in a flow with denied response fields");
           return;
         }
-        b.v = expr(c[0], env, depth + 1);
+        b.v = attachLocal(expr(c[0], env, depth + 1), b.name);
         return;
       }
       case "returnStmt": {
@@ -429,6 +615,10 @@ function analyze(flow, denied, programFlows, p) {
           return;
         }
         const v = expr(c[0], env, depth + 1);
+        if (invocation !== null) {
+          invocation.values.push(v);
+          return;
+        }
         if (v.k === "object" && v.deniedInput) output(deniedValue(v.deniedInput), n);
         else output(v, n);
         return;
@@ -479,16 +669,23 @@ function analyze(flow, denied, programFlows, p) {
 
   const children = kids(flow);
   const env = [[]];
-  for (const param of children.filter(c => c.kind === "paramDecl")) {
+  const parameters = children.filter(c => c.kind === "paramDecl");
+  for (let paramIndex = 0; paramIndex < parameters.length; paramIndex++) {
+    const param = parameters[paramIndex];
     const name = bindingName(param.value);
     if (name === null) {
       report(0, param, "cannot verify a parameter in a flow with denied response fields");
       continue;
     }
+    if (invocation !== null) {
+      const actual = invocation.bound[paramIndex];
+      env[0].push({ name, v: actual === undefined ? unknown("missing helper argument") : attachPath(actual, name) });
+      continue;
+    }
     const type = kids(param).find(c => c.kind === "typeRef");
     const d = deniedPath(name);
     const v = d !== null ? deniedValue(d) :
-      type && scalarType(type.value) ? SAFE : { k: "object", path: name };
+      type && scalarType(type.value) ? SAFE : { k: "object", path: name, inputObject: true };
     env[0].push({ name, v });
   }
   const bodies = children.filter(c => c.kind === "block");
