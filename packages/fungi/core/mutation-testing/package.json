@@ -8,13 +8,18 @@
     ".": "./host/index.mjs",
     "./catalogue": "./host/catalogue.mjs",
     "./runner": "./host/runner.mjs",
-    "./property-testing": "./host/property-testing.mjs"
+    "./property-testing": "./host/property-testing.mjs",
+    "./passive": "./host/passive-runner.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",
     "build:property-wasm": "node wasm/build-property-testing.mjs --write",
     "verify:wasm": "node wasm/build-wasm.mjs",
     "verify:property-wasm": "node wasm/build-property-testing.mjs",
-    "test": "node --test --test-concurrency=1 tests/mutation-testing.test.mjs tests/property-testing.test.mjs"
+    "test": "node --test --test-concurrency=1 tests/mutation-testing.test.mjs tests/property-testing.test.mjs tests/passive-mutations.test.mjs",
+    "build:passive-wasm": "node wasm/build-passive-mutation.mjs --write",
+    "verify:passive-wasm": "node wasm/build-passive-mutation.mjs",
+    "test:passive": "node --test --test-concurrency=1 tests/passive-mutations.test.mjs",
+    "test:passive-host-mutations": "node tests/passive-host-mutations.mjs"
   }
 }

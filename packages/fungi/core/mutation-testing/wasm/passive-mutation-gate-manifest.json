@@ -1,0 +1,28 @@
+{
+  "schema": "galerina.passive-mutation-gate.v1",
+  "imports": 0,
+  "exports": [
+    "passiveMutationDomainK3",
+    "passiveMutationClassK3",
+    "passiveMutationControlK3",
+    "passiveMutationAssertK3",
+    "passiveMutationFoldK3",
+    "passiveMutationVerdictK3",
+    "passiveMutationCombineK3",
+    "passiveMutationAdmitK3"
+  ],
+  "artifacts": {
+    "src/passive-mutation-gate.fungi": {
+      "bytes": 3198,
+      "sha256": "e26de9706f35ae5e243c66846391826dea885735bf861a58cdad57406cd628e4"
+    },
+    "wasm/passive_mutation_gate.wat": {
+      "bytes": 6153,
+      "sha256": "fc20da824c20db5ecc3d973cd3c3e52e7bf67f2cb3ae141620fd771de179c033"
+    },
+    "wasm/passive_mutation_gate.wasm": {
+      "bytes": 756,
+      "sha256": "cfc4abd23ee4081077e79d95ab852bb0e28faa37b9dbce8011adbd9d34bd2c77"
+    }
+  }
+}

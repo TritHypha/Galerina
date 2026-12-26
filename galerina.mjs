@@ -268,6 +268,14 @@ async function main() {
     return;
   }
 
+  if (command === "test") {
+    const { runTestCli } = await import(
+      new URL("./packages/fungi/core/mutation-testing/host/passive-cli.mjs", import.meta.url).href
+    );
+    process.exitCode = await runTestCli(rest);
+    return;
+  }
+
   // ── `generate tests` — canonical surface for contract-driven test obligations (0016) ──
   // This command was historically `gen-tests`; it is now the two-word `galerina generate tests`.
   // Normalize the subcommand into an internal dispatch token (the literal string "generate tests",
@@ -335,6 +343,8 @@ Commands:
   galerina check --what-if <policy.fungi>                 shadow policy analysis (dry run)
   galerina check --what-if <policy.fungi> <file.fungi>      what-if against single file
   galerina verify <file.fungi>                            DRCM Phase 3 admission gate — verify manifest
+  galerina test [file.fungi | directory] [--mutations | --no-mutations] [--mutation-config <relative.json>] [--json]
+                                                       run behavioural tests and passive mutation testing (default on)
   galerina generate tests <file.fungi> [--tap]            contract-driven test obligations (0016) — 5 dimensions; --tap = TAP plan
   galerina manifest-to-dot <file.fungi>                   export manifest as Graphviz DOT for DAG audit
   galerina init-env                                      validate capabilities against root policy

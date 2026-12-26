@@ -1,5 +1,5 @@
 // Diagnostic catalogue, synthetic inputs, no authority. Only temporary copies are compiled.
-import {mkdtempSync,readFileSync} from "node:fs";
+import {mkdtempSync,readFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {observe,observeClaims} from "./fungi-mutation-engine.mjs";
@@ -85,6 +85,13 @@ async function booleanControl(root){
 
 async function review(){
  const root=mkdtempSync(join(tmpdir(),"galerina-mutation-review-"));
+ try{
+  return await reviewIn(root);
+ }finally{
+  rmSync(root,{recursive:true,force:true,maxRetries:3,retryDelay:50});
+ }
+}
+async function reviewIn(root){
  const files=new Map();
  const ids=new Set();
  for(const [id,file] of claims){

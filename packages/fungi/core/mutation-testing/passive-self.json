@@ -1,0 +1,1194 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "passive-mutation-gate",
+      "source": "packages/fungi/core/mutation-testing/src/passive-mutation-gate.fungi",
+      "requireAllClasses": true,
+      "tests": [
+        {
+          "flow": "passiveMutationDomainK3",
+          "args": [
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationDomainK3",
+          "args": [
+            -2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationDomainK3",
+          "args": [
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationDomainK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationDomainK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationDomainK3",
+          "args": [
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationDomainK3",
+          "args": [
+            128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationClassK3",
+          "args": [
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationClassK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationClassK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationClassK3",
+          "args": [
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationClassK3",
+          "args": [
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationClassK3",
+          "args": [
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationClassK3",
+          "args": [
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationClassK3",
+          "args": [
+            6
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationClassK3",
+          "args": [
+            7
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationControlK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationControlK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationControlK3",
+          "args": [
+            -128,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationControlK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationControlK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationControlK3",
+          "args": [
+            0,
+            -128,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationControlK3",
+          "args": [
+            0,
+            1,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationAssertK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationAssertK3",
+          "args": [
+            1,
+            -1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationAssertK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationAssertK3",
+          "args": [
+            -128,
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationAssertK3",
+          "args": [
+            5,
+            5,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationFoldK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            0,
+            1,
+            -128,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            0,
+            1,
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            0,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            1,
+            1,
+            -128,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            2,
+            1,
+            -128,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            2,
+            1,
+            -1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            2,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            -128,
+            1,
+            -128,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            -128,
+            1,
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            -128,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            -128,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            1,
+            1,
+            1,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            1,
+            1,
+            1,
+            256
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            1,
+            1,
+            1,
+            257
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationVerdictK3",
+          "args": [
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationCombineK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationAdmitK3",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationAdmitK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationAdmitK3",
+          "args": [
+            256,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "passiveMutationAdmitK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationAdmitK3",
+          "args": [
+            1,
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationAdmitK3",
+          "args": [
+            1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "passiveMutationAdmitK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationAdmitK3",
+          "args": [
+            1,
+            0,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "passiveMutationAdmitK3",
+          "args": [
+            0,
+            1,
+            -1
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "gate-return-1",
+          "claim": "passiveMutationDomainK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "  if v < -1 { return 0 }",
+          "replace": "  if v < -1 { return 1 }"
+        },
+        {
+          "id": "gate-return-2",
+          "claim": "passiveMutationDomainK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "  if v > 1 { return 0 }",
+          "replace": "  if v > 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-3",
+          "claim": "passiveMutationDomainK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "  if v > 1 { return 0 }\n  return 1",
+          "replace": "  if v > 1 { return 0 }\n  return 0"
+        },
+        {
+          "id": "gate-return-4",
+          "claim": "passiveMutationClassK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "    1 => return 1",
+          "replace": "    1 => return 0"
+        },
+        {
+          "id": "gate-return-5",
+          "claim": "passiveMutationClassK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "    2 => return 1",
+          "replace": "    2 => return 0"
+        },
+        {
+          "id": "gate-return-6",
+          "claim": "passiveMutationClassK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "    3 => return 1",
+          "replace": "    3 => return 0"
+        },
+        {
+          "id": "gate-return-7",
+          "claim": "passiveMutationClassK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "    4 => return 1",
+          "replace": "    4 => return 0"
+        },
+        {
+          "id": "gate-return-8",
+          "claim": "passiveMutationClassK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "    5 => return 1",
+          "replace": "    5 => return 0"
+        },
+        {
+          "id": "gate-return-9",
+          "claim": "passiveMutationClassK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "    6 => return 1",
+          "replace": "    6 => return 0"
+        },
+        {
+          "id": "gate-return-10",
+          "claim": "passiveMutationClassK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "    _ => return 0",
+          "replace": "    _ => return 1"
+        },
+        {
+          "id": "gate-return-11",
+          "claim": "passiveMutationControlK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "  if cancelled != 0 { return 0 }",
+          "replace": "  if cancelled != 0 { return 1 }"
+        },
+        {
+          "id": "gate-return-12",
+          "claim": "passiveMutationControlK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "  if workerDone != 1 { return 0 }",
+          "replace": "  if workerDone != 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-13",
+          "claim": "passiveMutationControlK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "  if compiled != 1 { return 0 }",
+          "replace": "  if compiled != 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-14",
+          "claim": "passiveMutationControlK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "  if compiled != 1 { return 0 }\n  return 1",
+          "replace": "  if compiled != 1 { return 0 }\n  return 0"
+        },
+        {
+          "id": "gate-return-15",
+          "claim": "passiveMutationAssertK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if baseline != expected { return 0 }",
+          "replace": "  if baseline != expected { return 1 }"
+        },
+        {
+          "id": "gate-return-16",
+          "claim": "passiveMutationAssertK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if actual != expected { return 1 }",
+          "replace": "  if actual != expected { return 0 }"
+        },
+        {
+          "id": "gate-return-17",
+          "claim": "passiveMutationAssertK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if actual != expected { return 1 }\n  return -1",
+          "replace": "  if actual != expected { return 1 }\n  return 1"
+        },
+        {
+          "id": "gate-return-18",
+          "claim": "passiveMutationFoldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if passiveMutationDomainK3(previous) != 1 { return 0 }",
+          "replace": "  if passiveMutationDomainK3(previous) != 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-19",
+          "claim": "passiveMutationFoldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if passiveMutationDomainK3(next) != 1 { return 0 }",
+          "replace": "  if passiveMutationDomainK3(next) != 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-20",
+          "claim": "passiveMutationFoldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if previous == 0 { return 0 }",
+          "replace": "  if previous == 0 { return 1 }"
+        },
+        {
+          "id": "gate-return-21",
+          "claim": "passiveMutationFoldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if next == 0 { return 0 }",
+          "replace": "  if next == 0 { return 1 }"
+        },
+        {
+          "id": "gate-return-22",
+          "claim": "passiveMutationFoldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if previous == 1 { return 1 }",
+          "replace": "  if previous == 1 { return 0 }"
+        },
+        {
+          "id": "gate-return-23",
+          "claim": "passiveMutationFoldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if next == 1 { return 1 }",
+          "replace": "  if next == 1 { return 0 }"
+        },
+        {
+          "id": "gate-return-24",
+          "claim": "passiveMutationFoldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if next == 1 { return 1 }\n  return -1",
+          "replace": "  if next == 1 { return 1 }\n  return 1"
+        },
+        {
+          "id": "gate-return-25",
+          "claim": "passiveMutationVerdictK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if control != 1 { return 0 }",
+          "replace": "  if control != 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-26",
+          "claim": "passiveMutationVerdictK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if assertions < 1 { return 0 }",
+          "replace": "  if assertions < 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-27",
+          "claim": "passiveMutationVerdictK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if assertions > 256 { return 0 }",
+          "replace": "  if assertions > 256 { return 1 }"
+        },
+        {
+          "id": "gate-return-28",
+          "claim": "passiveMutationVerdictK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if passiveMutationDomainK3(folded) != 1 { return 0 }",
+          "replace": "  if passiveMutationDomainK3(folded) != 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-29",
+          "claim": "passiveMutationVerdictK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if folded == 0 { return 0 }",
+          "replace": "  if folded == 0 { return 1 }"
+        },
+        {
+          "id": "gate-return-30",
+          "claim": "passiveMutationVerdictK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "    if folded == 1 { return -1 }",
+          "replace": "    if folded == 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-31",
+          "claim": "passiveMutationVerdictK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "    if folded == -1 { return 1 }",
+          "replace": "    if folded == -1 { return 0 }"
+        },
+        {
+          "id": "gate-return-32",
+          "claim": "passiveMutationVerdictK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "    return 0",
+          "replace": "    return 1",
+          "reason": "Unreachable branch: folded is already restricted to -1 or 1, both of which return before this fallback."
+        },
+        {
+          "id": "gate-return-33",
+          "claim": "passiveMutationVerdictK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  }\n  return 0",
+          "replace": "  }\n  return 1"
+        },
+        {
+          "id": "gate-return-34",
+          "claim": "passiveMutationCombineK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "  if passiveMutationDomainK3(left) != 1 { return 0 }",
+          "replace": "  if passiveMutationDomainK3(left) != 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-35",
+          "claim": "passiveMutationCombineK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "  if passiveMutationDomainK3(right) != 1 { return 0 }",
+          "replace": "  if passiveMutationDomainK3(right) != 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-36",
+          "claim": "passiveMutationCombineK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "  if left == -1 { return -1 }",
+          "replace": "  if left == -1 { return 1 }"
+        },
+        {
+          "id": "gate-return-37",
+          "claim": "passiveMutationCombineK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "  if right == -1 { return -1 }",
+          "replace": "  if right == -1 { return 1 }"
+        },
+        {
+          "id": "gate-return-38",
+          "claim": "passiveMutationCombineK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "  if left == 1 && right == 1 { return 1 }",
+          "replace": "  if left == 1 && right == 1 { return 0 }"
+        },
+        {
+          "id": "gate-return-39",
+          "claim": "passiveMutationCombineK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "  if left == 1 && right == 1 { return 1 }\n  return 0",
+          "replace": "  if left == 1 && right == 1 { return 1 }\n  return 1"
+        },
+        {
+          "id": "gate-return-40",
+          "claim": "passiveMutationAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if integrity == -1 { return -1 }",
+          "replace": "  if integrity == -1 { return 1 }"
+        },
+        {
+          "id": "gate-return-41",
+          "claim": "passiveMutationAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if integrity != 1 { return 0 }",
+          "replace": "  if integrity != 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-42",
+          "claim": "passiveMutationAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if behavioral < 1 { return 0 }",
+          "replace": "  if behavioral < 1 { return 1 }"
+        },
+        {
+          "id": "gate-return-43",
+          "claim": "passiveMutationAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if unresolved != 0 { return 0 }",
+          "replace": "  if unresolved != 0 { return 1 }"
+        },
+        {
+          "id": "gate-return-44",
+          "claim": "passiveMutationAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if unresolved != 0 { return 0 }\n  return 1",
+          "replace": "  if unresolved != 0 { return 0 }\n  return 0"
+        },
+        {
+          "id": "gate-boundary-lower",
+          "claim": "passiveMutationDomainK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "if v < -1 { return 0 }",
+          "replace": "if v <= -1 { return 0 }"
+        },
+        {
+          "id": "gate-boundary-upper",
+          "claim": "passiveMutationVerdictK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "if assertions > 256 { return 0 }",
+          "replace": "if assertions >= 256 { return 0 }"
+        },
+        {
+          "id": "gate-wire",
+          "claim": "passiveMutationDomainK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "if v < -1 { return 0 }",
+          "replace": "if v < -1 && v != -128 { return 0 }"
+        },
+        {
+          "id": "gate-and-or",
+          "claim": "passiveMutationCombineK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "if left == 1 && right == 1 { return 1 }",
+          "replace": "if left == 1 || right == 1 { return 1 }"
+        },
+        {
+          "id": "gate-drop-cancel",
+          "claim": "passiveMutationControlK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "  if cancelled != 0 { return 0 }\n",
+          "replace": ""
+        },
+        {
+          "id": "gate-equivalent",
+          "claim": "passiveMutationVerdictK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "equivalent",
+          "find": "if assertions < 1 { return 0 }",
+          "replace": "if assertions <= 0 { return 0 }",
+          "reason": "For every signed 32-bit integer, assertions < 1 and assertions <= 0 are identical."
+        }
+      ]
+    }
+  ]
+}

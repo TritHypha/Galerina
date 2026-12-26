@@ -100,6 +100,11 @@ export async function runUnit(opts = {}) {
     const args = [runner];
     if (k3if(opts.core))
         args.push("--core");
+    if (k3if(opts.mutations !== undefined)) {
+        if (k3if(typeof opts.mutations !== "boolean"))
+            throw new TypeError("mutations must be a boolean");
+        args.push(opts.mutations ? "--mutations" : "--no-mutations");
+    }
     if (k3if(opts.bail))
         args.push("--bail");
     for (const p of opts.packages ?? [])

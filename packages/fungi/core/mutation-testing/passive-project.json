@@ -1,0 +1,316 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "compiler",
+      "source": "packages/fungi/core/core-compiler/src/compiler_i32_range.fungi",
+      "tests": [
+        {
+          "flow": "i32MaxValue",
+          "args": [],
+          "expected": 2147483647
+        },
+        {
+          "flow": "i32AddVerdictK3",
+          "args": [
+            2147483647,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "i32AddVerdictK3",
+          "args": [
+            2147483646,
+            1
+          ],
+          "expected": 1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "compiler-overflow-guard",
+          "claim": "compiler checked addition",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "let hiLim: Int = 2147483647 - b\n    if a > hiLim { return -1 }",
+          "replace": "let hiLim: Int = 2147483647 - b\n    "
+        },
+        {
+          "id": "compiler-overflow-boundary",
+          "claim": "compiler checked addition",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "let hiLim: Int = 2147483647 - b\n    if a > hiLim { return -1 }",
+          "replace": "let hiLim: Int = 2147483647 - b\n    if a >= hiLim { return -1 }"
+        }
+      ]
+    },
+    {
+      "id": "runtime",
+      "source": "packages/fungi/core/core-runtime/src/runtime_lifecycle_policy.fungi",
+      "tests": [
+        {
+          "flow": "aiSensitivityAllowedK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aiSensitivityAllowedK3",
+          "args": [
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aiSensitivityAllowedK3",
+          "args": [
+            -128,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "governedSeamBindVerdictK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "governedSeamBindVerdictK3",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "runtime-sensitivity-guard",
+          "claim": "runtime sensitivity admission",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "if dataRank > targetCapRank { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "runtime-wire",
+          "claim": "runtime sensitivity admission",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "if dataRank < 0 || dataRank > 3 { return 0 }",
+          "replace": "if (dataRank < 0 && dataRank != -128) || dataRank > 3 { return 0 }"
+        }
+      ]
+    },
+    {
+      "id": "memory-envelope",
+      "source": "packages/fungi/core/memory-envelope/src/memory_envelope.fungi",
+      "requireAllClasses": true,
+      "tests": [
+        {
+          "flow": "k3MemEnvelope",
+          "args": [
+            200,
+            100,
+            10,
+            10,
+            10,
+            10,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "k3MemEnvelope",
+          "args": [
+            100,
+            100,
+            10,
+            10,
+            10,
+            10,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "k3MemIdentityNext",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            5,
+            5,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "k3MemIdentityNext",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            4,
+            5,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "k3MemAdmit",
+          "args": [
+            -1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "k3MemDomainOk",
+          "args": [
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "k3MemDomainOk",
+          "args": [
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "k3MemDomainOk",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "k3MemCancel",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "k3MemCancel",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "k3MemCancel",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "memory-drop-guard",
+          "claim": "k3MemEnvelope",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "if childMem > parentMem { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "memory-widen-guard",
+          "claim": "k3MemEnvelope",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "if childMem > parentMem { return -1 }",
+          "replace": "if childMem > parentMem && childMem > 300 { return -1 }"
+        },
+        {
+          "id": "memory-boundary",
+          "claim": "k3MemIdentityNext",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "if generation >= maxGeneration { return -1 }",
+          "replace": "if generation > maxGeneration { return -1 }"
+        },
+        {
+          "id": "memory-dominance",
+          "claim": "k3MemAdmit",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "if evidenceComplete == 0 { return k3MemAnd(0, joined) }",
+          "replace": "if evidenceComplete == 0 { return 0 }"
+        },
+        {
+          "id": "memory-wire",
+          "claim": "k3MemDomainOk",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow k3MemDomainOk(v: Int) -> Int\ncontract {\n  intent { \"1 when v is a legal internal K3 code. 0 for every other Int, including wire -128.\" }\n  effects {}\n}\n{\n  if v > 1 { return 0 }\n  if v < -1 { return 0 }",
+          "replace": "pure flow k3MemDomainOk(v: Int) -> Int\ncontract {\n  intent { \"1 when v is a legal internal K3 code. 0 for every other Int, including wire -128.\" }\n  effects {}\n}\n{\n  if v > 1 { return 0 }\n  if v < -1 && v != -128 { return 0 }"
+        },
+        {
+          "id": "memory-out-of-domain",
+          "claim": "k3MemDomainOk",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow k3MemDomainOk(v: Int) -> Int\ncontract {\n  intent { \"1 when v is a legal internal K3 code. 0 for every other Int, including wire -128.\" }\n  effects {}\n}\n{\n  if v > 1 { return 0 }",
+          "replace": "pure flow k3MemDomainOk(v: Int) -> Int\ncontract {\n  intent { \"1 when v is a legal internal K3 code. 0 for every other Int, including wire -128.\" }\n  effects {}\n}\n{\n  if v > 2 { return 0 }"
+        },
+        {
+          "id": "memory-cancel",
+          "claim": "k3MemCancel",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "if cancelRequested == 1 { return -1 }",
+          "replace": "if cancelRequested == 1 { return 1 }"
+        },
+        {
+          "id": "memory-worker",
+          "claim": "k3MemCancel",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "if workerActiveOnCancel == 1 { return -1 }",
+          "replace": "if workerActiveOnCancel == 1 { return 1 }"
+        },
+        {
+          "id": "memory-and-or",
+          "claim": "k3MemAdmit",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "let joined: Int = k3MemAnd(k3MemAnd(identityV, chunkV), k3MemAnd(envelopeV, cancelV))",
+          "replace": "let joined: Int = k3MemOr(k3MemAnd(identityV, chunkV), k3MemAnd(envelopeV, cancelV))"
+        },
+        {
+          "id": "memory-equivalent",
+          "claim": "k3MemDomainOk",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "equivalent",
+          "find": "pure flow k3MemDomainOk(v: Int) -> Int\ncontract {\n  intent { \"1 when v is a legal internal K3 code. 0 for every other Int, including wire -128.\" }\n  effects {}\n}\n{\n  if v > 1 { return 0 }",
+          "replace": "pure flow k3MemDomainOk(v: Int) -> Int\ncontract {\n  intent { \"1 when v is a legal internal K3 code. 0 for every other Int, including wire -128.\" }\n  effects {}\n}\n{\n  if v >= 2 { return 0 }",
+          "reason": "For every signed 32-bit integer, v > 1 and v >= 2 are identical."
+        }
+      ]
+    }
+  ]
+}

@@ -372,6 +372,11 @@ function parseArguments(argv) {
       options.core = true;
     } else if (argument === "--bail") {
       options.bail = true;
+    } else if (argument === "--mutations" || argument === "--no-mutations") {
+      if (options.passiveMutations !== undefined) {
+        throw new Error("--mutations or --no-mutations may be specified only once");
+      }
+      options.passiveMutations = argument === "--mutations" ? "on" : "off";
     } else if (argument === "--emit-counts") {
       options.emitCounts = true;
     } else if (argument === "--test-concurrency") {
@@ -1276,7 +1281,30 @@ async function main() {
       ? "core"
       : "all";
   const mutations = await mutationStatus(options.root, scope, packagesComplete);
-  const complete = packagesComplete && ["DETECTED_30_OF_30", "OUT_OF_SCOPE", "FIXTURE_ROOT"].includes(mutations);
+  let passiveMutations = null;
+  let formatPassiveReport = null;
+  try {
+    const passive = await import(pathToFileURL(path.join(
+      DEFAULT_ROOT, "packages", "fungi", "core", "mutation-testing", "host", "passive-cli.mjs",
+    )).href);
+    formatPassiveReport = passive.formatPassiveReport;
+    const phase = await passive.runPassiveTestPhase({
+      root: options.root,
+      scope,
+      requested: options.passiveMutations,
+      packagesComplete,
+    });
+    if (phase.mode !== "disabled") passiveMutations = phase;
+  } catch (error) {
+    passiveMutations = {
+      mode: "error",
+      verdict: 0,
+      reports: [],
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+  const complete = packagesComplete && ["DETECTED_30_OF_30", "OUT_OF_SCOPE", "FIXTURE_ROOT"].includes(mutations)
+    && (passiveMutations === null || passiveMutations.verdict === 1);
   let countWrite = null;
   if (options.emitCounts) {
     if (scope !== "all" || !complete) {
@@ -1296,6 +1324,7 @@ async function main() {
     root: options.root,
     scope,
     mutations,
+    ...(passiveMutations === null ? {} : { passiveMutations }),
     durationMs: Date.now() - suiteStarted,
     controls: {
       testConcurrency: options.testConcurrency,
@@ -1325,6 +1354,14 @@ async function main() {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {
     humanReport(report, results);
+    if (passiveMutations !== null) {
+      for (const passiveReport of passiveMutations.reports) {
+        process.stdout.write(formatPassiveReport(passiveReport));
+      }
+      if (passiveMutations.error) {
+        process.stderr.write("Passive mutation testing unresolved: " + passiveMutations.error + "\n");
+      }
+    }
     if (mutations === "UNRESOLVED") {
       process.stderr.write("Fungi mutation review unresolved. Run node scripts/lib/fungi-mutation-review.mjs for the individual claims.\n");
       process.exit(1);
