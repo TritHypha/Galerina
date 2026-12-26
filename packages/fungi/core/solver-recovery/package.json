@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/solver-recovery",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-trust solver input isolation and interrupted checkpoint recovery (RD-3999)",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/solver-recovery.test.mjs"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.solver-recovery.v1",
+  "imports": 0,
+  "exports": [
+    "srAndK3",
+    "srEvidenceK3",
+    "srSolverInputK3",
+    "srDiagnosisK3",
+    "srTimeK3",
+    "srProgressK3",
+    "srCheckpointK3",
+    "srStoppedK3",
+    "srRecoverK3",
+    "srExitK3"
+  ],
+  "artifacts": {
+    "src/solver_recovery.fungi": {
+      "bytes": 3960,
+      "sha256": "cbc024495758555456d75b21ddb01712459fc2aa56430a0910fa6580e29ce4ba"
+    },
+    "wasm/solver_recovery.wat": {
+      "bytes": 5954,
+      "sha256": "d43ba8389d324eed985a5762976c1c4732d4bb08a5edc6479912be601a861b15"
+    },
+    "wasm/solver_recovery.wasm": {
+      "bytes": 695,
+      "sha256": "bbc0fd4404599c4b2b307864abc13b06fe5982416e53415f31e2fd69721e4ee0"
+    }
+  }
+}

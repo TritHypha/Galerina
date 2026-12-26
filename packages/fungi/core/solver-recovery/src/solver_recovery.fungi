@@ -1,0 +1,128 @@
+@version 1
+
+/// Slice 17, RD-3999: solver input isolation and interrupted checkpoint recovery.
+/// +1 verified proceed, 0 UNKNOWN withhold, -1 DENY.
+/// Admission establishes feasibility only, never optimality or deployment authority.
+
+pure flow srAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow srEvidenceK3(v: Int) -> Int
+contract {
+  intent { "Preserve internal K3 evidence and deny malformed evidence including wire -128." }
+  effects {}
+}
+{
+  if v == 1 { return 1 }
+  if v == 0 { return 0 }
+  return -1
+}
+
+pure flow srSolverInputK3(origin: Int, runOpen: Int, authorized: Int) -> Int
+contract {
+  intent { "Admit only current problem data or a verified checkpoint of this run as solver input; deny archived answers." }
+  effects {}
+}
+{
+  if origin == 3 { return -1 }
+  if origin == 0 { return srAndK3(0, srAndK3(runOpen, authorized)) }
+  if origin == 1 { return srAndK3(runOpen, authorized) }
+  if origin == 2 { return srAndK3(runOpen, authorized) }
+  return -1
+}
+
+pure flow srDiagnosisK3(origin: Int, closed: Int, workerStopped: Int, authorized: Int) -> Int
+contract {
+  intent { "Admit archived answers only for diagnosis after the run is closed and its worker has stopped." }
+  effects {}
+}
+{
+  if origin == 3 { return srAndK3(closed, srAndK3(workerStopped, authorized)) }
+  if origin == 0 { return srAndK3(0, srAndK3(closed, srAndK3(workerStopped, authorized))) }
+  return -1
+}
+
+pure flow srTimeK3(writtenAt: Int, verifiedAt: Int, admittedAt: Int, deadline: Int) -> Int
+contract {
+  intent { "Require ordered nonnegative times and admission strictly before the deadline." }
+  effects {}
+}
+{
+  if writtenAt < 0 { return -1 }
+  if verifiedAt < writtenAt { return -1 }
+  if admittedAt < verifiedAt { return -1 }
+  if admittedAt >= deadline { return -1 }
+  return 1
+}
+
+pure flow srProgressK3(previousSequence: Int, sequence: Int, previousCost: Int, cost: Int) -> Int
+contract {
+  intent { "Require a new increasing checkpoint sequence and a nonnegative cost that does not worsen the incumbent." }
+  effects {}
+}
+{
+  if previousSequence < 0 { return -1 }
+  if sequence <= previousSequence { return -1 }
+  if cost < 0 { return -1 }
+  if cost > previousCost { return -1 }
+  return 1
+}
+
+pure flow srCheckpointK3(authorized: Int, runOpen: Int, complete: Int, binding: Int, independent: Int, feasible: Int, objective: Int, timing: Int, progress: Int) -> Int
+contract {
+  intent { "Admit a checkpoint only when every integrity, binding, independent verification, timing and progress check is verified." }
+  effects {}
+}
+{
+  let integrity: Int = srAndK3(complete, srAndK3(binding, independent))
+  let solution: Int = srAndK3(feasible, srAndK3(objective, srAndK3(timing, progress)))
+  return srAndK3(authorized, srAndK3(runOpen, srAndK3(integrity, solution)))
+}
+
+pure flow srStoppedK3(workerState: Int) -> Int
+contract {
+  intent { "Recognize completed or interrupted workers; a running or unknown worker is withheld." }
+  effects {}
+}
+{
+  match workerState {
+    0 => return 0
+    1 => return 0
+    2 => return 1
+    3 => return 1
+    _ => return -1
+  }
+}
+
+pure flow srRecoverK3(authorized: Int, workerState: Int, workerStopped: Int, incumbent: Int) -> Int
+contract {
+  intent { "Release only a previously admitted feasible checkpoint after the worker has stopped." }
+  effects {}
+}
+{
+  return srAndK3(authorized, srAndK3(srStoppedK3(workerState), srAndK3(workerStopped, incumbent)))
+}
+
+pure flow srExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}
