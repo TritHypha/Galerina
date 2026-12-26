@@ -1,0 +1,30 @@
+@version 1
+
+/// Slice 57: only mutable bindings may be reassigned.
+/// Binding kinds: 0 unresolved, 1 mutable, 2 immutable, 3 readonly.
+/// Verdicts: +1 verified, 0 UNKNOWN, -1 DENY.
+
+pure flow ibAssignK3(binding: Int) -> Int
+contract {
+  intent { "Allow reassignment only for a binding declared mutable." }
+  effects {}
+}
+{
+  match binding {
+      0 => return 0
+      1 => return 1
+      _ => return -1
+  }
+}
+
+pure flow ibExitK3(verdict: Int) -> Int
+contract {
+  intent { "Withhold output for every verdict other than verified." }
+  effects {}
+}
+{
+  match verdict {
+      1 => return 1
+      _ => return -1
+  }
+}

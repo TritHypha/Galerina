@@ -1,0 +1,22 @@
+# @galerina/immutable-binding-integrity
+
+Refuses reassignment of immutable bindings in the native core compiler.
+
+- `let`, `readonly`, `static`, parameters, match bindings and loop variables are immutable. Reassigning one produces the error `FUNGI-BINDING-005` (`IMMUTABLE_BINDING_REASSIGNED`), the same diagnostic used by the CLI.
+- Assignments to `mut` bindings remain valid. Resolution follows lexical scopes, so an inner binding shadows an outer binding only within its own scope.
+- The compiler pipeline (`compileSource` and `checkSource`) and direct `emitGIR` both run this check. An error withholds GIR and WASM.
+- Assignments to names without a visible declaration, such as outputs in `compute` blocks, retain their previous handling.
+
+The policy in `src/immutable_binding_integrity.fungi` compiles to zero-import WASM. The host adapter verifies the pinned SHA-256 hashes of the source, WAT and WASM when the policy is first loaded.
+
+## Verify
+
+Run from this package directory:
+
+```text
+node ../../../../galerina.mjs check src/immutable_binding_integrity.fungi --strict-types --strict-governance
+node wasm/build-wasm.mjs
+node --test --test-concurrency=1 tests/immutable-binding-integrity.test.mjs
+```
+
+The build script compiles twice and compares the results with the committed artifacts. `node wasm/build-wasm.mjs --write` writes rebuilt artifacts; update the pins in `host/index.mjs` if they change. The tests include the passive mutation catalogue in `src/immutable_binding_integrity.fungi.mutations.json`. `.gitattributes` preserves LF line endings.

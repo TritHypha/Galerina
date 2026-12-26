@@ -1,0 +1,159 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { IMMUTABLE_BINDING_INTEGRITY_WASM_PIN, loadImmutableBindingIntegrityPolicy, checkImmutableBindings } from "../host/index.mjs";
+import { buildImmutableBindingIntegrity } from "../wasm/build-wasm.mjs";
+import { compileSource, checkSource } from "../../core-compiler/host/pipeline.mjs";
+import { parseProgram } from "../../core-compiler/host/parser.mjs";
+import { emitGIR } from "../../core-compiler/host/gir.mjs";
+import { runPassiveMutations, formatPassiveReport } from "../../mutation-testing/host/passive-runner.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
+const catalogue = JSON.parse(fs.readFileSync(path.join(root, "src", "immutable_binding_integrity.fungi.mutations.json"), "utf8"));
+const wat = fs.readFileSync(path.join(root, "wasm", "immutable_binding_integrity.wat"), "utf8");
+const options = { file: "kernel.fungi", requireVersionHeader: true, governanceMode: "production", target: "gir" };
+const parse = text => parseProgram(text, "kernel.fungi", { requireVersionHeader: true });
+const program = (body, params = "left: Int", prefix = "") =>
+  ["@version 1", prefix, "flow kernel(" + params + ") -> Int {", ...body, "}", ""].join("\n");
+
+test("WASM is deterministic, valid, pinned and has zero imports", async () => {
+  const a = await buildImmutableBindingIntegrity();
+  const b = await buildImmutableBindingIntegrity();
+  assert.deepEqual(a, b);
+  const bytes = fs.readFileSync(path.join(root, "wasm", "immutable_binding_integrity.wasm"));
+  assert.equal(WebAssembly.validate(bytes), true);
+  assert.equal(bytes.length, IMMUTABLE_BINDING_INTEGRITY_WASM_PIN.bytes);
+  assert.equal(sha256(bytes), IMMUTABLE_BINDING_INTEGRITY_WASM_PIN.sha256);
+  assert.equal(WebAssembly.Module.imports(new WebAssembly.Module(bytes)).length, 0);
+});
+
+test("policy agrees with reference assertions", () => {
+  const ex = loadImmutableBindingIntegrityPolicy();
+  assert.ok(catalogue.targets[0].tests.length <= 256);
+  for (const t of catalogue.targets[0].tests) assert.equal(ex[t.flow](...t.args), t.expected, JSON.stringify(t));
+});
+
+const invalid = [
+  ["let", program(["let x = 1", "x = 2", "return x"])],
+  ["typed let", program(["let x: Int = 1", "x = 2", "return x"])],
+  ["unsafe let", program(["unsafe let x: Int = 1", "x = 2", "return x"])],
+  ["safe let", program(["safe let x: Int = 1", "x = 2", "return x"])],
+  ["readonly", program(["readonly x: Int = 1", "x = 2", "return x"])],
+  ["static", program(["static X = 1", "X = 2", "return X"])],
+  ["top-level static", program(["X = 2", "return X"], "left: Int", "static X = 1")],
+  ["parameter", program(["left = 2", "return left"])],
+  ["readonly parameter", program(["left = 2", "return left"], "readonly left: Int")],
+  ["tainted parameter", program(["left = 2", "return left"], "tainted left: Int")],
+  ["nested branch", program(["let x = 1", "if left == 1 {", "x = 2", "return x", "}", "return x"])],
+  ["loop", program(["let x = 1", "while left == 1 {", "x = 2", "return x", "}", "return x"])],
+  ["match arm", program(["let x = 1", "match x {", "1 => x = 2", "_ => return x", "}", "return x"])],
+  ["match binding", program(["match left {", "Some(v) => { v = 2 }", "_ => return left", "}", "return left"])],
+  ["for loop", program(["for i in left {", "i = 2", "}", "return left"])],
+  ["immutable shadow", program(["mut x = 1", "if left == 1 {", "let x = 2", "x = 3", "return x", "}", "x = 4", "return x"])],
+  ["same-scope redeclaration", program(["let x = 1", "mut x = 2", "x = 3", "return x"])],
+  ["special name", program(["let __proto__ = 1", "__proto__ = 2", "return left"])],
+];
+
+test("immutable reassignment withholds GIR and WASM on every compilation path", async () => {
+  for (const [label, text] of invalid) {
+    const parsed = parse(text);
+    assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), [], label);
+    const found = checkImmutableBindings(parsed.ast, "kernel.fungi");
+    assert.equal(found.length, 1, label + " " + JSON.stringify(found));
+    assert.equal(found[0].code, "FUNGI-BINDING-005", label);
+    assert.throws(() => emitGIR(parsed.ast, parsed.flows, []), { code: "FUNGI-BINDING-005" }, label);
+    assert.throws(() => emitGIR(structuredClone(parsed.ast), structuredClone(parsed.flows), [], {
+      source: text, file: "kernel.fungi", requireVersionHeader: true,
+    }), { code: "FUNGI-BINDING-005" }, label);
+    const results = [
+      await compileSource(text, options),
+      await checkSource(text, options),
+      await compileSource(text, { ...options, target: "wasm-standalone", watSource: wat }),
+    ];
+    for (const c of results) {
+      assert.equal(c.ok, false, label);
+      assert.equal(c.gir, null, label);
+      assert.equal(c.girHash, null, label);
+      assert.equal(c.wasm, null, label);
+      assert.equal(c.diagnostics.filter(d => d.code === "FUNGI-BINDING-005" && d.severity === "error").length, 1, label + " " + JSON.stringify(c.diagnostics));
+    }
+  }
+});
+
+test("mutable bindings and separate scopes remain valid", async () => {
+  const valid = [
+    program(["mut x = 1", "x = 2", "return x"]),
+    program(["mut x: Int = 1", "while x < 3 {", "x = x + 1", "}", "return x"]),
+    program(["unsafe mut x: Int = 1", "x = 2", "return x"]),
+    program(["let x = 1", "if left == 1 {", "mut x = 2", "x = 3", "return x", "}", "return x"]),
+    program(["mut x = 1", "if left == 1 {", "let x = 2", "return x", "}", "x = 4", "return x"]),
+    program(["mut x = 1", "match left {", "Some(v) => { x = 2 }", "_ => return x", "}", "return x"]),
+    program(["let x = 1", "let y = x", "return y"]),
+    ["@version 1", "flow first() -> Int {", "let x = 1", "return x", "}", "flow second() -> Int {", "mut x = 1", "x = 2", "return x", "}", ""].join("\n"),
+  ];
+  for (const text of valid) {
+    const parsed = parse(text);
+    assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), [], text);
+    assert.deepEqual(checkImmutableBindings(parsed.ast), [], text);
+    assert.ok(emitGIR(parsed.ast, parsed.flows, []).gir, text);
+    const c = await compileSource(text, { ...options, target: "wasm-standalone", watSource: wat });
+    assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics));
+    assert.ok(c.gir, text);
+    assert.ok(c.wasm, text);
+  }
+});
+
+test("cyclic and missing syntax trees fail closed", () => {
+  const ast = { kind: "program", children: [] };
+  ast.children.push(ast);
+  assert.equal(checkImmutableBindings(ast)[0].code, "FUNGI-BINDING-005");
+  assert.equal(checkImmutableBindings(null)[0].severity, "error");
+});
+
+test("reader and loader refuse malformed input and tampered artifacts", async () => {
+  assert.equal(checkImmutableBindings(undefined)[0].code, "FUNGI-BINDING-005");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-immutable-binding-integrity-"));
+  const links = [];
+  try {
+    for (const name of []) {
+      const link = path.join(dir, name);
+      fs.symlinkSync(path.resolve(root, "..", name), link, process.platform === "win32" ? "junction" : "dir");
+      links.push(link);
+    }
+    const copy = path.join(dir, "immutable-binding-integrity");
+    for (const sub of ["src", "host", "wasm"]) fs.mkdirSync(path.join(copy, sub), { recursive: true });
+    const files = ["host/index.mjs", "src/immutable_binding_integrity.fungi", "wasm/immutable_binding_integrity.wat", "wasm/immutable_binding_integrity.wasm"];
+    for (const f of files) fs.copyFileSync(path.join(root, f), path.join(copy, f));
+    const isolated = await import(pathToFileURL(path.join(copy, "host", "index.mjs")).href);
+    for (const name of files.slice(1)) {
+      const original = fs.readFileSync(path.join(copy, name));
+      const changed = Buffer.from(original);
+      changed[changed.length - 1] ^= 1;
+      fs.writeFileSync(path.join(copy, name), changed);
+      assert.throws(() => isolated.loadImmutableBindingIntegrityPolicy(), /artifact pin mismatch/);
+      fs.writeFileSync(path.join(copy, name), original);
+    }
+  } finally {
+    for (const link of links) fs.unlinkSync(link);
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("passive mutation runner kills every targeted behavioural mutant", async () => {
+  const r = await runPassiveMutations({
+    root: path.join(root, "src"),
+    configName: "immutable_binding_integrity.fungi.mutations.json",
+  });
+  assert.equal(r.verdict, 1, formatPassiveReport(r));
+  assert.equal(r.behavioral.total, 8);
+  assert.equal(r.behavioral.killed, 8);
+  assert.equal(r.behavioral.survived, 0);
+  assert.equal(r.behavioral.unresolved, 0);
+  assert.equal(r.integrity.sourcesUnchanged, true);
+  assert.equal(r.integrity.temporaryDirectoriesRemoved, true);
+});

@@ -13,6 +13,7 @@ import { toFlatTokenStream } from "./flat-token-stream.mjs";
 import { parseProgram } from "./parser.mjs";
 import { checkResponseDenials } from "../../response-denial/host/index.mjs";
 import { validateCoreSyntaxSafety } from "./syntax-safety.mjs";
+import { checkImmutableBindings } from "../../immutable-binding-integrity/host/index.mjs";
 import { checkI32OverflowRanges } from "./i32-range.mjs";
 import { resolveTypeId, parseTypeString } from "./type-policy.mjs";
 import { capabilityToBitmask, normalizeCapability } from "./effect-policy.mjs";
@@ -347,7 +348,7 @@ export async function runCompilerPipeline(source, options = {}) {
   const parsed = parseProgram(normalizedSource, file, { requireVersionHeader });
   const parseErrors = countErrors(parsed.diagnostics ?? []);
   const syntaxRes = validateCoreSyntaxSafety({ text: normalizedSource, file });
-  const syntaxDiags = Array.isArray(syntaxRes) ? syntaxRes : (syntaxRes?.diagnostics ?? []);
+  const syntaxDiags = [...(Array.isArray(syntaxRes) ? syntaxRes : (syntaxRes?.diagnostics ?? [])), ...checkImmutableBindings(parsed.ast, file)];
   const syntaxErrors = countErrors(syntaxDiags ?? []);
   const parseOk = parseErrors === 0;
   const syntaxOk = syntaxErrors === 0;

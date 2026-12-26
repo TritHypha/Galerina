@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { diagnosticEmissionK3, refuseParseErrors } from "../../diagnostic-emission-gate/host/index.mjs";
 import { validateCoreSyntaxSafety } from "../../core-compiler/host/syntax-safety.mjs";
 import { checkI32OverflowRanges } from "../../core-compiler/host/i32-range.mjs";
+import { checkImmutableBindings } from "../../immutable-binding-integrity/host/index.mjs";
 
 export const DIRECT_GIR_PROVENANCE_WASM_PIN = Object.freeze({
   bytes: 141,
@@ -146,7 +147,9 @@ export function verifyDirectEmission(ast, flows, opts, reparse) {
   const rangeDiagnostics = ranges?.diagnostics;
   if (!Array.isArray(safetyDiagnostics) || !Array.isArray(rangeDiagnostics))
     refuse("GIR withheld because validation diagnostics are missing.");
-  const diagnostics = [...originalErrors, ...safetyDiagnostics, ...rangeDiagnostics];
+  const bindingDiagnostics = checkImmutableBindings(ast, record.file ?? "input.fungi");
+  if (!Array.isArray(bindingDiagnostics)) refuse("GIR withheld because binding diagnostics are missing.");
+  const diagnostics = [...originalErrors, ...safetyDiagnostics, ...rangeDiagnostics, ...bindingDiagnostics];
   const valid = diagnosticEmissionK3(diagnostics) === 1;
   if (check(true, true, valid ? 1 : 0) !== 1) {
     refuse("GIR withheld because syntax-safety or range validation failed.", diagnostics.filter(d => diagnosticEmissionK3([d]) !== 1));

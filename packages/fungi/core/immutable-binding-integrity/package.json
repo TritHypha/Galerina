@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/immutable-binding-integrity",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Refuse reassignment of immutable bindings before GIR emission",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/immutable-binding-integrity.test.mjs"
+  }
+}

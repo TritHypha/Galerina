@@ -175,7 +175,7 @@ test("reader and loader refuse malformed input and tampered artifacts", async ()
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-direct-gir-provenance-"));
   const links = [];
   try {
-    for (const name of ["diagnostic-emission-gate", "core-compiler", "core-helpers"]) {
+    for (const name of ["diagnostic-emission-gate", "core-compiler", "core-helpers", "immutable-binding-integrity"]) {
       const link = path.join(dir, name);
       fs.symlinkSync(path.resolve(root, "..", name), link, process.platform === "win32" ? "junction" : "dir");
       links.push(link);
