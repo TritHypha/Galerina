@@ -1,0 +1,308 @@
+@version 1
+
+/// Cross-repo parity & #06 SLIDE Int64 V2-C/V2-F + M01-M20 verification gates.
+/// Internal K3 lattice: ALLOW = +1, UNKNOWN = 0, DENY = -1.
+/// Wire K3 sentinel: ALLOW = +1, UNKNOWN = -128, DENY = -1 (bare 0 refused on wire).
+/// K3 dominance: DENY (-1) > UNKNOWN (0) > ALLOW (+1). Zero WASM imports. Zero cached auth.
+
+pure flow parityK3DomainOk(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a legal internal K3 trit (-1, 0, or +1); return 0 otherwise." }
+  effects {}
+}
+{
+  if v > 1 { return 0 }
+  if v < -1 { return 0 }
+  return 1
+}
+
+pure flow parityK3And(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene K3 conjunction: out-of-domain returns UNKNOWN (0); DENY (-1) dominates UNKNOWN (0) dominates ALLOW (+1)." }
+  effects {}
+}
+{
+  if parityK3DomainOk(a) != 1 { return 0 }
+  if parityK3DomainOk(b) != 1 { return 0 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}
+
+pure flow parityK3Or(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene K3 disjunction: out-of-domain returns UNKNOWN (0); ALLOW (+1) dominates UNKNOWN (0) dominates DENY (-1)." }
+  effects {}
+}
+{
+  if parityK3DomainOk(a) != 1 { return 0 }
+  if parityK3DomainOk(b) != 1 { return 0 }
+  if a == 1 { return 1 }
+  if b == 1 { return 1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return -1
+}
+
+pure flow parityK3WireValid(wire: Int) -> Int
+contract {
+  intent { "Return 1 iff wire is a canonical K3 wire sentinel (-1, -128, or +1); return 0 for bare 0 or any other Int." }
+  effects {}
+}
+{
+  if wire == -1 { return 1 }
+  if wire == -128 { return 1 }
+  if wire == 1 { return 1 }
+  return 0
+}
+
+pure flow parityK3WireDecodeGate(wire: Int) -> Int
+contract {
+  intent { "Decode canonical K3 wire sentinel to internal K3 trit; explicitly refuse bare wire 0 (-1); preserve UNKNOWN (0) for unrecognized wire codes." }
+  effects {}
+}
+{
+  if wire == -1 { return -1 }
+  if wire == 0 { return -1 }
+  if wire == -128 { return 0 }
+  if wire == 1 { return 1 }
+  return 0
+}
+
+pure flow int64CarrierGate(
+  isSigned64: Int,
+  isUnsigned64: Int,
+  isBigIntCarrier: Int,
+  isNumberCarrier: Int,
+  inRange: Int,
+  evidenceComplete: Int,
+) -> Int
+contract {
+  intent { "Admit a 64-bit integer carrier iff type is uniquely Int64 or UInt64, carrier is BigInt (never JS Number), value is in range, and evidence is complete; preserve UNKNOWN on indeterminate inputs." }
+  effects {}
+}
+{
+  if isSigned64 == 1 && isUnsigned64 == 1 { return -1 }
+  if isNumberCarrier == 1 { return -1 }
+  if inRange == -1 { return -1 }
+  if isSigned64 != 1 && isUnsigned64 != 1 { return 0 }
+  if isBigIntCarrier != 1 { return 0 }
+  if inRange != 1 { return 0 }
+  if evidenceComplete != 1 { return 0 }
+  return 1
+}
+
+pure flow int64NarrowToI32Gate(
+  inI32Range: Int,
+  silentTruncationAttempted: Int,
+  evidenceComplete: Int,
+) -> Int
+contract {
+  intent { "Admit checked narrowing from 64-bit integer to Int32 iff value is within Int32 range, no silent truncation occurred, and evidence is complete." }
+  effects {}
+}
+{
+  if silentTruncationAttempted == 1 { return -1 }
+  if inI32Range == -1 { return -1 }
+  if inI32Range != 1 { return 0 }
+  if silentTruncationAttempted != 0 { return 0 }
+  if evidenceComplete != 1 { return 0 }
+  return 1
+}
+
+pure flow int64CheckedArithmeticGate(
+  opClass: Int,
+  divByZero: Int,
+  shiftOutOfRange: Int,
+  overflow: Int,
+  underflow: Int,
+  silentWrapAttempted: Int,
+  evidenceComplete: Int,
+) -> Int
+contract {
+  intent { "Evaluate #06 SLIDE Int64 V2-C/V2-F arithmetic admission: opClass 1=checked, 2=explicit-wrap, 3=bitwise/compare; refuse div-by-zero, overflow, underflow, out-of-range shift, or silent wrap." }
+  effects {}
+}
+{
+  if silentWrapAttempted == 1 { return -1 }
+  if divByZero == 1 { return -1 }
+  if opClass < 0 { return -1 }
+  if opClass == 1 {
+    if overflow == 1 { return -1 }
+    if underflow == 1 { return -1 }
+    if evidenceComplete != 1 { return 0 }
+    return 1
+  }
+  if opClass == 2 {
+    if evidenceComplete != 1 { return 0 }
+    return 1
+  }
+  if opClass == 3 {
+    if shiftOutOfRange == 1 { return -1 }
+    if evidenceComplete != 1 { return 0 }
+    return 1
+  }
+  return 0
+}
+
+pure flow int64V2cV2fRouteParityGate(
+  v2cVerdict: Int,
+  v2fVerdict: Int,
+  galerinaVerdict: Int,
+  valueMatch: Int,
+  failureIdMatch: Int,
+  zeroImportWasmVerified: Int,
+  evidenceComplete: Int,
+) -> Int
+contract {
+  intent { "Verify #06 SLIDE V2-C, V2-F WASM, and Galerina Int64 route parity: refuse any verdict, value, or failure-class divergence or non-zero WASM imports; preserve UNKNOWN when all agree on UNKNOWN or evidence is incomplete." }
+  effects {}
+}
+{
+  if parityK3DomainOk(v2cVerdict) != 1 { return 0 }
+  if parityK3DomainOk(v2fVerdict) != 1 { return 0 }
+  if parityK3DomainOk(galerinaVerdict) != 1 { return 0 }
+  if zeroImportWasmVerified == -1 { return -1 }
+  if zeroImportWasmVerified != 1 { return 0 }
+  if v2cVerdict != v2fVerdict { return -1 }
+  if v2cVerdict != galerinaVerdict { return -1 }
+  if v2cVerdict == 1 && valueMatch != 1 { return -1 }
+  if v2cVerdict == -1 && failureIdMatch == -1 { return -1 }
+  if evidenceComplete != 1 { return 0 }
+  if v2cVerdict == 0 { return 0 }
+  return 1
+}
+
+pure flow m03GenerationParityGate(
+  galerinaGen: Int,
+  slideGen: Int,
+  lythGen: Int,
+  maxGen: Int,
+  ownerIssued: Int,
+  evidenceComplete: Int,
+) -> Int
+contract {
+  intent { "M03 unified owner-issued generation parity across Galerina, SLIDE, and lyth-weaver without wraparound." }
+  effects {}
+}
+{
+  if ownerIssued == -1 { return -1 }
+  if ownerIssued != 1 { return 0 }
+  if maxGen < 1 { return 0 }
+  if galerinaGen < 1 { return 0 }
+  if slideGen < 1 { return 0 }
+  if lythGen < 1 { return 0 }
+  if galerinaGen >= maxGen { return -1 }
+  if slideGen >= maxGen { return -1 }
+  if lythGen >= maxGen { return -1 }
+  if galerinaGen != slideGen { return -1 }
+  if galerinaGen != lythGen { return -1 }
+  if evidenceComplete != 1 { return 0 }
+  return 1
+}
+
+pure flow m05SecretCustodyParityGate(
+  tracked: Int,
+  copyBytes: Int,
+  maxCopyBytes: Int,
+  consumerBounded: Int,
+  evidenceComplete: Int,
+) -> Int
+contract {
+  intent { "M05 operation-based secret custody parity: deny untracked positive copies, over-ceiling copies, or explicitly unbounded consumers; preserve UNKNOWN on missing evidence." }
+  effects {}
+}
+{
+  if tracked == 0 && copyBytes > 0 { return -1 }
+  if consumerBounded == -1 { return -1 }
+  if maxCopyBytes < 1 { return 0 }
+  if copyBytes < 0 { return 0 }
+  if copyBytes > maxCopyBytes { return -1 }
+  if tracked != 1 { return 0 }
+  if consumerBounded != 1 { return 0 }
+  if evidenceComplete != 1 { return 0 }
+  return 1
+}
+
+pure flow m08HandleRetentionParityGate(
+  retainedHandles: Int,
+  maxRetainedHandles: Int,
+  retainedBytes: Int,
+  maxRetainedBytes: Int,
+  quarantineCharged: Int,
+  evidenceComplete: Int,
+) -> Int
+contract {
+  intent { "M08/M18/M19 consumed handle retention parity: deny over-bound handles or bytes or premature quarantine uncharge; preserve UNKNOWN on invalid bounds or missing evidence." }
+  effects {}
+}
+{
+  if quarantineCharged == -1 { return -1 }
+  if maxRetainedHandles < 1 { return 0 }
+  if maxRetainedBytes < 1 { return 0 }
+  if retainedHandles < 0 { return 0 }
+  if retainedBytes < 0 { return 0 }
+  if retainedHandles > maxRetainedHandles { return -1 }
+  if retainedBytes > maxRetainedBytes { return -1 }
+  if quarantineCharged != 1 { return 0 }
+  if evidenceComplete != 1 { return 0 }
+  return 1
+}
+
+pure flow m01ToM20InvariantParityGate(
+  invariantId: Int,
+  galerinaVerdict: Int,
+  slideVerdict: Int,
+  lythVerdict: Int,
+  predicateDefined: Int,
+  evidenceComplete: Int,
+) -> Int
+contract {
+  intent { "Evaluate cross-repo parity for a single M01-M20 invariant: refuse invalid IDs or decided +1/-1 contradictions; preserve UNKNOWN when undefined, incomplete, or any repo is UNKNOWN." }
+  effects {}
+}
+{
+  if invariantId < 1 { return -1 }
+  if invariantId > 20 { return -1 }
+  if predicateDefined == 0 { return 0 }
+  if predicateDefined != 1 { return 0 }
+  if parityK3DomainOk(galerinaVerdict) != 1 { return 0 }
+  if parityK3DomainOk(slideVerdict) != 1 { return 0 }
+  if parityK3DomainOk(lythVerdict) != 1 { return 0 }
+  if galerinaVerdict == 1 && slideVerdict == -1 { return -1 }
+  if galerinaVerdict == -1 && slideVerdict == 1 { return -1 }
+  if galerinaVerdict == 1 && lythVerdict == -1 { return -1 }
+  if galerinaVerdict == -1 && lythVerdict == 1 { return -1 }
+  if slideVerdict == 1 && lythVerdict == -1 { return -1 }
+  if slideVerdict == -1 && lythVerdict == 1 { return -1 }
+  if galerinaVerdict == 0 { return 0 }
+  if slideVerdict == 0 { return 0 }
+  if lythVerdict == 0 { return 0 }
+  if evidenceComplete != 1 { return 0 }
+  return 1
+}
+
+pure flow paritySuiteAdmissionGate(
+  allVectorsMatched: Int,
+  slideRepoPresent: Int,
+  lythRepoPresent: Int,
+  wasmPinVerified: Int,
+  upstreamDriftDetected: Int,
+  evidenceComplete: Int,
+) -> Int
+contract {
+  intent { "Top-level cross-repo parity gate: deny tampered WASM, vector mismatch, or upstream drift; preserve UNKNOWN if sibling repos are absent or evidence is incomplete." }
+  effects {}
+}
+{
+  if wasmPinVerified != 1 { return -1 }
+  if allVectorsMatched == -1 { return -1 }
+  if upstreamDriftDetected == 1 { return -1 }
+  if slideRepoPresent != 1 { return 0 }
+  if lythRepoPresent != 1 { return 0 }
+  if allVectorsMatched != 1 { return 0 }
+  if evidenceComplete != 1 { return 0 }
+  return 1
+}
