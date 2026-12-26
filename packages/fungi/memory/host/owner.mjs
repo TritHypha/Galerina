@@ -68,8 +68,8 @@ const overrunPolicy=loadControl(new URL("../wasm/owner_overrun.wasm",import.meta
  "b22a3cd2e9a6a45abef9f9b3455d4a54a1fe9c24d09157be39d4d84db2acf0e8");
 const recovery=loadControl(new URL("../wasm/owner_recovery.wasm",import.meta.url),545,
  "b9ffa905ff91343a0cbc0215b47ff305188ebbbafe9dac78498a4de8956e3b7f");
-const journalPolicy=loadControl(new URL("../wasm/owner_journal.wasm",import.meta.url),1454,
- "b379a8cf5f10237f6ccd0c0dc7b22fa41a0150118c7347266bddb610c8776949");
+const journalPolicy=loadControl(new URL("../wasm/owner_journal.wasm",import.meta.url),2355,
+ "9ce9b3929ee7e29a499ff4f7b9437271ee323aa0b19f28d8796eb5ef51d705b7");
 const ledgerFilePolicy=loadControl(new URL("../wasm/owner_ledger_file.wasm",import.meta.url),166,
  "a8c7b86a20546e5444b4046a68d3d7528e6b711b38524fed72f2549508c94700");
 const hexDigestPolicy=loadControl(new URL("../wasm/hex_digest.wasm",import.meta.url),1172,
@@ -298,6 +298,207 @@ function readJournal(path,identity,bytes) {
  return {ok:true,raw:raw.subarray(0,n)};
 }
 
+export const JOURNAL_GENESIS_HASH=origin;
+export const WAL_STATE=Object.freeze({PENDING:1,COMMITTED:2,ABORTED:3,TORN_TAIL:4,CORRUPT_FRAME:5});
+const WAL_STATE_CODES=Object.freeze({PENDING:1,COMMITTED:2,ABORTED:3});
+const V1_RECORD_KEYS=["sequence","ownerEpoch","allocId","expectedGen","observedGen","observedEpoch","observedId","classToken","consumed","verdict","previous","digest"];
+const V2_RECORD_KEYS=["schema","seq","walState","prevHash","payload","entryHash"];
+
+function hasExactKeys(obj,keys){
+ const own=Reflect.ownKeys(obj);
+ return own.length===keys.length&&keys.every(k=>Object.hasOwn(obj,k));
+}
+
+export function createWalRecord(spec){
+ if(!spec||typeof spec!=="object"||isProxy(spec)||Object.getPrototypeOf(spec)!==Object.prototype){
+  return Object.freeze({ok:false,evidence:-1,reason:"SPEC_INVALID"});
+ }
+ const seq=spec.seq;
+ const walState=spec.walState??"COMMITTED";
+ const prevHash=spec.prevHash??origin;
+ const payload=spec.payload??{};
+ if(!integer(seq)||seq<0||seq>MAX||!Object.hasOwn(WAL_STATE_CODES,walState)||!isSha256Hex(prevHash)){
+  return Object.freeze({ok:false,evidence:-1,reason:"SPEC_INVALID"});
+ }
+ const body={schema:"owner-wal-v2",seq,walState,prevHash,payload};
+ const encodedBody=observeHostIO(()=>JSON.stringify(body));
+ if(!encodedBody.ok||typeof encodedBody.value!=="string"){
+  return Object.freeze({ok:false,evidence:-1,reason:"PAYLOAD_INVALID"});
+ }
+ const entryHash=hash(encodedBody.value);
+ const record=Object.freeze({...body,entryHash});
+ const line=JSON.stringify(record)+"\n";
+ return Object.freeze({ok:true,evidence:1,record,entryHash,line});
+}
+
+function classifyWalLine(line){
+ const parsed=observeHostIO(()=>JSON.parse(line));
+ if(!parsed.ok||!parsed.value||typeof parsed.value!=="object"||Object.getPrototypeOf(parsed.value)!==Object.prototype){
+  return {ok:false,walStateCode:WAL_STATE.CORRUPT_FRAME,reason:"CORRUPT_JSON"};
+ }
+ const obj=parsed.value;
+ if(obj.schema==="owner-wal-v2"){
+  if(!hasExactKeys(obj,V2_RECORD_KEYS)||!integer(obj.seq)||typeof obj.walState!=="string"){
+   return {ok:false,walStateCode:WAL_STATE.CORRUPT_FRAME,reason:"CORRUPT_FRAME"};
+  }
+  if(!Object.hasOwn(WAL_STATE_CODES,obj.walState)){
+   return {ok:false,walStateCode:WAL_STATE.CORRUPT_FRAME,reason:"UNKNOWN_WAL_STATE"};
+  }
+  const body={schema:"owner-wal-v2",seq:obj.seq,walState:obj.walState,prevHash:obj.prevHash,payload:obj.payload};
+  const bodyJson=observeHostIO(()=>JSON.stringify(body));
+  if(!bodyJson.ok||typeof bodyJson.value!=="string"){
+   return {ok:false,walStateCode:WAL_STATE.CORRUPT_FRAME,reason:"CORRUPT_FRAME"};
+  }
+  return {
+   ok:true,schema:"owner-wal-v2",seq:obj.seq,walStateCode:WAL_STATE_CODES[obj.walState],
+   prevHash:obj.prevHash,recordedHash:obj.entryHash,computedHash:hash(bodyJson.value),record:obj
+  };
+ }
+ if(hasExactKeys(obj,V1_RECORD_KEYS)&&integer(obj.sequence)&&obj.sequence>=1){
+  const body={sequence:obj.sequence,ownerEpoch:obj.ownerEpoch,allocId:obj.allocId,expectedGen:obj.expectedGen,
+   observedGen:obj.observedGen,observedEpoch:obj.observedEpoch,observedId:obj.observedId,
+   classToken:obj.classToken,consumed:obj.consumed,verdict:obj.verdict,previous:obj.previous};
+  return {
+   ok:true,schema:"owner-v1",seq:obj.sequence-1,walStateCode:WAL_STATE.COMMITTED,
+   prevHash:obj.previous,recordedHash:obj.digest,computedHash:hash(JSON.stringify(body)),record:obj
+  };
+ }
+ return {ok:false,walStateCode:WAL_STATE.CORRUPT_FRAME,reason:"CORRUPT_FRAME"};
+}
+
+function evaluateJournalWalBytes(raw,expectedCount,expectedTail){
+ if(!journalPolicy.ready||!Buffer.isBuffer(raw)){
+  return Object.freeze({exit:-1,evidence:0,lockdownRequired:0,committedCount:0,abortedCount:0,pendingTailCount:0,tailHash:origin,entries:Object.freeze([]),reason:"POLICY_UNAVAILABLE"});
+ }
+ if(raw.length===0){
+  if(expectedCount!==undefined&&expectedCount!==0){
+   return Object.freeze({exit:-1,evidence:-1,lockdownRequired:-1,committedCount:0,abortedCount:0,pendingTailCount:0,tailHash:origin,entries:Object.freeze([]),reason:"COUNT_MISMATCH"});
+  }
+  if(expectedTail!==undefined&&sameSha256Hex(origin,expectedTail)!==1){
+   return Object.freeze({exit:-1,evidence:-1,lockdownRequired:-1,committedCount:0,abortedCount:0,pendingTailCount:0,tailHash:origin,entries:Object.freeze([]),reason:"TAIL_MISMATCH"});
+  }
+  return Object.freeze({exit:1,evidence:1,lockdownRequired:1,committedCount:0,abortedCount:0,pendingTailCount:0,tailHash:origin,entries:Object.freeze([]),reason:"OK"});
+ }
+ const text=raw.toString("utf8");
+ if(!text.endsWith("\n")){
+  const entryVerdict=journalPolicy.gate.journalWalRecoveryEntryK3(WAL_STATE.TORN_TAIL,1,-1,-1);
+  const overall=journalPolicy.gate.journalWalRecoveryCombineK3(1,entryVerdict,WAL_STATE.TORN_TAIL);
+  const lockdownRequired=journalPolicy.gate.journalWalLockdownRequiredK3(WAL_STATE.TORN_TAIL,overall);
+  const exit=journalPolicy.gate.journalWalRecoveryExitK3(overall);
+  return Object.freeze({exit,evidence:overall,lockdownRequired,committedCount:0,abortedCount:0,pendingTailCount:0,tailHash:origin,entries:Object.freeze([]),reason:"TORN_TAIL"});
+ }
+ const lines=text.slice(0,-1).split("\n");
+ if(lines.length>MAX){
+  const entryVerdict=journalPolicy.gate.journalWalRecoveryEntryK3(WAL_STATE.CORRUPT_FRAME,1,-1,-1);
+  const overall=journalPolicy.gate.journalWalRecoveryCombineK3(1,entryVerdict,WAL_STATE.CORRUPT_FRAME);
+  const lockdownRequired=journalPolicy.gate.journalWalLockdownRequiredK3(WAL_STATE.CORRUPT_FRAME,overall);
+  const exit=journalPolicy.gate.journalWalRecoveryExitK3(overall);
+  return Object.freeze({exit,evidence:overall,lockdownRequired,committedCount:0,abortedCount:0,pendingTailCount:0,tailHash:origin,entries:Object.freeze([]),reason:"FRAME_LIMIT_EXCEEDED"});
+ }
+ let priorHash=origin,expectedSeq=0,overall=1,lockdownRequired=1,reason="OK";
+ let committedCount=0,abortedCount=0,pendingTailCount=0;
+ const entries=[];
+ for(let i=0;i<lines.length;i++){
+  const isTail=i===lines.length-1?1:0;
+  const classified=classifyWalLine(lines[i]);
+  if(!classified.ok){
+   const ev=journalPolicy.gate.journalWalRecoveryEntryK3(classified.walStateCode,isTail,-1,-1);
+   overall=journalPolicy.gate.journalWalRecoveryCombineK3(overall,ev,classified.walStateCode);
+   lockdownRequired=journalPolicy.gate.journalWalLockdownRequiredK3(classified.walStateCode,overall);
+   reason=classified.reason;
+   break;
+  }
+  const missingPrev=classified.prevHash===null||classified.prevHash===undefined||classified.prevHash==="";
+  const missingRec=classified.recordedHash===null||classified.recordedHash===undefined||classified.recordedHash==="";
+  let hashesComplete=1;
+  if(missingPrev||missingRec){
+   hashesComplete=0;
+  } else if(!isSha256Hex(classified.prevHash)||!isSha256Hex(classified.recordedHash)){
+   hashesComplete=-1;
+  }
+  const genesisPrevMatch=classified.seq===0?(hashesComplete===0?0:(hashesComplete===-1?-1:sameSha256Hex(classified.prevHash,origin))):1;
+  const prevHashMatch=hashesComplete===0?0:(hashesComplete===-1?-1:sameSha256Hex(classified.prevHash,priorHash));
+  const entryHashMatch=hashesComplete===0?0:(hashesComplete===-1?-1:sameSha256Hex(classified.computedHash,classified.recordedHash));
+  const chainVerdict=journalPolicy.gate.journalHashChainStepK3(
+   classified.seq,expectedSeq,genesisPrevMatch,prevHashMatch,entryHashMatch,hashesComplete
+  );
+  const entryVerdict=journalPolicy.gate.journalWalRecoveryEntryK3(classified.walStateCode,isTail,chainVerdict,1);
+  overall=journalPolicy.gate.journalWalRecoveryCombineK3(overall,entryVerdict,classified.walStateCode);
+  const stepLockdown=journalPolicy.gate.journalWalLockdownRequiredK3(classified.walStateCode,overall);
+  if(stepLockdown===-1)lockdownRequired=-1;
+  else if(stepLockdown===0&&lockdownRequired===1)lockdownRequired=0;
+  entries.push(Object.freeze({seq:classified.seq,walStateCode:classified.walStateCode,chainVerdict,entryVerdict,entryHash:classified.recordedHash??""}));
+  if(overall===-1){
+   if(classified.seq!==expectedSeq)reason="SEQ_MISMATCH";
+   else if(classified.seq===0&&genesisPrevMatch===-1)reason="GENESIS_MISMATCH";
+   else if(prevHashMatch===-1)reason="PREV_HASH_MISMATCH";
+   else if(entryHashMatch===-1)reason="ENTRY_HASH_MISMATCH";
+   else if(classified.walStateCode===WAL_STATE.PENDING&&isTail!==1)reason="INTERIOR_PENDING";
+   else reason="WAL_CHAIN_DENIED";
+   break;
+  }
+  if(classified.walStateCode===WAL_STATE.COMMITTED&&entryVerdict===1){
+   committedCount++;
+   priorHash=classified.recordedHash;
+   expectedSeq++;
+  } else if(classified.walStateCode===WAL_STATE.ABORTED&&entryVerdict===0){
+   abortedCount++;
+   priorHash=classified.recordedHash;
+   expectedSeq++;
+  } else if(classified.walStateCode===WAL_STATE.PENDING&&entryVerdict===0){
+   pendingTailCount++;
+   expectedSeq++;
+   if(reason==="OK")reason="PENDING_TAIL_WITHHELD";
+  } else if(entryVerdict===0&&reason==="OK"){
+   reason="HASH_UNVERIFIED";
+  }
+ }
+ if(overall!==-1&&expectedCount!==undefined&&lines.length!==expectedCount){
+  overall=-1;lockdownRequired=-1;reason="COUNT_MISMATCH";
+ }
+ if(overall===1&&expectedTail!==undefined&&sameSha256Hex(priorHash,expectedTail)!==1){
+  overall=-1;lockdownRequired=-1;reason="TAIL_MISMATCH";
+ }
+ const exit=journalPolicy.gate.journalWalRecoveryExitK3(overall);
+ return Object.freeze({
+  exit,evidence:overall,lockdownRequired,committedCount,abortedCount,pendingTailCount,
+  tailHash:priorHash,entries:Object.freeze(entries),reason
+ });
+}
+
+export function recoverJournalWal(input,options={}){
+ if(policyEvidence!==1||!journalPolicy.ready){
+  return Object.freeze({exit:-1,evidence:0,lockdownRequired:0,committedCount:0,abortedCount:0,pendingTailCount:0,tailHash:origin,entries:Object.freeze([]),reason:"POLICY_UNAVAILABLE",refusalPersisted:false,lockdown:false,refusalDigest:""});
+ }
+ let raw=null;
+ if(Buffer.isBuffer(input)){
+  raw=input;
+ } else if(typeof input==="string"){
+  raw=Buffer.from(input,"utf8");
+ } else if(input&&typeof input==="object"&&typeof input.path==="string"&&isAbsolute(input.path)&&input.path.length<=4096){
+  const st=metadata(input.path);
+  if(!st.ok){
+   return Object.freeze({exit:-1,evidence:0,lockdownRequired:0,committedCount:0,abortedCount:0,pendingTailCount:0,tailHash:origin,entries:Object.freeze([]),reason:"FILE_UNAVAILABLE",refusalPersisted:false,lockdown:false,refusalDigest:""});
+  }
+  const readObs=readJournal(input.path,st.identity,st.size);
+  if(!readObs.ok){
+   return Object.freeze({exit:-1,evidence:readObs.evidence,lockdownRequired:readObs.evidence===-1?-1:0,committedCount:0,abortedCount:0,pendingTailCount:0,tailHash:origin,entries:Object.freeze([]),reason:"READ_FAILED",refusalPersisted:false,lockdown:false,refusalDigest:""});
+  }
+  raw=readObs.raw;
+ } else {
+  return Object.freeze({exit:-1,evidence:-1,lockdownRequired:-1,committedCount:0,abortedCount:0,pendingTailCount:0,tailHash:origin,entries:Object.freeze([]),reason:"INPUT_INVALID",refusalPersisted:false,lockdown:false,refusalDigest:""});
+ }
+ const res=evaluateJournalWalBytes(raw,options?.expectedCount,options?.expectedTail);
+ let refusalPersisted=false,lockdown=false,refusalDigest="";
+ if(res.lockdownRequired===-1&&typeof options?.ledgerFile==="string"&&isAbsolute(options.ledgerFile)&&options.ledgerFile.length<=4096){
+  const w=writeRefusalMarker(options.ledgerFile,4,-1,integer(options.epoch)?options.epoch:0,"JOURNAL_WAL_"+res.reason,1,"");
+  refusalPersisted=w.persisted;
+  lockdown=w.lockdown;
+  refusalDigest=w.digest;
+ }
+ return Object.freeze({...res,refusalPersisted,lockdown,refusalDigest});
+}
+
 function verifyBytes(a) {
  if(!a||!witness.ready||!journalPolicy.ready||!i32(a.count)||!i32(a.bytes)||typeof a.path!=="string")return 0;
  const pathValid=!a.path.includes("\0")&&isAbsolute(a.path)?1:0;
@@ -307,11 +508,8 @@ function verifyBytes(a) {
  const file=readJournal(a.path,a.identity,a.bytes);
  if(!file.ok)return file.evidence;
  if(sameSha256Hex(hash(file.raw),a.content)!==1)return -1;
- const text=file.raw.toString("utf8");
- const lines=text.split("\n",a.count+2);
- const terminator=lines.pop();
- const tail=a.count===0?origin:lines.at(-1)?.slice(-66,-2);
- return witness.gate.ownerWitnessK3(1,1,same(lines.length,a.count),sameSha256Hex(tail,a.digest),same(terminator,""));
+ const wal=evaluateJournalWalBytes(file.raw,a.count,a.digest);
+ return witness.gate.ownerWitnessK3(1,1,same(wal.entries.length,a.count),sameSha256Hex(wal.tailHash,a.digest),wal.evidence);
 }
 
 // This compatibility assertion is diagnostic. An anchor supplied by a caller
@@ -439,6 +637,9 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
   const digest=hash(JSON.stringify(body)),b=Buffer.from(JSON.stringify({...body,digest})+"\n");
   if(ownerPolicy.gate.admitRefusalRecordK3(count,body.sequence,body.verdict,equal(tail,body.previous),
     equal(digest,hash(JSON.stringify(body))),1)!==1)return -1;
+  if(!journalPolicy.ready||journalPolicy.gate.journalHashChainStepK3(count,count,
+    count===0?sameSha256Hex(body.previous,origin):1,sameSha256Hex(body.previous,tail),
+    sameSha256Hex(digest,hash(JSON.stringify(body))),1)!==1)return -1;
   if(journal.append(count,tail,b,digest)!==1)return -1;
   count++;tail=digest;
   failed=false;
@@ -1064,7 +1265,9 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   const content=saved.digest===""?0:proof.observe(saved.digest);
   const bound=witness.gate.ownerWitnessK3(1,saved.binding,epochProof,content,paired);
   if(witness.gate.ownerWitnessExit(bound)!==1)return abort(bound);
-  const measured=[head.epoch,saved.epoch,saved.binding,content,journalSetK3(db),paired,
+  const openJournals=journalSetK3(db);
+  if(openJournals===-1)writeRefusalMarker(file,4,-1,head.epoch,"JOURNAL_WAL_TAMPER",1,"");
+  const measured=[head.epoch,saved.epoch,saved.binding,content,openJournals,paired,
    same(head.journal_state,"SEALED"),equal(db.isTransaction,true),equal(withinWindow(),true)];
   if(recovery.gate.recoveryExit(...measured,valid)!==1)return abort(recovery.gate.recoveryK3(...measured));
  }

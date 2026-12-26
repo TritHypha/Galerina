@@ -227,3 +227,162 @@ contract {
   if fsyncVerified != 1 { return 0 }
   return 1
 }
+
+/// RD-3979: Require genesis sentinel prevHash match when seq == 0; pass non-genesis entries.
+pure flow journalGenesisGateK3(seq: Int, genesisPrevMatch: Int) -> Int
+contract {
+  intent { "Require genesis sentinel prevHash match when seq == 0; return +1 for non-genesis entries." }
+  effects {}
+}
+{
+  if seq != 0 { return 1 }
+  match genesisPrevMatch {
+    1 => return 1
+    0 => return 0
+    _ => return -1
+  }
+}
+
+/// RD-3979: Verify one step of the SHA-256 hash-chained owner journal.
+/// seq: observed sequence number (0-based canonical; seq == 0 is genesis).
+/// expectedSeq: expected monotonic sequence number (0..4096).
+/// genesisPrevMatch: +1 genesis prevHash matches sentinel, -1 mismatch, 0 uncomputed.
+/// prevHashMatch: +1 prevHash == priorEntryHash, -1 mismatch, 0 uncomputed.
+/// entryHashMatch: +1 computedEntryHash == recordedEntryHash, -1 mismatch, 0 uncomputed.
+/// hashesComplete: +1 all hash inputs present and valid 64-hex, 0 missing/uncomputed, -1 malformed.
+pure flow journalHashChainStepK3(
+  seq: Int, expectedSeq: Int, genesisPrevMatch: Int, prevHashMatch: Int, entryHashMatch: Int, hashesComplete: Int,
+) -> Int
+contract {
+  intent { "Enforce RD-3979 hash-chain genesis sentinel, monotonic seq, prevHash link, and entryHash match under strict K3." }
+  effects {}
+}
+{
+  if hashesComplete == -1 { return -1 }
+  if prevHashMatch == -1 { return -1 }
+  if entryHashMatch == -1 { return -1 }
+  if expectedSeq < 0 { return -1 }
+  if expectedSeq > 4096 { return -1 }
+  if seq < 0 { return -1 }
+  if seq != expectedSeq { return -1 }
+  let genesisVerdict: Int = journalGenesisGateK3(seq, genesisPrevMatch)
+  if genesisVerdict == -1 { return -1 }
+  if genesisVerdict == 0 { return 0 }
+  if hashesComplete != 1 { return 0 }
+  if prevHashMatch == 0 { return 0 }
+  if entryHashMatch == 0 { return 0 }
+  if prevHashMatch != 1 { return -1 }
+  if entryHashMatch != 1 { return -1 }
+  return 1
+}
+
+/// RD-3976: Classify an uncommitted PENDING WAL entry.
+/// Only a well-framed PENDING entry at the crash-boundary tail withholds as UNKNOWN (0);
+/// interior or malformed PENDING entries fail closed to DENY (-1).
+pure flow journalWalPendingK3(isTail: Int, chainVerdict: Int, framingValid: Int) -> Int
+contract {
+  intent { "Withhold uncommitted PENDING tail entries as UNKNOWN (0) and deny interior or malformed PENDING entries (-1)." }
+  effects {}
+}
+{
+  if framingValid != 1 { return -1 }
+  if chainVerdict == -1 { return -1 }
+  if isTail != 1 { return -1 }
+  return 0
+}
+
+/// RD-3976: Classify a COMMITTED WAL entry.
+pure flow journalWalCommittedK3(chainVerdict: Int, framingValid: Int) -> Int
+contract {
+  intent { "Admit a COMMITTED WAL entry (+1) only with intact framing and verified hash chain; withhold 0 or deny -1." }
+  effects {}
+}
+{
+  if framingValid == -1 { return -1 }
+  if chainVerdict == -1 { return -1 }
+  if framingValid != 1 { return 0 }
+  if chainVerdict != 1 { return 0 }
+  return 1
+}
+
+/// RD-3976: Classify an explicit ABORTED WAL entry.
+pure flow journalWalAbortedK3(chainVerdict: Int, framingValid: Int) -> Int
+contract {
+  intent { "Skip an explicit ABORTED WAL entry (0) only when framing and hash chain are intact; otherwise deny (-1)." }
+  effects {}
+}
+{
+  if framingValid != 1 { return -1 }
+  if chainVerdict != 1 { return -1 }
+  return 0
+}
+
+/// RD-3976: WAL crash-recovery state machine.
+/// State codes: 1=PENDING, 2=COMMITTED, 3=ABORTED, 4=TORN_TAIL, 5=CORRUPT_FRAME.
+pure flow journalWalRecoveryEntryK3(walState: Int, isTail: Int, chainVerdict: Int, framingValid: Int) -> Int
+contract {
+  intent { "Classify a WAL crash-recovery record across PENDING, COMMITTED, ABORTED, TORN_TAIL, and CORRUPT_FRAME under K3." }
+  effects {}
+}
+{
+  match walState {
+    1 => return journalWalPendingK3(isTail, chainVerdict, framingValid)
+    2 => return journalWalCommittedK3(chainVerdict, framingValid)
+    3 => return journalWalAbortedK3(chainVerdict, framingValid)
+    4 => return -1
+    5 => return -1
+    _ => return -1
+  }
+}
+
+/// RD-3976: Combine WAL crash-recovery entry verdicts across a full replay scan.
+pure flow journalWalRecoveryCombineK3(priorVerdict: Int, entryVerdict: Int, walState: Int) -> Int
+contract {
+  intent { "Combine WAL recovery verdicts with deny dominance, clean ABORTED skip, and PENDING tail withholding." }
+  effects {}
+}
+{
+  if priorVerdict == -1 { return -1 }
+  if entryVerdict == -1 { return -1 }
+  match walState {
+    1 => return 0
+    2 => return journalSetCombineK3(priorVerdict, entryVerdict)
+    3 => return journalNormalizeObservedK3(priorVerdict)
+    4 => return -1
+    5 => return -1
+    _ => return -1
+  }
+}
+
+/// RD-3976 + RD-3979: Determine whether durable <ledger>.refusal lockdown is required (-1),
+/// withheld without tamper lockdown (0), or clear (+1).
+pure flow journalWalLockdownRequiredK3(walState: Int, recoveryVerdict: Int) -> Int
+contract {
+  intent { "Mandate durable refusal lockdown (-1) on any DENY verdict, TORN_TAIL, or CORRUPT_FRAME." }
+  effects {}
+}
+{
+  if recoveryVerdict == -1 { return -1 }
+  match walState {
+    1 => return 0
+    2 => return journalNormalizeObservedK3(recoveryVerdict)
+    3 => return journalNormalizeObservedK3(recoveryVerdict)
+    4 => return -1
+    5 => return -1
+    _ => return -1
+  }
+}
+
+/// RD-3976: Fail-closed admission exit for WAL crash recovery.
+pure flow journalWalRecoveryExitK3(recoveryVerdict: Int) -> Int
+contract {
+  intent { "Admit WAL recovery (+1) only on explicit +1 verdict; withhold (0) and deny (-1) both fail closed (-1)." }
+  effects {}
+}
+{
+  match recoveryVerdict {
+    1 => return 1
+    0 => return -1
+    _ => return -1
+  }
+}
