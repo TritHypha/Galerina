@@ -1,0 +1,343 @@
+@version 1
+
+/// Slice 32: verified two-bitplane K3 lowering for lockstep-pure GIR v2 loops.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. Runtime guards are always retained.
+/// Modes and tags: 1 lockstep-pure bitplanes, 2 retained scalar execution.
+
+pure flow kbAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow kbRangeK3(value: Int, minimum: Int, maximum: Int) -> Int
+contract {
+  intent { "Require an integer within its declared inclusive bounds." }
+  effects {}
+}
+{
+  if minimum > maximum { return -1 }
+  if value < minimum { return -1 }
+  if value > maximum { return -1 }
+  return 1
+}
+
+pure flow kbSameK3(expected: Int, actual: Int) -> Int
+contract {
+  intent { "Require exact agreement between independently derived values." }
+  effects {}
+}
+{
+  if expected == actual { return 1 }
+  return -1
+}
+
+pure flow kbLaneK3(encoding: Int, input: Int, decoded: Int) -> Int
+contract {
+  intent { "Decode only the declared internal or canonical wire encoding of a K3 lane." }
+  effects {}
+}
+{
+  match encoding {
+    1 => {
+      if input == 1 { return kbSameK3(1, decoded) }
+      if input == 0 { return kbSameK3(0, decoded) }
+      if input == -1 { return kbSameK3(-1, decoded) }
+      return -1
+    }
+    2 => {
+      if input == 1 { return kbSameK3(1, decoded) }
+      if input == -128 { return kbSameK3(0, decoded) }
+      if input == -1 { return kbSameK3(-1, decoded) }
+      return -1
+    }
+    _ => return -1
+  }
+}
+
+pure flow kbBitsK3(value: Int, positive: Int, negative: Int) -> Int
+contract {
+  intent { "Require the exact positive and negative bits of a valid K3 lane." }
+  effects {}
+}
+{
+  if value == 1 {
+    if positive != 1 { return -1 }
+    if negative != 0 { return -1 }
+    return 1
+  }
+  if value == 0 {
+    if positive != 0 { return -1 }
+    if negative != 0 { return -1 }
+    return 1
+  }
+  if value == -1 {
+    if positive != 0 { return -1 }
+    if negative != 1 { return -1 }
+    return 1
+  }
+  return -1
+}
+
+pure flow kbPaddingK3(lane: Int, length: Int, positive: Int, negative: Int) -> Int
+contract {
+  intent { "Require every unused lane of a padded bitplane to be zero." }
+  effects {}
+}
+{
+  if length < 1 { return -1 }
+  if length > 256 { return -1 }
+  if lane < length { return -1 }
+  if lane > 255 { return -1 }
+  if positive != 0 { return -1 }
+  if negative != 0 { return -1 }
+  return 1
+}
+
+pure flow kbStepK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify meet, join or negation against independent scalar K3 semantics." }
+  effects {}
+}
+{
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  match operator {
+    1 => {
+      if left <= right { return kbSameK3(left, claimed) }
+      return kbSameK3(right, claimed)
+    }
+    2 => {
+      if left >= right { return kbSameK3(left, claimed) }
+      return kbSameK3(right, claimed)
+    }
+    3 => {
+      if right != 0 { return -1 }
+      if left == 1 { return kbSameK3(-1, claimed) }
+      if left == -1 { return kbSameK3(1, claimed) }
+      return kbSameK3(0, claimed)
+    }
+    _ => return -1
+  }
+}
+
+pure flow kbReferenceK3(index: Int, available: Int) -> Int
+contract {
+  intent { "Require a vector reference to an input or an earlier node." }
+  effects {}
+}
+{
+  if available < 1 { return -1 }
+  if available > 12 { return -1 }
+  if index < 0 { return -1 }
+  if index >= available { return -1 }
+  return 1
+}
+
+pure flow kbPlaneK3(length: Int, planeBytes: Int) -> Int
+contract {
+  intent { "Require the smallest whole number of 16-byte blocks for each bitplane." }
+  effects {}
+}
+{
+  if length < 1 { return -1 }
+  if length > 256 { return -1 }
+  if length <= 128 { return kbSameK3(16, planeBytes) }
+  return kbSameK3(32, planeBytes)
+}
+
+pure flow kbColumnK3(column: Int, planeBytes: Int, positive: Int, negative: Int) -> Int
+contract {
+  intent { "Require contiguous, aligned and disjoint positive and negative plane offsets." }
+  effects {}
+}
+{
+  if column < 0 { return -1 }
+  if column > 11 { return -1 }
+  if planeBytes == 16 {
+    let expectedSmall: Int = column * 32
+    if positive != expectedSmall { return -1 }
+    let negativeSmall: Int = expectedSmall + 16
+    return kbSameK3(negativeSmall, negative)
+  }
+  if planeBytes == 32 {
+    let expectedLarge: Int = column * 64
+    if positive != expectedLarge { return -1 }
+    let negativeLarge: Int = expectedLarge + 32
+    return kbSameK3(negativeLarge, negative)
+  }
+  return -1
+}
+
+pure flow kbSizeK3(columns: Int, planeBytes: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify the total byte size of the flat bitplane buffer." }
+  effects {}
+}
+{
+  if columns < 1 { return -1 }
+  if columns > 12 { return -1 }
+  if planeBytes == 16 {
+    let smallSize: Int = columns * 32
+    return kbSameK3(smallSize, claimed)
+  }
+  if planeBytes == 32 {
+    let largeSize: Int = columns * 64
+    return kbSameK3(largeSize, claimed)
+  }
+  return -1
+}
+
+pure flow kbCustodyK3(storage: Int, publicData: Int) -> Int
+contract {
+  intent { "Allow bitplane analysis only for transient computation over verified public data." }
+  effects {}
+}
+{
+  if publicData < -1 { return -1 }
+  if publicData > 1 { return -1 }
+  match storage {
+    1 => return publicData
+    _ => return -1
+  }
+}
+
+pure flow kbGenerationK3(generation: Int, current: Int) -> Int
+contract {
+  intent { "Require the input batch to belong to the current nonzero generation." }
+  effects {}
+}
+{
+  if generation < 1 { return -1 }
+  if current < 1 { return -1 }
+  return kbSameK3(generation, current)
+}
+
+pure flow kbPurityK3(purity: Int, effectCount: Int) -> Int
+contract {
+  intent { "Withhold parallel lowering from loops with effects or unverified purity." }
+  effects {}
+}
+{
+  if purity < -1 { return -1 }
+  if purity > 1 { return -1 }
+  if effectCount < 0 { return -1 }
+  if effectCount > 8 { return -1 }
+  if effectCount > 0 { return 0 }
+  if purity == 1 { return 1 }
+  return 0
+}
+
+pure flow kbPlanK3(purity: Int, uniform: Int, bounded: Int, simd: Int, required: Int, budget: Int) -> Int
+contract {
+  intent { "Plan lockstep lowering only with verified purity, uniform bounded control, SIMD support and sufficient buffer budget." }
+  effects {}
+}
+{
+  if purity < -1 { return -1 }
+  if purity > 1 { return -1 }
+  if uniform < -1 { return -1 }
+  if uniform > 1 { return -1 }
+  if bounded < -1 { return -1 }
+  if bounded > 1 { return -1 }
+  if simd < -1 { return -1 }
+  if simd > 1 { return -1 }
+  if required < 1 { return -1 }
+  if required > 768 { return -1 }
+  if budget < 0 { return -1 }
+  if budget > 768 { return -1 }
+  if purity != 1 { return 0 }
+  if uniform != 1 { return 0 }
+  if bounded != 1 { return 0 }
+  if simd != 1 { return 0 }
+  if required > budget { return 0 }
+  return 1
+}
+
+pure flow kbModeK3(plan: Int, claimed: Int, tag: Int) -> Int
+contract {
+  intent { "Require the certificate mode and loop tag to match the independently computed plan." }
+  effects {}
+}
+{
+  match plan {
+    1 => {
+      if claimed != 1 { return -1 }
+      return kbSameK3(1, tag)
+    }
+    0 => {
+      if claimed != 2 { return -1 }
+      return kbSameK3(2, tag)
+    }
+    _ => return -1
+  }
+}
+
+pure flow kbWireK3(value: Int, wire: Int) -> Int
+contract {
+  intent { "Verify canonical wire serialization of a transient result." }
+  effects {}
+}
+{
+  if value == 1 { return kbSameK3(1, wire) }
+  if value == 0 { return kbSameK3(-128, wire) }
+  if value == -1 { return kbSameK3(-1, wire) }
+  return -1
+}
+
+pure flow kbCoverageK3(checked: Int, expected: Int) -> Int
+contract {
+  intent { "Require complete certificate coverage; partial coverage is unknown." }
+  effects {}
+}
+{
+  if expected < 0 { return -1 }
+  if expected > 768 { return -1 }
+  if checked < 0 { return -1 }
+  if checked > expected { return -1 }
+  if checked < expected { return 0 }
+  return 1
+}
+
+pure flow kbActiveK3(cancelled: Int) -> Int
+contract {
+  intent { "Withhold a cancelled request." }
+  effects {}
+}
+{
+  if cancelled == 1 { return -1 }
+  if cancelled == 0 { return 1 }
+  return -1
+}
+
+pure flow kbAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require verification, binding, fresh authorization and an active request before releasing a lowering." }
+  effects {}
+}
+{
+  return kbAndK3(verified, kbAndK3(binding, kbAndK3(authorized, active)))
+}
+
+pure flow kbExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}

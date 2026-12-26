@@ -1,0 +1,1185 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "k3-bitplane",
+      "source": "k3_bitplane.fungi",
+      "tests": [
+        {
+          "flow": "kbAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbRangeK3",
+          "args": [
+            2,
+            1,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbRangeK3",
+          "args": [
+            3,
+            3,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbSameK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbLaneK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbLaneK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbLaneK3",
+          "args": [
+            2,
+            -128,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbBitsK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbBitsK3",
+          "args": [
+            1,
+            1,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbPaddingK3",
+          "args": [
+            3,
+            3,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbPaddingK3",
+          "args": [
+            255,
+            1,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbPaddingK3",
+          "args": [
+            3,
+            257,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbPaddingK3",
+          "args": [
+            3,
+            3,
+            -2147483648,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbStepK3",
+          "args": [
+            1,
+            1,
+            -1,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbStepK3",
+          "args": [
+            1,
+            -1,
+            1,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbReferenceK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbReferenceK3",
+          "args": [
+            11,
+            12
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbReferenceK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbPlaneK3",
+          "args": [
+            1,
+            16
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbPlaneK3",
+          "args": [
+            256,
+            32
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbPlaneK3",
+          "args": [
+            128,
+            32
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbColumnK3",
+          "args": [
+            0,
+            16,
+            0,
+            16
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbColumnK3",
+          "args": [
+            11,
+            32,
+            704,
+            736
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbColumnK3",
+          "args": [
+            0,
+            16,
+            -2147483648,
+            16
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbSizeK3",
+          "args": [
+            1,
+            16,
+            32
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbSizeK3",
+          "args": [
+            12,
+            32,
+            768
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbSizeK3",
+          "args": [
+            1,
+            -2147483648,
+            32
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbCustodyK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbCustodyK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbCustodyK3",
+          "args": [
+            1,
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbGenerationK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbPurityK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbPurityK3",
+          "args": [
+            -1,
+            8
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "kbPlanK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            32,
+            32
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbPlanK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1,
+            32,
+            32
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "kbPlanK3",
+          "args": [
+            1,
+            -1,
+            1,
+            1,
+            32,
+            32
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "kbPlanK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1,
+            32,
+            32
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "kbModeK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbModeK3",
+          "args": [
+            1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbModeK3",
+          "args": [
+            0,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbModeK3",
+          "args": [
+            -2147483648,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbWireK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbWireK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbWireK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbWireK3",
+          "args": [
+            -2147483648,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbCoverageK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbCoverageK3",
+          "args": [
+            768,
+            768
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbActiveK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbActiveK3",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbActiveK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "kbAdmitK3",
+          "args": [
+            1,
+            1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "kbExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "kbExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "kbAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow kbAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 0 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M2",
+          "claim": "kbAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow kbAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 0 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M3",
+          "claim": "kbLaneK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow kbLaneK3(encoding: Int, input: Int, decoded: Int) -> Int\ncontract {\n  intent { \"Decode only the declared internal or canonical wire encoding of a K3 lane.\" }\n  effects {}\n}\n{\n  match encoding {\n    1 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == 0 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    2 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == -128 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbLaneK3(encoding: Int, input: Int, decoded: Int) -> Int\ncontract {\n  intent { \"Decode only the declared internal or canonical wire encoding of a K3 lane.\" }\n  effects {}\n}\n{\n  match encoding {\n    1 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == -128 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    2 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == -128 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M4",
+          "claim": "kbLaneK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow kbLaneK3(encoding: Int, input: Int, decoded: Int) -> Int\ncontract {\n  intent { \"Decode only the declared internal or canonical wire encoding of a K3 lane.\" }\n  effects {}\n}\n{\n  match encoding {\n    1 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == 0 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    2 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == -128 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbLaneK3(encoding: Int, input: Int, decoded: Int) -> Int\ncontract {\n  intent { \"Decode only the declared internal or canonical wire encoding of a K3 lane.\" }\n  effects {}\n}\n{\n  match encoding {\n    1 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == 0 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    2 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == 0 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M5",
+          "claim": "kbActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow kbActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow kbActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return 1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M6",
+          "claim": "kbAdmitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow kbAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing a lowering.\" }\n  effects {}\n}\n{\n  return kbAndK3(verified, kbAndK3(binding, kbAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow kbAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing a lowering.\" }\n  effects {}\n}\n{\n  return kbAndK3(verified, kbAndK3(binding, kbAndK3(authorized, 1)))\n}\n"
+        },
+        {
+          "id": "M7",
+          "claim": "kbBitsK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow kbBitsK3(value: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require the exact positive and negative bits of a valid K3 lane.\" }\n  effects {}\n}\n{\n  if value == 1 {\n    if positive != 1 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == 0 {\n    if positive != 0 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == -1 {\n    if positive != 0 { return -1 }\n    if negative != 1 { return -1 }\n    return 1\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbBitsK3(value: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require the exact positive and negative bits of a valid K3 lane.\" }\n  effects {}\n}\n{\n  if value == 1 {\n    if positive == 1 { return 1 }\n    if negative == 0 { return 1 }\n    return -1\n  }\n  if value == 0 {\n    if positive != 0 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == -1 {\n    if positive != 0 { return -1 }\n    if negative != 1 { return -1 }\n    return 1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M8",
+          "claim": "kbAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left >= 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M9",
+          "claim": "kbAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right >= 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "kbAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow kbAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 0 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "kbRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum >= maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "kbRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value <= minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "kbRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value >= maximum { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "kbRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbRangeK3(value: Int, minimum: Int, maximum: Int) -> Int\ncontract {\n  intent { \"Require an integer within its declared inclusive bounds.\" }\n  effects {}\n}\n{\n  if minimum > maximum { return -1 }\n  if value < minimum { return -1 }\n  if value > maximum { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "kbSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow kbSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if false { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "kbSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow kbSameK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require exact agreement between independently derived values.\" }\n  effects {}\n}\n{\n  if expected == actual { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "kbLaneK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow kbLaneK3(encoding: Int, input: Int, decoded: Int) -> Int\ncontract {\n  intent { \"Decode only the declared internal or canonical wire encoding of a K3 lane.\" }\n  effects {}\n}\n{\n  match encoding {\n    1 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == 0 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    2 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == -128 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbLaneK3(encoding: Int, input: Int, decoded: Int) -> Int\ncontract {\n  intent { \"Decode only the declared internal or canonical wire encoding of a K3 lane.\" }\n  effects {}\n}\n{\n  match encoding {\n    1 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == -128 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    2 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == -128 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "kbLaneK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow kbLaneK3(encoding: Int, input: Int, decoded: Int) -> Int\ncontract {\n  intent { \"Decode only the declared internal or canonical wire encoding of a K3 lane.\" }\n  effects {}\n}\n{\n  match encoding {\n    1 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == 0 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    2 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == -128 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbLaneK3(encoding: Int, input: Int, decoded: Int) -> Int\ncontract {\n  intent { \"Decode only the declared internal or canonical wire encoding of a K3 lane.\" }\n  effects {}\n}\n{\n  match encoding {\n    1 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == 0 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    2 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == 0 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "kbLaneK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbLaneK3(encoding: Int, input: Int, decoded: Int) -> Int\ncontract {\n  intent { \"Decode only the declared internal or canonical wire encoding of a K3 lane.\" }\n  effects {}\n}\n{\n  match encoding {\n    1 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == 0 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    2 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == -128 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbLaneK3(encoding: Int, input: Int, decoded: Int) -> Int\ncontract {\n  intent { \"Decode only the declared internal or canonical wire encoding of a K3 lane.\" }\n  effects {}\n}\n{\n  match encoding {\n    1 => {\n      if false { return kbSameK3(1, decoded) }\n      if input == 0 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    2 => {\n      if input == 1 { return kbSameK3(1, decoded) }\n      if input == -128 { return kbSameK3(0, decoded) }\n      if input == -1 { return kbSameK3(-1, decoded) }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "kbBitsK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow kbBitsK3(value: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require the exact positive and negative bits of a valid K3 lane.\" }\n  effects {}\n}\n{\n  if value == 1 {\n    if positive != 1 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == 0 {\n    if positive != 0 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == -1 {\n    if positive != 0 { return -1 }\n    if negative != 1 { return -1 }\n    return 1\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbBitsK3(value: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require the exact positive and negative bits of a valid K3 lane.\" }\n  effects {}\n}\n{\n  if value == 1 {\n    if positive == 1 { return 1 }\n    if negative == 0 { return 1 }\n    return -1\n  }\n  if value == 0 {\n    if positive != 0 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == -1 {\n    if positive != 0 { return -1 }\n    if negative != 1 { return -1 }\n    return 1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "kbBitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbBitsK3(value: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require the exact positive and negative bits of a valid K3 lane.\" }\n  effects {}\n}\n{\n  if value == 1 {\n    if positive != 1 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == 0 {\n    if positive != 0 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == -1 {\n    if positive != 0 { return -1 }\n    if negative != 1 { return -1 }\n    return 1\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbBitsK3(value: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require the exact positive and negative bits of a valid K3 lane.\" }\n  effects {}\n}\n{\n  if false {\n    if positive != 1 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == 0 {\n    if positive != 0 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == -1 {\n    if positive != 0 { return -1 }\n    if negative != 1 { return -1 }\n    return 1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "kbBitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbBitsK3(value: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require the exact positive and negative bits of a valid K3 lane.\" }\n  effects {}\n}\n{\n  if value == 1 {\n    if positive != 1 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == 0 {\n    if positive != 0 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == -1 {\n    if positive != 0 { return -1 }\n    if negative != 1 { return -1 }\n    return 1\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbBitsK3(value: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require the exact positive and negative bits of a valid K3 lane.\" }\n  effects {}\n}\n{\n  if value == 1 {\n    if positive != 1 { return -1 }\n    if false { return -1 }\n    return 1\n  }\n  if value == 0 {\n    if positive != 0 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == -1 {\n    if positive != 0 { return -1 }\n    if negative != 1 { return -1 }\n    return 1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "kbBitsK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbBitsK3(value: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require the exact positive and negative bits of a valid K3 lane.\" }\n  effects {}\n}\n{\n  if value == 1 {\n    if positive != 1 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == 0 {\n    if positive != 0 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == -1 {\n    if positive != 0 { return -1 }\n    if negative != 1 { return -1 }\n    return 1\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbBitsK3(value: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require the exact positive and negative bits of a valid K3 lane.\" }\n  effects {}\n}\n{\n  if value == 1 {\n    if positive != 1 { return -1 }\n    if negative != 0 { return -1 }\n    return -1\n  }\n  if value == 0 {\n    if positive != 0 { return -1 }\n    if negative != 0 { return -1 }\n    return 1\n  }\n  if value == -1 {\n    if positive != 0 { return -1 }\n    if negative != 1 { return -1 }\n    return 1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "kbPaddingK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPaddingK3(lane: Int, length: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require every unused lane of a padded bitplane to be zero.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if lane < length { return -1 }\n  if lane > 255 { return -1 }\n  if positive != 0 { return -1 }\n  if negative != 0 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbPaddingK3(lane: Int, length: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require every unused lane of a padded bitplane to be zero.\" }\n  effects {}\n}\n{\n  if length <= 1 { return -1 }\n  if length > 256 { return -1 }\n  if lane < length { return -1 }\n  if lane > 255 { return -1 }\n  if positive != 0 { return -1 }\n  if negative != 0 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "kbPaddingK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPaddingK3(lane: Int, length: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require every unused lane of a padded bitplane to be zero.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if lane < length { return -1 }\n  if lane > 255 { return -1 }\n  if positive != 0 { return -1 }\n  if negative != 0 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbPaddingK3(lane: Int, length: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require every unused lane of a padded bitplane to be zero.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if lane <= length { return -1 }\n  if lane > 255 { return -1 }\n  if positive != 0 { return -1 }\n  if negative != 0 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "kbPaddingK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPaddingK3(lane: Int, length: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require every unused lane of a padded bitplane to be zero.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if lane < length { return -1 }\n  if lane > 255 { return -1 }\n  if positive != 0 { return -1 }\n  if negative != 0 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbPaddingK3(lane: Int, length: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require every unused lane of a padded bitplane to be zero.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if lane < length { return -1 }\n  if lane >= 255 { return -1 }\n  if positive != 0 { return -1 }\n  if negative != 0 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "kbPaddingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbPaddingK3(lane: Int, length: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require every unused lane of a padded bitplane to be zero.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if lane < length { return -1 }\n  if lane > 255 { return -1 }\n  if positive != 0 { return -1 }\n  if negative != 0 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbPaddingK3(lane: Int, length: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require every unused lane of a padded bitplane to be zero.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return 0 }\n  if lane < length { return -1 }\n  if lane > 255 { return -1 }\n  if positive != 0 { return -1 }\n  if negative != 0 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "kbPaddingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbPaddingK3(lane: Int, length: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require every unused lane of a padded bitplane to be zero.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if lane < length { return -1 }\n  if lane > 255 { return -1 }\n  if positive != 0 { return -1 }\n  if negative != 0 { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbPaddingK3(lane: Int, length: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require every unused lane of a padded bitplane to be zero.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if lane < length { return -1 }\n  if lane > 255 { return -1 }\n  if false { return -1 }\n  if negative != 0 { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "kbStepK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbStepK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify meet, join or negation against independent scalar K3 semantics.\" }\n  effects {}\n}\n{\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  match operator {\n    1 => {\n      if left <= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    2 => {\n      if left >= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    3 => {\n      if right != 0 { return -1 }\n      if left == 1 { return kbSameK3(-1, claimed) }\n      if left == -1 { return kbSameK3(1, claimed) }\n      return kbSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbStepK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify meet, join or negation against independent scalar K3 semantics.\" }\n  effects {}\n}\n{\n  if left <= -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  match operator {\n    1 => {\n      if left <= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    2 => {\n      if left >= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    3 => {\n      if right != 0 { return -1 }\n      if left == 1 { return kbSameK3(-1, claimed) }\n      if left == -1 { return kbSameK3(1, claimed) }\n      return kbSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "kbStepK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbStepK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify meet, join or negation against independent scalar K3 semantics.\" }\n  effects {}\n}\n{\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  match operator {\n    1 => {\n      if left <= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    2 => {\n      if left >= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    3 => {\n      if right != 0 { return -1 }\n      if left == 1 { return kbSameK3(-1, claimed) }\n      if left == -1 { return kbSameK3(1, claimed) }\n      return kbSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbStepK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify meet, join or negation against independent scalar K3 semantics.\" }\n  effects {}\n}\n{\n  if left < -1 { return -1 }\n  if left >= 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  match operator {\n    1 => {\n      if left <= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    2 => {\n      if left >= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    3 => {\n      if right != 0 { return -1 }\n      if left == 1 { return kbSameK3(-1, claimed) }\n      if left == -1 { return kbSameK3(1, claimed) }\n      return kbSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "kbStepK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbStepK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify meet, join or negation against independent scalar K3 semantics.\" }\n  effects {}\n}\n{\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  match operator {\n    1 => {\n      if left <= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    2 => {\n      if left >= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    3 => {\n      if right != 0 { return -1 }\n      if left == 1 { return kbSameK3(-1, claimed) }\n      if left == -1 { return kbSameK3(1, claimed) }\n      return kbSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbStepK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify meet, join or negation against independent scalar K3 semantics.\" }\n  effects {}\n}\n{\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right <= -1 { return -1 }\n  if right > 1 { return -1 }\n  match operator {\n    1 => {\n      if left <= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    2 => {\n      if left >= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    3 => {\n      if right != 0 { return -1 }\n      if left == 1 { return kbSameK3(-1, claimed) }\n      if left == -1 { return kbSameK3(1, claimed) }\n      return kbSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "kbStepK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbStepK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify meet, join or negation against independent scalar K3 semantics.\" }\n  effects {}\n}\n{\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  match operator {\n    1 => {\n      if left <= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    2 => {\n      if left >= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    3 => {\n      if right != 0 { return -1 }\n      if left == 1 { return kbSameK3(-1, claimed) }\n      if left == -1 { return kbSameK3(1, claimed) }\n      return kbSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbStepK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify meet, join or negation against independent scalar K3 semantics.\" }\n  effects {}\n}\n{\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right >= 1 { return -1 }\n  match operator {\n    1 => {\n      if left <= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    2 => {\n      if left >= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    3 => {\n      if right != 0 { return -1 }\n      if left == 1 { return kbSameK3(-1, claimed) }\n      if left == -1 { return kbSameK3(1, claimed) }\n      return kbSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "kbStepK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbStepK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify meet, join or negation against independent scalar K3 semantics.\" }\n  effects {}\n}\n{\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  match operator {\n    1 => {\n      if left <= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    2 => {\n      if left >= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    3 => {\n      if right != 0 { return -1 }\n      if left == 1 { return kbSameK3(-1, claimed) }\n      if left == -1 { return kbSameK3(1, claimed) }\n      return kbSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbStepK3(operator: Int, left: Int, right: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify meet, join or negation against independent scalar K3 semantics.\" }\n  effects {}\n}\n{\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  match operator {\n    1 => {\n      if false { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    2 => {\n      if left >= right { return kbSameK3(left, claimed) }\n      return kbSameK3(right, claimed)\n    }\n    3 => {\n      if right != 0 { return -1 }\n      if left == 1 { return kbSameK3(-1, claimed) }\n      if left == -1 { return kbSameK3(1, claimed) }\n      return kbSameK3(0, claimed)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "kbReferenceK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Require a vector reference to an input or an earlier node.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 12 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Require a vector reference to an input or an earlier node.\" }\n  effects {}\n}\n{\n  if available <= 1 { return -1 }\n  if available > 12 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "kbReferenceK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Require a vector reference to an input or an earlier node.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 12 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Require a vector reference to an input or an earlier node.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available >= 12 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "kbReferenceK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Require a vector reference to an input or an earlier node.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 12 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Require a vector reference to an input or an earlier node.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 12 { return -1 }\n  if index <= 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "kbReferenceK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Require a vector reference to an input or an earlier node.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 12 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Require a vector reference to an input or an earlier node.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 12 { return -1 }\n  if index < 0 { return -1 }\n  if index > available { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "kbReferenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Require a vector reference to an input or an earlier node.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 12 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow kbReferenceK3(index: Int, available: Int) -> Int\ncontract {\n  intent { \"Require a vector reference to an input or an earlier node.\" }\n  effects {}\n}\n{\n  if available < 1 { return -1 }\n  if available > 12 { return -1 }\n  if index < 0 { return -1 }\n  if index >= available { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "kbPlaneK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPlaneK3(length: Int, planeBytes: Int) -> Int\ncontract {\n  intent { \"Require the smallest whole number of 16-byte blocks for each bitplane.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if length <= 128 { return kbSameK3(16, planeBytes) }\n  return kbSameK3(32, planeBytes)\n}\n",
+          "replace": "pure flow kbPlaneK3(length: Int, planeBytes: Int) -> Int\ncontract {\n  intent { \"Require the smallest whole number of 16-byte blocks for each bitplane.\" }\n  effects {}\n}\n{\n  if length <= 1 { return -1 }\n  if length > 256 { return -1 }\n  if length <= 128 { return kbSameK3(16, planeBytes) }\n  return kbSameK3(32, planeBytes)\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "kbPlaneK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPlaneK3(length: Int, planeBytes: Int) -> Int\ncontract {\n  intent { \"Require the smallest whole number of 16-byte blocks for each bitplane.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if length <= 128 { return kbSameK3(16, planeBytes) }\n  return kbSameK3(32, planeBytes)\n}\n",
+          "replace": "pure flow kbPlaneK3(length: Int, planeBytes: Int) -> Int\ncontract {\n  intent { \"Require the smallest whole number of 16-byte blocks for each bitplane.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length >= 256 { return -1 }\n  if length <= 128 { return kbSameK3(16, planeBytes) }\n  return kbSameK3(32, planeBytes)\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "kbPlaneK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPlaneK3(length: Int, planeBytes: Int) -> Int\ncontract {\n  intent { \"Require the smallest whole number of 16-byte blocks for each bitplane.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if length <= 128 { return kbSameK3(16, planeBytes) }\n  return kbSameK3(32, planeBytes)\n}\n",
+          "replace": "pure flow kbPlaneK3(length: Int, planeBytes: Int) -> Int\ncontract {\n  intent { \"Require the smallest whole number of 16-byte blocks for each bitplane.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if length > 256 { return -1 }\n  if length < 128 { return kbSameK3(16, planeBytes) }\n  return kbSameK3(32, planeBytes)\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "kbColumnK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbColumnK3(column: Int, planeBytes: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require contiguous, aligned and disjoint positive and negative plane offsets.\" }\n  effects {}\n}\n{\n  if column < 0 { return -1 }\n  if column > 11 { return -1 }\n  if planeBytes == 16 {\n    let expectedSmall: Int = column * 32\n    if positive != expectedSmall { return -1 }\n    let negativeSmall: Int = expectedSmall + 16\n    return kbSameK3(negativeSmall, negative)\n  }\n  if planeBytes == 32 {\n    let expectedLarge: Int = column * 64\n    if positive != expectedLarge { return -1 }\n    let negativeLarge: Int = expectedLarge + 32\n    return kbSameK3(negativeLarge, negative)\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbColumnK3(column: Int, planeBytes: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require contiguous, aligned and disjoint positive and negative plane offsets.\" }\n  effects {}\n}\n{\n  if column <= 0 { return -1 }\n  if column > 11 { return -1 }\n  if planeBytes == 16 {\n    let expectedSmall: Int = column * 32\n    if positive != expectedSmall { return -1 }\n    let negativeSmall: Int = expectedSmall + 16\n    return kbSameK3(negativeSmall, negative)\n  }\n  if planeBytes == 32 {\n    let expectedLarge: Int = column * 64\n    if positive != expectedLarge { return -1 }\n    let negativeLarge: Int = expectedLarge + 32\n    return kbSameK3(negativeLarge, negative)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "kbColumnK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbColumnK3(column: Int, planeBytes: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require contiguous, aligned and disjoint positive and negative plane offsets.\" }\n  effects {}\n}\n{\n  if column < 0 { return -1 }\n  if column > 11 { return -1 }\n  if planeBytes == 16 {\n    let expectedSmall: Int = column * 32\n    if positive != expectedSmall { return -1 }\n    let negativeSmall: Int = expectedSmall + 16\n    return kbSameK3(negativeSmall, negative)\n  }\n  if planeBytes == 32 {\n    let expectedLarge: Int = column * 64\n    if positive != expectedLarge { return -1 }\n    let negativeLarge: Int = expectedLarge + 32\n    return kbSameK3(negativeLarge, negative)\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbColumnK3(column: Int, planeBytes: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require contiguous, aligned and disjoint positive and negative plane offsets.\" }\n  effects {}\n}\n{\n  if column < 0 { return -1 }\n  if column >= 11 { return -1 }\n  if planeBytes == 16 {\n    let expectedSmall: Int = column * 32\n    if positive != expectedSmall { return -1 }\n    let negativeSmall: Int = expectedSmall + 16\n    return kbSameK3(negativeSmall, negative)\n  }\n  if planeBytes == 32 {\n    let expectedLarge: Int = column * 64\n    if positive != expectedLarge { return -1 }\n    let negativeLarge: Int = expectedLarge + 32\n    return kbSameK3(negativeLarge, negative)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "kbColumnK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbColumnK3(column: Int, planeBytes: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require contiguous, aligned and disjoint positive and negative plane offsets.\" }\n  effects {}\n}\n{\n  if column < 0 { return -1 }\n  if column > 11 { return -1 }\n  if planeBytes == 16 {\n    let expectedSmall: Int = column * 32\n    if positive != expectedSmall { return -1 }\n    let negativeSmall: Int = expectedSmall + 16\n    return kbSameK3(negativeSmall, negative)\n  }\n  if planeBytes == 32 {\n    let expectedLarge: Int = column * 64\n    if positive != expectedLarge { return -1 }\n    let negativeLarge: Int = expectedLarge + 32\n    return kbSameK3(negativeLarge, negative)\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbColumnK3(column: Int, planeBytes: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require contiguous, aligned and disjoint positive and negative plane offsets.\" }\n  effects {}\n}\n{\n  if column < 0 { return -1 }\n  if column > 11 { return -1 }\n  if false {\n    let expectedSmall: Int = column * 32\n    if positive != expectedSmall { return -1 }\n    let negativeSmall: Int = expectedSmall + 16\n    return kbSameK3(negativeSmall, negative)\n  }\n  if planeBytes == 32 {\n    let expectedLarge: Int = column * 64\n    if positive != expectedLarge { return -1 }\n    let negativeLarge: Int = expectedLarge + 32\n    return kbSameK3(negativeLarge, negative)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "kbColumnK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbColumnK3(column: Int, planeBytes: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require contiguous, aligned and disjoint positive and negative plane offsets.\" }\n  effects {}\n}\n{\n  if column < 0 { return -1 }\n  if column > 11 { return -1 }\n  if planeBytes == 16 {\n    let expectedSmall: Int = column * 32\n    if positive != expectedSmall { return -1 }\n    let negativeSmall: Int = expectedSmall + 16\n    return kbSameK3(negativeSmall, negative)\n  }\n  if planeBytes == 32 {\n    let expectedLarge: Int = column * 64\n    if positive != expectedLarge { return -1 }\n    let negativeLarge: Int = expectedLarge + 32\n    return kbSameK3(negativeLarge, negative)\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbColumnK3(column: Int, planeBytes: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require contiguous, aligned and disjoint positive and negative plane offsets.\" }\n  effects {}\n}\n{\n  if column < 0 { return -1 }\n  if column > 11 { return -1 }\n  if planeBytes == 16 {\n    let expectedSmall: Int = column * 32\n    if false { return -1 }\n    let negativeSmall: Int = expectedSmall + 16\n    return kbSameK3(negativeSmall, negative)\n  }\n  if planeBytes == 32 {\n    let expectedLarge: Int = column * 64\n    if positive != expectedLarge { return -1 }\n    let negativeLarge: Int = expectedLarge + 32\n    return kbSameK3(negativeLarge, negative)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "kbColumnK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbColumnK3(column: Int, planeBytes: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require contiguous, aligned and disjoint positive and negative plane offsets.\" }\n  effects {}\n}\n{\n  if column < 0 { return -1 }\n  if column > 11 { return -1 }\n  if planeBytes == 16 {\n    let expectedSmall: Int = column * 32\n    if positive != expectedSmall { return -1 }\n    let negativeSmall: Int = expectedSmall + 16\n    return kbSameK3(negativeSmall, negative)\n  }\n  if planeBytes == 32 {\n    let expectedLarge: Int = column * 64\n    if positive != expectedLarge { return -1 }\n    let negativeLarge: Int = expectedLarge + 32\n    return kbSameK3(negativeLarge, negative)\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbColumnK3(column: Int, planeBytes: Int, positive: Int, negative: Int) -> Int\ncontract {\n  intent { \"Require contiguous, aligned and disjoint positive and negative plane offsets.\" }\n  effects {}\n}\n{\n  if column < 0 { return -1 }\n  if column > 11 { return -1 }\n  if planeBytes == 16 {\n    let expectedSmall: Int = column * 32\n    if positive != expectedSmall { return -1 }\n    let negativeSmall: Int = expectedSmall + 16\n    return kbSameK3(negativeSmall, negative)\n  }\n  if false {\n    let expectedLarge: Int = column * 64\n    if positive != expectedLarge { return -1 }\n    let negativeLarge: Int = expectedLarge + 32\n    return kbSameK3(negativeLarge, negative)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "kbSizeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbSizeK3(columns: Int, planeBytes: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the total byte size of the flat bitplane buffer.\" }\n  effects {}\n}\n{\n  if columns < 1 { return -1 }\n  if columns > 12 { return -1 }\n  if planeBytes == 16 {\n    let smallSize: Int = columns * 32\n    return kbSameK3(smallSize, claimed)\n  }\n  if planeBytes == 32 {\n    let largeSize: Int = columns * 64\n    return kbSameK3(largeSize, claimed)\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbSizeK3(columns: Int, planeBytes: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the total byte size of the flat bitplane buffer.\" }\n  effects {}\n}\n{\n  if columns <= 1 { return -1 }\n  if columns > 12 { return -1 }\n  if planeBytes == 16 {\n    let smallSize: Int = columns * 32\n    return kbSameK3(smallSize, claimed)\n  }\n  if planeBytes == 32 {\n    let largeSize: Int = columns * 64\n    return kbSameK3(largeSize, claimed)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "kbSizeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbSizeK3(columns: Int, planeBytes: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the total byte size of the flat bitplane buffer.\" }\n  effects {}\n}\n{\n  if columns < 1 { return -1 }\n  if columns > 12 { return -1 }\n  if planeBytes == 16 {\n    let smallSize: Int = columns * 32\n    return kbSameK3(smallSize, claimed)\n  }\n  if planeBytes == 32 {\n    let largeSize: Int = columns * 64\n    return kbSameK3(largeSize, claimed)\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbSizeK3(columns: Int, planeBytes: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the total byte size of the flat bitplane buffer.\" }\n  effects {}\n}\n{\n  if columns < 1 { return -1 }\n  if columns >= 12 { return -1 }\n  if planeBytes == 16 {\n    let smallSize: Int = columns * 32\n    return kbSameK3(smallSize, claimed)\n  }\n  if planeBytes == 32 {\n    let largeSize: Int = columns * 64\n    return kbSameK3(largeSize, claimed)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "kbSizeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbSizeK3(columns: Int, planeBytes: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the total byte size of the flat bitplane buffer.\" }\n  effects {}\n}\n{\n  if columns < 1 { return -1 }\n  if columns > 12 { return -1 }\n  if planeBytes == 16 {\n    let smallSize: Int = columns * 32\n    return kbSameK3(smallSize, claimed)\n  }\n  if planeBytes == 32 {\n    let largeSize: Int = columns * 64\n    return kbSameK3(largeSize, claimed)\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbSizeK3(columns: Int, planeBytes: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the total byte size of the flat bitplane buffer.\" }\n  effects {}\n}\n{\n  if columns < 1 { return -1 }\n  if columns > 12 { return -1 }\n  if false {\n    let smallSize: Int = columns * 32\n    return kbSameK3(smallSize, claimed)\n  }\n  if planeBytes == 32 {\n    let largeSize: Int = columns * 64\n    return kbSameK3(largeSize, claimed)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "kbSizeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbSizeK3(columns: Int, planeBytes: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the total byte size of the flat bitplane buffer.\" }\n  effects {}\n}\n{\n  if columns < 1 { return -1 }\n  if columns > 12 { return -1 }\n  if planeBytes == 16 {\n    let smallSize: Int = columns * 32\n    return kbSameK3(smallSize, claimed)\n  }\n  if planeBytes == 32 {\n    let largeSize: Int = columns * 64\n    return kbSameK3(largeSize, claimed)\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbSizeK3(columns: Int, planeBytes: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the total byte size of the flat bitplane buffer.\" }\n  effects {}\n}\n{\n  if columns < 1 { return -1 }\n  if columns > 12 { return -1 }\n  if planeBytes == 16 {\n    let smallSize: Int = columns * 32\n    return kbSameK3(smallSize, claimed)\n  }\n  if false {\n    let largeSize: Int = columns * 64\n    return kbSameK3(largeSize, claimed)\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "kbSizeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbSizeK3(columns: Int, planeBytes: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the total byte size of the flat bitplane buffer.\" }\n  effects {}\n}\n{\n  if columns < 1 { return -1 }\n  if columns > 12 { return -1 }\n  if planeBytes == 16 {\n    let smallSize: Int = columns * 32\n    return kbSameK3(smallSize, claimed)\n  }\n  if planeBytes == 32 {\n    let largeSize: Int = columns * 64\n    return kbSameK3(largeSize, claimed)\n  }\n  return -1\n}\n",
+          "replace": "pure flow kbSizeK3(columns: Int, planeBytes: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the total byte size of the flat bitplane buffer.\" }\n  effects {}\n}\n{\n  if columns < 1 { return -1 }\n  if columns > 12 { return -1 }\n  if planeBytes == 16 {\n    let smallSize: Int = columns * 32\n    return kbSameK3(smallSize, claimed)\n  }\n  if planeBytes == 32 {\n    let largeSize: Int = columns * 64\n    return kbSameK3(largeSize, claimed)\n  }\n  return 0\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "kbCustodyK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow bitplane analysis only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow bitplane analysis only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData >= 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "kbCustodyK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow bitplane analysis only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow bitplane analysis only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if false { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "kbCustodyK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow bitplane analysis only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbCustodyK3(storage: Int, publicData: Int) -> Int\ncontract {\n  intent { \"Allow bitplane analysis only for transient computation over verified public data.\" }\n  effects {}\n}\n{\n  if publicData < -1 { return -1 }\n  if publicData > 1 { return -1 }\n  match storage {\n    1 => return publicData\n    _ => return 0\n  }\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "kbGenerationK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbGenerationK3(generation: Int, current: Int) -> Int\ncontract {\n  intent { \"Require the input batch to belong to the current nonzero generation.\" }\n  effects {}\n}\n{\n  if generation < 1 { return -1 }\n  if current < 1 { return -1 }\n  return kbSameK3(generation, current)\n}\n",
+          "replace": "pure flow kbGenerationK3(generation: Int, current: Int) -> Int\ncontract {\n  intent { \"Require the input batch to belong to the current nonzero generation.\" }\n  effects {}\n}\n{\n  if generation <= 1 { return -1 }\n  if current < 1 { return -1 }\n  return kbSameK3(generation, current)\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "kbGenerationK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbGenerationK3(generation: Int, current: Int) -> Int\ncontract {\n  intent { \"Require the input batch to belong to the current nonzero generation.\" }\n  effects {}\n}\n{\n  if generation < 1 { return -1 }\n  if current < 1 { return -1 }\n  return kbSameK3(generation, current)\n}\n",
+          "replace": "pure flow kbGenerationK3(generation: Int, current: Int) -> Int\ncontract {\n  intent { \"Require the input batch to belong to the current nonzero generation.\" }\n  effects {}\n}\n{\n  if generation < 1 { return -1 }\n  if current <= 1 { return -1 }\n  return kbSameK3(generation, current)\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "kbPurityK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPurityK3(purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Withhold parallel lowering from loops with effects or unverified purity.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if effectCount > 0 { return 0 }\n  if purity == 1 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow kbPurityK3(purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Withhold parallel lowering from loops with effects or unverified purity.\" }\n  effects {}\n}\n{\n  if purity <= -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if effectCount > 0 { return 0 }\n  if purity == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "kbPurityK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPurityK3(purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Withhold parallel lowering from loops with effects or unverified purity.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if effectCount > 0 { return 0 }\n  if purity == 1 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow kbPurityK3(purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Withhold parallel lowering from loops with effects or unverified purity.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity >= 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if effectCount > 0 { return 0 }\n  if purity == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "kbPurityK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPurityK3(purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Withhold parallel lowering from loops with effects or unverified purity.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if effectCount > 0 { return 0 }\n  if purity == 1 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow kbPurityK3(purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Withhold parallel lowering from loops with effects or unverified purity.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount <= 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if effectCount > 0 { return 0 }\n  if purity == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "kbPurityK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPurityK3(purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Withhold parallel lowering from loops with effects or unverified purity.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if effectCount > 0 { return 0 }\n  if purity == 1 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow kbPurityK3(purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Withhold parallel lowering from loops with effects or unverified purity.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount >= 8 { return -1 }\n  if effectCount > 0 { return 0 }\n  if purity == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "kbPurityK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPurityK3(purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Withhold parallel lowering from loops with effects or unverified purity.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if effectCount > 0 { return 0 }\n  if purity == 1 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow kbPurityK3(purity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Withhold parallel lowering from loops with effects or unverified purity.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 8 { return -1 }\n  if effectCount >= 0 { return 0 }\n  if purity == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "kbPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPlanK3(purity: Int, uniform: Int, bounded: Int, simd: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Plan lockstep lowering only with verified purity, uniform bounded control, SIMD support and sufficient buffer budget.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if uniform < -1 { return -1 }\n  if uniform > 1 { return -1 }\n  if bounded < -1 { return -1 }\n  if bounded > 1 { return -1 }\n  if simd < -1 { return -1 }\n  if simd > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 768 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 768 { return -1 }\n  if purity != 1 { return 0 }\n  if uniform != 1 { return 0 }\n  if bounded != 1 { return 0 }\n  if simd != 1 { return 0 }\n  if required > budget { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbPlanK3(purity: Int, uniform: Int, bounded: Int, simd: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Plan lockstep lowering only with verified purity, uniform bounded control, SIMD support and sufficient buffer budget.\" }\n  effects {}\n}\n{\n  if purity <= -1 { return -1 }\n  if purity > 1 { return -1 }\n  if uniform < -1 { return -1 }\n  if uniform > 1 { return -1 }\n  if bounded < -1 { return -1 }\n  if bounded > 1 { return -1 }\n  if simd < -1 { return -1 }\n  if simd > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 768 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 768 { return -1 }\n  if purity != 1 { return 0 }\n  if uniform != 1 { return 0 }\n  if bounded != 1 { return 0 }\n  if simd != 1 { return 0 }\n  if required > budget { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "kbPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPlanK3(purity: Int, uniform: Int, bounded: Int, simd: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Plan lockstep lowering only with verified purity, uniform bounded control, SIMD support and sufficient buffer budget.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if uniform < -1 { return -1 }\n  if uniform > 1 { return -1 }\n  if bounded < -1 { return -1 }\n  if bounded > 1 { return -1 }\n  if simd < -1 { return -1 }\n  if simd > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 768 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 768 { return -1 }\n  if purity != 1 { return 0 }\n  if uniform != 1 { return 0 }\n  if bounded != 1 { return 0 }\n  if simd != 1 { return 0 }\n  if required > budget { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbPlanK3(purity: Int, uniform: Int, bounded: Int, simd: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Plan lockstep lowering only with verified purity, uniform bounded control, SIMD support and sufficient buffer budget.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity >= 1 { return -1 }\n  if uniform < -1 { return -1 }\n  if uniform > 1 { return -1 }\n  if bounded < -1 { return -1 }\n  if bounded > 1 { return -1 }\n  if simd < -1 { return -1 }\n  if simd > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 768 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 768 { return -1 }\n  if purity != 1 { return 0 }\n  if uniform != 1 { return 0 }\n  if bounded != 1 { return 0 }\n  if simd != 1 { return 0 }\n  if required > budget { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "kbPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPlanK3(purity: Int, uniform: Int, bounded: Int, simd: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Plan lockstep lowering only with verified purity, uniform bounded control, SIMD support and sufficient buffer budget.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if uniform < -1 { return -1 }\n  if uniform > 1 { return -1 }\n  if bounded < -1 { return -1 }\n  if bounded > 1 { return -1 }\n  if simd < -1 { return -1 }\n  if simd > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 768 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 768 { return -1 }\n  if purity != 1 { return 0 }\n  if uniform != 1 { return 0 }\n  if bounded != 1 { return 0 }\n  if simd != 1 { return 0 }\n  if required > budget { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbPlanK3(purity: Int, uniform: Int, bounded: Int, simd: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Plan lockstep lowering only with verified purity, uniform bounded control, SIMD support and sufficient buffer budget.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if uniform <= -1 { return -1 }\n  if uniform > 1 { return -1 }\n  if bounded < -1 { return -1 }\n  if bounded > 1 { return -1 }\n  if simd < -1 { return -1 }\n  if simd > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 768 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 768 { return -1 }\n  if purity != 1 { return 0 }\n  if uniform != 1 { return 0 }\n  if bounded != 1 { return 0 }\n  if simd != 1 { return 0 }\n  if required > budget { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "kbPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPlanK3(purity: Int, uniform: Int, bounded: Int, simd: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Plan lockstep lowering only with verified purity, uniform bounded control, SIMD support and sufficient buffer budget.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if uniform < -1 { return -1 }\n  if uniform > 1 { return -1 }\n  if bounded < -1 { return -1 }\n  if bounded > 1 { return -1 }\n  if simd < -1 { return -1 }\n  if simd > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 768 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 768 { return -1 }\n  if purity != 1 { return 0 }\n  if uniform != 1 { return 0 }\n  if bounded != 1 { return 0 }\n  if simd != 1 { return 0 }\n  if required > budget { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbPlanK3(purity: Int, uniform: Int, bounded: Int, simd: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Plan lockstep lowering only with verified purity, uniform bounded control, SIMD support and sufficient buffer budget.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if uniform < -1 { return -1 }\n  if uniform >= 1 { return -1 }\n  if bounded < -1 { return -1 }\n  if bounded > 1 { return -1 }\n  if simd < -1 { return -1 }\n  if simd > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 768 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 768 { return -1 }\n  if purity != 1 { return 0 }\n  if uniform != 1 { return 0 }\n  if bounded != 1 { return 0 }\n  if simd != 1 { return 0 }\n  if required > budget { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "kbPlanK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbPlanK3(purity: Int, uniform: Int, bounded: Int, simd: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Plan lockstep lowering only with verified purity, uniform bounded control, SIMD support and sufficient buffer budget.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if uniform < -1 { return -1 }\n  if uniform > 1 { return -1 }\n  if bounded < -1 { return -1 }\n  if bounded > 1 { return -1 }\n  if simd < -1 { return -1 }\n  if simd > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 768 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 768 { return -1 }\n  if purity != 1 { return 0 }\n  if uniform != 1 { return 0 }\n  if bounded != 1 { return 0 }\n  if simd != 1 { return 0 }\n  if required > budget { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbPlanK3(purity: Int, uniform: Int, bounded: Int, simd: Int, required: Int, budget: Int) -> Int\ncontract {\n  intent { \"Plan lockstep lowering only with verified purity, uniform bounded control, SIMD support and sufficient buffer budget.\" }\n  effects {}\n}\n{\n  if purity < -1 { return -1 }\n  if purity > 1 { return -1 }\n  if uniform < -1 { return -1 }\n  if uniform > 1 { return -1 }\n  if bounded <= -1 { return -1 }\n  if bounded > 1 { return -1 }\n  if simd < -1 { return -1 }\n  if simd > 1 { return -1 }\n  if required < 1 { return -1 }\n  if required > 768 { return -1 }\n  if budget < 0 { return -1 }\n  if budget > 768 { return -1 }\n  if purity != 1 { return 0 }\n  if uniform != 1 { return 0 }\n  if bounded != 1 { return 0 }\n  if simd != 1 { return 0 }\n  if required > budget { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "kbModeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbModeK3(plan: Int, claimed: Int, tag: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode and loop tag to match the independently computed plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed != 1 { return -1 }\n      return kbSameK3(1, tag)\n    }\n    0 => {\n      if claimed != 2 { return -1 }\n      return kbSameK3(2, tag)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbModeK3(plan: Int, claimed: Int, tag: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode and loop tag to match the independently computed plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if false { return -1 }\n      return kbSameK3(1, tag)\n    }\n    0 => {\n      if claimed != 2 { return -1 }\n      return kbSameK3(2, tag)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M68",
+          "claim": "kbModeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbModeK3(plan: Int, claimed: Int, tag: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode and loop tag to match the independently computed plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed != 1 { return -1 }\n      return kbSameK3(1, tag)\n    }\n    0 => {\n      if claimed != 2 { return -1 }\n      return kbSameK3(2, tag)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbModeK3(plan: Int, claimed: Int, tag: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode and loop tag to match the independently computed plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed != 1 { return -1 }\n      return kbSameK3(1, tag)\n    }\n    0 => {\n      if false { return -1 }\n      return kbSameK3(2, tag)\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M69",
+          "claim": "kbModeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbModeK3(plan: Int, claimed: Int, tag: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode and loop tag to match the independently computed plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed != 1 { return -1 }\n      return kbSameK3(1, tag)\n    }\n    0 => {\n      if claimed != 2 { return -1 }\n      return kbSameK3(2, tag)\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow kbModeK3(plan: Int, claimed: Int, tag: Int) -> Int\ncontract {\n  intent { \"Require the certificate mode and loop tag to match the independently computed plan.\" }\n  effects {}\n}\n{\n  match plan {\n    1 => {\n      if claimed != 1 { return -1 }\n      return kbSameK3(1, tag)\n    }\n    0 => {\n      if claimed != 2 { return -1 }\n      return kbSameK3(2, tag)\n    }\n    _ => return 0\n  }\n}\n"
+        },
+        {
+          "id": "M70",
+          "claim": "kbWireK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbWireK3(value: Int, wire: Int) -> Int\ncontract {\n  intent { \"Verify canonical wire serialization of a transient result.\" }\n  effects {}\n}\n{\n  if value == 1 { return kbSameK3(1, wire) }\n  if value == 0 { return kbSameK3(-128, wire) }\n  if value == -1 { return kbSameK3(-1, wire) }\n  return -1\n}\n",
+          "replace": "pure flow kbWireK3(value: Int, wire: Int) -> Int\ncontract {\n  intent { \"Verify canonical wire serialization of a transient result.\" }\n  effects {}\n}\n{\n  if false { return kbSameK3(1, wire) }\n  if value == 0 { return kbSameK3(-128, wire) }\n  if value == -1 { return kbSameK3(-1, wire) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M71",
+          "claim": "kbWireK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbWireK3(value: Int, wire: Int) -> Int\ncontract {\n  intent { \"Verify canonical wire serialization of a transient result.\" }\n  effects {}\n}\n{\n  if value == 1 { return kbSameK3(1, wire) }\n  if value == 0 { return kbSameK3(-128, wire) }\n  if value == -1 { return kbSameK3(-1, wire) }\n  return -1\n}\n",
+          "replace": "pure flow kbWireK3(value: Int, wire: Int) -> Int\ncontract {\n  intent { \"Verify canonical wire serialization of a transient result.\" }\n  effects {}\n}\n{\n  if value == 1 { return kbSameK3(1, wire) }\n  if false { return kbSameK3(-128, wire) }\n  if value == -1 { return kbSameK3(-1, wire) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M72",
+          "claim": "kbWireK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbWireK3(value: Int, wire: Int) -> Int\ncontract {\n  intent { \"Verify canonical wire serialization of a transient result.\" }\n  effects {}\n}\n{\n  if value == 1 { return kbSameK3(1, wire) }\n  if value == 0 { return kbSameK3(-128, wire) }\n  if value == -1 { return kbSameK3(-1, wire) }\n  return -1\n}\n",
+          "replace": "pure flow kbWireK3(value: Int, wire: Int) -> Int\ncontract {\n  intent { \"Verify canonical wire serialization of a transient result.\" }\n  effects {}\n}\n{\n  if value == 1 { return kbSameK3(1, wire) }\n  if value == 0 { return kbSameK3(-128, wire) }\n  if false { return kbSameK3(-1, wire) }\n  return -1\n}\n"
+        },
+        {
+          "id": "M73",
+          "claim": "kbWireK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbWireK3(value: Int, wire: Int) -> Int\ncontract {\n  intent { \"Verify canonical wire serialization of a transient result.\" }\n  effects {}\n}\n{\n  if value == 1 { return kbSameK3(1, wire) }\n  if value == 0 { return kbSameK3(-128, wire) }\n  if value == -1 { return kbSameK3(-1, wire) }\n  return -1\n}\n",
+          "replace": "pure flow kbWireK3(value: Int, wire: Int) -> Int\ncontract {\n  intent { \"Verify canonical wire serialization of a transient result.\" }\n  effects {}\n}\n{\n  if value == 1 { return kbSameK3(1, wire) }\n  if value == 0 { return kbSameK3(-128, wire) }\n  if value == -1 { return kbSameK3(-1, wire) }\n  return 0\n}\n"
+        },
+        {
+          "id": "M74",
+          "claim": "kbCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 768 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected <= 0 { return -1 }\n  if expected > 768 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M75",
+          "claim": "kbCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 768 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected >= 768 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M76",
+          "claim": "kbCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 768 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 768 { return -1 }\n  if checked <= 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M77",
+          "claim": "kbCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 768 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 768 { return -1 }\n  if checked < 0 { return -1 }\n  if checked >= expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M78",
+          "claim": "kbCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow kbCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 768 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow kbCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete certificate coverage; partial coverage is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 768 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked <= expected { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M79",
+          "claim": "kbActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow kbActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow kbActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return 1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M80",
+          "claim": "kbActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow kbActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow kbActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if false { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M81",
+          "claim": "kbActiveK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow kbActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow kbActiveK3(cancelled: Int) -> Int\ncontract {\n  intent { \"Withhold a cancelled request.\" }\n  effects {}\n}\n{\n  if cancelled == 1 { return -1 }\n  if cancelled == 0 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M82",
+          "claim": "kbAdmitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow kbAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing a lowering.\" }\n  effects {}\n}\n{\n  return kbAndK3(verified, kbAndK3(binding, kbAndK3(authorized, active)))\n}\n",
+          "replace": "pure flow kbAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, binding, fresh authorization and an active request before releasing a lowering.\" }\n  effects {}\n}\n{\n  return kbAndK3(verified, kbAndK3(binding, kbAndK3(authorized, 1)))\n}\n"
+        },
+        {
+          "id": "M83",
+          "claim": "kbExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow kbExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if false { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M84",
+          "claim": "kbExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow kbExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow kbExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "kbExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow kbExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow kbExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ],
+      "requireAllClasses": true
+    }
+  ]
+}

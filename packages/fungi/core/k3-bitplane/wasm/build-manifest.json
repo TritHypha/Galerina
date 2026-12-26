@@ -1,0 +1,43 @@
+{
+  "schema": "galerina.k3-bitplane.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "kbAndK3",
+    "kbRangeK3",
+    "kbSameK3",
+    "kbLaneK3",
+    "kbBitsK3",
+    "kbPaddingK3",
+    "kbStepK3",
+    "kbReferenceK3",
+    "kbPlaneK3",
+    "kbColumnK3",
+    "kbSizeK3",
+    "kbCustodyK3",
+    "kbGenerationK3",
+    "kbPurityK3",
+    "kbPlanK3",
+    "kbModeK3",
+    "kbWireK3",
+    "kbCoverageK3",
+    "kbActiveK3",
+    "kbAdmitK3",
+    "kbExitK3"
+  ],
+  "artifacts": {
+    "src/k3_bitplane.fungi": {
+      "bytes": 8818,
+      "sha256": "13f5dc2c3cdf1cd5e6c828fcb98510d55dccdeae54be75cf0436ad17cbdaeaed"
+    },
+    "wasm/k3_bitplane.wat": {
+      "bytes": 21930,
+      "sha256": "916a41ee4e2ceb9c6cdd9aa7958ce3bb82bfb64bcb70bd743e9a077e3418ac7f"
+    },
+    "wasm/k3_bitplane.wasm": {
+      "bytes": 2079,
+      "sha256": "41eae86fcee32180860d052bab3586ac1971bc7ad7ddae86ed15b950d3631e34"
+    }
+  }
+}
