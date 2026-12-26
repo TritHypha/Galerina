@@ -1,0 +1,17 @@
+{
+  "name": "@galerina/mutation-testing",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-trust automated mutation-testing module for Galerina core .fungi packages and user .fungi apps (isolated temp-dir .fungi->.wasm recompilation, fail-closed unresolved/timeout/compile classification, behavioral vs equivalent reporting, 6-class per-claim catalogue, source restore & SHA-256 re-hash receipt)",
+  "exports": {
+    ".": "./host/index.mjs",
+    "./catalogue": "./host/catalogue.mjs",
+    "./runner": "./host/runner.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test tests/mutation-testing.test.mjs"
+  }
+}

@@ -1,0 +1,296 @@
+@version 1
+
+/// @file: mutation_policy.fungi
+/// @purpose: Zero-trust fail-closed mutation-testing classification, fault-class
+///           catalogue coverage, source-restore integrity, and suite admission
+///           policy for @galerina/mutation-testing (docs/TODO.md owner t1352u).
+///           K3 convention: +1 ALLOW / KILLED, 0 UNKNOWN / UNRESOLVED, -1 DENY / SURVIVED.
+
+pure flow isBinaryFlag(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is strictly 0 or 1; 0 otherwise." }
+  effects {}
+}
+{
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Code(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a valid internal K3 code (-1, 0, or 1); 0 otherwise." }
+  effects {}
+}
+{
+  if v < -1 { return 0 }
+  if v > 1 { return 0 }
+  return 1
+}
+
+/// Fault-class closed vocabulary (1..6):
+///   1 = GUARD_DROP_OR_WIDEN
+///   2 = BOUNDARY_OFF_BY_ONE
+///   3 = DENY_OVER_UNKNOWN_DOMINANCE
+///   4 = OUT_OF_DOMAIN_AND_WIRE_MINUS_128
+///   5 = CANCEL_WORKER_WITHHOLDING
+///   6 = AND_TO_OR_SWAP
+pure flow faultClassValidK3(classId: Int) -> Int
+contract {
+  intent { "ALLOW (1) iff classId is one of the six required per-claim fault classes; DENY (-1) otherwise." }
+  effects {}
+}
+{
+  match classId {
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    4 => return 1
+    5 => return 1
+    6 => return 1
+    _ => return -1
+  }
+}
+
+/// Mutant kind closed vocabulary:
+///   1 = BEHAVIORAL (must change observable output on witness)
+///   2 = EQUIVALENT (explicitly declared equivalent; reported separately from behavioral kills)
+pure flow mutantKindValidK3(kind: Int) -> Int
+contract {
+  intent { "ALLOW (1) iff kind is 1 (behavioral) or 2 (equivalent); DENY (-1) otherwise." }
+  effects {}
+}
+{
+  match kind {
+    1 => return 1
+    2 => return 1
+    _ => return -1
+  }
+}
+
+/// Detailed mutant state code:
+///   1  = KILLED
+///   2  = SURVIVED
+///   3  = UNRESOLVED_COMPILE_ERROR
+///   4  = UNRESOLVED_TIMEOUT
+///   5  = UNRESOLVED_RUNTIME_OR_TRAP
+///   6  = UNRESOLVED_SIGNATURE_DRIFT
+///   7  = UNRESOLVED_BASELINE_MISMATCH
+///   8  = UNRESOLVED_UNEXPECTED_DIFF
+///   9  = SURVIVED_PIN_ONLY_REJECTED
+///   10 = EQUIVALENT_CONFIRMED_SEPARATE
+///   11 = EQUIVALENT_DISPROVED_BEHAVIORAL
+///   0  = UNRESOLVED_INVALID_INPUT
+pure flow classifyMutantStateCode(
+  compileOk: Int,
+  timedOut: Int,
+  trappedOrRuntimeErr: Int,
+  signatureMatched: Int,
+  baselineMatched: Int,
+  behavioralDiffObserved: Int,
+  predictedDiffMatched: Int,
+  pinOnlyFailure: Int,
+  mutantKind: Int,
+) -> Int
+contract {
+  intent { "Classify a single mutant execution into an explicit deterministic state code. Compile errors, timeouts, traps, and pin-only failures never count as killed." }
+  effects {}
+}
+{
+  if isBinaryFlag(compileOk) != 1 { return 0 }
+  if isBinaryFlag(timedOut) != 1 { return 0 }
+  if isBinaryFlag(trappedOrRuntimeErr) != 1 { return 0 }
+  if isBinaryFlag(signatureMatched) != 1 { return 0 }
+  if isBinaryFlag(baselineMatched) != 1 { return 0 }
+  if isBinaryFlag(behavioralDiffObserved) != 1 { return 0 }
+  if isBinaryFlag(predictedDiffMatched) != 1 { return 0 }
+  if isBinaryFlag(pinOnlyFailure) != 1 { return 0 }
+  if mutantKindValidK3(mutantKind) != 1 { return 0 }
+  if timedOut == 1 { return 4 }
+  if compileOk == 0 { return 3 }
+  if trappedOrRuntimeErr == 1 { return 5 }
+  if signatureMatched == 0 { return 6 }
+  if baselineMatched == 0 { return 7 }
+  if pinOnlyFailure == 1 {
+    if behavioralDiffObserved == 0 { return 9 }
+    return 0
+  }
+  if mutantKind == 2 {
+    if behavioralDiffObserved == 1 { return 11 }
+    return 10
+  }
+  if behavioralDiffObserved == 0 { return 2 }
+  if predictedDiffMatched == 0 { return 8 }
+  return 1
+}
+
+pure flow classifyMutantOutcomeK3(
+  compileOk: Int,
+  timedOut: Int,
+  trappedOrRuntimeErr: Int,
+  signatureMatched: Int,
+  baselineMatched: Int,
+  behavioralDiffObserved: Int,
+  predictedDiffMatched: Int,
+  pinOnlyFailure: Int,
+  mutantKind: Int,
+) -> Int
+contract {
+  intent { "Map mutant execution state to K3 verdict: +1 KILLED or EQUIVALENT_CONFIRMED_SEPARATE, -1 SURVIVED or disproved/pin-only, 0 UNRESOLVED (compile error, timeout, trap, drift, invalid)." }
+  effects {}
+}
+{
+  let code: Int = classifyMutantStateCode(
+    compileOk,
+    timedOut,
+    trappedOrRuntimeErr,
+    signatureMatched,
+    baselineMatched,
+    behavioralDiffObserved,
+    predictedDiffMatched,
+    pinOnlyFailure,
+    mutantKind,
+  )
+  match code {
+    1 => return 1
+    10 => return 1
+    2 => return -1
+    9 => return -1
+    11 => return -1
+    _ => return 0
+  }
+}
+
+pure flow wasmZeroImportGateK3(
+  compiledOk: Int,
+  importCount: Int,
+  exportPresent: Int,
+  arityMatched: Int,
+  trapReasonZero: Int,
+) -> Int
+contract {
+  intent { "Require a compiled mutant WASM module to have zero imports, exact export and arity, and zero trap reason." }
+  effects {}
+}
+{
+  if isBinaryFlag(compiledOk) != 1 { return 0 }
+  if isBinaryFlag(exportPresent) != 1 { return 0 }
+  if isBinaryFlag(arityMatched) != 1 { return 0 }
+  if isBinaryFlag(trapReasonZero) != 1 { return 0 }
+  if importCount < 0 { return 0 }
+  if compiledOk == 0 { return 0 }
+  if importCount != 0 { return -1 }
+  if exportPresent == 0 { return 0 }
+  if arityMatched == 0 { return 0 }
+  if trapReasonZero == 0 { return 0 }
+  return 1
+}
+
+pure flow sourceRestoreIntegrityK3(
+  tempDirIsolated: Int,
+  workingTreeUntouched: Int,
+  preHashMatchPostHash: Int,
+  tempDirCleaned: Int,
+) -> Int
+contract {
+  intent { "Verify source files were mutated only in an isolated temp dir, re-hashed identically after the run, and temp artifacts cleaned." }
+  effects {}
+}
+{
+  if isBinaryFlag(tempDirIsolated) != 1 { return 0 }
+  if isBinaryFlag(workingTreeUntouched) != 1 { return 0 }
+  if isBinaryFlag(preHashMatchPostHash) != 1 { return 0 }
+  if isBinaryFlag(tempDirCleaned) != 1 { return 0 }
+  if workingTreeUntouched == 0 { return -1 }
+  if preHashMatchPostHash == 0 { return -1 }
+  if tempDirIsolated == 0 { return 0 }
+  if tempDirCleaned == 0 { return 0 }
+  return 1
+}
+
+pure flow catalogueCoverageK3(
+  hasGuardDrop: Int,
+  hasBoundaryOffByOne: Int,
+  hasDenyOverUnknown: Int,
+  hasOutOfDomainWire128: Int,
+  hasCancelWithholding: Int,
+  hasAndToOrSwap: Int,
+) -> Int
+contract {
+  intent { "ALLOW (1) iff all six required per-claim fault classes are present; UNKNOWN (0) if partial; DENY (-1) on invalid flags." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasGuardDrop) != 1 { return -1 }
+  if isBinaryFlag(hasBoundaryOffByOne) != 1 { return -1 }
+  if isBinaryFlag(hasDenyOverUnknown) != 1 { return -1 }
+  if isBinaryFlag(hasOutOfDomainWire128) != 1 { return -1 }
+  if isBinaryFlag(hasCancelWithholding) != 1 { return -1 }
+  if isBinaryFlag(hasAndToOrSwap) != 1 { return -1 }
+  if hasGuardDrop == 0 { return 0 }
+  if hasBoundaryOffByOne == 0 { return 0 }
+  if hasDenyOverUnknown == 0 { return 0 }
+  if hasOutOfDomainWire128 == 0 { return 0 }
+  if hasCancelWithholding == 0 { return 0 }
+  if hasAndToOrSwap == 0 { return 0 }
+  return 1
+}
+
+pure flow suiteAdmissionK3(
+  behavioralTotal: Int,
+  behavioralKilled: Int,
+  behavioralSurvived: Int,
+  unresolvedCount: Int,
+  equivalentConfirmed: Int,
+  equivalentDisproved: Int,
+  restoreIntegrityK3: Int,
+) -> Int
+contract {
+  intent { "Admit a mutation run (+1) only when >=1 behavioral mutant ran, 100% behavioral mutants were killed, 0 survived, 0 unresolved, 0 equivalent disproved, and source restore integrity is +1." }
+  effects {}
+}
+{
+  if behavioralTotal < 0 { return 0 }
+  if behavioralKilled < 0 { return 0 }
+  if behavioralSurvived < 0 { return 0 }
+  if unresolvedCount < 0 { return 0 }
+  if equivalentConfirmed < 0 { return 0 }
+  if equivalentDisproved < 0 { return 0 }
+  if behavioralTotal > 200000 { return 0 }
+  if behavioralKilled > 200000 { return 0 }
+  if behavioralSurvived > 200000 { return 0 }
+  if unresolvedCount > 200000 { return 0 }
+  if equivalentConfirmed > 200000 { return 0 }
+  if equivalentDisproved > 200000 { return 0 }
+  if isK3Code(restoreIntegrityK3) != 1 { return 0 }
+  if restoreIntegrityK3 == -1 { return -1 }
+  if behavioralSurvived > 0 { return -1 }
+  if equivalentDisproved > 0 { return -1 }
+  if restoreIntegrityK3 == 0 { return 0 }
+  if unresolvedCount > 0 { return 0 }
+  if behavioralTotal == 0 { return 0 }
+  if behavioralKilled != behavioralTotal { return 0 }
+  return 1
+}
+
+pure flow behavioralKillScoreBps(
+  behavioralKilled: Int,
+  behavioralSurvived: Int,
+  unresolvedCount: Int,
+) -> Int
+contract {
+  intent { "Compute behavioral kill score in basis points (0..10000). Unresolved mutants stay in the denominator; equivalent mutants are excluded. Returns -1 on invalid/zero denominator." }
+  effects {}
+}
+{
+  if behavioralKilled < 0 { return -1 }
+  if behavioralSurvived < 0 { return -1 }
+  if unresolvedCount < 0 { return -1 }
+  if behavioralKilled > 200000 { return -1 }
+  if behavioralSurvived > 200000 { return -1 }
+  if unresolvedCount > 200000 { return -1 }
+  let denom: Int = behavioralKilled + behavioralSurvived + unresolvedCount
+  if denom <= 0 { return -1 }
+  let scaled: Int = behavioralKilled * 10000
+  return scaled / denom
+}

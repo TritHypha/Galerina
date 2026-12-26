@@ -1,0 +1,50 @@
+{
+  "package": "@galerina/mutation-testing",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "observations": {
+      "source": "src/observations.fungi",
+      "sourceSha256": "effc02e4ec29e78ae132baca3783a4f017c9842c1034066ee10379b987419616",
+      "wat": "wasm/observations.wat",
+      "watSha256": "d3509263cd5a966f3b7b938d10ce9081ede5a8f9aeace9f571b38b3d85bec972",
+      "wasm": "wasm/observations.wasm",
+      "wasmSha256": "e66bb7b6a54bd6773c75936c3791b2c180379cda468903c157cb65dabfae7c7f",
+      "wasmBytes": 153,
+      "importCount": 0,
+      "exports": [
+        "mutationEvidence",
+        "mutationExit"
+      ]
+    },
+    "mutation_policy": {
+      "source": "src/mutation_policy.fungi",
+      "sourceSha256": "9a73a9e1b546b5e772f9939a8d3af3cbd99bdb15d9b839d6effb47407848bbb5",
+      "wat": "wasm/mutation_policy.wat",
+      "watSha256": "4ef17406255a536795da58457ea5bd44a2ac34fce43904d533a31d27bb689f0a",
+      "wasm": "wasm/mutation_policy.wasm",
+      "wasmSha256": "a4b86277280ba6721a69e3de118f5da69246fc20b2c2f5cacf8a5ba7ef4fb724",
+      "wasmBytes": 1789,
+      "importCount": 0,
+      "exports": [
+        "__fungi_trap_reason_clear",
+        "__fungi_trap_reason_get",
+        "behavioralKillScoreBps",
+        "catalogueCoverageK3",
+        "classifyMutantOutcomeK3",
+        "classifyMutantStateCode",
+        "faultClassValidK3",
+        "isBinaryFlag",
+        "isK3Code",
+        "mutantKindValidK3",
+        "sourceRestoreIntegrityK3",
+        "suiteAdmissionK3",
+        "wasmZeroImportGateK3"
+      ]
+    }
+  }
+}
