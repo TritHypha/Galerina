@@ -1,0 +1,22 @@
+{
+  "schema": "galerina.record-enum-integrity.v1",
+  "imports": 0,
+  "exports": [
+    "reCheckK3",
+    "reExitK3"
+  ],
+  "artifacts": {
+    "src/record_enum_integrity.fungi": {
+      "bytes": 700,
+      "sha256": "2a6df13027199e57bfab85e33a36b0965d3eef7ef72f0891913a02c926a4104b"
+    },
+    "wasm/record_enum_integrity.wat": {
+      "bytes": 1104,
+      "sha256": "1b324c3010049572a1c722c2fd0fd7c78b92a2fa7fa387287037d3e5ef2f4236"
+    },
+    "wasm/record_enum_integrity.wasm": {
+      "bytes": 152,
+      "sha256": "55f23d9ff61430ffdfb9a603f55f7130f4344da5319f81bfcc660f9559bc60ac"
+    }
+  }
+}

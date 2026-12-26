@@ -4,6 +4,7 @@ Verified checks for `parseTypeDecl` and `parseAssumingDecl` in `packages/fungi/c
 
 - A type alias must use `type Name = TypeRef`. Generic arguments must be complete and match the arity of known builtin generics.
 - Inline `enum { ... }` and `record { ... }` aliases retain their variants and fields, including `readonly` fields. Records may contain at most 64 fields.
+- A known generic type with the wrong number of arguments produces `FUNGI-TYPE-009`, and the declaration is still refused.
 - `assuming(flowRef, "claim")` requires a flow name and a nonempty claim. Its optional body contains names and strings.
 
 Module-level type declarations are stored in the optional `typeDeclarations` field of GIR v1 and v2. Contract type declarations and assumptions remain in `flow.contractContent`. Malformed content produces `FUNGI-CONTRACT-031`, and the compiler withholds GIR and WASM. Direct GIR emission and GIR v2 conversion also refuse the failure marker.

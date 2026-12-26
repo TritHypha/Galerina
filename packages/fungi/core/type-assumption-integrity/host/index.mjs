@@ -90,9 +90,22 @@ function readType(tokens, cursor, depth = 0) {
   cursor.index++;
   const roles = GENERICS[base.value];
   let count = 0;
+  // Diagnostic-only mode records arity errors and continues checking the remaining syntax.
+  if (cursor.arity !== undefined && roles !== undefined && sym(tokens[cursor.index], ">")) {
+    cursor.index++;
+    cursor.arity.push({ name: base.value, expected: roles.length, actual: 0 });
+    return true;
+  }
   for (;;) {
-    if (roles !== undefined && count >= roles.length) return false;
-    const role = roles === undefined ? T : roles[count];
+    let role = roles === undefined ? T : roles[count];
+    if (roles !== undefined && count >= roles.length) {
+      if (cursor.arity === undefined) return false;
+      const extra = tokens[cursor.index];
+      if (extra && extra.kind === "string") role = "tag";
+      else if (extra && extra.kind === "number") role = "dim";
+      else if (sym(extra, "[")) role = "shape";
+      else role = T;
+    }
     if (role === T) {
       if (!readType(tokens, cursor, depth + 1)) return false;
     } else if (role === "tag") {
@@ -116,7 +129,39 @@ function readType(tokens, cursor, depth = 0) {
     if (sym(next, ">")) break;
     if (!sym(next, ",")) return false;
   }
+  if (cursor.arity !== undefined && roles !== undefined && count !== roles.length) {
+    cursor.arity.push({ name: base.value, expected: roles.length, actual: count });
+    return true;
+  }
   return roles === undefined || count === roles.length;
+}
+
+// Find generic arity errors in an otherwise well-formed type expression.
+// This function never admits a declaration.
+export function findGenericArityErrors(input) {
+  if (!Array.isArray(input) || input.length > 8192) return [];
+  const tokens = clean(input);
+  const cursor = { index: 0, arity: [] };
+  if (!readType(tokens, cursor) || cursor.index !== tokens.length) return [];
+  return cursor.arity;
+}
+
+export function findRecordFieldArityErrors(input) {
+  if (!Array.isArray(input) || input.length > 8192) return [];
+  const tokens = clean(input);
+  const errors = [];
+  for (let i = 0; i < tokens.length; i++) {
+    if (!sym(tokens[i], ":")) continue;
+    const cursor = { index: i + 1, arity: [] };
+    if (readType(tokens, cursor)) errors.push(...cursor.arity);
+  }
+  return errors;
+}
+
+export function isValidTypeExpression(input) {
+  if (!Array.isArray(input) || input.length === 0 || input.length > 8192) return false;
+  const cursor = { index: 0 };
+  return readType(input, cursor) && cursor.index === input.length;
 }
 
 function clean(tokens) {
@@ -153,13 +198,13 @@ export function createTypeAssumptionIntegrityReader() {
       if (valid && (!readType(tokens, cursor) || cursor.index !== tokens.length)) valid = false;
       return check(1, valid, boundary(next, nested));
     },
-    inline(kind, name, input, next, nested, closed) {
+    inline(kind, name, input, next, nested, closed, arity = undefined) {
       const tokens = clean(input);
       const members = [];
       const names = [];
       let valid = !!name && name.kind === "identifier" && typeof name.value === "string" && name.value.length > 0;
       if (input.length > 8192) valid = false;
-      const cursor = { index: 0 };
+      const cursor = arity === undefined ? { index: 0 } : { index: 0, arity };
       while (valid && cursor.index < tokens.length) {
         let readonly = false;
         let field = tokens[cursor.index++];

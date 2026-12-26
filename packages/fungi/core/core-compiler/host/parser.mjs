@@ -27,6 +27,8 @@ import { findUnscopedAccess } from "../../module-access-scope/host/index.mjs";
 import { createContractDeclarationReader } from "../../contract-declaration/host/index.mjs";
 import { createContractSubblockIntegrityReader } from "../../contract-subblock-integrity/host/index.mjs";
 import { createTypeAssumptionIntegrityReader, isTypeComment } from "../../type-assumption-integrity/host/index.mjs";
+import { createRecordEnumIntegrityReader } from "../../record-enum-integrity/host/index.mjs";
+import { findGenericArityErrors } from "../../type-assumption-integrity/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -6090,6 +6092,9 @@ class Parser {
         let i = index + 1;
         while (i < this.tokens.length && (this.tokens[i].kind === "newline" || isTypeComment(this.tokens[i]))) i++;
         const t = this.tokens[i];
+        const after = this.tokens[i + 1];
+        // A record field may use a keyword as its name, for example type: String.
+        if (after && after.kind === "symbol" && after.value === ":") return false;
         return !!t && t.kind === "keyword" &&
             ["type", "record", "enum", "flow", "pure", "secure", "guarded", "import", "export"].includes(t.value);
     }
@@ -6154,6 +6159,8 @@ class Parser {
             const aliasType = this.parseBoundedAliasType();
             const input = this.tokens.slice(start, this.pos);
             let verdict;
+            let arityBody = [];
+            let arityBodyClosed = true;
             if ((aliasType.value === "enum" || aliasType.value === "record") && this.currentIs("symbol", "{")) {
                 this.advance();
                 const bodyStart = this.pos;
@@ -6174,6 +6181,8 @@ class Parser {
                     this.advance();
                 }
                 const body = this.tokens.slice(bodyStart, this.pos);
+                arityBody = body;
+                arityBodyClosed = closed;
                 if (closed) this.advance();
                 const result = this.typeAssumptionPolicy().inline(aliasType.value, nameToken, body, this.subblockNextToken(), nested, closed);
                 verdict = result.verdict;
@@ -6199,7 +6208,25 @@ class Parser {
                 verdict = this.typeAssumptionPolicy().alias(nameToken, input, this.subblockNextToken(), nested);
             }
             if (verdict !== 1) {
+                const next = this.subblockNextToken();
+                const terminated = next.kind === "newline" || next.kind === "eof" ||
+                    (nested && next.kind === "symbol" && next.value === "}");
+                let arity = [];
+                let onlyArity = false;
+                if (aliasType.value === "record" || aliasType.value === "enum") {
+                    if (aliasType.value === "record") {
+                        const diagnostic = this.typeAssumptionPolicy().inline("record", nameToken, arityBody, next, nested, arityBodyClosed, arity);
+                        onlyArity = diagnostic.verdict === 1;
+                    }
+                } else {
+                    arity = findGenericArityErrors(input);
+                    onlyArity = arity.length > 0;
+                }
                 this.discardTypeAssumptionLine();
+                for (const error of arity) this.emitGenericArity(loc, error);
+                if (arity.length > 0 && terminated && nameToken !== undefined && onlyArity) {
+                    return { kind: "identifier", value: "unsupported:type-assumption-integrity", location: loc };
+                }
                 return this.refuseTypeAssumption(loc, "Type declaration '" + name + "' must define one complete type alias without unrecognized or trailing content.");
             }
             while (isTypeComment(this.current())) this.advance();
@@ -6208,86 +6235,78 @@ class Parser {
         this.discardTypeAssumptionLine();
         return this.refuseTypeAssumption(loc, "Type declaration '" + name + "' must use 'type Name = TypeRef'.");
     }
-    parseRecordDecl() {
+    parseStandaloneDataDecl(kind) {
         const loc = this.loc();
-        this.advance(); // consume "record"
-        this.skipNewlines();
-        const name = this.current().kind === "identifier" ? this.current().value : "<unknown>";
-        if (this.current().kind === "identifier")
-            this.advance();
-        this.skipNewlines();
-        const fields = [];
+        this.advance(); // consume "record" or "enum"
+        if (kind === "record") this.skipNewlines();
+        const nameToken = this.current().kind === "identifier" ? this.current() : undefined;
+        const name = nameToken !== undefined ? nameToken.value : "<unknown>";
+        if (nameToken !== undefined) this.advance();
+        if (kind === "record") this.skipNewlines();
+        let body = [];
+        let closed = false;
         if (this.currentIs("symbol", "{")) {
-            this.advance(); // consume {
-            this.skipNewlines();
-            while (!this.currentIs("symbol", "}") && !this.isEof()) {
-                // A field name may lex as a KEYWORD (e.g. `reason`, lexer.ts) — accept it exactly
-                // like parseRecordLiteral does, or the name token is skipped and the TYPE token is
-                // mis-read as an untyped field name ("reason: String" became a field named "String").
-                if (this.current().kind === "identifier" || this.current().kind === "keyword") {
-                    const fLoc = this.loc();
-                    const fName = this.current().value;
-                    this.advance();
-                    let typeAnnotation = "";
-                    if (this.currentIs("symbol", ":")) {
-                        this.advance();
-                        const typeNode = this.parseTypeRef();
-                        typeAnnotation = typeNode.value ?? "";
+            this.advance();
+            const start = this.pos;
+            let depth = 0;
+            while (!this.isEof()) {
+                if (this.currentIs("symbol", "}")) {
+                    if (depth === 0) {
+                        closed = true;
+                        break;
                     }
-                    this.appendRecordField(fields, {
-                        kind: "paramDecl",
-                        value: typeAnnotation !== "" ? `${fName}: ${typeAnnotation}` : fName,
-                        location: fLoc,
-                    }, `Record declaration '${name}'`);
+                    depth--;
+                } else if (this.currentIs("symbol", "{")) {
+                    depth++;
+                } else if (this.current().kind === "newline" && this.nextLineStartsDeclaration(this.pos)) {
+                    break;
                 }
-                else if (this.currentIs("symbol", ",")) {
-                    this.advance();
-                }
-                else {
-                    this.advance(); // skip unexpected tokens gracefully
-                }
-                this.skipNewlines();
+                this.advance();
             }
-            this.expect("symbol", "}");
+            body = this.tokens.slice(start, this.pos);
+            if (closed) this.advance();
         }
-        return { kind: "recordDecl", value: name, location: loc, children: fields };
+        if (this.recordEnumIntegrityReader === undefined)
+            this.recordEnumIntegrityReader = createRecordEnumIntegrityReader();
+        const result = this.recordEnumIntegrityReader.declaration(kind, nameToken, body, this.subblockNextToken(), closed);
+        if (kind === "record") {
+            let fields = 0;
+            for (const t of body) if (t.kind === "symbol" && t.value === ":") fields++;
+            if (fields > MAX_RECORD_FIELDS)
+                this.emit("FUNGI-PARSE-008", "RECORD_FIELD_CEILING",
+                    "Record declaration '" + name + "' exceeds the maximum of " + MAX_RECORD_FIELDS + " fields; surplus fields are non-authorizing.",
+                    loc, "Split the record into bounded components of at most 64 fields.");
+        }
+        if (result.verdict !== 1) {
+            this.discardTypeAssumptionLine();
+            for (const error of result.arity) this.emitGenericArity(loc, error);
+            if (result.onlyArity) return { kind: "identifier", value: "unsupported:record-enum-integrity", location: loc };
+            this.emit("FUNGI-CONTRACT-032", "RECORD_ENUM_INVALID",
+                (kind === "record" ? "Record" : "Enum") + " declaration '" + name + "' must be complete and contain only recognized, unique members.",
+                loc, "Write '" + kind + " Name { ... }' with complete members.");
+            return { kind: "identifier", value: "unsupported:record-enum-integrity", location: loc };
+        }
+        while (isTypeComment(this.current())) this.advance();
+        const children = result.members.map(member => {
+            const { token, ...rest } = member;
+            return { ...rest, location: {
+                file: this.file, line: token.line, column: token.column, offset: token.start,
+                endLine: token.endLine, endColumn: token.endColumn, endOffset: token.end,
+                length: token.end - token.start,
+            } };
+        });
+        return { kind: kind === "record" ? "recordDecl" : "enumDecl", value: name, location: loc, children };
+    }
+    parseRecordDecl() {
+        return this.parseStandaloneDataDecl("record");
     }
     parseEnumDecl() {
-        const loc = this.loc();
-        this.advance(); // consume "enum"
-        const name = this.current().kind === "identifier" ? this.current().value : "<unknown>";
-        if (this.current().kind === "identifier")
-            this.advance();
-        const variants = [];
-        if (this.currentIs("symbol", "{")) {
-            this.advance();
-            this.skipNewlines();
-            while (!this.currentIs("symbol", "}") && !this.isEof()) {
-                const variant = this.current();
-                if (variant.kind === "identifier" || variant.kind === "keyword") {
-                    variants.push({
-                        kind: "enumVariant",
-                        value: variant.value,
-                        location: this.loc(),
-                    });
-                    this.advance();
-                    this.skipNewlines();
-                    if (this.currentIs("symbol", ",")) {
-                        this.advance();
-                    }
-                }
-                else if (variant.kind === "symbol" && variant.value === ",") {
-                    this.advance();
-                }
-                else {
-                    this.emitUnexpected(`Expected enum variant, got "${variant.value}".`);
-                    this.advance();
-                }
-                this.skipNewlines();
-            }
-            this.expect("symbol", "}");
-        }
-        return { kind: "enumDecl", value: name, location: loc, children: variants };
+        return this.parseStandaloneDataDecl("enum");
+    }
+    emitGenericArity(loc, error) {
+        this.emit("FUNGI-TYPE-009", "INVALID_GENERIC_INSTANTIATION",
+            "Generic type '" + error.name + "' expects " + error.expected + " type argument(s), got " + error.actual + ".",
+            loc, "Provide the required number of type arguments.");
     }
     // ── Diagnostic helpers ────────────────────────────────────────────────────
     emit(code, name, message, location, suggestedFix, suggestedCode) {

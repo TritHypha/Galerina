@@ -152,11 +152,8 @@ const badTypes = [
   "type A =",
   "type A = String extra",
   "type A = String | Int",
-  "type A = List<>",
   "type A = List<String,>",
   "type A = List<String",
-  "type A = List<String, Int>",
-  "type A = Result<String>",
   "type A = List<42>",
   'type A = Brand<String, "">',
   "type A = Brand<String, 42>",
@@ -181,7 +178,7 @@ const badTypes = [
   "type A = record { x: }",
   "type A = record { x: Int, x: String }",
   "type A = record { x: Int extra }",
-  "type A = record { x: List<> }",
+  "type A = record { x: List<,> }",
   "type A = record { x: Int } extra",
   "type A = record { " + Array.from({ length: 65 }, (_, i) => "f" + i + ": Int").join(", ") + " }",
 ];
@@ -198,6 +195,22 @@ test("malformed module-level and contract type declarations are refused", async 
   assert.ok(parsed.diagnostics.some(d => d.code === "FUNGI-PARSE-007"));
   withheld(await compileSource(legacy, options), legacy);
   assert.throws(() => emitGIR(parsed.ast, parsed.flows ?? [], []), error => error.code === "FUNGI-CONTRACT-031");
+});
+
+test("generic arity errors retain FUNGI-TYPE-009 and withhold output", async () => {
+  for (const declaration of ["type A = List<>", "type A = List<String, Int>", "type A = Result<String>",
+    "type A = Result<Tensor<Float32>, AiError>", "type A = record { x: Tensor<Float32> }"]) {
+    for (const text of [top(declaration), source("types { " + declaration + "\n}")]) {
+      const parsed = parseProgram(text, "kernel.fungi", { requireVersionHeader: true });
+      assert.deepEqual(parsed.diagnostics.map(d => d.code), ["FUNGI-TYPE-009"], text + "\n" + show(parsed.diagnostics));
+      withheld(await compileSource(text, options), text);
+      assert.throws(() => emitGIR(parsed.ast, parsed.flows ?? [], []), error => error.code === "FUNGI-CONTRACT-031", text);
+    }
+  }
+  const mixed = top("type A = List<> extra");
+  const parsed = parseProgram(mixed, "kernel.fungi", { requireVersionHeader: true });
+  assert.ok(parsed.diagnostics.some(d => d.code === "FUNGI-CONTRACT-031"), show(parsed.diagnostics));
+  withheld(await compileSource(mixed, options), mixed);
 });
 
 test("malformed assumptions are refused", async () => {
