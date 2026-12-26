@@ -24,6 +24,7 @@ import { createNestedContractReader } from "../../nested-contract/host/index.mjs
 import { createContractSectionContentReader } from "../../contract-section-content/host/index.mjs";
 import { createAccessSecretsContractReader } from "../../access-secrets-contract/host/index.mjs";
 import { findUnscopedAccess } from "../../module-access-scope/host/index.mjs";
+import { createContractDeclarationReader } from "../../contract-declaration/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -2829,38 +2830,89 @@ class Parser {
         }
         return { kind, value: `${keyword} ${name}`.trim(), location: loc };
     }
-    parseIntentDecl() {
+    contractDeclarationPolicy() {
+        if (this.contractDeclarationReader === undefined)
+            this.contractDeclarationReader = createContractDeclarationReader();
+        return this.contractDeclarationReader;
+    }
+    refuseContractDeclaration(loc, message) {
+        this.emit("FUNGI-CONTRACT-029", "CONTRACT_DECLARATION_INVALID", message, loc,
+            "Use documented contract clauses and a single string intent.");
+        return { kind: "identifier", value: "unsupported:contract-declaration", location: loc };
+    }
+    parseIntentDecl(inContract = false) {
         const loc = this.loc();
         this.advance(); // consume "intent"
-        let value = "";
-        // Block form: `intent { "string literal" }` — extract the string content.
-        // This form is used inside `contract { intent { "..." } }` blocks.
+        const reader = this.contractDeclarationPolicy();
+        const comments = ["comment", "docComment", "govComment", "genComment"];
+        let form = 2;
+        let terminated = false;
+        let overflow = false;
+        const tokens = [];
+        const collect = () => {
+            const t = this.advance();
+            if (tokens.length < 2048) tokens.push(t);
+            else overflow = true;
+        };
         if (this.currentIs("symbol", "{")) {
-            this.advance(); // consume {
-            this.skipNewlines();
-            if (this.current().kind === "string") {
-                const raw = this.current().value;
-                value = raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw;
-                this.advance();
-            }
-            // Consume any remaining tokens up to closing brace
-            while (!this.currentIs("symbol", "}") && !this.isEof()) {
-                this.advance();
-            }
-            this.expect("symbol", "}");
-            return { kind: "intentDecl", value, location: loc };
-        }
-        if (this.current().kind === "string") {
-            // Strip surrounding double-quotes from the string literal
-            const raw = this.current().value;
-            value = raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw;
+            form = 1;
             this.advance();
+            let depth = 1;
+            while (!this.isEof()) {
+                if (this.currentIs("symbol", "}")) {
+                    depth--;
+                    if (depth === 0) {
+                        this.advance();
+                        terminated = true;
+                        break;
+                    }
+                } else if (this.currentIs("symbol", "{")) {
+                    depth++;
+                }
+                collect();
+            }
+        } else {
+            if (this.currentIs("operator", "=")) {
+                form = 3;
+                this.advance();
+                this.skipNewlines();
+            }
+            if (this.current().kind === "string") collect();
+            while (!this.isEof()) {
+                if (comments.includes(this.current().kind)) {
+                    this.advance();
+                    continue;
+                }
+                if (reader.endsIntent(this.current(), inContract)) {
+                    terminated = true;
+                    break;
+                }
+                if (inContract !== true && this.currentIs("symbol", "{")) {
+                    terminated = true;
+                    break;
+                }
+                if (this.currentIs("symbol", "{")) {
+                    let depth = 0;
+                    while (!this.isEof()) {
+                        if (this.currentIs("symbol", "{")) depth++;
+                        if (this.currentIs("symbol", "}")) depth--;
+                        collect();
+                        if (depth === 0) break;
+                    }
+                    continue;
+                }
+                collect();
+            }
+            if (this.isEof()) terminated = true;
         }
-        else if (this.current().kind === "identifier") {
-            value = this.current().value;
-            this.advance();
+        const verdict = overflow ? -1 : reader.intent(form, tokens, terminated);
+        if (verdict !== 1) {
+            const marker = this.refuseContractDeclaration(loc,
+                "The intent declaration must contain exactly one non-empty string: intent { \"...\" }, intent \"...\" or intent = \"...\".");
+            return { kind: "intentDecl", value: "", location: loc, children: [marker] };
         }
-        return { kind: "intentDecl", value, location: loc };
+        const text = tokens.find(t => t.kind === "string").value;
+        return { kind: "intentDecl", value: text.slice(1, -1), location: loc };
     }
     /**
      * Parses an `authority { kind target reason "..." audit required/optional require effect.name }` block.
@@ -4108,27 +4160,29 @@ class Parser {
         // Binds this contract to a domain guard policy (task #56 — Static Manifest Clamping).
         // The governance verifier performs a Differential Proof: contract ⊆ policy ceiling.
         let conformsTo;
+        const declarationReader = this.contractDeclarationPolicy();
         if (this.currentIs("symbol", "[")) {
-            this.advance(); // consume [
-            this.skipNewlines();
-            if ((this.current().kind === "identifier" || this.current().kind === "keyword") &&
-                this.current().value === "conforms_to") {
-                this.advance(); // consume "conforms_to"
-                this.skipNewlines();
-                if (this.currentIs("symbol", ":")) {
-                    this.advance(); // consume :
-                    this.skipNewlines();
-                }
-                if (this.current().kind === "identifier") {
-                    conformsTo = this.current().value;
-                    this.advance();
-                }
+            const headerLoc = this.loc();
+            const headerTokens = [];
+            let overflow = false;
+            while (!this.isEof() && !this.currentIs("symbol", "{") && !this.currentIs("symbol", "}")) {
+                const t = this.advance();
+                if (headerTokens.length < 2048) headerTokens.push(t);
+                else overflow = true;
+                if (t.kind === "symbol" && t.value === "]") break;
             }
-            this.skipNewlines();
-            this.expect("symbol", "]");
+            if (!overflow && declarationReader.header(headerTokens) === 1) {
+                const significant = headerTokens.filter(t => !["newline", "comment", "docComment", "govComment", "genComment"].includes(t.kind));
+                conformsTo = significant[3].value;
+            } else {
+                children.push(this.refuseContractDeclaration(headerLoc,
+                    "The contract header must be [conforms_to: GuardName]."));
+            }
             this.skipNewlines();
         }
         if (!this.currentIs("symbol", "{")) {
+            declarationReader.body(false, false);
+            children.push(this.refuseContractDeclaration(loc, "The contract declaration requires a body enclosed in braces."));
             return { kind: "contractDecl", location: loc, children, ...(conformsTo !== undefined && { conformsTo }) };
         }
         this.advance(); // consume {
@@ -4141,7 +4195,7 @@ class Parser {
                 continue;
             }
             if (tok.kind === "keyword" && tok.value === "intent") {
-                children.push(this.parseIntentDecl());
+                children.push(this.parseIntentDecl(true));
                 this.skipNewlines();
                 continue;
             }
@@ -4170,6 +4224,8 @@ class Parser {
                 this.advance(); // consume "use"
                 this.skipNewlines();
                 const setName = this.current().kind === "identifier" ? this.current().value : "<unknown>";
+                if (declarationReader.reference(this.current()) !== 1)
+                    children.push(this.refuseContractDeclaration(this.loc(), "The contract use clause requires a contract set name."));
                 if (this.current().kind === "identifier")
                     this.advance();
                 children.push({ kind: "identifier", value: `use:${setName}`, location: this.loc() });
@@ -4413,13 +4469,21 @@ class Parser {
             }
             // A23: an unknown BLOCK inside contract {} is rejected, never drained (the #1 M4 site)
             if (this.currentIs("symbol", "{")) {
+                const unknownLoc = this.loc();
                 this.rejectUnknownBlockIn("contract { }");
+                children.push(this.refuseContractDeclaration(unknownLoc, "The contract contains an unrecognized block."));
             }
             else {
-                this.advance();
+                const unknownLoc = this.loc();
+                const unknown = this.advance();
+                if (declarationReader.clause(unknown) === 1) throw new Error("contract clause dispatch mismatch");
+                children.push(this.refuseContractDeclaration(unknownLoc, "The contract contains unrecognized content: " + String(unknown.value) + "."));
             }
             this.skipNewlines();
         }
+        const closed = this.currentIs("symbol", "}");
+        if (declarationReader.body(true, closed) !== 1)
+            children.push(this.refuseContractDeclaration(loc, "The contract declaration is not closed."));
         this.expect("symbol", "}");
         const responses = children.filter(c => c.kind === "identifier" && c.value === "response:block");
         if (responses.length > 1) {

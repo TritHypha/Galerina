@@ -1,0 +1,44 @@
+@version 1
+
+/// Slice 49: verified contract declarations and intent declarations.
+/// Verdicts: +1 verified, 0 UNKNOWN withhold, -1 DENY.
+
+pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int
+contract {
+  intent { "Admit a contract header, body or clause only when it is recognized and complete." }
+  effects {}
+}
+{
+  if part < 1 { return -1 }
+  if part > 4 { return -1 }
+  if valid != 1 { return -1 }
+  if complete == 0 { return 0 }
+  if complete == 1 { return 1 }
+  return -1
+}
+
+pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int
+contract {
+  intent { "Admit only a single non-empty string intent in a documented intent form." }
+  effects {}
+}
+{
+  if form < 1 { return -1 }
+  if form > 3 { return -1 }
+  if valueCount != 1 { return -1 }
+  if terminated == 0 { return 0 }
+  if terminated == 1 { return 1 }
+  return -1
+}
+
+pure flow cdExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  match verdict {
+      1 => return 1
+      _ => return -1
+  }
+}

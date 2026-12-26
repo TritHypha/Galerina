@@ -95,7 +95,6 @@ test("compiler records every contract restriction in GIR v1 and GIR v2", async (
     [[], base],
     [["privacy { secret }"], meta({ hasPrivacy: true })],
     [["privacy {}"], meta({ hasPrivacy: true })],
-    [["privacy: secret"], meta({ hasPrivacy: true })],
     [["secrets { }"], meta({ hasPrivacy: true })],
     [["audit { audit.write }"], meta({ hasAuditRequirements: true })],
     [["limits { max 3 }"], meta({ hasSensitivityQualifiers: true })],
@@ -113,6 +112,16 @@ test("compiler records every contract restriction in GIR v1 and GIR v2", async (
     assert.deepEqual(r.metadata, expected);
     assert.equal(r.publicVerdict, expected === base ? 1 : -1);
   }
+});
+
+test("undocumented colon form of privacy is refused instead of dropping its value", async () => {
+  const compiled = await compileSource(source(["privacy: secret"]), {
+    file: "kernel.fungi", requireVersionHeader: true, governanceMode: "production", target: "gir",
+  });
+  assert.equal(compiled.ok, false);
+  assert.ok(compiled.diagnostics.some(d => d.code === "FUNGI-CONTRACT-029" && d.severity === "error"));
+  assert.equal(compiled.gir, null);
+  assert.equal(compiled.wasm, null);
 });
 
 test("secure flows and separate flows retain their own contract metadata", async () => {

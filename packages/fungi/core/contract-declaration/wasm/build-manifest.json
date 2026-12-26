@@ -1,0 +1,23 @@
+{
+  "schema": "galerina.contract-declaration.v1",
+  "imports": 0,
+  "exports": [
+    "cdContractK3",
+    "cdIntentK3",
+    "cdExitK3"
+  ],
+  "artifacts": {
+    "src/contract_declaration.fungi": {
+      "bytes": 1088,
+      "sha256": "67fe87590a98df64377755679ba0c8a6aca594ff74d176b710e6ecee4264b6a1"
+    },
+    "wasm/contract_declaration.wat": {
+      "bytes": 1818,
+      "sha256": "d7d9da8eb3ace6e6bd0a2dc0d12e3a9a2219dfb85b05e139e0b5cf2b6009b4cb"
+    },
+    "wasm/contract_declaration.wasm": {
+      "bytes": 230,
+      "sha256": "f74f7fb89111cf2f8d71817741b3f48f8d4371b2b7d5786f7330bf7e3d4191f1"
+    }
+  }
+}

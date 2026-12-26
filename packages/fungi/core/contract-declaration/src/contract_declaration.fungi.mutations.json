@@ -1,0 +1,2209 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "contract-declaration",
+      "source": "contract_declaration.fungi",
+      "tests": [
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            -1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            -1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            0,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            0,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            2,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            2,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            3,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            3,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            4,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            4,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdContractK3",
+          "args": [
+            5,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdIntentK3",
+          "args": [
+            5,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdExitK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cdExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cdExitK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "cdContractK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  \n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M2",
+          "claim": "cdContractK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  \n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M3",
+          "claim": "cdContractK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 3 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M4",
+          "claim": "cdContractK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  \n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M5",
+          "claim": "cdContractK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 1 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M6",
+          "claim": "cdContractK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return -1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M7",
+          "claim": "cdContractK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdContractK3(part: Int, valid: Int, complete: Int) -> Int\ncontract {\n  intent { \"Admit a contract header, body or clause only when it is recognized and complete.\" }\n  effects {}\n}\n{\n  if part < 1 { return -1 }\n  if part > 4 { return -1 }\n  if valid != 1 { return -1 }\n  if complete == 0 { return 0 }\n  if complete == 1 { return 1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M8",
+          "claim": "cdIntentK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  \n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M9",
+          "claim": "cdIntentK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  \n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M10",
+          "claim": "cdIntentK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 2 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M11",
+          "claim": "cdIntentK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  \n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M12",
+          "claim": "cdIntentK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount < 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M13",
+          "claim": "cdIntentK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 1 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M14",
+          "claim": "cdIntentK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return -1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M15",
+          "claim": "cdIntentK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow cdIntentK3(form: Int, valueCount: Int, terminated: Int) -> Int\ncontract {\n  intent { \"Admit only a single non-empty string intent in a documented intent form.\" }\n  effects {}\n}\n{\n  if form < 1 { return -1 }\n  if form > 3 { return -1 }\n  if valueCount != 1 { return -1 }\n  if terminated == 0 { return 0 }\n  if terminated == 1 { return 1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M16",
+          "claim": "cdExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow cdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "cdExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow cdExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return 1\n  }\n}\n"
+        }
+      ],
+      "requireAllClasses": false
+    }
+  ]
+}
