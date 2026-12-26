@@ -603,7 +603,27 @@ function resolveEffectCapability(effectName) {
   return "host." + effectName;
 }
 
+function accessContent(node) {
+  return {
+    kind: node.kind,
+    ...(node.value !== undefined ? { value: node.value } : {}),
+    ...(node.children !== undefined ? { children: node.children.map(accessContent) } : {}),
+  };
+}
+
 export function emitGIR(ast, flows, effectResults, opts = {}) {
+  // Access blocks may also appear outside a contract, including at module level.
+  const pending = [ast];
+  while (pending.length > 0) {
+    const node = pending.pop();
+    if (!node || typeof node !== "object") continue;
+    if (node.kind === "identifier" && node.value === "unsupported:access-secrets-contract") {
+      const error = new Error("unsupported or malformed access or secrets content");
+      error.code = "FUNGI-CONTRACT-027";
+      throw error;
+    }
+    if (Array.isArray(node.children)) for (const child of node.children) pending.push(child);
+  }
   const responseDenials = checkResponseDenials(ast);
   if (responseDenials.length > 0) {
     const error = new Error(responseDenials.map(d => d.message).join(" "));
@@ -683,6 +703,8 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
       }
     }
 
+    const standaloneAccess = flowNode === undefined ? [] :
+      (flowNode.children ?? []).filter(child => child.kind === "accessDecl").map(accessContent);
     const faultHandlers = flowNode === undefined ? [] : extractFaultHandlers(flowNode);
     const hasDeclaredFault = faultHandlers.some((h) => h.source === "declared");
 
@@ -700,6 +722,7 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
       capabilities,
       ...(contractMeta !== undefined ? { contract: contractMeta } : {}),
       ...(contractContent !== undefined ? { contractContent } : {}),
+      ...(standaloneAccess.length > 0 ? { access: standaloneAccess } : {}),
       allowedEffectsMask,
       ...(loweringPlan.entries.length > 0 ? { typedArrayLoweringPlan: loweringPlan } : {}),
       ...(paramTypes !== undefined && paramTypes.length > 0 ? { paramTypes } : {}),

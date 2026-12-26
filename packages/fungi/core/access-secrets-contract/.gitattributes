@@ -1,0 +1,3 @@
+# Preserve the exact bytes checked by the access and secrets contract build and host pins.
+* text eol=lf
+*.wasm binary

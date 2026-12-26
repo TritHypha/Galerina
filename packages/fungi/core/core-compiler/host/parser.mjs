@@ -22,6 +22,7 @@ import { createRequestParameterReader } from "../../request-parameters/host/inde
 import { createResponseContractReader } from "../../response-contract/host/index.mjs";
 import { createNestedContractReader } from "../../nested-contract/host/index.mjs";
 import { createContractSectionContentReader } from "../../contract-section-content/host/index.mjs";
+import { createAccessSecretsContractReader } from "../../access-secrets-contract/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -3238,123 +3239,56 @@ class Parser {
      *   - No `emergency {}` sub-block (that's for named policies only)
      *   - Just: purpose, allow X to "action", deny Y, require effect.name
      */
-    parseAccessBlock() {
+    parseVerifiedAccessSecrets(mode) {
         const loc = this.loc();
-        this.advance(); // consume "access"
+        this.advance(); // consume "access" or "secrets"
         this.skipNewlines();
-        const children = [];
-        if (!this.currentIs("symbol", "{")) {
-            return { kind: "accessDecl", value: "access", location: loc, children };
+        const tokens = [];
+        let closed = false;
+        let malformed = false;
+        if (this.currentIs("symbol", "{")) {
+            this.advance();
+            let depth = 0;
+            while (!this.isEof()) {
+                const t = this.current();
+                if (this.currentIs("symbol", "}") && depth === 0) {
+                    this.advance();
+                    closed = true;
+                    break;
+                }
+                if (this.currentIs("symbol", "{")) depth++;
+                if (this.currentIs("symbol", "}")) depth--;
+                if (tokens.length < 2048) {
+                    tokens.push({
+                        kind: t.kind,
+                        value: t.value,
+                        location: this.loc(),
+                        duration: t.kind === "identifier" && wasmIsDurationSuffix(t.value),
+                    });
+                } else {
+                    malformed = true;
+                }
+                this.advance();
+            }
         }
-        this.advance(); // consume {
-        this.skipNewlines();
-        while (!this.currentIs("symbol", "}") && !this.isEof()) {
-            const tok = this.current();
-            const clauseLoc = this.loc();
-            // purpose "machine-readable-tag"
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "purpose") {
-                this.advance();
-                this.skipNewlines();
-                let purposeText = "";
-                if (this.current().kind === "string") {
-                    const raw = this.current().value;
-                    purposeText = raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw;
-                    this.advance();
-                }
-                else if (this.current().kind === "identifier" || this.current().kind === "keyword") {
-                    purposeText = this.current().value;
-                    this.advance();
-                }
-                children.push({ kind: "identifier", value: `purpose:${purposeText}`, location: clauseLoc });
-                this.skipNewlines();
-                continue;
-            }
-            // allow TypeRef [to "action"]
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "allow") {
-                this.advance();
-                this.skipNewlines();
-                const typeRef = this.parseTypeRef();
-                let action = "";
-                this.skipNewlines();
-                if ((this.current().kind === "keyword" || this.current().kind === "identifier") && this.current().value === "to") {
-                    this.advance();
-                    this.skipNewlines();
-                    if (this.current().kind === "string") {
-                        const raw = this.current().value;
-                        action = raw.startsWith('"') && raw.endsWith('"') ? raw.slice(1, -1) : raw;
-                        this.advance();
-                    }
-                }
-                children.push({ kind: "typeRef", value: `allow:${typeRef.value ?? ""}${action !== "" ? ` to ${action}` : ""}`, location: clauseLoc });
-                this.skipNewlines();
-                continue;
-            }
-            // deny TypeRef
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "deny") {
-                this.advance();
-                this.skipNewlines();
-                const typeRef = this.parseTypeRef();
-                children.push({ kind: "typeRef", value: `deny:${typeRef.value ?? ""}`, location: clauseLoc });
-                this.skipNewlines();
-                continue;
-            }
-            // require effectName (dot-path)
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "require") {
-                this.advance();
-                this.skipNewlines();
-                let req = "";
-                if (this.current().kind === "identifier" || this.current().kind === "keyword") {
-                    req = this.current().value;
-                    this.advance();
-                    while (this.currentIs("symbol", ".")) {
-                        this.advance();
-                        if (this.current().kind === "identifier" || this.current().kind === "keyword") {
-                            req += "." + this.current().value;
-                            this.advance();
-                        }
-                        else
-                            break;
-                    }
-                }
-                children.push({ kind: "effectRef", value: req.trim(), location: clauseLoc });
-                this.skipNewlines();
-                continue;
-            }
-            // grant capability.name — Hot-Code Residency / assimilate plugin capability grant.
-            // Declares a V_DPM bit to pre-warm at boot. Stored as identifier with "grant:" prefix.
-            // Syntax: grant network.outbound  → identifier { value: "grant:network.outbound" }
-            if ((tok.kind === "keyword" || tok.kind === "identifier") && tok.value === "grant") {
-                this.advance(); // consume "grant"
-                this.skipNewlines();
-                let cap = "";
-                if (this.current().kind === "identifier" || this.current().kind === "keyword") {
-                    cap = this.current().value;
-                    this.advance();
-                    while (this.currentIs("symbol", ".")) {
-                        this.advance();
-                        if (this.current().kind === "identifier" || this.current().kind === "keyword") {
-                            cap += "." + this.current().value;
-                            this.advance();
-                        }
-                        else
-                            break;
-                    }
-                }
-                children.push({ kind: "identifier", value: `grant:${cap}`, location: clauseLoc });
-                this.skipNewlines();
-                continue;
-            }
-            // A23: an unknown BLOCK inside access {} (capability grants) is rejected, never drained
-            if (this.currentIs("symbol", "{")) {
-                this.rejectUnknownBlockIn("access { }");
-            }
-            else {
-                this.advance();
-            }
-            this.skipNewlines();
+        if (this.accessSecretsContractReader === undefined)
+            this.accessSecretsContractReader = createAccessSecretsContractReader();
+        const parsed = this.accessSecretsContractReader(mode, malformed ? [null] : tokens, closed);
+        let children = parsed.entries;
+        if (malformed || parsed.verdict !== 1) {
+            this.emit("FUNGI-CONTRACT-027", "ACCESS_SECRETS_INVALID",
+                "The " + (mode === 1 ? "access" : "secrets") + " block contains unsupported or malformed content" +
+                (parsed.reason ? " (" + parsed.reason + ")" : "") + ".",
+                loc,
+                mode === 1 ? "Use purpose, allow, deny, require or grant inside access { }." :
+                    "Use documented credential, rotation or bind declarations inside secrets { }.");
+            children = [{ kind: "identifier", value: "unsupported:access-secrets-contract", location: loc }];
         }
-        this.expect("symbol", "}");
-        return { kind: "accessDecl", value: "access", location: loc, children };
+        if (mode === 1) return { kind: "accessDecl", value: "access", location: loc, children };
+        return { kind: "secretsBlock", location: loc, children };
+    }
+    parseAccessBlock() {
+        return this.parseVerifiedAccessSecrets(1);
     }
     /**
      * Parse: static NAME = EXPR
@@ -4579,136 +4513,12 @@ class Parser {
      *       { kind: "credentialDecl", value: <name>, children: [ "provider:<P>", "path:<X>"? ] },
      *       { kind: "rotationDecl",   children: [ "interval:<I>", "on_rotation_fault:<H>"? ] }
      *   ]}
-     * Unknown credential-body keys (id/arn/region) and rotation keys (strategy/trigger) are drained,
-     * not errored — forward-compatible with the KB AWS/Doppler examples without expanding core scope.
+     * Documented credential-body keys (id/arn/region) and rotation keys (strategy/trigger) are retained.
+     * Unknown or malformed content is refused.
      * Values are stored verbatim (opaque strings); core does NOT parse durations — the ext engine does.
      */
     parseSecretsBlock() {
-        const loc = this.loc();
-        this.advance(); // consume "secrets"
-        this.skipNewlines();
-        const children = [];
-        if (!this.currentIs("symbol", "{")) {
-            // No-brace form: behave like the generic handler's empty case.
-            return { kind: "secretsBlock", value: "secrets:", location: loc, children };
-        }
-        this.advance(); // consume {
-        this.skipNewlines();
-        while (!this.currentIs("symbol", "}") && !this.isEof()) {
-            const tok = this.current();
-            // credential <name> { provider <P> [path <X>] }
-            if ((tok.kind === "identifier" || tok.kind === "keyword") && tok.value === "credential") {
-                const credLoc = this.loc();
-                this.advance(); // consume "credential"
-                this.skipNewlines();
-                const nameTok = this.current();
-                const credName = (nameTok.kind === "identifier" || nameTok.kind === "keyword") ? nameTok.value : "";
-                if (credName !== "")
-                    this.advance();
-                this.skipNewlines();
-                const credChildren = [];
-                if (this.currentIs("symbol", "{")) {
-                    this.advance(); // consume {
-                    this.skipNewlines();
-                    while (!this.currentIs("symbol", "}") && !this.isEof()) {
-                        const inner = this.current();
-                        if ((inner.kind === "identifier" || inner.kind === "keyword") && inner.value === "provider") {
-                            this.advance(); // consume "provider"
-                            this.skipNewlines();
-                            const v = this.current();
-                            const provider = (v.kind === "identifier" || v.kind === "keyword" || v.kind === "string") ? v.value : "";
-                            if (provider !== "")
-                                this.advance();
-                            credChildren.push({ kind: "identifier", value: `provider:${provider}`, location: this.loc() });
-                        }
-                        else if ((inner.kind === "identifier" || inner.kind === "keyword") && inner.value === "path") {
-                            this.advance(); // consume "path"
-                            this.skipNewlines();
-                            const v = this.current();
-                            const path = (v.kind === "identifier" || v.kind === "keyword" || v.kind === "string") ? v.value : "";
-                            if (path !== "")
-                                this.advance();
-                            credChildren.push({ kind: "identifier", value: `path:${path}`, location: this.loc() });
-                        }
-                        else if (this.currentIs("symbol", "{")) {
-                            this.rejectUnknownBlockIn("secrets credential { }"); // A23: reject, never drain (corpus uses only provider/path keys)
-                        }
-                        else {
-                            this.advance(); // drain unknown credential-body tokens (forward-compatible: id/arn/region/etc.)
-                        }
-                        this.skipNewlines();
-                    }
-                    this.expect("symbol", "}");
-                }
-                children.push({ kind: "credentialDecl", value: credName, location: credLoc, children: credChildren });
-                this.skipNewlines();
-                continue;
-            }
-            // rotation { interval <I> [on_rotation_fault <H>] }
-            if ((tok.kind === "identifier" || tok.kind === "keyword") && tok.value === "rotation") {
-                const rotLoc = this.loc();
-                this.advance(); // consume "rotation"
-                this.skipNewlines();
-                const rotChildren = [];
-                if (this.currentIs("symbol", "{")) {
-                    this.advance(); // consume {
-                    this.skipNewlines();
-                    while (!this.currentIs("symbol", "}") && !this.isEof()) {
-                        const inner = this.current();
-                        if ((inner.kind === "identifier" || inner.kind === "keyword") && inner.value === "interval") {
-                            this.advance(); // consume "interval"
-                            this.skipNewlines();
-                            const v = this.current();
-                            let interval = (v.kind === "identifier" || v.kind === "keyword" || v.kind === "number" || v.kind === "string") ? v.value : "";
-                            if (interval !== "")
-                                this.advance();
-                            // A duration like `24h`/`30m`/`1h` may lex as number `24` + unit identifier `h`. Re-join an
-                            // immediately-following time-unit suffix so the full duration survives. The unit whitelist
-                            // never matches a rotation key (interval/on_rotation_fault/strategy/trigger), so the next key
-                            // is not swallowed. If the value already lexed whole (identifier "24h"), this branch is skipped.
-                            if (v.kind === "number") {
-                                const suffix = this.current();
-                                if (suffix.kind === "identifier" && wasmIsDurationSuffix(suffix.value)) {
-                                    interval += suffix.value;
-                                    this.advance();
-                                }
-                            }
-                            rotChildren.push({ kind: "identifier", value: `interval:${interval}`, location: this.loc() });
-                        }
-                        else if ((inner.kind === "identifier" || inner.kind === "keyword") && inner.value === "on_rotation_fault") {
-                            this.advance(); // consume "on_rotation_fault"
-                            this.skipNewlines();
-                            const v = this.current();
-                            const handler = (v.kind === "identifier" || v.kind === "keyword" || v.kind === "string") ? v.value : "";
-                            if (handler !== "")
-                                this.advance();
-                            rotChildren.push({ kind: "identifier", value: `on_rotation_fault:${handler}`, location: this.loc() });
-                        }
-                        else if (this.currentIs("symbol", "{")) {
-                            this.rejectUnknownBlockIn("secrets rotation { }"); // A23: reject, never drain
-                        }
-                        else {
-                            this.advance(); // drain unknown rotation-body tokens (forward-compatible: strategy/trigger/etc.)
-                        }
-                        this.skipNewlines();
-                    }
-                    this.expect("symbol", "}");
-                }
-                children.push({ kind: "rotationDecl", location: rotLoc, children: rotChildren });
-                this.skipNewlines();
-                continue;
-            }
-            // A23: an unknown BLOCK inside secrets {} is rejected, never drained (secrets are governance-critical).
-            if (this.currentIs("symbol", "{")) {
-                this.rejectUnknownBlockIn("secrets { }");
-            }
-            else {
-                this.advance();
-            }
-            this.skipNewlines();
-        }
-        this.expect("symbol", "}");
-        return { kind: "secretsBlock", location: loc, children };
+        return this.parseVerifiedAccessSecrets(2);
     }
     /**
      * Parses a named sub-block inside a contract:

@@ -1,0 +1,23 @@
+{
+  "schema": "galerina.access-secrets-contract.v1",
+  "imports": 0,
+  "exports": [
+    "asDirectiveK3",
+    "asFinishK3",
+    "asExitK3"
+  ],
+  "artifacts": {
+    "src/access_secrets_contract.fungi": {
+      "bytes": 1392,
+      "sha256": "54b3c63549f8abab8fdc7a391207a4fedd1248a32803557d3bb2a1ed3d47b365"
+    },
+    "wasm/access_secrets_contract.wat": {
+      "bytes": 2807,
+      "sha256": "f233a026efdf7655d3e86b45e7ac9fa6aff67a185e95ef2299eea2f10cc4150e"
+    },
+    "wasm/access_secrets_contract.wasm": {
+      "bytes": 319,
+      "sha256": "5f6acb93689afa54026378f41466ca95e4aefd22afa7f54ce98bdedd55a97544"
+    }
+  }
+}
