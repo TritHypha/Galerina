@@ -466,6 +466,76 @@
             -2147483648
           ],
           "expected": -1
+        },
+        {
+          "flow": "ibReadK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibReadK3",
+          "args": [
+            -7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibReadK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibReadK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "ibReadK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ibReadK3",
+          "args": [
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ibReadK3",
+          "args": [
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ibReadK3",
+          "args": [
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibReadK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ibReadK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -572,6 +642,54 @@
           "kind": "behavioral",
           "find": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if direct != 1 { return -1 }\n  if knownTarget != 1 { return -1 }\n  if fallbackOk != 1 { return -1 }\n  if hasValue != 1 { return -1 }\n  return 1\n}\n",
           "replace": "pure flow ibComputeOutputK3(direct: Int, knownTarget: Int, fallbackOk: Int, hasValue: Int) -> Int\ncontract {\n  intent { \"Allow a compute block to introduce an output only when its documented conditions hold.\" }\n  effects {}\n}\n{\n  if direct != 1 { return -1 }\n  if knownTarget != 1 { return -1 }\n  if fallbackOk != 1 { return -1 }\n  if hasValue != 1 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "ibReadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 0\n      1 => return 1\n      2 => return 1\n      3 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 0\n      2 => return 1\n      3 => return 1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "ibReadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 0\n      1 => return 1\n      2 => return 1\n      3 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 0\n      1 => return 1\n      3 => return 1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "ibReadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 0\n      1 => return 1\n      2 => return 1\n      3 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 0\n      1 => return 1\n      2 => return 1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "ibReadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 0\n      1 => return 1\n      2 => return 1\n      3 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 1\n      1 => return 1\n      2 => return 1\n      3 => return 1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "ibReadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 0\n      1 => return 1\n      2 => return 1\n      3 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 0\n      1 => return 1\n      2 => return 1\n      3 => return 1\n      _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "ibReadK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 0\n      1 => return 1\n      2 => return 1\n      3 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow ibReadK3(resolution: Int) -> Int\ncontract {\n  intent { \"Allow a read or call only when its name resolves to a known declaration.\" }\n  effects {}\n}\n{\n  match resolution {\n      0 => return 0\n      1 => return 1\n      2 => return 1\n      3 => return 1\n      4 => return 1\n      _ => return -1\n  }\n}\n"
         }
       ]
     }

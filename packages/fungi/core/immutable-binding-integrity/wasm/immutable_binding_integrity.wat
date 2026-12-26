@@ -63,4 +63,39 @@
   )
   (export "ibComputeOutputK3" (func $ibComputeOutputK3))
 
+  ;; pure flow: ibReadK3
+  (func $ibReadK3 (param $p0 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 2))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 3))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "ibReadK3" (func $ibReadK3))
+
 )

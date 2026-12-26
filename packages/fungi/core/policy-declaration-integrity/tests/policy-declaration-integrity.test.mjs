@@ -155,7 +155,19 @@ test("repository policy examples retain their content", async () => {
     "tests/patterns/pattern-08-emergency-policy.fungi",
   ];
   for (const file of files) {
-    const text = fs.readFileSync(path.resolve(root, "../../../..", file), "utf8");
+    let text = fs.readFileSync(path.resolve(root, "../../../..", file), "utf8");
+    if (file === "tests/patterns/pattern-08-emergency-policy.fungi") {
+      // The original pattern uses a payment service that it never declares.
+      const rejected = await compileSource(text, { ...options, file, requireVersionHeader: false });
+      assert.equal(rejected.ok, false, file);
+      assert.equal(rejected.gir, null, file);
+      assert.equal(rejected.wasm, null, file);
+      assert.deepEqual(rejected.diagnostics.filter(d => d.code === "FUNGI-NAME-001").map(d => d.message), [
+        "Cannot read 'payment_service': it is not declared in the current scope.",
+      ], file);
+      text = text.replace("monitoredPaymentProcessor(readonly payload: MonitoredPayload)",
+        "monitoredPaymentProcessor(readonly payload: MonitoredPayload, payment_service: Context)");
+    }
     const c = await compileSource(text, { ...options, file, requireVersionHeader: false });
     assert.equal(c.ok, true, file + "\n" + show(c.diagnostics));
     const policies = [...(c.gir.policyDeclarations ?? []), ...c.gir.flows.flatMap(f => f.policies ?? [])];

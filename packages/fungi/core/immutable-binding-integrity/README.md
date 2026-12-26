@@ -8,6 +8,14 @@ Refuses reassignment of immutable bindings in the native core compiler.
 - Assignments to undeclared names, names used before declaration, and names outside their scope produce `FUNGI-NAME-001` (`UNDECLARED_NAME`).
 - A direct assignment in a `compute target` block inside a flow can define a new immutable output, which is visible after the block. The target must be recognized, and every target other than `cpu` must declare a recognized fallback. A missing or unrecognized fallback produces `FUNGI-TARGET-001`. Reassigning a compute output produces `FUNGI-BINDING-005`.
 
+## Reading names
+
+The same checks refuse a read of a variable name when it is undeclared, used before its declaration, or outside its scope. The diagnostic is `FUNGI-NAME-001`. This covers names that do not begin with an uppercase letter, and capitalized names that are declared as local bindings elsewhere in the program. Parameters, local bindings, match and loop bindings, module declarations, declared vaults, compute-block outputs, and a closed list of built-in values, functions, types and standard-library modules remain readable. Record field labels and named-argument labels are not reads; their values are checked.
+
+The qualified runtime namespaces `security`, `sink_monitor`, `console`, `shell` can be used only as the receiver of a member access or method call. Resolving a built-in does not grant permission to perform an effect. This package does not read imported files or accept caller-supplied linked modules.
+
+This check does not yet resolve direct call targets or capitalized type and module names that are not local bindings. Cross-file calls are therefore not resolved by this package.
+
 The policy in `src/immutable_binding_integrity.fungi` compiles to zero-import WASM. The host adapter verifies the pinned SHA-256 hashes of the source, WAT and WASM when the policy is first loaded.
 
 ## Verify

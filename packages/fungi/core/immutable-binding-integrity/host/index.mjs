@@ -3,14 +3,14 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 
 export const IMMUTABLE_BINDING_INTEGRITY_WASM_PIN = Object.freeze({
-  bytes: 195,
-  sha256: "5505cce8fc6321760f0cabce5bd5eea3f931499f4f9b58ea0d7232c36e93b0e6",
+  bytes: 263,
+  sha256: "418774bd435c94f6093739e9df0efcb7e0982071fc9e66f9a1cb33b7552df6b9",
   imports: 0,
 });
 const PINS = Object.freeze({
-  "src/immutable_binding_integrity.fungi": "e0d063629e4f302f4300b2b13491bd3c0fead78da83d71fb85b7f6596e574c13",
-  "wasm/immutable_binding_integrity.wat": "56661bed703645b9b333c236111ea5dad2e3aa94b6d0e1009d79e51b651fd19b",
-  "wasm/immutable_binding_integrity.wasm": "5505cce8fc6321760f0cabce5bd5eea3f931499f4f9b58ea0d7232c36e93b0e6"
+  "src/immutable_binding_integrity.fungi": "250b3d1a9e58d7e2174fd8c15ac9a19ccb4c3b67a351e6a3d6c684ae4b9ebd79",
+  "wasm/immutable_binding_integrity.wat": "21e72d2dca89de8d05a05823b6d7c3ff9e15d2f3f3c6ce12febcaa5df05b7cc0",
+  "wasm/immutable_binding_integrity.wasm": "418774bd435c94f6093739e9df0efcb7e0982071fc9e66f9a1cb33b7552df6b9"
 });
 
 function fail(reason) {
@@ -89,6 +89,139 @@ function declarationKind(node) {
   return 2;
 }
 
+
+function names(groups) {
+  const out = Object.create(null);
+  for (const group of groups) for (const name of group.split(" ")) if (name !== "") out[name] = true;
+  return Object.freeze(out);
+}
+
+// Closed vocabulary from the language reference, the standard library registry and the native lowering tables.
+// Resolving a name here does not grant permission to perform an effect.
+const BUILTIN_READS = names([
+  "AI AUD AccountId AccountsDB Actor AiError Allow Ambig AnyTensor ApiError",
+  "Argon2 Array AuditLog AuditProof AuditRecord AuthError AuthToken Authority BCrypt BitOps32",
+  "Bool Boolean Brand Byte Bytes CAD CHF CardNumber Channel Char",
+  "Chemistry Classification ClassificationResult Classifier ClassifierModel ClinicalActor Clock CloseCap ConsentRecord Console",
+  "Context CreateOrderRequest CreateOrderResponse CreatePatientRequest Crypto Css Csv CurrencyCode CustomerId Database",
+  "Date DateOfBirth DateTime Db Deadline Decimal DecodeError Deny Diagnosis Dom",
+  "Double Duration DynamicShape EUR Email EmailError EmailService Embedding EmbeddingModel EmbeddingResult",
+  "Env Err Error ExecutionPlan ExportError File FileName FileSystem FinancialActor Float",
+  "Float16 Float32 Float64 GBP Hash HealthError HealthRecord Hostname Html Http",
+  "Int Int16 Int32 Int64 Int8 Invoice InvoiceId JPY Js Json",
+  "JsonArray JsonBool JsonNull JsonNumber JsonObject JsonString LabResult Label Ldap List",
+  "Log Map Math Matrix MedicalRecord Model ModelOutput Money Network NetworkError",
+  "NhsNumber NoSql None NotificationError NotificationService Ok Option Order OrderError OrderId",
+  "OrdersDB ParseError Password Path Patient PatientDB PatientError PatientId PatientName PatientProfileRequest",
+  "PatientProfileResponse PatientReadRequest PatientRecord PatientsDB PaymentError PaymentMethodId PaymentService PaymentsDB PermissionError PhoneNumber",
+  "Physics Policy Port Probability Process Product ProductId Prompt Random ReadOnlyView",
+  "Record RecordError Reference ReferralError Regex Request Response Result RiskModel RiskScore",
+  "Runtime RuntimeReport Score Script Secret Secrets SecureString SessionId Set Shell",
+  "Signature Slice Some SortCode Sql Statistics String TPU TenantId Tensor",
+  "Time Timestamp Token TraceId TransactionId Tri UInt16 UInt32 UInt64 UInt8",
+  "USD Unit Url User UserError UserId UsersDB ValidationError Vector Verdict",
+  "Void WebhookError WebhookEvent WebhookId Xml accounts ai append aud audit",
+  "cad charAt charCount chf concat constantTimeEquals contains context count crypto",
+  "database email encrypt endsWith env eur false first fs gbp",
+  "get hkd http https includes indexOf isDigit isLetter isLower isNone",
+  "isSome isUpper isWhitespace jpy json last length nzd orders parse",
+  "patients payments print println range record redact sanitize seal secret",
+  "sgd slice startsWith toInt toStr toString toml trim true unit",
+  "unwrapOr usd users validate vault",
+]);
+const TYPE_DECLARATIONS = ["typeDecl", "recordDecl", "enumDecl", "hallmarkDecl", "bitfieldDecl", "resourceDecl"];
+const METADATA = ["contractDecl", "typeRef", "effectRef", "typeDecl", "recordDecl", "enumDecl", "authorityDecl",
+  "policyDecl", "accessDecl", "secretsBlock", "credentialDecl", "rotationDecl", "attributeDecl", "importDecl",
+  "importPluginDecl", "assimilatedPluginDecl", "routeDecl", "apiDecl", "hallmarkDecl", "bitfieldDecl"];
+
+function moduleName(node) {
+  if (typeof node.value !== "string") return "";
+  if (node.kind === "governedFlowDecl") {
+    const parts = node.value.split(":");
+    return parts.length >= 3 && parts[0] === "governed" ? parts.slice(2).join(":") : "";
+  }
+  if (FLOWS.includes(node.kind)) return node.value.trim();
+  if (DECLARATIONS.includes(node.kind)) return bindingName(node.value);
+  return node.value.split("<")[0].trim();
+}
+
+// Module-level names are visible throughout the module. Local bindings are excluded.
+function collectModule(ast, table, origin) {
+  const pending = Array.isArray(ast?.children) ? [...ast.children] : [];
+  const seen = new WeakSet();
+  while (pending.length > 0) {
+    const node = pending.pop();
+    if (!node || typeof node !== "object" || seen.has(node)) continue;
+    seen.add(node);
+    let name = "";
+    let kind = 0;
+    if (FLOWS.includes(node.kind)) { name = moduleName(node); kind = 1; }
+    else if (TYPE_DECLARATIONS.includes(node.kind)) { name = moduleName(node); kind = 2; }
+    else if (DECLARATIONS.includes(node.kind)) { name = moduleName(node); kind = 1; }
+    else if (node.kind === "importPluginDecl" || node.kind === "assimilatedPluginDecl") { name = moduleName(node); kind = 1; }
+    else if (node.kind === "vaultDecl") {
+      name = "vault"; kind = 1;
+      if (Array.isArray(node.children) && node.children.some(entry => entry && entry.kind === "vaultEntryDecl")) {
+        if (!Object.hasOwn(table, "secure")) table.secure = { kind: 1, origin };
+      }
+    }
+    else if (node.kind === "intentDecl" && typeof node.value === "string" && node.value.startsWith("event:")) {
+      name = node.value.slice(6).trim(); kind = 1;
+    }
+    if (name !== "" && !Object.hasOwn(table, name)) table[name] = { kind, origin };
+    if (node.kind === "enumDecl" && Array.isArray(node.children)) {
+      for (const variant of node.children) {
+        if (variant && variant.kind === "enumVariant" && typeof variant.value === "string") {
+          const v = variant.value.split("(")[0].trim();
+          if (v !== "" && !Object.hasOwn(table, v)) table[v] = { kind: 1, origin };
+        }
+      }
+    }
+    if ((node.kind === "gateDecl" || node.kind === "guardDecl") && Array.isArray(node.children)) {
+      for (const child of node.children) pending.push(child);
+    }
+  }
+}
+
+// Local bindings declared anywhere in the program, used to detect out-of-scope reads
+// of capitalized names. Ordinary variable reads are always checked.
+function collectLocalNames(ast) {
+  const out = Object.create(null);
+  const pending = [ast];
+  const seen = new WeakSet();
+  while (pending.length > 0) {
+    const node = pending.pop();
+    if (!node || typeof node !== "object" || seen.has(node)) continue;
+    seen.add(node);
+    const children = Array.isArray(node.children) ? node.children : [];
+    if (DECLARATIONS.includes(node.kind) || node.kind === "paramDecl") {
+      const name = bindingName(node.value);
+      if (name !== "") out[name] = true;
+    } else if (node.kind === "forEachStmt" && typeof node.value === "string") {
+      out[node.value] = true;
+    } else if (node.kind === "matchArm" && node.value !== "__guard__" && children.length === 2 && children[0]?.kind === "identifier" && typeof children[0].value === "string") {
+      out[children[0].value] = true;
+    } else if (node.kind === "computeTargetBlock") {
+      const body = children[0];
+      for (const entry of body && Array.isArray(body.children) ? body.children : []) {
+        if (entry && entry.kind === "assignStmt" && typeof entry.value === "string") out[entry.value] = true;
+      }
+    } else if (node.kind === "fnDecl" && typeof node.value === "string") {
+      out[node.value] = true;
+    }
+    for (const child of children) pending.push(child);
+  }
+  return out;
+}
+
+function isDirective(node, parent) {
+  if (node.kind !== "identifier" || typeof node.value !== "string") return false;
+  const colon = node.value.indexOf(":");
+  if (colon <= 0) return false;
+  if (parent?.kind !== "block" && parent?.kind !== "matchArm") return false;
+  return ["fallback", "prefer", "deny", "allow", "runtime", "learn", "optimise", "preserve", "emit", "audit"].includes(node.value.slice(0, colon));
+}
+
 export function checkImmutableBindings(ast, file = "input.fungi") {
   const diagnostics = [];
   if (!ast || typeof ast !== "object") {
@@ -99,6 +232,32 @@ export function checkImmutableBindings(ast, file = "input.fungi") {
   if (Array.isArray(ast.children)) {
     for (const child of ast.children) {
       if (child && child.kind === "staticDecl") declare(root, bindingName(child.value), 2);
+    }
+  }
+
+  // Separate read tables preserve the existing rules for assignments.
+  const moduleNames = Object.create(null);
+  collectModule(ast, moduleNames, 1);
+  const localNames = collectLocalNames(ast);
+  function checkRead(node, name, s, hidden, qualified) {
+    let resolution = 0;
+    if (typeof name === "string" && name !== "" && name !== hidden) {
+      if (lookup(s, name) !== 0) resolution = 1;
+      else if (Object.hasOwn(moduleNames, name)) resolution = moduleNames[name].origin;
+      else if (Object.hasOwn(BUILTIN_READS, name)) resolution = 2;
+      else if (qualified && ["security", "sink_monitor", "console", "shell"].includes(name)) resolution = 2;
+    }
+    if (policy === undefined) policy = loadImmutableBindingIntegrityPolicy();
+    if (policy.ibExitK3(policy.ibReadK3(resolution)) !== 1) {
+      const shown = typeof name === "string" ? name : "";
+      diagnostics.push({
+        code: "FUNGI-NAME-001",
+        name: "UNDECLARED_NAME",
+        severity: "error",
+        message: "Cannot read '" + shown + "': it is not declared in the current scope.",
+        location: node.location ?? { file, line: 1, column: 1 },
+        suggestedFix: "Declare '" + shown + "' before using it, or pass it as a parameter.",
+      });
     }
   }
   const active = [];
@@ -135,6 +294,33 @@ export function checkImmutableBindings(ast, file = "input.fungi") {
     if (FLOWS.includes(node.kind) || node.kind === "block" || node.kind === "matchArm" || node.kind === "checkArm" || node.kind === "prefilterArm") {
       current = scope(current);
     }
+    let reads = item.reads === true;
+    let hidden = item.hidden;
+    if (FLOWS.includes(node.kind)) reads = true;
+    if (item.parent === ast && node.kind === "staticDecl") reads = true;
+    if (METADATA.includes(node.kind)) reads = false;
+    if (node.kind === "ensureDecl" && inFlow) {
+      reads = true;
+      current = scope(current);
+      if (lookup(current, "result") === 0) declare(current, "result", 2);
+    }
+    if (node.kind === "fnDecl" && item.parent !== ast) declare(item.scope, moduleName(node), 2);
+    if (reads) {
+      const parent = item.parent;
+      if (node.kind === "identifier") {
+        const patternBinding = parent?.kind === "matchArm" && parent.value !== "__guard__" &&
+          Array.isArray(parent.children) && parent.children.length === 2 && parent.children[0] === node;
+        const label = parent?.kind === "callExpr" && children.length > 0;
+        const first = typeof node.value === "string" ? node.value.charAt(0) : "";
+        const capitalized = first >= "A" && first <= "Z";
+        const checked = !capitalized || Object.hasOwn(localNames, node.value);
+        if (!patternBinding && !label && !isDirective(node, parent) && node.value !== "<error>" && checked) {
+          const qualified = Array.isArray(parent?.children) && parent.children[0] === node &&
+            (parent.kind === "memberExpr" || (parent.kind === "callExpr" && parent.callStyle === "method"));
+          checkRead(node, node.value, current, hidden, qualified);
+        }
+      }
+    }
     const next = [];
     const pushChildren = (s, list = children) => { for (const child of list) next.push({ node: child, scope: s, compute, inFlow, parent: node }); };
 
@@ -166,6 +352,7 @@ export function checkImmutableBindings(ast, file = "input.fungi") {
             if (allowed === 1) {
               declare(current, name, 2);
               compute.outputs.push(name);
+              hidden = name;
             } else {
               const missingFallback = compute.knownTarget && !compute.fallbackOk;
               diagnostics.push({
@@ -201,7 +388,11 @@ export function checkImmutableBindings(ast, file = "input.fungi") {
       }
       pushChildren(current);
     }
-    for (let i = next.length - 1; i >= 0; i--) stack.push(next[i]);
+    for (let i = next.length - 1; i >= 0; i--) {
+      next[i].reads = reads;
+      next[i].hidden = hidden;
+      stack.push(next[i]);
+    }
   }
   return diagnostics;
 }

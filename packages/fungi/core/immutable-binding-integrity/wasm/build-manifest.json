@@ -4,20 +4,21 @@
   "exports": [
     "ibAssignK3",
     "ibExitK3",
-    "ibComputeOutputK3"
+    "ibComputeOutputK3",
+    "ibReadK3"
   ],
   "artifacts": {
     "src/immutable_binding_integrity.fungi": {
-      "bytes": 991,
-      "sha256": "e0d063629e4f302f4300b2b13491bd3c0fead78da83d71fb85b7f6596e574c13"
+      "bytes": 1405,
+      "sha256": "250b3d1a9e58d7e2174fd8c15ac9a19ccb4c3b67a351e6a3d6c684ae4b9ebd79"
     },
     "wasm/immutable_binding_integrity.wat": {
-      "bytes": 1523,
-      "sha256": "56661bed703645b9b333c236111ea5dad2e3aa94b6d0e1009d79e51b651fd19b"
+      "bytes": 2242,
+      "sha256": "21e72d2dca89de8d05a05823b6d7c3ff9e15d2f3f3c6ce12febcaa5df05b7cc0"
     },
     "wasm/immutable_binding_integrity.wasm": {
-      "bytes": 195,
-      "sha256": "5505cce8fc6321760f0cabce5bd5eea3f931499f4f9b58ea0d7232c36e93b0e6"
+      "bytes": 263,
+      "sha256": "418774bd435c94f6093739e9df0efcb7e0982071fc9e66f9a1cb33b7552df6b9"
     }
   }
 }

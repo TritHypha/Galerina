@@ -168,6 +168,102 @@ test("documented compute outputs and mutable assignments remain valid", async ()
   }
 });
 
+test("reads of undeclared and out-of-scope names withhold GIR and WASM", async () => {
+  const cases = [
+    ["undeclared", program(["return missing"]), "missing"],
+    ["capitalized out of scope", program(["if left == 1 {", "let Missing = 1", "return Missing", "}", "return Missing"]), "Missing"],
+    ["out of scope", program(["if left == 1 {", "let x = 1", "return x", "}", "return x"]), "x"],
+    ["before declaration", program(["let y = x", "let x = 1", "return y"]), "x"],
+    ["self initializer", program(["let x = x", "return x"]), "x"],
+    ["other flow", ["@version 1", "flow first(x: Int) -> Int {", "return x", "}", "flow kernel() -> Int {", "return x", "}", ""].join("\n"), "x"],
+    ["loop collection", program(["for i in i {", "let y = i", "}", "return left"]), "i"],
+    ["after loop", program(["for i in left {", "let y = i", "}", "return i"]), "i"],
+    ["after match", program(["match left {", "Some(v) => { return v }", "_ => return left", "}", "return v"]), "v"],
+    ["guard", program(["match left {", "when missing => return left", "_ => return left", "}"]), "missing"],
+    ["member", program(["return missing.field"]), "missing"],
+    ["method receiver", program(["return missing.field(left)"]), "missing"],
+    ["record value", program(["return { field: missing }"]), "missing"],
+    ["named argument", program(["return Ok(field: missing)"]), "missing"],
+    ["list", program(["return [left, missing]"]), "missing"],
+    ["assignment value", program(["mut x = 1", "x = missing", "return x"]), "missing"],
+    ["special name", program(["return __proto__"]), "__proto__"],
+    ["constructor name", program(["return constructor"]), "constructor"],
+    ["result outside postcondition", program(["return result"]), "result"],
+    ["compute unknown read", program(["compute target cpu {", "output = missing", "}", "return output"]), "missing"],
+    ["compute self read", program(["compute target cpu {", "output = output + 1", "}", "return output"]), "output"],
+    ["compute local leak", program(["compute target cpu {", "let inside = left", "output = inside", "}", "return inside"]), "inside"],
+    ["top-level static", program(["return left"], "left: Int", "static X = missing"), "missing"],
+  ];
+  for (const [label, text, name] of cases) {
+    const parsed = parse(text);
+    assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), [], label + " " + JSON.stringify(parsed.diagnostics));
+    const found = checkImmutableBindings(parsed.ast, "kernel.fungi");
+    assert.ok(found.some(d => d.code === "FUNGI-NAME-001" && d.message.includes("'" + name + "'")), label + " " + JSON.stringify(found));
+    assert.throws(() => emitGIR(parsed.ast, parsed.flows, []), { code: "FUNGI-NAME-001" }, label);
+    assert.throws(() => emitGIR(structuredClone(parsed.ast), structuredClone(parsed.flows), [], {
+      source: text, file: "kernel.fungi", requireVersionHeader: true,
+    }), { code: "FUNGI-NAME-001" }, label);
+    for (const c of [
+      await compileSource(text, options),
+      await checkSource(text, options),
+      await compileSource(text, { ...options, target: "wasm-standalone", watSource: wat }),
+    ]) {
+      assert.equal(c.ok, false, label);
+      assert.equal(c.gir, null, label);
+      assert.equal(c.girHash, null, label);
+      assert.equal(c.wasm, null, label);
+      assert.ok(c.diagnostics.some(d => d.code === "FUNGI-NAME-001" && d.severity === "error"), label);
+    }
+  }
+});
+
+test("built-ins, parameters, patterns, module declarations and compute outputs remain readable", async () => {
+  const cases = [
+    program(["return left"]),
+    program(["return left"], "readonly left: Int"),
+    program(["return left"], "tainted left: Int"),
+    program(["let a = None", "let b = Some(left)", "let c = Ok(left)", "let d = Err(left)", "return Array.len([left])"]),
+    program(["return Verdict.Allow"]),
+    program(["return redact(left)"]),
+    program(["return LIMIT"], "left: Int", "static LIMIT = 3"),
+    program(["return later(left)"], "left: Int", "pure flow later(x: Int) -> Int {\n return x\n}"),
+    program(["return later(left)", ], "left: Int") + "pure flow later(x: Int) -> Int {\n return x\n}\n",
+    program(["return Color.Red"], "left: Int", "enum Color {\n Red\n Blue\n}"),
+    program(["return Pair { value: left }"], "left: Int", "record Pair {\n value: Int\n}"),
+    program(["return { first: left, second: 2 }"]),
+    program(["return { ...left, second: 2 }"]),
+    program(["for i in left {\n let y = i\n}", "return left"]),
+    program(["match left {", "Some(v) => { return v }", "_ => return left", "}"]),
+    program(["match left {", "when left == 1 => return left", "_ => return 0", "}"]),
+    program(["fn helper(x: Int) -> Int {", "return x", "}", "return helper(left)"]),
+    program(["return step helper(left)"], "left: Int", "pure flow helper(x: Int) -> Int {\n return x\n}"),
+    program(["compute target gpu {", "fallback cpu", "output = left", "second = output", "}", "return second"]),
+    ["@version 1", "flow kernel(left: Int) -> Int", "contract {", "invariant {", "ensure result == left", "}", "}", "{", "return left", "}", ""].join("\n"),
+  ];
+  for (const text of cases) {
+    const parsed = parse(text);
+    assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), [], text + "\n" + JSON.stringify(parsed.diagnostics));
+    assert.deepEqual(checkImmutableBindings(parsed.ast, "kernel.fungi"), [], text);
+    assert.ok(emitGIR(parsed.ast, parsed.flows, []).gir, text);
+    const c = await compileSource(text, { ...options, target: "wasm-standalone", watSource: wat });
+    assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics));
+    assert.ok(c.gir, text);
+    assert.ok(c.wasm, text);
+  }
+});
+
+test("declared secure vault state remains readable", async () => {
+  const prefix = ["vault secure {", "  loginCount: Int {", "    allow kernel read", "  }", "}"].join(String.fromCharCode(10));
+  const text = program(["return secure.loginCount"], "left: Int", prefix);
+  assert.deepEqual(checkImmutableBindings(parse(text).ast, "kernel.fungi"), []);
+  const c = await compileSource(text, options);
+  assert.equal(c.ok, true, JSON.stringify(c.diagnostics, (k, v) => typeof v === "bigint" ? String(v) : v));
+  const missing = program(["return secure.loginCount"]);
+  const d = checkImmutableBindings(parse(missing).ast, "kernel.fungi");
+  assert.equal(d.length, 1);
+  assert.equal(d[0].code, "FUNGI-NAME-001");
+});
+
 test("cyclic and missing syntax trees fail closed", () => {
   const ast = { kind: "program", children: [] };
   ast.children.push(ast);
@@ -210,8 +306,8 @@ test("passive mutation runner kills every targeted behavioural mutant", async ()
     configName: "immutable_binding_integrity.fungi.mutations.json",
   });
   assert.equal(r.verdict, 1, formatPassiveReport(r));
-  assert.equal(r.behavioral.total, 13);
-  assert.equal(r.behavioral.killed, 13);
+  assert.equal(r.behavioral.total, 19);
+  assert.equal(r.behavioral.killed, 19);
   assert.equal(r.behavioral.survived, 0);
   assert.equal(r.behavioral.unresolved, 0);
   assert.equal(r.integrity.sourcesUnchanged, true);

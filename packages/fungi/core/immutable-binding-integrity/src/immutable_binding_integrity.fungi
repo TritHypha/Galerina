@@ -41,3 +41,19 @@ contract {
   if hasValue != 1 { return -1 }
   return 1
 }
+/// Slice 59: resolution of a read or call.
+/// 0 unresolved, 1 visible declaration, 2 documented built-in, 3 explicit import.
+pure flow ibReadK3(resolution: Int) -> Int
+contract {
+  intent { "Allow a read or call only when its name resolves to a known declaration." }
+  effects {}
+}
+{
+  match resolution {
+      0 => return 0
+      1 => return 1
+      2 => return 1
+      3 => return 1
+      _ => return -1
+  }
+}
