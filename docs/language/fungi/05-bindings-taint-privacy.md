@@ -20,7 +20,7 @@ let session = Session.create(request.body.token)?                              /
 ```
 
 Type annotation is **optional** (`parser.ts:1471-1506`): `let x = expr` or `let x: T = expr`.
-Reassigning a `let` is an error (`FUNGI-BINDING-001`).
+Reassigning a `let` is an error (`FUNGI-BINDING-001`). The native core compiler and the CLI report reassignment of an immutable binding, including `let`, `readonly`, `static` and parameters, as `FUNGI-BINDING-005` (`IMMUTABLE_BINDING_REASSIGNED`) and the native compiler withholds GIR and WASM.
 
 ### `mut` — mutable (only when you must)
 
