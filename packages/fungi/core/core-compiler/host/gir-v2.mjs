@@ -3,6 +3,7 @@
 // lossless gir_v1_to_v2 upgrader / v2-to-v1 downgrader, and canonical SHA-256 hasher (Slice V2-1).
 // Pure zero-trust host adapter: 0 JS regexes, 0 internal Set/Map, null-prototype tables, no legacy TS imports.
 import { createHash } from "node:crypto";
+import { createGirContractContentUpgradeCheck } from "../../gir-contract-content/host/index.mjs";
 import { girV2Policy, withStagedUtf16, isMapSnapshot, mapSnapshot, b } from "./_k3.mjs";
 import {
   GIR_SCHEMA_VERSION,
@@ -310,7 +311,12 @@ export function upgradeGirV1ToV2(v1Gir) {
     );
   }
 
-  const upgradedFlows = v1Gir.flows.map((f) => cloneFlowPreservingSnapshots(f));
+  const checkContractContent = createGirContractContentUpgradeCheck();
+  const upgradedFlows = v1Gir.flows.map((f) => {
+    const cloned = cloneFlowPreservingSnapshots(f);
+    checkContractContent(f, cloned);
+    return cloned;
+  });
   const upgradedEntryPoints = [...v1Gir.entryPoints];
 
   const v2Gir = {

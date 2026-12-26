@@ -1,0 +1,1555 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "gir-contract-content",
+      "source": "gir_contract_content.fungi",
+      "tests": [
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            4095,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            4096,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            4097,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            2147483647,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            -128,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            63,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            64,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            65,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            2147483647,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            -128,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            -1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            0,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            1,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            65535,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            65536,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            65537,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            2147483647,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            -128,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            -1,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            0,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            1,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            63,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            64,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            65,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            2147483647,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            0,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccLimitK3",
+          "args": [
+            0,
+            128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            -128,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            65536,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            65536,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            65536,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            65536,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            65536,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            65537,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            65537,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            65537,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            65537,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccResolveK3",
+          "args": [
+            65537,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            -128,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccCompareK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -128,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -128,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -2,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -1,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            0,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            1,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            2,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccAndK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "ccExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "ccExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "ccLimitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  \n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M2",
+          "claim": "ccLimitK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < -1 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M3",
+          "claim": "ccLimitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  \n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M4",
+          "claim": "ccLimitK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4097 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M5",
+          "claim": "ccLimitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return -1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M6",
+          "claim": "ccLimitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  \n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M7",
+          "claim": "ccLimitK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 65 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M8",
+          "claim": "ccLimitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return -1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M9",
+          "claim": "ccLimitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  \n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M10",
+          "claim": "ccLimitK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65537 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M11",
+          "claim": "ccLimitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return -1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M12",
+          "claim": "ccLimitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  \n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M13",
+          "claim": "ccLimitK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 65 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M14",
+          "claim": "ccLimitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return -1\n  }\n  _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M15",
+          "claim": "ccLimitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow ccLimitK3(count: Int, category: Int) -> Int\ncontract {\n  intent { \"Admit contract content only within the fixed limit for its category.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  match category {\n  1 => {\n  if count > 4096 { return -1 }\n  return 1\n  }\n  2 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  3 => {\n  if count > 65536 { return -1 }\n  return 1\n  }\n  4 => {\n  if count > 64 { return -1 }\n  return 1\n  }\n  _ => return 1\n  }\n}\n\n"
+        },
+        {
+          "id": "M16",
+          "claim": "ccResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  \n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M17",
+          "claim": "ccResolveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < -1 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M18",
+          "claim": "ccResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  \n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M19",
+          "claim": "ccResolveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 2 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M20",
+          "claim": "ccResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  \n  if matches == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M21",
+          "claim": "ccResolveK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 2 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M22",
+          "claim": "ccResolveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  \n  return -1\n}\n\n"
+        },
+        {
+          "id": "M23",
+          "claim": "ccResolveK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 2 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M24",
+          "claim": "ccResolveK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccResolveK3(matches: Int, repeated: Int) -> Int\ncontract {\n  intent { \"Resolve an inherited contract only when exactly one program-level declaration matches and the reference is not repeated.\" }\n  effects {}\n}\n{\n  if matches < 0 { return -1 }\n  if matches > 65536 { return -1 }\n  if repeated < 0 { return -1 }\n  if repeated > 1 { return -1 }\n  if repeated == 1 { return -1 }\n  if matches == 1 { return 1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M25",
+          "claim": "ccCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  \n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M26",
+          "claim": "ccCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < -1 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M27",
+          "claim": "ccCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  \n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M28",
+          "claim": "ccCompareK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 2 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M29",
+          "claim": "ccCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 2 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M30",
+          "claim": "ccCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  \n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M31",
+          "claim": "ccCompareK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 1 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M32",
+          "claim": "ccCompareK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return 1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M33",
+          "claim": "ccCompareK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  \n  return -1\n}\n\n"
+        },
+        {
+          "id": "M34",
+          "claim": "ccCompareK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 2 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M35",
+          "claim": "ccCompareK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return -1\n}\n\n",
+          "replace": "pure flow ccCompareK3(present: Int, same: Int) -> Int\ncontract {\n  intent { \"Verify matching contract evidence; missing evidence is unknown and differing evidence is denied.\" }\n  effects {}\n}\n{\n  if present < 0 { return -1 }\n  if present > 1 { return -1 }\n  if same < 0 { return -1 }\n  if same > 1 { return -1 }\n  if present == 0 {\n  if same == 0 { return 0 }\n  return -1\n  }\n  if same == 1 { return 1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M36",
+          "claim": "ccAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  \n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M37",
+          "claim": "ccAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == 0 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M38",
+          "claim": "ccAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  \n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M39",
+          "claim": "ccAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == 0 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M40",
+          "claim": "ccAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  \n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M41",
+          "claim": "ccAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -2 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M42",
+          "claim": "ccAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  \n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M43",
+          "claim": "ccAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 2 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M44",
+          "claim": "ccAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  \n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M45",
+          "claim": "ccAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -2 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M46",
+          "claim": "ccAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  \n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M47",
+          "claim": "ccAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M48",
+          "claim": "ccAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  \n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M49",
+          "claim": "ccAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 1 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M50",
+          "claim": "ccAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  \n  return 1\n}\n\n"
+        },
+        {
+          "id": "M51",
+          "claim": "ccAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 1 { return 0 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M52",
+          "claim": "ccAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n\n",
+          "replace": "pure flow ccAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine verification evidence with denial dominating unknown.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M53",
+          "claim": "ccExitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n  1 => return 1\n  _ => return -1\n  }\n}\n",
+          "replace": "pure flow ccExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n  1 => return -1\n  _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "ccExitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow ccExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n  1 => return 1\n  _ => return -1\n  }\n}\n",
+          "replace": "pure flow ccExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n  1 => return 1\n  _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "ccLimitK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "equivalent",
+          "find": "if count > 4096 { return -1 }",
+          "replace": "if count >= 4097 { return -1 }",
+          "reason": "For integer inputs, count > 4096 and count >= 4097 are identical."
+        }
+      ],
+      "requireAllClasses": false
+    }
+  ]
+}

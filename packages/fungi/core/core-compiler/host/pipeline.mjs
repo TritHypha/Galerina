@@ -379,11 +379,12 @@ export async function runCompilerPipeline(source, options = {}) {
   try {
     girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries);
   } catch (error) {
-    if (!error || (error.code !== "FUNGI-GOV-011" && error.code !== "FUNGI-GIR-CONTRACT-SET")) throw error;
+    if (!error || (error.code !== "FUNGI-GOV-011" && error.code !== "FUNGI-GIR-CONTRACT-SET" && error.code !== "FUNGI-GIR-CONTRACT-CONTENT")) throw error;
     contractSetRefused = true;
     girDiagnostics.push(Object.freeze({
       code: error.code,
-      name: error.code === "FUNGI-GOV-011" ? "UNKNOWN_CONTRACT_SET" : "CONTRACT_SET_REFUSED",
+      name: error.code === "FUNGI-GOV-011" ? "UNKNOWN_CONTRACT_SET" :
+        error.code === "FUNGI-GIR-CONTRACT-CONTENT" ? "CONTRACT_CONTENT_REFUSED" : "CONTRACT_SET_REFUSED",
       severity: "error",
       message: error.message,
       file,

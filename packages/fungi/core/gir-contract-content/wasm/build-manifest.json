@@ -1,0 +1,25 @@
+{
+  "schema": "galerina.gir-contract-content.v1",
+  "imports": 0,
+  "exports": [
+    "ccLimitK3",
+    "ccResolveK3",
+    "ccCompareK3",
+    "ccAndK3",
+    "ccExitK3"
+  ],
+  "artifacts": {
+    "src/gir_contract_content.fungi": {
+      "bytes": 2082,
+      "sha256": "e3bf79aece60414d8c2c0376867d2bcf89d237daff679a776cfe66b0ec6d4de3"
+    },
+    "wasm/gir_contract_content.wat": {
+      "bytes": 4493,
+      "sha256": "6e6f60d88b2ce326c3400f2fef25cfaaa80295f659c7ec324bc3cd33586b984c"
+    },
+    "wasm/gir_contract_content.wasm": {
+      "bytes": 496,
+      "sha256": "d0dbb4a47be16b147a90302e2797e2267959e46160b026a5fcfffdb6cc9f6a5c"
+    }
+  }
+}

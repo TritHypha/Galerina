@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { compileSource } from "../../core-compiler/host/pipeline.mjs";
 import { computeGIRHash } from "../../core-compiler/host/gir.mjs";
 import { upgradeGirV1ToV2, computeGIRV2Hash } from "../../core-compiler/host/gir-v2.mjs";
+import { verifyGirV2ContractContent } from "../../gir-contract-content/host/index.mjs";
 
 export const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 export const MIN = -2147483648;
@@ -116,6 +117,10 @@ export async function compileProblem(policy, problem) {
     if (matches.length !== 1) refuse(-1, "gir-flow-mismatch");
     const g = matches[0];
     const cs = children(node);
+    if (cs.some(c => c?.kind === "contractDecl")) {
+      const content = verifyGirV2ContractContent({ program: ast, flowNode: node, gir: v2 });
+      if (content.verdict !== 1) refuse(content.verdict === 0 ? 0 : -1, "gir-contract-content-" + (content.verdict === 0 ? "unavailable" : "refused"));
+    }
     const contracts = cs.filter(c => c.kind === "contractDecl");
     const contract = contracts.length === 1 ? contracts[0] : undefined;
     const cc = children(contract);
