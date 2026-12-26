@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/linear-proof",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent zero-trust checking of bounded general linear integer constraint certificates",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/linear-proof.test.mjs"
+  }
+}

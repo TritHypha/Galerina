@@ -1,0 +1,317 @@
+@version 1
+
+/// Slice 23: independent checker for bounded general linear integer constraints.
+/// Every normalized constraint is sum(coefficients[i] * x[i]) <= bound.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. No result removes a runtime guard.
+
+pure flow lpAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow lpEvidenceK3(evidence: Int) -> Int
+contract {
+  intent { "Preserve K3 evidence and deny malformed evidence including wire -128." }
+  effects {}
+}
+{
+if evidence == 1 { return 1 }
+  if evidence == 0 { return 0 }
+  return -1
+}
+
+pure flow lpShapeK3(variables: Int, constraints: Int) -> Int
+contract {
+  intent { "Accept one to eight variables and at most sixteen supplied constraints." }
+  effects {}
+}
+{
+if variables < 1 { return -1 }
+  if variables > 8 { return -1 }
+  if constraints < 0 { return -1 }
+  if constraints > 16 { return -1 }
+  return 1
+}
+
+pure flow lpInputK3(coefficient: Int, bound: Int) -> Int
+contract {
+  intent { "Validate an input coefficient and an input bound." }
+  effects {}
+}
+{
+if coefficient < -32 { return -1 }
+  if coefficient > 32 { return -1 }
+  if bound < -1000 { return -1 }
+  if bound > 1000 { return -1 }
+  return 1
+}
+
+pure flow lpNormalizeCoefficient(relation: Int, coefficient: Int) -> Int
+contract {
+  intent { "Normalize a relation to an upper bound; 2147483647 reports refusal." }
+  effects {}
+}
+{
+if coefficient < -32 { return 2147483647 }
+  if coefficient > 32 { return 2147483647 }
+  if relation == 1 { return coefficient }
+  if relation == 2 { return coefficient }
+  if relation == 3 {
+    let reversedStrict: Int = 0 - coefficient
+    return reversedStrict
+  }
+  if relation == 4 {
+    let reversedLower: Int = 0 - coefficient
+    return reversedLower
+  }
+  return 2147483647
+}
+
+pure flow lpNormalizeBound(relation: Int, bound: Int) -> Int
+contract {
+  intent { "Normalize integer relations, tightening strict inequalities by one." }
+  effects {}
+}
+{
+if bound < -1000 { return 2147483647 }
+  if bound > 1000 { return 2147483647 }
+  if relation == 1 {
+    let strictUpper: Int = bound - 1
+    return strictUpper
+  }
+  if relation == 2 { return bound }
+  if relation == 3 {
+    let strictLower: Int = 0 - bound
+    let tightenedLower: Int = strictLower - 1
+    return tightenedLower
+  }
+  if relation == 4 {
+    let lowerBound: Int = 0 - bound
+    return lowerBound
+  }
+  return 2147483647
+}
+
+pure flow lpReferenceK3(index: Int, available: Int) -> Int
+contract {
+  intent { "Allow references only to existing original or earlier derived constraints." }
+  effects {}
+}
+{
+if available < 0 { return -1 }
+  if available > 48 { return -1 }
+  if index < 0 { return -1 }
+  if index >= available { return -1 }
+  return 1
+}
+
+pure flow lpCombineCoefficient(accumulated: Int, coefficient: Int, multiplier: Int) -> Int
+contract {
+  intent { "Add a nonnegative multiple of a stored coefficient with bounded arithmetic." }
+  effects {}
+}
+{
+if accumulated < -131072 { return 2147483647 }
+  if accumulated > 131072 { return 2147483647 }
+  if coefficient < -512 { return 2147483647 }
+  if coefficient > 512 { return 2147483647 }
+  if multiplier < 1 { return 2147483647 }
+  if multiplier > 16 { return 2147483647 }
+  let weighted: Int = coefficient * multiplier
+  let combined: Int = accumulated + weighted
+  return combined
+}
+
+pure flow lpCombineBound(accumulated: Int, bound: Int, multiplier: Int) -> Int
+contract {
+  intent { "Add a nonnegative multiple of a stored upper bound with bounded arithmetic." }
+  effects {}
+}
+{
+if accumulated < -2560000 { return 2147483647 }
+  if accumulated > 2560000 { return 2147483647 }
+  if bound < -10000 { return 2147483647 }
+  if bound > 10000 { return 2147483647 }
+  if multiplier < 1 { return 2147483647 }
+  if multiplier > 16 { return 2147483647 }
+  let weighted: Int = bound * multiplier
+  let combined: Int = accumulated + weighted
+  return combined
+}
+
+pure flow lpDivideCoefficientK3(combined: Int, divisor: Int, coefficient: Int) -> Int
+contract {
+  intent { "Verify exact division of a combined coefficient by a positive divisor." }
+  effects {}
+}
+{
+if combined < -139264 { return -1 }
+  if combined > 139264 { return -1 }
+  if divisor < 1 { return -1 }
+  if divisor > 32 { return -1 }
+  if coefficient < -512 { return -1 }
+  if coefficient > 512 { return -1 }
+  let restored: Int = divisor * coefficient
+  if restored == combined { return 1 }
+  return -1
+}
+
+pure flow lpDivideBoundK3(combined: Int, divisor: Int, bound: Int, remainder: Int) -> Int
+contract {
+  intent { "Verify floor division of an integer upper bound using a nonnegative remainder." }
+  effects {}
+}
+{
+if combined < -2720000 { return -1 }
+  if combined > 2720000 { return -1 }
+  if divisor < 1 { return -1 }
+  if divisor > 32 { return -1 }
+  if bound < -10000 { return -1 }
+  if bound > 10000 { return -1 }
+  if remainder < 0 { return -1 }
+  if remainder >= divisor { return -1 }
+  let restored: Int = divisor * bound
+  let total: Int = restored + remainder
+  if total == combined { return 1 }
+  return -1
+}
+
+pure flow lpEntailCoefficientK3(derived: Int, goal: Int) -> Int
+contract {
+  intent { "Require the derived coefficient to equal the normalized goal coefficient." }
+  effects {}
+}
+{
+if derived < -512 { return -1 }
+  if derived > 512 { return -1 }
+  if goal < -32 { return -1 }
+  if goal > 32 { return -1 }
+  if derived == goal { return 1 }
+  return -1
+}
+
+pure flow lpEntailBoundK3(derived: Int, goal: Int) -> Int
+contract {
+  intent { "Verify that a derived upper bound implies the normalized goal bound." }
+  effects {}
+}
+{
+if derived < -10000 { return -1 }
+  if derived > 10000 { return -1 }
+  if goal < -1001 { return -1 }
+  if goal > 1001 { return -1 }
+  if derived <= goal { return 1 }
+  return -1
+}
+
+pure flow lpContradictionK3(bound: Int) -> Int
+contract {
+  intent { "Verify that a constant upper bound is negative after all coefficients cancel." }
+  effects {}
+}
+{
+if bound < -10000 { return -1 }
+  if bound > 10000 { return -1 }
+  if bound < 0 { return 1 }
+  return -1
+}
+
+pure flow lpEvaluate(accumulated: Int, coefficient: Int, value: Int) -> Int
+contract {
+  intent { "Evaluate one term of an original linear expression for a counterexample." }
+  effects {}
+}
+{
+if accumulated < -256000 { return 2147483647 }
+  if accumulated > 256000 { return 2147483647 }
+  if coefficient < -32 { return 2147483647 }
+  if coefficient > 32 { return 2147483647 }
+  if value < -1000 { return 2147483647 }
+  if value > 1000 { return 2147483647 }
+  let weighted: Int = coefficient * value
+  let combined: Int = accumulated + weighted
+  return combined
+}
+
+pure flow lpSatisfiesK3(evaluated: Int, bound: Int) -> Int
+contract {
+  intent { "Verify that an evaluated expression satisfies a normalized constraint." }
+  effects {}
+}
+{
+if evaluated < -288000 { return -1 }
+  if evaluated > 288000 { return -1 }
+  if bound < -1001 { return -1 }
+  if bound > 1001 { return -1 }
+  if evaluated <= bound { return 1 }
+  return -1
+}
+
+pure flow lpViolatesK3(evaluated: Int, bound: Int) -> Int
+contract {
+  intent { "Verify that an evaluated expression violates a normalized goal." }
+  effects {}
+}
+{
+if evaluated < -288000 { return -1 }
+  if evaluated > 288000 { return -1 }
+  if bound < -1001 { return -1 }
+  if bound > 1001 { return -1 }
+  if evaluated > bound { return 1 }
+  return -1
+}
+
+pure flow lpCertificateK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require independent verification, problem binding, fresh authorization and an active request." }
+  effects {}
+}
+{
+return lpAndK3(verified, lpAndK3(binding, lpAndK3(authorized, active)))
+}
+
+pure flow lpRefuteK3(certificate: Int) -> Int
+contract {
+  intent { "Preserve unknown evidence and otherwise deny a goal that has a refuting certificate." }
+  effects {}
+}
+{
+if certificate == 0 { return 0 }
+  return -1
+}
+
+pure flow lpAdmitK3(kind: Int, certificate: Int) -> Int
+contract {
+  intent { "Admit only a verified entailment; verified counterexamples and inconsistent assumptions deny the goal." }
+  effects {}
+}
+{
+match kind {
+    1 => return lpEvidenceK3(certificate)
+    2 => return lpRefuteK3(certificate)
+    3 => return lpRefuteK3(certificate)
+    _ => return -1
+  }
+}
+
+pure flow lpExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+if verdict == 1 { return 1 }
+  return -1
+}

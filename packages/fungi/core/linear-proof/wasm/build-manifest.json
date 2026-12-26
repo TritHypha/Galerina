@@ -1,0 +1,43 @@
+{
+  "schema": "galerina.linear-proof.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "lpAndK3",
+    "lpEvidenceK3",
+    "lpShapeK3",
+    "lpInputK3",
+    "lpNormalizeCoefficient",
+    "lpNormalizeBound",
+    "lpReferenceK3",
+    "lpCombineCoefficient",
+    "lpCombineBound",
+    "lpDivideCoefficientK3",
+    "lpDivideBoundK3",
+    "lpEntailCoefficientK3",
+    "lpEntailBoundK3",
+    "lpContradictionK3",
+    "lpEvaluate",
+    "lpSatisfiesK3",
+    "lpViolatesK3",
+    "lpCertificateK3",
+    "lpRefuteK3",
+    "lpAdmitK3",
+    "lpExitK3"
+  ],
+  "artifacts": {
+    "src/linear_proof.fungi": {
+      "bytes": 8685,
+      "sha256": "58301b4c9de48d89af35128e6a4d519d3609db177d4dfb34ed901043f0dffc4c"
+    },
+    "wasm/linear_proof.wat": {
+      "bytes": 21361,
+      "sha256": "ec5e5d0c6767fdd71f413cd45cc48031867ab8838125cdbba8faa18d0248f11c"
+    },
+    "wasm/linear_proof.wasm": {
+      "bytes": 2203,
+      "sha256": "66565cb5777a0d7147e3617761d594ac4874a6b27a2f00ef37a3eae8c065a00d"
+    }
+  }
+}
