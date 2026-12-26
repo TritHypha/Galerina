@@ -1,0 +1,52 @@
+{
+  "schema": "galerina.core-compiler.optargus-manifest.v1",
+  "compilerFlags": {
+    "requireVersionHeader": true,
+    "strictUnknownAsError": true,
+    "effectsMode": "production",
+    "target": "wasm-standalone"
+  },
+  "modules": {
+    "compiler_optargus_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "oaEvidenceK3",
+      "oaAndK3",
+      "oaAddReason",
+      "oaSameK3",
+      "oaShapeK3",
+      "oaDomainK3",
+      "oaVariableK3",
+      "oaAccumulate",
+      "oaConstraintK3",
+      "oaLessEqualK3",
+      "oaObjectiveK3",
+      "oaAuditK3",
+      "oaEpochK3",
+      "oaSplitK3",
+      "oaSeedsK3",
+      "oaFreezeK3",
+      "oaRunsK3",
+      "oaCostK3",
+      "oaAddCost",
+      "oaImprovementK3",
+      "oaCounterexampleK3",
+      "oaCompositeK3"
+    ]
+  },
+  "imports": 0,
+  "artifacts": {
+    "src/compiler_optargus_policy.fungi": {
+      "bytes": 11667,
+      "sha256": "524c0aa3792e5b5047ce84c4e6b1a22ea22d6d740f4dc5ab50807668e8c92521"
+    },
+    "wasm/compiler_optargus_policy.wat": {
+      "bytes": 25295,
+      "sha256": "94e61fab7420cf367074564fdb377d86c87b3cbfabbaedffd2a8785a25755b8c"
+    },
+    "wasm/compiler_optargus_policy.wasm": {
+      "bytes": 2564,
+      "sha256": "1a6f0324ca091f3de707e32378736831f850154fcb5aa6eb83157fce20492962"
+    }
+  }
+}
