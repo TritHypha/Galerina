@@ -1,0 +1,240 @@
+@version 1
+
+/// Slice 24: independent CPU verification of untrusted heuristic search and compute results.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. No result removes a runtime guard.
+
+pure flow hgAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow hgEvidenceK3(evidence: Int) -> Int
+contract {
+  intent { "Preserve K3 evidence and deny malformed evidence including wire -128." }
+  effects {}
+}
+{
+if evidence == 1 { return 1 }
+  if evidence == 0 { return 0 }
+  return -1
+}
+
+pure flow hgBackendK3(backend: Int) -> Int
+contract {
+  intent { "Accept only reference, native, SIMD and GPU backend identifiers." }
+  effects {}
+}
+{
+match backend {
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    4 => return 1
+    _ => return -1
+  }
+}
+
+pure flow hgCapabilityK3(backend: Int, capability: Int) -> Int
+contract {
+  intent { "Require fresh capability evidence for accelerated backends and reject unknown backends." }
+  effects {}
+}
+{
+match backend {
+    1 => return 1
+    2 => return hgEvidenceK3(capability)
+    3 => return hgEvidenceK3(capability)
+    4 => return hgEvidenceK3(capability)
+    _ => return -1
+  }
+}
+
+pure flow hgOperationK3(operation: Int) -> Int
+contract {
+  intent { "Accept only stable sorting, first-minimum search and exact matrix multiplication." }
+  effects {}
+}
+{
+match operation {
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    _ => return -1
+  }
+}
+
+pure flow hgVectorK3(length: Int) -> Int
+contract {
+  intent { "Accept vectors containing one to sixty-four values." }
+  effects {}
+}
+{
+if length < 1 { return -1 }
+  if length > 64 { return -1 }
+  return 1
+}
+
+pure flow hgDimensionK3(dimension: Int) -> Int
+contract {
+  intent { "Accept matrix dimensions from one to sixteen." }
+  effects {}
+}
+{
+if dimension < 1 { return -1 }
+  if dimension > 16 { return -1 }
+  return 1
+}
+
+pure flow hgValueK3(value: Int) -> Int
+contract {
+  intent { "Accept bounded integer input values." }
+  effects {}
+}
+{
+if value < -1000 { return -1 }
+  if value > 1000 { return -1 }
+  return 1
+}
+
+pure flow hgIndexK3(index: Int, length: Int) -> Int
+contract {
+  intent { "Accept only indices within a bounded vector." }
+  effects {}
+}
+{
+if length < 1 { return -1 }
+  if length > 64 { return -1 }
+  if index < 0 { return -1 }
+  if index >= length { return -1 }
+  return 1
+}
+
+pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int
+contract {
+  intent { "Deny repeated indices in a proposed sorting permutation." }
+  effects {}
+}
+{
+if leftIndex < 0 { return -1 }
+  if leftIndex > 63 { return -1 }
+  if rightIndex < 0 { return -1 }
+  if rightIndex > 63 { return -1 }
+  if leftIndex == rightIndex { return -1 }
+  return 1
+}
+
+pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int
+contract {
+  intent { "Verify ascending order and preserve original index order for equal values." }
+  effects {}
+}
+{
+if leftValue < -1000 { return -1 }
+  if leftValue > 1000 { return -1 }
+  if rightValue < -1000 { return -1 }
+  if rightValue > 1000 { return -1 }
+  if leftIndex < 0 { return -1 }
+  if leftIndex > 63 { return -1 }
+  if rightIndex < 0 { return -1 }
+  if rightIndex > 63 { return -1 }
+  if leftValue < rightValue { return 1 }
+  if leftValue > rightValue { return -1 }
+  if leftIndex < rightIndex { return 1 }
+  return -1
+}
+
+pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int
+contract {
+  intent { "Verify that a candidate is the first minimum relative to another input value." }
+  effects {}
+}
+{
+if candidateValue < -1000 { return -1 }
+  if candidateValue > 1000 { return -1 }
+  if value < -1000 { return -1 }
+  if value > 1000 { return -1 }
+  if candidateIndex < 0 { return -1 }
+  if candidateIndex > 63 { return -1 }
+  if index < 0 { return -1 }
+  if index > 63 { return -1 }
+  if candidateValue < value { return 1 }
+  if candidateValue > value { return -1 }
+  if candidateIndex <= index { return 1 }
+  return -1
+}
+
+pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int
+contract {
+  intent { "Add one matrix product term with bounded arithmetic; 2147483647 reports refusal." }
+  effects {}
+}
+{
+if accumulated < -15000000 { return 2147483647 }
+  if accumulated > 15000000 { return 2147483647 }
+  if left < -1000 { return 2147483647 }
+  if left > 1000 { return 2147483647 }
+  if right < -1000 { return 2147483647 }
+  if right > 1000 { return 2147483647 }
+  let product: Int = left * right
+  let combined: Int = accumulated + product
+  return combined
+}
+
+pure flow hgExactK3(actual: Int, expected: Int) -> Int
+contract {
+  intent { "Require an output matrix value to equal the independently computed value." }
+  effects {}
+}
+{
+if actual < -16000000 { return -1 }
+  if actual > 16000000 { return -1 }
+  if expected < -16000000 { return -1 }
+  if expected > 16000000 { return -1 }
+  if actual == expected { return 1 }
+  return -1
+}
+
+pure flow hgCoverageK3(checked: Int, expected: Int) -> Int
+contract {
+  intent { "Require complete verification; partial coverage is unknown and excess coverage is denied." }
+  effects {}
+}
+{
+if expected < 1 { return -1 }
+  if expected > 256 { return -1 }
+  if checked < 0 { return -1 }
+  if checked > expected { return -1 }
+  if checked < expected { return 0 }
+  return 1
+}
+
+pure flow hgAdmitK3(verified: Int, binding: Int, authorized: Int, capability: Int, active: Int) -> Int
+contract {
+  intent { "Require independent verification, request binding, fresh authorization, backend capability and an active request." }
+  effects {}
+}
+{
+return hgAndK3(verified, hgAndK3(binding, hgAndK3(authorized, hgAndK3(capability, active))))
+}
+
+pure flow hgExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+if verdict == 1 { return 1 }
+  return -1
+}

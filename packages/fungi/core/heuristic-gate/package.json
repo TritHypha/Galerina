@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/heuristic-gate",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent zero-trust verification of untrusted heuristic search and compute results",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/heuristic-gate.test.mjs"
+  }
+}

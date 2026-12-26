@@ -1,0 +1,39 @@
+{
+  "schema": "galerina.heuristic-gate.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "hgAndK3",
+    "hgEvidenceK3",
+    "hgBackendK3",
+    "hgCapabilityK3",
+    "hgOperationK3",
+    "hgVectorK3",
+    "hgDimensionK3",
+    "hgValueK3",
+    "hgIndexK3",
+    "hgDistinctK3",
+    "hgOrderK3",
+    "hgMinimumK3",
+    "hgAccumulate",
+    "hgExactK3",
+    "hgCoverageK3",
+    "hgAdmitK3",
+    "hgExitK3"
+  ],
+  "artifacts": {
+    "src/heuristic_gate.fungi": {
+      "bytes": 6140,
+      "sha256": "7fa138607099dcdaff418e876cf6a206a8faab44ddee309ff71f6809424d09c0"
+    },
+    "wasm/heuristic_gate.wat": {
+      "bytes": 15625,
+      "sha256": "fe44c15d3bd26510bc6a68133ee3fcc3bc5fc034fd6913903570a93263f14a19"
+    },
+    "wasm/heuristic_gate.wasm": {
+      "bytes": 1582,
+      "sha256": "80d12226da969579f4696a7a023997c1bff69c88e60b63b6352e3e3c8f65680c"
+    }
+  }
+}

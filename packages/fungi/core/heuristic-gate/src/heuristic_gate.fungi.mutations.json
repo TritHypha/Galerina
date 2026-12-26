@@ -1,0 +1,1361 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "heuristic-gate",
+      "source": "heuristic_gate.fungi",
+      "tests": [
+        {
+          "flow": "hgAndK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgAndK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgEvidenceK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgBackendK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgBackendK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgBackendK3",
+          "args": [
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgBackendK3",
+          "args": [
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgBackendK3",
+          "args": [
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgCapabilityK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgCapabilityK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgCapabilityK3",
+          "args": [
+            2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgCapabilityK3",
+          "args": [
+            3,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgCapabilityK3",
+          "args": [
+            4,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgOperationK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgOperationK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgOperationK3",
+          "args": [
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgOperationK3",
+          "args": [
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgVectorK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgVectorK3",
+          "args": [
+            64
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgDimensionK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgDimensionK3",
+          "args": [
+            16
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgValueK3",
+          "args": [
+            -1000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgValueK3",
+          "args": [
+            1000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgIndexK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgIndexK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgIndexK3",
+          "args": [
+            0,
+            64
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgDistinctK3",
+          "args": [
+            0,
+            63
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgDistinctK3",
+          "args": [
+            63,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgDistinctK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgOrderK3",
+          "args": [
+            0,
+            1,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgOrderK3",
+          "args": [
+            0,
+            2,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgOrderK3",
+          "args": [
+            0,
+            1,
+            -1001,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgOrderK3",
+          "args": [
+            -1000,
+            63,
+            1000,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgOrderK3",
+          "args": [
+            1000,
+            0,
+            1000,
+            63
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgMinimumK3",
+          "args": [
+            0,
+            1,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgMinimumK3",
+          "args": [
+            0,
+            2,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgMinimumK3",
+          "args": [
+            0,
+            1,
+            -1001,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgMinimumK3",
+          "args": [
+            -1000,
+            63,
+            1000,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgMinimumK3",
+          "args": [
+            1000,
+            0,
+            1000,
+            63
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgAccumulate",
+          "args": [
+            0,
+            2,
+            3
+          ],
+          "expected": 6
+        },
+        {
+          "flow": "hgAccumulate",
+          "args": [
+            -15000000,
+            -1000,
+            1000
+          ],
+          "expected": -16000000
+        },
+        {
+          "flow": "hgAccumulate",
+          "args": [
+            15000000,
+            1000,
+            -1000
+          ],
+          "expected": 14000000
+        },
+        {
+          "flow": "hgExactK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgExactK3",
+          "args": [
+            -16000000,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgExactK3",
+          "args": [
+            -16000000,
+            -16000000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgExactK3",
+          "args": [
+            16000000,
+            16000000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgCoverageK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgCoverageK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "hgCoverageK3",
+          "args": [
+            0,
+            256
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            -128,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "hgExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            1,
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "hgAdmitK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "claim": "hgAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }",
+          "replace": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left != -1 { return -1 }"
+        },
+        {
+          "id": "M02",
+          "claim": "hgAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }",
+          "replace": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right != -1 { return -1 }"
+        },
+        {
+          "id": "M03",
+          "claim": "hgAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }",
+          "replace": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return 1 }"
+        },
+        {
+          "id": "M04",
+          "claim": "hgAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }",
+          "replace": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left >= 1 { return -1 }"
+        },
+        {
+          "id": "M05",
+          "claim": "hgAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }",
+          "replace": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return 1 }"
+        },
+        {
+          "id": "M06",
+          "claim": "hgAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }",
+          "replace": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right >= 1 { return -1 }"
+        },
+        {
+          "id": "M07",
+          "claim": "hgAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }",
+          "replace": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left != 0 { return 0 }"
+        },
+        {
+          "id": "M08",
+          "claim": "hgAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }",
+          "replace": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right != 0 { return 0 }"
+        },
+        {
+          "id": "M09",
+          "claim": "hgAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1",
+          "replace": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return -1"
+        },
+        {
+          "id": "M10",
+          "claim": "hgEvidenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgEvidenceK3(evidence: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\nif evidence == 1 { return 1 }",
+          "replace": "pure flow hgEvidenceK3(evidence: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\nif evidence != 1 { return 1 }"
+        },
+        {
+          "id": "M11",
+          "claim": "hgEvidenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgEvidenceK3(evidence: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\nif evidence == 1 { return 1 }\n  if evidence == 0 { return 0 }",
+          "replace": "pure flow hgEvidenceK3(evidence: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\nif evidence == 1 { return 1 }\n  if evidence != 0 { return 0 }"
+        },
+        {
+          "id": "M12",
+          "claim": "hgEvidenceK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow hgEvidenceK3(evidence: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\nif evidence == 1 { return 1 }\n  if evidence == 0 { return 0 }\n  return -1",
+          "replace": "pure flow hgEvidenceK3(evidence: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\nif evidence == 1 { return 1 }\n  if evidence == 0 { return 0 }\n  return 1"
+        },
+        {
+          "id": "M13",
+          "claim": "hgBackendK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgBackendK3(backend: Int) -> Int\ncontract {\n  intent { \"Accept only reference, native, SIMD and GPU backend identifiers.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1",
+          "replace": "pure flow hgBackendK3(backend: Int) -> Int\ncontract {\n  intent { \"Accept only reference, native, SIMD and GPU backend identifiers.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return -1"
+        },
+        {
+          "id": "M14",
+          "claim": "hgBackendK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgBackendK3(backend: Int) -> Int\ncontract {\n  intent { \"Accept only reference, native, SIMD and GPU backend identifiers.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return 1",
+          "replace": "pure flow hgBackendK3(backend: Int) -> Int\ncontract {\n  intent { \"Accept only reference, native, SIMD and GPU backend identifiers.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return -1"
+        },
+        {
+          "id": "M15",
+          "claim": "hgBackendK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgBackendK3(backend: Int) -> Int\ncontract {\n  intent { \"Accept only reference, native, SIMD and GPU backend identifiers.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return 1\n    3 => return 1",
+          "replace": "pure flow hgBackendK3(backend: Int) -> Int\ncontract {\n  intent { \"Accept only reference, native, SIMD and GPU backend identifiers.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return 1\n    3 => return -1"
+        },
+        {
+          "id": "M16",
+          "claim": "hgBackendK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgBackendK3(backend: Int) -> Int\ncontract {\n  intent { \"Accept only reference, native, SIMD and GPU backend identifiers.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return 1\n    3 => return 1\n    4 => return 1",
+          "replace": "pure flow hgBackendK3(backend: Int) -> Int\ncontract {\n  intent { \"Accept only reference, native, SIMD and GPU backend identifiers.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return 1\n    3 => return 1\n    4 => return -1"
+        },
+        {
+          "id": "M17",
+          "claim": "hgBackendK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow hgBackendK3(backend: Int) -> Int\ncontract {\n  intent { \"Accept only reference, native, SIMD and GPU backend identifiers.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return 1\n    3 => return 1\n    4 => return 1\n    _ => return -1",
+          "replace": "pure flow hgBackendK3(backend: Int) -> Int\ncontract {\n  intent { \"Accept only reference, native, SIMD and GPU backend identifiers.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return 1\n    3 => return 1\n    4 => return 1\n    _ => return 1"
+        },
+        {
+          "id": "M18",
+          "claim": "hgCapabilityK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgCapabilityK3(backend: Int, capability: Int) -> Int\ncontract {\n  intent { \"Require fresh capability evidence for accelerated backends and reject unknown backends.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1",
+          "replace": "pure flow hgCapabilityK3(backend: Int, capability: Int) -> Int\ncontract {\n  intent { \"Require fresh capability evidence for accelerated backends and reject unknown backends.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return -1"
+        },
+        {
+          "id": "M19",
+          "claim": "hgCapabilityK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgCapabilityK3(backend: Int, capability: Int) -> Int\ncontract {\n  intent { \"Require fresh capability evidence for accelerated backends and reject unknown backends.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return hgEvidenceK3(capability)",
+          "replace": "pure flow hgCapabilityK3(backend: Int, capability: Int) -> Int\ncontract {\n  intent { \"Require fresh capability evidence for accelerated backends and reject unknown backends.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return 1"
+        },
+        {
+          "id": "M20",
+          "claim": "hgCapabilityK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgCapabilityK3(backend: Int, capability: Int) -> Int\ncontract {\n  intent { \"Require fresh capability evidence for accelerated backends and reject unknown backends.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return hgEvidenceK3(capability)\n    3 => return hgEvidenceK3(capability)",
+          "replace": "pure flow hgCapabilityK3(backend: Int, capability: Int) -> Int\ncontract {\n  intent { \"Require fresh capability evidence for accelerated backends and reject unknown backends.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return hgEvidenceK3(capability)\n    3 => return 1"
+        },
+        {
+          "id": "M21",
+          "claim": "hgCapabilityK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgCapabilityK3(backend: Int, capability: Int) -> Int\ncontract {\n  intent { \"Require fresh capability evidence for accelerated backends and reject unknown backends.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return hgEvidenceK3(capability)\n    3 => return hgEvidenceK3(capability)\n    4 => return hgEvidenceK3(capability)",
+          "replace": "pure flow hgCapabilityK3(backend: Int, capability: Int) -> Int\ncontract {\n  intent { \"Require fresh capability evidence for accelerated backends and reject unknown backends.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return hgEvidenceK3(capability)\n    3 => return hgEvidenceK3(capability)\n    4 => return 1"
+        },
+        {
+          "id": "M22",
+          "claim": "hgCapabilityK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow hgCapabilityK3(backend: Int, capability: Int) -> Int\ncontract {\n  intent { \"Require fresh capability evidence for accelerated backends and reject unknown backends.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return hgEvidenceK3(capability)\n    3 => return hgEvidenceK3(capability)\n    4 => return hgEvidenceK3(capability)\n    _ => return -1",
+          "replace": "pure flow hgCapabilityK3(backend: Int, capability: Int) -> Int\ncontract {\n  intent { \"Require fresh capability evidence for accelerated backends and reject unknown backends.\" }\n  effects {}\n}\n{\nmatch backend {\n    1 => return 1\n    2 => return hgEvidenceK3(capability)\n    3 => return hgEvidenceK3(capability)\n    4 => return hgEvidenceK3(capability)\n    _ => return 1"
+        },
+        {
+          "id": "M23",
+          "claim": "hgOperationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgOperationK3(operation: Int) -> Int\ncontract {\n  intent { \"Accept only stable sorting, first-minimum search and exact matrix multiplication.\" }\n  effects {}\n}\n{\nmatch operation {\n    1 => return 1",
+          "replace": "pure flow hgOperationK3(operation: Int) -> Int\ncontract {\n  intent { \"Accept only stable sorting, first-minimum search and exact matrix multiplication.\" }\n  effects {}\n}\n{\nmatch operation {\n    1 => return -1"
+        },
+        {
+          "id": "M24",
+          "claim": "hgOperationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgOperationK3(operation: Int) -> Int\ncontract {\n  intent { \"Accept only stable sorting, first-minimum search and exact matrix multiplication.\" }\n  effects {}\n}\n{\nmatch operation {\n    1 => return 1\n    2 => return 1",
+          "replace": "pure flow hgOperationK3(operation: Int) -> Int\ncontract {\n  intent { \"Accept only stable sorting, first-minimum search and exact matrix multiplication.\" }\n  effects {}\n}\n{\nmatch operation {\n    1 => return 1\n    2 => return -1"
+        },
+        {
+          "id": "M25",
+          "claim": "hgOperationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgOperationK3(operation: Int) -> Int\ncontract {\n  intent { \"Accept only stable sorting, first-minimum search and exact matrix multiplication.\" }\n  effects {}\n}\n{\nmatch operation {\n    1 => return 1\n    2 => return 1\n    3 => return 1",
+          "replace": "pure flow hgOperationK3(operation: Int) -> Int\ncontract {\n  intent { \"Accept only stable sorting, first-minimum search and exact matrix multiplication.\" }\n  effects {}\n}\n{\nmatch operation {\n    1 => return 1\n    2 => return 1\n    3 => return -1"
+        },
+        {
+          "id": "M26",
+          "claim": "hgOperationK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow hgOperationK3(operation: Int) -> Int\ncontract {\n  intent { \"Accept only stable sorting, first-minimum search and exact matrix multiplication.\" }\n  effects {}\n}\n{\nmatch operation {\n    1 => return 1\n    2 => return 1\n    3 => return 1\n    _ => return -1",
+          "replace": "pure flow hgOperationK3(operation: Int) -> Int\ncontract {\n  intent { \"Accept only stable sorting, first-minimum search and exact matrix multiplication.\" }\n  effects {}\n}\n{\nmatch operation {\n    1 => return 1\n    2 => return 1\n    3 => return 1\n    _ => return 1"
+        },
+        {
+          "id": "M27",
+          "claim": "hgVectorK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgVectorK3(length: Int) -> Int\ncontract {\n  intent { \"Accept vectors containing one to sixty-four values.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }",
+          "replace": "pure flow hgVectorK3(length: Int) -> Int\ncontract {\n  intent { \"Accept vectors containing one to sixty-four values.\" }\n  effects {}\n}\n{\nif length <= 1 { return -1 }"
+        },
+        {
+          "id": "M28",
+          "claim": "hgVectorK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgVectorK3(length: Int) -> Int\ncontract {\n  intent { \"Accept vectors containing one to sixty-four values.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length > 64 { return -1 }",
+          "replace": "pure flow hgVectorK3(length: Int) -> Int\ncontract {\n  intent { \"Accept vectors containing one to sixty-four values.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length >= 64 { return -1 }"
+        },
+        {
+          "id": "M29",
+          "claim": "hgVectorK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgVectorK3(length: Int) -> Int\ncontract {\n  intent { \"Accept vectors containing one to sixty-four values.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length > 64 { return -1 }\n  return 1",
+          "replace": "pure flow hgVectorK3(length: Int) -> Int\ncontract {\n  intent { \"Accept vectors containing one to sixty-four values.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length > 64 { return -1 }\n  return -1"
+        },
+        {
+          "id": "M30",
+          "claim": "hgDimensionK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgDimensionK3(dimension: Int) -> Int\ncontract {\n  intent { \"Accept matrix dimensions from one to sixteen.\" }\n  effects {}\n}\n{\nif dimension < 1 { return -1 }",
+          "replace": "pure flow hgDimensionK3(dimension: Int) -> Int\ncontract {\n  intent { \"Accept matrix dimensions from one to sixteen.\" }\n  effects {}\n}\n{\nif dimension <= 1 { return -1 }"
+        },
+        {
+          "id": "M31",
+          "claim": "hgDimensionK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgDimensionK3(dimension: Int) -> Int\ncontract {\n  intent { \"Accept matrix dimensions from one to sixteen.\" }\n  effects {}\n}\n{\nif dimension < 1 { return -1 }\n  if dimension > 16 { return -1 }",
+          "replace": "pure flow hgDimensionK3(dimension: Int) -> Int\ncontract {\n  intent { \"Accept matrix dimensions from one to sixteen.\" }\n  effects {}\n}\n{\nif dimension < 1 { return -1 }\n  if dimension >= 16 { return -1 }"
+        },
+        {
+          "id": "M32",
+          "claim": "hgDimensionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgDimensionK3(dimension: Int) -> Int\ncontract {\n  intent { \"Accept matrix dimensions from one to sixteen.\" }\n  effects {}\n}\n{\nif dimension < 1 { return -1 }\n  if dimension > 16 { return -1 }\n  return 1",
+          "replace": "pure flow hgDimensionK3(dimension: Int) -> Int\ncontract {\n  intent { \"Accept matrix dimensions from one to sixteen.\" }\n  effects {}\n}\n{\nif dimension < 1 { return -1 }\n  if dimension > 16 { return -1 }\n  return -1"
+        },
+        {
+          "id": "M33",
+          "claim": "hgValueK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgValueK3(value: Int) -> Int\ncontract {\n  intent { \"Accept bounded integer input values.\" }\n  effects {}\n}\n{\nif value < -1000 { return -1 }",
+          "replace": "pure flow hgValueK3(value: Int) -> Int\ncontract {\n  intent { \"Accept bounded integer input values.\" }\n  effects {}\n}\n{\nif value <= -1000 { return -1 }"
+        },
+        {
+          "id": "M34",
+          "claim": "hgValueK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgValueK3(value: Int) -> Int\ncontract {\n  intent { \"Accept bounded integer input values.\" }\n  effects {}\n}\n{\nif value < -1000 { return -1 }\n  if value > 1000 { return -1 }",
+          "replace": "pure flow hgValueK3(value: Int) -> Int\ncontract {\n  intent { \"Accept bounded integer input values.\" }\n  effects {}\n}\n{\nif value < -1000 { return -1 }\n  if value >= 1000 { return -1 }"
+        },
+        {
+          "id": "M35",
+          "claim": "hgValueK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgValueK3(value: Int) -> Int\ncontract {\n  intent { \"Accept bounded integer input values.\" }\n  effects {}\n}\n{\nif value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  return 1",
+          "replace": "pure flow hgValueK3(value: Int) -> Int\ncontract {\n  intent { \"Accept bounded integer input values.\" }\n  effects {}\n}\n{\nif value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  return -1"
+        },
+        {
+          "id": "M36",
+          "claim": "hgIndexK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgIndexK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Accept only indices within a bounded vector.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }",
+          "replace": "pure flow hgIndexK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Accept only indices within a bounded vector.\" }\n  effects {}\n}\n{\nif length <= 1 { return -1 }"
+        },
+        {
+          "id": "M37",
+          "claim": "hgIndexK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgIndexK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Accept only indices within a bounded vector.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length > 64 { return -1 }",
+          "replace": "pure flow hgIndexK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Accept only indices within a bounded vector.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length >= 64 { return -1 }"
+        },
+        {
+          "id": "M38",
+          "claim": "hgIndexK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgIndexK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Accept only indices within a bounded vector.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length > 64 { return -1 }\n  if index < 0 { return -1 }",
+          "replace": "pure flow hgIndexK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Accept only indices within a bounded vector.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length > 64 { return -1 }\n  if index <= 0 { return -1 }"
+        },
+        {
+          "id": "M39",
+          "claim": "hgIndexK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgIndexK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Accept only indices within a bounded vector.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length > 64 { return -1 }\n  if index < 0 { return -1 }\n  if index >= length { return -1 }",
+          "replace": "pure flow hgIndexK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Accept only indices within a bounded vector.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length > 64 { return -1 }\n  if index < 0 { return -1 }\n  if index > length { return -1 }"
+        },
+        {
+          "id": "M40",
+          "claim": "hgIndexK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgIndexK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Accept only indices within a bounded vector.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length > 64 { return -1 }\n  if index < 0 { return -1 }\n  if index >= length { return -1 }\n  return 1",
+          "replace": "pure flow hgIndexK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Accept only indices within a bounded vector.\" }\n  effects {}\n}\n{\nif length < 1 { return -1 }\n  if length > 64 { return -1 }\n  if index < 0 { return -1 }\n  if index >= length { return -1 }\n  return -1"
+        },
+        {
+          "id": "M41",
+          "claim": "hgDistinctK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex < 0 { return -1 }",
+          "replace": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex <= 0 { return -1 }"
+        },
+        {
+          "id": "M42",
+          "claim": "hgDistinctK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }",
+          "replace": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex < 0 { return -1 }\n  if leftIndex >= 63 { return -1 }"
+        },
+        {
+          "id": "M43",
+          "claim": "hgDistinctK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }",
+          "replace": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex <= 0 { return -1 }"
+        },
+        {
+          "id": "M44",
+          "claim": "hgDistinctK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }",
+          "replace": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex >= 63 { return -1 }"
+        },
+        {
+          "id": "M45",
+          "claim": "hgDistinctK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftIndex == rightIndex { return -1 }",
+          "replace": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftIndex != rightIndex { return -1 }"
+        },
+        {
+          "id": "M46",
+          "claim": "hgDistinctK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftIndex == rightIndex { return -1 }\n  return 1",
+          "replace": "pure flow hgDistinctK3(leftIndex: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Deny repeated indices in a proposed sorting permutation.\" }\n  effects {}\n}\n{\nif leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftIndex == rightIndex { return -1 }\n  return -1"
+        },
+        {
+          "id": "M47",
+          "claim": "hgOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue <= -1000 { return -1 }"
+        },
+        {
+          "id": "M48",
+          "claim": "hgOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue >= 1000 { return -1 }"
+        },
+        {
+          "id": "M49",
+          "claim": "hgOrderK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return 1 }"
+        },
+        {
+          "id": "M50",
+          "claim": "hgOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue >= 1000 { return -1 }"
+        },
+        {
+          "id": "M51",
+          "claim": "hgOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex <= 0 { return -1 }"
+        },
+        {
+          "id": "M52",
+          "claim": "hgOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex >= 63 { return -1 }"
+        },
+        {
+          "id": "M53",
+          "claim": "hgOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex <= 0 { return -1 }"
+        },
+        {
+          "id": "M54",
+          "claim": "hgOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex >= 63 { return -1 }"
+        },
+        {
+          "id": "M55",
+          "claim": "hgOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftValue < rightValue { return 1 }",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftValue <= rightValue { return 1 }"
+        },
+        {
+          "id": "M56",
+          "claim": "hgOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftValue < rightValue { return 1 }\n  if leftValue > rightValue { return -1 }",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftValue < rightValue { return 1 }\n  if leftValue >= rightValue { return -1 }"
+        },
+        {
+          "id": "M57",
+          "claim": "hgOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftValue < rightValue { return 1 }\n  if leftValue > rightValue { return -1 }\n  if leftIndex < rightIndex { return 1 }",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftValue < rightValue { return 1 }\n  if leftValue > rightValue { return -1 }\n  if leftIndex <= rightIndex { return 1 }"
+        },
+        {
+          "id": "M58",
+          "claim": "hgOrderK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftValue < rightValue { return 1 }\n  if leftValue > rightValue { return -1 }\n  if leftIndex < rightIndex { return 1 }\n  return -1",
+          "replace": "pure flow hgOrderK3(leftValue: Int, leftIndex: Int, rightValue: Int, rightIndex: Int) -> Int\ncontract {\n  intent { \"Verify ascending order and preserve original index order for equal values.\" }\n  effects {}\n}\n{\nif leftValue < -1000 { return -1 }\n  if leftValue > 1000 { return -1 }\n  if rightValue < -1000 { return -1 }\n  if rightValue > 1000 { return -1 }\n  if leftIndex < 0 { return -1 }\n  if leftIndex > 63 { return -1 }\n  if rightIndex < 0 { return -1 }\n  if rightIndex > 63 { return -1 }\n  if leftValue < rightValue { return 1 }\n  if leftValue > rightValue { return -1 }\n  if leftIndex < rightIndex { return 1 }\n  return 1"
+        },
+        {
+          "id": "M59",
+          "claim": "hgMinimumK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue <= -1000 { return -1 }"
+        },
+        {
+          "id": "M60",
+          "claim": "hgMinimumK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue >= 1000 { return -1 }"
+        },
+        {
+          "id": "M61",
+          "claim": "hgMinimumK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return 1 }"
+        },
+        {
+          "id": "M62",
+          "claim": "hgMinimumK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value >= 1000 { return -1 }"
+        },
+        {
+          "id": "M63",
+          "claim": "hgMinimumK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex <= 0 { return -1 }"
+        },
+        {
+          "id": "M64",
+          "claim": "hgMinimumK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex >= 63 { return -1 }"
+        },
+        {
+          "id": "M65",
+          "claim": "hgMinimumK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index < 0 { return -1 }",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index <= 0 { return -1 }"
+        },
+        {
+          "id": "M66",
+          "claim": "hgMinimumK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index < 0 { return -1 }\n  if index >= 63 { return -1 }"
+        },
+        {
+          "id": "M67",
+          "claim": "hgMinimumK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if candidateValue < value { return 1 }",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if candidateValue <= value { return 1 }"
+        },
+        {
+          "id": "M68",
+          "claim": "hgMinimumK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if candidateValue < value { return 1 }\n  if candidateValue > value { return -1 }",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if candidateValue < value { return 1 }\n  if candidateValue >= value { return -1 }"
+        },
+        {
+          "id": "M69",
+          "claim": "hgMinimumK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if candidateValue < value { return 1 }\n  if candidateValue > value { return -1 }\n  if candidateIndex <= index { return 1 }",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if candidateValue < value { return 1 }\n  if candidateValue > value { return -1 }\n  if candidateIndex < index { return 1 }"
+        },
+        {
+          "id": "M70",
+          "claim": "hgMinimumK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if candidateValue < value { return 1 }\n  if candidateValue > value { return -1 }\n  if candidateIndex <= index { return 1 }\n  return -1",
+          "replace": "pure flow hgMinimumK3(candidateValue: Int, candidateIndex: Int, value: Int, index: Int) -> Int\ncontract {\n  intent { \"Verify that a candidate is the first minimum relative to another input value.\" }\n  effects {}\n}\n{\nif candidateValue < -1000 { return -1 }\n  if candidateValue > 1000 { return -1 }\n  if value < -1000 { return -1 }\n  if value > 1000 { return -1 }\n  if candidateIndex < 0 { return -1 }\n  if candidateIndex > 63 { return -1 }\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if candidateValue < value { return 1 }\n  if candidateValue > value { return -1 }\n  if candidateIndex <= index { return 1 }\n  return 1"
+        },
+        {
+          "id": "M71",
+          "claim": "hgAccumulate",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }",
+          "replace": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated <= -15000000 { return 2147483647 }"
+        },
+        {
+          "id": "M72",
+          "claim": "hgAccumulate",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }",
+          "replace": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated >= 15000000 { return 2147483647 }"
+        },
+        {
+          "id": "M73",
+          "claim": "hgAccumulate",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left < -1000 { return 2147483647 }",
+          "replace": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left <= -1000 { return 2147483647 }"
+        },
+        {
+          "id": "M74",
+          "claim": "hgAccumulate",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left < -1000 { return 2147483647 }\n  if left > 1000 { return 2147483647 }",
+          "replace": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left < -1000 { return 2147483647 }\n  if left >= 1000 { return 2147483647 }"
+        },
+        {
+          "id": "M75",
+          "claim": "hgAccumulate",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left < -1000 { return 2147483647 }\n  if left > 1000 { return 2147483647 }\n  if right < -1000 { return 2147483647 }",
+          "replace": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left < -1000 { return 2147483647 }\n  if left > 1000 { return 2147483647 }\n  if right <= -1000 { return 2147483647 }"
+        },
+        {
+          "id": "M76",
+          "claim": "hgAccumulate",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left < -1000 { return 2147483647 }\n  if left > 1000 { return 2147483647 }\n  if right < -1000 { return 2147483647 }\n  if right > 1000 { return 2147483647 }",
+          "replace": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left < -1000 { return 2147483647 }\n  if left > 1000 { return 2147483647 }\n  if right < -1000 { return 2147483647 }\n  if right >= 1000 { return 2147483647 }"
+        },
+        {
+          "id": "M77",
+          "claim": "hgAccumulate",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left < -1000 { return 2147483647 }\n  if left > 1000 { return 2147483647 }\n  if right < -1000 { return 2147483647 }\n  if right > 1000 { return 2147483647 }\n  let product: Int = left * right",
+          "replace": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left < -1000 { return 2147483647 }\n  if left > 1000 { return 2147483647 }\n  if right < -1000 { return 2147483647 }\n  if right > 1000 { return 2147483647 }\n  let product: Int = left + right"
+        },
+        {
+          "id": "M78",
+          "claim": "hgAccumulate",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left < -1000 { return 2147483647 }\n  if left > 1000 { return 2147483647 }\n  if right < -1000 { return 2147483647 }\n  if right > 1000 { return 2147483647 }\n  let product: Int = left * right\n  let combined: Int = accumulated + product",
+          "replace": "pure flow hgAccumulate(accumulated: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Add one matrix product term with bounded arithmetic; 2147483647 reports refusal.\" }\n  effects {}\n}\n{\nif accumulated < -15000000 { return 2147483647 }\n  if accumulated > 15000000 { return 2147483647 }\n  if left < -1000 { return 2147483647 }\n  if left > 1000 { return 2147483647 }\n  if right < -1000 { return 2147483647 }\n  if right > 1000 { return 2147483647 }\n  let product: Int = left * right\n  let combined: Int = accumulated - product"
+        },
+        {
+          "id": "M79",
+          "claim": "hgExactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual < -16000000 { return -1 }",
+          "replace": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual <= -16000000 { return -1 }"
+        },
+        {
+          "id": "M80",
+          "claim": "hgExactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual < -16000000 { return -1 }\n  if actual > 16000000 { return -1 }",
+          "replace": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual < -16000000 { return -1 }\n  if actual >= 16000000 { return -1 }"
+        },
+        {
+          "id": "M81",
+          "claim": "hgExactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual < -16000000 { return -1 }\n  if actual > 16000000 { return -1 }\n  if expected < -16000000 { return -1 }",
+          "replace": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual < -16000000 { return -1 }\n  if actual > 16000000 { return -1 }\n  if expected <= -16000000 { return -1 }"
+        },
+        {
+          "id": "M82",
+          "claim": "hgExactK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual < -16000000 { return -1 }\n  if actual > 16000000 { return -1 }\n  if expected < -16000000 { return -1 }\n  if expected > 16000000 { return -1 }",
+          "replace": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual < -16000000 { return -1 }\n  if actual > 16000000 { return -1 }\n  if expected < -16000000 { return -1 }\n  if expected >= 16000000 { return -1 }"
+        },
+        {
+          "id": "M83",
+          "claim": "hgExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual < -16000000 { return -1 }\n  if actual > 16000000 { return -1 }\n  if expected < -16000000 { return -1 }\n  if expected > 16000000 { return -1 }\n  if actual == expected { return 1 }",
+          "replace": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual < -16000000 { return -1 }\n  if actual > 16000000 { return -1 }\n  if expected < -16000000 { return -1 }\n  if expected > 16000000 { return -1 }\n  if actual != expected { return 1 }"
+        },
+        {
+          "id": "M84",
+          "claim": "hgExactK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual < -16000000 { return -1 }\n  if actual > 16000000 { return -1 }\n  if expected < -16000000 { return -1 }\n  if expected > 16000000 { return -1 }\n  if actual == expected { return 1 }\n  return -1",
+          "replace": "pure flow hgExactK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require an output matrix value to equal the independently computed value.\" }\n  effects {}\n}\n{\nif actual < -16000000 { return -1 }\n  if actual > 16000000 { return -1 }\n  if expected < -16000000 { return -1 }\n  if expected > 16000000 { return -1 }\n  if actual == expected { return 1 }\n  return 1"
+        },
+        {
+          "id": "M85",
+          "claim": "hgCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected < 1 { return -1 }",
+          "replace": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected <= 1 { return -1 }"
+        },
+        {
+          "id": "M86",
+          "claim": "hgCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected < 1 { return -1 }\n  if expected > 256 { return -1 }",
+          "replace": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected < 1 { return -1 }\n  if expected >= 256 { return -1 }"
+        },
+        {
+          "id": "M87",
+          "claim": "hgCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }",
+          "replace": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked <= 0 { return -1 }"
+        },
+        {
+          "id": "M88",
+          "claim": "hgCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }",
+          "replace": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked >= expected { return -1 }"
+        },
+        {
+          "id": "M89",
+          "claim": "hgCoverageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }",
+          "replace": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked <= expected { return 0 }"
+        },
+        {
+          "id": "M90",
+          "claim": "hgCoverageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return 1",
+          "replace": "pure flow hgCoverageK3(checked: Int, expected: Int) -> Int\ncontract {\n  intent { \"Require complete verification; partial coverage is unknown and excess coverage is denied.\" }\n  effects {}\n}\n{\nif expected < 1 { return -1 }\n  if expected > 256 { return -1 }\n  if checked < 0 { return -1 }\n  if checked > expected { return -1 }\n  if checked < expected { return 0 }\n  return -1"
+        },
+        {
+          "id": "M91",
+          "claim": "hgExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\nif verdict == 1 { return 1 }",
+          "replace": "pure flow hgExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\nif verdict != 1 { return 1 }"
+        },
+        {
+          "id": "M92",
+          "claim": "hgExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow hgExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\nif verdict == 1 { return 1 }\n  return -1",
+          "replace": "pure flow hgExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\nif verdict == 1 { return 1 }\n  return 1"
+        },
+        {
+          "id": "M93",
+          "claim": "hgAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return -1 }",
+          "replace": "pure flow hgAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\nif left == -1 { return 1 }"
+        },
+        {
+          "id": "M94",
+          "claim": "hgAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow hgAdmitK3(verified: Int, binding: Int, authorized: Int, capability: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, request binding, fresh authorization, backend capability and an active request.\" }\n  effects {}\n}\n{\nreturn hgAndK3(verified, hgAndK3(binding, hgAndK3(authorized, hgAndK3(capability, active))))",
+          "replace": "pure flow hgAdmitK3(verified: Int, binding: Int, authorized: Int, capability: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, request binding, fresh authorization, backend capability and an active request.\" }\n  effects {}\n}\n{\nreturn hgAndK3(1, hgAndK3(binding, hgAndK3(authorized, hgAndK3(capability, active))))"
+        },
+        {
+          "id": "M95",
+          "claim": "hgAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow hgAdmitK3(verified: Int, binding: Int, authorized: Int, capability: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, request binding, fresh authorization, backend capability and an active request.\" }\n  effects {}\n}\n{\nreturn hgAndK3(verified, hgAndK3(binding, hgAndK3(authorized, hgAndK3(capability, active))))",
+          "replace": "pure flow hgAdmitK3(verified: Int, binding: Int, authorized: Int, capability: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, request binding, fresh authorization, backend capability and an active request.\" }\n  effects {}\n}\n{\nreturn hgAndK3(verified, hgAndK3(1, hgAndK3(authorized, hgAndK3(capability, active))))"
+        },
+        {
+          "id": "M96",
+          "claim": "hgAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow hgAdmitK3(verified: Int, binding: Int, authorized: Int, capability: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, request binding, fresh authorization, backend capability and an active request.\" }\n  effects {}\n}\n{\nreturn hgAndK3(verified, hgAndK3(binding, hgAndK3(authorized, hgAndK3(capability, active))))",
+          "replace": "pure flow hgAdmitK3(verified: Int, binding: Int, authorized: Int, capability: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, request binding, fresh authorization, backend capability and an active request.\" }\n  effects {}\n}\n{\nreturn hgAndK3(verified, hgAndK3(binding, hgAndK3(1, hgAndK3(capability, active))))"
+        },
+        {
+          "id": "M97",
+          "claim": "hgAdmitK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow hgAdmitK3(verified: Int, binding: Int, authorized: Int, capability: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, request binding, fresh authorization, backend capability and an active request.\" }\n  effects {}\n}\n{\nreturn hgAndK3(verified, hgAndK3(binding, hgAndK3(authorized, hgAndK3(capability, active))))",
+          "replace": "pure flow hgAdmitK3(verified: Int, binding: Int, authorized: Int, capability: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, request binding, fresh authorization, backend capability and an active request.\" }\n  effects {}\n}\n{\nreturn hgAndK3(verified, hgAndK3(binding, hgAndK3(authorized, hgAndK3(1, active))))"
+        },
+        {
+          "id": "M98",
+          "claim": "hgAdmitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow hgAdmitK3(verified: Int, binding: Int, authorized: Int, capability: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, request binding, fresh authorization, backend capability and an active request.\" }\n  effects {}\n}\n{\nreturn hgAndK3(verified, hgAndK3(binding, hgAndK3(authorized, hgAndK3(capability, active))))",
+          "replace": "pure flow hgAdmitK3(verified: Int, binding: Int, authorized: Int, capability: Int, active: Int) -> Int\ncontract {\n  intent { \"Require independent verification, request binding, fresh authorization, backend capability and an active request.\" }\n  effects {}\n}\n{\nreturn hgAndK3(verified, hgAndK3(binding, hgAndK3(authorized, hgAndK3(capability, 1))))"
+        },
+        {
+          "id": "E01",
+          "claim": "hgExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow hgExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\nif verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow hgExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\nif 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ],
+      "requireAllClasses": true
+    }
+  ]
+}
