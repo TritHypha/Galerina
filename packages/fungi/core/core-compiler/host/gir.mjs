@@ -11,6 +11,7 @@ import { createGirContractMetadataReader } from "../../gir-contract-metadata/hos
 import { createGirContractSetsReader } from "../../gir-contract-sets/host/index.mjs";
 import { createGirContractContentReader } from "../../gir-contract-content/host/index.mjs";
 import { checkResponseDenials } from "../../response-denial/host/index.mjs";
+import { assertAccessScope } from "../../module-access-scope/host/index.mjs";
 
 export const GIR_SCHEMA_VERSION = "fungi.gir.v1";
 
@@ -612,6 +613,7 @@ function accessContent(node) {
 }
 
 export function emitGIR(ast, flows, effectResults, opts = {}) {
+  assertAccessScope(ast);
   // Access blocks may also appear outside a contract, including at module level.
   const pending = [ast];
   while (pending.length > 0) {

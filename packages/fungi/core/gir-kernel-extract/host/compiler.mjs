@@ -4,6 +4,7 @@ import { compileSource } from "../../core-compiler/host/pipeline.mjs";
 import { computeGIRHash } from "../../core-compiler/host/gir.mjs";
 import { upgradeGirV1ToV2, computeGIRV2Hash } from "../../core-compiler/host/gir-v2.mjs";
 import { verifyGirV2ContractContent } from "../../gir-contract-content/host/index.mjs";
+import { findUnscopedAccess, hasUnscopedGirAccess } from "../../module-access-scope/host/index.mjs";
 
 export const sha256 = bytes => createHash("sha256").update(bytes).digest("hex");
 export const MIN = -2147483648;
@@ -91,7 +92,9 @@ export async function compileProblem(policy, problem) {
   if (!gir || gir.schemaVersion !== "fungi.gir.v1" || compiled.girHash !== computeGIRHash(gir)) {
     refuse(-1, "compiler-binding-mismatch");
   }
+  if (hasUnscopedGirAccess(gir) || findUnscopedAccess(compiled.ast).length > 0) refuse(-1, "module-access-refused");
   const v2 = upgradeGirV1ToV2(gir);
+  if (hasUnscopedGirAccess(v2)) refuse(-1, "module-access-refused");
   if (v2.schemaVersion !== "fungi.gir.v2" || v2.sourceV1Hash !== compiled.girHash) {
     refuse(-1, "compiler-binding-mismatch");
   }

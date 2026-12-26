@@ -23,6 +23,7 @@ import { createResponseContractReader } from "../../response-contract/host/index
 import { createNestedContractReader } from "../../nested-contract/host/index.mjs";
 import { createContractSectionContentReader } from "../../contract-section-content/host/index.mjs";
 import { createAccessSecretsContractReader } from "../../access-secrets-contract/host/index.mjs";
+import { findUnscopedAccess } from "../../module-access-scope/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -325,7 +326,14 @@ class Parser {
                 children.push(decl);
             }
         }
-        return { kind: "program", location: loc, children };
+        const program = { kind: "program", location: loc, children };
+        for (const node of findUnscopedAccess(program)) {
+            this.emit("FUNGI-CONTRACT-028", "ACCESS_SCOPE_REFUSED",
+                "Access declarations are only documented for flows and plugin import contracts; module-level or otherwise unscoped access is refused.",
+                node.location ?? loc,
+                "Move the access block to the flow whose capabilities it restricts.");
+        }
+        return program;
     }
     parseDeclaration() {
         const tok = this.current();

@@ -1,0 +1,350 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "module-access-scope",
+      "source": "module_access_scope.fungi",
+      "tests": [
+        {
+          "flow": "maScopeK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maUpgradeK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maExitK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maScopeK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maUpgradeK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maScopeK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maUpgradeK3",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "maExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maScopeK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "maUpgradeK3",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "maScopeK3",
+          "args": [
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "maUpgradeK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maScopeK3",
+          "args": [
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maUpgradeK3",
+          "args": [
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maExitK3",
+          "args": [
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maScopeK3",
+          "args": [
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maUpgradeK3",
+          "args": [
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maExitK3",
+          "args": [
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maScopeK3",
+          "args": [
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "maUpgradeK3",
+          "args": [
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maExitK3",
+          "args": [
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maScopeK3",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maUpgradeK3",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maExitK3",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maScopeK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maUpgradeK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maExitK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maScopeK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maUpgradeK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "maExitK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "maScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  if scope == 2 { return 1 }\n  if scope == 5 { return 1 }\n  if scope == 3 { return -1 }\n  return -1\n}\n\n",
+          "replace": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return -1 }\n  if scope == 2 { return 1 }\n  if scope == 5 { return 1 }\n  if scope == 3 { return -1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M2",
+          "claim": "maScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  if scope == 2 { return 1 }\n  if scope == 5 { return 1 }\n  if scope == 3 { return -1 }\n  return -1\n}\n\n",
+          "replace": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  \n  if scope == 5 { return 1 }\n  if scope == 3 { return -1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M3",
+          "claim": "maScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  if scope == 2 { return 1 }\n  if scope == 5 { return 1 }\n  if scope == 3 { return -1 }\n  return -1\n}\n\n",
+          "replace": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  if scope == 2 { return 1 }\n  \n  if scope == 3 { return -1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M4",
+          "claim": "maScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  if scope == 2 { return 1 }\n  if scope == 5 { return 1 }\n  if scope == 3 { return -1 }\n  return -1\n}\n\n",
+          "replace": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  if scope == 2 { return 1 }\n  if scope == 5 { return 1 }\n  if scope == 3 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M5",
+          "claim": "maScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  if scope == 2 { return 1 }\n  if scope == 5 { return 1 }\n  if scope == 3 { return -1 }\n  return -1\n}\n\n",
+          "replace": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  if scope == 2 { return 1 }\n  if scope >= 4 { return 1 }\n  if scope == 3 { return -1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M6",
+          "claim": "maScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  if scope == 2 { return 1 }\n  if scope == 5 { return 1 }\n  if scope == 3 { return -1 }\n  return -1\n}\n\n",
+          "replace": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope <= 1 { return 1 }\n  if scope == 2 { return 1 }\n  if scope == 5 { return 1 }\n  if scope == 3 { return -1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M7",
+          "claim": "maScopeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  if scope == 2 { return 1 }\n  if scope == 5 { return 1 }\n  if scope == 3 { return -1 }\n  return -1\n}\n\n",
+          "replace": "pure flow maScopeK3(scope: Int) -> Int\ncontract {\n  intent { \"Admit access declarations only on flows, in flow contracts, or in plugin import contracts.\" }\n  effects {}\n}\n{\n  if scope == 1 { return 1 }\n  if scope == 2 { return 1 }\n  if scope == 5 { return 1 }\n  if scope == 3 { return -1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M8",
+          "claim": "maUpgradeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maUpgradeK3(moduleAccess: Int) -> Int\ncontract {\n  intent { \"Refuse serialized GIR that carries module-level access restrictions.\" }\n  effects {}\n}\n{\n  if moduleAccess == 0 { return 1 }\n  if moduleAccess == 1 { return -1 }\n  return -1\n}\n\n",
+          "replace": "pure flow maUpgradeK3(moduleAccess: Int) -> Int\ncontract {\n  intent { \"Refuse serialized GIR that carries module-level access restrictions.\" }\n  effects {}\n}\n{\n  if moduleAccess == 0 { return -1 }\n  if moduleAccess == 1 { return -1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M9",
+          "claim": "maUpgradeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maUpgradeK3(moduleAccess: Int) -> Int\ncontract {\n  intent { \"Refuse serialized GIR that carries module-level access restrictions.\" }\n  effects {}\n}\n{\n  if moduleAccess == 0 { return 1 }\n  if moduleAccess == 1 { return -1 }\n  return -1\n}\n\n",
+          "replace": "pure flow maUpgradeK3(moduleAccess: Int) -> Int\ncontract {\n  intent { \"Refuse serialized GIR that carries module-level access restrictions.\" }\n  effects {}\n}\n{\n  if moduleAccess == 0 { return 1 }\n  if moduleAccess == 1 { return 1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M10",
+          "claim": "maUpgradeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maUpgradeK3(moduleAccess: Int) -> Int\ncontract {\n  intent { \"Refuse serialized GIR that carries module-level access restrictions.\" }\n  effects {}\n}\n{\n  if moduleAccess == 0 { return 1 }\n  if moduleAccess == 1 { return -1 }\n  return -1\n}\n\n",
+          "replace": "pure flow maUpgradeK3(moduleAccess: Int) -> Int\ncontract {\n  intent { \"Refuse serialized GIR that carries module-level access restrictions.\" }\n  effects {}\n}\n{\n  if moduleAccess <= 0 { return 1 }\n  if moduleAccess == 1 { return -1 }\n  return -1\n}\n\n"
+        },
+        {
+          "id": "M11",
+          "claim": "maUpgradeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maUpgradeK3(moduleAccess: Int) -> Int\ncontract {\n  intent { \"Refuse serialized GIR that carries module-level access restrictions.\" }\n  effects {}\n}\n{\n  if moduleAccess == 0 { return 1 }\n  if moduleAccess == 1 { return -1 }\n  return -1\n}\n\n",
+          "replace": "pure flow maUpgradeK3(moduleAccess: Int) -> Int\ncontract {\n  intent { \"Refuse serialized GIR that carries module-level access restrictions.\" }\n  effects {}\n}\n{\n  if moduleAccess == 0 { return 1 }\n  if moduleAccess == 1 { return -1 }\n  return 1\n}\n\n"
+        },
+        {
+          "id": "M12",
+          "claim": "maExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow maExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "maExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow maExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow maExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return 1\n  }\n}\n"
+        }
+      ],
+      "requireAllClasses": false
+    }
+  ]
+}

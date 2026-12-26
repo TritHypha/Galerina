@@ -245,6 +245,7 @@ function isolatedRoot() {
   fs.cpSync(path.resolve(ROOT, "..", "nested-contract"), path.join(core, "nested-contract"), { recursive: true });
   fs.cpSync(path.resolve(ROOT, "..", "contract-section-content"), path.join(core, "contract-section-content"), { recursive: true });
   fs.cpSync(path.resolve(ROOT, "..", "access-secrets-contract"), path.join(core, "access-secrets-contract"), { recursive: true });
+  fs.cpSync(path.resolve(ROOT, "..", "module-access-scope"), path.join(core, "module-access-scope"), { recursive: true });
   const build = path.join(dest, "wasm", "build-admission.mjs");
   const text = fs.readFileSync(build, "utf8");
   const legacy = ["..", "..", "..", "..", "..", ["packages", "ts"].join("-"), "galerina-core-compiler", "dist", "index.js"].join("/");

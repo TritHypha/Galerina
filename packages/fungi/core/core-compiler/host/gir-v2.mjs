@@ -4,6 +4,7 @@
 // Pure zero-trust host adapter: 0 JS regexes, 0 internal Set/Map, null-prototype tables, no legacy TS imports.
 import { createHash } from "node:crypto";
 import { createGirContractContentUpgradeCheck } from "../../gir-contract-content/host/index.mjs";
+import { assertNoModuleAccessInGir, hasUnscopedGirAccess } from "../../module-access-scope/host/index.mjs";
 import { girV2Policy, withStagedUtf16, isMapSnapshot, mapSnapshot, b } from "./_k3.mjs";
 import {
   GIR_SCHEMA_VERSION,
@@ -241,6 +242,7 @@ function countV2NodesOnProgram(girV2) {
 
 export function validateGirV2ProgramInvariantsK3(girV2) {
   if (!girV2 || typeof girV2 !== "object") return 0;
+  if (hasUnscopedGirAccess(girV2)) return -1;
   const schemaK3 = validateGirV2StrictSchemaVersionK3(girV2.schemaVersion);
   const hasFlows = Array.isArray(girV2.flows);
   const hasEntryPoints = Array.isArray(girV2.entryPoints);
@@ -311,6 +313,7 @@ export function upgradeGirV1ToV2(v1Gir) {
     );
   }
 
+  assertNoModuleAccessInGir(v1Gir);
   const checkContractContent = createGirContractContentUpgradeCheck();
   const upgradedFlows = v1Gir.flows.map((f) => {
     const cloned = cloneFlowPreservingSnapshots(f);
@@ -358,11 +361,13 @@ export function upgradeGirV1ToV2(v1Gir) {
   if (presK3 !== 1) {
     throw new Error("upgradeGirV1ToV2: preservation invariant failed (K3 verdict " + presK3 + ")");
   }
+  assertNoModuleAccessInGir(v2Gir);
   return v2Gir;
 }
 
 export function validateDowngradeEligibilityK3(v2Gir) {
   if (!v2Gir || typeof v2Gir !== "object") return 0;
+  if (hasUnscopedGirAccess(v2Gir)) return -1;
   const v2SchemaK3 = validateGirV2StrictSchemaVersionK3(v2Gir.schemaVersion);
   const regionCount = Array.isArray(v2Gir.regions) ? v2Gir.regions.length : -1;
   const linkTableCount = Array.isArray(v2Gir.linkTable) ? v2Gir.linkTable.length : -1;

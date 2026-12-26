@@ -1,0 +1,23 @@
+{
+  "schema": "galerina.module-access-scope.v1",
+  "imports": 0,
+  "exports": [
+    "maScopeK3",
+    "maUpgradeK3",
+    "maExitK3"
+  ],
+  "artifacts": {
+    "src/module_access_scope.fungi": {
+      "bytes": 1011,
+      "sha256": "6115da942bdf5d1c5c173a802e722db39e6dfd3ac13527ca75014f8ea9ee21f3"
+    },
+    "wasm/module_access_scope.wat": {
+      "bytes": 1318,
+      "sha256": "c290ea1fd92a9affb8ec65d886b32685d70c57e460df5c4d928bfed10e123538"
+    },
+    "wasm/module_access_scope.wasm": {
+      "bytes": 176,
+      "sha256": "b15b0090ace220f9fc13f960c96bcb8bf006919605ddd9e9b62d4abf9a9fb176"
+    }
+  }
+}
