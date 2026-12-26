@@ -1,0 +1,276 @@
+@version 1
+
+/// Slice 28: verified dense br_table lowering for K3 and enum matches.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. Runtime guards are always retained.
+/// Kinds: 1 K3, 2 enum. Modes: 1 dense br_table, 2 retained linear comparisons.
+
+pure flow dsAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow dsCountK3(count: Int, minimum: Int, maximum: Int) -> Int
+contract {
+  intent { "Require a collection size or budget within its declared bounds." }
+  effects {}
+}
+{
+  if minimum < 0 { return -1 }
+  if maximum < minimum { return -1 }
+  if count < minimum { return -1 }
+  if count > maximum { return -1 }
+  return 1
+}
+
+pure flow dsKeyK3(kind: Int, key: Int) -> Int
+contract {
+  intent { "Allow only K3 values for K3 matches and any signed integer for enum matches." }
+  effects {}
+}
+{
+  match kind {
+    1 => {
+      if key == -1 { return 1 }
+      if key == 0 { return 1 }
+      if key == 1 { return 1 }
+      return -1
+    }
+    2 => return 1
+    _ => return -1
+  }
+}
+
+pure flow dsDistinctK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Deny duplicate match keys." }
+  effects {}
+}
+{
+  if left == right { return -1 }
+  return 1
+}
+
+pure flow dsTargetK3(destination: Int, count: Int) -> Int
+contract {
+  intent { "Require a branch destination inside the declared terminal exits." }
+  effects {}
+}
+{
+  if count < 1 { return -1 }
+  if count > 32 { return -1 }
+  if destination < 0 { return -1 }
+  if destination >= count { return -1 }
+  return 1
+}
+
+pure flow dsTerminalK3(verdict: Int, value: Int) -> Int
+contract {
+  intent { "Require a K3 terminal exit and withhold payload values on refusal." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  if verdict == 0 {
+    if value == 0 { return 1 }
+    return -1
+  }
+  if verdict == -1 {
+    if value == 0 { return 1 }
+    return -1
+  }
+  return -1
+}
+
+pure flow dsK3RouteK3(key: Int, verdict: Int) -> Int
+contract {
+  intent { "Preserve K3 denial, unknown withholding and verified proceeding." }
+  effects {}
+}
+{
+  if key == 1 {
+    if verdict == 1 { return 1 }
+    return -1
+  }
+  if key == 0 {
+    if verdict == 0 { return 1 }
+    return -1
+  }
+  if key == -1 {
+    if verdict == -1 { return 1 }
+    return -1
+  }
+  return -1
+}
+
+pure flow dsFallbackK3(kind: Int, verdict: Int) -> Int
+contract {
+  intent { "Require a non-proceeding default; malformed K3 input must be denied." }
+  effects {}
+}
+{
+  match kind {
+    1 => {
+      if verdict == -1 { return 1 }
+      return -1
+    }
+    2 => {
+      if verdict == -1 { return 1 }
+      if verdict == 0 { return 1 }
+      return -1
+    }
+    _ => return -1
+  }
+}
+
+pure flow dsPlanK3(optimization: Int, cases: Int, span: Int, remaining: Int) -> Int
+contract {
+  intent { "Use a dense table only with verified optimization evidence and sufficient table budget." }
+  effects {}
+}
+{
+  if optimization < -1 { return -1 }
+  if optimization > 1 { return -1 }
+  if cases < 1 { return -1 }
+  if cases > 32 { return -1 }
+  if span < 1 { return -1 }
+  if remaining < 0 { return -1 }
+  if remaining > 64 { return -1 }
+  if optimization != 1 { return 0 }
+  if cases < 2 { return 0 }
+  if span > 32 { return 0 }
+  if span > remaining { return 0 }
+  return 1
+}
+
+pure flow dsModeK3(plan: Int, claimed: Int) -> Int
+contract {
+  intent { "Require the certificate mode to match the independently computed lowering plan." }
+  effects {}
+}
+{
+  match plan {
+    1 => {
+      if claimed == 1 { return 1 }
+      return -1
+    }
+    0 => {
+      if claimed == 2 { return 1 }
+      return -1
+    }
+    _ => return -1
+  }
+}
+
+pure flow dsSameK3(expected: Int, actual: Int) -> Int
+contract {
+  intent { "Require exact preservation of a base, key or branch destination." }
+  effects {}
+}
+{
+  if expected == actual { return 1 }
+  return -1
+}
+
+pure flow dsPositionK3(base: Int, slot: Int, key: Int) -> Int
+contract {
+  intent { "Require a dense table slot to represent the exact signed integer key." }
+  effects {}
+}
+{
+  if slot < 0 { return -1 }
+  if slot > 31 { return -1 }
+  if key < base { return -1 }
+  if base >= 0 {
+    if key - base == slot { return 1 }
+    return -1
+  }
+  if key < 0 {
+    if key - base == slot { return 1 }
+    return -1
+  }
+  if key > 31 { return -1 }
+  if base < -31 { return -1 }
+  if key - base == slot { return 1 }
+  return -1
+}
+
+pure flow dsBudgetK3(used: Int, budget: Int) -> Int
+contract {
+  intent { "Require dense table entries to stay within the declared budget." }
+  effects {}
+}
+{
+  if budget < 0 { return -1 }
+  if budget > 64 { return -1 }
+  if used < 0 { return -1 }
+  if used > budget { return -1 }
+  return 1
+}
+
+pure flow dsCoverageK3(checked: Int, expected: Int) -> Int
+contract {
+  intent { "Require complete certificate coverage; partial coverage is unknown." }
+  effects {}
+}
+{
+  if expected < 0 { return -1 }
+  if expected > 32 { return -1 }
+  if checked < 0 { return -1 }
+  if checked > expected { return -1 }
+  if checked < expected { return 0 }
+  return 1
+}
+
+pure flow dsOptimizedK3(count: Int) -> Int
+contract {
+  intent { "Withhold optimization success when no switch uses a dense table." }
+  effects {}
+}
+{
+  if count < 0 { return -1 }
+  if count > 8 { return -1 }
+  if count == 0 { return 0 }
+  return 1
+}
+
+pure flow dsActiveK3(cancelled: Int) -> Int
+contract {
+  intent { "Withhold a cancelled request." }
+  effects {}
+}
+{
+  if cancelled == 1 { return -1 }
+  if cancelled == 0 { return 1 }
+  return -1
+}
+
+pure flow dsAdmitK3(verified: Int, binding: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require verification, binding, fresh authorization and an active request before releasing a lowering." }
+  effects {}
+}
+{
+  return dsAndK3(verified, dsAndK3(binding, dsAndK3(authorized, active)))
+}
+
+pure flow dsExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}

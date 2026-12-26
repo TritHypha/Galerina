@@ -1,0 +1,40 @@
+{
+  "schema": "galerina.dense-switch.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "dsAndK3",
+    "dsCountK3",
+    "dsKeyK3",
+    "dsDistinctK3",
+    "dsTargetK3",
+    "dsTerminalK3",
+    "dsK3RouteK3",
+    "dsFallbackK3",
+    "dsPlanK3",
+    "dsModeK3",
+    "dsSameK3",
+    "dsPositionK3",
+    "dsBudgetK3",
+    "dsCoverageK3",
+    "dsOptimizedK3",
+    "dsActiveK3",
+    "dsAdmitK3",
+    "dsExitK3"
+  ],
+  "artifacts": {
+    "src/dense_switch.fungi": {
+      "bytes": 6223,
+      "sha256": "a0e1043568dd009d33eae197ea4055397e86d07ee519c112a9f1e074b47281b7"
+    },
+    "wasm/dense_switch.wat": {
+      "bytes": 15579,
+      "sha256": "8efd96b6ee6206a8337c5e8f845e769adf1ea8abb705a3be8393280eb434c9d2"
+    },
+    "wasm/dense_switch.wasm": {
+      "bytes": 1505,
+      "sha256": "e0cfdc16ccffaaa7e09b6ecc4dc98b456ccb40377d202baaf90a5b97875b1146"
+    }
+  }
+}
