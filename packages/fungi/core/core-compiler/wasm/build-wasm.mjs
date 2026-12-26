@@ -22,6 +22,8 @@ const MODULES = [
   "compiler_i32_range",
   "compiler_type_policy",
   "compiler_value_state",
+  "compiler_gir_policy",
+  "compiler_gir_lowering",
 ];
 
 function sha256(buf) {

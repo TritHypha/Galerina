@@ -767,6 +767,86 @@
       "satisfiesSinkStateK3",
       "affineSecretLeaseVerdictK3",
       "declassifierShadowVerdictK3"
+    ],
+    "compiler_gir_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "unitAt",
+      "notBit",
+      "addSmall",
+      "bitIf",
+      "eqInt",
+      "orBit",
+      "andBit",
+      "stepWhile",
+      "eq2",
+      "eq3",
+      "eq4",
+      "eq5",
+      "eq6",
+      "eq8",
+      "girSchemaVersionK3",
+      "loweringSchemaVersionId",
+      "classifyGirExprKind",
+      "classifyFlowDeclKind",
+      "classifyGovernedSecureFloor",
+      "validateFlowPosture",
+      "effectToCapabilityId",
+      "girEffectEnvelopeK3",
+      "girProofVerdictK3",
+      "isPhotonicFloatElement",
+      "girTensorCompatMask",
+      "girTargetAffinityMode",
+      "classifyFaultSignal",
+      "coerceFaultActionId",
+      "validateGirProgramInvariantsK3",
+      "validateWasmImportStringK3"
+    ],
+    "compiler_gir_lowering": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "unitAt",
+      "eqInt",
+      "notBit",
+      "andBit",
+      "orBit",
+      "keepUnless",
+      "subSmall",
+      "addSmall",
+      "stepWhile",
+      "stepDownWhile",
+      "eq2",
+      "eq3",
+      "eq4",
+      "eq5",
+      "eq6",
+      "eq7",
+      "isAsciiSpace",
+      "isIdentStart",
+      "isIdentPart",
+      "isDigitForRadix",
+      "typedArrayElementId",
+      "isGenericFlowQualifier",
+      "isFusableTensorOp",
+      "fusionGroupEligibleK3",
+      "classifyLazyIteratorOp",
+      "isZeroAllocIteratorOp",
+      "lazyChainFusableK3",
+      "skipSpaces",
+      "trimEndSpaces",
+      "stripProtectedIf",
+      "stripRedactedIf",
+      "stripUnsafeIf",
+      "stripSafeIf",
+      "scanIdentEnd",
+      "stripQualifiers",
+      "numericBaseTypeStart",
+      "numericBaseTypeEnd",
+      "classifyNumericScalarTier",
+      "isFastTierUnlowerable",
+      "isSyncTierUnlowerableSignature",
+      "detectIntRadix",
+      "validateIntLiteralSyntax"
     ]
   },
   "artifacts": {
@@ -925,6 +1005,30 @@
     "wasm/compiler_value_state.wasm": {
       "bytes": 17668,
       "sha256": "461849d67b43276f1b985e38ca7283402cd63d7ac290afdbc44215acad0dfe23"
+    },
+    "src/compiler_gir_policy.fungi": {
+      "bytes": 19411,
+      "sha256": "4ab47ce20ff6ed754b493055da81d6be0f67c39b9fae4757213eeaaf262a349b"
+    },
+    "wasm/compiler_gir_policy.wat": {
+      "bytes": 53701,
+      "sha256": "0df4cb9b8c2d431c7fe8336a8f27ecc6837e5546fe27d898d1bf288f51c2f352"
+    },
+    "wasm/compiler_gir_policy.wasm": {
+      "bytes": 6055,
+      "sha256": "b4c62ba8c5345d900878c08b0f7a574654cbc62f9265b0117708487e4737bb6f"
+    },
+    "src/compiler_gir_lowering.fungi": {
+      "bytes": 19760,
+      "sha256": "cf5d35850eafd9b99caf0692ebc3bb8406941395f40cedfbd4e86732c31188ba"
+    },
+    "wasm/compiler_gir_lowering.wat": {
+      "bytes": 55459,
+      "sha256": "4c51f82b422c432e62aa434b561b7b56949aebacf6f361db9ab235f5de53f0b9"
+    },
+    "wasm/compiler_gir_lowering.wasm": {
+      "bytes": 5779,
+      "sha256": "0322aff33890ee312f2ab472a8feca24f850cec0fe7de879c0ca19e4181d6d5a"
     }
   }
 }

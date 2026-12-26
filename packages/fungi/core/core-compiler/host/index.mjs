@@ -340,3 +340,51 @@ export {
   affineSecretLeaseVerdictK3,
   declassifierShadowVerdictK3,
 } from "./value-state.mjs";
+
+// Stage 2 Slice 5 — GIR Lowering & IR Validation Kernels (WASM-backed)
+export {
+  GIR_SCHEMA_VERSION,
+  EFFECT_TO_CAPABILITY,
+  validateGirSchemaVersionK3,
+  assertGirSchemaVersion,
+  classifyLoweringSchemaVersion,
+  girEffectEnvelopeK3,
+  girProofVerdictK3,
+  validateGirProgramInvariantsK3,
+  validateWasmImportStringK3,
+  wasmImportStringToWATImport,
+  decodeFlowDecl,
+  decodeFlowPosture,
+  isFlowDeclNamed,
+  declaredFlowName,
+  emitExpr,
+  emitGIR,
+  findNodes,
+  computeGIRHash,
+} from "./gir.mjs";
+
+export {
+  ELEMENT_TYPE_TO_TYPED_ARRAY,
+  buildTypedArrayLoweringPlan,
+  PRODUCTION_ERASURE,
+  DEV_ERASURE,
+  buildMonomorphisationPlan,
+  buildKernelFusionPlan,
+  buildLazyIteratorChain,
+} from "./lowering-plan.mjs";
+
+export {
+  I64_MIN,
+  I64_MAX,
+  U64_MIN,
+  U64_MAX,
+  BACKEND_UNLOWERABLE_SCALAR,
+  FAST_TIER_UNLOWERABLE_SCALAR,
+  SYNC_TIER_UNLOWERABLE_SIGNATURE_SCALAR,
+  numericBaseType,
+  isI64LiteralError,
+  parseI64Literal,
+  parseU64Literal,
+  flowDeclaresUnlowerable64,
+  flowDeclaresSyncTierUnlowerable,
+} from "./numeric-lowering.mjs";

@@ -1,0 +1,624 @@
+@version 1
+
+/// GIR schema version gates (BK-4/A4), expression/flow-decl classification, flow posture
+/// validation, effect-to-capability mapping, effect-envelope & G6 proof K3 verdicts,
+/// tensor compute compatibility bitmask, target affinity mode, fault-handler coercion,
+/// GIR program invariant validation, and WAT import-string validation for
+/// @galerina/core-compiler-fungi (Stage 2 Slice 5).
+/// Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-16 code unit at index i in staged slice (len <= 128), or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 128 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow notBit(a: Int) -> Int
+contract {
+  intent { "Return 1 iff a != 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 { return 0 }
+  return 1
+}
+
+pure flow addSmall(a: Int, delta: Int) -> Int
+contract {
+  intent { "Safely add bounded small integers in 0..1024." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 1024 { return 1024 }
+  if delta < 0 { return a }
+  if delta > 1024 { return 1024 }
+  return a + delta
+}
+
+pure flow bitIf(cond: Int, val: Int) -> Int
+contract {
+  intent { "Return val when cond == 1, else 0." }
+  effects {}
+}
+{
+  if cond == 1 { return val }
+  return 0
+}
+
+pure flow eqInt(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == b, else 0." }
+  effects {}
+}
+{
+  if a == b { return 1 }
+  return 0
+}
+
+pure flow orBit(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == 1 or b == 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 || b == 1 { return 1 }
+  return 0
+}
+
+pure flow andBit(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == 1 and b == 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 && b == 1 { return 1 }
+  return 0
+}
+
+pure flow stepWhile(i: Int, limit: Int, cont: Int) -> Int
+contract {
+  intent { "Advance i by 1 while cont == 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 129 }
+  if limit > 128 { return 129 }
+  if cont != 1 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return i + 1
+}
+
+pure flow eq2(base: Int, len: Int, off: Int, c0: Int, c1: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 2 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 126 { return 0 }
+  if unitAt(base, len, off) != c0 { return 0 }
+  if unitAt(base, len, off + 1) != c1 { return 0 }
+  return 1
+}
+
+pure flow eq3(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 3 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 125 { return 0 }
+  if unitAt(base, len, off) != c0 { return 0 }
+  if unitAt(base, len, off + 1) != c1 { return 0 }
+  if unitAt(base, len, off + 2) != c2 { return 0 }
+  return 1
+}
+
+pure flow eq4(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 4 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 124 { return 0 }
+  if unitAt(base, len, off) != c0 { return 0 }
+  if unitAt(base, len, off + 1) != c1 { return 0 }
+  if unitAt(base, len, off + 2) != c2 { return 0 }
+  if unitAt(base, len, off + 3) != c3 { return 0 }
+  return 1
+}
+
+pure flow eq5(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 5 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 123 { return 0 }
+  if eq4(base, len, off, c0, c1, c2, c3) != 1 { return 0 }
+  if unitAt(base, len, off + 4) != c4 { return 0 }
+  return 1
+}
+
+pure flow eq6(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 6 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 122 { return 0 }
+  if eq4(base, len, off, c0, c1, c2, c3) != 1 { return 0 }
+  if eq2(base, len, off + 4, c4, c5) != 1 { return 0 }
+  return 1
+}
+
+pure flow eq8(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int, c7: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 8 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 120 { return 0 }
+  if eq4(base, len, off, c0, c1, c2, c3) != 1 { return 0 }
+  if eq4(base, len, off + 4, c4, c5, c6, c7) != 1 { return 0 }
+  return 1
+}
+
+// --- 1. Schema version gates (BK-4/A4 fail-closed) ---
+
+pure flow girSchemaVersionK3(base: Int, len: Int) -> Int
+contract {
+  intent { "BK-4/A4 fail-closed GIR schemaVersion gate: +1 iff exact 'fungi.gir.v1', 0 if empty/absent/invalid-len, -1 if unsupported non-empty version." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len <= 0 { return 0 }
+  if len > 128 { return -1 }
+  if len != 12 { return -1 }
+  // "fungi.gir.v1" = 102,117,110,103,105,46,103,105,114,46,118,49
+  if eq8(base, len, 0, 102, 117, 110, 103, 105, 46, 103, 105) != 1 { return -1 }
+  if eq4(base, len, 8, 114, 46, 118, 49) != 1 { return -1 }
+  return 1
+}
+
+pure flow loweringSchemaVersionId(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify known Galerina IR schemaVersion strings: 1=fungi.gir.v1, 2=fungi.lowering.v1, 3=fungi.mono.v1, 4=fungi.fusion.v1, 5=fungi.wat.v1, 0=unknown." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 12 { return 0 }
+  if len > 17 { return 0 }
+  // Common prefix "fungi." = 102,117,110,103,105,46
+  if eq6(base, len, 0, 102, 117, 110, 103, 105, 46) != 1 { return 0 }
+  if len == 12 {
+    if eq6(base, len, 6, 103, 105, 114, 46, 118, 49) == 1 { return 1 }
+    if eq6(base, len, 6, 119, 97, 116, 46, 118, 49) == 1 { return 5 }
+    return 0
+  }
+  if len == 13 {
+    if eq4(base, len, 6, 109, 111, 110, 111) != 1 { return 0 }
+    if eq3(base, len, 10, 46, 118, 49) == 1 { return 3 }
+    return 0
+  }
+  if len == 15 {
+    if eq6(base, len, 6, 102, 117, 115, 105, 111, 110) != 1 { return 0 }
+    if eq3(base, len, 12, 46, 118, 49) == 1 { return 4 }
+    return 0
+  }
+  if len == 17 {
+    if eq8(base, len, 6, 108, 111, 119, 101, 114, 105, 110, 103) != 1 { return 0 }
+    if eq3(base, len, 14, 46, 118, 49) == 1 { return 2 }
+    return 0
+  }
+  return 0
+}
+
+// --- 2. GIR expression & flow-decl classification ---
+
+pure flow classifyGirExprKind(base: Int, len: Int, isRecordCall: Int) -> Int
+contract {
+  intent { "Classify AST node.kind + #record flag into GIR expr kind ID: 1=recordLiteral, 2=callExpr, 3=identifier, 4=stringLiteral, 5=numberLiteral, 0=void." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 8 { return 0 }
+  if len > 13 { return 0 }
+  if len == 8 {
+    if eq8(base, len, 0, 99, 97, 108, 108, 69, 120, 112, 114) != 1 { return 0 }
+    if isRecordCall == 1 { return 1 }
+    return 2
+  }
+  if len == 10 {
+    if eq8(base, len, 0, 105, 100, 101, 110, 116, 105, 102, 105) != 1 { return 0 }
+    if eq2(base, len, 8, 101, 114) == 1 { return 3 }
+    return 0
+  }
+  if len == 13 {
+    if eq4(base, len, 6, 76, 105, 116, 101) != 1 { return 0 }
+    if eq3(base, len, 10, 114, 97, 108) != 1 { return 0 }
+    if eq6(base, len, 0, 115, 116, 114, 105, 110, 103) == 1 { return 4 }
+    if eq6(base, len, 0, 110, 117, 109, 98, 101, 114) == 1 { return 5 }
+    return 0
+  }
+  return 0
+}
+
+pure flow classifyFlowDeclKind(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify AST flow declaration kind: 1=flowDecl, 2=secureFlowDecl, 3=pureFlowDecl, 4=guardedFlowDecl, 5=governedFlowDecl, 0=non-flow." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 8 { return 0 }
+  if len > 16 { return 0 }
+  if len == 8 {
+    if eq8(base, len, 0, 102, 108, 111, 119, 68, 101, 99, 108) == 1 { return 1 }
+    return 0
+  }
+  if len == 12 {
+    if eq4(base, len, 0, 112, 117, 114, 101) != 1 { return 0 }
+    if eq8(base, len, 4, 70, 108, 111, 119, 68, 101, 99, 108) == 1 { return 3 }
+    return 0
+  }
+  if len == 14 {
+    if eq6(base, len, 0, 115, 101, 99, 117, 114, 101) != 1 { return 0 }
+    if eq8(base, len, 6, 70, 108, 111, 119, 68, 101, 99, 108) == 1 { return 2 }
+    return 0
+  }
+  if len == 15 {
+    if eq6(base, len, 0, 103, 117, 97, 114, 100, 101) != 1 { return 0 }
+    if unitAt(base, len, 6) != 100 { return 0 }
+    if eq8(base, len, 7, 70, 108, 111, 119, 68, 101, 99, 108) == 1 { return 4 }
+    return 0
+  }
+  if len == 16 {
+    if eq8(base, len, 0, 103, 111, 118, 101, 114, 110, 101, 100) != 1 { return 0 }
+    if eq8(base, len, 8, 70, 108, 111, 119, 68, 101, 99, 108) == 1 { return 5 }
+    return 0
+  }
+  return 0
+}
+
+pure flow classifyGovernedSecureFloor(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify governed-secure floor string: 1=floor_1, 2=floor_2, 3=floor_3, 4=floor_4, 0=unsupported." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len != 7 { return 0 }
+  if eq6(base, len, 0, 102, 108, 111, 111, 114, 95) != 1 { return 0 }
+  let d: Int = unitAt(base, len, 6)
+  if d == 49 { return 1 }
+  if d == 50 { return 2 }
+  if d == 51 { return 3 }
+  if d == 52 { return 4 }
+  return 0
+}
+
+pure flow validateFlowPosture(kindId: Int, isPureFlag: Int, isSecureFlag: Int, floorId: Int) -> Int
+contract {
+  intent { "Validate flow declaration posture flags: returns posture ID (1=flow, 2=secure, 3=pure, 4=guarded), -1 on contradictory flags, -2 on unsupported governed-secure floor, 0 on unknown/non-flow kind." }
+  effects {}
+}
+{
+  if isPureFlag != 0 && isPureFlag != 1 { return 0 }
+  if isSecureFlag != 0 && isSecureFlag != 1 { return 0 }
+  if kindId == 1 {
+    if isPureFlag == 1 || isSecureFlag == 1 { return -1 }
+    return 1
+  }
+  if kindId == 2 {
+    if isPureFlag == 1 { return -1 }
+    return 2
+  }
+  if kindId == 3 {
+    if isSecureFlag == 1 { return -1 }
+    return 3
+  }
+  if kindId == 4 {
+    if isPureFlag == 1 || isSecureFlag == 1 { return -1 }
+    return 4
+  }
+  if kindId == 5 {
+    if isPureFlag == 1 { return -1 }
+    if isSecureFlag == 0 { return 4 }
+    if floorId < 1 || floorId > 4 { return -2 }
+    return 2
+  }
+  return 0
+}
+
+// --- 3. Effect-to-capability mapping, envelope & G6 proof verdicts ---
+
+pure flow effectToCapabilityId(base: Int, len: Int) -> Int
+contract {
+  intent { "Map canonical Galerina effect name to EFFECT_TO_CAPABILITY ID 1..11, or 0 for unmapped (host.<effect> fallback)." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 10 { return 0 }
+  if len > 16 { return 0 }
+  if len == 10 {
+    if eq8(base, len, 0, 101, 109, 97, 105, 108, 46, 115, 101) != 1 { return 0 }
+    if eq2(base, len, 8, 110, 100) == 1 { return 9 }
+    return 0
+  }
+  if len == 11 {
+    if eq6(base, len, 0, 97, 117, 100, 105, 116, 46) != 1 { return 0 }
+    if eq5(base, len, 6, 119, 114, 105, 116, 101) == 1 { return 3 }
+    return 0
+  }
+  if len == 12 {
+    if eq8(base, len, 0, 97, 105, 46, 105, 110, 102, 101, 114) == 1 {
+      if eq4(base, len, 8, 101, 110, 99, 101) == 1 { return 6 }
+      return 0
+    }
+    if eq8(base, len, 0, 115, 116, 111, 114, 97, 103, 101, 46) != 1 { return 0 }
+    if eq4(base, len, 8, 114, 101, 97, 100) == 1 { return 7 }
+    return 0
+  }
+  if len == 13 {
+    if eq8(base, len, 0, 100, 97, 116, 97, 98, 97, 115, 101) == 1 {
+      if eq5(base, len, 8, 46, 114, 101, 97, 100) == 1 { return 1 }
+      return 0
+    }
+    if eq8(base, len, 0, 115, 116, 111, 114, 97, 103, 101, 46) != 1 { return 0 }
+    if eq5(base, len, 8, 119, 114, 105, 116, 101) == 1 { return 8 }
+    return 0
+  }
+  if len == 14 {
+    if eq8(base, len, 0, 100, 97, 116, 97, 98, 97, 115, 101) == 1 {
+      if eq6(base, len, 8, 46, 119, 114, 105, 116, 101) == 1 { return 2 }
+      return 0
+    }
+    if eq8(base, len, 0, 105, 110, 102, 101, 114, 101, 110, 99) != 1 { return 0 }
+    if eq6(base, len, 8, 101, 46, 108, 111, 97, 100) == 1 { return 11 }
+    return 0
+  }
+  if len == 15 {
+    if eq8(base, len, 0, 110, 101, 116, 119, 111, 114, 107, 46) != 1 { return 0 }
+    if eq4(base, len, 8, 105, 110, 98, 111) != 1 { return 0 }
+    if eq3(base, len, 12, 117, 110, 100) == 1 { return 5 }
+    return 0
+  }
+  if len == 16 {
+    if eq8(base, len, 0, 110, 101, 116, 119, 111, 114, 107, 46) == 1 {
+      if eq8(base, len, 8, 111, 117, 116, 98, 111, 117, 110, 100) == 1 { return 4 }
+      return 0
+    }
+    if eq8(base, len, 0, 105, 110, 102, 101, 114, 101, 110, 99) != 1 { return 0 }
+    if eq8(base, len, 8, 101, 46, 105, 110, 118, 111, 107, 101) == 1 { return 10 }
+    return 0
+  }
+  return 0
+}
+
+pure flow girEffectEnvelopeK3(observedCount: Int, uncoveredCount: Int) -> Int
+contract {
+  intent { "K3 verdict for GIR effect envelope: +1 compliant (uncovered==0), -1 violation (uncovered>0), 0 out-of-domain." }
+  effects {}
+}
+{
+  if observedCount < 0 { return 0 }
+  if uncoveredCount < 0 { return 0 }
+  if uncoveredCount > observedCount { return 0 }
+  if uncoveredCount == 0 { return 1 }
+  return -1
+}
+
+pure flow girProofVerdictK3(obliged: Int, objectionCount: Int) -> Int
+contract {
+  intent { "G6 rung 4 closed proof verdict: 0 missing when obliged==0, +1 satisfied when obliged==1 and objectionCount==0, -1 failed when obliged==1 and objectionCount>0, 0 out-of-domain." }
+  effects {}
+}
+{
+  if obliged == 0 { return 0 }
+  if obliged != 1 { return 0 }
+  if objectionCount < 0 { return 0 }
+  if objectionCount == 0 { return 1 }
+  return -1
+}
+
+// --- 4. Tensor compute compatibility & target affinity ---
+
+pure flow isPhotonicFloatElement(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff elementType is in PHOTONIC_FLOAT_TYPES (Float16, Float32, Float), else 0." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len == 5 {
+    if eq5(base, len, 0, 70, 108, 111, 97, 116) == 1 { return 1 }
+    return 0
+  }
+  if len == 7 {
+    if eq5(base, len, 0, 70, 108, 111, 97, 116) != 1 { return 0 }
+    if eq2(base, len, 5, 49, 54) == 1 { return 1 }
+    if eq2(base, len, 5, 51, 50) == 1 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow girTensorCompatMask(isFloatType: Int, isQuantized: Int, isConcreteShape: Int, isFixedShape: Int) -> Int
+contract {
+  intent { "Compute 5-bit GIR tensor compatibility bitmask: bit0=photonic, bit1=wasmSimd, bit2=gpu, bit3=npu, bit4=apuSharedMemory. Fail-closed 0 on out-of-domain." }
+  effects {}
+}
+{
+  if isFloatType != 0 && isFloatType != 1 { return 0 }
+  if isQuantized != 0 && isQuantized != 1 { return 0 }
+  if isConcreteShape != 0 && isConcreteShape != 1 { return 0 }
+  if isFixedShape != 0 && isFixedShape != 1 { return 0 }
+  let floatOrQuant: Int = orBit(isFloatType, isQuantized)
+  let b0: Int = bitIf(andBit(isFloatType, isConcreteShape), 1)
+  let b1: Int = bitIf(andBit(floatOrQuant, isConcreteShape), 2)
+  let b2: Int = bitIf(andBit(isFloatType, isConcreteShape), 4)
+  let b3: Int = bitIf(andBit(floatOrQuant, isFixedShape), 8)
+  let b4: Int = bitIf(andBit(isFixedShape, isFloatType), 16)
+  let s1: Int = addSmall(b0, b1)
+  let s2: Int = addSmall(s1, b2)
+  let s3: Int = addSmall(s2, b3)
+  return addSmall(s3, b4)
+}
+
+pure flow girTargetAffinityMode(hasAiInference: Int, tensorCount: Int, allPhotonic: Int) -> Int
+contract {
+  intent { "Compute GIR target_affinity mode: 0=none, 1=ai(npu,gpu,cpu), 2=photonic, 3=photonic+ai. Fail-closed 0 on out-of-domain." }
+  effects {}
+}
+{
+  if hasAiInference != 0 && hasAiInference != 1 { return 0 }
+  if tensorCount < 0 { return 0 }
+  if allPhotonic != 0 && allPhotonic != 1 { return 0 }
+  if tensorCount > 0 && allPhotonic == 1 && hasAiInference == 1 { return 3 }
+  if tensorCount > 0 && allPhotonic == 1 { return 2 }
+  if hasAiInference == 1 { return 1 }
+  return 0
+}
+
+// --- 5. Fault-handler coercion & IR validation ---
+
+pure flow classifyFaultSignal(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify 0017 fault signal: 1=on_timeout_fault, 2=on_rotation_fault, 3=on_denial_fault, 4=on_substrate_fault, 0=unknown." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 15 { return 0 }
+  if len > 18 { return 0 }
+  if eq3(base, len, 0, 111, 110, 95) != 1 { return 0 }
+  if len == 15 {
+    if eq6(base, len, 3, 100, 101, 110, 105, 97, 108) != 1 { return 0 }
+    if eq6(base, len, 9, 95, 102, 97, 117, 108, 116) == 1 { return 3 }
+    return 0
+  }
+  if len == 16 {
+    if eq6(base, len, 3, 116, 105, 109, 101, 111, 117) != 1 { return 0 }
+    if unitAt(base, len, 9) != 116 { return 0 }
+    if eq6(base, len, 10, 95, 102, 97, 117, 108, 116) == 1 { return 1 }
+    return 0
+  }
+  if len == 17 {
+    if eq8(base, len, 3, 114, 111, 116, 97, 116, 105, 111, 110) != 1 { return 0 }
+    if eq6(base, len, 11, 95, 102, 97, 117, 108, 116) == 1 { return 2 }
+    return 0
+  }
+  if len == 18 {
+    if eq8(base, len, 3, 115, 117, 98, 115, 116, 114, 97, 116) != 1 { return 0 }
+    if unitAt(base, len, 11) != 101 { return 0 }
+    if eq6(base, len, 12, 95, 102, 97, 117, 108, 116) == 1 { return 4 }
+    return 0
+  }
+  return 0
+}
+
+pure flow coerceFaultActionId(signalId: Int, base: Int, len: Int) -> Int
+contract {
+  intent { "Coerce declared fault action: 1=halt, 2=quarantine, 3=retry, 4=fallback, 5=log (ONLY for signalId==2 on_rotation_fault). Fail-closed coerces unknown/disallowed to 1 (halt)." }
+  effects {}
+}
+{
+  if base < 0 { return 1 }
+  if base > 65536 { return 1 }
+  if len < 3 { return 1 }
+  if len > 10 { return 1 }
+  if len == 3 {
+    if eq3(base, len, 0, 108, 111, 103) == 1 && signalId == 2 { return 5 }
+    return 1
+  }
+  if len == 4 {
+    if eq4(base, len, 0, 104, 97, 108, 116) == 1 { return 1 }
+    return 1
+  }
+  if len == 5 {
+    if eq5(base, len, 0, 114, 101, 116, 114, 121) == 1 { return 3 }
+    return 1
+  }
+  if len == 8 {
+    if eq8(base, len, 0, 102, 97, 108, 108, 98, 97, 99, 107) == 1 { return 4 }
+    return 1
+  }
+  if len == 10 {
+    if eq8(base, len, 0, 113, 117, 97, 114, 97, 110, 116, 105) != 1 { return 1 }
+    if eq2(base, len, 8, 110, 101) == 1 { return 2 }
+    return 1
+  }
+  return 1
+}
+
+pure flow validateGirProgramInvariantsK3(schemaK3: Int, hasFlowsArray: Int, hasEntryPointsArray: Int, invalidFlowCount: Int) -> Int
+contract {
+  intent { "Fail-closed GIRProgram structural validation K3 verdict: +1 valid, -1 invalid, 0 missing/unknown." }
+  effects {}
+}
+{
+  if schemaK3 == -1 { return -1 }
+  if schemaK3 == 0 { return 0 }
+  if schemaK3 != 1 { return 0 }
+  if hasFlowsArray != 0 && hasFlowsArray != 1 { return 0 }
+  if hasEntryPointsArray != 0 && hasEntryPointsArray != 1 { return 0 }
+  if invalidFlowCount < 0 { return 0 }
+  if hasFlowsArray == 0 { return -1 }
+  if hasEntryPointsArray == 0 { return -1 }
+  if invalidFlowCount > 0 { return -1 }
+  return 1
+}
+
+pure flow validateWasmImportStringK3(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate 'module:name' WAT import string: +1 iff ':' is present, -1 if ':' missing, 0 if empty/out-of-bounds." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len <= 0 { return 0 }
+  if len > 128 { return 0 }
+  mut i: Int = 0
+  mut found: Int = 0
+  while i < len {
+    let isColon: Int = eqInt(unitAt(base, len, i), 58)
+    found = orBit(found, isColon)
+    i = stepWhile(i, len, notBit(found))
+  }
+  if found == 1 { return 1 }
+  return -1
+}

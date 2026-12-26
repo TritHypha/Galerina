@@ -1,0 +1,712 @@
+@version 1
+
+/// Phase 21 lowering-plan policy kernels (TypedArray element mapping, kernel fusion ops,
+/// lazy iterator chain zero-alloc/fusability K3) and 64-bit numeric lowering kernels
+/// (qualifier-stripping base-type span extraction, fast/sync scalar tier gates, and
+/// zero-regex integer literal syntax validation) for @galerina/core-compiler-fungi
+/// (Stage 2 Slice 5).
+/// Zero imports.
+
+pure flow unitAt(base: Int, len: Int, i: Int) -> Int
+contract {
+  intent { "Return UTF-16 code unit at index i in staged slice (len <= 128), or -1 if out of bounds." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 128 { return -1 }
+  if i < 0 { return -1 }
+  if i >= len { return -1 }
+  let off: Int = i * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow eqInt(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == b, else 0." }
+  effects {}
+}
+{
+  if a == b { return 1 }
+  return 0
+}
+
+pure flow notBit(a: Int) -> Int
+contract {
+  intent { "Return 1 iff a != 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 { return 0 }
+  return 1
+}
+
+pure flow andBit(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == 1 and b == 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 && b == 1 { return 1 }
+  return 0
+}
+
+pure flow orBit(a: Int, b: Int) -> Int
+contract {
+  intent { "Return 1 iff a == 1 or b == 1, else 0." }
+  effects {}
+}
+{
+  if a == 1 || b == 1 { return 1 }
+  return 0
+}
+
+pure flow keepUnless(cur: Int, cand: Int, take: Int) -> Int
+contract {
+  intent { "Return cand when take == 1, else cur." }
+  effects {}
+}
+{
+  if take == 1 { return cand }
+  return cur
+}
+
+pure flow subSmall(a: Int, delta: Int) -> Int
+contract {
+  intent { "Safely subtract delta in 0..1024 from a in 0..1024, clamping at 0." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 1024 { return 1024 }
+  if delta < 0 { return a }
+  if delta > 1024 { return 0 }
+  if a < delta { return 0 }
+  return a - delta
+}
+
+pure flow addSmall(a: Int, delta: Int) -> Int
+contract {
+  intent { "Safely add bounded small integers in 0..1024." }
+  effects {}
+}
+{
+  if a < 0 { return 0 }
+  if a > 1024 { return 1024 }
+  if delta < 0 { return a }
+  if delta > 1024 { return 1024 }
+  return a + delta
+}
+
+pure flow stepWhile(i: Int, limit: Int, cont: Int) -> Int
+contract {
+  intent { "Advance i by 1 while cont == 1, else jump to limit." }
+  effects {}
+}
+{
+  if limit < 0 { return 129 }
+  if limit > 128 { return 129 }
+  if cont != 1 { return limit }
+  if i < 0 { return limit }
+  if i >= limit { return limit }
+  return i + 1
+}
+
+pure flow stepDownWhile(j: Int, floor: Int, cont: Int) -> Int
+contract {
+  intent { "Decrement j by 1 while cont == 1 and j > floor, else jump to floor." }
+  effects {}
+}
+{
+  if floor < 0 { return 0 }
+  if floor > 128 { return 128 }
+  if cont != 1 { return floor }
+  if j <= floor { return floor }
+  if j > 128 { return floor }
+  return j - 1
+}
+
+pure flow eq2(base: Int, len: Int, off: Int, c0: Int, c1: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 2 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 126 { return 0 }
+  if unitAt(base, len, off) != c0 { return 0 }
+  if unitAt(base, len, off + 1) != c1 { return 0 }
+  return 1
+}
+
+pure flow eq3(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 3 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 125 { return 0 }
+  if unitAt(base, len, off) != c0 { return 0 }
+  if unitAt(base, len, off + 1) != c1 { return 0 }
+  if unitAt(base, len, off + 2) != c2 { return 0 }
+  return 1
+}
+
+pure flow eq4(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 4 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 124 { return 0 }
+  if unitAt(base, len, off) != c0 { return 0 }
+  if unitAt(base, len, off + 1) != c1 { return 0 }
+  if unitAt(base, len, off + 2) != c2 { return 0 }
+  if unitAt(base, len, off + 3) != c3 { return 0 }
+  return 1
+}
+
+pure flow eq5(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 5 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 123 { return 0 }
+  if eq4(base, len, off, c0, c1, c2, c3) != 1 { return 0 }
+  if unitAt(base, len, off + 4) != c4 { return 0 }
+  return 1
+}
+
+pure flow eq6(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 6 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 122 { return 0 }
+  if eq4(base, len, off, c0, c1, c2, c3) != 1 { return 0 }
+  if eq2(base, len, off + 4, c4, c5) != 1 { return 0 }
+  return 1
+}
+
+pure flow eq7(base: Int, len: Int, off: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int, c6: Int) -> Int
+contract {
+  intent { "Return 1 iff staged slice at off matches 7 UTF-16 code units." }
+  effects {}
+}
+{
+  if off < 0 { return 0 }
+  if off > 121 { return 0 }
+  if eq4(base, len, off, c0, c1, c2, c3) != 1 { return 0 }
+  if eq3(base, len, off + 4, c4, c5, c6) != 1 { return 0 }
+  return 1
+}
+
+pure flow isAsciiSpace(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is ASCII whitespace (space, tab, LF, CR, VT, FF), else 0." }
+  effects {}
+}
+{
+  if cu == 32 { return 1 }
+  if cu == 9 { return 1 }
+  if cu == 10 { return 1 }
+  if cu == 13 { return 1 }
+  if cu == 11 { return 1 }
+  if cu == 12 { return 1 }
+  return 0
+}
+
+pure flow isIdentStart(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is in [A-Za-z_], else 0." }
+  effects {}
+}
+{
+  if cu >= 65 && cu <= 90 { return 1 }
+  if cu >= 97 && cu <= 122 { return 1 }
+  if cu == 95 { return 1 }
+  return 0
+}
+
+pure flow isIdentPart(cu: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is in [A-Za-z0-9_], else 0." }
+  effects {}
+}
+{
+  if isIdentStart(cu) == 1 { return 1 }
+  if cu >= 48 && cu <= 57 { return 1 }
+  return 0
+}
+
+pure flow isDigitForRadix(cu: Int, radix: Int) -> Int
+contract {
+  intent { "Return 1 iff cu is a valid digit for radix (2, 8, 10, or 16), else 0." }
+  effects {}
+}
+{
+  if radix == 2 {
+    if cu == 48 { return 1 }
+    if cu == 49 { return 1 }
+    return 0
+  }
+  if radix == 8 {
+    if cu >= 48 && cu <= 55 { return 1 }
+    return 0
+  }
+  if radix == 10 {
+    if cu >= 48 && cu <= 57 { return 1 }
+    return 0
+  }
+  if radix == 16 {
+    if cu >= 48 && cu <= 57 { return 1 }
+    if cu >= 65 && cu <= 70 { return 1 }
+    if cu >= 97 && cu <= 102 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+// --- 1. Phase 21A TypedArray lowering ---
+
+pure flow typedArrayElementId(base: Int, len: Int) -> Int
+contract {
+  intent { "Map tensor elementType to TypedArray ID: 1=Float32, 2=Float64, 3=Int8, 4=Int16, 5=Int32, 0=unknown." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len == 4 {
+    if eq4(base, len, 0, 73, 110, 116, 56) == 1 { return 3 }
+    return 0
+  }
+  if len == 5 {
+    if eq3(base, len, 0, 73, 110, 116) != 1 { return 0 }
+    if eq2(base, len, 3, 49, 54) == 1 { return 4 }
+    if eq2(base, len, 3, 51, 50) == 1 { return 5 }
+    return 0
+  }
+  if len == 7 {
+    if eq5(base, len, 0, 70, 108, 111, 97, 116) != 1 { return 0 }
+    if eq2(base, len, 5, 51, 50) == 1 { return 1 }
+    if eq2(base, len, 5, 54, 52) == 1 { return 2 }
+    return 0
+  }
+  return 0
+}
+
+// --- 2. Phase 21C Kernel fusion ---
+
+pure flow isGenericFlowQualifier(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff flow qualifier is 'generic' (Phase 21B monomorphisation candidate), else 0." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len != 7 { return 0 }
+  if eq7(base, len, 0, 103, 101, 110, 101, 114, 105, 99) == 1 { return 1 }
+  return 0
+}
+
+pure flow isFusableTensorOp(base: Int, len: Int) -> Int
+contract {
+  intent { "Return 1 iff op is one of the 9 Phase 21C FUSABLE_TENSOR_OPS (Tensor.scale/add/sub/mul/relu/sigmoid/tanh/sqrt/abs), else 0." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 10 { return 0 }
+  if len > 14 { return 0 }
+  if eq7(base, len, 0, 84, 101, 110, 115, 111, 114, 46) != 1 { return 0 }
+  if len == 10 {
+    if eq3(base, len, 7, 97, 100, 100) == 1 { return 1 }
+    if eq3(base, len, 7, 115, 117, 98) == 1 { return 1 }
+    if eq3(base, len, 7, 109, 117, 108) == 1 { return 1 }
+    if eq3(base, len, 7, 97, 98, 115) == 1 { return 1 }
+    return 0
+  }
+  if len == 11 {
+    if eq4(base, len, 7, 114, 101, 108, 117) == 1 { return 1 }
+    if eq4(base, len, 7, 116, 97, 110, 104) == 1 { return 1 }
+    if eq4(base, len, 7, 115, 113, 114, 116) == 1 { return 1 }
+    return 0
+  }
+  if len == 12 {
+    if eq5(base, len, 7, 115, 99, 97, 108, 101) == 1 { return 1 }
+    return 0
+  }
+  if len == 14 {
+    if eq7(base, len, 7, 115, 105, 103, 109, 111, 105, 100) == 1 { return 1 }
+    return 0
+  }
+  return 0
+}
+
+pure flow fusionGroupEligibleK3(groupLen: Int) -> Int
+contract {
+  intent { "K3 verdict for whether a consecutive fusable-op run forms a fusion group: +1 iff groupLen >= 2, -1 if 0 or 1, 0 if negative." }
+  effects {}
+}
+{
+  if groupLen < 0 { return 0 }
+  if groupLen >= 2 { return 1 }
+  return -1
+}
+
+// --- 3. Phase 21D Lazy iterator chain ---
+
+pure flow classifyLazyIteratorOp(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify Phase 21D LazyIteratorOp: 1=filter, 2=map, 3=take, 4=skip (zero-alloc); 5=flatMap, 6=reduce, 7=collect (allocating); 0=unknown." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len == 3 {
+    if eq3(base, len, 0, 109, 97, 112) == 1 { return 2 }
+    return 0
+  }
+  if len == 4 {
+    if eq4(base, len, 0, 116, 97, 107, 101) == 1 { return 3 }
+    if eq4(base, len, 0, 115, 107, 105, 112) == 1 { return 4 }
+    return 0
+  }
+  if len == 6 {
+    if eq6(base, len, 0, 102, 105, 108, 116, 101, 114) == 1 { return 1 }
+    if eq6(base, len, 0, 114, 101, 100, 117, 99, 101) == 1 { return 6 }
+    return 0
+  }
+  if len == 7 {
+    if eq7(base, len, 0, 102, 108, 97, 116, 77, 97, 112) == 1 { return 5 }
+    if eq7(base, len, 0, 99, 111, 108, 108, 101, 99, 116) == 1 { return 7 }
+    return 0
+  }
+  return 0
+}
+
+pure flow isZeroAllocIteratorOp(opId: Int) -> Int
+contract {
+  intent { "Return 1 iff opId is a zero-allocation iterator op (1..4: filter/map/take/skip), else 0." }
+  effects {}
+}
+{
+  if opId >= 1 && opId <= 4 { return 1 }
+  return 0
+}
+
+pure flow lazyChainFusableK3(allPure: Int, allZeroAlloc: Int) -> Int
+contract {
+  intent { "K3 verdict for lazy iterator chain fusability: +1 iff allPure==1 and allZeroAlloc==1, -1 if either is 0, 0 on out-of-domain." }
+  effects {}
+}
+{
+  if allPure != 0 && allPure != 1 { return 0 }
+  if allZeroAlloc != 0 && allZeroAlloc != 1 { return 0 }
+  if allPure == 1 && allZeroAlloc == 1 { return 1 }
+  return -1
+}
+
+// --- 4. Numeric lowering policy (zero JS regexes) ---
+
+pure flow skipSpaces(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Advance start past ASCII whitespace up to len (bounded by 128)." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 128 }
+  if len < 0 { return 0 }
+  if len > 128 { return 0 }
+  mut i: Int = start
+  mut pos: Int = start
+  while i < len {
+    let sp: Int = isAsciiSpace(unitAt(base, len, i))
+    pos = keepUnless(pos, addSmall(i, 1), sp)
+    i = stepWhile(i, len, sp)
+  }
+  return pos
+}
+
+pure flow trimEndSpaces(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Trim trailing ASCII whitespace down to start (bounded by 128)." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if len < 0 { return 0 }
+  if len > 128 { return 0 }
+  if start >= len { return start }
+  mut j: Int = len
+  mut end: Int = len
+  while j > start {
+    let prev: Int = subSmall(j, 1)
+    let sp: Int = isAsciiSpace(unitAt(base, len, prev))
+    end = keepUnless(end, prev, sp)
+    j = stepDownWhile(j, start, sp)
+  }
+  return end
+}
+
+pure flow stripProtectedIf(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "If 'protected ' starts at pos, skip it and following spaces; else return pos." }
+  effects {}
+}
+{
+  if pos < 0 { return pos }
+  if pos > 118 { return pos }
+  if pos + 10 > len { return pos }
+  if eq7(base, len, pos, 112, 114, 111, 116, 101, 99, 116) != 1 { return pos }
+  if eq3(base, len, pos + 7, 101, 100, 32) != 1 { return pos }
+  return skipSpaces(base, len, pos + 10)
+}
+
+pure flow stripRedactedIf(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "If 'redacted ' starts at pos, skip it and following spaces; else return pos." }
+  effects {}
+}
+{
+  if pos < 0 { return pos }
+  if pos > 119 { return pos }
+  if pos + 9 > len { return pos }
+  if eq6(base, len, pos, 114, 101, 100, 97, 99, 116) != 1 { return pos }
+  if eq3(base, len, pos + 6, 101, 100, 32) != 1 { return pos }
+  return skipSpaces(base, len, pos + 9)
+}
+
+pure flow stripUnsafeIf(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "If 'unsafe ' starts at pos, skip it and following spaces; else return pos." }
+  effects {}
+}
+{
+  if pos < 0 { return pos }
+  if pos > 121 { return pos }
+  if pos + 7 > len { return pos }
+  if eq7(base, len, pos, 117, 110, 115, 97, 102, 101, 32) != 1 { return pos }
+  return skipSpaces(base, len, pos + 7)
+}
+
+pure flow stripSafeIf(base: Int, len: Int, pos: Int) -> Int
+contract {
+  intent { "If 'safe ' starts at pos, skip it and following spaces; else return pos." }
+  effects {}
+}
+{
+  if pos < 0 { return pos }
+  if pos > 123 { return pos }
+  if pos + 5 > len { return pos }
+  if eq5(base, len, pos, 115, 97, 102, 101, 32) != 1 { return pos }
+  return skipSpaces(base, len, pos + 5)
+}
+
+pure flow scanIdentEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Advance past identifier continuation characters [A-Za-z0-9_] from start up to len (bounded by 128)." }
+  effects {}
+}
+{
+  if start < 0 { return 0 }
+  if start > 128 { return 128 }
+  if len < 0 { return 0 }
+  if len > 128 { return 0 }
+  mut i: Int = start
+  mut end: Int = start
+  while i < len {
+    let ok: Int = isIdentPart(unitAt(base, len, i))
+    end = keepUnless(end, addSmall(i, 1), ok)
+    i = stepWhile(i, len, ok)
+  }
+  return end
+}
+
+pure flow stripQualifiers(base: Int, len: Int) -> Int
+contract {
+  intent { "Strip leading whitespace and protected/redacted/unsafe/safe qualifiers, returning start index." }
+  effects {}
+}
+{
+  let q0: Int = skipSpaces(base, len, 0)
+  let q1: Int = stripProtectedIf(base, len, q0)
+  let q2: Int = stripRedactedIf(base, len, q1)
+  let q3: Int = stripUnsafeIf(base, len, q2)
+  return stripSafeIf(base, len, q3)
+}
+
+pure flow numericBaseTypeStart(base: Int, len: Int) -> Int
+contract {
+  intent { "Find start index of base type identifier after stripping leading protected/redacted/unsafe/safe qualifiers, or -1 if none." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len <= 0 { return -1 }
+  if len > 128 { return -1 }
+  let pos: Int = stripQualifiers(base, len)
+  if pos < 0 { return -1 }
+  if pos >= len { return -1 }
+  if pos >= 128 { return -1 }
+  let ch: Int = unitAt(base, len, pos)
+  if isIdentStart(ch) != 1 { return -1 }
+  return pos
+}
+
+pure flow numericBaseTypeEnd(base: Int, len: Int, start: Int) -> Int
+contract {
+  intent { "Find exclusive end index of base type identifier starting at start, or 0 if invalid." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len <= 0 { return 0 }
+  if len > 128 { return 0 }
+  if start < 0 { return 0 }
+  if start >= len { return 0 }
+  if start >= 128 { return 0 }
+  return scanIdentEnd(base, len, start + 1)
+}
+
+pure flow classifyNumericScalarTier(base: Int, len: Int) -> Int
+contract {
+  intent { "Classify scalar base type for lowering tiers: 1=Int64, 2=UInt64, 3=Decimal, 4=Float32, 5=Float16, 0=other." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len == 5 {
+    if eq5(base, len, 0, 73, 110, 116, 54, 52) == 1 { return 1 }
+    return 0
+  }
+  if len == 6 {
+    if eq6(base, len, 0, 85, 73, 110, 116, 54, 52) == 1 { return 2 }
+    return 0
+  }
+  if len == 7 {
+    if eq7(base, len, 0, 68, 101, 99, 105, 109, 97, 108) == 1 { return 3 }
+    if eq5(base, len, 0, 70, 108, 111, 97, 116) != 1 { return 0 }
+    if eq2(base, len, 5, 51, 50) == 1 { return 4 }
+    if eq2(base, len, 5, 49, 54) == 1 { return 5 }
+    return 0
+  }
+  return 0
+}
+
+pure flow isFastTierUnlowerable(scalarId: Int) -> Int
+contract {
+  intent { "Return 1 iff scalarId is in FAST_TIER_UNLOWERABLE_SCALAR (Int64/UInt64/Decimal/Float32/Float16), else 0." }
+  effects {}
+}
+{
+  if scalarId >= 1 && scalarId <= 5 { return 1 }
+  return 0
+}
+
+pure flow isSyncTierUnlowerableSignature(scalarId: Int) -> Int
+contract {
+  intent { "Return 1 iff scalarId is in SYNC_TIER_UNLOWERABLE_SIGNATURE_SCALAR (Int64/UInt64/Float32/Float16; admits Decimal==3), else 0." }
+  effects {}
+}
+{
+  if scalarId == 1 { return 1 }
+  if scalarId == 2 { return 1 }
+  if scalarId == 4 { return 1 }
+  if scalarId == 5 { return 1 }
+  return 0
+}
+
+pure flow detectIntRadix(c0: Int, c1: Int) -> Int
+contract {
+  intent { "Detect integer radix from first two non-underscore code units: 16 (0x/0X), 8 (0o/0O), 2 (0b/0B), else 10." }
+  effects {}
+}
+{
+  if c0 != 48 { return 10 }
+  if c1 == 120 || c1 == 88 { return 16 }
+  if c1 == 111 || c1 == 79 { return 8 }
+  if c1 == 98 || c1 == 66 { return 2 }
+  return 10
+}
+
+pure flow validateIntLiteralSyntax(base: Int, len: Int) -> Int
+contract {
+  intent { "Validate integer literal syntax (optional +/-, _ separators, 0x/0o/0b/decimal, rejecting fractional/scientific/garbage). Returns +radix (10/16/8/2) if positive/unsigned, -radix if negative, or 0 if NotIntegral." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len <= 0 { return 0 }
+  if len > 128 { return 0 }
+  let s0: Int = skipSpaces(base, len, 0)
+  let end: Int = trimEndSpaces(base, len, s0)
+  if s0 >= end { return 0 }
+
+  let first: Int = unitAt(base, len, s0)
+  let isSign: Int = orBit(eqInt(first, 43), eqInt(first, 45))
+  let neg: Int = eqInt(first, 45)
+  let start: Int = keepUnless(s0, skipSpaces(base, len, addSmall(s0, 1)), isSign)
+  if start >= end { return 0 }
+
+  mut c0: Int = -1
+  mut c1: Int = -1
+  mut headCount: Int = 0
+  mut i: Int = start
+  while i < end {
+    let cu: Int = unitAt(base, len, i)
+    let isNonSep: Int = notBit(eqInt(cu, 95))
+    let take1: Int = andBit(isNonSep, eqInt(headCount, 1))
+    let take0: Int = andBit(isNonSep, eqInt(headCount, 0))
+    c1 = keepUnless(c1, cu, take1)
+    headCount = keepUnless(headCount, 2, take1)
+    c0 = keepUnless(c0, cu, take0)
+    headCount = keepUnless(headCount, 1, take0)
+    i = stepWhile(i, end, notBit(eqInt(headCount, 2)))
+  }
+  if c0 == -1 { return 0 }
+
+  let radix: Int = detectIntRadix(c0, c1)
+  let hasPrefix: Int = notBit(eqInt(radix, 10))
+  mut seen: Int = 0
+  mut digits: Int = 0
+  mut bad: Int = 0
+  mut j: Int = start
+  while j < end {
+    let cu: Int = unitAt(base, len, j)
+    let isNonSep: Int = notBit(eqInt(cu, 95))
+    let isPrefixChar: Int = andBit(isNonSep, andBit(hasPrefix, orBit(eqInt(seen, 0), eqInt(seen, 1))))
+    let isDigitPos: Int = andBit(isNonSep, notBit(isPrefixChar))
+    let validDig: Int = isDigitForRadix(cu, radix)
+    bad = orBit(bad, andBit(isDigitPos, notBit(validDig)))
+    seen = keepUnless(seen, addSmall(seen, 1), isPrefixChar)
+    digits = keepUnless(digits, addSmall(digits, 1), isDigitPos)
+    j = stepWhile(j, end, notBit(bad))
+  }
+  if bad == 1 { return 0 }
+  if digits <= 0 { return 0 }
+  if radix < 2 { return 0 }
+  if radix > 16 { return 0 }
+  if neg == 1 { return 0 - radix }
+  return radix
+}

@@ -24,6 +24,8 @@ export const syntaxSafety = loadZeroImportWasm(new URL("../wasm/compiler_syntax_
 export const i32Range = loadZeroImportWasm(new URL("../wasm/compiler_i32_range.wasm", import.meta.url));
 export const typePolicy = loadZeroImportWasm(new URL("../wasm/compiler_type_policy.wasm", import.meta.url));
 export const valueState = loadZeroImportWasm(new URL("../wasm/compiler_value_state.wasm", import.meta.url));
+export const girPolicy = loadZeroImportWasm(new URL("../wasm/compiler_gir_policy.wasm", import.meta.url));
+export const girLowering = loadZeroImportWasm(new URL("../wasm/compiler_gir_lowering.wasm", import.meta.url));
 
 export const wasmModules = Object.freeze({
   pipeline,
@@ -39,6 +41,8 @@ export const wasmModules = Object.freeze({
   i32Range,
   typePolicy,
   valueState,
+  girPolicy,
+  girLowering,
 });
 
 // Route a host-observed condition through the WASM K3 policy. Only +1 takes the branch.
@@ -108,4 +112,41 @@ export function classifyIdentifierWasm(text) {
 export function hasVersionHeaderWasm(sourceText) {
   if (typeof sourceText !== "string" || sourceText.length < 9) return 0;
   return withStagedUtf16(lexerScan, sourceText, (n) => lexerScan.hasVersionHeaderLine(n));
+}
+
+// Frozen null-prototype Map-compatible read-only snapshot (zero internal new Map).
+const MAP_SNAPSHOT_TAG = Symbol.for("galerina.core-compiler.mapSnapshot");
+
+export function isMapSnapshot(value) {
+  return Boolean(value && typeof value === "object" && value[MAP_SNAPSHOT_TAG] === true);
+}
+
+export function mapSnapshot(entries) {
+  const table = Object.create(null);
+  const ordered = [];
+  for (const pair of entries) {
+    const k = String(pair[0]);
+    const v = pair[1];
+    if (!(k in table)) ordered.push(k);
+    table[k] = v;
+  }
+  const frozenKeys = Object.freeze(ordered);
+  const snap = Object.create(null);
+  snap[MAP_SNAPSHOT_TAG] = true;
+  snap.size = frozenKeys.length;
+  snap.get = (k) => (typeof k === "string" && k in table ? table[k] : undefined);
+  snap.has = (k) => typeof k === "string" && k in table;
+  snap.keys = () => frozenKeys[Symbol.iterator]();
+  snap.values = () => frozenKeys.map((k) => table[k])[Symbol.iterator]();
+  snap.entries = () => frozenKeys.map((k) => [k, table[k]])[Symbol.iterator]();
+  snap[Symbol.iterator] = () => frozenKeys.map((k) => [k, table[k]])[Symbol.iterator]();
+  snap.forEach = (cb) => {
+    for (const k of frozenKeys) cb(table[k], k, snap);
+  };
+  snap.toJSON = () => {
+    const plain = {};
+    for (const k of frozenKeys) plain[k] = table[k];
+    return plain;
+  };
+  return Object.freeze(snap);
 }

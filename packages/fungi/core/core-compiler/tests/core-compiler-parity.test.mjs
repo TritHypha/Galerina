@@ -20,7 +20,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.equal(manifest.schema, "galerina.core-compiler.wasm-manifest.v1");
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
-    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state"],
+    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -840,3 +840,173 @@ test("Slice 4 value-state: sink matcher, PassportStage affine typestate, ValueSt
   }
 });
 
+
+test("Slice 5 gir-policy & IR validation: BK-4/A4 schemaVersion gate, flow posture, emitExpr/emitGIR/computeGIRHash, fault-handler coercion, and scratch zero-scrubbing", () => {
+  const gp = coreCompiler.wasmModules.girPolicy;
+
+  // BK-4/A4 fail-closed schemaVersion gate
+  assert.equal(coreCompiler.validateGirSchemaVersionK3("fungi.gir.v1"), 1);
+  assert.equal(coreCompiler.validateGirSchemaVersionK3("fungi.gir.v2"), -1);
+  assert.equal(coreCompiler.validateGirSchemaVersionK3("unknown"), -1);
+  assert.equal(coreCompiler.validateGirSchemaVersionK3(""), 0);
+  assert.equal(coreCompiler.validateGirSchemaVersionK3(undefined), 0);
+  assert.doesNotThrow(() => coreCompiler.assertGirSchemaVersion("fungi.gir.v1", "test"));
+  assert.throws(() => coreCompiler.assertGirSchemaVersion("fungi.gir.v2", "test"), /unsupported GIR schemaVersion/);
+  assert.throws(() => coreCompiler.assertGirSchemaVersion(undefined, "test"), /MISSING GIR schemaVersion/);
+
+  // Lowering schema versions
+  assert.equal(coreCompiler.classifyLoweringSchemaVersion("fungi.gir.v1"), 1);
+  assert.equal(coreCompiler.classifyLoweringSchemaVersion("fungi.lowering.v1"), 2);
+  assert.equal(coreCompiler.classifyLoweringSchemaVersion("fungi.mono.v1"), 3);
+  assert.equal(coreCompiler.classifyLoweringSchemaVersion("fungi.fusion.v1"), 4);
+  assert.equal(coreCompiler.classifyLoweringSchemaVersion("fungi.wat.v1"), 5);
+  assert.equal(coreCompiler.classifyLoweringSchemaVersion("fungi.gir.v2"), 0);
+
+  // K3 effect envelope & G6 proof verdicts
+  assert.equal(coreCompiler.girEffectEnvelopeK3(2, 0), 1);
+  assert.equal(coreCompiler.girEffectEnvelopeK3(2, 1), -1);
+  assert.equal(coreCompiler.girEffectEnvelopeK3(-1, 0), 0);
+  assert.equal(coreCompiler.girEffectEnvelopeK3(1, 2), 0);
+  assert.equal(coreCompiler.girProofVerdictK3(false, 0), 0);
+  assert.equal(coreCompiler.girProofVerdictK3(true, 0), 1);
+  assert.equal(coreCompiler.girProofVerdictK3(true, 2), -1);
+
+  // WAT import string validation
+  assert.equal(coreCompiler.validateWasmImportStringK3("env:db_read"), 1);
+  assert.equal(coreCompiler.validateWasmImportStringK3("no_colon"), -1);
+  assert.equal(coreCompiler.validateWasmImportStringK3(""), 0);
+  assert.equal(coreCompiler.wasmImportStringToWATImport("env:db_read", "database.read").kind, "found");
+  assert.equal(coreCompiler.wasmImportStringToWATImport("no_colon", "database.read").kind, "none");
+
+  // Flow posture decoding & contradiction refusal
+  assert.deepEqual(coreCompiler.decodeFlowDecl({ kind: "governedFlowDecl", value: "governed:floor_2:ns:sub:flow" }), { name: "ns:sub:flow", floor: "floor_2" });
+  assert.equal(coreCompiler.decodeFlowPosture({ kind: "governedFlowDecl", value: "governed:floor_2:f", flags: coreCompiler.NodeFlags.IsSecure }), "secure");
+  assert.equal(coreCompiler.decodeFlowPosture({ kind: "governedFlowDecl", value: "governed:floor_2:f", flags: 0 }), "guarded");
+  assert.ok("error" in coreCompiler.decodeFlowPosture({ kind: "governedFlowDecl", value: "governed:floor_9:f", flags: coreCompiler.NodeFlags.IsSecure }));
+  assert.ok("error" in coreCompiler.decodeFlowPosture({ kind: "pureFlowDecl", value: "f", flags: coreCompiler.NodeFlags.IsSecure }));
+
+  // EFFECT_TO_CAPABILITY & prototype-pollution safety
+  assert.equal(coreCompiler.EFFECT_TO_CAPABILITY.get("database.read"), "host.database.read");
+  assert.equal(coreCompiler.EFFECT_TO_CAPABILITY.get("storage.write"), "host.filesystem.write");
+  assert.equal(coreCompiler.EFFECT_TO_CAPABILITY.get("__proto__"), undefined);
+  assert.equal(coreCompiler.EFFECT_TO_CAPABILITY.has("constructor"), false);
+
+  // emitExpr & emitGIR & computeGIRHash & validateGirProgramInvariantsK3
+  const rec = coreCompiler.emitExpr({
+    kind: "callExpr",
+    value: "#record",
+    children: [{ kind: "identifier", value: "x", children: [{ kind: "numberLiteral", value: "42" }] }],
+  });
+  assert.equal(rec.kind, "recordLiteral");
+  assert.equal(rec.fields[0].name, "x");
+  assert.equal(rec.fields[0].value.kind, "numberLiteral");
+
+  const src = [
+    "@version 1",
+    "pure flow embed(v: Tensor<Float32, [768]>) -> Int",
+    "contract {",
+    '  intent { "embed vector" }',
+    "  effects {}",
+    "}",
+    "{",
+    "  return 1",
+    "}",
+  ].join("\n");
+  const parsed = coreCompiler.parseProgram(src, "embed.fungi", { requireVersionHeader: true });
+  const emitted = coreCompiler.emitGIR(parsed.ast, parsed.flows, [{ flowName: "embed", observedEffects: [] }]);
+  assert.equal(emitted.gir.schemaVersion, "fungi.gir.v1");
+  assert.equal(coreCompiler.validateGirProgramInvariantsK3(emitted.gir), 1);
+  assert.equal(coreCompiler.validateGirProgramInvariantsK3({ ...emitted.gir, schemaVersion: "fungi.gir.v2" }), -1);
+  assert.equal(coreCompiler.validateGirProgramInvariantsK3({ ...emitted.gir, schemaVersion: undefined }), 0);
+  assert.equal(emitted.gir.flows.length, 1);
+  assert.equal(emitted.gir.flows[0].tensors[0].photonic_compatible, true);
+  assert.deepEqual(emitted.gir.flows[0].target_affinity.suggested, ["photonic"]);
+  assert.equal(emitted.gir.flows[0].typedArrayLoweringPlan.entries[0].jsTypedArray, "Float32Array");
+  const h1 = coreCompiler.computeGIRHash(emitted.gir);
+  const h2 = coreCompiler.computeGIRHash({ ...emitted.gir, generatedAt: "2099-01-01T00:00:00.000Z" });
+  assert.equal(h1.startsWith("sha256:"), true);
+  assert.equal(h1, h2);
+
+  // Linear memory zero-scrubbing
+  const mem = new Uint8Array(gp.memory.buffer);
+  for (let i = 0; i < mem.length; i++) {
+    assert.equal(mem[i], 0, "girPolicy linear memory must be zero-scrubbed at byte " + i);
+  }
+});
+
+test("Slice 5 gir-lowering: Phase 21 lowering plans, 64-bit numeric lowering, and scratch zero-scrubbing", () => {
+  const gl = coreCompiler.wasmModules.girLowering;
+
+  // Phase 21A TypedArray lowering
+  assert.equal(coreCompiler.ELEMENT_TYPE_TO_TYPED_ARRAY.get("Float32"), "Float32Array");
+  assert.equal(coreCompiler.ELEMENT_TYPE_TO_TYPED_ARRAY.get("Int32"), "Int32Array");
+  assert.equal(coreCompiler.ELEMENT_TYPE_TO_TYPED_ARRAY.get("__proto__"), undefined);
+  const taPlan = coreCompiler.buildTypedArrayLoweringPlan({
+    tensors: [
+      { name: "a", elementType: "Float32", shape: "[768]" },
+      { name: "b", elementType: "String", shape: "[4]" },
+      { name: "c", elementType: "Int8", shape: "[16]" },
+    ],
+  });
+  assert.equal(taPlan.schemaVersion, "fungi.lowering.v1");
+  assert.equal(taPlan.entries.length, 2);
+  assert.equal(taPlan.entries[0].jsTypedArray, "Float32Array");
+  assert.equal(taPlan.entries[1].jsTypedArray, "Int8Array");
+
+  // Phase 21A erasure & 21B monomorphisation
+  assert.equal(coreCompiler.PRODUCTION_ERASURE.intentStrings, true);
+  assert.equal(coreCompiler.DEV_ERASURE.intentStrings, false);
+  const mono = coreCompiler.buildMonomorphisationPlan([
+    { name: "id", qualifier: "generic" },
+    { name: "add", qualifier: "pure" },
+  ]);
+  assert.equal(mono.schemaVersion, "fungi.mono.v1");
+  assert.equal(mono.candidates.length, 1);
+  assert.equal(mono.candidates[0].flowName, "id");
+
+  // Phase 21C kernel fusion
+  const fusion = coreCompiler.buildKernelFusionPlan([{ name: "embed" }], ["Tensor.add", "Tensor.relu", "Tensor.matmul", "Tensor.mul"]);
+  assert.equal(fusion.schemaVersion, "fungi.fusion.v1");
+  assert.equal(fusion.flowName, "embed");
+  assert.equal(fusion.groups.length, 1);
+  assert.equal(fusion.groups[0].fusedName, "fused_add_relu");
+
+  // Phase 21D lazy iterator chain
+  const chainOk = coreCompiler.buildLazyIteratorChain("xs", [
+    { op: "filter", lambda: "x > 0", pure: true },
+    { op: "map", lambda: "x * 2", pure: true },
+  ]);
+  assert.equal(chainOk.fusable, true);
+  assert.equal(chainOk.estimatedAllocations, 0);
+  const chainAlloc = coreCompiler.buildLazyIteratorChain("xs", [
+    { op: "filter", lambda: "x > 0", pure: true },
+    { op: "collect", lambda: "", pure: true },
+  ]);
+  assert.equal(chainAlloc.fusable, false);
+  assert.equal(chainAlloc.estimatedAllocations, 1);
+
+  // Numeric lowering (zero JS regexes)
+  assert.equal(coreCompiler.numericBaseType("protected Int64"), "Int64");
+  assert.equal(coreCompiler.numericBaseType("  redacted Tensor<Int64, [4]> "), "Tensor");
+  assert.equal(coreCompiler.numericBaseType("unsafe safe Decimal"), "Decimal");
+  assert.equal(coreCompiler.numericBaseType("123bad"), "");
+  assert.equal(coreCompiler.parseI64Literal("-9223372036854775808"), coreCompiler.I64_MIN);
+  assert.equal(coreCompiler.parseI64Literal("9223372036854775807"), coreCompiler.I64_MAX);
+  assert.equal(coreCompiler.parseI64Literal("9223372036854775808"), "OutOfRange");
+  assert.equal(coreCompiler.parseI64Literal("0x1_00"), 256n);
+  assert.equal(coreCompiler.parseI64Literal("0b1010_0101"), 165n);
+  assert.equal(coreCompiler.parseI64Literal("1.5"), "NotIntegral");
+  assert.equal(coreCompiler.parseI64Literal("1e5"), "NotIntegral");
+  assert.equal(coreCompiler.parseI64Literal("42abc"), "NotIntegral");
+  assert.equal(coreCompiler.parseU64Literal("18446744073709551615"), coreCompiler.U64_MAX);
+  assert.equal(coreCompiler.parseU64Literal("-1"), "OutOfRange");
+  assert.equal(coreCompiler.parseU64Literal("-0"), 0n);
+  assert.equal(coreCompiler.isI64LiteralError("OutOfRange"), true);
+  assert.equal(coreCompiler.isI64LiteralError(42n), false);
+
+  // Linear memory zero-scrubbing
+  const mem = new Uint8Array(gl.memory.buffer);
+  for (let i = 0; i < mem.length; i++) {
+    assert.equal(mem[i], 0, "girLowering linear memory must be zero-scrubbed at byte " + i);
+  }
+});
