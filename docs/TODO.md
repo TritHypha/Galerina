@@ -10,7 +10,7 @@ Coordinated rollback and independent epoch protection remain deferred.
 
 ## 2026-12-26 overnight milestones, R&D follow-ups and owner gates
 
-**Current work status, 26 December 2026.** The overnight milestones below are committed on `main` (latest `6e8c7031b`). Slices 1–9 of the 2026-12-26 R&D follow-ups are committed on `main` through `f74140012`. They are bounded engineering evidence. They do not close physical copy custody, independent authority, production host qualification or the owner gates listed here. Deployment, Step Y and Step Z remain on hold. The historical checkbox rows below keep their original wording.
+**Current work status, 26 December 2026.** The overnight milestones below are committed on `main` (latest `6e8c7031b`). Slices 1–10 of the 2026-12-26 R&D follow-ups are committed on `main` through `6ee2b4221`. They are bounded engineering evidence. They do not close physical copy custody, independent authority, production host qualification or the owner gates listed here. Deployment, Step Y and Step Z remain on hold. The historical checkbox rows below keep their original wording.
 
 | Milestone | Commit(s) on `main` | Bounded result recorded by the commit |
 | --- | --- | --- |
@@ -36,6 +36,7 @@ Coordinated rollback and independent epoch protection remain deferred.
 | Slice 7, FrontierOR OptArgus modelling-error detection and benchmark anti-overfitting gates | `8fa83d6ef` | `packages/fungi/core/core-compiler/src/compiler_optargus_policy.fungi` `22` flows, `compiler_optargus_policy.wasm` `2,564` B, `0` imports, `68/68` sequential `core-compiler` tests ×2, `40/40` mutation kills; source checklists arXiv 2605.11738 and arXiv 1705.06058. |
 | Slice 8, AutoPrize and OptArgus admission in the compiler pipeline | `baa1474e1` | AutoPrize and OptArgus admission wired into `packages/fungi/core/core-compiler/host/pipeline.mjs` (`runCompilerAdmission`, `runCompilerBenchmark`, `releaseCompilerClaim`), bound to the same source and artifact hashes. `packages/fungi/core/core-compiler/src/compiler_admission_policy.fungi` `6` flows, `compiler_admission_policy.wasm` `411` B, `0` imports, `77/77` sequential `core-compiler` tests ×2, `37/37` Slice 8 mutation kills. |
 | Slice 9, RD-3579 real-caller authority verification (TODO item 1) | `f74140012` | RD-3579 final authority gate enforced by `packages/fungi/memory/host/governed-memory.mjs` (`canAccessWithAclK3`, `accessWithAcl`) and `packages/fungi/memory/host/phase3-custody-gates.mjs` (`evaluateProtectedInputWithAclRD3579`), with fresh policy verification on every call. `packages/fungi/memory/src/k3-acl-final-authority.fungi` `4` flows, `k3_acl_final_authority.wasm` `467` B, `0` imports, `113/113` sequential related tests ×2, `53/53` mutation kills (26 policy, 27 host). |
+| Slice 10, termination for every logic path (TODO item 2a) | `6ee2b4221` | Slice 10 (`6ee2b4221`) extends `packages/fungi/core/core-compiler/src/compiler_termination_branch_policy.fungi` and `packages/fungi/core/core-compiler/host/termination-branch-proof.mjs` to verify straight-line work, short circuits, calls, loops, direct and mutual recursion, waits, retries, state changes, cleanup and recovery. Each admitted path records a bound, a responsible caller and one declared terminal outcome. `proveSourceLogicPaths` derives records for straight-line work, short circuits, calls, loops and recursion, including Golden 008; waits, retries, state changes, cleanup and recovery are supplied as explicit path descriptors. `executeLogicPath` enforces the bounds at runtime. `48` `.fungi` flows, `compiler_termination_branch_policy.wasm` `4,255` B, `0` imports, `90/90` sequential `core-compiler` tests ×2, `55/55` Slice 10 mutation kills (33 policy, 22 host). Bounded to these descriptors and the supported source constructs. Whole-language extraction and preservation of every logic path after lowering remain open. The runtime cannot interrupt a synchronous callback that does not return control. State-change proofs require an acyclic graph. |
 
 ### New direct-value R&D follow-ups (ZTF-Knowledge-Bases 2026-12-26 combined R&D report, commit `95754d4a8`)
 
@@ -77,7 +78,9 @@ is authorised.
   terminal outcome. [008](examples/golden/008-while-bool-guard.fungi) shows
   an explicit exit after iteration. Test zero iterations, no progress, lost
   replies, late completion, shutdown and cleanup failure under an independent
-  timeout.
+  timeout. Slice 10 (`6ee2b4221`) implements bounded verification and
+  runtime enforcement for all ten classes; whole-language lowering coverage
+  remains open.
 - [ ] **2a. Check branch exits.** Follow [001](examples/golden/001-bool-if.fungi)
   for a Boolean `if` with a terminal false return and
   [003](examples/golden/003-result-match.fungi) for `match` with an explicit
