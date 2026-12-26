@@ -178,3 +178,4 @@ build/ts-to-fungi-sandbox/
 **/graph.db.zst
 **/node_modules
 /docs/reports/receipts
+build/retirement/
