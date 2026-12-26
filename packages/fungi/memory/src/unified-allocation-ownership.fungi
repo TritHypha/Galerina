@@ -334,3 +334,125 @@ contract {
   if recomputedUsedPages > ceilingPages { return -1 }
   return 1
 }
+pure flow uaoFencingTokenK3(
+  fencingToken: Int,
+  highWaterToken: Int,
+  tokenEvidence: Int,
+  highWaterEvidence: Int,
+  ownerId: Int,
+  expectedOwnerId: Int,
+  tupleK3: Int,
+) -> Int
+contract {
+  intent { "RD-3978 monotonic fencing-token gate: enforce strictly increasing fencingToken > highWaterToken >= 0 with fencingToken >= 1 bound to verified ownerId and (epoch, allocationId, generation) tupleK3; deny stale/replayed/non-positive tokens or owner/tuple mismatch (-1); withhold missing/unverified token or unavailable high-water mark (0)." }
+  effects {}
+}
+{
+  if tokenEvidence == -1 { return -1 }
+  if highWaterEvidence == -1 { return -1 }
+  if tupleK3 == -1 { return -1 }
+  if expectedOwnerId < 1 { return -1 }
+  if ownerId < 1 { return -1 }
+  if ownerId != expectedOwnerId { return -1 }
+  if tokenEvidence == 1 && fencingToken < 1 { return -1 }
+  if highWaterEvidence == 1 && highWaterToken < 0 { return -1 }
+  if tokenEvidence == 1 && highWaterEvidence == 1 && fencingToken <= highWaterToken { return -1 }
+  if tokenEvidence != 1 { return 0 }
+  if highWaterEvidence != 1 { return 0 }
+  if tupleK3 != 1 { return 0 }
+  return 1
+}
+
+pure flow uaoIdempotencyFreshAction(
+  keyEvidence: Int,
+  ledgerEvidence: Int,
+  alreadyRefundedFlag: Int,
+  allocEligibleK3: Int,
+) -> Int
+contract {
+  intent { "Evaluate fresh idempotency key: deny double-refund (alreadyRefundedFlag != 0) or ineligible allocation (-1); withhold on missing/unverified key, ledger, or eligibility (0); allow apply-once (+1)." }
+  effects {}
+}
+{
+  if alreadyRefundedFlag != 0 { return -1 }
+  if allocEligibleK3 == -1 { return -1 }
+  if keyEvidence != 1 { return 0 }
+  if ledgerEvidence != 1 { return 0 }
+  if allocEligibleK3 != 1 { return 0 }
+  return 1
+}
+
+pure flow uaoIdempotencyDuplicateAction(
+  keyEvidence: Int,
+  ledgerEvidence: Int,
+  digestMatch: Int,
+  allocationMatch: Int,
+  opMatch: Int,
+) -> Int
+contract {
+  intent { "Evaluate duplicate idempotency key: deny any confirmed digest, allocation, or op conflict (-1); withhold on indeterminate evidence (0); return 2 (IDEMPOTENT_NOOP, zero extra refund) when all match." }
+  effects {}
+}
+{
+  if digestMatch == -1 { return -1 }
+  if allocationMatch == -1 { return -1 }
+  if opMatch == -1 { return -1 }
+  if keyEvidence != 1 { return 0 }
+  if ledgerEvidence != 1 { return 0 }
+  if digestMatch != 1 { return 0 }
+  if allocationMatch != 1 { return 0 }
+  if opMatch != 1 { return 0 }
+  return 2
+}
+
+pure flow uaoIdempotencyAction(
+  keyEvidence: Int,
+  ledgerEvidence: Int,
+  keyRecordState: Int,
+  digestMatch: Int,
+  allocationMatch: Int,
+  opMatch: Int,
+  alreadyRefundedFlag: Int,
+  allocEligibleK3: Int,
+  callerSuppliedTotalFlag: Int,
+) -> Int
+contract {
+  intent { "RD-3980 idempotency & double-refund denial gate: returns 1 (APPLY_ONCE) for fresh verified key on live eligible allocation, 2 (IDEMPOTENT_NOOP, 0 extra refund) for duplicate key with identical op/allocation/payload digest, 0 (UNKNOWN withhold) on missing/unverified key or unavailable ledger/eligibility, and -1 (DENY) on malformed key, caller-supplied total, conflicting replay, tampered ledger, or double-refund attempt." }
+  effects {}
+}
+{
+  if callerSuppliedTotalFlag != 0 { return -1 }
+  if keyEvidence == -1 { return -1 }
+  if ledgerEvidence == -1 { return -1 }
+  if alreadyRefundedFlag < 0 { return -1 }
+  if alreadyRefundedFlag > 1 { return -1 }
+  match keyRecordState {
+    0 => return uaoIdempotencyFreshAction(keyEvidence, ledgerEvidence, alreadyRefundedFlag, allocEligibleK3)
+    1 => return uaoIdempotencyDuplicateAction(keyEvidence, ledgerEvidence, digestMatch, allocationMatch, opMatch)
+    _ => return -1
+  }
+}
+
+pure flow uaoIdempotencyApplyK3(action: Int) -> Int
+contract {
+  intent { "Strict K3 credit/mutation gate from idempotency action: returns +1 ONLY for APPLY_ONCE (1), 0 for UNKNOWN (0), and -1 for DENY (-1), IDEMPOTENT_NOOP (2, forbidding double credit), or any unlisted code." }
+  effects {}
+}
+{
+  match action {
+    1 => return 1
+    0 => return 0
+    2 => return -1
+    _ => return -1
+  }
+}
+
+pure flow uaoFencedIdempotentGateK3(fencingK3: Int, idempotencyAction: Int) -> Int
+contract {
+  intent { "Combine RD-3978 fencing K3 and RD-3980 idempotency action into a strict K3 apply-once verdict: deny dominance (-1), then unknown withhold (0), allowing +1 only when fencing is +1 and idempotency action is APPLY_ONCE (1)." }
+  effects {}
+}
+{
+  let applyK3 = uaoIdempotencyApplyK3(idempotencyAction)
+  return uaoK3And(fencingK3, applyK3)
+}

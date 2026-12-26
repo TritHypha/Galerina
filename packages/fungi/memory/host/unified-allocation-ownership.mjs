@@ -1,5 +1,5 @@
-// Unified allocation ownership (3-4): atomic, page-rounded accounting binding
-// (epoch, allocationId, generation) across host and Rust worker.
+// Unified allocation ownership (3-4) + RD-3978 monotonic fencing tokens
+// + RD-3980 canonical idempotency keys & double-refund denial.
 // Standalone zero-dependency host adapter: no TS-package imports, no regexes, no Set/Map.
 // Fail-closed K3 (+1 ALLOW, 0 UNKNOWN, -1 DENY) backed by pinned zero-import WASM
 // and an atomic SQLite WAL ledger (BEGIN IMMEDIATE).
@@ -16,6 +16,13 @@ export const UAO_STATE = Object.freeze({
   REFUNDED: 5,
 });
 
+export const UAO_IDEMPOTENCY_ACTION = Object.freeze({
+  DENY: -1,
+  UNKNOWN: 0,
+  APPLY_ONCE: 1,
+  IDEMPOTENT_NOOP: 2,
+});
+
 export const UNIFIED_ALLOCATION_OWNERSHIP_WASM_URL = new URL(
   "../wasm/unified_allocation_ownership.wasm",
   import.meta.url,
@@ -23,8 +30,8 @@ export const UNIFIED_ALLOCATION_OWNERSHIP_WASM_URL = new URL(
 
 export const UNIFIED_ALLOCATION_OWNERSHIP_WASM_PIN = Object.freeze({
   file: "unified_allocation_ownership.wasm",
-  size: 2191,
-  sha256: "afa8332eb6b5f7f224d47b0418cfe5dd48dbc5335f7465082e5a22ed04ff43f9",
+  size: 2888,
+  sha256: "d8c8f32e435a833d0ec338cc3257eed8a56d80862a646278ec0d8f2b456ba1aa",
   imports: 0,
 });
 
@@ -60,6 +67,25 @@ export function hasCallerSuppliedTotal(obj) {
   return false;
 }
 
+export function validateIdempotencyKey(key) {
+  if (key === undefined) {
+    return Object.freeze({ evidence: 0, canonical: "" });
+  }
+  if (typeof key !== "string") {
+    return Object.freeze({ evidence: -1, canonical: "" });
+  }
+  if (key.length < 1 || key.length > 128) {
+    return Object.freeze({ evidence: -1, canonical: "" });
+  }
+  for (let i = 0; i < key.length; i += 1) {
+    const code = key.charCodeAt(i);
+    if (code < 0x21 || code > 0x7e) {
+      return Object.freeze({ evidence: -1, canonical: "" });
+    }
+  }
+  return Object.freeze({ evidence: 1, canonical: key });
+}
+
 export function scrubBytes(buf) {
   if (!buf) return;
   if (buf instanceof Uint8Array) {
@@ -86,11 +112,30 @@ function sha256Hex(text) {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
+export function computeCanonicalIdempotencyDigest(opType, tuple, extra = {}) {
+  return sha256Hex(
+    [
+      "uao-idem-v1",
+      String(opType),
+      String(tuple.epoch),
+      String(tuple.allocationId),
+      String(tuple.generation),
+      String(extra.refundBytes ?? 0),
+      String(extra.refundPages ?? 0),
+      String(extra.untouchedProof ?? 0),
+      String(extra.ownerId ?? 1),
+      String(extra.payloadTag ?? ""),
+    ].join("|"),
+  );
+}
+
 function computeMetaHash(row) {
   return sha256Hex(
     [
-      "uao-meta-v1",
+      "uao-meta-v2",
       row.epoch,
+      row.owner_id,
+      row.high_water_fencing_token,
       row.page_size,
       row.ceiling_pages,
       row.max_slots,
@@ -119,6 +164,23 @@ function computeAllocationRowHash(row) {
       row.worker_generation,
       row.worker_bound,
       row.quarantine_reason,
+    ].join("|"),
+  );
+}
+
+function computeIdempotencyRowHash(row) {
+  return sha256Hex(
+    [
+      "uao-idem-row-v1",
+      row.key,
+      row.op_type,
+      row.epoch,
+      row.allocation_id,
+      row.generation,
+      row.payload_digest,
+      row.applied_refund_bytes,
+      row.applied_refund_pages,
+      row.fencing_token,
     ].join("|"),
   );
 }
@@ -197,6 +259,8 @@ function initSchema(db) {
     CREATE TABLE IF NOT EXISTS ledger_meta (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       epoch INTEGER NOT NULL,
+      owner_id INTEGER NOT NULL,
+      high_water_fencing_token INTEGER NOT NULL,
       page_size INTEGER NOT NULL,
       ceiling_pages INTEGER NOT NULL,
       max_slots INTEGER NOT NULL,
@@ -223,6 +287,18 @@ function initSchema(db) {
       row_sha256 TEXT NOT NULL,
       PRIMARY KEY (epoch, allocation_id, generation)
     );
+    CREATE TABLE IF NOT EXISTS idempotency_keys (
+      key TEXT PRIMARY KEY,
+      op_type TEXT NOT NULL,
+      epoch INTEGER NOT NULL,
+      allocation_id INTEGER NOT NULL,
+      generation INTEGER NOT NULL,
+      payload_digest TEXT NOT NULL,
+      applied_refund_bytes INTEGER NOT NULL,
+      applied_refund_pages INTEGER NOT NULL,
+      fencing_token INTEGER NOT NULL,
+      row_sha256 TEXT NOT NULL
+    );
   `);
 }
 
@@ -238,6 +314,34 @@ function readAllocation(db, epoch, allocationId, generation) {
     .get(epoch, allocationId, generation);
 }
 
+function readIdempotencyKey(db, key) {
+  return db.prepare("SELECT * FROM idempotency_keys WHERE key = ?").get(key);
+}
+
+function insertIdempotencyKey(db, row) {
+  const hash = computeIdempotencyRowHash(row);
+  const res = db
+    .prepare(
+      `INSERT INTO idempotency_keys
+        (key, op_type, epoch, allocation_id, generation, payload_digest,
+         applied_refund_bytes, applied_refund_pages, fencing_token, row_sha256)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+    .run(
+      row.key,
+      row.op_type,
+      row.epoch,
+      row.allocation_id,
+      row.generation,
+      row.payload_digest,
+      row.applied_refund_bytes,
+      row.applied_refund_pages,
+      row.fencing_token,
+      hash,
+    );
+  return res.changes === 1;
+}
+
 function verifyLedgerIntegrity(db) {
   const meta = readMeta(db);
   if (!meta) {
@@ -247,6 +351,20 @@ function verifyLedgerIntegrity(db) {
       recomputedUsedPages: 0,
       recomputedQuarantinedPages: 0,
       recomputedActiveSlots: 0,
+    });
+  }
+  if (
+    !isSafeInt32(meta.owner_id) ||
+    meta.owner_id < 1 ||
+    !isSafeInt32(meta.high_water_fencing_token) ||
+    meta.high_water_fencing_token < 0
+  ) {
+    return Object.freeze({
+      integrityK3: -1,
+      meta,
+      recomputedUsedPages: -1,
+      recomputedQuarantinedPages: -1,
+      recomputedActiveSlots: -1,
     });
   }
   const expectedMetaHash = computeMetaHash(meta);
@@ -315,6 +433,24 @@ function verifyLedgerIntegrity(db) {
       });
     }
   }
+  const idemRows = db.prepare("SELECT * FROM idempotency_keys").all();
+  for (let i = 0; i < idemRows.length; i += 1) {
+    const idem = idemRows[i];
+    if (
+      idem.row_sha256 !== computeIdempotencyRowHash(idem) ||
+      !isSafeInt32(idem.fencing_token) ||
+      idem.fencing_token < 0 ||
+      idem.fencing_token > meta.high_water_fencing_token
+    ) {
+      return Object.freeze({
+        integrityK3: -1,
+        meta,
+        recomputedUsedPages: -1,
+        recomputedQuarantinedPages: -1,
+        recomputedActiveSlots: -1,
+      });
+    }
+  }
   if (
     recomputedUsedPages !== meta.used_pages ||
     recomputedQuarantinedPages !== meta.quarantined_pages ||
@@ -342,13 +478,15 @@ function updateMetaChecked(db, nextMeta, expectedVersion) {
   const res = db
     .prepare(
       `UPDATE ledger_meta
-       SET used_pages = ?, quarantined_pages = ?, active_slots = ?, version = ?, meta_sha256 = ?
+       SET used_pages = ?, quarantined_pages = ?, active_slots = ?,
+           high_water_fencing_token = ?, version = ?, meta_sha256 = ?
        WHERE id = 1 AND version = ?`,
     )
     .run(
       nextMeta.used_pages,
       nextMeta.quarantined_pages,
       nextMeta.active_slots,
+      nextMeta.high_water_fencing_token,
       nextMeta.version,
       hash,
       expectedVersion,
@@ -420,8 +558,157 @@ export function buildWorkerFrame(op, tuple, payload = {}) {
   });
 }
 
+function evaluateFencingGate(gate, req, meta, tupleK3, requireFencingToken) {
+  const hasTokenProp = Object.prototype.hasOwnProperty.call(req, "fencingToken");
+  const hasTokenEvProp = Object.prototype.hasOwnProperty.call(req, "fencingTokenEvidence");
+  const hasHwEvProp = Object.prototype.hasOwnProperty.call(req, "highWaterEvidence");
+  const hasOwnerProp = Object.prototype.hasOwnProperty.call(req, "ownerId");
+  const active = requireFencingToken || hasTokenProp || hasTokenEvProp || hasHwEvProp || hasOwnerProp;
+  if (!active) {
+    return Object.freeze({
+      active: false,
+      k3: 1,
+      fencingToken: meta.high_water_fencing_token,
+    });
+  }
+
+  let tokenEvidence;
+  let fencingToken;
+  if (hasTokenEvProp) {
+    tokenEvidence = toInt32OrSentinel(req.fencingTokenEvidence, -1);
+    fencingToken = isSafeInt32(req.fencingToken) ? req.fencingToken : 0;
+  } else if (!hasTokenProp || req.fencingToken === undefined) {
+    tokenEvidence = 0;
+    fencingToken = 0;
+  } else if (!isSafeInt32(req.fencingToken)) {
+    tokenEvidence = -1;
+    fencingToken = -1;
+  } else {
+    tokenEvidence = 1;
+    fencingToken = req.fencingToken;
+  }
+
+  const highWaterEvidence = hasHwEvProp
+    ? toInt32OrSentinel(req.highWaterEvidence, -1)
+    : isSafeInt32(meta.high_water_fencing_token)
+      ? 1
+      : 0;
+
+  const callerOwnerId = hasOwnerProp
+    ? toInt32OrSentinel(req.ownerId, -1)
+    : meta.owner_id;
+
+  const k3 = callWasm(gate, "uaoFencingTokenK3", [
+    fencingToken,
+    toInt32OrSentinel(meta.high_water_fencing_token, -1),
+    tokenEvidence,
+    highWaterEvidence,
+    callerOwnerId,
+    toInt32OrSentinel(meta.owner_id, -1),
+    tupleK3,
+  ]);
+
+  return Object.freeze({
+    active: true,
+    k3,
+    fencingToken,
+  });
+}
+
+function evaluateIdempotencyGate(
+  gate,
+  db,
+  req,
+  opType,
+  tuple,
+  row,
+  meta,
+  ledgerIntegrityK3,
+  callerTotalFlag,
+  baseAllocEligibleK3,
+  requireIdempotencyKey,
+) {
+  const hasKeyProp = Object.prototype.hasOwnProperty.call(req, "idempotencyKey");
+  const active = requireIdempotencyKey || hasKeyProp;
+  if (!active) {
+    return Object.freeze({
+      active: false,
+      action: UAO_IDEMPOTENCY_ACTION.APPLY_ONCE,
+      applyK3: 1,
+      key: "",
+      digest: "",
+      existing: null,
+    });
+  }
+
+  const keyCheck = validateIdempotencyKey(req.idempotencyKey);
+  const existing = keyCheck.evidence === 1 ? readIdempotencyKey(db, keyCheck.canonical) : null;
+
+  const hasRefundBytes = Object.prototype.hasOwnProperty.call(req, "refundBytes") && req.refundBytes !== undefined;
+  const refundBytesForDigest = hasRefundBytes ? req.refundBytes : row ? row.bytes : -1;
+  const refundPagesForDigest = row ? row.charged_pages : 0;
+  const ownerIdForDigest = Object.prototype.hasOwnProperty.call(req, "ownerId")
+    ? req.ownerId
+    : meta.owner_id;
+  const payloadTag =
+    req.payloadDigest !== undefined
+      ? req.payloadDigest
+      : req.idempotencyPayload !== undefined
+        ? req.idempotencyPayload
+        : "";
+
+  const digest = computeCanonicalIdempotencyDigest(opType, tuple, {
+    refundBytes: refundBytesForDigest,
+    refundPages: refundPagesForDigest,
+    untouchedProof: req.untouchedProof ?? 0,
+    ownerId: ownerIdForDigest,
+    payloadTag,
+  });
+
+  const keyRecordState = existing ? 1 : 0;
+  const digestMatch = existing ? (existing.payload_digest === digest ? 1 : -1) : 0;
+  const allocationMatch = existing
+    ? existing.epoch === tuple.epoch &&
+      existing.allocation_id === tuple.allocationId &&
+      existing.generation === tuple.generation
+      ? 1
+      : -1
+    : 0;
+  const opMatch = existing ? (existing.op_type === opType ? 1 : -1) : 0;
+
+  let allocEligibleK3 = baseAllocEligibleK3;
+  if (!existing && hasRefundBytes && row && req.refundBytes !== row.bytes) {
+    allocEligibleK3 = -1;
+  }
+
+  const action = callWasm(gate, "uaoIdempotencyAction", [
+    keyCheck.evidence,
+    ledgerIntegrityK3,
+    keyRecordState,
+    digestMatch,
+    allocationMatch,
+    opMatch,
+    row ? row.refunded : 0,
+    allocEligibleK3,
+    callerTotalFlag,
+  ]);
+  const applyK3 = callWasm(gate, "uaoIdempotencyApplyK3", [action]);
+
+  return Object.freeze({
+    active: true,
+    action,
+    applyK3,
+    key: keyCheck.canonical,
+    digest,
+    existing,
+  });
+}
+
 export function openUnifiedAllocationOwner(options = {}) {
   const callerTotalFlag = hasCallerSuppliedTotal(options) ? 1 : 0;
+  const requireFencingToken = options.requireFencingToken === true;
+  const requireIdempotencyKey = options.requireIdempotencyKey === true;
+
   const wasmLoad = loadPinnedUnifiedAllocationWasm(
     options.wasmUrl,
     options.expectedWasmSize,
@@ -476,14 +763,18 @@ export function openUnifiedAllocationOwner(options = {}) {
       const ceilingPages = toInt32OrSentinel(options.ceilingPages, -1);
       const maxSlots = toInt32OrSentinel(options.maxSlots, -1);
       const epoch = toInt32OrSentinel(options.epoch ?? 1, -1);
+      const ownerId = toInt32OrSentinel(options.ownerId ?? 1, -1);
+      const initialFencingToken = toInt32OrSentinel(options.initialFencingToken ?? 0, -1);
       if (callWasm(gate, "uaoIsPowerOfTwoPageSize", [pageSize]) !== 1) {
         return { commit: false, value: Object.freeze({ ok: false, k3: -1, reason: "invalid-page-size" }) };
       }
-      if (ceilingPages < 1 || maxSlots < 1 || epoch < 1) {
+      if (ceilingPages < 1 || maxSlots < 1 || epoch < 1 || ownerId < 1 || initialFencingToken < 0) {
         return { commit: false, value: Object.freeze({ ok: false, k3: -1, reason: "invalid-owner-config" }) };
       }
       const initialMeta = {
         epoch,
+        owner_id: ownerId,
+        high_water_fencing_token: initialFencingToken,
         page_size: pageSize,
         ceiling_pages: ceilingPages,
         max_slots: maxSlots,
@@ -495,10 +786,13 @@ export function openUnifiedAllocationOwner(options = {}) {
       const metaHash = computeMetaHash(initialMeta);
       db.prepare(
         `INSERT INTO ledger_meta
-          (id, epoch, page_size, ceiling_pages, max_slots, used_pages, quarantined_pages, active_slots, version, meta_sha256)
-         VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          (id, epoch, owner_id, high_water_fencing_token, page_size, ceiling_pages, max_slots,
+           used_pages, quarantined_pages, active_slots, version, meta_sha256)
+         VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).run(
         initialMeta.epoch,
+        initialMeta.owner_id,
+        initialMeta.high_water_fencing_token,
         initialMeta.page_size,
         initialMeta.ceiling_pages,
         initialMeta.max_slots,
@@ -574,6 +868,8 @@ export function openUnifiedAllocationOwner(options = {}) {
       ok: true,
       k3: 1,
       epoch: check.meta.epoch,
+      ownerId: check.meta.owner_id,
+      highWaterFencingToken: check.meta.high_water_fencing_token,
       pageSize: check.meta.page_size,
       ceilingPages: check.meta.ceiling_pages,
       maxSlots: check.meta.max_slots,
@@ -606,7 +902,23 @@ export function openUnifiedAllocationOwner(options = {}) {
         };
       }
       const meta = check.meta;
-      if (epoch < 1 || allocationId < 1 || generation < 1 || epoch !== meta.epoch) {
+      const tupleValid = epoch >= 1 && allocationId >= 1 && generation >= 1 && epoch === meta.epoch;
+      const tupleK3 = tupleValid ? 1 : -1;
+      const fencing = evaluateFencingGate(gate, req, meta, tupleK3, requireFencingToken);
+      if (fencing.active && fencing.k3 !== 1) {
+        return {
+          commit: false,
+          value: Object.freeze({
+            ok: false,
+            k3: fencing.k3,
+            reason: fencing.k3 === 0 ? "fencing-token-unverified" : "fencing-token-denied",
+            highWaterFencingToken: meta.high_water_fencing_token,
+            usedPages: meta.used_pages,
+            version: meta.version,
+          }),
+        };
+      }
+      if (!tupleValid) {
         return {
           commit: false,
           value: Object.freeze({ ok: false, k3: -1, reason: "tuple-invalid-or-wrong-epoch" }),
@@ -651,6 +963,7 @@ export function openUnifiedAllocationOwner(options = {}) {
                   : "reserve-denied",
             usedPages: meta.used_pages,
             ceilingPages: meta.ceiling_pages,
+            highWaterFencingToken: meta.high_water_fencing_token,
             version: meta.version,
           }),
         };
@@ -696,6 +1009,9 @@ export function openUnifiedAllocationOwner(options = {}) {
         ...meta,
         used_pages: meta.used_pages + chargedPages,
         active_slots: meta.active_slots + 1,
+        high_water_fencing_token: fencing.active
+          ? fencing.fencingToken
+          : meta.high_water_fencing_token,
         version: meta.version + 1,
       };
       if (!updateMetaChecked(db, nextMeta, meta.version)) {
@@ -716,6 +1032,7 @@ export function openUnifiedAllocationOwner(options = {}) {
           chargedPages,
           usedPages: nextMeta.used_pages,
           ceilingPages: nextMeta.ceiling_pages,
+          highWaterFencingToken: nextMeta.high_water_fencing_token,
           version: nextMeta.version,
         }),
       };
@@ -759,7 +1076,6 @@ export function openUnifiedAllocationOwner(options = {}) {
       }
       const nextMeta = {
         ...meta,
-        // CRITICAL: used_pages stays CHARGED; quarantined_pages increases; active_slots decreases.
         quarantined_pages: meta.quarantined_pages + row.charged_pages,
         active_slots: meta.active_slots - 1,
         version: meta.version + 1,
@@ -780,6 +1096,7 @@ export function openUnifiedAllocationOwner(options = {}) {
           chargedPages: row.charged_pages,
           usedPages: nextMeta.used_pages,
           quarantinedPages: nextMeta.quarantined_pages,
+          highWaterFencingToken: nextMeta.high_water_fencing_token,
           version: nextMeta.version,
         }),
       };
@@ -797,7 +1114,25 @@ export function openUnifiedAllocationOwner(options = {}) {
       allocationId: toInt32OrSentinel(req.allocationId, -1),
       generation: toInt32OrSentinel(req.generation, -1),
     };
+
+    const metaBefore = readMeta(db);
+    if (!metaBefore) {
+      return Object.freeze({ ok: false, k3: 0, reason: "ledger-integrity-failed" });
+    }
     const rowBefore = readAllocation(db, tuple.epoch, tuple.allocationId, tuple.generation);
+    const preTupleK3 =
+      rowBefore && tuple.epoch === metaBefore.epoch && tuple.epoch >= 1 && tuple.allocationId >= 1 && tuple.generation >= 1
+        ? 1
+        : -1;
+    const preFencing = evaluateFencingGate(gate, req, metaBefore, preTupleK3, requireFencingToken);
+    if (preFencing.active && preFencing.k3 !== 1) {
+      return Object.freeze({
+        ok: false,
+        k3: preFencing.k3,
+        reason: preFencing.k3 === 0 ? "fencing-token-unverified" : "fencing-token-denied",
+        highWaterFencingToken: metaBefore.high_water_fencing_token,
+      });
+    }
     if (!rowBefore) {
       return Object.freeze({ ok: false, k3: -1, reason: "allocation-not-found" });
     }
@@ -856,6 +1191,18 @@ export function openUnifiedAllocationOwner(options = {}) {
           value: Object.freeze({ ok: false, k3: check.integrityK3, reason: "ledger-integrity-failed" }),
         };
       }
+      const fencing = evaluateFencingGate(gate, req, check.meta, tupleK3, requireFencingToken);
+      if (fencing.active && fencing.k3 !== 1) {
+        return {
+          commit: false,
+          value: Object.freeze({
+            ok: false,
+            k3: fencing.k3,
+            reason: fencing.k3 === 0 ? "fencing-token-unverified" : "fencing-token-denied",
+            highWaterFencingToken: check.meta.high_water_fencing_token,
+          }),
+        };
+      }
       const row = readAllocation(db, tuple.epoch, tuple.allocationId, tuple.generation);
       if (!row || callWasm(gate, "uaoTransitionK3", [row.state, UAO_STATE.BACKED_LIVE]) !== 1) {
         return {
@@ -877,7 +1224,13 @@ export function openUnifiedAllocationOwner(options = {}) {
           value: Object.freeze({ ok: false, k3: -1, reason: "bind-update-conflict" }),
         };
       }
-      const nextMeta = { ...check.meta, version: check.meta.version + 1 };
+      const nextMeta = {
+        ...check.meta,
+        high_water_fencing_token: fencing.active
+          ? fencing.fencingToken
+          : check.meta.high_water_fencing_token,
+        version: check.meta.version + 1,
+      };
       if (!updateMetaChecked(db, nextMeta, check.meta.version)) {
         return {
           commit: false,
@@ -895,6 +1248,7 @@ export function openUnifiedAllocationOwner(options = {}) {
           state: UAO_STATE.BACKED_LIVE,
           chargedPages: row.charged_pages,
           usedPages: nextMeta.used_pages,
+          highWaterFencingToken: nextMeta.high_water_fencing_token,
           version: nextMeta.version,
         }),
       };
@@ -911,67 +1265,7 @@ export function openUnifiedAllocationOwner(options = {}) {
       generation: toInt32OrSentinel(req.generation, -1),
     };
 
-    const rowBefore = readAllocation(db, tuple.epoch, tuple.allocationId, tuple.generation);
-    if (!rowBefore) {
-      return Object.freeze({ ok: false, k3: -1, reason: "allocation-not-found" });
-    }
-    if (reqCallerTotal !== 0) {
-      const verdict = callWasm(gate, "uaoRefundGateK3", [
-        rowBefore.state,
-        rowBefore.refunded,
-        1,
-        1,
-        0,
-        rowBefore.charged_pages,
-        rowBefore.charged_pages,
-        1,
-      ]);
-      return Object.freeze({ ok: false, k3: verdict, reason: "caller-supplied-total-rejected" });
-    }
-
-    // Explicitly check double refund or quarantined allocation via WASM gate
-    if (rowBefore.state === UAO_STATE.REFUNDED || rowBefore.refunded === 1) {
-      const metaNow = readMeta(db);
-      const dblK3 = callWasm(gate, "uaoRefundGateK3", [
-        rowBefore.state,
-        rowBefore.refunded,
-        1,
-        1,
-        0,
-        rowBefore.charged_pages,
-        metaNow ? metaNow.used_pages : 0,
-        0,
-      ]);
-      return Object.freeze({
-        ok: false,
-        k3: dblK3,
-        state: rowBefore.state,
-        reason: "double-refund-denied",
-        usedPages: metaNow ? metaNow.used_pages : -1,
-      });
-    }
-    if (rowBefore.state === UAO_STATE.QUARANTINED) {
-      const metaNow = readMeta(db);
-      const qK3 = callWasm(gate, "uaoRefundGateK3", [
-        rowBefore.state,
-        rowBefore.refunded,
-        1,
-        1,
-        0,
-        rowBefore.charged_pages,
-        metaNow ? metaNow.used_pages : 0,
-        0,
-      ]);
-      return Object.freeze({
-        ok: false,
-        k3: qK3,
-        state: rowBefore.state,
-        reason: "quarantined-allocation-cannot-refund",
-        usedPages: metaNow ? metaNow.used_pages : -1,
-      });
-    }
-
-    // Step 1: Move BACKED_LIVE (2) -> WIPING (3) atomically
+    // Step 1: Atomic fencing + idempotency pre-check and BACKED_LIVE (2) -> WIPING (3)
     const enteredWiping = withImmediateTx(db, () => {
       const check = verifyLedgerIntegrity(db);
       if (check.integrityK3 !== 1 || !check.meta) {
@@ -980,13 +1274,179 @@ export function openUnifiedAllocationOwner(options = {}) {
           value: Object.freeze({ ok: false, k3: check.integrityK3, reason: "ledger-integrity-failed" }),
         };
       }
+      const meta = check.meta;
       const row = readAllocation(db, tuple.epoch, tuple.allocationId, tuple.generation);
-      if (!row || callWasm(gate, "uaoTransitionK3", [row.state, UAO_STATE.WIPING]) !== 1) {
+      const tupleK3 =
+        row && tuple.epoch === meta.epoch && tuple.epoch >= 1 && tuple.allocationId >= 1 && tuple.generation >= 1
+          ? 1
+          : -1;
+
+      if (reqCallerTotal !== 0) {
+        const verdict = callWasm(gate, "uaoRefundGateK3", [
+          row ? row.state : 0,
+          row ? row.refunded : 0,
+          1,
+          1,
+          0,
+          row ? row.charged_pages : 1,
+          row ? row.charged_pages : 1,
+          1,
+        ]);
         return {
           commit: false,
-          value: Object.freeze({ ok: false, k3: -1, reason: "invalid-wipe-entry-state", state: row ? row.state : -1 }),
+          value: Object.freeze({ ok: false, k3: verdict, reason: "caller-supplied-total-rejected" }),
         };
       }
+
+      const fencing = evaluateFencingGate(gate, req, meta, tupleK3, requireFencingToken);
+      if (fencing.active && fencing.k3 !== 1) {
+        return {
+          commit: false,
+          value: Object.freeze({
+            ok: false,
+            k3: fencing.k3,
+            reason: fencing.k3 === 0 ? "fencing-token-unverified" : "fencing-token-denied",
+            highWaterFencingToken: meta.high_water_fencing_token,
+            usedPages: meta.used_pages,
+          }),
+        };
+      }
+
+      const baseEligibleK3 = row && row.state === UAO_STATE.BACKED_LIVE ? 1 : -1;
+      const idem = evaluateIdempotencyGate(
+        gate,
+        db,
+        req,
+        "RELEASE_AND_WIPE",
+        tuple,
+        row,
+        meta,
+        check.integrityK3,
+        reqCallerTotal,
+        baseEligibleK3,
+        requireIdempotencyKey,
+      );
+
+      if (idem.active && idem.action === UAO_IDEMPOTENCY_ACTION.IDEMPOTENT_NOOP) {
+        let nextMeta = meta;
+        if (fencing.active) {
+          nextMeta = {
+            ...meta,
+            high_water_fencing_token: fencing.fencingToken,
+            version: meta.version + 1,
+          };
+          if (!updateMetaChecked(db, nextMeta, meta.version)) {
+            return {
+              commit: false,
+              value: Object.freeze({ ok: false, k3: -1, reason: "idempotent-replay-meta-conflict" }),
+            };
+          }
+        }
+        return {
+          commit: fencing.active,
+          value: Object.freeze({
+            ok: true,
+            k3: 1,
+            idempotentReplay: true,
+            idempotencyKey: idem.key,
+            epoch: idem.existing.epoch,
+            allocationId: idem.existing.allocation_id,
+            generation: idem.existing.generation,
+            state: UAO_STATE.REFUNDED,
+            refundedPages: 0,
+            refundedBytes: 0,
+            originalRefundedPages: idem.existing.applied_refund_pages,
+            originalRefundedBytes: idem.existing.applied_refund_bytes,
+            usedPages: nextMeta.used_pages,
+            highWaterFencingToken: nextMeta.high_water_fencing_token,
+            version: nextMeta.version,
+          }),
+        };
+      }
+
+      if (idem.active && idem.action !== UAO_IDEMPOTENCY_ACTION.APPLY_ONCE) {
+        const reason = idem.existing
+          ? "idempotency-key-conflict"
+          : row && (row.state === UAO_STATE.REFUNDED || row.refunded === 1)
+            ? "double-refund-denied"
+            : row && row.state === UAO_STATE.QUARANTINED
+              ? "quarantined-allocation-cannot-refund"
+              : idem.action === UAO_IDEMPOTENCY_ACTION.UNKNOWN
+                ? "idempotency-key-unverified"
+                : "idempotency-denied";
+        return {
+          commit: false,
+          value: Object.freeze({
+            ok: false,
+            k3: idem.applyK3,
+            state: row ? row.state : -1,
+            reason,
+            usedPages: meta.used_pages,
+            highWaterFencingToken: meta.high_water_fencing_token,
+          }),
+        };
+      }
+
+      if (!row) {
+        return {
+          commit: false,
+          value: Object.freeze({ ok: false, k3: -1, reason: "allocation-not-found" }),
+        };
+      }
+
+      if (row.state === UAO_STATE.REFUNDED || row.refunded === 1) {
+        const dblK3 = callWasm(gate, "uaoRefundGateK3", [
+          row.state,
+          row.refunded,
+          1,
+          1,
+          0,
+          row.charged_pages,
+          meta.used_pages,
+          0,
+        ]);
+        return {
+          commit: false,
+          value: Object.freeze({
+            ok: false,
+            k3: dblK3,
+            state: row.state,
+            reason: "double-refund-denied",
+            usedPages: meta.used_pages,
+          }),
+        };
+      }
+
+      if (row.state === UAO_STATE.QUARANTINED) {
+        const qK3 = callWasm(gate, "uaoRefundGateK3", [
+          row.state,
+          row.refunded,
+          1,
+          1,
+          0,
+          row.charged_pages,
+          meta.used_pages,
+          0,
+        ]);
+        return {
+          commit: false,
+          value: Object.freeze({
+            ok: false,
+            k3: qK3,
+            state: row.state,
+            reason: "quarantined-allocation-cannot-refund",
+            usedPages: meta.used_pages,
+          }),
+        };
+      }
+
+      if (callWasm(gate, "uaoTransitionK3", [row.state, UAO_STATE.WIPING]) !== 1) {
+        return {
+          commit: false,
+          value: Object.freeze({ ok: false, k3: -1, reason: "invalid-wipe-entry-state", state: row.state }),
+        };
+      }
+
       const nextRow = { ...row, state: UAO_STATE.WIPING };
       if (!updateAllocationChecked(db, nextRow, UAO_STATE.BACKED_LIVE)) {
         return {
@@ -994,19 +1454,39 @@ export function openUnifiedAllocationOwner(options = {}) {
           value: Object.freeze({ ok: false, k3: -1, reason: "wipe-entry-conflict" }),
         };
       }
-      const nextMeta = { ...check.meta, version: check.meta.version + 1 };
-      if (!updateMetaChecked(db, nextMeta, check.meta.version)) {
+      const nextMeta = {
+        ...meta,
+        high_water_fencing_token: fencing.active
+          ? fencing.fencingToken
+          : meta.high_water_fencing_token,
+        version: meta.version + 1,
+      };
+      if (!updateMetaChecked(db, nextMeta, meta.version)) {
         return {
           commit: false,
           value: Object.freeze({ ok: false, k3: -1, reason: "wipe-entry-meta-conflict" }),
         };
       }
-      return { commit: true, value: Object.freeze({ ok: true, k3: 1, row: nextRow }) };
+      return {
+        commit: true,
+        value: Object.freeze({
+          ok: true,
+          k3: 1,
+          proceedToWipe: true,
+          row: nextRow,
+          fencing,
+          idem,
+        }),
+      };
     });
 
-    if (!enteredWiping.ok) {
+    if (!enteredWiping.ok || enteredWiping.idempotentReplay === true) {
       return enteredWiping;
     }
+
+    const rowBefore = enteredWiping.row;
+    const fencingPre = enteredWiping.fencing;
+    const idemPre = enteredWiping.idem;
 
     // Step 2: Execute worker wipe + read-back verification + unmap + close
     const frame = buildWorkerFrame("WIPE_AND_RELEASE", tuple, {
@@ -1077,7 +1557,7 @@ export function openUnifiedAllocationOwner(options = {}) {
       return quarantineAllocation(tuple, "wipe-tuple-mismatch", tupleK3);
     }
 
-    // Step 3: Commit REFUNDED (5) and credit chargedPages exactly once
+    // Step 3: Commit REFUNDED (5), record idempotency key, and credit chargedPages exactly once
     return withImmediateTx(db, () => {
       const check = verifyLedgerIntegrity(db);
       if (check.integrityK3 !== 1 || !check.meta) {
@@ -1087,6 +1567,18 @@ export function openUnifiedAllocationOwner(options = {}) {
         };
       }
       const meta = check.meta;
+      if (fencingPre.active && meta.high_water_fencing_token !== fencingPre.fencingToken) {
+        return {
+          commit: false,
+          value: Object.freeze({
+            ok: false,
+            k3: -1,
+            reason: "fencing-token-superseded",
+            highWaterFencingToken: meta.high_water_fencing_token,
+            usedPages: meta.used_pages,
+          }),
+        };
+      }
       const row = readAllocation(db, tuple.epoch, tuple.allocationId, tuple.generation);
       if (!row) {
         return {
@@ -1105,12 +1597,15 @@ export function openUnifiedAllocationOwner(options = {}) {
         reqCallerTotal,
       ]);
       const transK3 = callWasm(gate, "uaoTransitionK3", [row.state, UAO_STATE.REFUNDED]);
-      if (refundK3 !== 1 || transK3 !== 1) {
+      const combinedK3 = idemPre.active
+        ? callWasm(gate, "uaoFencedIdempotentGateK3", [1, idemPre.action])
+        : 1;
+      if (refundK3 !== 1 || transK3 !== 1 || combinedK3 !== 1) {
         return {
           commit: false,
           value: Object.freeze({
             ok: false,
-            k3: refundK3 === 1 ? -1 : refundK3,
+            k3: refundK3 !== 1 ? refundK3 : combinedK3 !== 1 ? combinedK3 : -1,
             state: row.state,
             reason: "refund-gate-refused",
             usedPages: meta.used_pages,
@@ -1127,6 +1622,27 @@ export function openUnifiedAllocationOwner(options = {}) {
           commit: false,
           value: Object.freeze({ ok: false, k3: -1, reason: "refund-update-conflict" }),
         };
+      }
+      if (idemPre.active) {
+        const inserted = insertIdempotencyKey(db, {
+          key: idemPre.key,
+          op_type: "RELEASE_AND_WIPE",
+          epoch: row.epoch,
+          allocation_id: row.allocation_id,
+          generation: row.generation,
+          payload_digest: idemPre.digest,
+          applied_refund_bytes: row.bytes,
+          applied_refund_pages: row.charged_pages,
+          fencing_token: fencingPre.active
+            ? fencingPre.fencingToken
+            : meta.high_water_fencing_token,
+        });
+        if (!inserted) {
+          return {
+            commit: false,
+            value: Object.freeze({ ok: false, k3: -1, reason: "idempotency-insert-conflict" }),
+          };
+        }
       }
       const nextMeta = {
         ...meta,
@@ -1145,12 +1661,16 @@ export function openUnifiedAllocationOwner(options = {}) {
         value: Object.freeze({
           ok: true,
           k3: 1,
+          idempotentReplay: false,
+          idempotencyKey: idemPre.active ? idemPre.key : undefined,
           epoch: row.epoch,
           allocationId: row.allocation_id,
           generation: row.generation,
           state: UAO_STATE.REFUNDED,
           refundedPages: row.charged_pages,
+          refundedBytes: row.bytes,
           usedPages: nextMeta.used_pages,
+          highWaterFencingToken: nextMeta.high_water_fencing_token,
           version: nextMeta.version,
         }),
       };
@@ -1178,6 +1698,95 @@ export function openUnifiedAllocationOwner(options = {}) {
       }
       const meta = check.meta;
       const row = readAllocation(db, tuple.epoch, tuple.allocationId, tuple.generation);
+      const preTupleK3 =
+        row && tuple.epoch === meta.epoch && tuple.epoch >= 1 && tuple.allocationId >= 1 && tuple.generation >= 1
+          ? 1
+          : -1;
+
+      const fencing = evaluateFencingGate(gate, req, meta, preTupleK3, requireFencingToken);
+      if (fencing.active && fencing.k3 !== 1) {
+        return {
+          commit: false,
+          value: Object.freeze({
+            ok: false,
+            k3: fencing.k3,
+            reason: fencing.k3 === 0 ? "fencing-token-unverified" : "fencing-token-denied",
+            highWaterFencingToken: meta.high_water_fencing_token,
+            usedPages: meta.used_pages,
+          }),
+        };
+      }
+
+      const baseEligibleK3 = row && row.state === UAO_STATE.RESERVED ? 1 : -1;
+      const idem = evaluateIdempotencyGate(
+        gate,
+        db,
+        req,
+        "CANCEL_UNTOUCHED",
+        tuple,
+        row,
+        meta,
+        check.integrityK3,
+        reqCallerTotal,
+        baseEligibleK3,
+        requireIdempotencyKey,
+      );
+
+      if (idem.active && idem.action === UAO_IDEMPOTENCY_ACTION.IDEMPOTENT_NOOP) {
+        let nextMeta = meta;
+        if (fencing.active) {
+          nextMeta = {
+            ...meta,
+            high_water_fencing_token: fencing.fencingToken,
+            version: meta.version + 1,
+          };
+          if (!updateMetaChecked(db, nextMeta, meta.version)) {
+            return {
+              commit: false,
+              value: Object.freeze({ ok: false, k3: -1, reason: "idempotent-replay-meta-conflict" }),
+            };
+          }
+        }
+        return {
+          commit: fencing.active,
+          value: Object.freeze({
+            ok: true,
+            k3: 1,
+            idempotentReplay: true,
+            idempotencyKey: idem.key,
+            state: UAO_STATE.REFUNDED,
+            refundedPages: 0,
+            refundedBytes: 0,
+            originalRefundedPages: idem.existing.applied_refund_pages,
+            originalRefundedBytes: idem.existing.applied_refund_bytes,
+            usedPages: nextMeta.used_pages,
+            highWaterFencingToken: nextMeta.high_water_fencing_token,
+            version: nextMeta.version,
+          }),
+        };
+      }
+
+      if (idem.active && idem.action !== UAO_IDEMPOTENCY_ACTION.APPLY_ONCE) {
+        const reason = idem.existing
+          ? "idempotency-key-conflict"
+          : row && row.refunded === 1
+            ? "double-refund-denied"
+            : idem.action === UAO_IDEMPOTENCY_ACTION.UNKNOWN
+              ? "idempotency-key-unverified"
+              : "idempotency-denied";
+        return {
+          commit: false,
+          value: Object.freeze({
+            ok: false,
+            k3: idem.applyK3,
+            state: row ? row.state : -1,
+            reason,
+            usedPages: meta.used_pages,
+            highWaterFencingToken: meta.high_water_fencing_token,
+          }),
+        };
+      }
+
       if (!row) {
         return {
           commit: false,
@@ -1207,12 +1816,15 @@ export function openUnifiedAllocationOwner(options = {}) {
         reqCallerTotal,
       ]);
       const transK3 = callWasm(gate, "uaoTransitionK3", [row.state, UAO_STATE.REFUNDED]);
-      if (refundK3 !== 1 || transK3 !== 1) {
+      const combinedK3 = idem.active
+        ? callWasm(gate, "uaoFencedIdempotentGateK3", [fencing.k3, idem.action])
+        : 1;
+      if (refundK3 !== 1 || transK3 !== 1 || combinedK3 !== 1) {
         return {
           commit: false,
           value: Object.freeze({
             ok: false,
-            k3: refundK3 === 1 ? -1 : refundK3,
+            k3: refundK3 !== 1 ? refundK3 : combinedK3 !== 1 ? combinedK3 : -1,
             state: row.state,
             reason: row.refunded === 1 ? "double-refund-denied" : "untouched-cancel-refused",
             usedPages: meta.used_pages,
@@ -1226,10 +1838,33 @@ export function openUnifiedAllocationOwner(options = {}) {
           value: Object.freeze({ ok: false, k3: -1, reason: "cancel-update-conflict" }),
         };
       }
+      const nextHighWater = fencing.active
+        ? fencing.fencingToken
+        : meta.high_water_fencing_token;
+      if (idem.active) {
+        const inserted = insertIdempotencyKey(db, {
+          key: idem.key,
+          op_type: "CANCEL_UNTOUCHED",
+          epoch: row.epoch,
+          allocation_id: row.allocation_id,
+          generation: row.generation,
+          payload_digest: idem.digest,
+          applied_refund_bytes: row.bytes,
+          applied_refund_pages: row.charged_pages,
+          fencing_token: nextHighWater,
+        });
+        if (!inserted) {
+          return {
+            commit: false,
+            value: Object.freeze({ ok: false, k3: -1, reason: "idempotency-insert-conflict" }),
+          };
+        }
+      }
       const nextMeta = {
         ...meta,
         used_pages: meta.used_pages - row.charged_pages,
         active_slots: meta.active_slots - 1,
+        high_water_fencing_token: nextHighWater,
         version: meta.version + 1,
       };
       if (!updateMetaChecked(db, nextMeta, meta.version)) {
@@ -1243,9 +1878,13 @@ export function openUnifiedAllocationOwner(options = {}) {
         value: Object.freeze({
           ok: true,
           k3: 1,
+          idempotentReplay: false,
+          idempotencyKey: idem.active ? idem.key : undefined,
           state: UAO_STATE.REFUNDED,
           refundedPages: row.charged_pages,
+          refundedBytes: row.bytes,
           usedPages: nextMeta.used_pages,
+          highWaterFencingToken: nextMeta.high_water_fencing_token,
           version: nextMeta.version,
         }),
       };
@@ -1271,6 +1910,26 @@ export function openUnifiedAllocationOwner(options = {}) {
     });
   }
 
+  function inspectIdempotencyKey(key) {
+    const err = ensureOpen();
+    if (err) return err;
+    const keyCheck = validateIdempotencyKey(key);
+    if (keyCheck.evidence !== 1) return null;
+    const row = readIdempotencyKey(db, keyCheck.canonical);
+    if (!row) return null;
+    return Object.freeze({
+      key: row.key,
+      opType: row.op_type,
+      epoch: row.epoch,
+      allocationId: row.allocation_id,
+      generation: row.generation,
+      payloadDigest: row.payload_digest,
+      appliedRefundBytes: row.applied_refund_bytes,
+      appliedRefundPages: row.applied_refund_pages,
+      fencingToken: row.fencing_token,
+    });
+  }
+
   function close() {
     if (closed) return;
     closed = true;
@@ -1292,6 +1951,7 @@ export function openUnifiedAllocationOwner(options = {}) {
     releaseAndWipe,
     cancelUntouched,
     inspectAllocation,
+    inspectIdempotencyKey,
     close,
   });
 }
