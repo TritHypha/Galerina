@@ -43,8 +43,7 @@ Lyth-Weaver responsibilities.
    compiler defects independently of unrelated candidates.
 4. Obtain physical profile evidence from SLIDE/VOK where required. Record
    Lyth evidence as non-authorizing. Switch consumers only with the relevant
-   owner and runtime evidence. Retire shadows only after proving no remaining
-   consumers or fallbacks.
+   owner and runtime evidence. Retain TypeScript sources and shadows. Retirement requires explicit owner instruction.
 
 This is a bounded plan for the named sources. It is not a repository-wide
 inventory or a claim that the remaining TypeScript is convertible.
@@ -208,3 +207,13 @@ behavior into `.fungi` would not be a valid shortcut.
    existing schema constant as a migration percentage. First build candidate
    batches with callers and lifecycle ownership; host-only effects and
    declaration/bootstrap files need their own disposition.
+
+## 2026-12-26 status update
+
+Since this plan was written, `main` gained core-compiler Slices 1–8 (through `3c02f72be`), the `.fungi` v2 + GIR v2 joint specification (`afe9f07a4`), Slices V2-1 to V2-5 (`bc0aeb13f` to `1b43477b3`), the automated mutation-testing module (`1cc60203b`) and Stage 0 Decision 3 `@galerina/fungi-schemas` (`6e8c7031b`, 27/27 tracked `.d.ts` files covered). TypeScript sources and shadows remain in place. Deleting the 27 tracked `.d.ts` files and retiring `packages-ts/` await explicit owner instruction.
+
+R&D follow-ups relevant to conversion, from the ZTF-Knowledge-Bases 2026-12-26 combined report (`95754d4a8`), all K3 `0` until reproduced:
+
+- RD-3981: deterministic property-based checks beside `packages/fungi/core/mutation-testing/`.
+- AutoPrize numerical-error prediction and formal verification: reject unsafe `.fungi` v2 / GIR v2 numeric schedules before benchmarking.
+- FrontierOR OptArgus and algorithm-configuration pitfalls: modelling-error detection and benchmark anti-overfitting controls for parity and benchmark claims.

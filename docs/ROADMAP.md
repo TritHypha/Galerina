@@ -8,6 +8,20 @@ Cross-repository K3 and selected scalar checks pass. Full lifecycle adoption,
 physical copy custody and independent authority remain unqualified.
 Coordinated rollback and independent epoch protection remain deferred.
 
+### 2026-12-26 overnight milestones and R&D follow-up
+
+The overnight milestones are committed on `main` through `6e8c7031b`. They advance the order of work below as bounded evidence only: RD-3579 caller wiring (`cc0042acb`), termination and branch exits (`c4f3d2f5e`), journal failure paths (`f210847ad`), unified page-rounded allocation ownership (`7d3302763`), cross-repo parity (`725ee36d3`), Phase 3 custody and Windows/K3 parity (`17a1a1159`, `e3f02d23d`), and host-integration qualification (`61446daae`). The [TODO status section](TODO.md#2026-12-26-overnight-milestones-rd-follow-ups-and-owner-gates) lists every milestone and commit. Full lifecycle adoption, physical copy custody and independent authority remain unqualified. Deployment, Step Y and Step Z remain on hold.
+
+Next engineering order from the 2026-12-26 R&D (ZTF-Knowledge-Bases combined report, `95754d4a8`; each item K3 `0` until reproduced):
+
+1. Owner-journal crash recovery and tamper-evident hash chain (RD-3976, RD-3979), extending the durable refusal gate.
+2. Monotonic fencing token beside `(epoch, allocationId, generation)` and replay-safe refunds (RD-3978, RD-3980).
+3. Cross-repo in-doubt commit refusal (RD-3977), without resuming deferred coordinated rollback.
+4. `SecretBuf` ownership and volatile wipe boundaries (RD-3986, RD-1414, RD-1506).
+5. Deterministic property-based checks beside mutation testing (RD-3981), and numeric-schedule rejection and benchmark anti-overfitting rules (AutoPrize, FrontierOR OptArgus).
+
+Owner gates awaiting Phillip's approval: deleting the 27 tracked `.d.ts` files, retiring `packages-ts/`, decoupling read-only `lyth-weaver` frontend pins, #05/#11/#15, root-signing key rotation, the minimum-serial floor, Step Y, Step Z and DEPLOYMENT HOLD.
+
 
 **Historical 21 December checkpoint · deployment on hold.** The work driver
 remains paused until Phillip explicitly restarts it. Start with RD-3579.

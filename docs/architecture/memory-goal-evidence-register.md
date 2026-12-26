@@ -29,7 +29,31 @@ for test counts and limitations. The [local lifecycle map](memory-completion-pos
 defines the local M01–M20 names. The source names alone do not prove identical
 semantics across repositories.
 
+The [new research and bounded attempts](memory-rd-research-and-attempts-2026-12-23.md)
+also cover RD-0664, the G4 execution record. The earlier Slice 664 reference
+was a different record.
+
 The direct local predicate witness suite passed 20/20 twice in
 `packages/fungi/core/memory-lifecycle/tests/lifecycle-case-witnesses.test.mjs`.
 It checks acceptance, uncertainty and applicable denial for each predicate.
 The composed owner checks and cross-repository tests provide separate evidence.
+
+## 2026-12-26 overnight evidence and R&D follow-up
+
+Bounded evidence committed on `main` through `6e8c7031b`. These rows do not grant deployment, Step Y or Step Z authority.
+
+| Requirement | Evidence | Remaining condition |
+| --- | --- | --- |
+| Phase 0, RD-3579 caller wiring | `cc0042acb`: `k3-acl` zero-import WASM gate wired into real memory callers (`packages/fungi/memory/src/k3-acl-caller-gate.fungi`, `packages/fungi/memory/tests/k3-acl-caller.test.mjs`). | Synthetic inputs only. A real ACL is not authenticated. |
+| Phase 2, journal and refusal | `f210847ad`: explicit journal create, write, sync, verify and close outcomes; durable refusal marker blocks reuse across restart. | Crash replay of a torn or unsynced record and hash-chain tamper detection are not yet journal invariants (RD-3976, RD-3979). |
+| Phase 2, epoch | Independent epoch protection remains deferred. | No change without owner direction. A fencing token (RD-3978) would supplement, not replace, that decision. |
+| Items 3–4, allocation ownership | `7d3302763`: unified atomic page-rounded allocation ownership bound to `(epoch, allocationId, generation)`. | Monotonic fencing token and replay-safe double-refund denial remain to be added (RD-3978, RD-3980). Physical backing remains unqualified. |
+| Items 2a, termination and branch exits | `c4f3d2f5e`: termination and branch-exit proofs in `core-compiler`, 27/27 zero-import WASM checks. | Scope is the checked compiler paths; whole-language lowering coverage remains withheld. |
+| Items 2b and 5–6, parity | `725ee36d3`: zero-import cross-repo parity and #06 SLIDE Int64 V2-C/V2-F with M01–M20 harness. `e3f02d23d`: Phase 3 Windows OS and SLIDE/lyth-weaver K3 parity. | Signed Int64 minimum remainder hold, full M01–M20 adoption and independent per-profile receipts remain open. |
+| Phase 3, custody | `17a1a1159`: zero-import WASM custody and qualification gates. | Physical copy custody and platform isolation remain unqualified. |
+| Phase 5, host qualification | `61446daae`: host-integration harnesses; live RTX 2060 observation 45 °C, 2155/6144 MiB, 35 W. | One host observation is not independent production host qualification. |
+| Phase 5, mutation testing | `1cc60203b`: zero-import WASM mutation-testing module. | Full catalogue coverage is not established. Property-based checks (RD-3981) are a follow-up. |
+| Passive dispatch | `fcaeb42f8`: passive-dispatch gaps closed and cancellable crypto callback contract. | Real CPU evidence provider and key, and remaining production routes, stay as recorded in the TODO. |
+| `.fungi` v2 / GIR v2 | `afe9f07a4`, `bc0aeb13f`, `a4aa5345b`, `0f192dd35`, `3e3e6cc2c`, `615902b03`, `1b43477b3`; core-compiler Slices 1–8 through `3c02f72be`. | Numeric-schedule rejection rules from the AutoPrize catalogue are not yet implemented. |
+| Stage 0 Decision 3 schemas | `6e8c7031b`: `@galerina/fungi-schemas` covers 27/27 tracked `.d.ts` files. | 0 `.d.ts` files deleted; deletion awaits owner sign-off. |
+| 2026-12-26 R&D (ZTF-Knowledge-Bases `95754d4a8`) | Direct-value leads: RD-3976, RD-3977, RD-3978, RD-3979, RD-3980, RD-3981, RD-3986 with RD-1414 and RD-1506, AutoPrize numerical checks, FrontierOR OptArgus. | All K3 `0` (UNKNOWN) until reproduced in code and tests. Combined six-part R&D receipt is `0` (UNKNOWN — WITHHOLD). |
