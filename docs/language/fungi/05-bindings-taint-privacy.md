@@ -96,6 +96,10 @@ disagreement entirely. (Flagged in the caveats of the [README](README.md).)
 | `safe let x = e` | optional | flow body | explicitly trusted |
 | `static NAME = e` | none | top level + body | compile-time constant |
 
+### Assignments to undeclared names and compute outputs
+
+The native core compiler refuses an assignment when the name is not declared in the current scope, including assignments before a declaration and after a scope ends (`FUNGI-NAME-001`). A direct assignment inside a `compute target` block can define a new immutable output. The compute target must be recognized, and a target other than `cpu` requires a fallback (`FUNGI-TARGET-001`). The output cannot be reassigned (`FUNGI-BINDING-005`).
+
 ## Value-state qualifiers: `protected`, `redacted`, `tainted`, `secret`
 
 These four are real keywords (`lexer.ts` V1 set) that attach a governance state to a **value/type**,
