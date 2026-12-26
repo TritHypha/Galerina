@@ -619,6 +619,11 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
   while (pending.length > 0) {
     const node = pending.pop();
     if (!node || typeof node !== "object") continue;
+    if (node.kind === "identifier" && node.value === "unsupported:contract-subblock-integrity") {
+      const error = new Error("unsupported or malformed contract section content");
+      error.code = "FUNGI-CONTRACT-030";
+      throw error;
+    }
     if (node.kind === "identifier" && node.value === "unsupported:contract-declaration") {
       const error = new Error("unsupported or malformed contract or intent declaration");
       error.code = "FUNGI-CONTRACT-029";

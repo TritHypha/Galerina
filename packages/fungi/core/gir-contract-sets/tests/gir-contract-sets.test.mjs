@@ -182,7 +182,7 @@ test("unrecognized content inside a contract set fails closed", async () => {
     const c = await compileSource(source, options);
     assert.equal(c.ok, false, JSON.stringify(body));
     assert.equal(c.gir, null, JSON.stringify(body));
-    assert.ok(c.diagnostics.some(d => d.code === "FUNGI-GIR-CONTRACT-SET"), JSON.stringify(c.diagnostics));
+    assert.ok(c.diagnostics.some(d => d.code === "FUNGI-GIR-CONTRACT-SET" || (["privacy secret", "effects database.write", "audit"].includes(body[0]) && d.code === "FUNGI-CONTRACT-030" && d.severity === "error")), JSON.stringify(c.diagnostics));
   }
   const unused = await compileSource(text(set("Shared", ["privacy secret"]), flow([])), options);
   assert.equal(unused.ok, false);

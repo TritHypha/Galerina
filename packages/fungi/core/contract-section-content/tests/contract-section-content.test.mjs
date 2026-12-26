@@ -217,7 +217,8 @@ test("unrecognized and malformed section content withholds GIR and WASM", async 
   for (const variant of variants) {
     const text = source(variant);
     const parsed = parseProgram(text, "kernel.fungi", { requireVersionHeader: true });
-    assert.ok(parsed.diagnostics.some(d => d.code === "FUNGI-CONTRACT-026" && d.severity === "error"), text + "\n" + show(parsed.diagnostics));
+    const movedToSubblockCheck = ['privacy {\nreads ["users"]\n}', "events {\nemits: OrderPlaced\n}", "audit {\nemits: [OrderPlaced]\n}"].includes(variant);
+    assert.ok(parsed.diagnostics.some(d => (d.code === "FUNGI-CONTRACT-026" || (movedToSubblockCheck && d.code === "FUNGI-CONTRACT-030")) && d.severity === "error"), text + "\n" + show(parsed.diagnostics));
     withheld(await compileSource(text, options), text);
     assert.throws(() => emitGIR(parsed.ast, parsed.flows ?? [], []), text);
   }

@@ -25,6 +25,7 @@ import { createContractSectionContentReader } from "../../contract-section-conte
 import { createAccessSecretsContractReader } from "../../access-secrets-contract/host/index.mjs";
 import { findUnscopedAccess } from "../../module-access-scope/host/index.mjs";
 import { createContractDeclarationReader } from "../../contract-declaration/host/index.mjs";
+import { createContractSubblockIntegrityReader } from "../../contract-subblock-integrity/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -4826,6 +4827,59 @@ class Parser {
         return parsed.entries;
     }
 
+    subblockIntegrityPolicy() {
+        if (this.contractSubblockIntegrityReader === undefined)
+            this.contractSubblockIntegrityReader = createContractSubblockIntegrityReader();
+        return this.contractSubblockIntegrityReader;
+    }
+    refuseContractSubblock(loc, subBlockName, message) {
+        this.emit("FUNGI-CONTRACT-030", "CONTRACT_SUBBLOCK_INVALID",
+            "Contract section '" + subBlockName + "': " + message, loc,
+            "Use a complete, documented declaration inside braces.");
+        return { kind: "identifier", value: "unsupported:contract-subblock-integrity", location: loc };
+    }
+    subblockNextToken() {
+        let offset = 0;
+        while (["comment", "docComment", "govComment", "genComment"].includes(this.peek(offset).kind))
+            offset++;
+        return this.peek(offset);
+    }
+    discardContractSubblockLine() {
+        let depth = 0;
+        while (!this.isEof()) {
+            const t = this.current();
+            if (depth === 0 && (t.kind === "newline" || this.currentIs("symbol", "}"))) break;
+            if (this.currentIs("symbol", "{")) depth++;
+            if (this.currentIs("symbol", "}")) depth--;
+            this.advance();
+        }
+    }
+    parseContractNamedDirective(directive, subBlockName) {
+        const loc = this.loc();
+        this.advance();
+        this.skipNewlines();
+        const name = this.current();
+        const valid = directive === "emits" ? name.kind === "identifier" :
+            (name.kind === "identifier" || name.kind === "keyword");
+        if (valid) this.advance();
+        const verdict = this.subblockIntegrityPolicy().directive(subBlockName, directive, valid ? name : null, this.subblockNextToken());
+        if (verdict !== 1) {
+            this.discardContractSubblockLine();
+            return this.refuseContractSubblock(loc, subBlockName, directive + " requires exactly one name.");
+        }
+        return { kind: "identifier", value: directive + ":" + name.value, location: this.loc() };
+    }
+    finishContractNestedDeclaration(parts, loc, subBlockName) {
+        const last = this.peek(-1);
+        const closed = last.kind === "symbol" && last.value === "}";
+        const next = this.subblockNextToken();
+        if (this.subblockIntegrityPolicy().nested(closed, next) !== 1) {
+            this.discardContractSubblockLine();
+            return this.refuseContractSubblock(loc, subBlockName,
+                closed ? "unexpected content follows a nested block on the same line." : "the nested block is not closed.");
+        }
+        return { kind: "identifier", value: "decl:" + parts.join(" "), location: loc };
+    }
     parseContractSubBlock(subBlockName) {
         const loc = this.loc();
         this.advance(); // consume the sub-block keyword
@@ -4835,6 +4889,7 @@ class Parser {
             if (subBlockName === "limits") {
                 this.emit("FUNGI-PARSE-001", "CONTRACT_LIMIT_INVALID", "A contract limits section must use braces and contain recognized limit declarations.", loc);
             }
+            children.push(this.refuseContractSubblock(loc, subBlockName, "the section must be enclosed in braces."));
             return { kind: "identifier", value: `${subBlockName}:`, location: loc, children };
         }
         this.advance(); // consume {
@@ -4862,15 +4917,19 @@ class Parser {
                     continue;
                 }
                 const parts = [];
+                let nestedBlock = false;
                 while (!this.isEof() && this.current().kind !== "newline" && !this.currentIs("symbol", "}")) {
                     if (this.currentIs("symbol", "{")) {
                         parts.push(this.collectBalancedText());
+                        nestedBlock = true;
                         break;
                     }
                     parts.push(this.current().value);
                     this.advance();
                 }
-                if (parts.length > 0) {
+                if (nestedBlock) {
+                    children.push(this.finishContractNestedDeclaration(parts, stmtLoc, subBlockName));
+                } else if (parts.length > 0) {
                     children.push({ kind: "identifier", value: `decl:${parts.join(" ")}`, location: stmtLoc });
                 }
                 this.skipNewlines();
@@ -4890,17 +4949,7 @@ class Parser {
                 continue;
             }
             if (tok.kind === "keyword" && tok.value === "emits") {
-                // Event emission declaration: emits EventName
-                this.advance(); // consume "emits"
-                this.skipNewlines();
-                if (this.current().kind === "identifier") {
-                    children.push({
-                        kind: "identifier",
-                        value: `emits:${this.current().value}`,
-                        location: this.loc(),
-                    });
-                    this.advance();
-                }
+                children.push(this.parseContractNamedDirective("emits", subBlockName));
                 this.skipNewlines();
                 continue;
             }
@@ -4914,14 +4963,7 @@ class Parser {
             }
             // `accepts TypeName` inside request blocks
             if ((tok.kind === "identifier" || tok.kind === "keyword") && tok.value === "accepts") {
-                const loc = this.loc();
-                this.advance(); // consume "accepts"
-                this.skipNewlines();
-                const typeName = (this.current().kind === "identifier" || this.current().kind === "keyword")
-                    ? this.current().value : "";
-                if (typeName !== "")
-                    this.advance();
-                children.push({ kind: "identifier", value: `accepts:${typeName}`, location: loc });
+                children.push(this.parseContractNamedDirective("accepts", subBlockName));
                 this.skipNewlines();
                 continue;
             }
@@ -5078,28 +5120,8 @@ class Parser {
                 continue;
             }
             // `uses TypeName` inside model blocks
-            if ((tok.kind === "identifier" || tok.kind === "keyword") && tok.value === "uses") {
-                const loc = this.loc();
-                this.advance(); // consume "uses"
-                this.skipNewlines();
-                const typeName = (this.current().kind === "identifier" || this.current().kind === "keyword")
-                    ? this.current().value : "";
-                if (typeName !== "")
-                    this.advance();
-                children.push({ kind: "identifier", value: `uses:${typeName}`, location: loc });
-                this.skipNewlines();
-                continue;
-            }
-            // `reads TypeName` inside model blocks
-            if ((tok.kind === "identifier" || tok.kind === "keyword") && tok.value === "reads") {
-                const loc = this.loc();
-                this.advance(); // consume "reads"
-                this.skipNewlines();
-                const typeName = (this.current().kind === "identifier" || this.current().kind === "keyword")
-                    ? this.current().value : "";
-                if (typeName !== "")
-                    this.advance();
-                children.push({ kind: "identifier", value: `reads:${typeName}`, location: loc });
+            if ((tok.kind === "identifier" || tok.kind === "keyword") && (tok.value === "uses" || tok.value === "reads")) {
+                children.push(this.parseContractNamedDirective(tok.value, subBlockName));
                 this.skipNewlines();
                 continue;
             }
@@ -5136,29 +5158,33 @@ class Parser {
             if (subBlockName === "effects" && (tok.kind === "identifier" || tok.kind === "keyword")) {
                 const effectLoc = this.loc();
                 let effectName = tok.value;
+                let valid = true;
+                let wildcard = false;
+                const integrity = this.subblockIntegrityPolicy();
                 this.advance();
                 // Consume dot-path continuations (e.g. database.write) and wildcards (network.*)
                 while (this.currentIs("symbol", ".")) {
                     this.advance(); // consume dot
                     const next = this.current();
-                    if (next.kind === "identifier" || next.kind === "keyword") {
-                        effectName += "." + next.value;
-                        this.advance();
-                    }
-                    else if (next.kind === "operator" && next.value === "*") {
-                        // Wildcard — include so governance verifier can emit FUNGI-CAP-001
-                        effectName += ".*";
-                        this.advance();
-                    }
-                    else {
+                    if (integrity.effectStep(wildcard, next) !== 1) {
+                        valid = false;
                         break;
                     }
+                    effectName += "." + next.value;
+                    wildcard = next.value === "*";
+                    this.advance();
+                }
+                if (integrity.effect(valid, this.subblockNextToken()) !== 1) {
+                    this.discardContractSubblockLine();
+                    children.push(this.refuseContractSubblock(effectLoc, subBlockName, "malformed effect path."));
+                    this.skipNewlines();
+                    continue;
                 }
                 // Comma separator
                 this.skipNewlines();
                 if (this.currentIs("symbol", ","))
                     this.advance();
-                children.push({ kind: "identifier", value: `effect:${effectName}`, location: effectLoc });
+                children.push({ kind: "identifier", value: "effect:" + effectName, location: effectLoc });
                 this.skipNewlines();
                 continue;
             }
@@ -5206,16 +5232,20 @@ class Parser {
                 }
                 // No brace follows — collect all tokens on this line as a single decl node
                 const parts = [];
+                let nestedBlock = false;
                 while (!this.isEof() && this.current().kind !== "newline" && !this.currentIs("symbol", "}")) {
                     if (this.currentIs("symbol", "{")) {
                         // A23: nested content inside a KNOWN sub-block is COLLECTED (visible), never dropped
                         parts.push(this.collectBalancedText());
+                        nestedBlock = true;
                         break;
                     }
                     parts.push(this.current().value);
                     this.advance();
                 }
-                if (parts.length > 0) {
+                if (nestedBlock) {
+                    children.push(this.finishContractNestedDeclaration(parts, stmtLoc, subBlockName));
+                } else if (parts.length > 0) {
                     children.push({ kind: "identifier", value: `decl:${parts.join(" ")}`, location: stmtLoc });
                 }
                 this.skipNewlines();
@@ -5224,6 +5254,9 @@ class Parser {
             // Unrecognised content is refused, never silently skipped.
             children.push(...this.parseContractSectionContent(0, subBlockName));
             this.skipNewlines();
+        }
+        if (this.isEof()) {
+            children.push(this.refuseContractSubblock(loc, subBlockName, "the section is not closed."));
         }
         this.expect("symbol", "}");
         return { kind: "identifier", value: `${subBlockName}:block`, location: loc, children };

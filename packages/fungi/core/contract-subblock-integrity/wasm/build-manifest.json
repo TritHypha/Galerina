@@ -1,0 +1,23 @@
+{
+  "schema": "galerina.contract-subblock-integrity.v1",
+  "imports": 0,
+  "exports": [
+    "csCheckK3",
+    "csEffectStepK3",
+    "csExitK3"
+  ],
+  "artifacts": {
+    "src/contract_subblock_integrity.fungi": {
+      "bytes": 1063,
+      "sha256": "2725c97cb86488892b20ff4d3e33438db711f24bdead2b26542e468ddd2a2957"
+    },
+    "wasm/contract_subblock_integrity.wat": {
+      "bytes": 1592,
+      "sha256": "bb743dfb1f24788ded7b3c82a97a1728371588b194b56e1b4690cbdb15a3729d"
+    },
+    "wasm/contract_subblock_integrity.wasm": {
+      "bytes": 214,
+      "sha256": "7e9c741f57382157ae78810637ab5c777e645846dc86d8607fc9d5afc653a252"
+    }
+  }
+}

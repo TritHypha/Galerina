@@ -1,0 +1,42 @@
+@version 1
+
+/// Slice 50: refuse incomplete or malformed contract sub-block content.
+/// Verdicts: +1 verified, 0 UNKNOWN withhold, -1 DENY.
+
+pure flow csCheckK3(part: Int, valid: Int, complete: Int) -> Int
+contract {
+  intent { "Admit contract sections, named directives, effect paths and nested declarations only when valid and complete." }
+  effects {}
+}
+{
+  if part < 1 { return -1 }
+  if part > 4 { return -1 }
+  if valid != 1 { return -1 }
+  if complete == 0 { return 0 }
+  if complete == 1 { return 1 }
+  return -1
+}
+
+pure flow csEffectStepK3(previousWildcard: Int, nextKind: Int) -> Int
+contract {
+  intent { "Admit an effect path segment only when it is a name or a terminal wildcard." }
+  effects {}
+}
+{
+  if previousWildcard != 0 { return -1 }
+  if nextKind == 1 { return 1 }
+  if nextKind == 2 { return 1 }
+  return -1
+}
+
+pure flow csExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  match verdict {
+      1 => return 1
+      _ => return -1
+  }
+}
