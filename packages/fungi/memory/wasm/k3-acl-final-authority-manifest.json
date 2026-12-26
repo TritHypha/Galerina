@@ -1,0 +1,25 @@
+{
+  "schema": "galerina.memory.k3-acl-final-authority.v1",
+  "rd": "RD-3579",
+  "imports": 0,
+  "exports": [
+    "k3FinalAclDenial",
+    "k3FinalAbsentDenial",
+    "k3FinalAuthorityReason",
+    "k3FinalAuthorityVerdict"
+  ],
+  "artifacts": {
+    "src/k3-acl-final-authority.fungi": {
+      "bytes": 2211,
+      "sha256": "829586205f99b2b6bd13984e40e54026b92e63f7a7931b7b1eef59c9ccb23004"
+    },
+    "wasm/k3_acl_final_authority.wat": {
+      "bytes": 3834,
+      "sha256": "f20098cf5da5847fed56e3273589badd8a06a17cd3f0c888075af2b09a2b3ac1"
+    },
+    "wasm/k3_acl_final_authority.wasm": {
+      "bytes": 467,
+      "sha256": "ce67a9117cdb89d80b71abc45795986cada113675958691060991015b1809c5c"
+    }
+  }
+}

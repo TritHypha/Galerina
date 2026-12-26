@@ -1,6 +1,12 @@
 import {openSync, readSync, closeSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {evaluateMemoryAclAccess, K3_ACL_CALLER_PINS} from "./k3-acl-caller.mjs";
+import {K3_ACL_CALLER_PINS} from "./k3-acl-caller.mjs";
+import {
+  evaluateFreshMemoryAclAuthority,
+  isFreshMemoryAclAdmission,
+  recordFreshMemoryAclEffect,
+  verifyFreshCustodyWasm,
+} from "./k3-acl-final-authority.mjs";
 
 const WASM_SIZE = 2845;
 const WASM_SHA256 = "c4f587897fed1b2c776c0d48167ab0a337f10291e79fbd916891a2bbd0a1efb5";
@@ -504,7 +510,8 @@ export function evaluateProtectedInputWithAclRD3579(input) {
       ownerAllocIdPresent: input.ownerAllocIdPresent,
       evidenceFresh: input.evidenceFresh,
     });
-    const aclDecision = evaluateMemoryAclAccess({
+    const callback = input.executeEffect;
+    let aclDecision = evaluateFreshMemoryAclAuthority({
       principal: input.principal,
       resource: input.resource,
       action: input.action,
@@ -512,8 +519,13 @@ export function evaluateProtectedInputWithAclRD3579(input) {
       effectAuth: input.effectAuth,
       cachedAuth: input.cachedAuth,
       memoryCustodyVerdict: custody.verdict,
-      executeEffect: input.executeEffect,
-    });
+    }, () => verifyFreshCustodyWasm(new URL("../wasm/phase3_custody_gates.wasm", import.meta.url), WASM_SIZE, WASM_SHA256));
+    if (isFreshMemoryAclAdmission(aclDecision)) {
+      if (typeof callback === "function") {
+        callback();
+        aclDecision = recordFreshMemoryAclEffect(aclDecision);
+      }
+    }
     return Object.freeze({
       verdict: aclDecision.verdict,
       exit: aclDecision.exit,

@@ -1,0 +1,79 @@
+@version 1
+
+/// RD-3579: Final authority gate enforced by the real memory callers.
+/// +1 proceeds, 0 withholds as UNKNOWN, -1 denies.
+/// A known absent grant, incomplete evidence and a missing effect permission
+/// remain distinct. Audit records and earlier decisions never grant authority.
+
+pure flow k3FinalAclDenial(aclSource: Int, entitlement: Int, effectAuth: Int, permission: Int) -> Int
+contract {
+  intent { "Return 4 for a known absent grant, 6 for a present grant without effect permission, or 0 otherwise." }
+  effects {}
+}
+{
+  if aclSource != 1 { return 0 }
+  if entitlement == -1 { return k3FinalAbsentDenial(permission) }
+  if entitlement != 1 { return 0 }
+  if effectAuth == -1 { return 6 }
+  return 0
+}
+
+pure flow k3FinalAbsentDenial(permission: Int) -> Int
+contract {
+  intent { "Preserve absent-grant denial only when the underlying ACL permission is also DENY." }
+  effects {}
+}
+{
+  if permission == -1 { return 4 }
+  return 0
+}
+
+pure flow k3FinalAuthorityReason(
+  integrity: Int,
+  cachedAuth: Int,
+  aclSource: Int,
+  entitlement: Int,
+  effectAuth: Int,
+  permission: Int,
+  custody: Int,
+  previousVerdict: Int,
+  previousReason: Int
+) -> Int
+contract {
+  intent { "Return the final RD-3579 reason code for a freshly verified real-caller decision." }
+  effects {}
+}
+{
+  if integrity != 1 { return 0 }
+  if cachedAuth != 0 { return 2 }
+  if previousReason == 0 { return 0 }
+  let denial: Int = k3FinalAclDenial(aclSource, entitlement, effectAuth, permission)
+  if denial != 0 { return denial }
+  if custody == -1 { return 8 }
+  if aclSource != 1 { return 3 }
+  if entitlement == 0 { return 5 }
+  if entitlement != 1 { return 3 }
+  if effectAuth != 1 { return 7 }
+  if permission == 0 { return 7 }
+  if custody != 1 { return 9 }
+  if permission != 1 { return 3 }
+  if previousVerdict != 1 { return 10 }
+  if previousReason != 1 { return 10 }
+  return 1
+}
+
+pure flow k3FinalAuthorityVerdict(code: Int) -> Int
+contract {
+  intent { "Map the final reason to K3: only reason 1 proceeds; denials are -1; every other reason withholds as 0." }
+  effects {}
+}
+{
+  match code {
+    1 => return 1
+    2 => return -1
+    4 => return -1
+    6 => return -1
+    8 => return -1
+    _ => return 0
+  }
+}

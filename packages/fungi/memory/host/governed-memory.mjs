@@ -1,6 +1,11 @@
 import {openSync, readSync, closeSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {evaluateMemoryAclAccess} from "./k3-acl-caller.mjs";
+import {
+  evaluateFreshMemoryAclAuthority,
+  isFreshMemoryAclAdmission,
+  recordFreshMemoryAclEffect,
+  verifyFreshCustodyWasm,
+} from "./k3-acl-final-authority.mjs";
 
 const pin = "6e3932e5ee664bd8d258db7e202f86ba25dfbd3ee7f390c45eeaf3cf86950d0e";
 const wasmSize = 480;
@@ -35,6 +40,17 @@ function loadGovernedGate() {
 }
 
 const gate = loadGovernedGate();
+
+function verifyFreshGovernedCustody() {
+  return verifyFreshCustodyWasm(new URL("../wasm/governed_memory.wasm", import.meta.url), wasmSize, pin);
+}
+
+// Only an omitted action retains the default read operation.
+function governedAclAction(req) {
+  const action = req.action;
+  if (action === undefined) return "read";
+  return action;
+}
 
 function qualifierToCode(qualifier) {
   if (qualifier === "protected") return 1;
@@ -107,37 +123,38 @@ export function createGovernedMemory() {
   function canAccessWithAclK3(id, accessorFlow, aclRequest) {
     const custodyVerdict = canAccessK3(id, accessorFlow);
     const req = aclRequest && typeof aclRequest === "object" ? aclRequest : {};
-    return evaluateMemoryAclAccess({
+    return evaluateFreshMemoryAclAuthority({
       principal: accessorFlow,
       resource: id,
-      action: typeof req.action === "string" && req.action.length > 0 ? req.action : "read",
+      action: governedAclAction(req),
       aclSource: req.aclSource,
       effectAuth: req.effectAuth,
       cachedAuth: req.cachedAuth,
       memoryCustodyVerdict: custodyVerdict,
       scratchBuffer: req.scratchBuffer,
-    });
+    }, verifyFreshGovernedCustody);
   }
 
   function accessWithAcl(id, accessorFlow, aclRequest) {
     const custodyVerdict = canAccessK3(id, accessorFlow);
     const req = aclRequest && typeof aclRequest === "object" ? aclRequest : {};
-    return evaluateMemoryAclAccess({
+    const callback = req.executeEffect;
+    const decision = evaluateFreshMemoryAclAuthority({
       principal: accessorFlow,
       resource: id,
-      action: typeof req.action === "string" && req.action.length > 0 ? req.action : "read",
+      action: governedAclAction(req),
       aclSource: req.aclSource,
       effectAuth: req.effectAuth,
       cachedAuth: req.cachedAuth,
       memoryCustodyVerdict: custodyVerdict,
       scratchBuffer: req.scratchBuffer,
-      executeEffect: () => {
-        access(id, accessorFlow);
-        if (typeof req.executeEffect === "function") {
-          req.executeEffect();
-        }
-      },
-    });
+    }, verifyFreshGovernedCustody);
+    if (!isFreshMemoryAclAdmission(decision)) return decision;
+    access(id, accessorFlow);
+    if (typeof callback === "function") {
+      callback();
+    }
+    return recordFreshMemoryAclEffect(decision);
   }
 
   function getAll() {
