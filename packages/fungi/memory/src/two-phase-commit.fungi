@@ -1,0 +1,451 @@
+@version 1
+
+/// RD-3977 two-phase commit (2PC) in-doubt refusal gates for multi-participant /
+/// cross-repo commit and rollback discipline. Coordinated rollback stays deferred.
+/// Internal K3 lattice: ALLOW = +1, UNKNOWN = 0, DENY = -1.
+/// K3 dominance: DENY (-1) > UNKNOWN (0) > ALLOW (+1).
+/// 2PC states: 0 = INIT, 1 = PREPARING, 2 = PREPARED_YES, 3 = IN_DOUBT,
+///             4 = COMMITTED, 5 = ABORTED, 6 = TAINTED_DENY.
+/// Votes: 1 = YES, -1 = NO, 0 = MISSING / UNREACHABLE.
+/// Decisions: 0 = NONE, 4 = COMMITTED, 5 = ABORTED.
+/// In-doubt actions: 0 = UNILATERAL_COMMIT, 1 = UNILATERAL_RELEASE, 2 = UNILATERAL_MUTATION,
+///                   3 = HEURISTIC_COMMIT, 4 = HEURISTIC_ABORT, 5 = APPLY_VERIFIED_DECISION.
+/// Zero WASM imports. Zero cached authorisation.
+
+pure flow tpcK3DomainOk(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a legal internal K3 trit (-1, 0, or +1); return 0 otherwise." }
+  effects {}
+}
+{
+  if v > 1 { return 0 }
+  if v < -1 { return 0 }
+  return 1
+}
+
+pure flow tpcK3Not(a: Int) -> Int
+contract {
+  intent { "Strong Kleene K3 negation: +1 -> -1, 0 -> 0, -1 -> +1; out-of-domain fails closed with -1." }
+  effects {}
+}
+{
+  if a == 1 { return -1 }
+  if a == 0 { return 0 }
+  if a == -1 { return 1 }
+  return -1
+}
+
+pure flow tpcK3And(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene K3 conjunction: out-of-domain returns -1; DENY (-1) dominates UNKNOWN (0) dominates ALLOW (+1)." }
+  effects {}
+}
+{
+  if tpcK3DomainOk(a) != 1 { return -1 }
+  if tpcK3DomainOk(b) != 1 { return -1 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}
+
+pure flow tpcK3Or(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene K3 disjunction: out-of-domain returns -1; ALLOW (+1) dominates UNKNOWN (0) dominates DENY (-1)." }
+  effects {}
+}
+{
+  if tpcK3DomainOk(a) != 1 { return -1 }
+  if tpcK3DomainOk(b) != 1 { return -1 }
+  if a == 1 { return 1 }
+  if b == 1 { return 1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return -1
+}
+
+pure flow tpcStateValidK3(state: Int) -> Int
+contract {
+  intent { "Validate a 2PC transaction or participant state: 0..6 are legal; any unlisted state is denied (-1)." }
+  effects {}
+}
+{
+  match state {
+    0 => return 1
+    1 => return 1
+    2 => return 1
+    3 => return 1
+    4 => return 1
+    5 => return 1
+    6 => return 1
+    _ => return -1
+  }
+}
+
+pure flow tpcVoteValidK3(vote: Int) -> Int
+contract {
+  intent { "Validate a participant vote: 1 = YES, -1 = NO, 0 = MISSING; any other value is denied (-1)." }
+  effects {}
+}
+{
+  if vote == 1 { return 1 }
+  if vote == 0 { return 1 }
+  if vote == -1 { return 1 }
+  return -1
+}
+
+pure flow tpcDecisionValidK3(decision: Int) -> Int
+contract {
+  intent { "Validate a coordinator decision code: 0 = NONE, 4 = COMMITTED, 5 = ABORTED; any other value is denied (-1)." }
+  effects {}
+}
+{
+  match decision {
+    0 => return 1
+    4 => return 1
+    5 => return 1
+    _ => return -1
+  }
+}
+
+pure flow tpcTransitionFromInitK3(toState: Int) -> Int
+contract {
+  intent { "Allowed transitions from INIT (0): PREPARING (1), ABORTED (5), or TAINTED_DENY (6)." }
+  effects {}
+}
+{
+  match toState {
+    1 => return 1
+    5 => return 1
+    6 => return 1
+    _ => return -1
+  }
+}
+
+pure flow tpcTransitionFromPreparingK3(toState: Int) -> Int
+contract {
+  intent { "Allowed transitions from PREPARING (1): PREPARED_YES (2), ABORTED (5), or TAINTED_DENY (6); a participant that has not voted YES is never IN_DOUBT." }
+  effects {}
+}
+{
+  match toState {
+    2 => return 1
+    5 => return 1
+    6 => return 1
+    _ => return -1
+  }
+}
+
+pure flow tpcTransitionFromPreparedYesK3(toState: Int) -> Int
+contract {
+  intent { "Allowed transitions from PREPARED_YES (2): IN_DOUBT (3), COMMITTED (4), ABORTED (5), or TAINTED_DENY (6)." }
+  effects {}
+}
+{
+  match toState {
+    3 => return 1
+    4 => return 1
+    5 => return 1
+    6 => return 1
+    _ => return -1
+  }
+}
+
+pure flow tpcTransitionFromInDoubtK3(toState: Int) -> Int
+contract {
+  intent { "Allowed transitions from IN_DOUBT (3): COMMITTED (4) or ABORTED (5) only via a verified coordinator decision, or TAINTED_DENY (6) on conflict." }
+  effects {}
+}
+{
+  match toState {
+    4 => return 1
+    5 => return 1
+    6 => return 1
+    _ => return -1
+  }
+}
+
+pure flow tpcTransitionFromTerminalK3(toState: Int) -> Int
+contract {
+  intent { "Allowed transitions from COMMITTED (4) or ABORTED (5): only TAINTED_DENY (6) on a conflicting decision; a terminal verdict is otherwise immutable." }
+  effects {}
+}
+{
+  match toState {
+    6 => return 1
+    _ => return -1
+  }
+}
+
+pure flow tpcStateTransitionK3(fromState: Int, toState: Int) -> Int
+contract {
+  intent { "Strict 2PC state machine gate shared by transactions and participants; TAINTED_DENY (6) is terminal quarantine and any unlisted state is denied (-1)." }
+  effects {}
+}
+{
+  if tpcStateValidK3(toState) != 1 { return -1 }
+  match fromState {
+    0 => return tpcTransitionFromInitK3(toState)
+    1 => return tpcTransitionFromPreparingK3(toState)
+    2 => return tpcTransitionFromPreparedYesK3(toState)
+    3 => return tpcTransitionFromInDoubtK3(toState)
+    4 => return tpcTransitionFromTerminalK3(toState)
+    5 => return tpcTransitionFromTerminalK3(toState)
+    6 => return -1
+    _ => return -1
+  }
+}
+
+pure flow tpcParticipantVoteK3(participantState: Int, vote: Int, prepareWalFlushEvidence: Int) -> Int
+contract {
+  intent { "Gate a participant prepare vote: denies votes from non-PREPARING states or malformed votes/evidence (-1); YES is recorded (+1) only after a verified durable prepare WAL flush, otherwise withheld (0); NO is recorded (+1)." }
+  effects {}
+}
+{
+  if participantState != 1 { return -1 }
+  if tpcVoteValidK3(vote) != 1 { return -1 }
+  if tpcK3DomainOk(prepareWalFlushEvidence) != 1 { return -1 }
+  if prepareWalFlushEvidence == -1 { return -1 }
+  if vote == 0 { return 0 }
+  if vote == 1 && prepareWalFlushEvidence != 1 { return 0 }
+  return 1
+}
+
+pure flow tpcPrepareQuorumGateK3(
+  participantCount: Int,
+  yesCount: Int,
+  noCount: Int,
+  inDoubtCount: Int,
+  missingVoteCount: Int,
+  unreachableCount: Int,
+  walPrepareFlushEvidence: Int,
+  fencingEpochEvidence: Int,
+  decisionLogIntegrity: Int,
+  participantMismatch: Int,
+) -> Int
+contract {
+  intent { "RD-3977 prepare-phase quorum gate: commit decision (+1) only when every participant is verified PREPARED_YES (yesCount == participantCount >= 1), noCount == 0, inDoubtCount == 0, the prepare WAL record is durably flushed, fencing token / coordinator epoch are valid, and the decision log is intact. Any NO vote, participant mismatch, stale fencing token, or corrupted decision log returns -1 (mandatory abort). Any missing vote, unreachable participant, in-doubt participant, or unverified WAL flush / epoch / log returns 0 (withhold commit)." }
+  effects {}
+}
+{
+  if participantCount < 1 { return -1 }
+  if yesCount < 0 { return -1 }
+  if noCount < 0 { return -1 }
+  if inDoubtCount < 0 { return -1 }
+  if missingVoteCount < 0 { return -1 }
+  if unreachableCount < 0 { return -1 }
+  if yesCount > participantCount { return -1 }
+  if noCount > participantCount { return -1 }
+  if inDoubtCount > participantCount { return -1 }
+  if missingVoteCount > participantCount { return -1 }
+  if unreachableCount > participantCount { return -1 }
+  if participantCount > 1000000 { return -1 }
+  if yesCount > 1000000 { return -1 }
+  if noCount > 1000000 { return -1 }
+  if inDoubtCount > 1000000 { return -1 }
+  if missingVoteCount > 1000000 { return -1 }
+  if unreachableCount > 1000000 { return -1 }
+  if participantMismatch < 0 { return -1 }
+  if participantMismatch > 1 { return -1 }
+  if tpcK3DomainOk(walPrepareFlushEvidence) != 1 { return -1 }
+  if tpcK3DomainOk(fencingEpochEvidence) != 1 { return -1 }
+  if tpcK3DomainOk(decisionLogIntegrity) != 1 { return -1 }
+  if participantMismatch == 1 { return -1 }
+  if noCount > 0 { return -1 }
+  if fencingEpochEvidence == -1 { return -1 }
+  if decisionLogIntegrity == -1 { return -1 }
+  if walPrepareFlushEvidence == -1 { return -1 }
+  if yesCount + noCount + inDoubtCount + missingVoteCount + unreachableCount != participantCount { return -1 }
+  if yesCount != participantCount { return 0 }
+  if inDoubtCount > 0 { return 0 }
+  if missingVoteCount > 0 { return 0 }
+  if unreachableCount > 0 { return 0 }
+  if walPrepareFlushEvidence != 1 { return 0 }
+  if fencingEpochEvidence != 1 { return 0 }
+  if decisionLogIntegrity != 1 { return 0 }
+  return 1
+}
+
+pure flow tpcCommitDecisionK3(txState: Int, quorumK3: Int) -> Int
+contract {
+  intent { "Coordinator commit decision: denies (-1) from TAINTED_DENY, COMMITTED, ABORTED, INIT, or any quorum denial; withholds (0) while the quorum is UNKNOWN; allows (+1) only from PREPARING, PREPARED_YES, or IN_DOUBT with a verified quorum (+1) of durable YES votes." }
+  effects {}
+}
+{
+  if tpcK3DomainOk(quorumK3) != 1 { return -1 }
+  if quorumK3 == -1 { return -1 }
+  match txState {
+    1 => return quorumK3
+    2 => return quorumK3
+    3 => return quorumK3
+    _ => return -1
+  }
+}
+
+pure flow tpcAbortDecisionK3(txState: Int, abortCauseK3: Int) -> Int
+contract {
+  intent { "Coordinator abort decision: allowed (+1) from INIT, PREPARING, PREPARED_YES, or IN_DOUBT when the abort cause is verified; withheld (0) on unknown cause; denied (-1) from COMMITTED, ABORTED, TAINTED_DENY, or on a denied cause." }
+  effects {}
+}
+{
+  if tpcK3DomainOk(abortCauseK3) != 1 { return -1 }
+  if abortCauseK3 == -1 { return -1 }
+  match txState {
+    0 => return abortCauseK3
+    1 => return abortCauseK3
+    2 => return abortCauseK3
+    3 => return abortCauseK3
+    _ => return -1
+  }
+}
+
+pure flow tpcEnterInDoubtK3(participantState: Int, coordinatorLostEvidence: Int) -> Int
+contract {
+  intent { "RD-3977 in-doubt entry: a participant in PREPARED_YES (2) whose coordinator crashed, timed out, or lost quorum (coordinatorLostEvidence == 1) must enter IN_DOUBT (+1); denies entry from any other state or on malformed evidence (-1); withholds (0) when coordinator loss is unverified." }
+  effects {}
+}
+{
+  if tpcK3DomainOk(coordinatorLostEvidence) != 1 { return -1 }
+  if participantState != 2 { return -1 }
+  if coordinatorLostEvidence == -1 { return -1 }
+  if coordinatorLostEvidence != 1 { return 0 }
+  return 1
+}
+
+pure flow tpcInDoubtUnilateralK3(actionKind: Int) -> Int
+contract {
+  intent { "Unilateral commit, release, or mutation while IN_DOUBT is withheld (0); any other action kind is denied (-1)." }
+  effects {}
+}
+{
+  match actionKind {
+    0 => return 0
+    1 => return 0
+    2 => return 0
+    _ => return -1
+  }
+}
+
+pure flow tpcVerifiedDecisionApplyK3(
+  coordinatorDecision: Int,
+  decisionVerified: Int,
+  txIdMatch: Int,
+  epochMatch: Int,
+  walIntegrity: Int,
+  fencingEpochValid: Int,
+) -> Int
+contract {
+  intent { "Resolve a decision only from a verified durable coordinator record (COMMITTED or ABORTED) with matching transaction ID, matching epoch, intact hash-chained WAL, and valid fencing epoch: any mismatch, corruption, stale epoch, or missing decision record denies (-1); unverified evidence withholds (0); all verified allows (+1)." }
+  effects {}
+}
+{
+  if tpcDecisionValidK3(coordinatorDecision) != 1 { return -1 }
+  if tpcK3DomainOk(decisionVerified) != 1 { return -1 }
+  if tpcK3DomainOk(txIdMatch) != 1 { return -1 }
+  if tpcK3DomainOk(epochMatch) != 1 { return -1 }
+  if tpcK3DomainOk(walIntegrity) != 1 { return -1 }
+  if tpcK3DomainOk(fencingEpochValid) != 1 { return -1 }
+  if coordinatorDecision == 0 { return -1 }
+  if decisionVerified == -1 { return -1 }
+  if txIdMatch == -1 { return -1 }
+  if epochMatch == -1 { return -1 }
+  if walIntegrity == -1 { return -1 }
+  if fencingEpochValid == -1 { return -1 }
+  if decisionVerified != 1 { return 0 }
+  if txIdMatch != 1 { return 0 }
+  if epochMatch != 1 { return 0 }
+  if walIntegrity != 1 { return 0 }
+  if fencingEpochValid != 1 { return 0 }
+  return 1
+}
+
+pure flow tpcInDoubtRefusalK3(
+  participantState: Int,
+  actionKind: Int,
+  coordinatorDecision: Int,
+  decisionVerified: Int,
+  txIdMatch: Int,
+  epochMatch: Int,
+  walIntegrity: Int,
+  fencingEpochValid: Int,
+) -> Int
+contract {
+  intent { "RD-3977 core in-doubt refusal gate: in IN_DOUBT (3) a unilateral commit/release/mutation is withheld (0), a heuristic commit or heuristic abort is denied (-1), and only APPLY_VERIFIED_DECISION backed by a verified durable coordinator decision resolves it. PREPARED_YES (2) refuses the same way until the coordinator decision is verified. TAINTED_DENY and malformed inputs deny (-1)." }
+  effects {}
+}
+{
+  if tpcStateValidK3(participantState) != 1 { return -1 }
+  if actionKind < 0 { return -1 }
+  if actionKind > 5 { return -1 }
+  if participantState == 6 { return -1 }
+  if participantState == 3 && actionKind <= 2 { return tpcInDoubtUnilateralK3(actionKind) }
+  if participantState == 2 && actionKind <= 2 { return tpcInDoubtUnilateralK3(actionKind) }
+  if participantState == 3 && actionKind == 3 { return -1 }
+  if participantState == 3 && actionKind == 4 { return -1 }
+  if participantState == 2 && actionKind == 3 { return -1 }
+  if participantState == 2 && actionKind == 4 { return -1 }
+  if participantState == 3 && actionKind == 5 {
+    return tpcVerifiedDecisionApplyK3(coordinatorDecision, decisionVerified, txIdMatch, epochMatch, walIntegrity, fencingEpochValid)
+  }
+  if participantState == 2 && actionKind == 5 {
+    return tpcVerifiedDecisionApplyK3(coordinatorDecision, decisionVerified, txIdMatch, epochMatch, walIntegrity, fencingEpochValid)
+  }
+  return -1
+}
+
+pure flow tpcConflictDecisionK3(
+  appliedDecision: Int,
+  incomingDecision: Int,
+  appliedEpoch: Int,
+  incomingEpoch: Int,
+) -> Int
+contract {
+  intent { "Split-brain and conflicting-decision denial: applying both COMMITTED and ABORTED, or the same decision replayed under a different epoch, returns -1 (quarantine in TAINTED_DENY); a first decision or an identical same-epoch replay returns +1; malformed decisions or epochs deny (-1)." }
+  effects {}
+}
+{
+  if tpcDecisionValidK3(appliedDecision) != 1 { return -1 }
+  if tpcDecisionValidK3(incomingDecision) != 1 { return -1 }
+  if incomingDecision == 0 { return -1 }
+  if appliedEpoch < 1 { return -1 }
+  if incomingEpoch < 1 { return -1 }
+  if appliedDecision == 0 { return 1 }
+  if appliedDecision != incomingDecision { return -1 }
+  if appliedEpoch != incomingEpoch { return -1 }
+  return 1
+}
+
+pure flow tpcRecoveryRestoreK3(
+  storedState: Int,
+  rowIntegrity: Int,
+  chainIntegrity: Int,
+  decisionConsistent: Int,
+) -> Int
+contract {
+  intent { "Crash-recovery replay gate: restores a stored 2PC state only when the row hash, the hash-chained decision log, and the decision consistency are all verified (+1); any tampering or inconsistency denies (-1); unverified integrity withholds (0); an unlisted stored state denies (-1)." }
+  effects {}
+}
+{
+  if tpcStateValidK3(storedState) != 1 { return -1 }
+  if tpcK3DomainOk(rowIntegrity) != 1 { return -1 }
+  if tpcK3DomainOk(chainIntegrity) != 1 { return -1 }
+  if tpcK3DomainOk(decisionConsistent) != 1 { return -1 }
+  if rowIntegrity == -1 { return -1 }
+  if chainIntegrity == -1 { return -1 }
+  if decisionConsistent == -1 { return -1 }
+  if rowIntegrity != 1 { return 0 }
+  if chainIntegrity != 1 { return 0 }
+  if decisionConsistent != 1 { return 0 }
+  return 1
+}
+
+pure flow tpcCompositeK3(a: Int, b: Int, c: Int) -> Int
+contract {
+  intent { "Composite deny-dominant K3 verdict over three 2PC gates." }
+  effects {}
+}
+{
+  let step1 = tpcK3And(a, b)
+  return tpcK3And(step1, c)
+}
