@@ -384,17 +384,17 @@ export async function runCompilerPipeline(source, options = {}) {
       error.code = "FUNGI-GOV-003";
       throw error;
     }
-    if ((parsed.diagnostics ?? []).some(d => (d.code === "FUNGI-CONTRACT-022" || d.code === "FUNGI-CONTRACT-023" || d.code === "FUNGI-CONTRACT-024") && d.severity === "error")) {
-      const diagnostic = parsed.diagnostics.find(d => (d.code === "FUNGI-CONTRACT-022" || d.code === "FUNGI-CONTRACT-023" || d.code === "FUNGI-CONTRACT-024") && d.severity === "error");
+    if ((parsed.diagnostics ?? []).some(d => (d.code === "FUNGI-CONTRACT-022" || d.code === "FUNGI-CONTRACT-023" || d.code === "FUNGI-CONTRACT-024" || d.code === "FUNGI-CONTRACT-025") && d.severity === "error")) {
+      const diagnostic = parsed.diagnostics.find(d => (d.code === "FUNGI-CONTRACT-022" || d.code === "FUNGI-CONTRACT-023" || d.code === "FUNGI-CONTRACT-024" || d.code === "FUNGI-CONTRACT-025") && d.severity === "error");
       const error = new Error("contract requirement or request parameter refused");
       error.code = diagnostic.code;
       throw error;
     }
     girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries);
   } catch (error) {
-    if (!error || (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-CONTRACT-023" && error.code !== "FUNGI-CONTRACT-024" && error.code !== "FUNGI-GOV-003" && error.code !== "FUNGI-GOV-011" && error.code !== "FUNGI-GIR-CONTRACT-SET" && error.code !== "FUNGI-GIR-CONTRACT-CONTENT")) throw error;
+    if (!error || (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-CONTRACT-023" && error.code !== "FUNGI-CONTRACT-024" && error.code !== "FUNGI-CONTRACT-025" && error.code !== "FUNGI-GOV-003" && error.code !== "FUNGI-GOV-011" && error.code !== "FUNGI-GIR-CONTRACT-SET" && error.code !== "FUNGI-GIR-CONTRACT-CONTENT")) throw error;
     contractSetRefused = true;
-    if (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-CONTRACT-023" && error.code !== "FUNGI-CONTRACT-024" && error.code !== "FUNGI-GOV-003") girDiagnostics.push(Object.freeze({
+    if (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-CONTRACT-023" && error.code !== "FUNGI-CONTRACT-024" && error.code !== "FUNGI-CONTRACT-025" && error.code !== "FUNGI-GOV-003") girDiagnostics.push(Object.freeze({
       code: error.code,
       name: error.code === "FUNGI-GOV-011" ? "UNKNOWN_CONTRACT_SET" :
         error.code === "FUNGI-GIR-CONTRACT-CONTENT" ? "CONTRACT_CONTENT_REFUSED" : "CONTRACT_SET_REFUSED",

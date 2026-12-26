@@ -176,6 +176,17 @@ function flowNameOf(flowNode) {
   return fail("invalid flow");
 }
 
+function refuseUnsupportedNested(roots) {
+  const stack = [...roots];
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (!node || typeof node !== "object") continue;
+    if (node.kind === "identifier" && node.value === "unsupported:nested-contract")
+      fail("unsupported or malformed nested contract content");
+    for (const child of node.children ?? []) stack.push(child);
+  }
+}
+
 function derive(program, flowNode, name, contracts, policy) {
   const budget = { nodes: 0, chars: 0, seen: new Set() };
   const direct = contracts.map(c => copy(c, budget, policy, true));
@@ -233,6 +244,7 @@ function derive(program, flowNode, name, contracts, policy) {
   }
   if (typeof name !== "string" || name.length === 0) fail("invalid flow name");
   text(name, budget, policy);
+  refuseUnsupportedNested([...direct, ...inherited.map(item => item.contractSet)]);
   return Object.freeze({
     direct: Object.freeze(direct),
     flow: name,
@@ -278,6 +290,7 @@ function captureContent(value, policy) {
   });
   if (typeof v.flow !== "string" || v.flow.length === 0) fail("invalid flow name");
   text(v.flow, budget, policy);
+  refuseUnsupportedNested([...direct, ...inherited.map(item => item.contractSet)]);
   return Object.freeze({
     direct: Object.freeze(direct),
     flow: v.flow,

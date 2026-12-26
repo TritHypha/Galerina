@@ -1,0 +1,79 @@
+@version 1
+
+/// Slice 45: preserve model constraints and generic nested contract declarations.
+/// Verdicts: +1 verified, 0 UNKNOWN withhold, -1 DENY.
+
+pure flow ncContextK3(mode: Int, inModel: Int, braced: Int) -> Int
+contract {
+  intent { "Admit constraints only as a braced block inside model, and admit braced generic nested blocks." }
+  effects {}
+}
+{
+  if inModel < 0 { return -1 }
+  if inModel > 1 { return -1 }
+  if braced != 1 { return -1 }
+  if mode == 1 {
+    if inModel == 1 { return 1 }
+    return -1
+  }
+  if mode == 2 { return 1 }
+  return -1
+}
+
+pure flow ncTokenK3(mode: Int, token: Int, first: Int) -> Int
+contract {
+  intent { "Admit named model constraints and identifier-led nested declarations with recognized content tokens." }
+  effects {}
+}
+{
+  if first < 0 { return -1 }
+  if first > 1 { return -1 }
+  if mode == 1 {
+    if token == 1 { return 1 }
+    if token == 6 {
+      if first == 0 { return 1 }
+      return -1
+    }
+    return -1
+  }
+  if mode == 2 {
+    if first == 1 {
+      if token == 1 { return 1 }
+      return -1
+    }
+    if token < 1 { return -1 }
+    if token <= 9 { return 1 }
+    return -1
+  }
+  return -1
+}
+
+pure flow ncFinishK3(balanced: Int, complete: Int, closed: Int) -> Int
+contract {
+  intent { "Accept a nested contract block only when its delimiters, declarations and closing brace are complete." }
+  effects {}
+}
+{
+  if balanced < 0 { return -1 }
+  if balanced > 1 { return -1 }
+  if complete < 0 { return -1 }
+  if complete > 1 { return -1 }
+  if closed < 0 { return -1 }
+  if closed > 1 { return -1 }
+  if balanced == 0 { return -1 }
+  if complete == 0 { return -1 }
+  if closed == 0 { return 0 }
+  return 1
+}
+
+pure flow ncExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  match verdict {
+      1 => return 1
+      _ => return -1
+  }
+}

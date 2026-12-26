@@ -20,6 +20,7 @@ import { lex } from "./lexer.mjs";
 import { createContractRequirementReader } from "../../contract-requirements/host/index.mjs";
 import { createRequestParameterReader } from "../../request-parameters/host/index.mjs";
 import { createResponseContractReader } from "../../response-contract/host/index.mjs";
+import { createNestedContractReader } from "../../nested-contract/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -4796,6 +4797,43 @@ class Parser {
         }
         return { kind: "identifier", value: requirement.value, location: loc };
     }
+    parseVerifiedNestedContract(mode, subBlockName, blockName, location) {
+        const tokens = [];
+        const braced = this.currentIs("symbol", "{");
+        let closed = false;
+        let malformed = false;
+        if (braced) {
+            this.advance(); // consume {
+            let depth = 0;
+            while (!this.isEof()) {
+                const token = this.current();
+                if (this.currentIs("symbol", "}") && depth === 0) {
+                    this.advance();
+                    closed = true;
+                    break;
+                }
+                if (this.currentIs("symbol", "{")) depth++;
+                else if (this.currentIs("symbol", "}")) depth--;
+                if (tokens.length < 2048) tokens.push({ kind: token.kind, value: token.value, location: this.loc() });
+                else malformed = true;
+                this.advance();
+            }
+        }
+        if (this.nestedContractReader === undefined)
+            this.nestedContractReader = createNestedContractReader();
+        const parsed = this.nestedContractReader(mode, subBlockName, malformed ? [null] : tokens, braced, closed);
+        if (malformed || parsed.verdict !== 1) {
+            this.emit("FUNGI-CONTRACT-025", "NESTED_CONTRACT_INVALID",
+                "Contract block '" + subBlockName + "." + blockName + "' contains unsupported or malformed content" +
+                (parsed.reason ? " (" + parsed.reason + ")" : "") + ".",
+                location,
+                mode === 1 ? "Use: model { constraints { active_only } }" : "Use identifier-led declarations with balanced delimiters inside the nested contract block.");
+            return { kind: "identifier", value: blockName + ":block", location,
+                children: [{ kind: "identifier", value: "unsupported:nested-contract", location }] };
+        }
+        return { kind: "identifier", value: blockName + ":block", location, children: parsed.entries };
+    }
+
     parseContractSubBlock(subBlockName) {
         const loc = this.loc();
         this.advance(); // consume the sub-block keyword
@@ -5072,24 +5110,7 @@ class Parser {
                 const subLoc = this.loc();
                 this.advance(); // consume "constraints"
                 this.skipNewlines();
-                const constraintChildren = [];
-                if (this.currentIs("symbol", "{")) {
-                    this.advance(); // consume {
-                    this.skipNewlines();
-                    while (!this.currentIs("symbol", "}") && !this.isEof()) {
-                        const ct = this.current();
-                        if (ct.kind === "identifier" || ct.kind === "keyword") {
-                            constraintChildren.push({ kind: "identifier", value: ct.value, location: this.loc() });
-                            this.advance();
-                        }
-                        else {
-                            this.advance();
-                        }
-                        this.skipNewlines();
-                    }
-                    this.expect("symbol", "}");
-                }
-                children.push({ kind: "identifier", value: "constraints:block", location: subLoc, children: constraintChildren });
+                children.push(this.parseVerifiedNestedContract(1, subBlockName, "constraints", subLoc));
                 this.skipNewlines();
                 continue;
             }
@@ -5181,34 +5202,7 @@ class Parser {
                     // Named nested block: keyword/ident { ... }
                     const blockName = tok.value;
                     this.advance(); // consume the block name
-                    const nestedChildren = [];
-                    this.advance(); // consume {
-                    this.skipNewlines();
-                    while (!this.currentIs("symbol", "}") && !this.isEof()) {
-                        const inner = this.current();
-                        if ((inner.kind === "identifier" || inner.kind === "keyword") && !this.currentIs("symbol", "}")) {
-                            // Collect tokens on this line
-                            const lineParts = [];
-                            while (!this.isEof() && this.current().kind !== "newline" && !this.currentIs("symbol", "}")) {
-                                if (this.currentIs("symbol", "{")) {
-                                    // A23: nested content inside a KNOWN sub-block is COLLECTED (visible), never dropped
-                                    lineParts.push(this.collectBalancedText());
-                                    break;
-                                }
-                                lineParts.push(this.current().value);
-                                this.advance();
-                            }
-                            if (lineParts.length > 0) {
-                                nestedChildren.push({ kind: "identifier", value: `decl:${lineParts.join(" ")}`, location: this.loc() });
-                            }
-                        }
-                        else {
-                            this.advance();
-                        }
-                        this.skipNewlines();
-                    }
-                    this.expect("symbol", "}");
-                    children.push({ kind: "identifier", value: `${blockName}:block`, location: stmtLoc, children: nestedChildren });
+                    children.push(this.parseVerifiedNestedContract(2, subBlockName, blockName, stmtLoc));
                     this.skipNewlines();
                     continue;
                 }

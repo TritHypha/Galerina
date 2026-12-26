@@ -1,0 +1,24 @@
+{
+  "schema": "galerina.nested-contract.v1",
+  "imports": 0,
+  "exports": [
+    "ncContextK3",
+    "ncTokenK3",
+    "ncFinishK3",
+    "ncExitK3"
+  ],
+  "artifacts": {
+    "src/nested_contract.fungi": {
+      "bytes": 1896,
+      "sha256": "09de1f9e098379c76af3c4a0987a6221d4318e941cfddc8f703f16b3bedfc88a"
+    },
+    "wasm/nested_contract.wat": {
+      "bytes": 3877,
+      "sha256": "a0122edfec2a3ba2007be17b4b5ce503700a1cae2caba03f5ea0071f3e8b85c1"
+    },
+    "wasm/nested_contract.wasm": {
+      "bytes": 423,
+      "sha256": "6f1eddb1722f476226c9e1b993c57656042f5fe54ff833cfd11b3ee745398b7a"
+    }
+  }
+}
