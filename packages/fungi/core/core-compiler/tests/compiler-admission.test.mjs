@@ -235,6 +235,7 @@ function isolatedRoot() {
   }
   fs.copyFileSync(path.join(ROOT, "package.json"), path.join(dest, "package.json"));
   fs.cpSync(path.resolve(ROOT, "..", "core-helpers"), path.join(core, "core-helpers"), { recursive: true });
+  fs.cpSync(path.resolve(ROOT, "..", "gir-contract-metadata"), path.join(core, "gir-contract-metadata"), { recursive: true });
   const build = path.join(dest, "wasm", "build-admission.mjs");
   const text = fs.readFileSync(build, "utf8");
   const legacy = ["..", "..", "..", "..", "..", ["packages", "ts"].join("-"), "galerina-core-compiler", "dist", "index.js"].join("/");

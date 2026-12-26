@@ -168,11 +168,11 @@ test("runtime guards deny overflow and preserve signed 32-bit boundaries", async
   assert.deepEqual(r.report.values, [-2147483648, 2147483647, 2147483647]);
 });
 
-test("privacy contract omitted from GIR is denied through AST inspection", async () => {
+test("privacy contract recorded in GIR is denied and remains checked through AST inspection", async () => {
   const secret = single("  return left", "left: Int", { extra: "  privacy { secret }\n" });
   const compiled = await compileSource(secret, { requireVersionHeader: true, governanceMode: "production" });
   assert.equal(compiled.ok, true);
-  assert.equal(compiled.gir.flows[0].contract.hasPrivacy, false);
+  assert.equal(compiled.gir.flows[0].contract.hasPrivacy, true);
   const contract = compiled.ast.children[0].children.find(c => c.kind === "contractDecl");
   assert.ok(contract.children.some(c => c.kind === "identifier" && c.value === "privacy:block"));
   refused(await run(problem(secret)), -1, "flow-ineligible");

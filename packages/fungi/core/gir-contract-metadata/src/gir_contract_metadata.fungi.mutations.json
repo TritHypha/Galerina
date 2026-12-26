@@ -1,0 +1,2736 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "gir-contract-metadata",
+      "source": "gir_contract_metadata.fungi",
+      "tests": [
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -128,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmAndK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            0,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            0,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            0,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            2,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            2,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            2,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            2,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            1,
+            0,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            1,
+            1,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            1,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            1,
+            2,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            1,
+            3,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            1,
+            3,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            1,
+            4,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            1,
+            4,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            1,
+            5,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            2,
+            0,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            2,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            2,
+            1,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            2,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            2,
+            2,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            2,
+            3,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            2,
+            3,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            2,
+            4,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            2,
+            4,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            2,
+            5,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            3,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            3,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            3,
+            3,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            3,
+            4,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            3,
+            5,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            4,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            4,
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            4,
+            0,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            4,
+            0,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            4,
+            0,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            4,
+            2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            4,
+            2,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            4,
+            2,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            4,
+            2,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            4,
+            2,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            5,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            5,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            5,
+            0,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            5,
+            0,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            5,
+            0,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            5,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            5,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            5,
+            2,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            5,
+            2,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            5,
+            2,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            -128,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            -1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            6,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            6,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            0,
+            0,
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            4,
+            0,
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            5,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -128,
+            0,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -128,
+            1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -128,
+            2,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -128,
+            3,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -128,
+            4,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -128,
+            5,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -128,
+            -128,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -1,
+            0,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -1,
+            1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -1,
+            2,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -1,
+            3,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -1,
+            4,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -1,
+            5,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            -1,
+            -128,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            0,
+            2,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            0,
+            3,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            0,
+            4,
+            2,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            0,
+            5,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            0,
+            -128,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            1,
+            0,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            1,
+            1,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            1,
+            2,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            1,
+            3,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            1,
+            4,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            1,
+            5,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            1,
+            -128,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            2,
+            0,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            2,
+            1,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            2,
+            3,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            2,
+            4,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            2,
+            5,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmMerge",
+          "args": [
+            2,
+            -128,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            0,
+            2,
+            5,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            0,
+            2,
+            5,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            2,
+            2,
+            5,
+            3
+          ],
+          "expected": 5
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            65535,
+            2,
+            5,
+            1
+          ],
+          "expected": 65536
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            65536,
+            2,
+            5,
+            0
+          ],
+          "expected": 65536
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            65536,
+            2,
+            5,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            65535,
+            2,
+            5,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            -1,
+            2,
+            5,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            -128,
+            2,
+            5,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            65537,
+            2,
+            5,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            0,
+            2,
+            5,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            0,
+            2,
+            5,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            0,
+            0,
+            0,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            0,
+            0,
+            0,
+            65536
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            3,
+            0,
+            0,
+            2
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            3,
+            2,
+            2,
+            4
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            3,
+            1,
+            5,
+            4
+          ],
+          "expected": 7
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            3,
+            3,
+            5,
+            4
+          ],
+          "expected": 7
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            3,
+            -128,
+            5,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            65537,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEffectCount",
+          "args": [
+            0,
+            2,
+            5,
+            65536
+          ],
+          "expected": 65536
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            -128,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            -128,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            2,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            3,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            3,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmFieldK3",
+          "args": [
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -128,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -128,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -1,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -1,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            0,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            0,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            1,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65536,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65536,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65536,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65536,
+            65536
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65536,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65537,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65537,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65537,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65537,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65537,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65537,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            -128,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            -1,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            2,
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            3,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            -128,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            2,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            3,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            3,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            0,
+            65536
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            0,
+            0,
+            0,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            2,
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            2,
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmPublicK3",
+          "args": [
+            2,
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "cmExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmEntry",
+          "args": [
+            2,
+            3,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            65537,
+            65537
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "cmCountK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "cmAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 1 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M2",
+          "claim": "cmAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 0 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M3",
+          "claim": "cmAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -129 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M4",
+          "claim": "cmAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M5",
+          "claim": "cmAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M6",
+          "claim": "cmAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -129 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M7",
+          "claim": "cmAndK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 2 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M8",
+          "claim": "cmEntry",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < -129 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M9",
+          "claim": "cmEntry",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 6 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "cmEntry",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < -129 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "cmEntry",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 6 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "cmEntry",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 0 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "cmEntry",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 6 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "cmEntry",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 0 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "cmEntry",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 0 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "cmEntry",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 1 }\n  if category == field { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "cmEntry",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category >= field { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "cmEntry",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 4 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow cmEntry(representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Determine whether a contract entry declares the requested metadata field; malformed entries are denied.\" }\n  effects {}\n}\n{\n  if representation < 0 { return -1 }\n  if representation > 5 { return -1 }\n  if category < 0 { return -1 }\n  if category > 5 { return -1 }\n  if field < 1 { return -1 }\n  if field > 5 { return -1 }\n  if representation == 3 {\n    if field == 1 { return 1 }\n    return 0\n  }\n  if representation == 5 {\n    if field == 2 { return 1 }\n    return 0\n  }\n  if representation == 0 { return 0 }\n  if category == field { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "cmMerge",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmMerge(previous: Int, representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Accumulate a contract metadata field without clearing any previously declared restriction.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  let present: Int = cmEntry(representation, category, field)\n  if present == -1 { return -1 }\n  if present == 1 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow cmMerge(previous: Int, representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Accumulate a contract metadata field without clearing any previously declared restriction.\" }\n  effects {}\n}\n{\n  if previous < -129 { return -1 }\n  if previous > 1 { return -1 }\n  let present: Int = cmEntry(representation, category, field)\n  if present == -1 { return -1 }\n  if present == 1 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "cmMerge",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmMerge(previous: Int, representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Accumulate a contract metadata field without clearing any previously declared restriction.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  let present: Int = cmEntry(representation, category, field)\n  if present == -1 { return -1 }\n  if present == 1 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow cmMerge(previous: Int, representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Accumulate a contract metadata field without clearing any previously declared restriction.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 2 { return -1 }\n  let present: Int = cmEntry(representation, category, field)\n  if present == -1 { return -1 }\n  if present == 1 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "cmMerge",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow cmMerge(previous: Int, representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Accumulate a contract metadata field without clearing any previously declared restriction.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  let present: Int = cmEntry(representation, category, field)\n  if present == -1 { return -1 }\n  if present == 1 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow cmMerge(previous: Int, representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Accumulate a contract metadata field without clearing any previously declared restriction.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  let present: Int = cmEntry(representation, category, field)\n  if present == -1 { return 0 }\n  if present == 1 { return 1 }\n  return previous\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "cmMerge",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmMerge(previous: Int, representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Accumulate a contract metadata field without clearing any previously declared restriction.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  let present: Int = cmEntry(representation, category, field)\n  if present == -1 { return -1 }\n  if present == 1 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow cmMerge(previous: Int, representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Accumulate a contract metadata field without clearing any previously declared restriction.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  let present: Int = cmEntry(representation, category, field)\n  if present == -1 { return -1 }\n  if present == 1 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "cmMerge",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow cmMerge(previous: Int, representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Accumulate a contract metadata field without clearing any previously declared restriction.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  let present: Int = cmEntry(representation, category, field)\n  if present == -1 { return -1 }\n  if present == 1 { return 1 }\n  return previous\n}\n",
+          "replace": "pure flow cmMerge(previous: Int, representation: Int, category: Int, field: Int) -> Int\ncontract {\n  intent { \"Accumulate a contract metadata field without clearing any previously declared restriction.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 1 { return -1 }\n  let present: Int = cmEntry(representation, category, field)\n  if present == -1 { return -1 }\n  if present == 1 { return previous }\n  return previous\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "cmEffectCount",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n",
+          "replace": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < -129 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "cmEffectCount",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n",
+          "replace": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65537 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "cmEffectCount",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n",
+          "replace": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < -129 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "cmEffectCount",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n",
+          "replace": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65537 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "cmEffectCount",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n",
+          "replace": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return 0 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "cmEffectCount",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n",
+          "replace": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return count }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "cmEffectCount",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n",
+          "replace": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count >= remaining { return -1 }\n  return previous + count\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "cmEffectCount",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n",
+          "replace": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > 65536 { return -1 }\n  return previous + count\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "cmEffectCount",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return previous + count\n}\n",
+          "replace": "pure flow cmEffectCount(previous: Int, representation: Int, category: Int, count: Int) -> Int\ncontract {\n  intent { \"Accumulate declared contract effects across every effects section.\" }\n  effects {}\n}\n{\n  if previous < 0 { return -1 }\n  if previous > 65536 { return -1 }\n  if count < 0 { return -1 }\n  if count > 65536 { return -1 }\n  let present: Int = cmEntry(representation, category, 5)\n  if present == -1 { return -1 }\n  if present == 0 { return previous }\n  let remaining: Int = 65536 - previous\n  if count > remaining { return -1 }\n  return count\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "cmFieldK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < -129 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "cmFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 3 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "cmFieldK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < -129 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "cmFieldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 3 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "cmFieldK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 1 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "cmFieldK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "cmFieldK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmFieldK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted metadata to equal independently derived metadata; missing metadata is unknown.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 2 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 2 { return -1 }\n  if expected == 2 { return 0 }\n  if actual == 2 { return 0 }\n  if expected >= actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "cmCountK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65536 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return 0 }\n  if expected > 65536 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65536 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "cmCountK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65536 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return 0 }\n  if actual < 0 { return -1 }\n  if actual > 65536 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "cmCountK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65536 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < 0 { return 0 }\n  if actual > 65536 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "cmCountK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65536 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65536 { return 0 }\n  if expected == actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "cmCountK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65536 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65536 { return -1 }\n  if expected >= actual { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "cmPublicK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < -129 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "cmPublicK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 3 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "cmPublicK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return 1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "cmPublicK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 1 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "cmPublicK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < -129 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "cmPublicK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 3 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "cmPublicK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return 1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "cmPublicK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 1 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "cmPublicK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < -129 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "cmPublicK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 3 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "cmPublicK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return 1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "cmPublicK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "cmPublicK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < -129 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "cmPublicK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return 1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "cmPublicK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 0 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow cmPublicK3(privacy: Int, audit: Int, sensitivity: Int, effectCount: Int) -> Int\ncontract {\n  intent { \"Admit only metadata with no privacy, audit, sensitivity or effect restrictions.\" }\n  effects {}\n}\n{\n  if privacy < 0 { return -1 }\n  if privacy > 2 { return -1 }\n  if audit < 0 { return -1 }\n  if audit > 2 { return -1 }\n  if sensitivity < 0 { return -1 }\n  if sensitivity > 2 { return -1 }\n  if effectCount < 0 { return -1 }\n  if effectCount > 65536 { return -1 }\n  if privacy == 1 { return -1 }\n  if audit == 1 { return -1 }\n  if sensitivity == 1 { return -1 }\n  if effectCount > 1 { return -1 }\n  if privacy == 2 { return 0 }\n  if audit == 2 { return 0 }\n  if sensitivity == 2 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "cmExitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow cmExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow cmExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return 0\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "cmExitK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow cmExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return 1\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow cmExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n    1 => return 1\n    _ => return 0\n  }\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "cmCountK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65536 { return -1 }\n  if expected == actual { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow cmCountK3(expected: Int, actual: Int) -> Int\ncontract {\n  intent { \"Require emitted effect counts to equal independently derived counts.\" }\n  effects {}\n}\n{\n  if expected < 0 { return -1 }\n  if expected > 65536 { return -1 }\n  if actual < 0 { return -1 }\n  if actual > 65536 { return -1 }\n  if actual == expected { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ],
+      "requireAllClasses": true
+    }
+  ]
+}

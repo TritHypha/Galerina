@@ -7,6 +7,7 @@ import { girPolicy, withStagedUtf16, mapSnapshot, isMapSnapshot, b } from "./_k3
 import { NodeFlags } from "./parser.mjs";
 import { effectsToFlags } from "./type-policy.mjs";
 import { buildTypedArrayLoweringPlan } from "./lowering-plan.mjs";
+import { createGirContractMetadataReader } from "../../gir-contract-metadata/host/index.mjs";
 
 export const GIR_SCHEMA_VERSION = "fungi.gir.v1";
 
@@ -535,23 +536,6 @@ function inferTargetAffinity(declaredEffects, tensors) {
   return undefined;
 }
 
-function extractContractMeta(flowNode) {
-  const contractNode = (flowNode.children ?? []).find((c) => c.kind === "contractDecl");
-  if (contractNode === undefined) return undefined;
-  const children = contractNode.children ?? [];
-  const hasIntent = children.some(
-    (c) => c.kind === "intentDecl" || (c.kind === "contractSetDecl" && c.value === "intent"),
-  );
-  const hasPrivacy = children.some((c) => c.kind === "contractSetDecl" && c.value === "privacy");
-  const hasAuditRequirements = children.some((c) => c.kind === "contractSetDecl" && c.value === "audit");
-  const hasSensitivityQualifiers = children.some(
-    (c) => c.kind === "contractSetDecl" && (c.value === "sensitivity" || c.value === "limits"),
-  );
-  const effectsSection = children.find((c) => c.kind === "contractSetDecl" && c.value === "effects");
-  const effectCount = effectsSection !== undefined ? (effectsSection.children ?? []).length : 0;
-  return { hasIntent, hasPrivacy, hasAuditRequirements, hasSensitivityQualifiers, effectCount };
-}
-
 function splitWhitespaceTokens(text) {
   const tokens = [];
   let cur = "";
@@ -637,6 +621,7 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
     }
   }
 
+  const readContractMetadata = createGirContractMetadataReader();
   const girFlows = (flows ?? []).map((flow) => {
     const flowNode = findArtifactFlowNode(ast, flow.name);
     const effectResult = resultByFlow[flow.name];
@@ -672,7 +657,7 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
 
     const declaredEffects = [...flow.declaredEffects];
     const capabilities = mapSnapshot(declaredEffects.map((e) => [e, resolveEffectCapability(e)]));
-    const contractMeta = flowNode === undefined ? undefined : extractContractMeta(flowNode);
+    const contractMeta = flowNode === undefined ? undefined : readContractMetadata(flowNode);
     const allowedEffectsMask = effectsToFlags(flow.declaredEffects);
 
     let paramTypes = flowNode === undefined ? undefined : extractParamTypes(flowNode);

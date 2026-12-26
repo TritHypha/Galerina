@@ -8,7 +8,7 @@ K3 values are `+1` verified, `0` UNKNOWN withhold, and `-1` DENY. Every enforcem
 
 ## Supported flows
 
-- The selected flow and every flow it calls must be pure, declare and observe no effects, and have no protected data. Contracts may contain only `intent` and an empty `effects` block. The checker also inspects the syntax tree, so a `privacy { secret }` contract is denied even though the compiler's GIR records `contract.hasPrivacy` as `false`.
+- The selected flow and every flow it calls must be pure, declare and observe no effects, and have no protected data. Contracts may contain only `intent` and an empty `effects` block. The compiler records `privacy { secret }` as `contract.hasPrivacy` in GIR. The checker also inspects the syntax tree and denies any contract containing entries other than `intent` and an empty `effects` block.
 - The selected flow takes 1 to 4 `Int` parameters and returns `Int`.
 - Supported bodies contain immutable `let` bindings, decimal integer constants, addition, subtraction, multiplication, negation, comparisons, terminating `if` and `match` branches, and calls to other supported pure flows.
 - A kernel contains at most 256 instructions and processes 1 to 2097152 lanes. Recursion is denied. Unsupported constructs return UNKNOWN.

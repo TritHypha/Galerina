@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/gir-contract-metadata",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Verified preservation of contract privacy and governance metadata in GIR",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/gir-contract-metadata.test.mjs"
+  }
+}

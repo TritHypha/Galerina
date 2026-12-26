@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.gir-contract-metadata.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "cmAndK3",
+    "cmEntry",
+    "cmMerge",
+    "cmEffectCount",
+    "cmFieldK3",
+    "cmCountK3",
+    "cmPublicK3",
+    "cmExitK3"
+  ],
+  "artifacts": {
+    "src/gir_contract_metadata.fungi": {
+      "bytes": 4035,
+      "sha256": "311ef5e8972622d0f9a58497fc9ac4f41b668c043f13967659b978c35470677e"
+    },
+    "wasm/gir_contract_metadata.wat": {
+      "bytes": 10748,
+      "sha256": "3c839e4e0d9c52c469e6fa29dc4bd1ea1808389b63373291667bf6d798485bec"
+    },
+    "wasm/gir_contract_metadata.wasm": {
+      "bytes": 1097,
+      "sha256": "8a6e69b97facd6b82d8629a1f3df13d11ffcbabf005750ae2aaec018797bf31e"
+    }
+  }
+}
