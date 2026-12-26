@@ -303,7 +303,7 @@ test("documented request parameter examples retain every declaration", async () 
       assert.ok(rejected.diagnostics.some(d => d.code === "FUNGI-GOV-003"), name);
       const original = "return Ok(Response.okJson(results))";
       assert.ok(text.includes(original), name);
-      text = text.replace(original, "return Ok(Response.okJson({ count: 0 }))");
+      text = text.replace(original, "return Ok(Response.okJson({ matchScore: 0 }))");
     }
     const replacements = [
       ["Level-7-AI/369-ai-classification-flow", "label: label.toString()", "label: label.text"],

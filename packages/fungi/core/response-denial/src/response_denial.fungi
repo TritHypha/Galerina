@@ -103,6 +103,26 @@ contract {
   }
 }
 
+pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int
+contract {
+  intent { "Allow an output field only when it is exposed or is an explicit container for exposed fields." }
+  effects {}
+}
+{
+  if listed < 0 { return -1 }
+  if listed > 1 { return -1 }
+  if container < 0 { return -1 }
+  if container > 1 { return -1 }
+  if isRecord < 0 { return -1 }
+  if isRecord > 1 { return -1 }
+  if listed == 1 { return 1 }
+  if container == 1 {
+    if isRecord == 1 { return 1 }
+    return 0
+  }
+  return -1
+}
+
 pure flow rdExitK3(verdict: Int) -> Int
 contract {
   intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }

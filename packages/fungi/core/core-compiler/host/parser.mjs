@@ -5030,6 +5030,9 @@ class Parser {
                 if (malformed || parsed.verdict !== 1) {
                     this.emit("FUNGI-CONTRACT-024", "RESPONSE_CONTRACT_INVALID", "A response or error contract declaration contains unsupported, malformed or conflicting content.", loc, "Use: returns { ApiError.NotFound }, exposes { name } or denies { email } in the appropriate response or errors section.");
                     children.push({ kind: "identifier", value: "unsupported:response-contract", location: loc });
+                } else if (directive === "exposes" && parsed.entries.length === 0) {
+                    // An empty allowlist is still a restriction.
+                    children.push({ kind: "identifier", value: "exposes:block", location: loc, children: [] });
                 } else if (directive === "returns" && mode === 1) {
                     children.push({ kind: "identifier", value: "returns:block", location: loc, children: parsed.entries });
                 } else {

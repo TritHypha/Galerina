@@ -442,6 +442,168 @@
             2147483647
           ],
           "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            2,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            -2147483648,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            0,
+            0,
+            2147483647
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "rdExposeK3",
+          "args": [
+            2,
+            1,
+            1
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -981,6 +1143,94 @@
           "kind": "behavioral",
           "find": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      5 => return 1\n      _ => return -1\n  }\n}\n",
           "replace": "pure flow rdConvertK3(kind: Int) -> Int\ncontract {\n  intent { \"Convert only safe values and allowed field projections; deny protected data and withhold whole objects.\" }\n  effects {}\n}\n{\n  match kind {\n      1 => return 1\n      2 => return -1\n      3 => return 0\n      4 => return 0\n      5 => return 1\n      _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "rdExposeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n",
+          "replace": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < -1 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M68",
+          "claim": "rdExposeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n",
+          "replace": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 2 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M69",
+          "claim": "rdExposeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n",
+          "replace": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < -1 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M70",
+          "claim": "rdExposeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n",
+          "replace": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 2 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M71",
+          "claim": "rdExposeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n",
+          "replace": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < -1 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M72",
+          "claim": "rdExposeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n",
+          "replace": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 2 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M73",
+          "claim": "rdExposeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n",
+          "replace": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return -1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M74",
+          "claim": "rdExposeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n",
+          "replace": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 0 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M75",
+          "claim": "rdExposeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n",
+          "replace": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 0 }\n    return 0\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M76",
+          "claim": "rdExposeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n",
+          "replace": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M77",
+          "claim": "rdExposeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return -1\n}\n",
+          "replace": "pure flow rdExposeK3(listed: Int, container: Int, isRecord: Int) -> Int\ncontract {\n  intent { \"Allow an output field only when it is exposed or is an explicit container for exposed fields.\" }\n  effects {}\n}\n{\n  if listed < 0 { return -1 }\n  if listed > 1 { return -1 }\n  if container < 0 { return -1 }\n  if container > 1 { return -1 }\n  if isRecord < 0 { return -1 }\n  if isRecord > 1 { return -1 }\n  if listed == 1 { return 1 }\n  if container == 1 {\n    if isRecord == 1 { return 1 }\n    return 0\n  }\n  return 1\n}\n"
         }
       ],
       "requireAllClasses": false

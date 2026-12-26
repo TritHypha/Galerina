@@ -3,14 +3,14 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 
 export const RESPONSE_DENIAL_WASM_PIN = Object.freeze({
-  bytes: 611,
-  sha256: "0385c3264cea799617bb743bf401c508bea82066502bd1dd802899ea708ffe54",
+  bytes: 729,
+  sha256: "797acabb0e52db0aadb03f2411588f1011c6679aa2f63e889aa89e4b7d485bd3",
   imports: 0,
 });
 const PINS = Object.freeze({
-  "src/response_denial.fungi": "4e42471992c18c1b920b3f773e7e12703d4c90aa4a55f71b581cce95d265fde3",
-  "wasm/response_denial.wat": "7e9b841702f4b3bf953524ca0395473f4c136d138514896a98204e0d6a926091",
-  "wasm/response_denial.wasm": "0385c3264cea799617bb743bf401c508bea82066502bd1dd802899ea708ffe54"
+  "src/response_denial.fungi": "50614784684ec20b6abe719e94104b0cd7c896c304a344e44d73c2220f874f8f",
+  "wasm/response_denial.wat": "91012a5fed32070544100d832754f6055aa59b1ee3e433bebec0f9d95cfe6e40",
+  "wasm/response_denial.wasm": "797acabb0e52db0aadb03f2411588f1011c6679aa2f63e889aa89e4b7d485bd3"
 });
 
 export function loadResponseDenialPolicy() {
@@ -101,7 +101,7 @@ function merge(a, b) {
   });
 }
 
-function analyze(flow, denied, programFlows, p, invocation = null) {
+function analyze(flow, denied, programFlows, p, invocation = null, exposed = null) {
   const ctx = invocation ?? { stack: [flow], budget: { steps: 0 } };
   let verdict = 1;
   let returns = 0;
@@ -247,8 +247,36 @@ function analyze(flow, denied, programFlows, p, invocation = null) {
     if (v.k === "union") return { k: "union", values: v.values.map(releasable) };
     return v;
   }
+  function explicitRecords(v) {
+    if (v.k === "record") return true;
+    if (v.k === "union") return v.values.length > 0 && v.values.every(explicitRecords);
+    return false;
+  }
+  function checkExposure(v, node, path = "") {
+    if (v.k === "union") {
+      if (v.values.length === 0) report(0, node, "cannot verify that the returned value contains only fields listed in contract.response.exposes (empty union)");
+      for (const x of v.values) checkExposure(x, node, path);
+      return;
+    }
+    if (v.k === "record") {
+      for (const field of v.fields) {
+        const next = path === "" ? field.name : path + "." + field.name;
+        const listed = exposed.some(e => next === e || next.startsWith(e + ".")) ? 1 : 0;
+        const container = exposed.some(e => e.startsWith(next + ".")) ? 1 : 0;
+        const decision = p.rdExposeK3(listed, container, explicitRecords(field.v) ? 1 : 0);
+        if (decision === -1) report(-1, node, "returns field '" + next + "' which is not listed in contract.response.exposes");
+        else if (decision !== 1) report(decision === 0 ? 0 : -1, node, "cannot verify that the returned field '" + next + "' contains only fields listed in contract.response.exposes");
+        checkExposure(field.v, node, next);
+      }
+      return;
+    }
+    if (path === "") {
+      report(0, node, "cannot verify that the returned value contains only fields listed in contract.response.exposes (expected an explicit record)");
+    }
+  }
   function output(v, node) {
     release(releasable(v), node);
+    if (exposed !== null) checkExposure(v, node);
   }
 
   function argument(n, env, depth) {
@@ -358,7 +386,7 @@ function analyze(flow, denied, programFlows, p, invocation = null) {
       if (bound[i] === undefined) return fail("missing helper argument");
     }
     const sub = { stack: [...ctx.stack, helper], budget: ctx.budget, values: [], bound };
-    const result = analyze(helper, denied, programFlows, p, sub);
+    const result = analyze(helper, denied, programFlows, p, sub, exposed);
     verdict = combine(verdict, result.verdict);
     for (const f of result.findings) {
       if (!findings.some(x => x.message === f.message)) findings.push(f);
@@ -719,21 +747,37 @@ export function checkResponseDenials(program) {
     flows.reverse();
     for (const flow of flows) {
       const denied = [];
+      let exposed = null;
+      let invalidExposure = false;
       for (const contract of kids(flow).filter(c => c.kind === "contractDecl")) {
         for (const section of kids(contract)) {
           if (section.kind === "identifier" && section.value === "response:block") {
             for (const entry of kids(section)) {
               if (entry.kind === "identifier" && typeof entry.value === "string" && entry.value.startsWith("denies:"))
                 denied.push(entry.value.slice(7));
+              if (entry.kind === "identifier" && typeof entry.value === "string" && entry.value.startsWith("exposes:")) {
+                if (exposed === null) exposed = [];
+                if (entry.value === "exposes:block") {
+                  if (!Array.isArray(entry.children) || entry.children.length !== 0) invalidExposure = true;
+                } else {
+                  const name = entry.value.slice(8);
+                  if (name.split(".").every(word)) exposed.push(name);
+                  else invalidExposure = true;
+                }
+              } else if (entry.kind === "identifier" && entry.value === "unsupported:response-contract") {
+                if (exposed === null) exposed = [];
+                invalidExposure = true;
+              }
             }
           }
         }
       }
-      if (denied.length === 0) continue;
+      if (denied.length === 0 && exposed === null) continue;
       if (policy === undefined) policy = loadResponseDenialPolicy();
       let result;
       try {
-        result = analyze(flow, denied, flows, policy);
+        if (invalidExposure) throw new Error("invalid contract.response.exposes declaration");
+        result = analyze(flow, denied, flows, policy, null, exposed);
       } catch (error) {
         result = { verdict: 0, exit: -1, findings: [{ verdict: 0, location: flow.location, message: "cannot verify denied response fields (" + error.message + ")" }] };
       }
@@ -741,7 +785,7 @@ export function checkResponseDenials(program) {
         for (const f of result.findings) {
           diagnostics.push({
             code: "FUNGI-GOV-003",
-            name: f.verdict === -1 ? "PROTECTED_DATA_IN_RESPONSE" : "RESPONSE_DENIAL_UNVERIFIED",
+            name: f.verdict === -1 ? (f.message.includes("which is not listed in contract.response.exposes") ? "UNEXPOSED_DATA_IN_RESPONSE" : "PROTECTED_DATA_IN_RESPONSE") : "RESPONSE_DENIAL_UNVERIFIED",
             severity: "error",
             message: "Flow '" + String(flow.value) + "' " + f.message + ".",
             location: f.location,

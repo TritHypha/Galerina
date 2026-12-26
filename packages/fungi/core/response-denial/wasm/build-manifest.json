@@ -8,20 +8,21 @@
     "rdFinishK3",
     "rdHelperK3",
     "rdConvertK3",
+    "rdExposeK3",
     "rdExitK3"
   ],
   "artifacts": {
     "src/response_denial.fungi": {
-      "bytes": 2626,
-      "sha256": "4e42471992c18c1b920b3f773e7e12703d4c90aa4a55f71b581cce95d265fde3"
+      "bytes": 3143,
+      "sha256": "50614784684ec20b6abe719e94104b0cd7c896c304a344e44d73c2220f874f8f"
     },
     "wasm/response_denial.wat": {
-      "bytes": 5612,
-      "sha256": "7e9b841702f4b3bf953524ca0395473f4c136d138514896a98204e0d6a926091"
+      "bytes": 6761,
+      "sha256": "91012a5fed32070544100d832754f6055aa59b1ee3e433bebec0f9d95cfe6e40"
     },
     "wasm/response_denial.wasm": {
-      "bytes": 611,
-      "sha256": "0385c3264cea799617bb743bf401c508bea82066502bd1dd802899ea708ffe54"
+      "bytes": 729,
+      "sha256": "797acabb0e52db0aadb03f2411588f1011c6679aa2f63e889aa89e4b7d485bd3"
     }
   }
 }

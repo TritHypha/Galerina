@@ -358,6 +358,105 @@ test("external results and conversions do not release denied or opaque data", as
   ]) await accepts(body);
 });
 
+function exposureSource(body, { exposes = "name status", denies = null, extra = "" } = {}) {
+  return [
+    "@version 1",
+    extra,
+    "pure flow kernel(user: User, flag: Bool, left: Int) -> Int",
+    "contract {",
+    'intent { "Compute a value." }',
+    "effects {}",
+    "response {",
+    "exposes { " + exposes + " }",
+    ...(denies === null ? [] : ["denies { " + denies + " }"]),
+    "}",
+    "}",
+    "{",
+    body,
+    "}",
+    "",
+  ].join("\n");
+}
+
+test("response.exposes allows only declared output fields", async () => {
+  for (const body of [
+    "return { name: user.username, status: 1 }",
+    "return { name: left }",
+    "return {}",
+    "let r = { name: user.username }\nreturn Ok(Response.ok(r))",
+    "return [{ name: 1 }, { status: 2 }]",
+    "if flag {\nreturn { name: 1 }\n}\nreturn { status: 2 }",
+  ]) {
+    const text = exposureSource(body);
+    const c = await compileSource(text, options);
+    assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
+  }
+
+  const refused = [
+    ["return { name: 1, other: 2 }", -1],
+    ["return { other: redact(user.email) }", -1],
+    ["let r = { other: 2 }\nlet s = r\nreturn s", -1],
+    ["let r = { name: 1 }\nreturn { ...r, other: 2 }", -1],
+    ["if flag {\nreturn { name: 1 }\n}\nreturn { other: 2 }", -1],
+    ["mut r = { name: 1 }\nr = { other: 2 }\nreturn r", -1],
+    ["return [{ name: 1 }, { other: 2 }]", -1],
+    ["return Response.ok(other: 1)", -1],
+    ["let r = Response.ok({ other: 1 })\nreturn { name: 1 }", -1],
+    ["return left", 0],
+    ["return user.name", 0],
+    ["return user", 0],
+    ["return External.make(left)", 0],
+    ["return missing", 0],
+    ["let r = { name: 1 }", 0],
+  ];
+  for (const [body, verdict] of refused) {
+    const text = exposureSource(body);
+    const c = await compileSource(text, options);
+    withheld(c, text);
+    assert.ok(c.diagnostics.some(d => d.code === "FUNGI-GOV-003" && d.verdict === verdict), text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
+  }
+
+  const denied = await compileSource(exposureSource("return { other: 2 }"), options);
+  assert.ok(denied.diagnostics.some(d => d.name === "UNEXPOSED_DATA_IN_RESPONSE"));
+  const empty = await compileSource(exposureSource("return { name: 1 }", { exposes: "" }), options);
+  withheld(empty, "empty allowlist");
+  const both = await compileSource(exposureSource("return { name: user.email }", { denies: "email" }), options);
+  withheld(both, "denial remains enforced");
+  assert.ok(both.diagnostics.some(d => d.name === "PROTECTED_DATA_IN_RESPONSE"));
+});
+
+test("response.exposes follows helper flows and dotted nested fields", async () => {
+  const check = async (body, exposes, expected, extra = "") => {
+    const text = exposureSource(body, { exposes, extra });
+    const c = await compileSource(text, options);
+    if (expected === 1) assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
+    else {
+      withheld(c, text);
+      assert.ok(c.diagnostics.some(d => d.code === "FUNGI-GOV-003" && d.verdict === expected), text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
+    }
+  };
+  await check("return h(left)", "name", 1, helper("h", "a: Int", "return { name: a }"));
+  await check("return h(left)", "name", -1, helper("h", "a: Int", "return { other: a }"));
+  await check("return step h(left)", "name", -1, helper("h", "a: Int", "return { other: a }"));
+  await check("let z = h(left)\nreturn { name: 1 }", "name", -1, helper("h", "a: Int", "let r = Response.ok({ other: a })\nreturn 1"));
+  await check("return h(left)", "name", 0, helper("h", "a: Int", "return h(a)"));
+  await check("return { profile: { name: user.name } }", "profile.name", 1);
+  await check("return { profile: { name: user.name, other: 1 } }", "profile.name", -1);
+  await check("return { profile: user.profile }", "profile.name", 0);
+  await check("return { profile: { name: user.name, other: 1 } }", "profile", 1);
+  await check("return { name: 1 }", "name", 1);
+
+  const parsed = parseProgram(exposureSource("return { name: 1 }"), "kernel.fungi", { requireVersionHeader: true });
+  const flow = parsed.ast.children.find(n => n.kind === "pureFlowDecl");
+  const section = flow.children.find(n => n.kind === "contractDecl").children.find(n => n.value === "response:block");
+  section.children[0].value = "exposes:";
+  assert.ok(checkResponseDenials(parsed.ast).some(d => d.code === "FUNGI-GOV-003" && d.verdict === 0));
+
+  const text = exposureSource("return { other: 1 }");
+  const p2 = parseProgram(text, "kernel.fungi", { requireVersionHeader: true });
+  assert.throws(() => emitGIR(p2.ast, p2.flows ?? [], []), { code: "FUNGI-GOV-003" });
+});
+
 test("tampered policy artifacts are refused", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-response-denial-"));
   try {
@@ -390,8 +489,8 @@ test("passive mutation runner kills every targeted behavioural mutant", async ()
     configName: "response_denial.fungi.mutations.json",
   });
   assert.equal(r.verdict, 1, formatPassiveReport(r));
-  assert.equal(r.behavioral.total, 66);
-  assert.equal(r.behavioral.killed, 66);
+  assert.equal(r.behavioral.total, 77);
+  assert.equal(r.behavioral.killed, 77);
   assert.equal(r.behavioral.survived, 0);
   assert.equal(r.behavioral.unresolved, 0);
   assert.equal(r.equivalent.total, 1);

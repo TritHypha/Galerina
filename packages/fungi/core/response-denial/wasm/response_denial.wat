@@ -238,6 +238,57 @@
   )
   (export "rdConvertK3" (func $rdConvertK3))
 
+  ;; pure flow: rdExposeK3
+  (func $rdExposeK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    (if (i32.lt_s (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p1) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.lt_s (local.get $p2) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p2) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (if (i32.eq (local.get $p1) (i32.const 1))
+      (then
+        (if (i32.eq (local.get $p2) (i32.const 1))
+          (then
+            (return (i32.const 1))
+          )
+        )
+        (return (i32.const 0))
+      )
+    )
+    (i32.const -1)
+  )
+  (export "rdExposeK3" (func $rdExposeK3))
+
   ;; pure flow: rdExitK3
   (func $rdExitK3 (param $p0 i32) (result i32)
     (if (i32.eq (local.get $p0) (i32.const 1))

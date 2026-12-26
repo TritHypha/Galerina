@@ -32,7 +32,7 @@ function source(entries, { section = "response", inherited = false } = {}) {
     section + " {",
     ...entries,
     "}",
-    "}", "{", "return left", "}", "",
+    "}", "{", section === "response" && entries.some(e => e.startsWith("exposes")) ? "return {}" : "return left", "}", "",
   ].join("\n");
 }
 async function compile(text) {
@@ -131,7 +131,8 @@ test("error variants, dotted inline returns and empty blocks are preserved", asy
   assert.equal(verify(c, v2).verdict, 1);
 
   const empty = await compile(source(["exposes {}", "denies {}"]));
-  assert.deepEqual(sections(empty.gir.flows[0])[0].children, []);
+  assert.deepEqual(values(sections(empty.gir.flows[0])[0].children), ["exposes:block"]);
+  withheld(await compileSource(source(["exposes {}", "denies {}"]).replace("return {}", "return left"), options), "empty allowlist");
 });
 
 test("changing or removing response restrictions in GIR is detected", async () => {
