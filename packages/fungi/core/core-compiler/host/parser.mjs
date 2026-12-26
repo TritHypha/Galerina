@@ -29,6 +29,7 @@ import { createContractSubblockIntegrityReader } from "../../contract-subblock-i
 import { createTypeAssumptionIntegrityReader, isTypeComment } from "../../type-assumption-integrity/host/index.mjs";
 import { createRecordEnumIntegrityReader } from "../../record-enum-integrity/host/index.mjs";
 import { findGenericArityErrors } from "../../type-assumption-integrity/host/index.mjs";
+import { readApiDeclaration, refuseGovernanceDeclaration } from "../../api-declaration-integrity/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -2808,31 +2809,66 @@ class Parser {
     parseGenericBlock(kind) {
         const loc = this.loc();
         const keyword = this.current().value;
+        const start = this.pos;
         this.advance(); // consume keyword
         let name = "";
         if (this.current().kind === "identifier") {
             name = this.current().value;
             this.advance();
         }
-        // Skip to opening brace
-        while (!this.currentIs("symbol", "{") && !this.isEof()) {
+        const marker = { kind: "identifier", value: "unsupported:api-declaration-integrity", location: loc };
+        const headerValid = kind === "governanceDecl" || name !== "";
+        let offset = 0;
+        while (this.peek(offset).kind === "newline" || isTypeComment(this.peek(offset))) offset++;
+        const opening = this.peek(offset);
+        let closed = false;
+        let opened = false;
+        if (opening.kind === "symbol" && opening.value === "{") {
+            this.skipNewlines();
             this.advance();
-        }
-        if (this.currentIs("symbol", "{")) {
-            // GNG-03 doctrine (2026-07-08): a top-level `governance { … }` block has ZERO
-            // consumers anywhere in the compiler — it parses to a stub and enforces nothing.
-            // Never silently accept a security directive that does nothing: reject it.
-            // (`api { … }` keeps the historical drain for now — tracked as a follow-up;
-            // its content is a typed-boundary SPEC consumed by docs/examples, not authority.)
-            if (kind === "governanceDecl") {
-                this.emit("FUNGI-SYNTAX-013", "INERT_GOVERNANCE_BLOCK", `Top-level 'governance { … }' is not an enforced construct — nothing in the ` +
-                    `compiler or verifier consumes it, so it would document governance that does ` +
-                    `not exist (the GNG-03 declarative-only fail-open). Use contract/authority/` +
-                    `policy/guard blocks, which ARE verified.`, loc, `Move the rules into a verified construct: contract { … } / authority { … } / policy { … }.`);
+            opened = true;
+            let depth = 1;
+            while (!this.isEof()) {
+                if (this.currentIs("symbol", "{")) depth++;
+                if (this.currentIs("symbol", "}")) depth--;
+                this.advance();
+                if (depth === 0) {
+                    closed = true;
+                    break;
+                }
             }
-            this.skipBalancedBraces();
         }
-        return { kind, value: `${keyword} ${name}`.trim(), location: loc };
+        if (kind === "governanceDecl") {
+            // GNG-03 doctrine (2026-07-08): a top-level governance block has no
+            // consumers in the compiler. Never accept a security directive that does nothing.
+            this.emit("FUNGI-SYNTAX-013", "INERT_GOVERNANCE_BLOCK", "Governance block 'governance { … }' is not an enforced construct — nothing in the compiler or verifier consumes it, so it would document governance that does not exist (the GNG-03 declarative-only fail-open). Use contract/authority/policy/guard blocks, which ARE verified.", loc, "Move the rules into a verified construct: contract { … } / authority { … } / policy { … }.");
+            refuseGovernanceDeclaration();
+            if (!opened) this.discardTypeAssumptionLine();
+            return { kind, value: (keyword + " " + name).trim(), location: loc, children: [marker] };
+        }
+        const tokens = this.tokens.slice(start, this.pos)
+            .filter(t => !isTypeComment(t))
+            .map(t => ({ kind: t.kind, value: t.value }));
+        const result = headerValid && opened
+            ? readApiDeclaration(tokens, closed)
+            : readApiDeclaration([], false);
+        if (result.verdict !== 1) {
+            if (!opened) this.discardTypeAssumptionLine();
+            this.emit("FUNGI-CONTRACT-033", "API_DECLARATION_INVALID",
+                "API declaration '" + (keyword + " " + name).trim() + "': " +
+                (headerValid && opened ? result.message : "expected 'api Name { ... }' with no other header content."),
+                loc, "Use a complete, documented API declaration.");
+            return { kind, value: (keyword + " " + name).trim(), location: loc, children: [marker] };
+        }
+        while (isTypeComment(this.current())) this.advance();
+        if (!this.isEof() && this.current().kind !== "newline") {
+            this.discardTypeAssumptionLine();
+            this.emit("FUNGI-CONTRACT-033", "API_DECLARATION_INVALID",
+                "API declaration '" + result.node.value + "': unexpected content follows the closing brace.",
+                loc, "Put the next declaration on a new line.");
+            return { kind, value: result.node.value, location: loc, children: [marker] };
+        }
+        return { ...result.node, location: loc, apiTokens: tokens };
     }
     contractDeclarationPolicy() {
         if (this.contractDeclarationReader === undefined)

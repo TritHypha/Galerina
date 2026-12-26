@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/api-declaration-integrity",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Verified preservation of API declaration integrity",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/api-declaration-integrity.test.mjs"
+  }
+}

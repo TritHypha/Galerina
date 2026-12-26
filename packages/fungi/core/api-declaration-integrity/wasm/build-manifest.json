@@ -1,0 +1,22 @@
+{
+  "schema": "galerina.api-declaration-integrity.v1",
+  "imports": 0,
+  "exports": [
+    "adCheckK3",
+    "adExitK3"
+  ],
+  "artifacts": {
+    "src/api_declaration_integrity.fungi": {
+      "bytes": 740,
+      "sha256": "188beb9b4568431fd1b2770fac17f25539ca2ae552a1e9446187f5b3a9c9580e"
+    },
+    "wasm/api_declaration_integrity.wat": {
+      "bytes": 1104,
+      "sha256": "5b67c22cad32585213680f59eb64cebe6f62102fa46d697749cbbc0e1f475e9d"
+    },
+    "wasm/api_declaration_integrity.wasm": {
+      "bytes": 152,
+      "sha256": "4624862983f11ef988beaf58bb6eb6c5afdb162b92b4bf4eb5f1c50d31273b01"
+    }
+  }
+}

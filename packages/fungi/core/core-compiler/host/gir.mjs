@@ -13,6 +13,7 @@ import { createGirContractContentReader } from "../../gir-contract-content/host/
 import { checkResponseDenials } from "../../response-denial/host/index.mjs";
 import { assertAccessScope } from "../../module-access-scope/host/index.mjs";
 import { copyModuleTypeDeclarations, validModuleTypeDeclarations } from "../../record-enum-integrity/host/index.mjs";
+import { copyApiDeclarations, validApiDeclarations } from "../../api-declaration-integrity/host/index.mjs";
 
 export const GIR_SCHEMA_VERSION = "fungi.gir.v1";
 
@@ -99,6 +100,7 @@ export function girProofVerdictK3(obliged, objectionCount) {
 export function validateGirProgramInvariantsK3(gir) {
   if (!gir || typeof gir !== "object") return 0;
   if (!validModuleTypeDeclarations(gir)) return -1;
+  if (!validApiDeclarations(gir)) return -1;
   const schemaK3 = validateGirSchemaVersionK3(gir.schemaVersion);
   const hasFlows = Array.isArray(gir.flows);
   const hasEntryPoints = Array.isArray(gir.entryPoints);
@@ -621,6 +623,16 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
   while (pending.length > 0) {
     const node = pending.pop();
     if (!node || typeof node !== "object") continue;
+    if (node.kind === "identifier" && node.value === "unsupported:api-declaration-integrity") {
+      const error = new Error("unsupported or malformed API or governance declaration");
+      error.code = "FUNGI-CONTRACT-033";
+      throw error;
+    }
+    if (node.kind === "governanceDecl") {
+      const error = new Error("inert governance declaration");
+      error.code = "FUNGI-CONTRACT-033";
+      throw error;
+    }
     if (node.kind === "identifier" && node.value === "unsupported:record-enum-integrity") {
       const error = new Error("unsupported or malformed record or enum declaration");
       error.code = "FUNGI-CONTRACT-032";
@@ -661,6 +673,8 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
   }
 
   const typeDeclarations = copyModuleTypeDeclarations((ast?.children ?? []).filter(child => child && ["typeDecl", "recordDecl", "enumDecl"].includes(child.kind)), true);
+
+  const apiDeclarations = copyApiDeclarations((ast?.children ?? []).filter(child => child && child.kind === "apiDecl"), true);
 
   const entryPoints = [];
   for (const child of ast?.children ?? []) {
@@ -763,6 +777,7 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
       flows: girFlows,
       entryPoints,
       ...(typeDeclarations.length > 0 ? { typeDeclarations } : {}),
+      ...(apiDeclarations.length > 0 ? { apiDeclarations } : {}),
       ...(opts.sourceHash !== undefined ? { sourceHash: opts.sourceHash } : {}),
     },
     diagnostics: [],

@@ -388,7 +388,7 @@ test("tampered policy and arithmetic artifacts are refused", async () => {
       fs.cpSync(path.join(core, name), path.join(dir, name), { recursive: true });
     }
     // Reuse compiler dependencies without duplicating their trees.
-    for (const name of ["core-compiler", "wgsl-backend", "gir-contract-content", "gir-contract-metadata", "gir-contract-sets", "request-parameters", "response-contract", "response-denial", "nested-contract", "contract-section-content", "access-secrets-contract", "module-access-scope", "contract-declaration", "contract-subblock-integrity", "type-assumption-integrity", "record-enum-integrity"]) {
+    for (const name of ["core-compiler", "wgsl-backend", "gir-contract-content", "gir-contract-metadata", "gir-contract-sets", "request-parameters", "response-contract", "response-denial", "nested-contract", "contract-section-content", "access-secrets-contract", "module-access-scope", "contract-declaration", "contract-subblock-integrity", "type-assumption-integrity", "record-enum-integrity", "api-declaration-integrity"]) {
       const link = path.join(dir, name);
       fs.symlinkSync(path.join(core, name), link, process.platform === "win32" ? "junction" : "dir");
       links.push(link);
