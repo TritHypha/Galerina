@@ -1399,4 +1399,361 @@
   )
   (export "lpFinalK3" (func $lpFinalK3))
 
+  ;; pure flow: beSourceIfK3
+  (func $beSourceIfK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    (local $exits i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p2) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (local.set $exits (call $lpAndK3 (local.get $p0) (local.get $p1)))
+    (if (i32.eq (local.get $exits) (i32.const -1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p2) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (local.get $exits)
+  )
+  (export "beSourceIfK3" (func $beSourceIfK3))
+
+  ;; pure flow: beSourceMatchK3
+  (func $beSourceMatchK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.le_s (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (call $lpAndK3 (local.get $p1) (local.get $p2))
+  )
+  (export "beSourceMatchK3" (func $beSourceMatchK3))
+
+  ;; pure flow: beSourceDefaultK3
+  (func $beSourceDefaultK3 (param $p0 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 2))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "beSourceDefaultK3" (func $beSourceDefaultK3))
+
+  ;; pure flow: beSourceCheckK3
+  (func $beSourceCheckK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.ne (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p1) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p2) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (call $lpEvidenceK3 (local.get $p3))
+  )
+  (export "beSourceCheckK3" (func $beSourceCheckK3))
+
+  ;; pure flow: beSourceK3ArmK3
+  (func $beSourceK3ArmK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (if (i32.eq (local.get $p1) (i32.const 1))
+          (then
+            (return (i32.const 1))
+          )
+        )
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 2))
+      (then
+        (if (i32.eq (local.get $p1) (i32.const 2))
+          (then
+            (return (i32.const 1))
+          )
+        )
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 3))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (i32.const -1)
+  )
+  (export "beSourceK3ArmK3" (func $beSourceK3ArmK3))
+
+  ;; pure flow: beForbiddenK3
+  (func $beForbiddenK3 (param $p0 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (if (i32.gt_s (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 0)
+  )
+  (export "beForbiddenK3" (func $beForbiddenK3))
+
+  ;; pure flow: beLoweredIfK3
+  (func $beLoweredIfK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (local $a i32)
+    (local $b i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (local.set $a (call $lpEvidenceK3 (local.get $p0)))
+    (local.set $b (call $lpEvidenceK3 (local.get $p1)))
+    (if (i32.eq (local.get $a) (i32.const -1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $b) (i32.const -1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $a) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $b) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "beLoweredIfK3" (func $beLoweredIfK3))
+
+  ;; pure flow: beLoweredJoinK3
+  (func $beLoweredJoinK3 (param $p0 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "beLoweredJoinK3" (func $beLoweredJoinK3))
+
+  ;; pure flow: beLoweredDefaultK3
+  (func $beLoweredDefaultK3 (param $p0 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 2))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (i32.const -1)
+  )
+  (export "beLoweredDefaultK3" (func $beLoweredDefaultK3))
+
+  ;; pure flow: beLoweredTableK3
+  (func $beLoweredTableK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    (local $targets i32)
+    (local $fallback i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.le_s (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (local.set $targets (call $lpEvidenceK3 (local.get $p1)))
+    (local.set $fallback (call $lpEvidenceK3 (local.get $p2)))
+    (if (i32.eq (local.get $targets) (i32.const -1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $fallback) (i32.const -1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $targets) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $fallback) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "beLoweredTableK3" (func $beLoweredTableK3))
+
+  ;; pure flow: beLoweredK3ArmK3
+  (func $beLoweredK3ArmK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (if (i32.eq (local.get $p1) (i32.const 1))
+          (then
+            (return (i32.const 1))
+          )
+        )
+        (return (i32.const -1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 2))
+      (then
+        (if (i32.eq (local.get $p1) (i32.const 2))
+          (then
+            (return (i32.const 1))
+          )
+        )
+        (return (i32.const -1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 3))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "beLoweredK3ArmK3" (func $beLoweredK3ArmK3))
+
+  ;; pure flow: beBindingK3
+  (func $beBindingK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.ne (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p1) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (if (i32.eq (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 0)
+  )
+  (export "beBindingK3" (func $beBindingK3))
+
+  ;; pure flow: beComposeK3
+  (func $beComposeK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (result i32)
+    (local $a i32)
+    (local $b i32)
+    (local $c i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (local.set $a (call $lpAndK3 (local.get $p0) (local.get $p1)))
+    (local.set $b (call $lpAndK3 (local.get $p2) (local.get $p3)))
+    (local.set $c (call $lpAndK3 (local.get $a) (local.get $b)))
+    (call $lpAndK3 (local.get $c) (local.get $p4))
+  )
+  (export "beComposeK3" (func $beComposeK3))
+
+  ;; pure flow: beEnforceK3
+  (func $beEnforceK3 (param $p0 i32) (param $p1 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.ne (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p1) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "beEnforceK3" (func $beEnforceK3))
+
 )

@@ -732,3 +732,12 @@ export {
   proveSourceLogicPaths,
   proveFileLogicPaths,
 } from "./termination-branch-proof.mjs";
+export {
+  BRANCH_EXIT_SCHEMA,
+  proveSourceBranchExits,
+  verifyBranchExitGir,
+  verifyBranchExitWat,
+  verifyBranchExitWasm,
+  proveBranchExitLowering,
+  enforceBranchExitLowering,
+} from "./branch-exit-lowering.mjs";

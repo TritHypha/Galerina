@@ -1237,13 +1237,13 @@ export const LOGIC_PATH_KINDS = Object.freeze([
 
 export const LOGIC_PATH_WASM_PIN = Object.freeze({
   path: "wasm/compiler_termination_branch_policy.wasm",
-  bytes: 4255,
-  sha256: "9a4b08c76093c35fa0f26910cf1dae45b545eddf9d722df93f99773205a015ce",
+  bytes: 5185,
+  sha256: "cb3d28cfc3763d62fd836cda8bc1eaa3101136a6e85d853110862b692c978c61",
 });
 
 const LP_PINS = Object.freeze([
-  Object.freeze({ path: "src/compiler_termination_branch_policy.fungi", bytes: 21714, sha256: "744c7a8d8fa336cffc6abcfffb51229a71ca8cea137ff3f795eccf3390cb3f29" }),
-  Object.freeze({ path: "wasm/compiler_termination_branch_policy.wat", bytes: 43585, sha256: "b8878dbaa6c347afd92277f8884f9073778e4a08a789bdfbb77fd760257428d0" }),
+  Object.freeze({ path: "src/compiler_termination_branch_policy.fungi", bytes: 26430, sha256: "a937a6c9d7ab840ee724a1468c4706338830d46a78468590334debb8c2d89336" }),
+  Object.freeze({ path: "wasm/compiler_termination_branch_policy.wat", bytes: 53613, sha256: "af408045998c24c115f77095f979a181c780648f3fcd2cfd7bee49e08e0e682b" }),
   LOGIC_PATH_WASM_PIN,
 ]);
 
@@ -1284,6 +1284,11 @@ function lpLoadPolicy() {
   } catch {
     return undefined;
   }
+}
+
+// Fresh, pinned policy instance for Slice 11 branch-exit verification.
+export function loadBranchExitPolicy() {
+  return lpLoadPolicy();
 }
 
 function lpCall(ex, name, args) {
