@@ -1,5 +1,6 @@
 import {openSync, readSync, closeSync} from "node:fs";
 import {createHash} from "node:crypto";
+import {evaluateMemoryAclAccess, K3_ACL_CALLER_PINS} from "./k3-acl-caller.mjs";
 
 const WASM_SIZE = 2845;
 const WASM_SHA256 = "c4f587897fed1b2c776c0d48167ab0a337f10291e79fbd916891a2bbd0a1efb5";
@@ -468,4 +469,65 @@ export function evaluateCrossProjectWorkerRD0664(input) {
     state,
     memoryMustRemainCharged: state !== "RELEASED_CONFIRMED",
   });
+}
+
+
+// ============================================================================
+// Domain 7: RD-3579 Real Memory Caller Wiring for k3-acl
+// ============================================================================
+
+export {K3_ACL_CALLER_PINS};
+
+export function evaluateProtectedInputWithAclRD3579(input) {
+  const scratch = input && input.scratchBuffer ? input.scratchBuffer : null;
+  try {
+    if (!gate || !input || typeof input !== "object") {
+      return Object.freeze({
+        verdict: 0,
+        exit: 0,
+        admitted: false,
+        custodyVerdict: 0,
+        entitlement: 0,
+        permission: 0,
+        aclSourceVerdict: 0,
+        effectCount: 0,
+        reasonCode: 3,
+        reason: "ACL_UNAVAILABLE_UNKNOWN",
+        custodyReason: "MISSING_EVIDENCE",
+      });
+    }
+    const custody = evaluateProtectedInputRD1413({
+      providerVerified: input.providerVerified,
+      operationMatch: input.operationMatch,
+      cachedAuth: input.cachedAuth,
+      permissionCurrent: input.permissionCurrent,
+      ownerAllocIdPresent: input.ownerAllocIdPresent,
+      evidenceFresh: input.evidenceFresh,
+    });
+    const aclDecision = evaluateMemoryAclAccess({
+      principal: input.principal,
+      resource: input.resource,
+      action: input.action,
+      aclSource: input.aclSource,
+      effectAuth: input.effectAuth,
+      cachedAuth: input.cachedAuth,
+      memoryCustodyVerdict: custody.verdict,
+      executeEffect: input.executeEffect,
+    });
+    return Object.freeze({
+      verdict: aclDecision.verdict,
+      exit: aclDecision.exit,
+      admitted: aclDecision.admitted,
+      custodyVerdict: custody.verdict,
+      entitlement: aclDecision.entitlement,
+      permission: aclDecision.permission,
+      aclSourceVerdict: aclDecision.aclSourceVerdict,
+      effectCount: aclDecision.effectCount,
+      reasonCode: aclDecision.reasonCode,
+      reason: aclDecision.reason,
+      custodyReason: custody.reason,
+    });
+  } finally {
+    scrubBytes(scratch);
+  }
 }

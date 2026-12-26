@@ -1,5 +1,6 @@
 import {openSync, readSync, closeSync} from "node:fs";
 import {createHash} from "node:crypto";
+import {evaluateMemoryAclAccess} from "./k3-acl-caller.mjs";
 
 const pin = "6e3932e5ee664bd8d258db7e202f86ba25dfbd3ee7f390c45eeaf3cf86950d0e";
 const wasmSize = 480;
@@ -103,6 +104,42 @@ export function createGovernedMemory() {
     return gate.governedCanAccessExit(verdict) === 1;
   }
 
+  function canAccessWithAclK3(id, accessorFlow, aclRequest) {
+    const custodyVerdict = canAccessK3(id, accessorFlow);
+    const req = aclRequest && typeof aclRequest === "object" ? aclRequest : {};
+    return evaluateMemoryAclAccess({
+      principal: accessorFlow,
+      resource: id,
+      action: typeof req.action === "string" && req.action.length > 0 ? req.action : "read",
+      aclSource: req.aclSource,
+      effectAuth: req.effectAuth,
+      cachedAuth: req.cachedAuth,
+      memoryCustodyVerdict: custodyVerdict,
+      scratchBuffer: req.scratchBuffer,
+    });
+  }
+
+  function accessWithAcl(id, accessorFlow, aclRequest) {
+    const custodyVerdict = canAccessK3(id, accessorFlow);
+    const req = aclRequest && typeof aclRequest === "object" ? aclRequest : {};
+    return evaluateMemoryAclAccess({
+      principal: accessorFlow,
+      resource: id,
+      action: typeof req.action === "string" && req.action.length > 0 ? req.action : "read",
+      aclSource: req.aclSource,
+      effectAuth: req.effectAuth,
+      cachedAuth: req.cachedAuth,
+      memoryCustodyVerdict: custodyVerdict,
+      scratchBuffer: req.scratchBuffer,
+      executeEffect: () => {
+        access(id, accessorFlow);
+        if (typeof req.executeEffect === "function") {
+          req.executeEffect();
+        }
+      },
+    });
+  }
+
   function getAll() {
     return [...store.values()];
   }
@@ -116,6 +153,8 @@ export function createGovernedMemory() {
     access,
     canAccess,
     canAccessK3,
+    canAccessWithAclK3,
+    accessWithAcl,
     getAll,
     getAccessLog,
   });

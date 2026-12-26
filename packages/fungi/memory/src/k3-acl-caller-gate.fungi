@@ -1,0 +1,133 @@
+@version 1
+
+/// RD-3579: Real memory caller composition gate for k3-acl.
+/// Strictly distinguishes:
+///   +1 (ALLOW)   : verified readable ACL with explicit grant, effect authority, and custody admission
+///   -1 (DENY)    : verified readable ACL with absent grant (or explicit deny), or denied effect/custody, or cached auth
+///    0 (UNKNOWN) : unavailable / unreadable / corrupt / stale / incomplete / ambiguous ACL source (withhold)
+/// K3 lattice: DENY (-1) > UNKNOWN (0) > ALLOW (+1). Zero WASM imports. Zero cached authorisation.
+
+pure flow k3CallerDomainOk(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a legal internal K3 trit (-1, 0, or +1); return 0 otherwise." }
+  effects {}
+}
+{
+  if v > 1 { return 0 }
+  if v < -1 { return 0 }
+  return 1
+}
+
+pure flow k3CallerAnd(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene K3 conjunction: DENY (-1) dominates UNKNOWN (0) dominates ALLOW (+1)." }
+  effects {}
+}
+{
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a != 1 { return 0 }
+  if b != 1 { return 0 }
+  return 1
+}
+
+pure flow k3CallerAclSourceVerdict(
+  readable: Int,
+  integrity: Int,
+  current: Int,
+  authoritative: Int,
+  applicable: Int,
+) -> Int
+contract {
+  intent { "Return 1 only when the ACL source is readable, intact, current, authoritative, and applicable; return 0 (UNKNOWN) otherwise so an unavailable ACL is never conflated with an absent grant (-1)." }
+  effects {}
+}
+{
+  if readable != 1 { return 0 }
+  if integrity != 1 { return 0 }
+  if current != 1 { return 0 }
+  if authoritative != 1 { return 0 }
+  if applicable != 1 { return 0 }
+  return 1
+}
+
+pure flow k3CallerEntitlementFromAcl(aclSourceOk: Int, rawGrant: Int) -> Int
+contract {
+  intent { "Report explicit grant (+1) or absent grant (-1) only when aclSourceOk == 1; preserve UNKNOWN (0) when ACL source is unavailable or grant is out-of-domain." }
+  effects {}
+}
+{
+  if aclSourceOk != 1 { return 0 }
+  if rawGrant == 1 { return 1 }
+  if rawGrant == -1 { return -1 }
+  return 0
+}
+
+pure flow k3CallerComposeAuthorityK3(
+  aclPermission: Int,
+  memoryCustodyVerdict: Int,
+  cachedAuth: Int,
+) -> Int
+contract {
+  intent { "Compose k3-acl permission with memory custody verdict under K3 while unconditionally denying any cached authorisation." }
+  effects {}
+}
+{
+  if cachedAuth != 0 { return -1 }
+  if aclPermission == -1 { return -1 }
+  if memoryCustodyVerdict == -1 { return -1 }
+  if k3CallerDomainOk(aclPermission) != 1 { return 0 }
+  if k3CallerDomainOk(memoryCustodyVerdict) != 1 { return 0 }
+  return k3CallerAnd(aclPermission, memoryCustodyVerdict)
+}
+
+pure flow k3CallerExitGate(composedVerdict: Int) -> Int
+contract {
+  intent { "Preserve K3 exit boundary: +1 admit, 0 withhold (UNKNOWN), -1 deny (DENY)." }
+  effects {}
+}
+{
+  match composedVerdict {
+    1 => return 1
+    0 => return 0
+    _ => return -1
+  }
+}
+
+pure flow k3CallerAclDenyCode(aclSourceOk: Int, entitlement: Int, permission: Int) -> Int
+contract {
+  intent { "Return 4 for verified absent-grant DENY, 6 for effect-auth DENY on a present grant, or 0 when no ACL-side DENY occurred." }
+  effects {}
+}
+{
+  if aclSourceOk != 1 { return 0 }
+  if entitlement == -1 { return 4 }
+  if entitlement != 1 { return 0 }
+  if permission == -1 { return 6 }
+  return 0
+}
+
+pure flow k3CallerReasonCode(
+  aclSourceOk: Int,
+  entitlement: Int,
+  permission: Int,
+  memoryCustodyVerdict: Int,
+  cachedAuth: Int,
+) -> Int
+contract {
+  intent { "Classify the authoritative RD-3579 caller outcome code so absent-grant DENY (4) and unavailable-ACL UNKNOWN (3) remain strictly distinct." }
+  effects {}
+}
+{
+  if cachedAuth != 0 { return 2 }
+  let aclDeny = k3CallerAclDenyCode(aclSourceOk, entitlement, permission)
+  if aclDeny != 0 { return aclDeny }
+  if memoryCustodyVerdict == -1 { return 8 }
+  if aclSourceOk != 1 { return 3 }
+  if entitlement == 0 { return 5 }
+  if permission == 0 { return 7 }
+  if memoryCustodyVerdict != 1 { return 9 }
+  if entitlement != 1 { return 3 }
+  if permission != 1 { return 3 }
+  return 1
+}
