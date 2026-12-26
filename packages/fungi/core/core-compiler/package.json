@@ -29,7 +29,8 @@
     "./gir-v2": "./host/gir-v2.mjs",
     "./v2-memory-link": "./host/v2-memory-link.mjs",
     "./v2-pq-thermal": "./host/v2-pq-thermal.mjs",
-    "./v2-aot-contract": "./host/v2-aot-contract.mjs"
+    "./v2-aot-contract": "./host/v2-aot-contract.mjs",
+    "./termination-branch-proof": "./host/termination-branch-proof.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",

@@ -20,7 +20,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.equal(manifest.schema, "galerina.core-compiler.wasm-manifest.v1");
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
-    ["compiler_diagnostics_policy", "compiler_driver_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_gir_v2_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_self_hosted_fixpoint", "compiler_syntax_safety", "compiler_type_policy",
+    ["compiler_diagnostics_policy", "compiler_driver_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_gir_v2_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_self_hosted_fixpoint", "compiler_syntax_safety", "compiler_termination_branch_policy", "compiler_type_policy",
     "compiler_v2_aot_policy", "compiler_v2_lowering_policy", "compiler_v2_memory_link_policy", "compiler_v2_pq_thermal_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
   );
 
@@ -1610,7 +1610,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   // Live 21-module core-compiler WASM self-compile fixpoint
   const sc = await coreCompiler.runSelfCompileWasmFixpoint({ coreCompilerDir: PKG_ROOT });
   assert.equal(sc.converged, true);
-  assert.equal(sc.moduleCount, 26);
+  assert.equal(sc.moduleCount, 27);
 
   // RD-0528 Tier 1 / Tier 2 & Stage 0 Decision 2 gate
   const rdCurrent = coreCompiler.evaluateRd0528Gate({
@@ -1651,7 +1651,7 @@ test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergen
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
-  assert.equal(hygiene.wasmModuleCount, 26);
+  assert.equal(hygiene.wasmModuleCount, 27);
 });
 
 test("Slice V2-1: compiler_gir_v2_policy.wasm dual schema gate, 7 GIR v2 node families, budget K3, lossless v1->v2->v1 round-trip, canonical hash, and 23-file host hygiene", async () => {
@@ -1832,8 +1832,8 @@ test("Slice V2-1: compiler_gir_v2_policy.wasm dual schema gate, 7 GIR v2 node fa
 
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
-  assert.equal(hygiene.hostModuleCount, 27);
-  assert.equal(hygiene.wasmModuleCount, 26);
+  assert.equal(hygiene.hostModuleCount, 28);
+  assert.equal(hygiene.wasmModuleCount, 27);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -1986,8 +1986,8 @@ test("Slice V2-2: compiler_v2_lowering_policy.wasm FUNGI-INT-OVF-002 v2 narrowin
 
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
-  assert.equal(hygiene.hostModuleCount, 27);
-  assert.equal(hygiene.wasmModuleCount, 26);
+  assert.equal(hygiene.hostModuleCount, 28);
+  assert.equal(hygiene.wasmModuleCount, 27);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -2235,8 +2235,8 @@ test("Slice V2-3: compiler_v2_memory_link_policy.wasm Region/CapPtr/SecretBuf ha
   // 8. Host hygiene audit (25 host files, 24 zero-import WASM modules)
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.verdict, 1);
-  assert.equal(hygiene.hostModuleCount, 27);
-  assert.equal(hygiene.wasmModuleCount, 26);
+  assert.equal(hygiene.hostModuleCount, 28);
+  assert.equal(hygiene.wasmModuleCount, 27);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -2483,8 +2483,8 @@ test("Slice V2-4: compiler_v2_pq_thermal_policy.wasm PQ constant-time, FIPS 203-
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
   assert.equal(hygiene.verdict, 1);
-  assert.equal(hygiene.hostModuleCount, 27);
-  assert.equal(hygiene.wasmModuleCount, 26);
+  assert.equal(hygiene.hostModuleCount, 28);
+  assert.equal(hygiene.wasmModuleCount, 27);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);
@@ -2732,8 +2732,8 @@ test("Slice V2-5: compiler_v2_aot_policy.wasm Cranelift Native AOT contract, Ver
 
   const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
   assert.equal(hygiene.ok, true);
-  assert.equal(hygiene.hostModuleCount, 27);
-  assert.equal(hygiene.wasmModuleCount, 26);
+  assert.equal(hygiene.hostModuleCount, 28);
+  assert.equal(hygiene.wasmModuleCount, 27);
   assert.equal(hygiene.tsImportCount, 0);
   assert.equal(hygiene.regexCount, 0);
   assert.equal(hygiene.setMapCount, 0);

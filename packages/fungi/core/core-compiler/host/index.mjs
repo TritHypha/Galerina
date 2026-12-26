@@ -697,3 +697,31 @@ export {
   combineAotAdmissionVerdictsK3,
   evaluateNativeAotAdmission,
 } from "./v2-aot-contract.mjs";
+
+// 2a Termination & Branch-Exit Proofs (WASM-backed)
+export {
+  TERMINATION_PROOF_SCHEMA,
+  DEFAULT_MAX_LOOP_CAP,
+  DEFAULT_MAX_DEADLINE_MS,
+  DEFAULT_MAX_RETRIES_CAP,
+  DEFAULT_MAX_BACKOFF_MS,
+  DEFAULT_MAX_CLEANUP_STEPS,
+  verifyTerminationWasmPin,
+  k3AndTermination,
+  k3OrTermination,
+  enforceTerminationFailClosedK3,
+  classifyForbiddenKeywordK3,
+  evaluateForbiddenConstructGateK3,
+  evaluateBranchIfExitK3,
+  evaluateBranchMatchExitK3,
+  evaluateBranchCheckK3ArmsK3,
+  evaluateBoundedLoopK3,
+  evaluateRecursionTerminationK3,
+  evaluateBoundedWaitK3,
+  evaluateBoundedRetryK3,
+  evaluateBoundedCleanupRecoveryK3,
+  evaluateStrictLoweringCoverageK3,
+  composeTerminationProofK3,
+  proveSourceTerminationAndBranchExits,
+  proveFileTerminationAndBranchExits,
+} from "./termination-branch-proof.mjs";

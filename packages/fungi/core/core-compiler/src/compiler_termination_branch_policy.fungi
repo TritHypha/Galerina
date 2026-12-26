@@ -1,0 +1,437 @@
+@version 1
+
+// compiler_termination_branch_policy.fungi
+// Pure .fungi/WASM kernel for 2a Termination & Branch-Exit Proofs:
+//   1. Total branch-exit proofs (if/else, match terminal _ => return, K3 check 3-arm exhaustiveness,
+//      forbidden constructs: elseif/else if/elif, try/catch/throw, NULL/NaN, cached decisions).
+//   2. Bounded loop termination (static positive bound <= cap, strictly decreasing variant, exhaustion exit).
+//   3. Recursion termination (acyclic call graph OR strictly decreasing well-founded measure + base-case exit).
+//   4. Bounded waits & retries (positive deadline/retry/backoff ceilings + timeout/exhaustion exits).
+//   5. Bounded cleanup & recovery (non-reentrant, bounded steps, guaranteed scrub/release exit).
+//   6. Strict lowering coverage, Golden 011 canonical record admission, and K3 proof composition.
+// Zero WASM imports. Every decision returns K3: +1 (admit), 0 (UNKNOWN), -1 (DENY).
+
+pure flow isBinaryFlag(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Token(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is an in-domain K3 token (-1, 0, or 1), else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow k3And(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene K3 conjunction: out-of-domain returns 0, -1 dominates, then 0, else +1." }
+  effects {}
+}
+{
+  if isK3Token(a) == 0 { return 0 }
+  if isK3Token(b) == 0 { return 0 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}
+
+pure flow k3Or(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene K3 disjunction: out-of-domain returns 0, +1 dominates, then 0, else -1." }
+  effects {}
+}
+{
+  if isK3Token(a) == 0 { return 0 }
+  if isK3Token(b) == 0 { return 0 }
+  if a == 1 { return 1 }
+  if b == 1 { return 1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return -1
+}
+
+pure flow k3EnforceFailClosed(verdict: Int) -> Int
+contract {
+  intent { "Collapse K3 verdict at enforcement boundary: only +1 permits (+1); 0, -1, and out-of-domain deny (-1)." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}
+
+// --- UTF-16LE linear-memory forbidden-keyword classifier ---
+
+pure flow unitAt(base: Int, len: Int, idx: Int) -> Int
+contract {
+  intent { "Read UTF-16LE code unit idx from staged linear memory slice at base with length len." }
+  effects {}
+}
+{
+  if base < 0 { return -1 }
+  if base > 65536 { return -1 }
+  if len < 0 { return -1 }
+  if len > 64 { return -1 }
+  if idx < 0 { return -1 }
+  if idx >= len { return -1 }
+  let off: Int = idx * 2
+  let byteLen: Int = len * 2
+  let lo: Int = Slice.readU8(base, byteLen, off)
+  let hi: Int = Slice.readU8(base, byteLen, off + 1)
+  return lo + hi * 256
+}
+
+pure flow eq3(base: Int, len: Int, c0: Int, c1: Int, c2: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16LE slice of length 3 matches c0..c2, else 0." }
+  effects {}
+}
+{
+  if len != 3 { return 0 }
+  if unitAt(base, len, 0) != c0 { return 0 }
+  if unitAt(base, len, 1) != c1 { return 0 }
+  if unitAt(base, len, 2) != c2 { return 0 }
+  return 1
+}
+
+pure flow eq4(base: Int, len: Int, c0: Int, c1: Int, c2: Int, c3: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16LE slice of length 4 matches c0..c3, else 0." }
+  effects {}
+}
+{
+  if len != 4 { return 0 }
+  if unitAt(base, len, 0) != c0 { return 0 }
+  if unitAt(base, len, 1) != c1 { return 0 }
+  if unitAt(base, len, 2) != c2 { return 0 }
+  if unitAt(base, len, 3) != c3 { return 0 }
+  return 1
+}
+
+pure flow eq5(base: Int, len: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16LE slice of length 5 matches c0..c4, else 0." }
+  effects {}
+}
+{
+  if len != 5 { return 0 }
+  if unitAt(base, len, 0) != c0 { return 0 }
+  if unitAt(base, len, 1) != c1 { return 0 }
+  if unitAt(base, len, 2) != c2 { return 0 }
+  if unitAt(base, len, 3) != c3 { return 0 }
+  if unitAt(base, len, 4) != c4 { return 0 }
+  return 1
+}
+
+pure flow eq6(base: Int, len: Int, c0: Int, c1: Int, c2: Int, c3: Int, c4: Int, c5: Int) -> Int
+contract {
+  intent { "Return 1 iff staged UTF-16LE slice of length 6 matches c0..c5, else 0." }
+  effects {}
+}
+{
+  if len != 6 { return 0 }
+  if unitAt(base, len, 0) != c0 { return 0 }
+  if unitAt(base, len, 1) != c1 { return 0 }
+  if unitAt(base, len, 2) != c2 { return 0 }
+  if unitAt(base, len, 3) != c3 { return 0 }
+  if unitAt(base, len, 4) != c4 { return 0 }
+  if unitAt(base, len, 5) != c5 { return 0 }
+  return 1
+}
+
+pure flow classifyForbiddenKeywordUtf16(base: Int, len: Int) -> Int
+contract {
+  intent { "Return -1 if staged UTF-16LE token is a forbidden 2a construct (elseif, elif, try, catch, throw, NULL, null, NaN), 0 if out-of-range, else +1." }
+  effects {}
+}
+{
+  if base < 0 { return 0 }
+  if base > 65536 { return 0 }
+  if len < 0 { return 0 }
+  if len > 64 { return 0 }
+  // "try" = 116, 114, 121
+  if eq3(base, len, 116, 114, 121) == 1 { return -1 }
+  // "NaN" = 78, 97, 78
+  if eq3(base, len, 78, 97, 78) == 1 { return -1 }
+  // "elif" = 101, 108, 105, 102
+  if eq4(base, len, 101, 108, 105, 102) == 1 { return -1 }
+  // "NULL" = 78, 85, 76, 76
+  if eq4(base, len, 78, 85, 76, 76) == 1 { return -1 }
+  // "null" = 110, 117, 108, 108
+  if eq4(base, len, 110, 117, 108, 108) == 1 { return -1 }
+  // "catch" = 99, 97, 116, 99, 104
+  if eq5(base, len, 99, 97, 116, 99, 104) == 1 { return -1 }
+  // "throw" = 116, 104, 114, 111, 119
+  if eq5(base, len, 116, 104, 114, 111, 119) == 1 { return -1 }
+  // "elseif" = 101, 108, 115, 101, 105, 102
+  if eq6(base, len, 101, 108, 115, 101, 105, 102) == 1 { return -1 }
+  return 1
+}
+
+// --- Domain 1: Total Branch-Exit Proofs ---
+
+pure flow forbiddenConstructGateK3(
+  hasElseIf: Int,
+  hasExceptionSyntax: Int,
+  hasNullOrNan: Int,
+  hasCachedAuth: Int
+) -> Int
+contract {
+  intent { "Deny (-1) if any forbidden 2a construct is present; UNKNOWN (0) if any flag is non-binary; else +1." }
+  effects {}
+}
+{
+  if hasElseIf == 1 { return -1 }
+  if hasExceptionSyntax == 1 { return -1 }
+  if hasNullOrNan == 1 { return -1 }
+  if hasCachedAuth == 1 { return -1 }
+  if isBinaryFlag(hasElseIf) == 0 { return 0 }
+  if isBinaryFlag(hasExceptionSyntax) == 0 { return 0 }
+  if isBinaryFlag(hasNullOrNan) == 0 { return 0 }
+  if isBinaryFlag(hasCachedAuth) == 0 { return 0 }
+  return 1
+}
+
+pure flow branchIfExitK3(
+  thenExitsK3: Int,
+  elseExitsK3: Int,
+  hasForbiddenConstruct: Int
+) -> Int
+contract {
+  intent { "Admit (+1) iff both then and else paths have explicit exits and no forbidden construct is present; -1 dominates over 0." }
+  effects {}
+}
+{
+  if hasForbiddenConstruct == 1 { return -1 }
+  let armVerdict: Int = k3And(thenExitsK3, elseExitsK3)
+  if armVerdict == -1 { return -1 }
+  if isBinaryFlag(hasForbiddenConstruct) == 0 { return 0 }
+  return armVerdict
+}
+
+pure flow branchMatchExitK3(
+  armCount: Int,
+  allArmsExitK3: Int,
+  hasTerminalWildcardReturnK3: Int,
+  hasForbiddenConstruct: Int
+) -> Int
+contract {
+  intent { "Admit (+1) iff match has >= 1 arm, every arm exits, and terminal _ => return is present; -1 dominates over 0." }
+  effects {}
+}
+{
+  if hasForbiddenConstruct == 1 { return -1 }
+  if armCount <= 0 { return -1 }
+  let matchVerdict: Int = k3And(allArmsExitK3, hasTerminalWildcardReturnK3)
+  if matchVerdict == -1 { return -1 }
+  if isBinaryFlag(hasForbiddenConstruct) == 0 { return 0 }
+  return matchVerdict
+}
+
+pure flow branchCheckK3ArmsK3(
+  hasDenyArm: Int,
+  hasAmbigArm: Int,
+  hasIfArm: Int,
+  allArmsExitK3: Int
+) -> Int
+contract {
+  intent { "Admit (+1) iff K3 check expression has all three arms (deny, ambig, if) and every arm exits; -1 dominates over 0." }
+  effects {}
+}
+{
+  if hasDenyArm == 0 { return -1 }
+  if hasAmbigArm == 0 { return -1 }
+  if hasIfArm == 0 { return -1 }
+  if allArmsExitK3 == -1 { return -1 }
+  if isBinaryFlag(hasDenyArm) == 0 { return 0 }
+  if isBinaryFlag(hasAmbigArm) == 0 { return 0 }
+  if isBinaryFlag(hasIfArm) == 0 { return 0 }
+  return k3And(1, allArmsExitK3)
+}
+
+// --- Domain 2: Bounded Loop Termination ---
+
+pure flow boundedLoopTerminationK3(
+  hasPositiveBoundK3: Int,
+  boundValue: Int,
+  maxCap: Int,
+  variantDecreasesK3: Int,
+  hasExhaustionExitK3: Int
+) -> Int
+contract {
+  intent { "Prove bounded loop termination: requires positive static bound <= maxCap, strictly decreasing variant, and explicit exit on bound exhaustion." }
+  effects {}
+}
+{
+  if maxCap <= 0 { return -1 }
+  if hasPositiveBoundK3 == -1 { return -1 }
+  if variantDecreasesK3 == -1 { return -1 }
+  if hasExhaustionExitK3 == -1 { return -1 }
+  if hasPositiveBoundK3 == 1 {
+    if boundValue <= 0 { return -1 }
+    if boundValue > maxCap { return -1 }
+    return k3And(variantDecreasesK3, hasExhaustionExitK3)
+  }
+  return k3And(k3And(hasPositiveBoundK3, variantDecreasesK3), hasExhaustionExitK3)
+}
+
+// --- Domain 3: Recursion Termination ---
+
+pure flow recursionTerminationK3(
+  isAcyclicCallGraphK3: Int,
+  hasStrictlyDecreasingMeasureK3: Int,
+  hasBaseCaseExitK3: Int,
+  hasUnknownCallTarget: Int
+) -> Int
+contract {
+  intent { "Prove recursion termination: acyclic closed call graph OR strictly decreasing well-founded measure with explicit base-case exit." }
+  effects {}
+}
+{
+  if isAcyclicCallGraphK3 == 1 {
+    if hasUnknownCallTarget == 1 { return 0 }
+    if isBinaryFlag(hasUnknownCallTarget) == 0 { return 0 }
+    return 1
+  }
+  if isAcyclicCallGraphK3 == -1 {
+    let recProof: Int = k3And(hasStrictlyDecreasingMeasureK3, hasBaseCaseExitK3)
+    if recProof == -1 { return -1 }
+    if hasUnknownCallTarget == 1 { return 0 }
+    if isBinaryFlag(hasUnknownCallTarget) == 0 { return 0 }
+    return recProof
+  }
+  if hasStrictlyDecreasingMeasureK3 == -1 { return -1 }
+  if hasBaseCaseExitK3 == -1 { return -1 }
+  return 0
+}
+
+// --- Domain 4: Bounded Waits & Retries ---
+
+pure flow boundedWaitTerminationK3(
+  hasDeadlineK3: Int,
+  deadlineMs: Int,
+  maxDeadlineMs: Int,
+  hasTimeoutExitK3: Int
+) -> Int
+contract {
+  intent { "Prove wait termination: requires explicit positive deadline <= maxDeadlineMs and explicit timeout exit." }
+  effects {}
+}
+{
+  if maxDeadlineMs <= 0 { return -1 }
+  if hasDeadlineK3 == -1 { return -1 }
+  if hasTimeoutExitK3 == -1 { return -1 }
+  if hasDeadlineK3 == 1 {
+    if deadlineMs <= 0 { return -1 }
+    if deadlineMs > maxDeadlineMs { return -1 }
+    return k3And(1, hasTimeoutExitK3)
+  }
+  return k3And(hasDeadlineK3, hasTimeoutExitK3)
+}
+
+pure flow boundedRetryTerminationK3(
+  hasRetryBoundK3: Int,
+  maxRetries: Int,
+  maxRetriesCap: Int,
+  backoffCeilingMs: Int,
+  maxBackoffMs: Int,
+  hasExhaustionExitK3: Int
+) -> Int
+contract {
+  intent { "Prove retry termination: requires positive retry count <= cap, positive backoff ceiling <= cap, and explicit exhaustion exit." }
+  effects {}
+}
+{
+  if maxRetriesCap <= 0 { return -1 }
+  if maxBackoffMs <= 0 { return -1 }
+  if hasRetryBoundK3 == -1 { return -1 }
+  if hasExhaustionExitK3 == -1 { return -1 }
+  if hasRetryBoundK3 == 1 {
+    if maxRetries <= 0 { return -1 }
+    if maxRetries > maxRetriesCap { return -1 }
+    if backoffCeilingMs <= 0 { return -1 }
+    if backoffCeilingMs > maxBackoffMs { return -1 }
+    return k3And(1, hasExhaustionExitK3)
+  }
+  return k3And(hasRetryBoundK3, hasExhaustionExitK3)
+}
+
+// --- Domain 5: Bounded Cleanup & Recovery ---
+
+pure flow boundedCleanupRecoveryK3(
+  isNonReentrantK3: Int,
+  hasStepBoundK3: Int,
+  cleanupSteps: Int,
+  maxCleanupSteps: Int,
+  hasScrubReleaseExitK3: Int
+) -> Int
+contract {
+  intent { "Prove cleanup/recovery termination: requires non-reentrancy, positive step bound <= cap, and guaranteed scrub/release exit." }
+  effects {}
+}
+{
+  if maxCleanupSteps <= 0 { return -1 }
+  if isNonReentrantK3 == -1 { return -1 }
+  if hasStepBoundK3 == -1 { return -1 }
+  if hasScrubReleaseExitK3 == -1 { return -1 }
+  if hasStepBoundK3 == 1 {
+    if cleanupSteps <= 0 { return -1 }
+    if cleanupSteps > maxCleanupSteps { return -1 }
+    return k3And(isNonReentrantK3, hasScrubReleaseExitK3)
+  }
+  return k3And(k3And(isNonReentrantK3, hasStepBoundK3), hasScrubReleaseExitK3)
+}
+
+// --- Domain 6: Strict Lowering Coverage, Golden 011 & Proof Composition ---
+
+pure flow strictLoweringCoverageK3(
+  sourceParseOkK3: Int,
+  girLoweringOkK3: Int,
+  recordFieldOrderCanonicalK3: Int,
+  singleTerminalOutcomeK3: Int,
+  responsibleCallerBoundK3: Int
+) -> Int
+contract {
+  intent { "Compose strict lowering coverage and Golden 011 canonical record invariants via strong Kleene K3." }
+  effects {}
+}
+{
+  let stage1: Int = k3And(sourceParseOkK3, girLoweringOkK3)
+  let stage2: Int = k3And(recordFieldOrderCanonicalK3, singleTerminalOutcomeK3)
+  let stage12: Int = k3And(stage1, stage2)
+  return k3And(stage12, responsibleCallerBoundK3)
+}
+
+pure flow composeTerminationProofK3(
+  branchExitK3: Int,
+  loopK3: Int,
+  recursionK3: Int,
+  waitRetryK3: Int,
+  cleanupK3: Int,
+  loweringK3: Int
+) -> Int
+contract {
+  intent { "Compose all six 2a termination & branch-exit proof domains via strong Kleene K3 (DENY > UNKNOWN > ALLOW)." }
+  effects {}
+}
+{
+  let d12: Int = k3And(branchExitK3, loopK3)
+  let d34: Int = k3And(recursionK3, waitRetryK3)
+  let d56: Int = k3And(cleanupK3, loweringK3)
+  let d14: Int = k3And(d12, d34)
+  return k3And(d14, d56)
+}
