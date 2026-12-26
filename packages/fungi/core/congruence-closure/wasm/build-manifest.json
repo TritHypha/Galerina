@@ -1,0 +1,46 @@
+{
+  "schema": "galerina.congruence-closure.v1",
+  "imports": 0,
+  "exports": [
+    "ccAndK3",
+    "ccIndexK3",
+    "ccReferenceK3",
+    "ccConstantK3",
+    "ccModelValueK3",
+    "ccFlowK3",
+    "ccSameK3",
+    "ccAliasK3",
+    "ccConstantsK3",
+    "ccSymbolsK3",
+    "ccPremiseK3",
+    "ccDirectedK3",
+    "ccTransitiveK3",
+    "ccCongruenceK3",
+    "ccModelEqualK3",
+    "ccModelDistinctK3",
+    "ccModelConstantK3",
+    "ccArgumentsK3",
+    "ccModelCongruenceK3",
+    "ccConstantConflictK3",
+    "ccDisequalityConflictK3",
+    "ccReleaseK3",
+    "ccAdmitK3",
+    "ccRefuteK3",
+    "ccEvidenceK3",
+    "ccExitK3"
+  ],
+  "artifacts": {
+    "src/congruence_closure.fungi": {
+      "bytes": 8479,
+      "sha256": "b7bcc163def962b67df9f07dfcf25ba3751c5edf525af1ead5120b9b42fb7896"
+    },
+    "wasm/congruence_closure.wat": {
+      "bytes": 14835,
+      "sha256": "0c1a1b4319ac77e073ace61c5dadafb9087a763742255a7fcaeef371f72ef08b"
+    },
+    "wasm/congruence_closure.wasm": {
+      "bytes": 1680,
+      "sha256": "f8f75c1b9a2116a592507fb3e3ea06cf3327f404805ab68e2e45d407de01e657"
+    }
+  }
+}

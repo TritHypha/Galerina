@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/congruence-closure",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Independent zero-trust checking of congruence certificates across immutable let bindings and pure flows",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/congruence-closure.test.mjs"
+  }
+}

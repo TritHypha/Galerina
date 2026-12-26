@@ -1,0 +1,336 @@
+@version 1
+
+/// Slice 21: independent checker for congruence certificates across immutable let bindings and pure flows.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. Runtime guards are always retained.
+
+pure flow ccAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow ccIndexK3(index: Int, count: Int) -> Int
+contract {
+  intent { "Require an index within a bounded collection." }
+  effects {}
+}
+{
+  if count < 0 { return -1 }
+  if count > 256 { return -1 }
+  if index < 0 { return -1 }
+  if index >= count { return -1 }
+  return 1
+}
+
+pure flow ccReferenceK3(owner: Int, reference: Int) -> Int
+contract {
+  intent { "Require every term to refer only to an earlier term." }
+  effects {}
+}
+{
+  if owner < 0 { return -1 }
+  if owner > 31 { return -1 }
+  if reference < 0 { return -1 }
+  if reference >= owner { return -1 }
+  return 1
+}
+
+pure flow ccConstantK3(value: Int) -> Int
+contract {
+  intent { "Validate a declared integer constant or symbol identifier." }
+  effects {}
+}
+{
+  if value < -1000000 { return -1 }
+  if value > 1000000 { return -1 }
+  return 1
+}
+
+pure flow ccModelValueK3(value: Int) -> Int
+contract {
+  intent { "Validate a model value, including space for fresh values for each term." }
+  effects {}
+}
+{
+  if value < -1000000 { return -1 }
+  if value > 1000032 { return -1 }
+  return 1
+}
+
+pure flow ccFlowK3(purity: Int, declared: Int, actual: Int) -> Int
+contract {
+  intent { "Require a total pure flow with the declared arity." }
+  effects {}
+}
+{
+  if declared < 0 { return -1 }
+  if declared > 2 { return -1 }
+  if declared != actual { return -1 }
+  if purity == 1 { return 1 }
+  if purity == 0 { return 0 }
+  return -1
+}
+
+pure flow ccSameK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Require exact equality of two identifiers or values." }
+  effects {}
+}
+{
+  if left == right { return 1 }
+  return -1
+}
+
+pure flow ccAliasK3(leftKind: Int, leftTarget: Int, right: Int) -> Int
+contract {
+  intent { "Verify that an immutable let binding equals its target." }
+  effects {}
+}
+{
+  if leftKind != 3 { return -1 }
+  if leftTarget == right { return 1 }
+  return -1
+}
+
+pure flow ccConstantsK3(leftKind: Int, leftValue: Int, rightKind: Int, rightValue: Int) -> Int
+contract {
+  intent { "Verify equality of two identical integer constants." }
+  effects {}
+}
+{
+  if leftKind != 2 { return -1 }
+  if rightKind != 2 { return -1 }
+  if ccConstantK3(leftValue) != 1 { return -1 }
+  if ccConstantK3(rightValue) != 1 { return -1 }
+  if leftValue == rightValue { return 1 }
+  return -1
+}
+
+pure flow ccSymbolsK3(leftKind: Int, leftValue: Int, rightKind: Int, rightValue: Int) -> Int
+contract {
+  intent { "Verify equality of two occurrences of the same input symbol." }
+  effects {}
+}
+{
+  if leftKind != 1 { return -1 }
+  if rightKind != 1 { return -1 }
+  if leftValue < 0 { return -1 }
+  if leftValue > 1000000 { return -1 }
+  if leftValue == rightValue { return 1 }
+  return -1
+}
+
+pure flow ccPremiseK3(current: Int, premise: Int) -> Int
+contract {
+  intent { "Require a proof premise to precede the step that uses it." }
+  effects {}
+}
+{
+  if current < 0 { return -1 }
+  if current > 255 { return -1 }
+  if premise < 0 { return -1 }
+  if premise >= current { return -1 }
+  return 1
+}
+
+pure flow ccDirectedK3(left: Int, right: Int, expectedLeft: Int, expectedRight: Int) -> Int
+contract {
+  intent { "Require a directed equality to match the expected endpoints." }
+  effects {}
+}
+{
+  if left != expectedLeft { return -1 }
+  if right != expectedRight { return -1 }
+  return 1
+}
+
+pure flow ccTransitiveK3(firstLeft: Int, firstRight: Int, secondLeft: Int, secondRight: Int, left: Int, right: Int) -> Int
+contract {
+  intent { "Verify a transitive equality between two previously proved equalities." }
+  effects {}
+}
+{
+  if firstLeft != left { return -1 }
+  if secondRight != right { return -1 }
+  if firstRight != secondLeft { return -1 }
+  return 1
+}
+
+pure flow ccCongruenceK3(leftKind: Int, leftFlow: Int, rightKind: Int, rightFlow: Int) -> Int
+contract {
+  intent { "Require two calls to the same declared pure flow." }
+  effects {}
+}
+{
+  if leftKind != 4 { return -1 }
+  if rightKind != 4 { return -1 }
+  if leftFlow < 0 { return -1 }
+  if leftFlow > 15 { return -1 }
+  if leftFlow == rightFlow { return 1 }
+  return -1
+}
+
+pure flow ccModelEqualK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Verify that a model gives equal values to equal terms." }
+  effects {}
+}
+{
+  if ccModelValueK3(left) != 1 { return -1 }
+  if ccModelValueK3(right) != 1 { return -1 }
+  if left == right { return 1 }
+  return -1
+}
+
+pure flow ccModelDistinctK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Verify that a model gives distinct values to two terms." }
+  effects {}
+}
+{
+  if ccModelValueK3(left) != 1 { return -1 }
+  if ccModelValueK3(right) != 1 { return -1 }
+  if left != right { return 1 }
+  return -1
+}
+
+pure flow ccModelConstantK3(constant: Int, value: Int) -> Int
+contract {
+  intent { "Verify that a model assigns a constant its declared value." }
+  effects {}
+}
+{
+  if ccConstantK3(constant) != 1 { return -1 }
+  if ccModelValueK3(value) != 1 { return -1 }
+  if constant == value { return 1 }
+  return -1
+}
+
+pure flow ccArgumentsK3(state: Int, left: Int, right: Int) -> Int
+contract {
+  intent { "Accumulate whether model arguments agree; zero means the arguments differ." }
+  effects {}
+}
+{
+  if ccModelValueK3(left) != 1 { return -1 }
+  if ccModelValueK3(right) != 1 { return -1 }
+  if state == -1 { return -1 }
+  if state == 0 { return 0 }
+  if state == 1 {
+    if left == right { return 1 }
+    return 0
+  }
+  return -1
+}
+
+pure flow ccModelCongruenceK3(state: Int, left: Int, right: Int) -> Int
+contract {
+  intent { "Require equal model results when the same pure flow receives equal arguments." }
+  effects {}
+}
+{
+  if ccModelValueK3(left) != 1 { return -1 }
+  if ccModelValueK3(right) != 1 { return -1 }
+  if state == 0 { return 1 }
+  if state == 1 {
+    if left == right { return 1 }
+    return -1
+  }
+  return -1
+}
+
+pure flow ccConstantConflictK3(leftKind: Int, leftValue: Int, rightKind: Int, rightValue: Int) -> Int
+contract {
+  intent { "Verify that a proved equality joins two different constants." }
+  effects {}
+}
+{
+  if leftKind != 2 { return -1 }
+  if rightKind != 2 { return -1 }
+  if ccConstantK3(leftValue) != 1 { return -1 }
+  if ccConstantK3(rightValue) != 1 { return -1 }
+  if leftValue != rightValue { return 1 }
+  return -1
+}
+
+pure flow ccDisequalityConflictK3(left: Int, right: Int, first: Int, second: Int) -> Int
+contract {
+  intent { "Verify that a proved equality contradicts a declared disequality in either direction." }
+  effects {}
+}
+{
+  if left == first {
+    if right == second { return 1 }
+    return -1
+  }
+  if left == second {
+    if right == first { return 1 }
+    return -1
+  }
+  return -1
+}
+
+pure flow ccReleaseK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require verification, problem binding, immutable bindings, fresh authorization and an active request." }
+  effects {}
+}
+{
+  return ccAndK3(verified, ccAndK3(binding, ccAndK3(immutable, ccAndK3(authorized, active))))
+}
+
+pure flow ccAdmitK3(kind: Int, certificate: Int) -> Int
+contract {
+  intent { "Admit only a verified equality certificate; preserve unknown evidence for refusals." }
+  effects {}
+}
+{
+  match kind {
+    1 => return ccEvidenceK3(certificate)
+    2 => return ccRefuteK3(certificate)
+    3 => return ccRefuteK3(certificate)
+    _ => return -1
+  }
+}
+
+pure flow ccRefuteK3(certificate: Int) -> Int
+contract {
+  intent { "Preserve unknown evidence and deny every counterexample or inconsistency result." }
+  effects {}
+}
+{
+  if certificate == 0 { return 0 }
+  return -1
+}
+
+pure flow ccEvidenceK3(verdict: Int) -> Int
+contract {
+  intent { "Preserve K3 evidence and deny malformed evidence including wire -128." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  if verdict == 0 { return 0 }
+  return -1
+}
+
+pure flow ccExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}
