@@ -12,13 +12,15 @@ Coordinated rollback and independent epoch protection remain deferred.
 
 The overnight milestones are committed on `main` through `6e8c7031b`. They advance the order of work below as bounded evidence only: RD-3579 caller wiring (`cc0042acb`), termination and branch exits (`c4f3d2f5e`), journal failure paths (`f210847ad`), unified page-rounded allocation ownership (`7d3302763`), cross-repo parity (`725ee36d3`), Phase 3 custody and Windows/K3 parity (`17a1a1159`, `e3f02d23d`), and host-integration qualification (`61446daae`). The [TODO status section](TODO.md#2026-12-26-overnight-milestones-rd-follow-ups-and-owner-gates) lists every milestone and commit. Full lifecycle adoption, physical copy custody and independent authority remain unqualified. Deployment, Step Y and Step Z remain on hold.
 
-Next engineering order from the 2026-12-26 R&D (ZTF-Knowledge-Bases combined report, `95754d4a8`; each item K3 `0` until reproduced):
+Slices 1–5 of the 2026-12-26 R&D follow-ups are committed on `main` through `6a826f448`: Slice 1 (`1b8bb9b7d`) RD-3976 WAL crash recovery and RD-3979 SHA-256 hash-chained owner journal, `owner_journal.wasm` `2,355` B, `0` imports, `307` pass ×2, `20/20` mutants killed; Slice 2 (`c4d7de3c1`) RD-3978 monotonic fencing tokens and RD-3980 idempotency keys and double-refund denial, `unified-allocation-ownership.fungi` `22` flows, `unified_allocation_ownership.wasm` `2,888` B, `0` imports, `53/53` owner tests ×2, `38/38` mutants killed; Slice 3 (`b50ed5540`) RD-3986 runtime secret zeroization, `secret-zeroization.fungi` `16` flows, `secret_zeroization.wasm` `1,915` B, `0` imports, `28/28` Slices 1–3 tests ×2, `16/16` mutants killed; Slice 4 (`292e2bd41`) RD-3977 2PC in-doubt refusal gates, `two-phase-commit.fungi` `24` flows, `two_phase_commit.wasm` `3,024` B, `0` imports, `39/39` Slices 1–4 tests ×2, `26/26` mutants killed; Slice 5 (`6a826f448`) RD-3981 deterministic property-based testing with shrinking and cross-slice K3 verification, `packages/fungi/core/mutation-testing/src/property-testing.fungi` `9` flows, `property_testing.wasm` `1,334` B, `0` imports, `20/20` sequential tests ×2, `30/30` mutation kills. This is bounded engineering evidence only.
 
-1. Owner-journal crash recovery and tamper-evident hash chain (RD-3976, RD-3979), extending the durable refusal gate.
-2. Monotonic fencing token beside `(epoch, allocationId, generation)` and replay-safe refunds (RD-3978, RD-3980).
-3. Cross-repo in-doubt commit refusal (RD-3977), without resuming deferred coordinated rollback.
-4. `SecretBuf` ownership and volatile wipe boundaries (RD-3986, RD-1414, RD-1506).
-5. Deterministic property-based checks beside mutation testing (RD-3981), and numeric-schedule rejection and benchmark anti-overfitting rules (AutoPrize, FrontierOR OptArgus).
+Next engineering order from the 2026-12-26 R&D (ZTF-Knowledge-Bases combined report, `95754d4a8`). Items 1–4 and the RD-3981 part of item 5 are reproduced by Slices 1–5; the AutoPrize and FrontierOR OptArgus rules in item 5 remain K3 `0` until reproduced:
+
+1. Owner-journal crash recovery and tamper-evident hash chain (RD-3976, RD-3979), extending the durable refusal gate. Done in Slice 1 (`1b8bb9b7d`).
+2. Monotonic fencing token beside `(epoch, allocationId, generation)` and replay-safe refunds (RD-3978, RD-3980). Done in Slice 2 (`c4d7de3c1`).
+3. Cross-repo in-doubt commit refusal (RD-3977), without resuming deferred coordinated rollback. Done in Slice 4 (`292e2bd41`).
+4. `SecretBuf` ownership and volatile wipe boundaries (RD-3986, RD-1414, RD-1506). RD-3986 done in Slice 3 (`b50ed5540"); RD-1414 and RD-1506 remain as recorded in the TODO.
+5. Deterministic property-based checks beside mutation testing (RD-3981), and numeric-schedule rejection and benchmark anti-overfitting rules (AutoPrize, FrontierOR OptArgus). RD-3981 done in Slice 5 (`6a826f448"); the AutoPrize and FrontierOR OptArgus rules remain open.
 
 Owner gates awaiting Phillip's approval: deleting the 27 tracked `.d.ts` files, retiring `packages-ts/`, decoupling read-only `lyth-weaver` frontend pins, #05/#11/#15, root-signing key rotation, the minimum-serial floor, Step Y, Step Z and DEPLOYMENT HOLD.
 

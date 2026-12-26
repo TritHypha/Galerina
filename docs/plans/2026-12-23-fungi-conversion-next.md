@@ -212,8 +212,10 @@ behavior into `.fungi` would not be a valid shortcut.
 
 Since this plan was written, `main` gained core-compiler Slices 1–8 (through `3c02f72be`), the `.fungi` v2 + GIR v2 joint specification (`afe9f07a4`), Slices V2-1 to V2-5 (`bc0aeb13f` to `1b43477b3`), the automated mutation-testing module (`1cc60203b`) and Stage 0 Decision 3 `@galerina/fungi-schemas` (`6e8c7031b`, 27/27 tracked `.d.ts` files covered). TypeScript sources and shadows remain in place. Deleting the 27 tracked `.d.ts` files and retiring `packages-ts/` await explicit owner instruction.
 
-R&D follow-ups relevant to conversion, from the ZTF-Knowledge-Bases 2026-12-26 combined report (`95754d4a8`), all K3 `0` until reproduced:
+R&D follow-ups relevant to conversion, from the ZTF-Knowledge-Bases 2026-12-26 combined report (`95754d4a8`):
 
-- RD-3981: deterministic property-based checks beside `packages/fungi/core/mutation-testing/`.
-- AutoPrize numerical-error prediction and formal verification: reject unsafe `.fungi` v2 / GIR v2 numeric schedules before benchmarking.
-- FrontierOR OptArgus and algorithm-configuration pitfalls: modelling-error detection and benchmark anti-overfitting controls for parity and benchmark claims.
+- RD-3981: deterministic property-based checks beside `packages/fungi/core/mutation-testing/`. Reproduced in Slice 5 (`6a826f448`): `packages/fungi/core/mutation-testing/src/property-testing.fungi` `9` flows, `property_testing.wasm` `1,334` B, `0` imports, `20/20` sequential tests ×2, `30/30` mutation kills.
+- AutoPrize numerical-error prediction and formal verification: reject unsafe `.fungi` v2 / GIR v2 numeric schedules before benchmarking. K3 `0` until reproduced.
+- FrontierOR OptArgus and algorithm-configuration pitfalls: modelling-error detection and benchmark anti-overfitting controls for parity and benchmark claims. K3 `0` until reproduced.
+
+Memory-side R&D slices committed on `main`: Slice 1 (`1b8bb9b7d`) RD-3976 and RD-3979, Slice 2 (`c4d7de3c1`) RD-3978 and RD-3980, Slice 3 (`b50ed5540`) RD-3986, Slice 4 (`292e2bd41`) RD-3977, and Slice 5 (`6a826f448`) RD-3981. TypeScript sources and shadows remain in place.
