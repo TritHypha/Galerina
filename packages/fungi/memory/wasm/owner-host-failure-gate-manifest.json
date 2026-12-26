@@ -1,0 +1,32 @@
+{
+  "schema": "galerina.memory.owner-host-failure-gate.v1",
+  "rd": "TODO-3-4",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "hostFailureNormalizeK3",
+    "hostFailureCombineK3",
+    "hostFailureLifecycleK3",
+    "hostFailureReasonK3",
+    "hostFailureIntentK3",
+    "hostFailureAdmissionK3",
+    "hostFailureArmK3",
+    "hostFailureClearK3",
+    "hostFailureRecoveryK3"
+  ],
+  "artifacts": {
+    "src/owner-host-failure-gate.fungi": {
+      "bytes": 4036,
+      "sha256": "db15f17cad935a16a709d3db6184f23d26995c0cd7471c2eb01e1909cc621af8"
+    },
+    "wasm/owner_host_failure_gate.wat": {
+      "bytes": 9538,
+      "sha256": "f6b58f4dbe0cc7878cc600d1124381ca77f795e3f16213a4ffaa368c8820ef6b"
+    },
+    "wasm/owner_host_failure_gate.wasm": {
+      "bytes": 993,
+      "sha256": "e07093efd8c089a4b34ca97d33a886b02939befe314f51d0c646575cc35a3fd7"
+    }
+  }
+}

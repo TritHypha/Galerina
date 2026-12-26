@@ -478,7 +478,7 @@ test("targeted host mutation tests kill 100% of RD-3976 & RD-3979 owner.mjs host
     {
       name: "host skips startup writeRefusalMarker on openJournals === -1",
       transform: raw => raw.replace(
-        'if(openJournals===-1)writeRefusalMarker(file,4,-1,head.epoch,"JOURNAL_WAL_TAMPER",1,"");',
+        'writeRefusalMarker(file,4,-1,head.epoch,"JOURNAL_WAL_TAMPER",1,"");',
         'if(false)writeRefusalMarker(file,4,-1,head.epoch,"JOURNAL_WAL_TAMPER",1,"");'
       ),
       verify: mod => {

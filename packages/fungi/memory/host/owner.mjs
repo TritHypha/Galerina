@@ -74,7 +74,9 @@ const ledgerFilePolicy=loadControl(new URL("../wasm/owner_ledger_file.wasm",impo
  "a8c7b86a20546e5444b4046a68d3d7528e6b711b38524fed72f2549508c94700");
 const hexDigestPolicy=loadControl(new URL("../wasm/hex_digest.wasm",import.meta.url),1172,
  "7af8e7c849c5a19a6222aaf8614326581c235800f7c17e350a289a6229140c18");
-const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy,recovery,journalPolicy,ledgerFilePolicy,hexDigestPolicy];
+const hostFailurePolicy=loadControl(new URL("../wasm/owner_host_failure_gate.wasm",import.meta.url),993,
+ "e07093efd8c089a4b34ca97d33a886b02939befe314f51d0c646575cc35a3fd7");
+const controls=[ownerPolicy,access,witness,policy,windowPolicy,classPolicy,overrunPolicy,recovery,journalPolicy,ledgerFilePolicy,hexDigestPolicy,hostFailurePolicy];
 const policyEvidence=controls.some(m=>m.evidence===-1)?-1:
  controls.every(m=>m.ready===true&&m.evidence===1)?1:0;
 const origin="0".repeat(64);
@@ -228,9 +230,43 @@ function writeRefusalMarker(ledgerPath,stageCode,evidence,epoch,reason,active=1,
  const gate=journalPolicy.ready?journalPolicy.gate.journalLockdownGateK3(persistObserved,markerVerified):-1;
  return Object.freeze({persisted:gate===1,lockdown:gate!==1,persistObserved,markerVerified,digest});
 }
+// An internally valid intent is trusted only for the ledger and issuer to which it is bound.
+function readBoundIntent(file){
+ const it=readIntent(file);
+ if(it.integrity!==1)return it;
+ const store=ledgerFile(file,false),issuer=ledgerFile(file+".issuer",false);
+ if((store.evidence===1&&it.payload.store!==store.identity)||
+    (issuer.evidence===1&&it.payload.issuer!==issuer.identity))
+  return Object.freeze({...it,binding:-1,reason:"INTENT_BINDING_MISMATCH"});
+ if(store.evidence!==1||issuer.evidence!==1){
+  // Standalone WAL recovery can record a refusal before any ledger exists.
+  if(it.payload.store===""&&it.payload.issuer===""&&it.state!==1){
+   const ledger=observeHostIO(()=>lstatSync(file,{bigint:true,throwIfNoEntry:false}));
+   if(ledger.ok&&!ledger.value)return it;
+  }
+  return Object.freeze({...it,binding:0,reason:"INTENT_BINDING_UNAVAILABLE"});
+ }
+ return it;
+}
+function combinedRestart(file,requireIntent=false){
+ const marker=evaluateRestartRefusal(file);
+ const it=readBoundIntent(file);
+ if(!it.present&&!requireIntent){
+  const ledger=observeHostIO(()=>lstatSync(file,{bigint:true,throwIfNoEntry:false}));
+  if(ledger.ok&&!ledger.value)return marker;
+ }
+ const evidence=hostGate("hostFailureAdmissionK3",1,1,1,1,1,1,strictK3(marker.evidence),
+  it.integrity,it.state,it.binding);
+ const exit=evidence===1&&marker.exit===1?1:-1;
+ const reason=marker.exit!==1?marker.reason:exit===1?"OK":it.reason;
+ const digest=marker.markerActive===1||marker.markerPresent===-1||(marker.markerPresent===1&&marker.markerValid!==1)
+  ?marker.digest:(it.present&&it.state!==1?it.digest:marker.digest);
+ return Object.freeze({...marker,evidence,exit,reason,digest,
+  intentState:it.state,intentIntegrity:it.integrity,intentDigest:it.digest,intentReason:it.reason});
+}
 export function inspectJournalRefusal(file){
  if(policyEvidence!==1||typeof file!=="string"||!isAbsolute(file)||file.length>4096)return unverifiedJournalOutcome;
- return evaluateRestartRefusal(file);
+ return combinedRestart(file);
 }
 export function clearJournalRefusal(file,authority){
  if(policyEvidence!==1||!journalPolicy.ready||typeof file!=="string"||!isAbsolute(file)||file.length>4096){
@@ -246,15 +282,39 @@ export function clearJournalRefusal(file,authority){
   return Object.freeze({exit:-1,evidence:-1,reason:"AUTHORITY_INVALID",digest:""});
  }
  const m=readRefusalMarker(refusalMarkerPath(file));
+ const it=readBoundIntent(file);
+ if(it.present&&it.integrity!==1){
+  return Object.freeze({exit:-1,evidence:it.integrity,reason:"RECOVERY_REFUSED",digest:m.digest});
+ }
+ if(it.integrity===1&&it.binding!==1){
+  return Object.freeze({exit:-1,evidence:it.binding,reason:"RECOVERY_REFUSED",digest:m.digest});
+ }
+ const pendingIntent=it.integrity===1&&it.state!==1;
+ if(pendingIntent&&(m.markerPresent===0||(m.markerPresent===1&&m.markerValid===1&&m.markerActive===0))){
+  const match=sameSha256Hex(expectedDigest,it.digest);
+  const allowed=hostGate("hostFailureRecoveryK3",token,match,it.integrity,it.state,1);
+  if(allowed!==1)return Object.freeze({exit:-1,evidence:allowed,reason:"RECOVERY_REFUSED",digest:it.digest});
+  const cleared=intentTransition(file,it,1,it.payload.epoch,7);
+  return Object.freeze({exit:cleared===1?1:-1,evidence:cleared,reason:cleared===1?"CLEARED":"RECOVERY_PERSIST_FAILED",digest:it.digest});
+ }
  const digestMatches=m.markerValid===1?sameSha256Hex(expectedDigest,m.digest):-1;
  const preCheck=journalPolicy.gate.journalRecoveryClearK3(m.markerValid,m.markerActive,token,digestMatches,1);
  if(preCheck!==1){
   return Object.freeze({exit:-1,evidence:preCheck,reason:"RECOVERY_REFUSED",digest:m.digest});
  }
+ if(pendingIntent){
+  const allowed=hostGate("hostFailureRecoveryK3",token,digestMatches,it.integrity,it.state,1);
+  if(allowed!==1)return Object.freeze({exit:-1,evidence:allowed,reason:"RECOVERY_REFUSED",digest:m.digest});
+ }
  const p=m.payload;
  const w=writeRefusalMarker(file,p.stageCode,p.evidence,p.epoch,p.reason,0,reason);
  const fsyncVerified=w.persisted?1:0;
  const verdict=journalPolicy.gate.journalRecoveryClearK3(m.markerValid,m.markerActive,token,digestMatches,fsyncVerified);
+ if(verdict===1&&pendingIntent){
+  const current=readIntent(file);
+  const cleared=current.integrity===1&&current.digest===it.digest?intentTransition(file,current,1,current.payload.epoch,7):0;
+  if(cleared!==1)return Object.freeze({exit:-1,evidence:cleared,reason:"RECOVERY_PERSIST_FAILED",digest:w.digest});
+ }
  return Object.freeze({exit:verdict===1?1:-1,evidence:verdict,reason:verdict===1?"CLEARED":"RECOVERY_PERSIST_FAILED",digest:w.digest});
 }
 function metadata(path) {
@@ -296,6 +356,101 @@ function readJournal(path,identity,bytes) {
  const last=final.value;
  if(n!==size||after.ctimeNs!==opened.ctimeNs||!last.ok||last.identity!==identity||last.size!==size)return {ok:false,evidence:0};
  return {ok:true,raw:raw.subarray(0,n)};
+}
+
+
+// Slice 13: a durable intent is armed before every risky journal operation.
+// It remains armed after interruption or refusal, independently of the marker.
+const intentPath=ledgerPath=>ledgerPath+".intent";
+const INTENT_SIZE=1024;
+const strictK3=v=>v===1?1:v===-1?-1:0;
+function hostGate(name,...args){
+ if(!hostFailurePolicy.ready)return 0;
+ const observed=observeHostIO(()=>hostFailurePolicy.gate[name](...args));
+ return observed.ok?strictK3(observed.value):0;
+}
+function lifecycleOutcome(stageCode,observed){
+ const stage=Number.isInteger(stageCode)&&stageCode>=1&&stageCode<=7?stageCode:0;
+ const value=strictK3(observed);
+ const evidence=hostGate("hostFailureLifecycleK3",stage,value);
+ const codeObs=hostFailurePolicy.ready?observeHostIO(()=>hostFailurePolicy.gate.hostFailureReasonK3(stage,value)):unavailableIO;
+ const code=codeObs.ok&&Number.isInteger(codeObs.value)?codeObs.value:0;
+ const suffix=evidence===1?"VERIFIED":evidence===-1?"DENIED":"UNKNOWN";
+ const name=stage===0?"INVALID_STAGE":JOURNAL_STAGES[stage];
+ return Object.freeze({stage:name,stageCode:stage,evidence,exit:evidence===1?1:-1,
+  reasonCode:code,reason:name+"_"+suffix});
+}
+function encodeIntent(p){
+ const body={schema:"owner-intent-v1",state:p.state,epoch:p.epoch,sequence:p.sequence,
+  stage:p.stage,store:p.store,issuer:p.issuer};
+ const digest=hash(JSON.stringify(body));
+ const text=JSON.stringify({...body,digest});
+ return {digest,bytes:Buffer.from(text.padEnd(INTENT_SIZE-1," ")+"\n","utf8")};
+}
+function readIntent(ledgerPath){
+ const p=intentPath(ledgerPath);
+ const bad=(integrity,reason,present=true)=>Object.freeze({present,integrity,state:0,binding:0,digest:"",reason});
+ const stObs=observeHostIO(()=>lstatSync(p,{bigint:true,throwIfNoEntry:false}));
+ if(!stObs.ok)return bad(0,"INTENT_UNAVAILABLE");
+ const st=stObs.value;
+ if(!st)return bad(0,"INTENT_MISSING",false);
+ if(!st.isFile()||st.nlink!==1n||st.ino===0n||st.size!==BigInt(INTENT_SIZE))return bad(-1,"INTENT_INVALID");
+ const identity=fileIdentity(st);
+ const read=readJournal(p,identity,INTENT_SIZE);
+ if(!read.ok)return bad(read.evidence===-1?-1:0,"INTENT_UNREADABLE");
+ const parsed=observeHostIO(()=>JSON.parse(read.raw.toString("utf8")));
+ if(!parsed.ok||!parsed.value||typeof parsed.value!=="object")return bad(-1,"INTENT_CORRUPT");
+ const v=parsed.value;
+ if(v.schema!=="owner-intent-v1"||![1,2,3,4].includes(v.state)||!i32(v.epoch)||
+    !Number.isSafeInteger(v.sequence)||v.sequence<0||!i32(v.stage)||v.stage>7||
+    typeof v.store!=="string"||typeof v.issuer!=="string"||typeof v.digest!=="string")
+  return bad(-1,"INTENT_CORRUPT");
+ const encoded=encodeIntent(v);
+ if(!encoded.bytes.equals(read.raw))return bad(-1,"INTENT_CORRUPT");
+ return Object.freeze({present:true,integrity:1,state:v.state,binding:1,digest:v.digest,identity,
+  payload:v,reason:v.state===1?"INTENT_CLEAN":v.state===2?"INTENT_IN_FLIGHT":"INTENT_REFUSED"});
+}
+function writeIntent(ledgerPath,prior,next,create=false){
+ const p=intentPath(ledgerPath);
+ const encoded=encodeIntent(next);
+ const flags=create?constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL:constants.O_WRONLY;
+ const opened=observeHostIO(()=>openSync(p,flags|(constants.O_NOFOLLOW??0),0o600));
+ if(!opened.ok)return 0;
+ const intentFd=opened.value;
+ const st=observeHostIO(()=>fstatSync(intentFd,{bigint:true}));
+ let result=0;
+ if(st.ok&&st.value.isFile()&&st.value.nlink===1n&&
+    (create||(prior&&fileIdentity(st.value)===prior.identity))){
+  const wr=observeHostIO(()=>writeSync(intentFd,encoded.bytes,0,INTENT_SIZE,0));
+  if(wr.ok&&wr.value===INTENT_SIZE){
+   const sy=observeHostIO(()=>fsyncSync(intentFd));
+   if(sy.ok)result=1;
+  }else if(wr.ok)result=-1;
+ }else result=-1;
+ const cl=observeHostIO(()=>closeSync(intentFd));
+ if(!cl.ok)return 0;
+ if(result!==1)return result;
+ const saved=readIntent(ledgerPath);
+ if(saved.integrity!==1||saved.digest!==encoded.digest||saved.identity!==fileIdentity(st.value))
+  return saved.integrity===-1?-1:0;
+ return 1;
+}
+function intentTransition(ledgerPath,prior,state,epoch,stage){
+ if(!prior||prior.integrity!==1)return 0;
+ const p=prior.payload;
+ if(p.sequence>=Number.MAX_SAFE_INTEGER)return -1;
+ return writeIntent(ledgerPath,prior,{...p,state,epoch:i32(epoch)?epoch:p.epoch,stage,sequence:p.sequence+1});
+}
+function intentBinding(it,store,issuer){
+ if(it.integrity!==1)return it.integrity;
+ return it.payload.store===store&&it.payload.issuer===issuer?1:-1;
+}
+function markIntentRefusal(ledgerPath,epoch,stage,evidence){
+ const it=readIntent(ledgerPath);
+ if(it.integrity!==1)return it.integrity===-1?-1:0;
+ const state=it.state===4||evidence===-1?4:3;
+ if(it.state===state)return 1;
+ return intentTransition(ledgerPath,it,state,epoch,stage);
 }
 
 export const JOURNAL_GENESIS_HASH=origin;
@@ -491,6 +646,15 @@ export function recoverJournalWal(input,options={}){
  const res=evaluateJournalWalBytes(raw,options?.expectedCount,options?.expectedTail);
  let refusalPersisted=false,lockdown=false,refusalDigest="";
  if(res.lockdownRequired===-1&&typeof options?.ledgerFile==="string"&&isAbsolute(options.ledgerFile)&&options.ledgerFile.length<=4096){
+  const recoveryEpoch=i32(options.epoch)?options.epoch:0;
+  const priorIntent=readIntent(options.ledgerFile);
+  let armed=0;
+  if(priorIntent.present)armed=markIntentRefusal(options.ledgerFile,recoveryEpoch,4,-1);
+  else if(priorIntent.reason==="INTENT_MISSING"){
+   const ledger=observeHostIO(()=>lstatSync(options.ledgerFile,{bigint:true,throwIfNoEntry:false}));
+   if(ledger.ok&&!ledger.value)
+    armed=writeIntent(options.ledgerFile,null,{state:4,epoch:recoveryEpoch,sequence:1,stage:4,store:"",issuer:""},true);
+  }
   const w=writeRefusalMarker(options.ledgerFile,4,-1,integer(options.epoch)?options.epoch:0,"JOURNAL_WAL_"+res.reason,1,"");
   refusalPersisted=w.persisted;
   lockdown=w.lockdown;
@@ -526,7 +690,7 @@ const accessPorts=new WeakMap();
 const facts=["owner","allocation","generation","op","grant","complete","current","authoritative","applicable","effectAuth"];
 const withheld=Object.freeze({entitlement:0,permission:0,memory:0,exit:-1,reason:"UNVERIFIED"});
 const unverifiedPolicy=Object.freeze({...withheld,policyEvidence,reason:"POLICY",cleanup:"NONE"});
-const blockedPort=Object.freeze({inspect:()=>unverifiedPolicy,cancel:()=>unverifiedPolicy,run:()=>unverifiedPolicy,
+const blockedPort=Object.freeze({journalLifecycle:()=>Object.freeze({CREATE:lifecycleOutcome(1,0)}),inspect:()=>unverifiedPolicy,cancel:()=>unverifiedPolicy,run:()=>unverifiedPolicy,
  close:()=>unverifiedPolicy,decide:()=>unverifiedPolicy,lastJournalOutcome:()=>unverifiedJournalOutcome});
 const blockedOwner=Object.freeze({handle:()=>unverifiedPolicy,consume:()=>-1,anchor:()=>unverifiedPolicy,close:()=>-1,
  lastJournalOutcome:()=>journalStageOutcome(1,0,"JOURNAL_CREATE")});
@@ -541,6 +705,7 @@ export function createAccessPort(file,profile,previous) {
   run:ledger.run,
   close:ledger.close,
   lastJournalOutcome:ledger.lastJournalOutcome,
+  journalLifecycle:ledger.journalLifecycle,
   decide(owner,request,evidence) {
    if(!endpoints.has(owner))return withheld;
    return endpoints.get(owner)(request,evidence,ledger);
@@ -548,6 +713,39 @@ export function createAccessPort(file,profile,previous) {
  });
  accessPorts.set(port,{endpoints,ledger});
  return port;
+}
+
+// Real caller boundary: only an exact +1 from the caller and the current
+// durable ledger state can release a synchronous effect.
+export function runOwnerCallerK3(port,raw,effect){
+ const account=accessPorts.get(port);
+ const caller=strictK3(raw);
+ if(!account||typeof effect!=="function"||isProxy(effect)){
+  const evidence=caller===-1?-1:0;
+  return Object.freeze({exit:-1,evidence,reason:evidence===-1?"CALLER_DENIED":"CALLER_UNKNOWN"});
+ }
+ const result=account.ledger.scope(4,()=>{
+  const evidence=account.ledger.callerAdmission(raw);
+  if(evidence!==1)return Object.freeze({exit:-1,evidence:strictK3(evidence),
+   reason:evidence===-1?"CALLER_DENIED":"CALLER_UNKNOWN"});
+  const performed=observeHostIO(effect);
+  if(!performed.ok){
+   account.ledger.failScope();
+   return Object.freeze({exit:-1,evidence:0,reason:"CALLER_EFFECT_UNKNOWN"});
+  }
+  return Object.freeze({exit:1,evidence:1,reason:"CALLER_VERIFIED",value:performed.value});
+ },()=>{
+  const evidence=account.ledger.callerAdmission(raw);
+  return Object.freeze({exit:-1,evidence:evidence===-1?-1:0,
+   reason:evidence===-1?"CALLER_DENIED":"CALLER_UNKNOWN"});
+ });
+ return result;
+}
+
+export function verifyJournalOutcome(path,anchor){
+ if(!receipts.has(anchor))return lifecycleOutcome(4,0);
+ const observed=observeHostIO(()=>receipts.get(anchor)(path));
+ return lifecycleOutcome(4,observed.ok?observed.value:0);
 }
 
 // A private controller may compare one pending reservation with one
@@ -610,24 +808,62 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
  if(!binding)return blockedOwner;
  const account=binding.ledger.inspect();
  if(account.exit!==1||account.epoch!==epoch)return blockedOwner;
- const opened=observeHostIO(()=>openSync(path,"ax+",0o600));
- if(!opened.ok)return blockedOwner;
- const fd=opened.value;
- const connected=observeHostIO(()=>binding?.ledger.bind(path,epoch,allocId,fd)??unbound);
- if(!connected.ok){
-  observeHostIO(()=>closeSync(fd));
-  return blockedOwner;
+ let createdFd=null;
+ const creation=binding.ledger.scope(1,()=>{
+  const opened=observeHostIO(()=>openSync(path,"ax+",0o600));
+  if(!opened.ok){
+   return {ok:false,outcome:lifecycleOutcome(1,0)};
+  }
+  createdFd=opened.value;
+  const connected=observeHostIO(()=>binding?.ledger.bind(path,epoch,allocId,createdFd)??unbound);
+  if(!connected.ok){
+   binding.ledger.failScope();
+   const closeResult=observeHostIO(()=>closeSync(createdFd));
+   createdFd=null;
+   return {ok:false,outcome:binding.ledger.noteLifecycle(1,0),close:lifecycleOutcome(5,closeResult.ok?1:0)};
+  }
+  if(connected.value===unbound){
+   return {ok:true,value:connected.value,outcome:lifecycleOutcome(1,0)};
+  }
+  return {ok:true,value:connected.value,outcome:binding.ledger.noteLifecycle(1,1)};
+ },()=>null);
+ if(!creation||!creation.ok){
+  if(createdFd!==null)observeHostIO(()=>closeSync(createdFd));
+  const outcome=creation?.outcome??lifecycleOutcome(1,0);
+  return Object.freeze({...blockedOwner,journalLifecycle:()=>Object.freeze({CREATE:outcome})});
  }
- const rawJournal=connected.value;
+ const fd=createdFd;
+ const rawJournal=creation.value;
  const journal=Object.freeze({
-  begin:()=>journalOutcome(()=>rawJournal.begin(),-1),
-  verify:(...args)=>journalOutcome(()=>rawJournal.verify(...args),0),
-  append:(...args)=>journalOutcome(()=>rawJournal.append(...args),-1),
+  begin:()=>{
+   const out=binding.ledger.scope(2,()=>journalOutcome(()=>rawJournal.begin(),-1),()=>-1);
+   if(out!==1)binding.ledger.failScope();
+   return out;
+  },
+  verify:(...args)=>{
+   const out=binding.ledger.scope(4,()=>{
+    const value=journalOutcome(()=>rawJournal.verify(...args),0);
+    if(value===1)binding.ledger.noteLifecycle(4,1);
+    return value;
+   },()=>0);
+   return out;
+  },
+  append:(...args)=>{
+   const out=binding.ledger.scope(2,()=>journalOutcome(()=>rawJournal.append(...args),-1),()=>-1);
+   if(out!==1)binding.ledger.failScope();
+   return out;
+  },
  });
  let generation=initialGeneration,count=0,tail=origin,failed=false,closed=false;
  const fields=[...names.filter(x=>!["expectedOwner","expectedAllocation","expectedGeneration",
   "chunk","used","ceiling","active","chunks"].includes(x)),"bytes"];
  function record(o){
+  failed=true;
+  const result=recordOnce(o);
+  if(result!==1)binding.ledger.failScope();
+  return result;
+ }
+ function recordOnce(o){
   failed=true;
   if(journal.begin()!==1)return -1;
   if(count>=MAX)return -1;
@@ -646,6 +882,14 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
   return 1;
  }
  function decide(request,evidence,ledger){
+  if(closed||failed||!access.ready)return withheld;
+  return binding.ledger.scope(2,()=>decideObserved(request,evidence,ledger),()=>{
+   const state=binding.ledger.callerAdmission(0);
+   if(state===-1)return Object.freeze({...withheld,memory:-1,reason:"JOURNAL"});
+   return withheld;
+  });
+ }
+ function decideObserved(request,evidence,ledger){
   if(closed||failed||!access.ready)return withheld;
   if(!request||typeof request!=="object"||isProxy(request)||Object.getPrototypeOf(request)!==Object.prototype
     ||Reflect.ownKeys(request).length!==fields.length)return withheld;
@@ -671,12 +915,14 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
   const nextGeneration=ownerPolicy.gate.ownerNextGeneration(o.owner,epoch,o.allocation,allocId,generation,generation,1);
   if(!integer(nextGeneration)||nextGeneration<=generation)return withheld;
   const {tokens,entitlement,permission}=authorityFor(evidence,o);
-  if(permission!==1||entitlement!==1||!ledger)return Object.freeze({...withheld,entitlement,permission});
+  const caller=hostGate("hostFailureCombineK3",strictK3(entitlement),strictK3(permission));
+  if(caller!==1||!ledger)return Object.freeze({...withheld,entitlement,permission});
   // Journal readback precedes the debit. A failed check cannot issue a ticket.
   failed=true;
   const observed=journal.verify(count,tail);
-  if(!witness.ready||witness.gate.ownerWitnessExit(observed)!==1)
-   return Object.freeze({...withheld,memory:observed,reason:"JOURNAL"});
+  const admitted=ledger.callerAdmission(observed);
+  if(admitted!==1||!witness.ready||witness.gate.ownerWitnessExit(observed)!==1)
+   return Object.freeze({...withheld,memory:admitted!==1?admitted:0,reason:"JOURNAL"});
   const ticket=ledger.reserve(o,figures=>{
    const inputs={...o,...figures};
    // The single ticket covers only its exact byte extent. Ask the same
@@ -715,16 +961,26 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
   close(){
    if(closed)return -1;
    closed=true;
+   let attempted=false,closeResult=-1;
    function closeFd(){
     if(!observeHostIO(()=>closeSync(fd)).ok)return -1;
     return 1;
    }
-   if(closeFd()!==1){
-    binding.ledger.persistRefusal(5,0,"JOURNAL_CLOSE");
-    return -1;
-   }
-   return 1;
+   const closeOnce=()=>{
+    if(attempted)return closeResult;
+    attempted=true;
+    closeResult=closeFd();
+    binding.ledger.noteLifecycle(5,closeResult===1?1:0);
+    if(closeResult!==1)binding.ledger.persistRefusal(5,0,"JOURNAL_CLOSE");
+    return closeResult;
+   };
+   const result=binding.ledger.scope(5,closeOnce,()=>-1,false,true);
+   // Releasing a descriptor is cleanup. It never clears a retained refusal.
+   if(!attempted)return closeOnce();
+   return result===1&&closeResult===1?1:-1;
   },
+  closeOutcome(){return this.close()===1?lifecycleOutcome(5,1):lifecycleOutcome(5,0);},
+  journalLifecycle:binding.ledger.journalLifecycle,
   lastJournalOutcome:binding.ledger.lastJournalOutcome
  });
  if(binding)binding.endpoints.set(owner,decide);
@@ -738,7 +994,13 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
 const i32=x=>Number.isSafeInteger(x)&&!Object.is(x,-0)&&x>=0&&x<=2147483647;
 const refuse=(reason,cleanup="NONE",memory=0)=>Object.freeze({exit:-1,memory,reason,cleanup});
 const unknown=refuse("UNVERIFIED");
-const inactive=Object.freeze({withholdCopy:()=>unknown,beginReview:()=>missingReview,finishReview:()=>0,bind:()=>unbound,inspect:()=>unknown,reserve:()=>unknown,run:()=>unknown,
+const inactive=Object.freeze({
+ scope:(stage,operation,fallback)=>fallback(),
+ noteLifecycle:(stage,observed)=>lifecycleOutcome(stage,observed),
+ journalLifecycle:()=>Object.freeze({}),
+ callerAdmission:raw=>strictK3(raw)===-1?-1:0,
+ failScope:()=>{},
+ withholdCopy:()=>unknown,beginReview:()=>missingReview,finishReview:()=>0,bind:()=>unbound,inspect:()=>unknown,reserve:()=>unknown,run:()=>unknown,
  cancel:()=>unknown,close:()=>unknown,persistRefusal:()=>unverifiedJournalOutcome,lastJournalOutcome:()=>unverifiedJournalOutcome});
 
 const unavailableWindow=()=>false;
@@ -988,7 +1250,7 @@ function journalSetK3(db) {
  return evidence;
 }
 
-function connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember,persistRefusal){
+function connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember,persistRefusal,noteLifecycle){
  if(status()!==1||!isAbsolute(path)||path.length>4096)return unbound;
  const info=metadata(path);
  const fdStat=observeHostIO(()=>fstatSync(fd,{bigint:true}));
@@ -1060,10 +1322,12 @@ function connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember
    persistRefusal(2,0,"JOURNAL_WRITE");
    return -1;
   }
+  noteLifecycle(2,1);
   if(!observeHostIO(()=>fsyncSync(fd)).ok){
    persistRefusal(3,0,"JOURNAL_SYNC");
    return -1;
   }
+  noteLifecycle(3,1);
   const next=readJournal(path,info.identity,a.bytes+b.length);
   if(!next.ok||sameSha256Hex(hash(next.raw),expected)!==1){
    persistRefusal(4,next.ok?-1:next.evidence,"JOURNAL_VERIFY_AFTER");
@@ -1195,7 +1459,7 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
  const {gate}=policy;
  const withinWindow=controllerWindow(expires,previous+1);
  if(!withinWindow()||gate.ownerProfileK3(page,cap,applicable,outside,slots,measured)!==1)return inactive;
- const restartGate=evaluateRestartRefusal(file);
+ const restartGate=previous===0?evaluateRestartRefusal(file):combinedRestart(file,true);
  if(restartGate.exit!==1){
   const refusedRestart=refuse("RESTART_REFUSED","HELD",restartGate.evidence);
   return Object.freeze({...inactive,inspect:()=>refusedRestart,lastJournalOutcome:()=>restartGate});
@@ -1207,7 +1471,7 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   return observeHostIO(()=>closeSync(opened.value)).ok;
  }
  if(previous===0){
-  if(pairRoom()!==1||existsSync(file)||existsSync(issuer)||existsSync(checkpoint))return inactive;
+  if(pairRoom()!==1||existsSync(file)||existsSync(issuer)||existsSync(checkpoint)||existsSync(intentPath(file)))return inactive;
   if(!createEmpty(checkpoint)||!createEmpty(issuer)||!createEmpty(file))return inactive;
  }
  const budgetFile=ledgerFile(file,previous===0),issuerFile=ledgerFile(issuer,previous===0);
@@ -1215,6 +1479,10 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
  const recordFile=ledgerFile(checkpoint,previous===0);
  if(recordFile.evidence!==1)return inactive;
  const store=budgetFile.identity,external=issuerFile.identity;
+ if(previous===0){
+  const createdIntent=writeIntent(file,null,{state:1,epoch:0,sequence:0,stage:1,store,issuer:external},true);
+  if(createdIntent!==1)return inactive;
+ }
  const record=restartRecord(checkpoint,recordFile.identity,store,external);
  const known=committedPairs.get(store);
  if(!known&&pairRoom()!==1)return inactive;
@@ -1257,6 +1525,24 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
  if(witness.gate.ownerWitnessExit(paired)!==1)return abort(paired);
  const valid=witness.gate.ownerEpochK3(previous,head.epoch,1);
  if(valid!==1)return abort(valid);
+ // Recheck durable refusal and intent while holding the database write lock.
+ const lockedIntent=readIntent(file);
+ const lockedMarker=evaluateRestartRefusal(file);
+ const lockedAdmission=hostGate("hostFailureAdmissionK3",1,1,1,1,1,1,strictK3(lockedMarker.evidence),
+  lockedIntent.integrity,lockedIntent.state,intentBinding(lockedIntent,store,external));
+ if(lockedAdmission!==1){
+  if(previous===0)return abort(lockedAdmission);
+  db.exec("ROLLBACK");
+  db.close();
+  const binding=intentBinding(lockedIntent,store,external);
+  const intentReason=lockedIntent.integrity===1&&binding!==1?"INTENT_BINDING_MISMATCH":lockedIntent.reason;
+  const reason=lockedMarker.exit!==1?lockedMarker.reason:intentReason;
+  const refusedRestart=refuse("RESTART_REFUSED","HELD",lockedAdmission);
+  const outcome=Object.freeze({...lockedMarker,evidence:lockedAdmission,exit:-1,reason,
+   intentState:lockedIntent.state,intentIntegrity:lockedIntent.integrity,
+   intentDigest:lockedIntent.digest,intentReason});
+  return Object.freeze({...inactive,inspect:()=>refusedRestart,lastJournalOutcome:()=>outcome});
+ }
  // Never follow journal paths from a restored pair before checking
  // the protected predecessor. Bootstrap has no previous epoch to load.
  if(previous!==0){
@@ -1266,7 +1552,10 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   const bound=witness.gate.ownerWitnessK3(1,saved.binding,epochProof,content,paired);
   if(witness.gate.ownerWitnessExit(bound)!==1)return abort(bound);
   const openJournals=journalSetK3(db);
-  if(openJournals===-1)writeRefusalMarker(file,4,-1,head.epoch,"JOURNAL_WAL_TAMPER",1,"");
+  if(openJournals===-1){
+   markIntentRefusal(file,head.epoch,4,-1);
+   writeRefusalMarker(file,4,-1,head.epoch,"JOURNAL_WAL_TAMPER",1,"");
+  }
   const measured=[head.epoch,saved.epoch,saved.binding,content,openJournals,paired,
    same(head.journal_state,"SEALED"),equal(db.isTransaction,true),equal(withinWindow(),true)];
   if(recovery.gate.recoveryExit(...measured,valid)!==1)return abort(recovery.gate.recoveryK3(...measured));
@@ -1353,17 +1642,127 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
  // Remember refusals only. A restored path cannot revive this session.
  // A clean observation never substitutes for the next full read.
  let held=false,refusal=0;
+ let intentDepth=0,durableRefusal=false,scopeFailed=false;
+ let armedDigest="";
+ const intentIdentity=lockedIntent.identity;
+ const lifecycle=new Map();
+ function noteLifecycle(stageCode,observed){
+  const out=lifecycleOutcome(stageCode,observed);
+  if(stageCode>=1&&stageCode<=5){
+   const prior=lifecycle.get(stageCode);
+   // A recorded lifecycle failure remains visible for this controller.
+   if(!prior||prior.evidence===1)lifecycle.set(stageCode,out);
+   else if(prior.evidence===0&&out.evidence===-1)lifecycle.set(stageCode,out);
+  }
+  return out;
+ }
+ function lifecycleSnapshot(){
+  const result={};
+  for(let stage=1;stage<=5;stage++){
+   result[JOURNAL_STAGES[stage]]=lifecycle.get(stage)??Object.freeze({
+    stage:JOURNAL_STAGES[stage],stageCode:stage,evidence:0,exit:-1,
+    reasonCode:stage*10+2,reason:JOURNAL_STAGES[stage]+"_NOT_OBSERVED"});
+  }
+  return Object.freeze(result);
+ }
+ function lifecycleEvidence(){
+  let result=1;
+  for(const out of lifecycle.values())result=hostGate("hostFailureCombineK3",result,out.evidence);
+  return result;
+ }
+ function currentIntent(){
+  const it=readIntent(file);
+  if(it.integrity!==1)return it;
+  const binding=it.identity===intentIdentity?intentBinding(it,store,external):-1;
+  return binding===1?it:Object.freeze({...it,binding:-1});
+ }
+ function intentLiveEvidence(){
+  const it=currentIntent();
+  if(intentDepth>0){
+   if(it.integrity===1&&it.binding===1&&it.state===2&&it.digest===armedDigest&&!durableRefusal)return 1;
+   if(it.integrity===-1||it.binding===-1||it.state===4)return -1;
+   return 0;
+  }
+  return hostGate("hostFailureIntentK3",it.integrity,it.state,it.binding);
+ }
+ function controllerEpoch(){
+  if(closed)return 0;
+  const observed=observeHostIO(()=>db.prepare("SELECT epoch FROM issuer.head WHERE id=1").get());
+  if(!observed.ok||!observed.value)return 0;
+  return observed.value.epoch===epoch?1:-1;
+ }
+ function durableScope(stage,operation,fallback,cleanup=false,allowClosed=false){
+  if(intentDepth>0){
+   if(durableRefusal&&!cleanup)return fallback();
+   return operation();
+  }
+  if(durableRefusal){
+   if(cleanup)return operation();
+   return fallback();
+  }
+  // A fenced controller cannot arm or clear the successor's intent.
+  const current=controllerEpoch();
+  if(current!==1&&!(allowClosed&&closed)){
+   // Preserve the existing refusal response without granting any new effect.
+   return staleOperation(operation,fallback,cleanup);
+  }
+  const before=currentIntent();
+  const arm=hostGate("hostFailureArmK3",before.integrity,before.state,before.binding);
+  if(arm!==1){
+   if(cleanup)return operation();
+   return fallback();
+  }
+  const armed=intentTransition(file,before,2,epoch,stage);
+  if(armed!==1){
+   stopped=true;storeEvidence=armed===-1?-1:0;
+   return fallback();
+  }
+  const active=currentIntent();
+  if(active.integrity!==1||active.binding!==1||active.state!==2){
+   stopped=true;storeEvidence=0;
+   return fallback();
+  }
+  armedDigest=active.digest;
+  intentDepth=1;scopeFailed=false;
+  const result=observeHostIO(operation);
+  intentDepth=0;
+  if(!result.ok){
+   stopped=true;ioFailed=true;storeEvidence=0;
+   return fallback();
+  }
+  if(durableRefusal||scopeFailed)return result.value;
+  const after=currentIntent();
+  const completed=after.integrity===1&&after.digest===armedDigest?1:0;
+  const clear=hostGate("hostFailureClearK3",after.integrity,after.state,after.binding,completed,1);
+  const cleared=clear===1?intentTransition(file,after,1,epoch,stage):clear;
+  armedDigest="";
+  if(cleared!==1){
+   stopped=true;storeEvidence=cleared===-1?-1:0;
+   return fallback();
+  }
+  return result.value;
+ }
+ function staleOperation(operation,fallback,cleanup){
+  // A fenced controller may only report the refusal produced by its existing
+  // epoch checks. It must not write a journal or clear a successor's intent.
+  if(controllerEpoch()!==-1)return fallback();
+  return operation();
+ }
  function persistRefusal(stageCode,evidence,reason){
   const needGate=journalPolicy.ready?journalPolicy.gate.journalRefusalGateK3(stageCode,evidence):-1;
   if(needGate===1){
    lastJournal=journalStageOutcome(stageCode,1,"OK",false,lockdown);
    return lastJournal;
   }
+  durableRefusal=true;
+  noteLifecycle(stageCode,evidence);
+  const refusalStage=Number.isInteger(stageCode)&&stageCode>=1&&stageCode<=7?stageCode:6;
+  const intentRecorded=markIntentRefusal(file,epoch,refusalStage,strictK3(evidence));
   const w=writeRefusalMarker(file,stageCode,evidence,epoch,reason,1,"");
   const combined=journalPolicy.ready?journalPolicy.gate.journalRefusalPersistenceK3(evidence,w.persistObserved,w.markerVerified):-1;
   refusal=held?witness.gate.ownerWitnessK3(1,refusal,combined,1,1):combined;
   held=true;
-  if(w.lockdown){
+  if(w.lockdown||intentRecorded!==1){
    lockdown=true;
    stopped=true;
    storeEvidence=-1;
@@ -1391,8 +1790,9 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   if(!observeHostIO(()=>{db.exec("BEGIN IMMEDIATE");}).ok)return 0;
   const paired=status();
   const observed=paired===1?group():paired;
+  const intent=intentLiveEvidence();
   observeHostIO(()=>db.exec("ROLLBACK"));
-  return observed;
+  return hostGate("hostFailureCombineK3",strictK3(observed),intent);
  }
  // Lock both stores and recheck their evidence before changing either one.
  // Never save a digest over an already divergent pair.
@@ -1401,7 +1801,7 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   if(!observeHostIO(()=>{db.exec("BEGIN IMMEDIATE");}).ok)return false;
   // Check the proposed anchors after a legitimate append and before commit.
   // Only quarantine and untouched cancellation may bypass this last check.
-  if(status(phase)!==1||mutate()!==true||proof.persist()!==1||
+  if(status(phase)!==1||(needsWindow!==false&&intentLiveEvidence()!==1)||mutate()!==true||proof.persist()!==1||
      (needsWindow!==false&&(group()!==1||!withinWindow()))){
    observeHostIO(()=>db.exec("ROLLBACK"));
    return false;
@@ -1416,7 +1816,7 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
  const fresh=()=>!lockdown&&status()===1&&withinWindow();
  function bind(path,claimed,allocation,fd){
   if(!fresh()||claimed!==epoch)return unbound;
-  return connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember,persistRefusal);
+  return connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember,persistRefusal,noteLifecycle);
  }
  function inspect(){
   const observed=status();
@@ -1573,7 +1973,8 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   if(access.gate.memoryEffectExitK3(...tokens,1)!==1)return pending(0);
   const journals=beforeDispatch();
   if(stopped)return storageRefusal();
-  if(journals!==1)return pending(journals);
+  const dispatchAdmission=callerAdmission(journals);
+  if(dispatchAdmission!==1)return pending(dispatchAdmission);
   if(!current()||!withinWindow()){
    if(stopped)return storageRefusal();
    return pending(held?refusal:0);
@@ -1586,7 +1987,12 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   if(closed)return -1;
   closed=true;
   const result=observeHostIO(()=>db.close());
-  if(!result.ok)return -1;
+  if(!result.ok){
+   noteLifecycle(5,0);
+   durableRefusal=true;
+   markIntentRefusal(file,epoch,5,0);
+   return -1;
+  }
   return 1;
  }
  // An interrupted host operation may have changed durable state. Fence this
@@ -1603,11 +2009,41 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
    return fallback;
   };
  }
+ function scopedCall(stage,operation,fallback,cleanup=false){
+  return (...args)=>{
+   if(ioFailed||closed||lockdown)return operation(...args);
+   return durableScope(stage,()=>operation(...args),()=>stopped?storageFallback(fallback):fallback,cleanup);
+  };
+ }
+ function storageFallback(fallback){
+  return fallback===unknown?storageRefusal():fallback;
+ }
+ function callerAdmission(raw){
+  const caller=strictK3(raw);
+  if(closed||stopped||lockdown||ioFailed){
+   const state=storeEvidence===-1||lockdown?-1:0;
+   return hostGate("hostFailureCombineK3",caller,state);
+  }
+  const marker=evaluateRestartRefusal(file);
+  const it=currentIntent();
+  // Within this controller's own armed scope, the intent is expected to be
+  // in flight. Evaluate it as clean only after verifying that exact intent.
+  const own=intentDepth>0&&intentLiveEvidence()===1;
+  return hostGate("hostFailureAdmissionK3",
+   lifecycle.get(1)?.evidence??1,lifecycle.get(2)?.evidence??1,lifecycle.get(3)?.evidence??1,
+   lifecycle.get(4)?.evidence??1,lifecycle.get(5)?.evidence??1,
+   caller,strictK3(marker.evidence),it.integrity,own?1:it.state,it.binding);
+ }
  return Object.freeze({
-  bind:observeOperation(bind,unbound),inspect:observeOperation(inspect,unknown),
-  reserve:observeOperation(reserve,unknown),cancel:observeOperation(cancel,unknown),
-  run:observeOperation(run,unknown),close,beginReview:observeOperation(beginReview,missingReview),
-  finishReview:observeOperation(finishReview,0),withholdCopy:observeOperation(withholdCopy,unknown),
-  persistRefusal,lastJournalOutcome:()=>lastJournal
+  bind:observeOperation(scopedCall(1,bind,unbound),unbound),inspect:observeOperation(inspect,unknown),
+  reserve:observeOperation(scopedCall(4,reserve,unknown),unknown),
+  cancel:observeOperation(scopedCall(4,cancel,unknown,true),unknown),
+  run:observeOperation(scopedCall(4,run,unknown),unknown),close,
+  beginReview:observeOperation(scopedCall(4,beginReview,missingReview),missingReview),
+  finishReview:observeOperation(scopedCall(4,finishReview,0),0),
+  withholdCopy:observeOperation(scopedCall(4,withholdCopy,unknown,true),unknown),
+  persistRefusal,lastJournalOutcome:()=>lastJournal,
+  scope:durableScope,noteLifecycle,journalLifecycle:lifecycleSnapshot,callerAdmission,
+  failScope:()=>{scopeFailed=true;}
  });
 }

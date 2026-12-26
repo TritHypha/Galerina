@@ -1,0 +1,127 @@
+@version 1
+
+/// Slice 13: write-ahead intent, journal lifecycle, and caller admission.
+/// +1 verified, 0 unknown or withheld, -1 deny.
+/// Intent states: 1 clean, 2 armed, 3 refused with unknown evidence,
+/// 4 refused with denial. Only a clean intent permits startup or reuse.
+
+pure flow hostFailureNormalizeK3(value: Int) -> Int
+contract {
+  intent { "Preserve exact K3 values and map every malformed value to UNKNOWN." }
+  effects {}
+}
+{
+  if value == -1 { return -1 }
+  if value == 1 { return 1 }
+  return 0
+}
+
+pure flow hostFailureCombineK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine K3 evidence with DENY dominance while preserving UNKNOWN." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left != 1 { return 0 }
+  if right != 1 { return 0 }
+  return 1
+}
+
+pure flow hostFailureLifecycleK3(stage: Int, observed: Int) -> Int
+contract {
+  intent { "Return the K3 outcome of create, write, sync, verify, close, refusal persistence, or restart verification." }
+  effects {}
+}
+{
+  if stage < 1 { return -1 }
+  if stage > 7 { return -1 }
+  return hostFailureNormalizeK3(observed)
+}
+
+pure flow hostFailureReasonK3(stage: Int, observed: Int) -> Int
+contract {
+  intent { "Return a deterministic reason code: stage times ten plus one for verified, two for unknown, or three for denied." }
+  effects {}
+}
+{
+  if stage < 1 { return 0 }
+  if stage > 7 { return 0 }
+  if observed == -1 { return stage * 10 + 3 }
+  if observed == 1 { return stage * 10 + 1 }
+  return stage * 10 + 2
+}
+
+pure flow hostFailureIntentK3(integrity: Int, intentState: Int, binding: Int) -> Int
+contract {
+  intent { "Admit only a verified clean write-ahead intent bound to this ledger. Armed intent is UNKNOWN; durable refusal or conflict is DENY." }
+  effects {}
+}
+{
+  if integrity == -1 { return -1 }
+  if binding == -1 { return -1 }
+  if integrity != 1 { return 0 }
+  if binding != 1 { return 0 }
+  match intentState {
+    1 => return 1
+    2 => return 0
+    3 => return 0
+    _ => return -1
+  }
+}
+
+pure flow hostFailureAdmissionK3(created: Int, written: Int, synced: Int, verified: Int, closed: Int, caller: Int, marker: Int, integrity: Int, intentState: Int, binding: Int) -> Int
+contract {
+  intent { "Admit startup or reuse only when every lifecycle outcome, the caller, the refusal marker, and the durable intent are verified." }
+  effects {}
+}
+{
+  let lifecycle: Int = hostFailureCombineK3(hostFailureCombineK3(created, written), hostFailureCombineK3(synced, hostFailureCombineK3(verified, closed)))
+  let callerAndMarker: Int = hostFailureCombineK3(caller, marker)
+  let durable: Int = hostFailureIntentK3(integrity, intentState, binding)
+  return hostFailureCombineK3(lifecycle, hostFailureCombineK3(callerAndMarker, durable))
+}
+
+pure flow hostFailureArmK3(integrity: Int, intentState: Int, binding: Int) -> Int
+contract {
+  intent { "Allow a new write-ahead intent only from a verified clean intent." }
+  effects {}
+}
+{
+  return hostFailureIntentK3(integrity, intentState, binding)
+}
+
+pure flow hostFailureClearK3(integrity: Int, intentState: Int, binding: Int, completed: Int, refusal: Int) -> Int
+contract {
+  intent { "Clear an in-flight intent only after verified completion and only when no durable refusal was observed." }
+  effects {}
+}
+{
+  if integrity != 1 { return -1 }
+  if binding != 1 { return -1 }
+  if intentState != 2 { return -1 }
+  if refusal != 1 { return -1 }
+  if completed != 1 { return 0 }
+  return 1
+}
+
+pure flow hostFailureRecoveryK3(token: Int, digestMatch: Int, integrity: Int, intentState: Int, marker: Int) -> Int
+contract {
+  intent { "Permit explicit recovery of an armed or refused intent only with matching authority and a readable intent and marker." }
+  effects {}
+}
+{
+  if token != 1 { return -1 }
+  if digestMatch != 1 { return -1 }
+  if integrity == -1 { return -1 }
+  if marker == -1 { return -1 }
+  if integrity != 1 { return 0 }
+  if marker != 1 { return 0 }
+  match intentState {
+    2 => return 1
+    3 => return 1
+    4 => return 1
+    _ => return -1
+  }
+}
