@@ -68,8 +68,8 @@ const overrunPolicy=loadControl(new URL("../wasm/owner_overrun.wasm",import.meta
  "b22a3cd2e9a6a45abef9f9b3455d4a54a1fe9c24d09157be39d4d84db2acf0e8");
 const recovery=loadControl(new URL("../wasm/owner_recovery.wasm",import.meta.url),545,
  "b9ffa905ff91343a0cbc0215b47ff305188ebbbafe9dac78498a4de8956e3b7f");
-const journalPolicy=loadControl(new URL("../wasm/owner_journal.wasm",import.meta.url),556,
- "773c022c658c3bd92b417bf7144663361f029cb2dcf02c96183fb1f9f96b84e7");
+const journalPolicy=loadControl(new URL("../wasm/owner_journal.wasm",import.meta.url),1454,
+ "b379a8cf5f10237f6ccd0c0dc7b22fa41a0150118c7347266bddb610c8776949");
 const ledgerFilePolicy=loadControl(new URL("../wasm/owner_ledger_file.wasm",import.meta.url),166,
  "a8c7b86a20546e5444b4046a68d3d7528e6b711b38524fed72f2549508c94700");
 const hexDigestPolicy=loadControl(new URL("../wasm/hex_digest.wasm",import.meta.url),1172,
@@ -89,32 +89,178 @@ function isSha256Hex(v){
  const buf=Buffer.from(v,"utf8");
  if(buf.length>128)return false;
  const mem=new Uint8Array(hexDigestPolicy.gate.memory.buffer);
- mem.set(buf,0);
- const ok=hexDigestPolicy.gate.isLowerSha256HexK3(0,buf.length)===1;
- mem.fill(0,0,buf.length);
- return ok;
+ try {
+  mem.set(buf,0);
+  return hexDigestPolicy.gate.isLowerSha256HexK3(0,buf.length)===1;
+ } finally {
+  mem.fill(0,0,buf.length);
+ }
 }
 function sameSha256Hex(a,b){
  if(!hexDigestPolicy.ready||typeof a!=="string"||typeof b!=="string")return -1;
  const ab=Buffer.from(a,"utf8"),bb=Buffer.from(b,"utf8");
  if(ab.length>128||bb.length>128)return -1;
  const mem=new Uint8Array(hexDigestPolicy.gate.memory.buffer);
- mem.set(ab,0);mem.set(bb,128);
- const verdict=hexDigestPolicy.gate.eqSha256HexK3(0,ab.length,128,bb.length);
- mem.fill(0,0,ab.length);mem.fill(0,128,128+bb.length);
- return verdict;
+ try {
+  mem.set(ab,0);mem.set(bb,128);
+  return hexDigestPolicy.gate.eqSha256HexK3(0,ab.length,128,bb.length);
+ } finally {
+  mem.fill(0,0,ab.length);mem.fill(0,128,128+bb.length);
+ }
 }
 function sameBytes(a,b){
  if(!hexDigestPolicy.ready||!(a instanceof Uint8Array)||!(b instanceof Uint8Array))return -1;
  const mem=new Uint8Array(hexDigestPolicy.gate.memory.buffer);
  if(a.length+b.length>mem.length)return -1;
- mem.set(a,0);mem.set(b,a.length);
- const verdict=hexDigestPolicy.gate.equalBytesK3(0,a.length,a.length,b.length);
- mem.fill(0,0,a.length+b.length);
- return verdict;
+ try {
+  mem.set(a,0);mem.set(b,a.length);
+  return hexDigestPolicy.gate.equalBytesK3(0,a.length,a.length,b.length);
+ } finally {
+  mem.fill(0,0,a.length+b.length);
+ }
+}
+const JOURNAL_STAGES=Object.freeze(["","CREATE","WRITE","SYNC","VERIFY","CLOSE","REFUSAL_PERSIST","RESTART_CHECK"]);
+function journalStageOutcome(stageCode,observed,reason,refusalPersisted=false,lockdown=false){
+ const stage=JOURNAL_STAGES[stageCode]??"UNKNOWN";
+ if(!journalPolicy.ready){
+  return Object.freeze({stage,stageCode,evidence:0,exit:-1,reason:"UNVERIFIED",refusalPersisted:false,lockdown:true});
+ }
+ const evidence=journalPolicy.gate.journalStageOutcomeK3(stageCode,observed);
+ const exit=journalPolicy.gate.journalStageExitK3(stageCode,observed);
+ return Object.freeze({stage,stageCode,evidence,exit,reason,refusalPersisted,lockdown});
+}
+const unverifiedJournalOutcome=Object.freeze({stage:"RESTART_CHECK",stageCode:7,evidence:0,exit:-1,reason:"UNVERIFIED",refusalPersisted:false,lockdown:false});
+const refusalMarkerPath=ledgerPath=>ledgerPath+".refusal";
+function computeRefusalDigest(p){
+ return hash(JSON.stringify(["owner-refusal-v1",p.stage,p.stageCode,p.evidence,p.epoch,p.reason,p.active,p.clearedReason]));
+}
+function readRefusalMarker(markerPath){
+ const stObs=observeHostIO(()=>lstatSync(markerPath,{bigint:true,throwIfNoEntry:false}));
+ if(!stObs.ok)return Object.freeze({markerPresent:-1,markerReadable:0,markerValid:0,markerActive:0,digest:"",reason:"REFUSAL_STAT_ERROR"});
+ const st=stObs.value;
+ if(!st)return Object.freeze({markerPresent:0,markerReadable:1,markerValid:1,markerActive:0,digest:"",reason:"NONE"});
+ if(!st.isFile()||st.nlink!==1n||st.ino===0n||st.size===0n||st.size>4096n){
+  return Object.freeze({markerPresent:-1,markerReadable:-1,markerValid:-1,markerActive:1,digest:"",reason:"REFUSAL_FILE_INVALID"});
+ }
+ const opened=observeHostIO(()=>openSync(markerPath,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0)));
+ if(!opened.ok)return Object.freeze({markerPresent:1,markerReadable:0,markerValid:0,markerActive:1,digest:"",reason:"REFUSAL_OPEN_ERROR"});
+ const rfd=opened.value;
+ const before=observeHostIO(()=>fstatSync(rfd,{bigint:true}));
+ if(!before.ok||!before.value.isFile()||before.value.nlink!==1n||fileIdentity(before.value)!==fileIdentity(st)||before.value.size!==st.size){
+  observeHostIO(()=>closeSync(rfd));
+  return Object.freeze({markerPresent:1,markerReadable:-1,markerValid:-1,markerActive:1,digest:"",reason:"REFUSAL_IDENTITY_CONFLICT"});
+ }
+ const size=Number(st.size);
+ const buf=Buffer.alloc(size+1);
+ const rd=observeHostIO(()=>readSync(rfd,buf,0,buf.length,0));
+ const after=observeHostIO(()=>fstatSync(rfd,{bigint:true}));
+ const cl=observeHostIO(()=>closeSync(rfd));
+ if(!rd.ok||!after.ok||!cl.ok||rd.value!==size||after.value.ctimeNs!==before.value.ctimeNs){
+  return Object.freeze({markerPresent:1,markerReadable:0,markerValid:0,markerActive:1,digest:"",reason:"REFUSAL_READ_ERROR"});
+ }
+ const parsedObs=observeHostIO(()=>JSON.parse(buf.subarray(0,size).toString("utf8")));
+ if(!parsedObs.ok||!parsedObs.value||typeof parsedObs.value!=="object"||Object.getPrototypeOf(parsedObs.value)!==Object.prototype){
+  return Object.freeze({markerPresent:1,markerReadable:1,markerValid:-1,markerActive:1,digest:"",reason:"REFUSAL_CORRUPT"});
+ }
+ const p=parsedObs.value;
+ const validShape=typeof p.stage==="string"&&integer(p.stageCode)&&p.stageCode>=1&&p.stageCode<=7
+  &&(p.evidence===-1||p.evidence===0||p.evidence===1)&&i32(p.epoch)
+  &&typeof p.reason==="string"&&p.reason.length>0&&p.reason.length<=256
+  &&(p.active===0||p.active===1)&&typeof p.clearedReason==="string"&&p.clearedReason.length<=256
+  &&isSha256Hex(p.digest);
+ if(!validShape||sameSha256Hex(p.digest,computeRefusalDigest(p))!==1){
+  return Object.freeze({markerPresent:1,markerReadable:1,markerValid:-1,markerActive:1,digest:"",reason:"REFUSAL_DIGEST_MISMATCH"});
+ }
+ return Object.freeze({markerPresent:1,markerReadable:1,markerValid:1,markerActive:p.active,digest:p.digest,payload:p,reason:p.reason});
+}
+function evaluateRestartRefusal(ledgerPath){
+ const m=readRefusalMarker(refusalMarkerPath(ledgerPath));
+ const markerEv=m.payload?m.payload.evidence:-1;
+ const evidence=journalPolicy.ready?journalPolicy.gate.journalRestartGateK3(m.markerPresent,m.markerReadable,m.markerValid,m.markerActive,markerEv,0):0;
+ const exit=journalPolicy.ready?journalPolicy.gate.journalRestartExitK3(evidence):-1;
+ const reason=exit===1?"OK":(m.reason&&m.reason!=="NONE"?m.reason:"RESTART_BLOCKED");
+ return Object.freeze({
+  stage:"RESTART_CHECK",stageCode:7,evidence,exit,reason,
+  refusalPersisted:m.markerPresent===1||m.markerPresent===-1,lockdown:false,
+  markerPresent:m.markerPresent,markerValid:m.markerValid,markerActive:m.markerActive,digest:m.digest
+ });
+}
+function writeRefusalMarker(ledgerPath,stageCode,evidence,epoch,reason,active=1,clearedReason=""){
+ const markerPath=refusalMarkerPath(ledgerPath);
+ const stage=JOURNAL_STAGES[stageCode]??"UNKNOWN";
+ const safeReason=typeof reason==="string"&&reason.length>0?reason.slice(0,256):"JOURNAL_FAILURE";
+ const safeCleared=typeof clearedReason==="string"?clearedReason.slice(0,256):"";
+ const payload={stage,stageCode,evidence,epoch:i32(epoch)?epoch:0,reason:safeReason,active:active===0?0:1,clearedReason:safeCleared};
+ const digest=computeRefusalDigest(payload);
+ const buf=Buffer.from(JSON.stringify({...payload,digest})+"\n","utf8");
+ const opened=observeHostIO(()=>openSync(markerPath,constants.O_WRONLY|constants.O_CREAT|constants.O_TRUNC|(constants.O_NOFOLLOW??0),0o600));
+ let persistObserved=0;
+ if(opened.ok){
+  const rfd=opened.value;
+  const st=observeHostIO(()=>fstatSync(rfd,{bigint:true}));
+  if(!st.ok||!st.value.isFile()||st.value.nlink!==1n){
+   observeHostIO(()=>closeSync(rfd));
+   persistObserved=-1;
+  } else {
+   const wr=observeHostIO(()=>writeSync(rfd,buf,0,buf.length,0));
+   const sy=wr.ok&&wr.value===buf.length?observeHostIO(()=>fsyncSync(rfd)):unavailableIO;
+   const cl=observeHostIO(()=>closeSync(rfd));
+   if(wr.ok&&wr.value===buf.length&&sy.ok&&cl.ok){
+    persistObserved=1;
+   } else if(wr.ok&&wr.value!==buf.length){
+    persistObserved=-1;
+   } else {
+    persistObserved=0;
+   }
+  }
+ }
+ let markerVerified=0;
+ if(persistObserved===1){
+  const rb=readRefusalMarker(markerPath);
+  if(rb.markerPresent===1&&rb.markerReadable===1&&rb.markerValid===1&&rb.markerActive===payload.active&&sameSha256Hex(rb.digest,digest)===1){
+   markerVerified=1;
+  } else if(rb.markerValid===-1||rb.markerReadable===-1){
+   markerVerified=-1;
+  } else {
+   markerVerified=0;
+  }
+ }
+ const gate=journalPolicy.ready?journalPolicy.gate.journalLockdownGateK3(persistObserved,markerVerified):-1;
+ return Object.freeze({persisted:gate===1,lockdown:gate!==1,persistObserved,markerVerified,digest});
+}
+export function inspectJournalRefusal(file){
+ if(policyEvidence!==1||typeof file!=="string"||!isAbsolute(file)||file.length>4096)return unverifiedJournalOutcome;
+ return evaluateRestartRefusal(file);
+}
+export function clearJournalRefusal(file,authority){
+ if(policyEvidence!==1||!journalPolicy.ready||typeof file!=="string"||!isAbsolute(file)||file.length>4096){
+  return Object.freeze({exit:-1,evidence:0,reason:"UNVERIFIED",digest:""});
+ }
+ if(!authority||typeof authority!=="object"||isProxy(authority)||Object.getPrototypeOf(authority)!==Object.prototype){
+  return Object.freeze({exit:-1,evidence:-1,reason:"AUTHORITY_INVALID",digest:""});
+ }
+ const token=authority.token===1?1:(authority.token===-1?-1:0);
+ const expectedDigest=typeof authority.expectedDigest==="string"?authority.expectedDigest:"";
+ const reason=typeof authority.reason==="string"&&authority.reason.length>0&&authority.reason.length<=256?authority.reason:"";
+ if(reason===""||!isSha256Hex(expectedDigest)){
+  return Object.freeze({exit:-1,evidence:-1,reason:"AUTHORITY_INVALID",digest:""});
+ }
+ const m=readRefusalMarker(refusalMarkerPath(file));
+ const digestMatches=m.markerValid===1?sameSha256Hex(expectedDigest,m.digest):-1;
+ const preCheck=journalPolicy.gate.journalRecoveryClearK3(m.markerValid,m.markerActive,token,digestMatches,1);
+ if(preCheck!==1){
+  return Object.freeze({exit:-1,evidence:preCheck,reason:"RECOVERY_REFUSED",digest:m.digest});
+ }
+ const p=m.payload;
+ const w=writeRefusalMarker(file,p.stageCode,p.evidence,p.epoch,p.reason,0,reason);
+ const fsyncVerified=w.persisted?1:0;
+ const verdict=journalPolicy.gate.journalRecoveryClearK3(m.markerValid,m.markerActive,token,digestMatches,fsyncVerified);
+ return Object.freeze({exit:verdict===1?1:-1,evidence:verdict,reason:verdict===1?"CLEARED":"RECOVERY_PERSIST_FAILED",digest:w.digest});
 }
 function metadata(path) {
- const st=lstatSync(path,{bigint:true,throwIfNoEntry:false});
+ const measured=observeHostIO(()=>lstatSync(path,{bigint:true,throwIfNoEntry:false}));
+ if(!measured.ok)return {ok:false};
+ const st=measured.value;
  if(!st?.isFile()||st.nlink!==1n||st.ino===0n||st.size>BigInt(MAX*512))return {ok:false};
  return {ok:true,size:Number(st.size),identity:fileIdentity(st)};
 }
@@ -183,8 +329,9 @@ const facts=["owner","allocation","generation","op","grant","complete","current"
 const withheld=Object.freeze({entitlement:0,permission:0,memory:0,exit:-1,reason:"UNVERIFIED"});
 const unverifiedPolicy=Object.freeze({...withheld,policyEvidence,reason:"POLICY",cleanup:"NONE"});
 const blockedPort=Object.freeze({inspect:()=>unverifiedPolicy,cancel:()=>unverifiedPolicy,run:()=>unverifiedPolicy,
- close:()=>unverifiedPolicy,decide:()=>unverifiedPolicy});
-const blockedOwner=Object.freeze({handle:()=>unverifiedPolicy,consume:()=>-1,anchor:()=>unverifiedPolicy,close:()=>-1});
+ close:()=>unverifiedPolicy,decide:()=>unverifiedPolicy,lastJournalOutcome:()=>unverifiedJournalOutcome});
+const blockedOwner=Object.freeze({handle:()=>unverifiedPolicy,consume:()=>-1,anchor:()=>unverifiedPolicy,close:()=>-1,
+ lastJournalOutcome:()=>journalStageOutcome(1,0,"JOURNAL_CREATE")});
 
 export function createAccessPort(file,profile,previous) {
  if(policyEvidence!==1)return blockedPort;
@@ -195,6 +342,7 @@ export function createAccessPort(file,profile,previous) {
   cancel:ledger.cancel,
   run:ledger.run,
   close:ledger.close,
+  lastJournalOutcome:ledger.lastJournalOutcome,
   decide(owner,request,evidence) {
    if(!endpoints.has(owner))return withheld;
    return endpoints.get(owner)(request,evidence,ledger);
@@ -366,9 +514,17 @@ export function createOwner(path,epoch,allocId,initialGeneration,port){
   close(){
    if(closed)return -1;
    closed=true;
-   if(!observeHostIO(()=>closeSync(fd)).ok)return -1;
+   function closeFd(){
+    if(!observeHostIO(()=>closeSync(fd)).ok)return -1;
+    return 1;
+   }
+   if(closeFd()!==1){
+    binding.ledger.persistRefusal(5,0,"JOURNAL_CLOSE");
+    return -1;
+   }
    return 1;
-  }
+  },
+  lastJournalOutcome:binding.ledger.lastJournalOutcome
  });
  if(binding)binding.endpoints.set(owner,decide);
  return owner;
@@ -382,7 +538,7 @@ const i32=x=>Number.isSafeInteger(x)&&!Object.is(x,-0)&&x>=0&&x<=2147483647;
 const refuse=(reason,cleanup="NONE",memory=0)=>Object.freeze({exit:-1,memory,reason,cleanup});
 const unknown=refuse("UNVERIFIED");
 const inactive=Object.freeze({withholdCopy:()=>unknown,beginReview:()=>missingReview,finishReview:()=>0,bind:()=>unbound,inspect:()=>unknown,reserve:()=>unknown,run:()=>unknown,
- cancel:()=>unknown,close:()=>unknown});
+ cancel:()=>unknown,close:()=>unknown,persistRefusal:()=>unverifiedJournalOutcome,lastJournalOutcome:()=>unverifiedJournalOutcome});
 
 const unavailableWindow=()=>false;
 const clockOrigin=x=>Number.isSafeInteger(x)&&x>0;
@@ -506,17 +662,19 @@ function restartRecord(path,identity,store,external){
   if(!i32(epoch)||epoch===0||!isSha256Hex(digest))return 0;
   const prior=check();
   if(prior!==1)return prior;
-  const fd=openSync(path,constants.O_RDWR|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0));
-  const st=fstatSync(fd,{bigint:true});
-  if(!st.isFile()||st.nlink!==1n||fileIdentity(st)!==identity||st.size!==BigInt(expected.length)){
-   closeSync(fd);
+  const opened=observeHostIO(()=>openSync(path,constants.O_RDWR|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0)));
+  if(!opened.ok)return 0;
+  const pfd=opened.value;
+  const stObs=observeHostIO(()=>fstatSync(pfd,{bigint:true}));
+  if(!stObs.ok||!stObs.value.isFile()||stObs.value.nlink!==1n||fileIdentity(stObs.value)!==identity||stObs.value.size!==BigInt(expected.length)){
+   observeHostIO(()=>closeSync(pfd));
    return 0;
   }
   const next=encode(epoch,digest);
-  const written=writeSync(fd,next,0,size,0);
-  fsyncSync(fd);
-  closeSync(fd);
-  if(written!==size)return 0;
+  const written=observeHostIO(()=>writeSync(pfd,next,0,size,0));
+  const synced=written.ok&&written.value===size?observeHostIO(()=>fsyncSync(pfd)):unavailableIO;
+  const closedFd=observeHostIO(()=>closeSync(pfd));
+  if(!written.ok||written.value!==size||!synced.ok||!closedFd.ok)return 0;
   const saved=inspect(size);
   if(saved.evidence!==1)return saved.evidence;
   if(!next.equals(saved.bytes))return -1;
@@ -629,10 +787,14 @@ function journalSetK3(db) {
  return evidence;
 }
 
-function connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember){
+function connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember,persistRefusal){
  if(status()!==1||!isAbsolute(path)||path.length>4096)return unbound;
  const info=metadata(path);
- if(!info.ok||info.size!==0||fileIdentity(fstatSync(fd,{bigint:true}))!==info.identity)return unbound;
+ const fdStat=observeHostIO(()=>fstatSync(fd,{bigint:true}));
+ if(!info.ok||info.size!==0||!fdStat.ok||fileIdentity(fdStat.value)!==info.identity){
+  persistRefusal(1,0,"JOURNAL_CREATE");
+  return unbound;
+ }
  if(!commitChange("SEALED",()=>newAnchor(db,epoch,allocation,path,info.identity)))return unbound;
  const get=db.prepare(`SELECT * FROM issuer.anchors WHERE epoch=? AND allocation=?
   AND epoch=(SELECT epoch FROM issuer.head WHERE id=1)`);
@@ -647,33 +809,85 @@ function connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember
   AND epoch=(SELECT epoch FROM issuer.head WHERE id=1 AND journal_state='WRITING')
   AND (SELECT sum(bytes) FROM issuer.anchors)+?<=8388608`);
  function begin(){
-  if(status()!==1||db.isTransaction!==false)return -1;
-  if(!commitChange("SEALED",()=>mark.run(epoch).changes===1))return -1;
-  return witness.gate.ownerWitnessExit(status("WRITING"));
+  if(status()!==1||db.isTransaction!==false){
+   persistRefusal(2,0,"JOURNAL_BEGIN");
+   return -1;
+  }
+  const marked=commitChange("SEALED",()=>{
+   const r=observeHostIO(()=>mark.run(epoch));
+   return r.ok&&r.value.changes===1;
+  });
+  if(!marked){
+   persistRefusal(2,-1,"JOURNAL_BEGIN");
+   return -1;
+  }
+  const st=witness.gate.ownerWitnessExit(status("WRITING"));
+  if(st!==1)persistRefusal(2,-1,"JOURNAL_BEGIN_STATE");
+  return st;
  }
  function verify(count,digest,phase="SEALED"){
   const available=status(phase);
   if(available!==1)return available;
-  const a=get.get(epoch,allocation);
-  if(!a)return 0;
+  const rowObs=observeHostIO(()=>get.get(epoch,allocation));
+  if(!rowObs.ok||!rowObs.value){
+   persistRefusal(4,0,"JOURNAL_VERIFY_MISSING");
+   return 0;
+  }
+  const a=rowObs.value;
   const binding=a.path===path&&a.identity===info.identity?1:-1;
   return witness.gate.ownerWitnessK3(1,binding,same(count,a.count),sameSha256Hex(digest,a.digest),remember(verifyBytes(a)));
  }
  function append(count,tail,b,digest){
-  if(verify(count,tail,"WRITING")!==1||count>=MAX||b.length>512)return -1;
-  const a=get.get(epoch,allocation);
+  if(verify(count,tail,"WRITING")!==1||count>=MAX||b.length>512){
+   persistRefusal(4,-1,"JOURNAL_VERIFY_PRE_APPEND");
+   return -1;
+  }
+  const rowObs=observeHostIO(()=>get.get(epoch,allocation));
+  if(!rowObs.ok||!rowObs.value){
+   persistRefusal(4,0,"JOURNAL_VERIFY_ANCHOR");
+   return -1;
+  }
+  const a=rowObs.value;
   const before=readJournal(path,info.identity,a.bytes);
-  if(!before.ok||sameSha256Hex(hash(before.raw),a.content)!==1)return -1;
+  if(!before.ok||sameSha256Hex(hash(before.raw),a.content)!==1){
+   persistRefusal(4,before.ok?-1:before.evidence,"JOURNAL_VERIFY_BEFORE");
+   return -1;
+  }
   const expected=hash(Buffer.concat([before.raw,b]));
   const written=observeHostIO(()=>writeSync(fd,b));
-  if(!written.ok||written.value!==b.length)return -1;
-  if(!observeHostIO(()=>fsyncSync(fd)).ok)return -1;
+  if(!written.ok||written.value!==b.length){
+   persistRefusal(2,0,"JOURNAL_WRITE");
+   return -1;
+  }
+  if(!observeHostIO(()=>fsyncSync(fd)).ok){
+   persistRefusal(3,0,"JOURNAL_SYNC");
+   return -1;
+  }
   const next=readJournal(path,info.identity,a.bytes+b.length);
-  if(!next.ok||sameSha256Hex(hash(next.raw),expected)!==1)return -1;
-  const save=()=>update.run(count+1,digest,expected,next.raw.length,epoch,allocation,count,tail,a.content,info.identity,b.length).changes===1;
-  if(!commitChange("WRITING",save))return -1;
-  if(witness.gate.ownerWitnessExit(verify(count+1,digest,"WRITING"))!==1)return -1;
-  if(!commitChange("WRITING",()=>seal.run(epoch).changes===1))return -1;
+  if(!next.ok||sameSha256Hex(hash(next.raw),expected)!==1){
+   persistRefusal(4,next.ok?-1:next.evidence,"JOURNAL_VERIFY_AFTER");
+   return -1;
+  }
+  const save=()=>{
+   const r=observeHostIO(()=>update.run(count+1,digest,expected,next.raw.length,epoch,allocation,count,tail,a.content,info.identity,b.length));
+   return r.ok&&r.value.changes===1;
+  };
+  if(!commitChange("WRITING",save)){
+   persistRefusal(4,-1,"JOURNAL_ANCHOR_UPDATE");
+   return -1;
+  }
+  if(witness.gate.ownerWitnessExit(verify(count+1,digest,"WRITING"))!==1){
+   persistRefusal(4,-1,"JOURNAL_VERIFY_SEAL");
+   return -1;
+  }
+  const sealed=commitChange("WRITING",()=>{
+   const r=observeHostIO(()=>seal.run(epoch));
+   return r.ok&&r.value.changes===1;
+  });
+  if(!sealed){
+   persistRefusal(4,-1,"JOURNAL_SEAL");
+   return -1;
+  }
   return witness.gate.ownerWitnessExit(status());
  }
  return Object.freeze({begin,verify,append});
@@ -730,7 +944,9 @@ const chargedTotals="(SELECT coalesce(sum(cost),0) AS used,count(*) AS active FR
 // Bootstrap alone accepts an empty, newly created file. Repeat the same
 // storage checks before trusting either live identity.
 function ledgerFile(name,creating){
- const st=lstatSync(name,{bigint:true,throwIfNoEntry:false});
+ const stObs=observeHostIO(()=>lstatSync(name,{bigint:true,throwIfNoEntry:false}));
+ if(!stObs.ok)return {evidence:0};
+ const st=stObs.value;
  if(!ledgerFilePolicy.ready)return {evidence:0};
  const present=st!==undefined&&st!==null;
  const isFile=present&&st.isFile()?1:0;
@@ -778,12 +994,20 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
  const {gate}=policy;
  const withinWindow=controllerWindow(expires,previous+1);
  if(!withinWindow()||gate.ownerProfileK3(page,cap,applicable,outside,slots,measured)!==1)return inactive;
+ const restartGate=evaluateRestartRefusal(file);
+ if(restartGate.exit!==1){
+  const refusedRestart=refuse("RESTART_REFUSED","HELD",restartGate.evidence);
+  return Object.freeze({...inactive,inspect:()=>refusedRestart,lastJournalOutcome:()=>restartGate});
+ }
  const issuer=file+".issuer",checkpoint=file+".recovery";
+ function createEmpty(target){
+  const opened=observeHostIO(()=>openSync(target,"wx",0o600));
+  if(!opened.ok)return false;
+  return observeHostIO(()=>closeSync(opened.value)).ok;
+ }
  if(previous===0){
   if(pairRoom()!==1||existsSync(file)||existsSync(issuer)||existsSync(checkpoint))return inactive;
-  closeSync(openSync(checkpoint,"wx",0o600));
-  closeSync(openSync(issuer,"wx",0o600));
-  closeSync(openSync(file,"wx",0o600));
+  if(!createEmpty(checkpoint)||!createEmpty(issuer)||!createEmpty(file))return inactive;
  }
  const budgetFile=ledgerFile(file,previous===0),issuerFile=ledgerFile(issuer,previous===0);
  if(budgetFile.evidence!==1||issuerFile.evidence!==1)return inactive;
@@ -917,17 +1141,41 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   stopped=true;
   return storeEvidence;
  }
+ let lockdown=false,lastJournal=restartGate;
  function storageRefusal(){
+  if(lockdown)return refuse("LOCKDOWN","HELD",-1);
   if(storeEvidence===-1)return refuse("DIVERGENCE","HELD",-1);
   return refuse("UNVERIFIED","HELD",0);
  }
  // Remember refusals only. A restored path cannot revive this session.
  // A clean observation never substitutes for the next full read.
  let held=false,refusal=0;
+ function persistRefusal(stageCode,evidence,reason){
+  const needGate=journalPolicy.ready?journalPolicy.gate.journalRefusalGateK3(stageCode,evidence):-1;
+  if(needGate===1){
+   lastJournal=journalStageOutcome(stageCode,1,"OK",false,lockdown);
+   return lastJournal;
+  }
+  const w=writeRefusalMarker(file,stageCode,evidence,epoch,reason,1,"");
+  const combined=journalPolicy.ready?journalPolicy.gate.journalRefusalPersistenceK3(evidence,w.persistObserved,w.markerVerified):-1;
+  refusal=held?witness.gate.ownerWitnessK3(1,refusal,combined,1,1):combined;
+  held=true;
+  if(w.lockdown){
+   lockdown=true;
+   stopped=true;
+   storeEvidence=-1;
+   refusal=-1;
+   lastJournal=journalStageOutcome(6,w.persistObserved===-1?-1:0,"REFUSAL_PERSIST_LOCKDOWN",false,true);
+   return lastJournal;
+  }
+  lastJournal=journalStageOutcome(stageCode,combined,reason,true,false);
+  return lastJournal;
+ }
  function remember(observed){
   if(witness.gate.ownerWitnessExit(observed)===1)return 1;
   refusal=held?witness.gate.ownerWitnessK3(1,refusal,observed,1,1):observed;
   held=true;
+  if(observed===-1)persistRefusal(4,-1,"JOURNAL_VERIFY");
   return refusal;
  }
  function group(){
@@ -936,36 +1184,36 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   return observed;
  }
  function beforeDispatch(){
-  if(closed||stopped||db.isTransaction!==false)return 0;
-  db.exec("BEGIN IMMEDIATE");
+  if(closed||stopped||lockdown||db.isTransaction!==false)return 0;
+  if(!observeHostIO(()=>{db.exec("BEGIN IMMEDIATE");}).ok)return 0;
   const paired=status();
   const observed=paired===1?group():paired;
-  db.exec("ROLLBACK");
+  observeHostIO(()=>db.exec("ROLLBACK"));
   return observed;
  }
  // Lock both stores and recheck their evidence before changing either one.
  // Never save a digest over an already divergent pair.
  function commitChange(phase,mutate,needsWindow=true){
-  if(closed||stopped||db.isTransaction!==false)return false;
-  db.exec("BEGIN IMMEDIATE");
+  if(closed||stopped||lockdown||db.isTransaction!==false)return false;
+  if(!observeHostIO(()=>{db.exec("BEGIN IMMEDIATE");}).ok)return false;
   // Check the proposed anchors after a legitimate append and before commit.
   // Only quarantine and untouched cancellation may bypass this last check.
   if(status(phase)!==1||mutate()!==true||proof.persist()!==1||
      (needsWindow!==false&&(group()!==1||!withinWindow()))){
-   db.exec("ROLLBACK");
+   observeHostIO(()=>db.exec("ROLLBACK"));
    return false;
   }
   const saved=proof.commit(epoch,record);
   if(witness.gate.ownerWitnessExit(saved)===1)return true;
-  db.exec("ROLLBACK");
+  observeHostIO(()=>db.exec("ROLLBACK"));
   stopped=true;
   storeEvidence=saved;
   return false;
  }
- const fresh=()=>status()===1&&withinWindow();
+ const fresh=()=>!lockdown&&status()===1&&withinWindow();
  function bind(path,claimed,allocation,fd){
   if(!fresh()||claimed!==epoch)return unbound;
-  return connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember);
+  return connectJournal(db,epoch,status,commitChange,path,allocation,fd,remember,persistRefusal);
  }
  function inspect(){
   const observed=status();
@@ -1143,7 +1391,7 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
  let ioFailed=false;
  function observeOperation(operation,fallback){
   return (...args)=>{
-   if(ioFailed||closed)return fallback;
+   if(ioFailed||closed||lockdown)return lockdown&&fallback===unknown?storageRefusal():fallback;
    const result=observeHostIO(()=>operation(...args));
    if(result.ok)return result.value;
    stopped=true;
@@ -1156,6 +1404,7 @@ function openLedgerObserved(file,profile,previous,observeOpened) {
   bind:observeOperation(bind,unbound),inspect:observeOperation(inspect,unknown),
   reserve:observeOperation(reserve,unknown),cancel:observeOperation(cancel,unknown),
   run:observeOperation(run,unknown),close,beginReview:observeOperation(beginReview,missingReview),
-  finishReview:observeOperation(finishReview,0),withholdCopy:observeOperation(withholdCopy,unknown)
+  finishReview:observeOperation(finishReview,0),withholdCopy:observeOperation(withholdCopy,unknown),
+  persistRefusal,lastJournalOutcome:()=>lastJournal
  });
 }

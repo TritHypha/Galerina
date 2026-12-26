@@ -1,7 +1,9 @@
 @version 1
 
-/// Owner journal anchor bounds and journal-set accumulation policy.
-/// Keeps transaction, row-count, per-anchor byte, and total-byte caps in Fungi.
+/// Owner journal anchor bounds, journal-set accumulation, lifecycle failure
+/// classification, and durable restart-blocking refusal policy.
+/// Keeps transaction, row-count, per-anchor byte, total-byte caps, and
+/// fail-closed K3 journal lifecycle / restart-refusal gates in Fungi.
 
 pure flow journalAnchorBoundsK3(
   count: Int, bytes: Int, pathLen: Int, pathValid: Int, identityValid: Int, digestsValid: Int,
@@ -59,5 +61,169 @@ contract {
   if entryEvidence == -1 { return -1 }
   if priorEvidence != 1 { return 0 }
   if entryEvidence != 1 { return 0 }
+  return 1
+}
+
+/// Normalize an observed host K3 verdict without masking UNKNOWN (0) or DENY (-1).
+pure flow journalNormalizeObservedK3(observed: Int) -> Int
+contract {
+  intent { "Preserve +1, 0, and -1 observations while mapping out-of-domain values to UNKNOWN (0)." }
+  effects {}
+}
+{
+  if observed == -1 { return -1 }
+  match observed {
+    1 => return 1
+    0 => return 0
+    _ => return 0
+  }
+}
+
+/// Classify a journal lifecycle stage observation into a strict K3 verdict.
+/// Stage codes: 1=CREATE, 2=WRITE, 3=SYNC, 4=VERIFY, 5=CLOSE,
+///              6=REFUSAL_PERSIST, 7=RESTART_CHECK.
+/// Observed codes: 1=OK, 0=UNAVAILABLE (UNKNOWN), -1=CONFLICT/TAMPER (DENY).
+pure flow journalStageOutcomeK3(stage: Int, observed: Int) -> Int
+contract {
+  intent { "Classify a closed journal lifecycle stage observation into K3 (+1/0/-1) without masking UNKNOWN or DENY." }
+  effects {}
+}
+{
+  match stage {
+    1 => return journalNormalizeObservedK3(observed)
+    2 => return journalNormalizeObservedK3(observed)
+    3 => return journalNormalizeObservedK3(observed)
+    4 => return journalNormalizeObservedK3(observed)
+    5 => return journalNormalizeObservedK3(observed)
+    6 => return journalNormalizeObservedK3(observed)
+    7 => return journalNormalizeObservedK3(observed)
+    _ => return -1
+  }
+}
+
+/// Enforcement exit for a journal lifecycle stage: both UNKNOWN (0) and DENY (-1) fail closed to -1.
+pure flow journalStageExitK3(stage: Int, observed: Int) -> Int
+contract {
+  intent { "Enforce fail-closed journal stage exit: return +1 only when stage is valid and observed is +1; otherwise -1." }
+  effects {}
+}
+{
+  let verdict: Int = journalStageOutcomeK3(stage, observed)
+  match verdict {
+    1 => return 1
+    0 => return -1
+    _ => return -1
+  }
+}
+
+/// Decide whether a durable restart-blocking refusal marker is NOT required (+1) or REQUIRED (-1).
+pure flow journalRefusalGateK3(stage: Int, observed: Int) -> Int
+contract {
+  intent { "Require durable restart-blocking refusal persistence (-1) on any non-ALLOW journal lifecycle outcome." }
+  effects {}
+}
+{
+  let exitCode: Int = journalStageExitK3(stage, observed)
+  match exitCode {
+    1 => return 1
+    _ => return -1
+  }
+}
+
+/// Decide whether durable refusal persistence succeeded (+1) or immediate in-process
+/// hard-refusal lockdown is required (-1).
+pure flow journalLockdownGateK3(persistObserved: Int, markerVerified: Int) -> Int
+contract {
+  intent { "Enter immediate in-process hard-refusal lockdown (-1) whenever persisting or verifying a refusal marker fails." }
+  effects {}
+}
+{
+  if persistObserved != 1 { return -1 }
+  if markerVerified != 1 { return -1 }
+  return 1
+}
+
+/// Combine triggering journal failure evidence with refusal persistence outcome under K3.
+/// Any refusal persistence attempt can never upgrade a failure to ALLOW (+1).
+pure flow journalRefusalPersistenceK3(priorEvidence: Int, persistObserved: Int, markerVerified: Int) -> Int
+contract {
+  intent { "Combine triggering failure evidence and refusal-persistence observation without ever upgrading to ALLOW." }
+  effects {}
+}
+{
+  if persistObserved == -1 { return -1 }
+  if markerVerified == -1 { return -1 }
+  if priorEvidence == -1 { return -1 }
+  if persistObserved != 1 { return 0 }
+  if markerVerified != 1 { return 0 }
+  if priorEvidence == 0 { return 0 }
+  return -1
+}
+
+/// Evaluate durable restart-blocking refusal marker state on startup/reopen.
+/// markerPresent: 0=absent, 1=present regular file, -1=stat conflict/symlink/hardlink
+/// markerReadable: 1=ok, 0=read error, -1=identity/tamper conflict
+/// markerValid: 1=valid schema+digest, 0=incomplete/unreadable, -1=corrupt/hash mismatch
+/// markerActive: 0=inactive/cleared, 1=active refusal blocking restart
+/// recoveryCleared: 0=not cleared, 1=explicit verified recovery clearance
+pure flow journalRestartGateK3(
+  markerPresent: Int, markerReadable: Int, markerValid: Int, markerActive: Int, markerEvidence: Int, recoveryCleared: Int,
+) -> Int
+contract {
+  intent { "Block startup whenever a durable refusal marker is active, corrupt, tampered, or unreadable, preserving K3 UNKNOWN vs DENY." }
+  effects {}
+}
+{
+  if markerPresent == -1 { return -1 }
+  if markerPresent == 0 {
+    if markerReadable != 1 { return 0 }
+    if markerValid != 1 { return 0 }
+    if markerActive != 0 { return -1 }
+    return 1
+  }
+  if markerPresent != 1 { return 0 }
+  if markerReadable == -1 { return -1 }
+  if markerValid == -1 { return -1 }
+  if markerReadable != 1 { return 0 }
+  if markerValid != 1 { return 0 }
+  if markerActive == 0 { return 1 }
+  if markerActive != 1 { return -1 }
+  if recoveryCleared == 1 { return 1 }
+  if markerEvidence == 0 { return 0 }
+  return -1
+}
+
+/// Enforcement exit for restart gate: both UNKNOWN (0) and DENY (-1) block startup (-1).
+pure flow journalRestartExitK3(restartEvidence: Int) -> Int
+contract {
+  intent { "Enforce fail-closed restart gate: admit startup (+1) only on explicit +1 evidence." }
+  effects {}
+}
+{
+  match restartEvidence {
+    1 => return 1
+    0 => return -1
+    _ => return -1
+  }
+}
+
+/// Explicit verified recovery gate for clearing a persisted restart-blocking refusal.
+pure flow journalRecoveryClearK3(
+  markerValid: Int, markerActive: Int, authorityToken: Int, digestMatches: Int, fsyncVerified: Int,
+) -> Int
+contract {
+  intent { "Permit clearing a persisted journal refusal only with valid marker, authority, digest match, and fsync readback." }
+  effects {}
+}
+{
+  if markerValid == -1 { return -1 }
+  if authorityToken == -1 { return -1 }
+  if digestMatches == -1 { return -1 }
+  if fsyncVerified == -1 { return -1 }
+  if markerValid != 1 { return 0 }
+  if markerActive != 1 { return -1 }
+  if authorityToken != 1 { return -1 }
+  if digestMatches != 1 { return -1 }
+  if fsyncVerified != 1 { return 0 }
   return 1
 }
