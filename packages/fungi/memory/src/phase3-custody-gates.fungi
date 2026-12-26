@@ -1,0 +1,484 @@
+@version 1
+
+/// Phase 3 Memory: Zero-Import WASM Custody & Qualification Gates.
+/// Covers RD-1413, RD-1414, RD-1415, RD-0606, RD-1229, RD-1306, RD-1895, RD-2073, and RD-0664.
+/// K3 contract: +1 = verified proceed, 0 = UNKNOWN (withhold and exit), -1 = DENY (exit immediately).
+/// Zero WASM imports. No cached authorization. No over-claiming of OS primitives.
+
+// ============================================================================
+// Domain 0: K3 Kleene Strong 3-Valued Logic & Composition (RD-0664)
+// ============================================================================
+
+pure flow k3Not(a: Int) -> Int
+contract {
+  intent { "Kleene strong K3 negation preserving UNKNOWN (0) and failing out-of-domain to 0." }
+  effects {}
+}
+{
+  if a == 1 { return -1 }
+  if a == -1 { return 1 }
+  return 0
+}
+
+pure flow k3And(a: Int, b: Int) -> Int
+contract {
+  intent { "Kleene strong K3 conjunction: any -1 denies, both +1 admit, otherwise UNKNOWN (0)." }
+  effects {}
+}
+{
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a != 1 { return 0 }
+  if b != 1 { return 0 }
+  return 1
+}
+
+pure flow k3Or(a: Int, b: Int) -> Int
+contract {
+  intent { "Kleene strong K3 disjunction: any +1 admits, both -1 deny, otherwise UNKNOWN (0)." }
+  effects {}
+}
+{
+  if a == 1 { return 1 }
+  if b == 1 { return 1 }
+  if a != -1 { return 0 }
+  if b != -1 { return 0 }
+  return -1
+}
+
+pure flow k3ComposeGate(a: Int, b: Int) -> Int
+contract {
+  intent { "Fail-closed gate composition preserving UNKNOWN (0) and propagating DENY (-1)." }
+  effects {}
+}
+{
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a != 1 { return 0 }
+  if b != 1 { return 0 }
+  return 1
+}
+
+pure flow k3RequirePositiveExit(verdict: Int) -> Int
+contract {
+  intent { "Normalize a K3 verdict at an exit boundary: +1 proceed, 0 withhold, -1 deny." }
+  effects {}
+}
+{
+  match verdict {
+    1 => return 1
+    0 => return 0
+    _ => return -1
+  }
+}
+
+// ============================================================================
+// Domain 1: RD-1413 Protected Input Custody Gate
+// ============================================================================
+
+pure flow rd1413ProtectedInputGateK3(
+  providerVerified: Int,
+  operationMatch: Int,
+  cachedAuth: Int,
+  permissionCurrent: Int,
+  ownerAllocIdPresent: Int,
+  evidenceFresh: Int,
+) -> Int
+contract {
+  intent { "Admit protected input only with verified provider, operation match, non-cached current grant, owner allocation id, and fresh evidence." }
+  effects {}
+}
+{
+  if cachedAuth == 1 { return -1 }
+  if providerVerified == -1 { return -1 }
+  if operationMatch == -1 { return -1 }
+  if permissionCurrent == -1 { return -1 }
+  if ownerAllocIdPresent == -1 { return -1 }
+  if evidenceFresh == -1 { return -1 }
+  if cachedAuth != 0 { return 0 }
+  if providerVerified != 1 { return 0 }
+  if operationMatch != 1 { return 0 }
+  if permissionCurrent != 1 { return 0 }
+  if ownerAllocIdPresent != 1 { return 0 }
+  if evidenceFresh != 1 { return 0 }
+  return 1
+}
+
+// ============================================================================
+// Domain 2: RD-1414 Independent Consumer-Owned Copy Ledger & Quarantine
+// ============================================================================
+
+pure flow rd1414CopyLedgerReleaseGateK3(
+  origAllocVerified: Int,
+  activeBorrowers: Int,
+  totalConsumerCopies: Int,
+  verifiedReleasedCopies: Int,
+  verifiedScrubbedCopies: Int,
+  unaccountedCopies: Int,
+) -> Int
+contract {
+  intent { "Admit original allocation release only when borrowers are drained and every consumer copy has verified release and scrub receipts." }
+  effects {}
+}
+{
+  if origAllocVerified == -1 { return -1 }
+  if origAllocVerified != 1 { return 0 }
+  if activeBorrowers < 0 { return -1 }
+  if totalConsumerCopies < 0 { return -1 }
+  if verifiedReleasedCopies < 0 { return -1 }
+  if verifiedScrubbedCopies < 0 { return -1 }
+  if unaccountedCopies < 0 { return -1 }
+  if verifiedReleasedCopies > totalConsumerCopies { return -1 }
+  if verifiedScrubbedCopies > verifiedReleasedCopies { return -1 }
+  if activeBorrowers > 0 { return -1 }
+  if unaccountedCopies > 0 { return -1 }
+  if verifiedReleasedCopies < totalConsumerCopies { return 0 }
+  if verifiedScrubbedCopies < totalConsumerCopies { return 0 }
+  return 1
+}
+
+// Reason codes:
+//   0 = CLEAN_RELEASE
+//   1 = BORROWERS_ACTIVE
+//   2 = UNACCOUNTED_COPIES_QUARANTINED
+//   3 = UNRELEASED_COPIES_QUARANTINED
+//   4 = UNSCRUBBED_COPIES_QUARANTINED
+//   5 = LEDGER_INCONSISTENT_DENY
+pure flow rd1414CopyQuarantineReason(
+  activeBorrowers: Int,
+  totalConsumerCopies: Int,
+  verifiedReleasedCopies: Int,
+  verifiedScrubbedCopies: Int,
+  unaccountedCopies: Int,
+) -> Int
+contract {
+  intent { "Classify the deterministic refusal or quarantine reason code for consumer-owned copies." }
+  effects {}
+}
+{
+  if activeBorrowers < 0 { return 5 }
+  if totalConsumerCopies < 0 { return 5 }
+  if verifiedReleasedCopies < 0 { return 5 }
+  if verifiedScrubbedCopies < 0 { return 5 }
+  if unaccountedCopies < 0 { return 5 }
+  if verifiedReleasedCopies > totalConsumerCopies { return 5 }
+  if verifiedScrubbedCopies > verifiedReleasedCopies { return 5 }
+  if activeBorrowers > 0 { return 1 }
+  if unaccountedCopies > 0 { return 2 }
+  if verifiedReleasedCopies < totalConsumerCopies { return 3 }
+  if verifiedScrubbedCopies < totalConsumerCopies { return 4 }
+  return 0
+}
+
+// Per-copy state on original allocation release:
+//   1 = RELEASED_AND_SCRUBBED
+//   2 = QUARANTINED
+pure flow rd1414CopyStateOnOrigRelease(
+  copyAccounted: Int,
+  copyReleased: Int,
+  copyScrubbed: Int,
+) -> Int
+contract {
+  intent { "Quarantine any consumer copy lacking full accounting, release, or scrub verification when original allocation releases." }
+  effects {}
+}
+{
+  if copyAccounted != 1 { return 2 }
+  if copyReleased != 1 { return 2 }
+  if copyScrubbed != 1 { return 2 }
+  return 1
+}
+
+// ============================================================================
+// Domain 3: RD-1415 & RD-0606 Authorized Output & Durable Release Receipts
+// ============================================================================
+
+pure flow rd1415AuthorizedOutputGateK3(
+  recipientVerified: Int,
+  grantCurrent: Int,
+  cachedAuth: Int,
+  epochMatched: Int,
+  flushReturnedOk: Int,
+  storageContractVerified: Int,
+  generationId: Int,
+) -> Int
+contract {
+  intent { "Admit protected output release only with verified recipient, non-cached current grant, matched epoch, verified storage contract beyond bare flush, and non-zero durable generation." }
+  effects {}
+}
+{
+  if cachedAuth == 1 { return -1 }
+  if recipientVerified == -1 { return -1 }
+  if grantCurrent == -1 { return -1 }
+  if epochMatched == -1 { return -1 }
+  if flushReturnedOk == -1 { return -1 }
+  if storageContractVerified == -1 { return -1 }
+  if generationId < 0 { return -1 }
+  if cachedAuth != 0 { return 0 }
+  if recipientVerified != 1 { return 0 }
+  if grantCurrent != 1 { return 0 }
+  if epochMatched != 1 { return 0 }
+  if flushReturnedOk != 1 { return 0 }
+  if storageContractVerified != 1 { return 0 }
+  if generationId == 0 { return 0 }
+  return 1
+}
+
+// ============================================================================
+// Domain 4: RD-1229 & RD-1306 Explicit Windows OS Qualification Gates
+// ============================================================================
+
+pure flow rd1229VirtualQueryGateK3(
+  snapshotObserved: Int,
+  expectedProtectMatch: Int,
+  claimsContinuousOwnership: Int,
+) -> Int
+contract {
+  intent { "Qualify VirtualQuery page-attribute snapshot only; deny any claim of continuous ownership." }
+  effects {}
+}
+{
+  if claimsContinuousOwnership == 1 { return -1 }
+  if snapshotObserved == -1 { return -1 }
+  if expectedProtectMatch == -1 { return -1 }
+  if claimsContinuousOwnership != 0 { return 0 }
+  if snapshotObserved != 1 { return 0 }
+  if expectedProtectMatch != 1 { return 0 }
+  return 1
+}
+
+pure flow rd1229VirtualLockGateK3(
+  lockSucceeded: Int,
+  withinWorkingSetBound: Int,
+  claimsErasure: Int,
+  claimsCopyAccounting: Int,
+) -> Int
+contract {
+  intent { "Qualify VirtualLock page locking only; deny over-claims of erasure or copy accounting." }
+  effects {}
+}
+{
+  if claimsErasure == 1 { return -1 }
+  if claimsCopyAccounting == 1 { return -1 }
+  if lockSucceeded == -1 { return -1 }
+  if withinWorkingSetBound == -1 { return -1 }
+  if claimsErasure != 0 { return 0 }
+  if claimsCopyAccounting != 0 { return 0 }
+  if lockSucceeded != 1 { return 0 }
+  if withinWorkingSetBound != 1 { return 0 }
+  return 1
+}
+
+pure flow rd1229AppContainerGateK3(
+  profileQualified: Int,
+  platformTestSkipped: Int,
+  capabilitySidVerified: Int,
+) -> Int
+contract {
+  intent { "Require a non-skipped qualified Windows AppContainer profile receipt and verified capability SID." }
+  effects {}
+}
+{
+  if profileQualified == -1 { return -1 }
+  if capabilitySidVerified == -1 { return -1 }
+  if platformTestSkipped == 1 { return 0 }
+  if platformTestSkipped != 0 { return 0 }
+  if profileQualified != 1 { return 0 }
+  if capabilitySidVerified != 1 { return 0 }
+  return 1
+}
+
+pure flow rd1306FileIdentityGateK3(
+  fileIdBound: Int,
+  accessRightsVerified: Int,
+  sharingModeVerified: Int,
+  bytesConsumedBound: Int,
+  consumerBound: Int,
+  claimsImmutabilityFromIdAlone: Int,
+) -> Int
+contract {
+  intent { "Bind FILE_ID_INFO, access/sharing rights, bytes consumed, and intended consumer; deny over-claiming immutability from file ID alone." }
+  effects {}
+}
+{
+  if claimsImmutabilityFromIdAlone == 1 { return -1 }
+  if fileIdBound == -1 { return -1 }
+  if accessRightsVerified == -1 { return -1 }
+  if sharingModeVerified == -1 { return -1 }
+  if bytesConsumedBound == -1 { return -1 }
+  if consumerBound == -1 { return -1 }
+  if claimsImmutabilityFromIdAlone != 0 { return 0 }
+  if fileIdBound != 1 { return 0 }
+  if accessRightsVerified != 1 { return 0 }
+  if sharingModeVerified != 1 { return 0 }
+  if bytesConsumedBound != 1 { return 0 }
+  if consumerBound != 1 { return 0 }
+  return 1
+}
+
+pure flow rd1229ProcessLifetimeReleaseGateK3(
+  processExitObserved: Int,
+  terminationReceiptVerified: Int,
+  exitCodeRecorded: Int,
+  handlesClosed: Int,
+) -> Int
+contract {
+  intent { "Require confirmed OS process termination receipt and closed handles before treating provider resources as released." }
+  effects {}
+}
+{
+  if processExitObserved == -1 { return -1 }
+  if terminationReceiptVerified == -1 { return -1 }
+  if exitCodeRecorded == -1 { return -1 }
+  if handlesClosed == -1 { return -1 }
+  if processExitObserved != 1 { return 0 }
+  if terminationReceiptVerified != 1 { return 0 }
+  if exitCodeRecorded != 1 { return 0 }
+  if handlesClosed != 1 { return 0 }
+  return 1
+}
+
+// ============================================================================
+// Domain 5: RD-1895 & RD-2073 Separate Guest vs Host Memory Accounting
+// ============================================================================
+
+// Per-category values are bounded to [0, 134217727] (2^27 - 1) so 8-term sums
+// are statically proven within signed 32-bit Int range (max 1,073,741,816).
+pure flow rd1895CategoryGrowthGateK3(
+  currentUsage: Int,
+  delta: Int,
+  categoryCeiling: Int,
+) -> Int
+contract {
+  intent { "Enforce a single memory category growth ceiling with static i32 overflow safety." }
+  effects {}
+}
+{
+  if currentUsage < 0 { return -1 }
+  if delta < 0 { return -1 }
+  if categoryCeiling < 1 { return -1 }
+  if currentUsage > 134217727 { return -1 }
+  if delta > 134217727 { return -1 }
+  if categoryCeiling > 134217727 { return -1 }
+  let nextUsage = currentUsage + delta
+  if nextUsage > categoryCeiling { return -1 }
+  return 1
+}
+
+pure flow rd1895FourCategoryBudgetGateK3(
+  guestCur: Int,
+  guestDelta: Int,
+  guestMax: Int,
+  hostCur: Int,
+  hostDelta: Int,
+  hostMax: Int,
+  rtCur: Int,
+  rtDelta: Int,
+  rtMax: Int,
+  stackCur: Int,
+  stackDelta: Int,
+  stackMax: Int,
+  aggregateMax: Int,
+  evidenceObserved: Int,
+) -> Int
+contract {
+  intent { "Enforce separate ceilings for guest linear memory, host buffers, runtime structures, and stacks plus aggregate budget." }
+  effects {}
+}
+{
+  if evidenceObserved == -1 { return -1 }
+  if evidenceObserved != 1 { return 0 }
+  if guestCur < 0 { return -1 }
+  if guestDelta < 0 { return -1 }
+  if guestMax < 1 { return -1 }
+  if hostCur < 0 { return -1 }
+  if hostDelta < 0 { return -1 }
+  if hostMax < 1 { return -1 }
+  if rtCur < 0 { return -1 }
+  if rtDelta < 0 { return -1 }
+  if rtMax < 1 { return -1 }
+  if stackCur < 0 { return -1 }
+  if stackDelta < 0 { return -1 }
+  if stackMax < 1 { return -1 }
+  if aggregateMax < 1 { return -1 }
+  if guestCur > 134217727 { return -1 }
+  if guestDelta > 134217727 { return -1 }
+  if guestMax > 134217727 { return -1 }
+  if hostCur > 134217727 { return -1 }
+  if hostDelta > 134217727 { return -1 }
+  if hostMax > 134217727 { return -1 }
+  if rtCur > 134217727 { return -1 }
+  if rtDelta > 134217727 { return -1 }
+  if rtMax > 134217727 { return -1 }
+  if stackCur > 134217727 { return -1 }
+  if stackDelta > 134217727 { return -1 }
+  if stackMax > 134217727 { return -1 }
+  if aggregateMax > 536870908 { return -1 }
+  let guestNext = guestCur + guestDelta
+  if guestNext > guestMax { return -1 }
+  let hostNext = hostCur + hostDelta
+  if hostNext > hostMax { return -1 }
+  let rtNext = rtCur + rtDelta
+  if rtNext > rtMax { return -1 }
+  let stackNext = stackCur + stackDelta
+  if stackNext > stackMax { return -1 }
+  let ghSum = guestNext + hostNext
+  let rsSum = rtNext + stackNext
+  let totalNext = ghSum + rsSum
+  if totalNext > aggregateMax { return -1 }
+  return 1
+}
+
+// ============================================================================
+// Domain 6: RD-0664 Cross-Project Owner-Identity & Worker Cancellation Gate
+// ============================================================================
+
+pure flow rd0664CrossProjectWorkerGateK3(
+  ownerIdMatches: Int,
+  repoContractValid: Int,
+  reservationActive: Int,
+  cancelRequested: Int,
+  cancelReceiptVerified: Int,
+  memoryStillCharged: Int,
+) -> Int
+contract {
+  intent { "Shared Galerina/SLIDE/Lyth-Weaver owner-identity and worker cancellation gate; uncertain cancellation withholds and keeps memory charged." }
+  effects {}
+}
+{
+  if ownerIdMatches == -1 { return -1 }
+  if repoContractValid == -1 { return -1 }
+  if reservationActive == -1 { return -1 }
+  if ownerIdMatches != 1 { return 0 }
+  if repoContractValid != 1 { return 0 }
+  if reservationActive != 1 { return 0 }
+  if cancelRequested == 0 { return 1 }
+  if cancelRequested != 1 { return 0 }
+  if cancelReceiptVerified == 1 { return 1 }
+  if cancelReceiptVerified == -1 { return -1 }
+  if memoryStillCharged != 1 { return -1 }
+  return 0
+}
+
+// Worker cancellation state codes:
+//   1 = ACTIVE
+//   2 = RELEASED_CONFIRMED
+//   3 = QUARANTINED_CHARGED
+//  -1 = DENIED_VIOLATION
+pure flow rd0664WorkerCancelState(
+  cancelRequested: Int,
+  cancelReceiptVerified: Int,
+  memoryStillCharged: Int,
+) -> Int
+contract {
+  intent { "Map worker cancellation evidence to ACTIVE, RELEASED_CONFIRMED, QUARANTINED_CHARGED, or DENIED_VIOLATION." }
+  effects {}
+}
+{
+  if cancelRequested == 0 { return 1 }
+  if cancelRequested != 1 { return -1 }
+  if cancelReceiptVerified == 1 { return 2 }
+  if cancelReceiptVerified == -1 { return -1 }
+  if memoryStillCharged == 1 { return 3 }
+  return -1
+}
