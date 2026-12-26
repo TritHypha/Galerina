@@ -377,11 +377,16 @@ export async function runCompilerPipeline(source, options = {}) {
   let contractSetRefused = false;
   const girDiagnostics = [];
   try {
+    if ((parsed.diagnostics ?? []).some(d => d.code === "FUNGI-CONTRACT-022" && d.severity === "error")) {
+      const error = new Error("contract requirement refused");
+      error.code = "FUNGI-CONTRACT-022";
+      throw error;
+    }
     girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries);
   } catch (error) {
-    if (!error || (error.code !== "FUNGI-GOV-011" && error.code !== "FUNGI-GIR-CONTRACT-SET" && error.code !== "FUNGI-GIR-CONTRACT-CONTENT")) throw error;
+    if (!error || (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-GOV-011" && error.code !== "FUNGI-GIR-CONTRACT-SET" && error.code !== "FUNGI-GIR-CONTRACT-CONTENT")) throw error;
     contractSetRefused = true;
-    girDiagnostics.push(Object.freeze({
+    if (error.code !== "FUNGI-CONTRACT-022") girDiagnostics.push(Object.freeze({
       code: error.code,
       name: error.code === "FUNGI-GOV-011" ? "UNKNOWN_CONTRACT_SET" :
         error.code === "FUNGI-GIR-CONTRACT-CONTENT" ? "CONTRACT_CONTENT_REFUSED" : "CONTRACT_SET_REFUSED",

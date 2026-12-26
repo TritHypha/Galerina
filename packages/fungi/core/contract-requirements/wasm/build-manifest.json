@@ -1,0 +1,24 @@
+{
+  "schema": "galerina.contract-requirements.v1",
+  "imports": 0,
+  "exports": [
+    "crStep",
+    "crCharK3",
+    "crFinishK3",
+    "crExitK3"
+  ],
+  "artifacts": {
+    "src/contract_requirements.fungi": {
+      "bytes": 2050,
+      "sha256": "221c311e3217a4a01b40560e7edc400648fb7b16ea5f009ca3359b88541c4eb3"
+    },
+    "wasm/contract_requirements.wat": {
+      "bytes": 4224,
+      "sha256": "3752b91dc0d7d2f818de7b9472512776c10c1a12b8c4e25352d251fdacbdf8d6"
+    },
+    "wasm/contract_requirements.wasm": {
+      "bytes": 469,
+      "sha256": "925dd72186cee8b4a68929541b7ebd41d4ff5d6904407a1cbc4ff7d15c6c1add"
+    }
+  }
+}

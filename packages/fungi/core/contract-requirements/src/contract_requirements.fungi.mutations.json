@@ -1,0 +1,1357 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "contract-requirements",
+      "source": "contract_requirements.fungi",
+      "tests": [
+        {
+          "flow": "crStep",
+          "args": [
+            -128,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -128,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -128,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -128,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -128,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            -1,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            0,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            0,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            1,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            1,
+            3
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            1,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            2,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            2,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            2,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            3,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            3,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            3,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            3,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            3,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            3,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            3,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            4,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            4,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            4,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            4,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            4,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            4,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crStep",
+          "args": [
+            4,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            47,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            47,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            48,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            48,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            57,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            57,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            58,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            58,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            64,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            64,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            65,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            65,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            90,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            90,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            91,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            91,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            94,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            94,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            95,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            95,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            96,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            96,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            97,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            97,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            122,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            122,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            123,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            123,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            65535,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            65535,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            65,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            65,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crCharK3",
+          "args": [
+            65,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            1,
+            255,
+            1023
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            1,
+            256,
+            1024
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            1,
+            257,
+            1024
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            1,
+            256,
+            1025
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            2,
+            2,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            3,
+            2,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crFinishK3",
+          "args": [
+            -128,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "crExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "crExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "crStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow crStep(state: Int, token: Int) -> Int\ncontract {\n  intent { \"Advance the requirement grammar; words, single dots and repeated require clauses must form complete names.\" }\n  effects {}\n}\n{\n  if state < 0 { return -1 }\n  if state > 3 { return -1 }\n  match token {\n      1 => return 1\n      2 => {\n        if state == 1 { return 2 }\n        return -1\n      }\n      3 => {\n        if state == 1 { return 3 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow crStep(state: Int, token: Int) -> Int\ncontract {\n  intent { \"Advance the requirement grammar; words, single dots and repeated require clauses must form complete names.\" }\n  effects {}\n}\n{\n\n  if state > 3 { return -1 }\n  match token {\n      1 => return 1\n      2 => {\n        if state == 1 { return 2 }\n        return -1\n      }\n      3 => {\n        if state == 1 { return 3 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M2",
+          "claim": "crStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow crStep(state: Int, token: Int) -> Int\ncontract {\n  intent { \"Advance the requirement grammar; words, single dots and repeated require clauses must form complete names.\" }\n  effects {}\n}\n{\n  if state < 0 { return -1 }\n  if state > 3 { return -1 }\n  match token {\n      1 => return 1\n      2 => {\n        if state == 1 { return 2 }\n        return -1\n      }\n      3 => {\n        if state == 1 { return 3 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow crStep(state: Int, token: Int) -> Int\ncontract {\n  intent { \"Advance the requirement grammar; words, single dots and repeated require clauses must form complete names.\" }\n  effects {}\n}\n{\n  if state < -1 { return -1 }\n  if state > 3 { return -1 }\n  match token {\n      1 => return 1\n      2 => {\n        if state == 1 { return 2 }\n        return -1\n      }\n      3 => {\n        if state == 1 { return 3 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M3",
+          "claim": "crStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow crStep(state: Int, token: Int) -> Int\ncontract {\n  intent { \"Advance the requirement grammar; words, single dots and repeated require clauses must form complete names.\" }\n  effects {}\n}\n{\n  if state < 0 { return -1 }\n  if state > 3 { return -1 }\n  match token {\n      1 => return 1\n      2 => {\n        if state == 1 { return 2 }\n        return -1\n      }\n      3 => {\n        if state == 1 { return 3 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow crStep(state: Int, token: Int) -> Int\ncontract {\n  intent { \"Advance the requirement grammar; words, single dots and repeated require clauses must form complete names.\" }\n  effects {}\n}\n{\n  if state < 0 { return -1 }\n\n  match token {\n      1 => return 1\n      2 => {\n        if state == 1 { return 2 }\n        return -1\n      }\n      3 => {\n        if state == 1 { return 3 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M4",
+          "claim": "crStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow crStep(state: Int, token: Int) -> Int\ncontract {\n  intent { \"Advance the requirement grammar; words, single dots and repeated require clauses must form complete names.\" }\n  effects {}\n}\n{\n  if state < 0 { return -1 }\n  if state > 3 { return -1 }\n  match token {\n      1 => return 1\n      2 => {\n        if state == 1 { return 2 }\n        return -1\n      }\n      3 => {\n        if state == 1 { return 3 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n",
+          "replace": "pure flow crStep(state: Int, token: Int) -> Int\ncontract {\n  intent { \"Advance the requirement grammar; words, single dots and repeated require clauses must form complete names.\" }\n  effects {}\n}\n{\n  if state < 0 { return -1 }\n  if state > 4 { return -1 }\n  match token {\n      1 => return 1\n      2 => {\n        if state == 1 { return 2 }\n        return -1\n      }\n      3 => {\n        if state == 1 { return 3 }\n        return -1\n      }\n      _ => return -1\n  }\n}\n\n"
+        },
+        {
+          "id": "M5",
+          "claim": "crStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "  match token {\n      1 => return 1",
+          "replace": "  match token {\n      1 => return -1"
+        },
+        {
+          "id": "M6",
+          "claim": "crStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "        if state == 1 { return 2 }",
+          "replace": ""
+        },
+        {
+          "id": "M7",
+          "claim": "crStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "        if state == 1 { return 2 }",
+          "replace": "        if state == 2 { return 2 }"
+        },
+        {
+          "id": "M8",
+          "claim": "crStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "        if state == 1 { return 2 }\n        return -1",
+          "replace": "        if state == 1 { return 2 }\n        return 1"
+        },
+        {
+          "id": "M9",
+          "claim": "crStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "        if state == 1 { return 3 }",
+          "replace": ""
+        },
+        {
+          "id": "M10",
+          "claim": "crStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "        if state == 1 { return 3 }",
+          "replace": "        if state == 2 { return 3 }"
+        },
+        {
+          "id": "M11",
+          "claim": "crStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "        if state == 1 { return 3 }\n        return -1",
+          "replace": "        if state == 1 { return 3 }\n        return 1"
+        },
+        {
+          "id": "M12",
+          "claim": "crStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "      }\n      _ => return -1",
+          "replace": "      }\n      _ => return 1"
+        },
+        {
+          "id": "M13",
+          "claim": "crCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if first < 0 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M14",
+          "claim": "crCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "  if first < 0 { return -1 }",
+          "replace": "  if first < -1 { return -1 }"
+        },
+        {
+          "id": "M15",
+          "claim": "crCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if first > 1 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M16",
+          "claim": "crCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "  if first > 1 { return -1 }",
+          "replace": "  if first > 2 { return -1 }"
+        },
+        {
+          "id": "M17",
+          "claim": "crCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if code < 48 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M18",
+          "claim": "crCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "  if code < 48 { return -1 }",
+          "replace": "  if code < 47 { return -1 }"
+        },
+        {
+          "id": "M19",
+          "claim": "crCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if code <= 57 {",
+          "replace": "  if false {"
+        },
+        {
+          "id": "M20",
+          "claim": "crCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "      if first == 1 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M21",
+          "claim": "crCharK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "      if first == 1 { return -1 }",
+          "replace": "      if first == 2 { return -1 }"
+        },
+        {
+          "id": "M22",
+          "claim": "crCharK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "      return 1",
+          "replace": "      return -1"
+        },
+        {
+          "id": "M23",
+          "claim": "crCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if code < 65 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M24",
+          "claim": "crCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "  if code < 65 { return -1 }",
+          "replace": "  if code < 64 { return -1 }"
+        },
+        {
+          "id": "M25",
+          "claim": "crCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if code <= 90 { return 1 }",
+          "replace": ""
+        },
+        {
+          "id": "M26",
+          "claim": "crCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "  if code <= 90 { return 1 }",
+          "replace": "  if code <= 91 { return 1 }"
+        },
+        {
+          "id": "M27",
+          "claim": "crCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if code == 95 { return 1 }",
+          "replace": ""
+        },
+        {
+          "id": "M28",
+          "claim": "crCharK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "  if code == 95 { return 1 }",
+          "replace": "  if code == 96 { return 1 }"
+        },
+        {
+          "id": "M29",
+          "claim": "crCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if code < 97 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M30",
+          "claim": "crCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "  if code < 97 { return -1 }",
+          "replace": "  if code < 96 { return -1 }"
+        },
+        {
+          "id": "M31",
+          "claim": "crCharK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if code <= 122 { return 1 }",
+          "replace": ""
+        },
+        {
+          "id": "M32",
+          "claim": "crCharK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "  if code <= 122 { return 1 }",
+          "replace": "  if code <= 123 { return 1 }"
+        },
+        {
+          "id": "M33",
+          "claim": "crCharK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "  if code <= 122 { return 1 }\n  return -1",
+          "replace": "  if code <= 122 { return 1 }\n  return 1"
+        },
+        {
+          "id": "M34",
+          "claim": "crFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if tokenCount < 0 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M35",
+          "claim": "crFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "  if tokenCount < 0 { return -1 }",
+          "replace": "  if tokenCount < -1 { return -1 }"
+        },
+        {
+          "id": "M36",
+          "claim": "crFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if tokenCount > 256 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M37",
+          "claim": "crFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "  if tokenCount > 256 { return -1 }",
+          "replace": "  if tokenCount > 257 { return -1 }"
+        },
+        {
+          "id": "M38",
+          "claim": "crFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if charCount < 0 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M39",
+          "claim": "crFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "  if charCount < 0 { return -1 }",
+          "replace": "  if charCount < -1 { return -1 }"
+        },
+        {
+          "id": "M40",
+          "claim": "crFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if charCount > 1024 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M41",
+          "claim": "crFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "  if charCount > 1024 { return -1 }",
+          "replace": "  if charCount > 1025 { return -1 }"
+        },
+        {
+          "id": "M42",
+          "claim": "crFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if state == 0 {",
+          "replace": "  if false {"
+        },
+        {
+          "id": "M43",
+          "claim": "crFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "      if tokenCount == 0 {",
+          "replace": "      if false {"
+        },
+        {
+          "id": "M44",
+          "claim": "crFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "        if charCount == 0 { return 0 }",
+          "replace": ""
+        },
+        {
+          "id": "M45",
+          "claim": "crFinishK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "        if charCount == 0 { return 0 }",
+          "replace": "        if charCount == 1 { return 0 }"
+        },
+        {
+          "id": "M46",
+          "claim": "crFinishK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "        if charCount == 0 { return 0 }\n        return -1",
+          "replace": "        if charCount == 0 { return 0 }\n        return 1"
+        },
+        {
+          "id": "M47",
+          "claim": "crFinishK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "      }\n      return -1",
+          "replace": "      }\n      return 1"
+        },
+        {
+          "id": "M48",
+          "claim": "crFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if state != 1 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M49",
+          "claim": "crFinishK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "  if state != 1 { return -1 }",
+          "replace": "  if state != 2 { return -1 }"
+        },
+        {
+          "id": "M50",
+          "claim": "crFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if tokenCount == 0 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M51",
+          "claim": "crFinishK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "  if tokenCount == 0 { return -1 }",
+          "replace": "  if tokenCount == 1 { return -1 }"
+        },
+        {
+          "id": "M52",
+          "claim": "crFinishK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "  if charCount == 0 { return -1 }",
+          "replace": ""
+        },
+        {
+          "id": "M53",
+          "claim": "crFinishK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "  if charCount == 0 { return -1 }",
+          "replace": "  if charCount == 1 { return -1 }"
+        },
+        {
+          "id": "M54",
+          "claim": "crFinishK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "  if charCount == 0 { return -1 }\n  return 1",
+          "replace": "  if charCount == 0 { return -1 }\n  return -1"
+        },
+        {
+          "id": "M55",
+          "claim": "crExitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "  match verdict {\n      1 => return 1",
+          "replace": "  match verdict {\n      1 => return -1"
+        },
+        {
+          "id": "M56",
+          "claim": "crExitK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "      1 => return 1\n      _ => return -1",
+          "replace": "      1 => return 1\n      _ => return 1"
+        },
+        {
+          "id": "E01",
+          "claim": "crFinishK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "equivalent",
+          "find": "if charCount > 1024 { return -1 }",
+          "replace": "if charCount >= 1025 { return -1 }",
+          "reason": "For integer inputs, charCount > 1024 and charCount >= 1025 are identical."
+        }
+      ],
+      "requireAllClasses": false
+    }
+  ]
+}

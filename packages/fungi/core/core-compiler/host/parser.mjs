@@ -17,6 +17,7 @@
 // Lexing is delegated to Slice 1 WASM-backed ./lexer.mjs.
 // Pure zero-trust host adapter: no regexes, no internal Set/Map, no legacy TS imports.
 import { lex } from "./lexer.mjs";
+import { createContractRequirementReader } from "../../contract-requirements/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -4757,6 +4758,23 @@ class Parser {
         this.expect("symbol", "}");
         return { kind: "identifier", value: "permissions:block", location: loc, children };
     }
+    parseContractRequirement(loc) {
+        const tokens = [];
+        while (!this.isEof() && this.current().kind !== "newline" && !this.currentIs("symbol", "}")) {
+            const token = this.current();
+            if (tokens.length <= 256)
+                tokens.push({ kind: token.kind, value: token.value });
+            this.advance();
+        }
+        if (this.contractRequirementReader === undefined)
+            this.contractRequirementReader = createContractRequirementReader();
+        const requirement = this.contractRequirementReader(tokens);
+        if (requirement.verdict !== 1) {
+            this.emit("FUNGI-CONTRACT-022", "CONTRACT_REQUIREMENT_INVALID", "A contract requirement must contain valid identifier names or dotted paths.", loc, "Use: require audit.write");
+            return { kind: "identifier", value: "unsupported:contract-requirement", location: loc };
+        }
+        return { kind: "identifier", value: requirement.value, location: loc };
+    }
     parseContractSubBlock(subBlockName) {
         const loc = this.loc();
         this.advance(); // consume the sub-block keyword
@@ -4833,12 +4851,7 @@ class Parser {
             if ((tok.kind === "identifier" || tok.kind === "keyword") && tok.value === "require") {
                 const loc = this.loc();
                 this.advance(); // consume "require"
-                let req = "";
-                while (!this.isEof() && this.current().kind !== "newline" && !this.currentIs("symbol", "}")) {
-                    req += (req === "" ? "" : ".") + this.current().value;
-                    this.advance();
-                }
-                children.push({ kind: "identifier", value: `require:${req.trim()}`, location: loc });
+                children.push(this.parseContractRequirement(loc));
                 this.skipNewlines();
                 continue;
             }
@@ -4869,12 +4882,7 @@ class Parser {
                         if ((inner.kind === "identifier" || inner.kind === "keyword") && inner.value === "require") {
                             const reqLoc = this.loc();
                             this.advance();
-                            let req = "";
-                            while (!this.isEof() && this.current().kind !== "newline" && !this.currentIs("symbol", "}")) {
-                                req += (req === "" ? "" : ".") + this.current().value;
-                                this.advance();
-                            }
-                            paramChildren.push({ kind: "identifier", value: `require:${req.trim()}`, location: reqLoc });
+                            paramChildren.push(this.parseContractRequirement(reqLoc));
                         }
                         else {
                             this.advance();
