@@ -10,7 +10,7 @@ Coordinated rollback and independent epoch protection remain deferred.
 
 ## 2026-12-26 overnight milestones, R&D follow-ups and owner gates
 
-**Current work status, 26 December 2026.** The overnight milestones below are committed on `main` (latest `6e8c7031b`). Slices 1–7 of the 2026-12-26 R&D follow-ups are committed on `main` through `8fa83d6ef`. They are bounded engineering evidence. They do not close physical copy custody, independent authority, production host qualification or the owner gates listed here. Deployment, Step Y and Step Z remain on hold. The historical checkbox rows below keep their original wording.
+**Current work status, 26 December 2026.** The overnight milestones below are committed on `main` (latest `6e8c7031b`). Slices 1–9 of the 2026-12-26 R&D follow-ups are committed on `main` through `f74140012`. They are bounded engineering evidence. They do not close physical copy custody, independent authority, production host qualification or the owner gates listed here. Deployment, Step Y and Step Z remain on hold. The historical checkbox rows below keep their original wording.
 
 | Milestone | Commit(s) on `main` | Bounded result recorded by the commit |
 | --- | --- | --- |
@@ -34,6 +34,8 @@ Coordinated rollback and independent epoch protection remain deferred.
 | Slice 5, RD-3981 deterministic property-based testing with shrinking and cross-slice K3 verification | `6a826f448` | `packages/fungi/core/mutation-testing/src/property-testing.fungi` `9` flows; `property_testing.wasm` `1,334` B, `0` imports; `20/20` sequential tests ×2; `30/30` mutation kills. |
 | Slice 6, AutoPrize pre-benchmark numerical-error, formal-verification, compiler-engineering and memory-alignment rejection rules | `7b5ae719a` | `packages/fungi/core/core-compiler/src/compiler_autoprize_policy.fungi` `40` flows, `compiler_autoprize_policy.wasm` `3,957` B, `0` imports, `54/54` sequential `core-compiler` tests ×2, `37/37` mutation kills; related R&D: RD-1119, RD-1122, RD-1126, RD-3998. |
 | Slice 7, FrontierOR OptArgus modelling-error detection and benchmark anti-overfitting gates | `8fa83d6ef` | `packages/fungi/core/core-compiler/src/compiler_optargus_policy.fungi` `22` flows, `compiler_optargus_policy.wasm` `2,564` B, `0` imports, `68/68` sequential `core-compiler` tests ×2, `40/40` mutation kills; source checklists arXiv 2605.11738 and arXiv 1705.06058. |
+| Slice 8, AutoPrize and OptArgus admission in the compiler pipeline | `baa1474e1` | AutoPrize and OptArgus admission wired into `packages/fungi/core/core-compiler/host/pipeline.mjs` (`runCompilerAdmission`, `runCompilerBenchmark`, `releaseCompilerClaim`), bound to the same source and artifact hashes. `packages/fungi/core/core-compiler/src/compiler_admission_policy.fungi` `6` flows, `compiler_admission_policy.wasm` `411` B, `0` imports, `77/77` sequential `core-compiler` tests ×2, `37/37` Slice 8 mutation kills. |
+| Slice 9, RD-3579 real-caller authority verification (TODO item 1) | `f74140012` | RD-3579 final authority gate enforced by `packages/fungi/memory/host/governed-memory.mjs` (`canAccessWithAclK3`, `accessWithAcl`) and `packages/fungi/memory/host/phase3-custody-gates.mjs` (`evaluateProtectedInputWithAclRD3579`), with fresh policy verification on every call. `packages/fungi/memory/src/k3-acl-final-authority.fungi` `4` flows, `k3_acl_final_authority.wasm` `467` B, `0` imports, `113/113` sequential related tests ×2, `53/53` mutation kills (26 policy, 27 host). |
 
 ### New direct-value R&D follow-ups (ZTF-Knowledge-Bases 2026-12-26 combined R&D report, commit `95754d4a8`)
 
@@ -64,10 +66,11 @@ in order after the owner restarts work. The [exit rule](ROADMAP.md#every-logic-p
 applies to every logic path in the project. No deployment or Step Z change
 is authorised.
 
-- [ ] **1. Check authority first.** Finish RD-3579 at the real caller with
+- [x] **1. Check authority first.** Finish RD-3579 at the real caller with
   synthetic inputs. Distinguish absent grants, incomplete evidence and valid
   grants without effect permission. Check each evidence verdict, the final
-  decision and the effect count.
+  decision and the effect count. Done for synthetic inputs in Slice 9
+  (`f74140012`); a real ACL is not authenticated.
 - [ ] **2a. Prove termination for every logic path.** Cover straight-line
   work, short circuits, calls, loops, recursion, waits, retries, state changes,
   cleanup and recovery. Record a bound, a responsible caller and exactly one
