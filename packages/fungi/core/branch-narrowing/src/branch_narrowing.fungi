@@ -1,0 +1,557 @@
+@version 1
+
+/// Slice 22: independent checker for branch-sensitive signed 32-bit interval narrowing.
+/// +1 verified, 0 UNKNOWN withhold, -1 DENY. Runtime guards are always retained.
+/// Comparison codes: 1 <, 2 <=, 3 >, 4 >=, 5 ==, 6 !=.
+
+pure flow bnAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow bnIntervalK3(lower: Int, upper: Int) -> Int
+contract {
+  intent { "Require a nonempty signed 32-bit integer interval." }
+  effects {}
+}
+{
+  if lower <= upper { return 1 }
+  return -1
+}
+
+pure flow bnIndexK3(index: Int, count: Int) -> Int
+contract {
+  intent { "Require an index within a bounded collection." }
+  effects {}
+}
+{
+  if count < 0 { return -1 }
+  if count > 256 { return -1 }
+  if index < 0 { return -1 }
+  if index >= count { return -1 }
+  return 1
+}
+
+pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int
+contract {
+  intent { "Select the comparison for the true or false branch; zero reports invalid input." }
+  effects {}
+}
+{
+  if branch == 1 {
+    match operator {
+      1 => return 1
+      2 => return 2
+      3 => return 3
+      4 => return 4
+      5 => return 5
+      6 => return 6
+      _ => return 0
+    }
+  }
+  if branch == 2 {
+    match operator {
+      1 => return 4
+      2 => return 3
+      3 => return 2
+      4 => return 1
+      5 => return 6
+      6 => return 5
+      _ => return 0
+    }
+  }
+  return 0
+}
+
+pure flow bnSwapOperator(operator: Int) -> Int
+contract {
+  intent { "Reverse the operands of a comparison; zero reports invalid input." }
+  effects {}
+}
+{
+  match operator {
+    1 => return 3
+    2 => return 4
+    3 => return 1
+    4 => return 2
+    5 => return 5
+    6 => return 6
+    _ => return 0
+  }
+}
+
+pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int
+contract {
+  intent { "Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input." }
+  effects {}
+}
+{
+  if lower > upper { return -1 }
+  if otherLower > otherUpper { return -1 }
+  match operator {
+    1 => {
+      if lower >= otherUpper { return 2 }
+      return 1
+    }
+    2 => {
+      if lower > otherUpper { return 2 }
+      return 1
+    }
+    3 => {
+      if upper <= otherLower { return 2 }
+      return 1
+    }
+    4 => {
+      if upper < otherLower { return 2 }
+      return 1
+    }
+    5 => {
+      if lower > otherUpper { return 2 }
+      if upper < otherLower { return 2 }
+      return 1
+    }
+    6 => {
+      if lower == upper {
+        if otherLower == otherUpper {
+          if lower == otherLower { return 2 }
+          return 1
+        }
+        return 1
+      }
+      return 1
+    }
+    _ => return -1
+  }
+}
+
+pure flow bnPredecessor(value: Int) -> Int
+contract {
+  intent { "Return the preceding integer, or the minimum itself when no predecessor exists." }
+  effects {}
+}
+{
+  if value < -2147483647 { return value }
+  let preceding: Int = value - 1
+  return preceding
+}
+
+pure flow bnSuccessor(value: Int) -> Int
+contract {
+  intent { "Return the following integer, or the maximum itself when no successor exists." }
+  effects {}
+}
+{
+  if value > 2147483646 { return value }
+  if value < -2147483647 { return -2147483647 }
+  let following: Int = value + 1
+  return following
+}
+
+pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify the exact upper endpoint of a nonempty narrowed interval." }
+  effects {}
+}
+{
+  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }
+  match operator {
+    1 => {
+      if upper < otherUpper {
+        if claimed == upper { return 1 }
+        return -1
+      }
+      let strictUpper: Int = bnPredecessor(otherUpper)
+      if claimed == strictUpper { return 1 }
+      return -1
+    }
+    2 => {
+      if upper <= otherUpper {
+        if claimed == upper { return 1 }
+        return -1
+      }
+      if claimed == otherUpper { return 1 }
+      return -1
+    }
+    3 => {
+      if claimed == upper { return 1 }
+      return -1
+    }
+    4 => {
+      if claimed == upper { return 1 }
+      return -1
+    }
+    5 => {
+      if upper <= otherUpper {
+        if claimed == upper { return 1 }
+        return -1
+      }
+      if claimed == otherUpper { return 1 }
+      return -1
+    }
+    6 => {
+      if otherLower != otherUpper {
+        if claimed == upper { return 1 }
+        return -1
+      }
+      if upper != otherLower {
+        if claimed == upper { return 1 }
+        return -1
+      }
+      let excludedUpper: Int = bnPredecessor(upper)
+      if claimed == excludedUpper { return 1 }
+      return -1
+    }
+    _ => return -1
+  }
+}
+
+pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int
+contract {
+  intent { "Verify the exact lower endpoint of a nonempty narrowed interval." }
+  effects {}
+}
+{
+  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }
+  match operator {
+    1 => {
+      if claimed == lower { return 1 }
+      return -1
+    }
+    2 => {
+      if claimed == lower { return 1 }
+      return -1
+    }
+    3 => {
+      if lower > otherLower {
+        if claimed == lower { return 1 }
+        return -1
+      }
+      let strictLower: Int = bnSuccessor(otherLower)
+      if claimed == strictLower { return 1 }
+      return -1
+    }
+    4 => {
+      if lower >= otherLower {
+        if claimed == lower { return 1 }
+        return -1
+      }
+      if claimed == otherLower { return 1 }
+      return -1
+    }
+    5 => {
+      if lower >= otherLower {
+        if claimed == lower { return 1 }
+        return -1
+      }
+      if claimed == otherLower { return 1 }
+      return -1
+    }
+    6 => {
+      if otherLower != otherUpper {
+        if claimed == lower { return 1 }
+        return -1
+      }
+      if lower != otherLower {
+        if claimed == lower { return 1 }
+        return -1
+      }
+      let excludedLower: Int = bnSuccessor(lower)
+      if claimed == excludedLower { return 1 }
+      return -1
+    }
+    _ => return -1
+  }
+}
+
+pure flow bnSelfState(operator: Int, lower: Int, upper: Int) -> Int
+contract {
+  intent { "Classify a comparison of a variable with itself as nonempty, empty, or invalid." }
+  effects {}
+}
+{
+  if lower > upper { return -1 }
+  match operator {
+    1 => return 2
+    2 => return 1
+    3 => return 2
+    4 => return 1
+    5 => return 1
+    6 => return 2
+    _ => return -1
+  }
+}
+
+pure flow bnSameK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Require exact equality of two identifiers or endpoints." }
+  effects {}
+}
+{
+  if left == right { return 1 }
+  return -1
+}
+
+pure flow bnOrderK3(step: Int, count: Int, condition: Int) -> Int
+contract {
+  intent { "Require each narrowing step to apply the next condition in canonical round order." }
+  effects {}
+}
+{
+  if count < 1 { return -1 }
+  if count > 32 { return -1 }
+  if step < 0 { return -1 }
+  if step > 127 { return -1 }
+  let expectedCondition: Int = step % count
+  if condition == expectedCondition { return 1 }
+  return -1
+}
+
+pure flow bnCompleteK3(steps: Int, count: Int, empty: Int) -> Int
+contract {
+  intent { "Require complete rounds, or a terminating empty step, with at most four rounds." }
+  effects {}
+}
+{
+  if count < 0 { return -1 }
+  if count > 32 { return -1 }
+  if steps < 0 { return -1 }
+  if steps > 128 { return -1 }
+  if count == 0 {
+    if empty != 0 { return -1 }
+    if steps == 0 { return 1 }
+    return -1
+  }
+  if empty == 1 {
+    if steps > 0 { return 1 }
+    return -1
+  }
+  if empty == 0 {
+    if steps == 0 { return -1 }
+    let remainderSteps: Int = steps % count
+    if remainderSteps != 0 { return -1 }
+    let rounds: Int = steps / count
+    if rounds <= 4 { return 1 }
+    return -1
+  }
+  return -1
+}
+
+pure flow bnJoinK3(leftLower: Int, leftUpper: Int, rightLower: Int, rightUpper: Int, joinedLower: Int, joinedUpper: Int) -> Int
+contract {
+  intent { "Verify the smallest interval enclosing two reachable branch intervals." }
+  effects {}
+}
+{
+  if leftLower > leftUpper { return -1 }
+  if rightLower > rightUpper { return -1 }
+  if leftLower <= rightLower {
+    if joinedLower != leftLower { return -1 }
+    if leftUpper >= rightUpper {
+      if joinedUpper == leftUpper { return 1 }
+      return -1
+    }
+    if joinedUpper == rightUpper { return 1 }
+    return -1
+  }
+  if joinedLower != rightLower { return -1 }
+  if leftUpper >= rightUpper {
+    if joinedUpper == leftUpper { return 1 }
+    return -1
+  }
+  if joinedUpper == rightUpper { return 1 }
+  return -1
+}
+
+pure flow bnRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int
+contract {
+  intent { "Prove that an interval is contained in the required range; otherwise withhold." }
+  effects {}
+}
+{
+  if lower > upper { return -1 }
+  if requiredLower > requiredUpper { return -1 }
+  if lower < requiredLower { return 0 }
+  if upper > requiredUpper { return 0 }
+  return 1
+}
+
+pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int
+contract {
+  intent { "Prove a comparison for every value in two intervals; otherwise withhold." }
+  effects {}
+}
+{
+  if lower > upper { return -1 }
+  if otherLower > otherUpper { return -1 }
+  match operator {
+    1 => {
+      if upper < otherLower { return 1 }
+      return 0
+    }
+    2 => {
+      if upper <= otherLower { return 1 }
+      return 0
+    }
+    3 => {
+      if lower > otherUpper { return 1 }
+      return 0
+    }
+    4 => {
+      if lower >= otherUpper { return 1 }
+      return 0
+    }
+    5 => {
+      if lower == upper {
+        if otherLower == otherUpper {
+          if lower == otherLower { return 1 }
+          return 0
+        }
+        return 0
+      }
+      return 0
+    }
+    6 => {
+      if upper < otherLower { return 1 }
+      if lower > otherUpper { return 1 }
+      return 0
+    }
+    _ => return -1
+  }
+}
+
+pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int
+contract {
+  intent { "Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input." }
+  effects {}
+}
+{
+  match operator {
+    1 => {
+      if left < right { return 1 }
+      return 2
+    }
+    2 => {
+      if left <= right { return 1 }
+      return 2
+    }
+    3 => {
+      if left > right { return 1 }
+      return 2
+    }
+    4 => {
+      if left >= right { return 1 }
+      return 2
+    }
+    5 => {
+      if left == right { return 1 }
+      return 2
+    }
+    6 => {
+      if left != right { return 1 }
+      return 2
+    }
+    _ => return -1
+  }
+}
+
+pure flow bnMemberK3(value: Int, lower: Int, upper: Int) -> Int
+contract {
+  intent { "Require a concrete value to belong to its initial interval." }
+  effects {}
+}
+{
+  if lower > upper { return -1 }
+  if value < lower { return -1 }
+  if value > upper { return -1 }
+  return 1
+}
+
+pure flow bnOutsideK3(value: Int, lower: Int, upper: Int) -> Int
+contract {
+  intent { "Require a counterexample value to violate the required range." }
+  effects {}
+}
+{
+  if lower > upper { return -1 }
+  if value < lower { return 1 }
+  if value > upper { return 1 }
+  return -1
+}
+
+pure flow bnReleaseK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int
+contract {
+  intent { "Require verification, problem binding, immutable values, fresh authorization and an active request." }
+  effects {}
+}
+{
+  return bnAndK3(verified, bnAndK3(binding, bnAndK3(immutable, bnAndK3(authorized, active))))
+}
+
+pure flow bnAdmitK3(kind: Int, certificate: Int) -> Int
+contract {
+  intent { "Admit only a verified safety certificate; preserve unknown evidence for refusals." }
+  effects {}
+}
+{
+  match kind {
+    1 => return bnEvidenceK3(certificate)
+    2 => return bnRefuteK3(certificate)
+    3 => return bnRefuteK3(certificate)
+    4 => return bnInconclusiveK3(certificate)
+    _ => return -1
+  }
+}
+
+pure flow bnRefuteK3(certificate: Int) -> Int
+contract {
+  intent { "Preserve unknown evidence and deny every counterexample or unreachable result." }
+  effects {}
+}
+{
+  if certificate == 0 { return 0 }
+  return -1
+}
+
+pure flow bnInconclusiveK3(certificate: Int) -> Int
+contract {
+  intent { "Withhold when a valid analysis proves neither safety nor a counterexample." }
+  effects {}
+}
+{
+  if certificate == 1 { return 0 }
+  if certificate == 0 { return 0 }
+  return -1
+}
+
+pure flow bnEvidenceK3(verdict: Int) -> Int
+contract {
+  intent { "Preserve K3 evidence and deny malformed evidence including wire -128." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  if verdict == 0 { return 0 }
+  return -1
+}
+
+pure flow bnExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}

@@ -1,0 +1,48 @@
+{
+  "schema": "galerina.branch-narrowing.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "bnAndK3",
+    "bnIntervalK3",
+    "bnIndexK3",
+    "bnEffectiveOperator",
+    "bnSwapOperator",
+    "bnNarrowState",
+    "bnPredecessor",
+    "bnSuccessor",
+    "bnUpperK3",
+    "bnLowerK3",
+    "bnSelfState",
+    "bnSameK3",
+    "bnOrderK3",
+    "bnCompleteK3",
+    "bnJoinK3",
+    "bnRangeK3",
+    "bnProveK3",
+    "bnConcreteK3",
+    "bnMemberK3",
+    "bnOutsideK3",
+    "bnReleaseK3",
+    "bnAdmitK3",
+    "bnRefuteK3",
+    "bnInconclusiveK3",
+    "bnEvidenceK3",
+    "bnExitK3"
+  ],
+  "artifacts": {
+    "src/branch_narrowing.fungi": {
+      "bytes": 13029,
+      "sha256": "f3933c8a4ce378cacdf92c374b05e3877239bfb81c847197d09058a730c3c0a9"
+    },
+    "wasm/branch_narrowing.wat": {
+      "bytes": 34454,
+      "sha256": "58a52b0f25bfa1aef0b3bedc0e510fbc57e65a5b22ea821b8b27afd01bc7988d"
+    },
+    "wasm/branch_narrowing.wasm": {
+      "bytes": 3112,
+      "sha256": "12612d3d7f7031a5e7db5a3cc38d00e347d9c505383eba2ead15c06f85715b20"
+    }
+  }
+}

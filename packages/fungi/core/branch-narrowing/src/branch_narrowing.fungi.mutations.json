@@ -1,0 +1,2991 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "branch-narrowing",
+      "source": "branch_narrowing.fungi",
+      "tests": [
+        {
+          "flow": "bnAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            -2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            1,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAndK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnIntervalK3",
+          "args": [
+            -2147483648,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnIntervalK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnIntervalK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnIndexK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnIndexK3",
+          "args": [
+            255,
+            256
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnIndexK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnIndexK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnIndexK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnIndexK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnIndexK3",
+          "args": [
+            0,
+            257
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            1,
+            2
+          ],
+          "expected": 4
+        },
+        {
+          "flow": "bnSwapOperator",
+          "args": [
+            1
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            2,
+            1
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "bnSwapOperator",
+          "args": [
+            2
+          ],
+          "expected": 4
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            3,
+            1
+          ],
+          "expected": 3
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            3,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnSwapOperator",
+          "args": [
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            4,
+            1
+          ],
+          "expected": 4
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            4,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnSwapOperator",
+          "args": [
+            4
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            5,
+            1
+          ],
+          "expected": 5
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            5,
+            2
+          ],
+          "expected": 6
+        },
+        {
+          "flow": "bnSwapOperator",
+          "args": [
+            5
+          ],
+          "expected": 5
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            6,
+            1
+          ],
+          "expected": 6
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            6,
+            2
+          ],
+          "expected": 5
+        },
+        {
+          "flow": "bnSwapOperator",
+          "args": [
+            6
+          ],
+          "expected": 6
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            7,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            7,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnEffectiveOperator",
+          "args": [
+            1,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnSwapOperator",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnSwapOperator",
+          "args": [
+            7
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            1,
+            0,
+            10,
+            3,
+            7
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            1,
+            0,
+            10,
+            3,
+            7,
+            6
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            1,
+            0,
+            10,
+            3,
+            7,
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            1,
+            4,
+            6,
+            0,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            1,
+            4,
+            6,
+            0,
+            10,
+            6
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            1,
+            4,
+            6,
+            0,
+            10,
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            1,
+            0,
+            10,
+            5,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            1,
+            0,
+            10,
+            5,
+            5,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            1,
+            0,
+            10,
+            5,
+            5,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            2,
+            0,
+            10,
+            3,
+            7
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            2,
+            0,
+            10,
+            3,
+            7,
+            7
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            2,
+            0,
+            10,
+            3,
+            7,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            2,
+            4,
+            6,
+            0,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            2,
+            4,
+            6,
+            0,
+            10,
+            6
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            2,
+            4,
+            6,
+            0,
+            10,
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            2,
+            0,
+            10,
+            5,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            2,
+            0,
+            10,
+            5,
+            5,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            3,
+            0,
+            10,
+            3,
+            7
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            3,
+            0,
+            10,
+            3,
+            7,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            3,
+            0,
+            10,
+            3,
+            7,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            3,
+            4,
+            6,
+            0,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            3,
+            4,
+            6,
+            0,
+            10,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            3,
+            4,
+            6,
+            0,
+            10,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            3,
+            0,
+            10,
+            5,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            3,
+            0,
+            10,
+            5,
+            5,
+            6
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            3,
+            0,
+            10,
+            5,
+            5,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            4,
+            0,
+            10,
+            3,
+            7
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            4,
+            0,
+            10,
+            3,
+            7,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            4,
+            0,
+            10,
+            3,
+            7,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            4,
+            4,
+            6,
+            0,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            4,
+            4,
+            6,
+            0,
+            10,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            4,
+            4,
+            6,
+            0,
+            10,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            5,
+            0,
+            10,
+            3,
+            7,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            5,
+            0,
+            10,
+            3,
+            7,
+            7
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            2,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            -2147483648,
+            -2147483648
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            3,
+            -2147483648,
+            2147483647,
+            -2147483648,
+            -2147483648,
+            -2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            4,
+            -2147483648,
+            2147483647,
+            2147483647,
+            2147483647,
+            2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            6,
+            -2147483648,
+            -2147483647,
+            -2147483648,
+            -2147483648,
+            -2147483647
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            6,
+            2147483646,
+            2147483647,
+            2147483647,
+            2147483647,
+            2147483646
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            1,
+            5,
+            8,
+            0,
+            5,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            3,
+            0,
+            5,
+            5,
+            8,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            5,
+            0,
+            4,
+            5,
+            8
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            6,
+            5,
+            5,
+            5,
+            5
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            1,
+            8,
+            0,
+            0,
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnNarrowState",
+          "args": [
+            1,
+            0,
+            5,
+            8,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            3,
+            0,
+            10,
+            3,
+            7,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnUpperK3",
+          "args": [
+            4,
+            0,
+            10,
+            3,
+            7,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            1,
+            0,
+            10,
+            3,
+            7,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnLowerK3",
+          "args": [
+            2,
+            0,
+            10,
+            3,
+            7,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnPredecessor",
+          "args": [
+            -2147483648
+          ],
+          "expected": -2147483648
+        },
+        {
+          "flow": "bnPredecessor",
+          "args": [
+            -2147483647
+          ],
+          "expected": -2147483648
+        },
+        {
+          "flow": "bnPredecessor",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnPredecessor",
+          "args": [
+            2147483647
+          ],
+          "expected": 2147483646
+        },
+        {
+          "flow": "bnSuccessor",
+          "args": [
+            -2147483648
+          ],
+          "expected": -2147483647
+        },
+        {
+          "flow": "bnSuccessor",
+          "args": [
+            -2147483647
+          ],
+          "expected": -2147483646
+        },
+        {
+          "flow": "bnSuccessor",
+          "args": [
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnSuccessor",
+          "args": [
+            2147483646
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "bnSuccessor",
+          "args": [
+            2147483647
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "bnSelfState",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnSelfState",
+          "args": [
+            1,
+            0,
+            1
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnSelfState",
+          "args": [
+            2,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnSelfState",
+          "args": [
+            3,
+            0,
+            1
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnSelfState",
+          "args": [
+            4,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnSelfState",
+          "args": [
+            5,
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnSelfState",
+          "args": [
+            6,
+            0,
+            1
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnSelfState",
+          "args": [
+            7,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnSelfState",
+          "args": [
+            2,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnSameK3",
+          "args": [
+            3,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnSameK3",
+          "args": [
+            3,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnOrderK3",
+          "args": [
+            0,
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnOrderK3",
+          "args": [
+            3,
+            2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnOrderK3",
+          "args": [
+            4,
+            2,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnOrderK3",
+          "args": [
+            127,
+            32,
+            31
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnOrderK3",
+          "args": [
+            128,
+            32,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnOrderK3",
+          "args": [
+            -1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnOrderK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnOrderK3",
+          "args": [
+            0,
+            33,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnOrderK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnOrderK3",
+          "args": [
+            0,
+            32,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            0,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            2,
+            2,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            8,
+            2,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            10,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            1,
+            2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            0,
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            128,
+            32,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            129,
+            32,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            0,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnCompleteK3",
+          "args": [
+            33,
+            33,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            0,
+            5,
+            2,
+            8,
+            0,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            2,
+            8,
+            0,
+            5,
+            0,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            0,
+            8,
+            2,
+            5,
+            0,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            2,
+            5,
+            0,
+            8,
+            0,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            0,
+            5,
+            0,
+            5,
+            0,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            0,
+            5,
+            2,
+            8,
+            1,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            2,
+            8,
+            0,
+            5,
+            1,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            0,
+            8,
+            2,
+            5,
+            0,
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            0,
+            5,
+            2,
+            8,
+            0,
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            2,
+            8,
+            0,
+            5,
+            0,
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            2,
+            5,
+            0,
+            8,
+            0,
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            6,
+            5,
+            0,
+            8,
+            0,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnJoinK3",
+          "args": [
+            0,
+            5,
+            8,
+            6,
+            0,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnRangeK3",
+          "args": [
+            0,
+            10,
+            0,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnRangeK3",
+          "args": [
+            1,
+            9,
+            0,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnRangeK3",
+          "args": [
+            -1,
+            9,
+            0,
+            10
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnRangeK3",
+          "args": [
+            1,
+            11,
+            0,
+            10
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnRangeK3",
+          "args": [
+            10,
+            0,
+            0,
+            10
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnRangeK3",
+          "args": [
+            0,
+            1,
+            10,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            1,
+            0,
+            2,
+            3,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            1,
+            3,
+            5,
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            1,
+            0,
+            3,
+            3,
+            5
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            1,
+            3,
+            5,
+            0,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            1,
+            4,
+            4,
+            4,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            1,
+            3,
+            4,
+            4,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            1,
+            4,
+            4,
+            3,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            1,
+            3,
+            4,
+            3,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            1,
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            1,
+            2,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            1,
+            3,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            2,
+            0,
+            2,
+            3,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            2,
+            3,
+            5,
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            2,
+            0,
+            3,
+            3,
+            5
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            2,
+            3,
+            5,
+            0,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            2,
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            2,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            2,
+            3,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            3,
+            3,
+            5,
+            0,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            3,
+            1,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            3,
+            2,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            3,
+            3,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            4,
+            3,
+            5,
+            0,
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            4,
+            1,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            4,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            4,
+            3,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            5,
+            4,
+            4,
+            4,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            5,
+            1,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            5,
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            5,
+            3,
+            2
+          ],
+          "expected": 2
+        },
+        {
+          "flow": "bnProveK3",
+          "args": [
+            6,
+            3,
+            5,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnConcreteK3",
+          "args": [
+            6,
+            1,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnMemberK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnMemberK3",
+          "args": [
+            2,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnMemberK3",
+          "args": [
+            1,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnMemberK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnMemberK3",
+          "args": [
+            3,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnMemberK3",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnOutsideK3",
+          "args": [
+            0,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnOutsideK3",
+          "args": [
+            2,
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnOutsideK3",
+          "args": [
+            -1,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnOutsideK3",
+          "args": [
+            3,
+            0,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnOutsideK3",
+          "args": [
+            0,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnReleaseK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnReleaseK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnReleaseK3",
+          "args": [
+            -1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnReleaseK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnReleaseK3",
+          "args": [
+            0,
+            -1,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnReleaseK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnReleaseK3",
+          "args": [
+            0,
+            0,
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnReleaseK3",
+          "args": [
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnReleaseK3",
+          "args": [
+            0,
+            0,
+            0,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnReleaseK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnReleaseK3",
+          "args": [
+            0,
+            0,
+            0,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            3,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            3,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            4,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            4,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnAdmitK3",
+          "args": [
+            4,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnEvidenceK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnEvidenceK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "bnEvidenceK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnEvidenceK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnEvidenceK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "bnExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "bnExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "claim": "bnAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 0 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M02",
+          "claim": "bnAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 0 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M03",
+          "claim": "bnAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -128 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M04",
+          "claim": "bnAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 2 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M05",
+          "claim": "bnAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 1 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M06",
+          "claim": "bnAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow bnAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M07",
+          "claim": "bnIntervalK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty signed 32-bit integer interval.\" }\n  effects {}\n}\n{\n  if lower <= upper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnIntervalK3(lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a nonempty signed 32-bit integer interval.\" }\n  effects {}\n}\n{\n  if lower < upper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M08",
+          "claim": "bnIndexK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index within a bounded collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow bnIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index within a bounded collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index > count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M09",
+          "claim": "bnIndexK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index within a bounded collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow bnIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index within a bounded collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 256 { return -1 }\n  if index < -1 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "bnIndexK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index within a bounded collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 256 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow bnIndexK3(index: Int, count: Int) -> Int\ncontract {\n  intent { \"Require an index within a bounded collection.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 257 { return -1 }\n  if index < 0 { return -1 }\n  if index >= count { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "bnEffectiveOperator",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 2\n      4 => return 1\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n",
+          "replace": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 3\n      2 => return 3\n      3 => return 2\n      4 => return 1\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "bnEffectiveOperator",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 2\n      4 => return 1\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n",
+          "replace": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 4\n      3 => return 2\n      4 => return 1\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "bnEffectiveOperator",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 2\n      4 => return 1\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n",
+          "replace": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 1\n      4 => return 1\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "bnEffectiveOperator",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 2\n      4 => return 1\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n",
+          "replace": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 2\n      4 => return 2\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "bnEffectiveOperator",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 2\n      4 => return 1\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n",
+          "replace": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 2\n      4 => return 1\n      5 => return 5\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "bnEffectiveOperator",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 2\n      4 => return 1\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n",
+          "replace": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 2\n      4 => return 1\n      5 => return 6\n      6 => return 6\n      _ => return 0\n    }\n  }\n  return 0\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "bnEffectiveOperator",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch == 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 2\n      4 => return 1\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n",
+          "replace": "pure flow bnEffectiveOperator(operator: Int, branch: Int) -> Int\ncontract {\n  intent { \"Select the comparison for the true or false branch; zero reports invalid input.\" }\n  effects {}\n}\n{\n  if branch == 1 {\n    match operator {\n      1 => return 1\n      2 => return 2\n      3 => return 3\n      4 => return 4\n      5 => return 5\n      6 => return 6\n      _ => return 0\n    }\n  }\n  if branch >= 2 {\n    match operator {\n      1 => return 4\n      2 => return 3\n      3 => return 2\n      4 => return 1\n      5 => return 6\n      6 => return 5\n      _ => return 0\n    }\n  }\n  return 0\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "bnSwapOperator",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnSwapOperator(operator: Int) -> Int\ncontract {\n  intent { \"Reverse the operands of a comparison; zero reports invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return 3\n    2 => return 4\n    3 => return 1\n    4 => return 2\n    5 => return 5\n    6 => return 6\n    _ => return 0\n  }\n}\n",
+          "replace": "pure flow bnSwapOperator(operator: Int) -> Int\ncontract {\n  intent { \"Reverse the operands of a comparison; zero reports invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return 1\n    2 => return 4\n    3 => return 1\n    4 => return 2\n    5 => return 5\n    6 => return 6\n    _ => return 0\n  }\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "bnSwapOperator",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnSwapOperator(operator: Int) -> Int\ncontract {\n  intent { \"Reverse the operands of a comparison; zero reports invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return 3\n    2 => return 4\n    3 => return 1\n    4 => return 2\n    5 => return 5\n    6 => return 6\n    _ => return 0\n  }\n}\n",
+          "replace": "pure flow bnSwapOperator(operator: Int) -> Int\ncontract {\n  intent { \"Reverse the operands of a comparison; zero reports invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => return 3\n    2 => return 2\n    3 => return 1\n    4 => return 2\n    5 => return 5\n    6 => return 6\n    _ => return 0\n  }\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "bnNarrowState",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "bnNarrowState",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "bnNarrowState",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "bnNarrowState",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "bnNarrowState",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 1 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "bnNarrowState",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "bnNarrowState",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return 1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "bnNarrowState",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnNarrowState(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Classify narrowing as 1 for a nonempty interval, 2 for an empty interval, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return 1 }\n  match operator {\n    1 => {\n      if lower >= otherUpper { return 2 }\n      return 1\n    }\n    2 => {\n      if lower > otherUpper { return 2 }\n      return 1\n    }\n    3 => {\n      if upper <= otherLower { return 2 }\n      return 1\n    }\n    4 => {\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    5 => {\n      if lower > otherUpper { return 2 }\n      if upper < otherLower { return 2 }\n      return 1\n    }\n    6 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 2 }\n          return 1\n        }\n        return 1\n      }\n      return 1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "bnPredecessor",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnPredecessor(value: Int) -> Int\ncontract {\n  intent { \"Return the preceding integer, or the minimum itself when no predecessor exists.\" }\n  effects {}\n}\n{\n  if value < -2147483647 { return value }\n  let preceding: Int = value - 1\n  return preceding\n}\n",
+          "replace": "pure flow bnPredecessor(value: Int) -> Int\ncontract {\n  intent { \"Return the preceding integer, or the minimum itself when no predecessor exists.\" }\n  effects {}\n}\n{\n  if value < -2147483647 { return value }\n  let preceding: Int = value\n  return preceding\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "bnSuccessor",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnSuccessor(value: Int) -> Int\ncontract {\n  intent { \"Return the following integer, or the maximum itself when no successor exists.\" }\n  effects {}\n}\n{\n  if value > 2147483646 { return value }\n  if value < -2147483647 { return -2147483647 }\n  let following: Int = value + 1\n  return following\n}\n",
+          "replace": "pure flow bnSuccessor(value: Int) -> Int\ncontract {\n  intent { \"Return the following integer, or the maximum itself when no successor exists.\" }\n  effects {}\n}\n{\n  if value > 2147483646 { return value }\n  if value < -2147483647 { return -2147483647 }\n  let following: Int = value\n  return following\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "bnPredecessor",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnPredecessor(value: Int) -> Int\ncontract {\n  intent { \"Return the preceding integer, or the minimum itself when no predecessor exists.\" }\n  effects {}\n}\n{\n  if value < -2147483647 { return value }\n  let preceding: Int = value - 1\n  return preceding\n}\n",
+          "replace": "pure flow bnPredecessor(value: Int) -> Int\ncontract {\n  intent { \"Return the preceding integer, or the minimum itself when no predecessor exists.\" }\n  effects {}\n}\n{\n  if value < -2147483647 { return -2147483647 }\n  let preceding: Int = value - 1\n  return preceding\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "bnSuccessor",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnSuccessor(value: Int) -> Int\ncontract {\n  intent { \"Return the following integer, or the maximum itself when no successor exists.\" }\n  effects {}\n}\n{\n  if value > 2147483646 { return value }\n  if value < -2147483647 { return -2147483647 }\n  let following: Int = value + 1\n  return following\n}\n",
+          "replace": "pure flow bnSuccessor(value: Int) -> Int\ncontract {\n  intent { \"Return the following integer, or the maximum itself when no successor exists.\" }\n  effects {}\n}\n{\n  if value > 2147483646 { return 2147483646 }\n  if value < -2147483647 { return -2147483647 }\n  let following: Int = value + 1\n  return following\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "bnSuccessor",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnSuccessor(value: Int) -> Int\ncontract {\n  intent { \"Return the following integer, or the maximum itself when no successor exists.\" }\n  effects {}\n}\n{\n  if value > 2147483646 { return value }\n  if value < -2147483647 { return -2147483647 }\n  let following: Int = value + 1\n  return following\n}\n",
+          "replace": "pure flow bnSuccessor(value: Int) -> Int\ncontract {\n  intent { \"Return the following integer, or the maximum itself when no successor exists.\" }\n  effects {}\n}\n{\n  if value > 2147483646 { return value }\n  if value < -2147483647 { return -2147483646 }\n  let following: Int = value + 1\n  return following\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "bnUpperK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = otherUpper\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "bnUpperK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = upper\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "bnUpperK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return -1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "bnUpperK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return -1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "bnUpperK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) == 0 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "bnUpperK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return -1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "bnUpperK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnUpperK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact upper endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if upper < otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let strictUpper: Int = bnPredecessor(otherUpper)\n      if claimed == strictUpper { return 1 }\n      return -1\n    }\n    2 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    3 => {\n      if claimed == upper { return 1 }\n      return -1\n    }\n    4 => {\n      if claimed == upper { return -1 }\n      return -1\n    }\n    5 => {\n      if upper <= otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if claimed == otherUpper { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      if upper != otherLower {\n        if claimed == upper { return 1 }\n        return -1\n      }\n      let excludedUpper: Int = bnPredecessor(upper)\n      if claimed == excludedUpper { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "bnLowerK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = otherLower\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "bnLowerK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = lower\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "bnLowerK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return -1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "bnLowerK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return -1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "bnLowerK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) == 0 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "bnLowerK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return -1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "bnLowerK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnLowerK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int, claimed: Int) -> Int\ncontract {\n  intent { \"Verify the exact lower endpoint of a nonempty narrowed interval.\" }\n  effects {}\n}\n{\n  if bnNarrowState(operator, lower, upper, otherLower, otherUpper) != 1 { return -1 }\n  match operator {\n    1 => {\n      if claimed == lower { return 1 }\n      return -1\n    }\n    2 => {\n      if claimed == lower { return -1 }\n      return -1\n    }\n    3 => {\n      if lower > otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let strictLower: Int = bnSuccessor(otherLower)\n      if claimed == strictLower { return 1 }\n      return -1\n    }\n    4 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    5 => {\n      if lower >= otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if claimed == otherLower { return 1 }\n      return -1\n    }\n    6 => {\n      if otherLower != otherUpper {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      if lower != otherLower {\n        if claimed == lower { return 1 }\n        return -1\n      }\n      let excludedLower: Int = bnSuccessor(lower)\n      if claimed == excludedLower { return 1 }\n      return -1\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "bnSelfState",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnSelfState(operator: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Classify a comparison of a variable with itself as nonempty, empty, or invalid.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  match operator {\n    1 => return 2\n    2 => return 1\n    3 => return 2\n    4 => return 1\n    5 => return 1\n    6 => return 2\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnSelfState(operator: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Classify a comparison of a variable with itself as nonempty, empty, or invalid.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  match operator {\n    1 => return 2\n    2 => return 1\n    3 => return 2\n    4 => return 1\n    5 => return 1\n    6 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "bnSelfState",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnSelfState(operator: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Classify a comparison of a variable with itself as nonempty, empty, or invalid.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  match operator {\n    1 => return 2\n    2 => return 1\n    3 => return 2\n    4 => return 1\n    5 => return 1\n    6 => return 2\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnSelfState(operator: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Classify a comparison of a variable with itself as nonempty, empty, or invalid.\" }\n  effects {}\n}\n{\n  if lower > upper { return 1 }\n  match operator {\n    1 => return 2\n    2 => return 1\n    3 => return 2\n    4 => return 1\n    5 => return 1\n    6 => return 2\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "bnSameK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnSameK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Require exact equality of two identifiers or endpoints.\" }\n  effects {}\n}\n{\n  if left == right { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnSameK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Require exact equality of two identifiers or endpoints.\" }\n  effects {}\n}\n{\n  if left <= right { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "bnOrderK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnOrderK3(step: Int, count: Int, condition: Int) -> Int\ncontract {\n  intent { \"Require each narrowing step to apply the next condition in canonical round order.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 32 { return -1 }\n  if step < 0 { return -1 }\n  if step > 127 { return -1 }\n  let expectedCondition: Int = step % count\n  if condition == expectedCondition { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnOrderK3(step: Int, count: Int, condition: Int) -> Int\ncontract {\n  intent { \"Require each narrowing step to apply the next condition in canonical round order.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 32 { return -1 }\n  if step < 0 { return -1 }\n  if step > 127 { return -1 }\n  let expectedCondition: Int = step % count\n  if condition != expectedCondition { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "bnOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnOrderK3(step: Int, count: Int, condition: Int) -> Int\ncontract {\n  intent { \"Require each narrowing step to apply the next condition in canonical round order.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 32 { return -1 }\n  if step < 0 { return -1 }\n  if step > 127 { return -1 }\n  let expectedCondition: Int = step % count\n  if condition == expectedCondition { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnOrderK3(step: Int, count: Int, condition: Int) -> Int\ncontract {\n  intent { \"Require each narrowing step to apply the next condition in canonical round order.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 32 { return -1 }\n  if step < 0 { return -1 }\n  if step > 128 { return -1 }\n  let expectedCondition: Int = step % count\n  if condition == expectedCondition { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "bnOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnOrderK3(step: Int, count: Int, condition: Int) -> Int\ncontract {\n  intent { \"Require each narrowing step to apply the next condition in canonical round order.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 32 { return -1 }\n  if step < 0 { return -1 }\n  if step > 127 { return -1 }\n  let expectedCondition: Int = step % count\n  if condition == expectedCondition { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnOrderK3(step: Int, count: Int, condition: Int) -> Int\ncontract {\n  intent { \"Require each narrowing step to apply the next condition in canonical round order.\" }\n  effects {}\n}\n{\n  if count < 1 { return -1 }\n  if count > 33 { return -1 }\n  if step < 0 { return -1 }\n  if step > 127 { return -1 }\n  let expectedCondition: Int = step % count\n  if condition == expectedCondition { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "bnCompleteK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnCompleteK3(steps: Int, count: Int, empty: Int) -> Int\ncontract {\n  intent { \"Require complete rounds, or a terminating empty step, with at most four rounds.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if steps < 0 { return -1 }\n  if steps > 128 { return -1 }\n  if count == 0 {\n    if empty != 0 { return -1 }\n    if steps == 0 { return 1 }\n    return -1\n  }\n  if empty == 1 {\n    if steps > 0 { return 1 }\n    return -1\n  }\n  if empty == 0 {\n    if steps == 0 { return -1 }\n    let remainderSteps: Int = steps % count\n    if remainderSteps != 0 { return -1 }\n    let rounds: Int = steps / count\n    if rounds <= 4 { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow bnCompleteK3(steps: Int, count: Int, empty: Int) -> Int\ncontract {\n  intent { \"Require complete rounds, or a terminating empty step, with at most four rounds.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if steps < 0 { return -1 }\n  if steps > 128 { return -1 }\n  if count == 0 {\n    if empty != 0 { return -1 }\n    if steps == 0 { return 1 }\n    return -1\n  }\n  if empty == 1 {\n    if steps > 0 { return 1 }\n    return -1\n  }\n  if empty == 0 {\n    if steps == 0 { return -1 }\n    let remainderSteps: Int = steps % count\n    if remainderSteps > 1 { return -1 }\n    let rounds: Int = steps / count\n    if rounds <= 4 { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "bnCompleteK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnCompleteK3(steps: Int, count: Int, empty: Int) -> Int\ncontract {\n  intent { \"Require complete rounds, or a terminating empty step, with at most four rounds.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if steps < 0 { return -1 }\n  if steps > 128 { return -1 }\n  if count == 0 {\n    if empty != 0 { return -1 }\n    if steps == 0 { return 1 }\n    return -1\n  }\n  if empty == 1 {\n    if steps > 0 { return 1 }\n    return -1\n  }\n  if empty == 0 {\n    if steps == 0 { return -1 }\n    let remainderSteps: Int = steps % count\n    if remainderSteps != 0 { return -1 }\n    let rounds: Int = steps / count\n    if rounds <= 4 { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow bnCompleteK3(steps: Int, count: Int, empty: Int) -> Int\ncontract {\n  intent { \"Require complete rounds, or a terminating empty step, with at most four rounds.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if steps < 0 { return -1 }\n  if steps > 128 { return -1 }\n  if count == 0 {\n    if empty != 0 { return -1 }\n    if steps == 0 { return 1 }\n    return -1\n  }\n  if empty == 1 {\n    if steps > 0 { return 1 }\n    return -1\n  }\n  if empty == 0 {\n    if steps == 0 { return -1 }\n    let remainderSteps: Int = steps % count\n    if remainderSteps != 0 { return -1 }\n    let rounds: Int = steps / count\n    if rounds <= 5 { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "bnCompleteK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnCompleteK3(steps: Int, count: Int, empty: Int) -> Int\ncontract {\n  intent { \"Require complete rounds, or a terminating empty step, with at most four rounds.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if steps < 0 { return -1 }\n  if steps > 128 { return -1 }\n  if count == 0 {\n    if empty != 0 { return -1 }\n    if steps == 0 { return 1 }\n    return -1\n  }\n  if empty == 1 {\n    if steps > 0 { return 1 }\n    return -1\n  }\n  if empty == 0 {\n    if steps == 0 { return -1 }\n    let remainderSteps: Int = steps % count\n    if remainderSteps != 0 { return -1 }\n    let rounds: Int = steps / count\n    if rounds <= 4 { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow bnCompleteK3(steps: Int, count: Int, empty: Int) -> Int\ncontract {\n  intent { \"Require complete rounds, or a terminating empty step, with at most four rounds.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if steps < 0 { return -1 }\n  if steps > 128 { return -1 }\n  if count == 0 {\n    if empty != 0 { return -1 }\n    if steps == 0 { return 1 }\n    return -1\n  }\n  if empty == 1 {\n    if steps >= 0 { return 1 }\n    return -1\n  }\n  if empty == 0 {\n    if steps == 0 { return -1 }\n    let remainderSteps: Int = steps % count\n    if remainderSteps != 0 { return -1 }\n    let rounds: Int = steps / count\n    if rounds <= 4 { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "bnCompleteK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnCompleteK3(steps: Int, count: Int, empty: Int) -> Int\ncontract {\n  intent { \"Require complete rounds, or a terminating empty step, with at most four rounds.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if steps < 0 { return -1 }\n  if steps > 128 { return -1 }\n  if count == 0 {\n    if empty != 0 { return -1 }\n    if steps == 0 { return 1 }\n    return -1\n  }\n  if empty == 1 {\n    if steps > 0 { return 1 }\n    return -1\n  }\n  if empty == 0 {\n    if steps == 0 { return -1 }\n    let remainderSteps: Int = steps % count\n    if remainderSteps != 0 { return -1 }\n    let rounds: Int = steps / count\n    if rounds <= 4 { return 1 }\n    return -1\n  }\n  return -1\n}\n",
+          "replace": "pure flow bnCompleteK3(steps: Int, count: Int, empty: Int) -> Int\ncontract {\n  intent { \"Require complete rounds, or a terminating empty step, with at most four rounds.\" }\n  effects {}\n}\n{\n  if count < 0 { return -1 }\n  if count > 32 { return -1 }\n  if steps < 0 { return -1 }\n  if steps > 129 { return -1 }\n  if count == 0 {\n    if empty != 0 { return -1 }\n    if steps == 0 { return 1 }\n    return -1\n  }\n  if empty == 1 {\n    if steps > 0 { return 1 }\n    return -1\n  }\n  if empty == 0 {\n    if steps == 0 { return -1 }\n    let remainderSteps: Int = steps % count\n    if remainderSteps != 0 { return -1 }\n    let rounds: Int = steps / count\n    if rounds <= 4 { return 1 }\n    return -1\n  }\n  return -1\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "bnJoinK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnJoinK3(leftLower: Int, leftUpper: Int, rightLower: Int, rightUpper: Int, joinedLower: Int, joinedUpper: Int) -> Int\ncontract {\n  intent { \"Verify the smallest interval enclosing two reachable branch intervals.\" }\n  effects {}\n}\n{\n  if leftLower > leftUpper { return -1 }\n  if rightLower > rightUpper { return -1 }\n  if leftLower <= rightLower {\n    if joinedLower != leftLower { return -1 }\n    if leftUpper >= rightUpper {\n      if joinedUpper == leftUpper { return 1 }\n      return -1\n    }\n    if joinedUpper == rightUpper { return 1 }\n    return -1\n  }\n  if joinedLower != rightLower { return -1 }\n  if leftUpper >= rightUpper {\n    if joinedUpper == leftUpper { return 1 }\n    return -1\n  }\n  if joinedUpper == rightUpper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnJoinK3(leftLower: Int, leftUpper: Int, rightLower: Int, rightUpper: Int, joinedLower: Int, joinedUpper: Int) -> Int\ncontract {\n  intent { \"Verify the smallest interval enclosing two reachable branch intervals.\" }\n  effects {}\n}\n{\n  if leftLower > leftUpper { return -1 }\n  if rightLower > rightUpper { return -1 }\n  if leftLower <= rightLower {\n    if joinedLower == leftLower { return -1 }\n    if leftUpper >= rightUpper {\n      if joinedUpper == leftUpper { return 1 }\n      return -1\n    }\n    if joinedUpper == rightUpper { return 1 }\n    return -1\n  }\n  if joinedLower != rightLower { return -1 }\n  if leftUpper >= rightUpper {\n    if joinedUpper == leftUpper { return 1 }\n    return -1\n  }\n  if joinedUpper == rightUpper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "bnJoinK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnJoinK3(leftLower: Int, leftUpper: Int, rightLower: Int, rightUpper: Int, joinedLower: Int, joinedUpper: Int) -> Int\ncontract {\n  intent { \"Verify the smallest interval enclosing two reachable branch intervals.\" }\n  effects {}\n}\n{\n  if leftLower > leftUpper { return -1 }\n  if rightLower > rightUpper { return -1 }\n  if leftLower <= rightLower {\n    if joinedLower != leftLower { return -1 }\n    if leftUpper >= rightUpper {\n      if joinedUpper == leftUpper { return 1 }\n      return -1\n    }\n    if joinedUpper == rightUpper { return 1 }\n    return -1\n  }\n  if joinedLower != rightLower { return -1 }\n  if leftUpper >= rightUpper {\n    if joinedUpper == leftUpper { return 1 }\n    return -1\n  }\n  if joinedUpper == rightUpper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnJoinK3(leftLower: Int, leftUpper: Int, rightLower: Int, rightUpper: Int, joinedLower: Int, joinedUpper: Int) -> Int\ncontract {\n  intent { \"Verify the smallest interval enclosing two reachable branch intervals.\" }\n  effects {}\n}\n{\n  if leftLower > leftUpper { return -1 }\n  if rightLower > rightUpper { return -1 }\n  if leftLower <= rightLower {\n    if joinedLower != leftLower { return -1 }\n    if leftUpper >= rightUpper {\n      if joinedUpper == leftUpper { return 1 }\n      return -1\n    }\n    if joinedUpper == rightUpper { return 1 }\n    return -1\n  }\n  if joinedLower < rightLower { return -1 }\n  if leftUpper >= rightUpper {\n    if joinedUpper == leftUpper { return 1 }\n    return -1\n  }\n  if joinedUpper == rightUpper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "bnJoinK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnJoinK3(leftLower: Int, leftUpper: Int, rightLower: Int, rightUpper: Int, joinedLower: Int, joinedUpper: Int) -> Int\ncontract {\n  intent { \"Verify the smallest interval enclosing two reachable branch intervals.\" }\n  effects {}\n}\n{\n  if leftLower > leftUpper { return -1 }\n  if rightLower > rightUpper { return -1 }\n  if leftLower <= rightLower {\n    if joinedLower != leftLower { return -1 }\n    if leftUpper >= rightUpper {\n      if joinedUpper == leftUpper { return 1 }\n      return -1\n    }\n    if joinedUpper == rightUpper { return 1 }\n    return -1\n  }\n  if joinedLower != rightLower { return -1 }\n  if leftUpper >= rightUpper {\n    if joinedUpper == leftUpper { return 1 }\n    return -1\n  }\n  if joinedUpper == rightUpper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnJoinK3(leftLower: Int, leftUpper: Int, rightLower: Int, rightUpper: Int, joinedLower: Int, joinedUpper: Int) -> Int\ncontract {\n  intent { \"Verify the smallest interval enclosing two reachable branch intervals.\" }\n  effects {}\n}\n{\n  if leftLower > leftUpper { return -1 }\n  if rightLower > rightUpper { return -1 }\n  if leftLower <= rightLower {\n    if joinedLower != leftLower { return -1 }\n    if leftUpper >= rightUpper {\n      if joinedUpper == leftUpper { return 1 }\n      return -1\n    }\n    if joinedUpper == rightUpper { return -1 }\n    return -1\n  }\n  if joinedLower != rightLower { return -1 }\n  if leftUpper >= rightUpper {\n    if joinedUpper == leftUpper { return 1 }\n    return -1\n  }\n  if joinedUpper == rightUpper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M60",
+          "claim": "bnJoinK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnJoinK3(leftLower: Int, leftUpper: Int, rightLower: Int, rightUpper: Int, joinedLower: Int, joinedUpper: Int) -> Int\ncontract {\n  intent { \"Verify the smallest interval enclosing two reachable branch intervals.\" }\n  effects {}\n}\n{\n  if leftLower > leftUpper { return -1 }\n  if rightLower > rightUpper { return -1 }\n  if leftLower <= rightLower {\n    if joinedLower != leftLower { return -1 }\n    if leftUpper >= rightUpper {\n      if joinedUpper == leftUpper { return 1 }\n      return -1\n    }\n    if joinedUpper == rightUpper { return 1 }\n    return -1\n  }\n  if joinedLower != rightLower { return -1 }\n  if leftUpper >= rightUpper {\n    if joinedUpper == leftUpper { return 1 }\n    return -1\n  }\n  if joinedUpper == rightUpper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnJoinK3(leftLower: Int, leftUpper: Int, rightLower: Int, rightUpper: Int, joinedLower: Int, joinedUpper: Int) -> Int\ncontract {\n  intent { \"Verify the smallest interval enclosing two reachable branch intervals.\" }\n  effects {}\n}\n{\n  if leftLower > leftUpper { return 1 }\n  if rightLower > rightUpper { return -1 }\n  if leftLower <= rightLower {\n    if joinedLower != leftLower { return -1 }\n    if leftUpper >= rightUpper {\n      if joinedUpper == leftUpper { return 1 }\n      return -1\n    }\n    if joinedUpper == rightUpper { return 1 }\n    return -1\n  }\n  if joinedLower != rightLower { return -1 }\n  if leftUpper >= rightUpper {\n    if joinedUpper == leftUpper { return 1 }\n    return -1\n  }\n  if joinedUpper == rightUpper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M61",
+          "claim": "bnRangeK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval is contained in the required range; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow bnRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval is contained in the required range; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower <= requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M62",
+          "claim": "bnRangeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval is contained in the required range; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow bnRangeK3(lower: Int, upper: Int, requiredLower: Int, requiredUpper: Int) -> Int\ncontract {\n  intent { \"Prove that an interval is contained in the required range; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if requiredLower > requiredUpper { return -1 }\n  if lower < requiredLower { return 0 }\n  if upper > requiredUpper { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M63",
+          "claim": "bnProveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M64",
+          "claim": "bnProveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M65",
+          "claim": "bnProveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M66",
+          "claim": "bnProveK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M67",
+          "claim": "bnProveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 0 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M68",
+          "claim": "bnProveK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnProveK3(operator: Int, lower: Int, upper: Int, otherLower: Int, otherUpper: Int) -> Int\ncontract {\n  intent { \"Prove a comparison for every value in two intervals; otherwise withhold.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if otherLower > otherUpper { return -1 }\n  match operator {\n    1 => {\n      if upper < otherLower { return 1 }\n      return 0\n    }\n    2 => {\n      if upper <= otherLower { return 1 }\n      return 0\n    }\n    3 => {\n      if lower > otherUpper { return 1 }\n      return 0\n    }\n    4 => {\n      if lower >= otherUpper { return 1 }\n      return 0\n    }\n    5 => {\n      if lower == upper {\n        if otherLower == otherUpper {\n          if lower == otherLower { return 1 }\n          return 0\n        }\n        return 0\n      }\n      return 0\n    }\n    6 => {\n      if upper < otherLower { return 1 }\n      if lower > otherUpper { return 0 }\n      return 0\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M69",
+          "claim": "bnConcreteK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left < right { return 1 }\n      return 2\n    }\n    2 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    3 => {\n      if left > right { return 1 }\n      return 2\n    }\n    4 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 1 }\n      return 2\n    }\n    6 => {\n      if left != right { return 1 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    2 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    3 => {\n      if left > right { return 1 }\n      return 2\n    }\n    4 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 1 }\n      return 2\n    }\n    6 => {\n      if left != right { return 1 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M70",
+          "claim": "bnConcreteK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left < right { return 1 }\n      return 2\n    }\n    2 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    3 => {\n      if left > right { return 1 }\n      return 2\n    }\n    4 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 1 }\n      return 2\n    }\n    6 => {\n      if left != right { return 1 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left < right { return 1 }\n      return 2\n    }\n    2 => {\n      if left < right { return 1 }\n      return 2\n    }\n    3 => {\n      if left > right { return 1 }\n      return 2\n    }\n    4 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 1 }\n      return 2\n    }\n    6 => {\n      if left != right { return 1 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M71",
+          "claim": "bnConcreteK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left < right { return 1 }\n      return 2\n    }\n    2 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    3 => {\n      if left > right { return 1 }\n      return 2\n    }\n    4 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 1 }\n      return 2\n    }\n    6 => {\n      if left != right { return 1 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left < right { return 1 }\n      return 2\n    }\n    2 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    3 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    4 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 1 }\n      return 2\n    }\n    6 => {\n      if left != right { return 1 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M72",
+          "claim": "bnConcreteK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left < right { return 1 }\n      return 2\n    }\n    2 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    3 => {\n      if left > right { return 1 }\n      return 2\n    }\n    4 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 1 }\n      return 2\n    }\n    6 => {\n      if left != right { return 1 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left < right { return 1 }\n      return 2\n    }\n    2 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    3 => {\n      if left > right { return 1 }\n      return 2\n    }\n    4 => {\n      if left > right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 1 }\n      return 2\n    }\n    6 => {\n      if left != right { return 1 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M73",
+          "claim": "bnConcreteK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left < right { return 1 }\n      return 2\n    }\n    2 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    3 => {\n      if left > right { return 1 }\n      return 2\n    }\n    4 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 1 }\n      return 2\n    }\n    6 => {\n      if left != right { return 1 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left < right { return 1 }\n      return 2\n    }\n    2 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    3 => {\n      if left > right { return 1 }\n      return 2\n    }\n    4 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 2 }\n      return 2\n    }\n    6 => {\n      if left != right { return 1 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M74",
+          "claim": "bnConcreteK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left < right { return 1 }\n      return 2\n    }\n    2 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    3 => {\n      if left > right { return 1 }\n      return 2\n    }\n    4 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 1 }\n      return 2\n    }\n    6 => {\n      if left != right { return 1 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnConcreteK3(operator: Int, left: Int, right: Int) -> Int\ncontract {\n  intent { \"Evaluate a concrete comparison as 1 for true, 2 for false, or -1 for invalid input.\" }\n  effects {}\n}\n{\n  match operator {\n    1 => {\n      if left < right { return 1 }\n      return 2\n    }\n    2 => {\n      if left <= right { return 1 }\n      return 2\n    }\n    3 => {\n      if left > right { return 1 }\n      return 2\n    }\n    4 => {\n      if left >= right { return 1 }\n      return 2\n    }\n    5 => {\n      if left == right { return 1 }\n      return 2\n    }\n    6 => {\n      if left != right { return 2 }\n      return 2\n    }\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M75",
+          "claim": "bnMemberK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a concrete value to belong to its initial interval.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow bnMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a concrete value to belong to its initial interval.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value <= lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M76",
+          "claim": "bnMemberK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a concrete value to belong to its initial interval.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return -1 }\n  if value > upper { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow bnMemberK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a concrete value to belong to its initial interval.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return -1 }\n  if value > upper { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M77",
+          "claim": "bnOutsideK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow bnOutsideK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a counterexample value to violate the required range.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 1 }\n  if value > upper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnOutsideK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a counterexample value to violate the required range.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value <= lower { return 1 }\n  if value > upper { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M78",
+          "claim": "bnOutsideK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnOutsideK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a counterexample value to violate the required range.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 1 }\n  if value > upper { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnOutsideK3(value: Int, lower: Int, upper: Int) -> Int\ncontract {\n  intent { \"Require a counterexample value to violate the required range.\" }\n  effects {}\n}\n{\n  if lower > upper { return -1 }\n  if value < lower { return 1 }\n  if value > upper { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M79",
+          "claim": "bnReleaseK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow bnReleaseK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable values, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return bnAndK3(verified, bnAndK3(binding, bnAndK3(immutable, bnAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow bnReleaseK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable values, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return bnAndK3(verified, bnAndK3(binding, bnAndK3(immutable, bnAndK3(authorized, authorized))))\n}\n"
+        },
+        {
+          "id": "M80",
+          "claim": "bnReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnReleaseK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable values, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return bnAndK3(verified, bnAndK3(binding, bnAndK3(immutable, bnAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow bnReleaseK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable values, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return bnAndK3(verified, bnAndK3(binding, bnAndK3(1, bnAndK3(authorized, active))))\n}\n"
+        },
+        {
+          "id": "M81",
+          "claim": "bnReleaseK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnReleaseK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable values, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return bnAndK3(verified, bnAndK3(binding, bnAndK3(immutable, bnAndK3(authorized, active))))\n}\n",
+          "replace": "pure flow bnReleaseK3(verified: Int, binding: Int, immutable: Int, authorized: Int, active: Int) -> Int\ncontract {\n  intent { \"Require verification, problem binding, immutable values, fresh authorization and an active request.\" }\n  effects {}\n}\n{\n  return bnAndK3(verified, bnAndK3(1, bnAndK3(immutable, bnAndK3(authorized, active))))\n}\n"
+        },
+        {
+          "id": "M82",
+          "claim": "bnAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified safety certificate; preserve unknown evidence for refusals.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return bnEvidenceK3(certificate)\n    2 => return bnRefuteK3(certificate)\n    3 => return bnRefuteK3(certificate)\n    4 => return bnInconclusiveK3(certificate)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified safety certificate; preserve unknown evidence for refusals.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return bnEvidenceK3(certificate)\n    2 => return bnEvidenceK3(certificate)\n    3 => return bnRefuteK3(certificate)\n    4 => return bnInconclusiveK3(certificate)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M83",
+          "claim": "bnAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified safety certificate; preserve unknown evidence for refusals.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return bnEvidenceK3(certificate)\n    2 => return bnRefuteK3(certificate)\n    3 => return bnRefuteK3(certificate)\n    4 => return bnInconclusiveK3(certificate)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified safety certificate; preserve unknown evidence for refusals.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return bnEvidenceK3(certificate)\n    2 => return bnRefuteK3(certificate)\n    3 => return bnEvidenceK3(certificate)\n    4 => return bnInconclusiveK3(certificate)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M84",
+          "claim": "bnAdmitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified safety certificate; preserve unknown evidence for refusals.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return bnEvidenceK3(certificate)\n    2 => return bnRefuteK3(certificate)\n    3 => return bnRefuteK3(certificate)\n    4 => return bnInconclusiveK3(certificate)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow bnAdmitK3(kind: Int, certificate: Int) -> Int\ncontract {\n  intent { \"Admit only a verified safety certificate; preserve unknown evidence for refusals.\" }\n  effects {}\n}\n{\n  match kind {\n    1 => return bnEvidenceK3(certificate)\n    2 => return bnRefuteK3(certificate)\n    3 => return bnRefuteK3(certificate)\n    4 => return bnEvidenceK3(certificate)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M85",
+          "claim": "bnEvidenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow bnEvidenceK3(verdict: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow bnEvidenceK3(verdict: Int) -> Int\ncontract {\n  intent { \"Preserve K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  if verdict == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M86",
+          "claim": "bnExitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow bnExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict >= 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "bnExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow bnExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow bnExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ]
+    }
+  ]
+}
