@@ -1,0 +1,317 @@
+@version 1
+
+/// Slice 18, RD-3998: rounding witness and isolated paired AutoPrize experiments.
+/// +1 verified proceed, 0 UNKNOWN withhold, -1 DENY.
+/// A positive review result is advisory and never changes a default or authorizes deployment.
+
+pure flow aeAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine evidence with denial dominating unknown; malformed evidence is denied." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+pure flow aeEvidenceK3(v: Int) -> Int
+contract {
+  intent { "Preserve internal K3 evidence and deny malformed evidence including wire -128." }
+  effects {}
+}
+{
+  if v == 1 { return 1 }
+  if v == 0 { return 0 }
+  return -1
+}
+
+pure flow aeRoundStep(m: Int, step: Int) -> Int
+contract {
+  intent { "Round a bounded nonnegative magnitude to a multiple of the step, with ties to even." }
+  effects {}
+}
+{
+  if m < 0 { return -1 }
+  if m > 134217728 { return -1 }
+  if step < 2 { return -1 }
+  if step > 8 { return -1 }
+  if step % 2 != 0 { return -1 }
+  let q: Int = m / step
+  let r: Int = m % step
+  if r * 2 < step { return q * step }
+  if r * 2 > step { return (q + 1) * step }
+  if q % 2 == 0 { return q * step }
+  return (q + 1) * step
+}
+
+pure flow aeRoundMagnitude(m: Int) -> Int
+contract {
+  intent { "Round a nonnegative value in units of 2 to the power of minus 24 to binary32 precision." }
+  effects {}
+}
+{
+  if m < 0 { return -1 }
+  if m < 16777216 { return m }
+  if m < 33554432 { return aeRoundStep(m, 2) }
+  if m < 67108864 { return aeRoundStep(m, 4) }
+  if m < 134217728 { return aeRoundStep(m, 8) }
+  if m == 134217728 { return m }
+  return -1
+}
+
+pure flow aeRound(x: Int) -> Int
+contract {
+  intent { "Apply symmetric binary32 rounding to a bounded signed fixed-point value." }
+  effects {}
+}
+{
+  if x < -134217728 { return 2147483647 }
+  if x > 134217728 { return 2147483647 }
+  if x < 0 {
+    let magnitude: Int = aeRoundMagnitude(0 - x)
+    if magnitude < 0 { return 2147483647 }
+    if magnitude > 134217728 { return 2147483647 }
+    return 0 - magnitude
+  }
+  return aeRoundMagnitude(x)
+}
+
+pure flow aeDirectWitness(v: Int, index: Int) -> Int
+contract {
+  intent { "Compute direct multiplication for the RD-3998 witness in exact fixed-point units." }
+  effects {}
+}
+{
+  if v < 0 { return -1 }
+  if v > 16777216 { return -1 }
+  let a11: Int = 16777216
+  let negativeOne: Int = 0 - a11
+  let c00: Int = a11 + negativeOne
+  let c01: Int = negativeOne + a11
+  let c10: Int = v + negativeOne
+  let negativeV: Int = 0 - v
+  let c11: Int = negativeV + a11
+  match index {
+    0 => return c00
+    1 => return c01
+    2 => return c10
+    3 => return c11
+    _ => return -1
+  }
+}
+
+pure flow aeWinogradWitness(v: Int, index: Int) -> Int
+contract {
+  intent { "Compute the RD-3998 Winograd witness with binary32 rounding after every operation." }
+  effects {}
+}
+{
+  if v < 0 { return 2147483647 }
+  if v > 16777216 { return 2147483647 }
+  if index < 0 { return 2147483647 }
+  if index > 3 { return 2147483647 }
+  let s1: Int = aeRound(v + 16777216)
+  if s1 < 0 { return 2147483647 }
+  if s1 > 33554432 { return 2147483647 }
+  let s2: Int = aeRound(s1 - 16777216)
+  if s2 < 0 { return 2147483647 }
+  if s2 > 16777216 { return 2147483647 }
+  let s3: Int = aeRound(16777216 - v)
+  if s3 < 0 { return 2147483647 }
+  if s3 > 16777216 { return 2147483647 }
+  let s4: Int = aeRound(16777216 - s2)
+  if s4 < 0 { return 2147483647 }
+  if s4 > 16777216 { return 2147483647 }
+  let doubled: Int = s1 * 2
+  let negative: Int = 0 - doubled
+  let product5: Int = aeRound(negative)
+  if product5 < -67108864 { return 2147483647 }
+  if product5 > 0 { return 2147483647 }
+  let product6: Int = aeRound(s2 * 3)
+  if product6 < 0 { return 2147483647 }
+  if product6 > 50331648 { return 2147483647 }
+  let product7: Int = aeRound(s3 * 2)
+  if product7 < 0 { return 2147483647 }
+  if product7 > 33554432 { return 2147483647 }
+  let u2: Int = aeRound(16777216 + product6)
+  if u2 < 0 { return 2147483647 }
+  if u2 > 67108864 { return 2147483647 }
+  let u3: Int = aeRound(u2 + product7)
+  if u3 < 0 { return 2147483647 }
+  if u3 > 100663296 { return 2147483647 }
+  let partial: Int = aeRound(u2 + s4)
+  if partial < 0 { return 2147483647 }
+  if partial > 83886080 { return 2147483647 }
+  match index {
+    0 => return 0
+    1 => return aeRound(partial + product5)
+    2 => return aeRound(u3 - 67108864)
+    3 => return aeRound(u3 + product5)
+    _ => return -1
+  }
+}
+
+pure flow aeWitnessElementK3(v: Int, index: Int, direct: Int, candidate: Int) -> Int
+contract {
+  intent { "Require the direct result and the retained rounded witness to match their expected values." }
+  effects {}
+}
+{
+  if v < 0 { return -1 }
+  if v > 16777216 { return -1 }
+  if index < 0 { return -1 }
+  if index > 3 { return -1 }
+  if direct != aeDirectWitness(v, index) { return -1 }
+  if candidate != aeWinogradWitness(v, index) { return -1 }
+  return 1
+}
+
+pure flow aeAccuracyK3(finite: Int, errorUnits: Int, toleranceUnits: Int) -> Int
+contract {
+  intent { "Deny nonfinite or excessive numerical error; error and tolerance use identical integer units." }
+  effects {}
+}
+{
+  if finite == -1 { return -1 }
+  if finite == 0 { return 0 }
+  if finite != 1 { return -1 }
+  if errorUnits < 0 { return -1 }
+  if toleranceUnits < 0 { return -1 }
+  if errorUnits > toleranceUnits { return -1 }
+  return 1
+}
+
+pure flow aeIsolationK3(factor: Int, changedMask: Int) -> Int
+contract {
+  intent { "Require exactly one changed factor matching the declared experiment." }
+  effects {}
+}
+{
+  if changedMask < 0 { return -1 }
+  if changedMask > 15 { return -1 }
+  if changedMask == 0 { return -1 }
+  if factor == 0 { return 0 }
+  match factor {
+    1 => return aeEqualK3(changedMask, 1)
+    2 => return aeEqualK3(changedMask, 2)
+    3 => return aeEqualK3(changedMask, 4)
+    4 => return aeEqualK3(changedMask, 8)
+    _ => return -1
+  }
+}
+
+pure flow aeEqualK3(actual: Int, expected: Int) -> Int
+contract {
+  intent { "Deny a mismatch between two captured integer values." }
+  effects {}
+}
+{
+  if actual == expected { return 1 }
+  return -1
+}
+
+pure flow aeOrderK3(order: Int, index: Int) -> Int
+contract {
+  intent { "Alternate baseline-first and candidate-first order for each successive pair." }
+  effects {}
+}
+{
+  if index < 0 { return -1 }
+  if index > 63 { return -1 }
+  if order == 0 { return 0 }
+  if index % 2 == 0 {
+    if order == 1 { return 1 }
+    return -1
+  }
+  if order == 2 { return 1 }
+  return -1
+}
+
+pure flow aePairK3(fresh: Int, binding: Int, isolation: Int, accuracy: Int, order: Int, index: Int) -> Int
+contract {
+  intent { "Admit a paired measurement only when it is fresh, bound, isolated, accurate and correctly ordered." }
+  effects {}
+}
+{
+  return aeAndK3(fresh, aeAndK3(binding, aeAndK3(isolation, aeAndK3(accuracy, aeOrderK3(order, index)))))
+}
+
+pure flow aeGainK3(baseline: Int, candidate: Int) -> Int
+contract {
+  intent { "Require at least one percent lower candidate time; insufficient improvement withholds." }
+  effects {}
+}
+{
+  if baseline < 1 { return -1 }
+  if candidate < 1 { return -1 }
+  if baseline > 20000000 { return -1 }
+  if candidate > 20000000 { return -1 }
+  if candidate * 100 <= baseline * 99 { return 1 }
+  return 0
+}
+
+pure flow aeStageK3(pairs: Int, failures: Int, forward: Int, reverse: Int, wins: Int, settings: Int, elapsed: Int, cpu: Int) -> Int
+contract {
+  intent { "Require sixteen or more balanced pairs, zero accuracy failures, improvement on both clocks and a strict majority of settings." }
+  effects {}
+}
+{
+  if pairs < 0 { return -1 }
+  if pairs > 64 { return -1 }
+  if failures < 0 { return -1 }
+  if failures > 0 { return -1 }
+  if forward < 0 { return -1 }
+  if reverse < 0 { return -1 }
+  if forward > 64 { return -1 }
+  if reverse > 64 { return -1 }
+  if forward + reverse != pairs { return -1 }
+  if forward != reverse { return -1 }
+  if settings < 2 { return -1 }
+  if settings > 16 { return -1 }
+  if wins < 0 { return -1 }
+  if wins > settings { return -1 }
+  let clocks: Int = aeAndK3(elapsed, cpu)
+  if clocks == -1 { return -1 }
+  if pairs < 16 { return 0 }
+  if wins * 2 <= settings { return 0 }
+  return clocks
+}
+
+pure flow aeReviewK3(authorized: Int, witness: Int, layout: Int, alignment: Int, padding: Int, prefetch: Int, independent: Int, rollback: Int) -> Int
+contract {
+  intent { "Admit a default-change proposal only for owner review after every separate experiment and confirmation." }
+  effects {}
+}
+{
+  let experiments: Int = aeAndK3(aeAndK3(layout, alignment), aeAndK3(padding, prefetch))
+  return aeAndK3(authorized, aeAndK3(witness, aeAndK3(experiments, aeAndK3(independent, rollback))))
+}
+
+pure flow aePrefetchK3(index: Int, length: Int) -> Int
+contract {
+  intent { "Permit a look-ahead read only within the bounds of the input buffer." }
+  effects {}
+}
+{
+  if length < 1 { return -1 }
+  if index < 0 { return -1 }
+  if index >= length { return -1 }
+  return 1
+}
+
+pure flow aeExitK3(verdict: Int) -> Int
+contract {
+  intent { "Enforce every decision; unknown, denied and malformed verdicts exit with denial." }
+  effects {}
+}
+{
+  if verdict == 1 { return 1 }
+  return -1
+}

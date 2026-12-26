@@ -1,0 +1,16 @@
+{
+  "name": "@galerina/autoprize-experiments",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-trust rounding witness and isolated paired AutoPrize experiments (RD-3998)",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/autoprize-experiments.test.mjs",
+    "experiment": "node host/run.mjs"
+  }
+}

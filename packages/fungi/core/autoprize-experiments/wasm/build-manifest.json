@@ -1,0 +1,40 @@
+{
+  "schema": "galerina.autoprize-experiments.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "aeAndK3",
+    "aeEvidenceK3",
+    "aeRoundStep",
+    "aeRoundMagnitude",
+    "aeRound",
+    "aeDirectWitness",
+    "aeWinogradWitness",
+    "aeWitnessElementK3",
+    "aeAccuracyK3",
+    "aeIsolationK3",
+    "aeEqualK3",
+    "aeOrderK3",
+    "aePairK3",
+    "aeGainK3",
+    "aeStageK3",
+    "aeReviewK3",
+    "aePrefetchK3",
+    "aeExitK3"
+  ],
+  "artifacts": {
+    "src/autoprize_experiments.fungi": {
+      "bytes": 9271,
+      "sha256": "a43a2b4990af6820c5ae4b1468afa68142b5888b8085dc53dc5716316feee632"
+    },
+    "wasm/autoprize_experiments.wat": {
+      "bytes": 25323,
+      "sha256": "23813a07e177f13309a32201a614cfa484f4bd79ab227c890f49b843bfdd4af1"
+    },
+    "wasm/autoprize_experiments.wasm": {
+      "bytes": 2613,
+      "sha256": "cf9c846c64e382d1f7c8f896a0ecff78dcb5bca606e624a10dad7f05bf71a56e"
+    }
+  }
+}

@@ -1,0 +1,2909 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "autoprize-experiments",
+      "source": "autoprize_experiments.fungi",
+      "tests": [
+        {
+          "flow": "aeAndK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            -2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAndK3",
+          "args": [
+            1,
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeEvidenceK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeEvidenceK3",
+          "args": [
+            -2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeEvidenceK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeEvidenceK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeEvidenceK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeEvidenceK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            3,
+            2
+          ],
+          "expected": 4
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            1,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            2,
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            3,
+            4
+          ],
+          "expected": 4
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            6,
+            4
+          ],
+          "expected": 8
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            7,
+            4
+          ],
+          "expected": 8
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            3,
+            8
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            4,
+            8
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            5,
+            8
+          ],
+          "expected": 8
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            12,
+            8
+          ],
+          "expected": 16
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            134217728,
+            8
+          ],
+          "expected": 134217728
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            134217729,
+            8
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            134217727,
+            8
+          ],
+          "expected": 134217728
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            4,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            4,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            4,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            4,
+            6
+          ],
+          "expected": 6
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            4,
+            10
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            16777217,
+            2
+          ],
+          "expected": 16777216
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            16777218,
+            2
+          ],
+          "expected": 16777218
+        },
+        {
+          "flow": "aeRoundStep",
+          "args": [
+            16777219,
+            2
+          ],
+          "expected": 16777220
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            16777218
+          ],
+          "expected": 16777218
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            16777215
+          ],
+          "expected": 16777215
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            16777216
+          ],
+          "expected": 16777216
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            16777217
+          ],
+          "expected": 16777216
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            16777219
+          ],
+          "expected": 16777220
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            33554431
+          ],
+          "expected": 33554432
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            33554432
+          ],
+          "expected": 33554432
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            33554434
+          ],
+          "expected": 33554432
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            33554438
+          ],
+          "expected": 33554440
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            67108863
+          ],
+          "expected": 67108864
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            67108864
+          ],
+          "expected": 67108864
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            67108868
+          ],
+          "expected": 67108864
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            67108876
+          ],
+          "expected": 67108880
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            134217727
+          ],
+          "expected": 134217728
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            134217728
+          ],
+          "expected": 134217728
+        },
+        {
+          "flow": "aeRoundMagnitude",
+          "args": [
+            134217729
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            -134217729
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            -134217728
+          ],
+          "expected": -134217728
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            -67108868
+          ],
+          "expected": -67108864
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            -33554434
+          ],
+          "expected": -33554432
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            -16777217
+          ],
+          "expected": -16777216
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            -16777219
+          ],
+          "expected": -16777220
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            16777217
+          ],
+          "expected": 16777216
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            33554434
+          ],
+          "expected": 33554432
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            67108876
+          ],
+          "expected": 67108880
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            134217728
+          ],
+          "expected": 134217728
+        },
+        {
+          "flow": "aeRound",
+          "args": [
+            134217729
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -16777215
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -16777216
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            1,
+            3
+          ],
+          "expected": 16777215
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            1,
+            3
+          ],
+          "expected": 16777216
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            16777216,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            16777216,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            16777216,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            16777216,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            16777216,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            16777216,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            16777216,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            16777216,
+            3
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            16777217,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            16777217,
+            0
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "aeDirectWitness",
+          "args": [
+            1,
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeWinogradWitness",
+          "args": [
+            1,
+            4
+          ],
+          "expected": 2147483647
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            0,
+            2,
+            -16777216,
+            -16777216
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            0,
+            3,
+            16777216,
+            16777216
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            1,
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            1,
+            1,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            1,
+            2,
+            -16777215,
+            -16777216
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            1,
+            3,
+            16777215,
+            16777216
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            16777216,
+            0,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            16777216,
+            1,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            16777216,
+            2,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            16777216,
+            3,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            1,
+            2,
+            -16777215,
+            -16777215
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            1,
+            2,
+            -16777216,
+            -16777216
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            -1,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            16777217,
+            0,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            1,
+            -1,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeWitnessElementK3",
+          "args": [
+            1,
+            4,
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAccuracyK3",
+          "args": [
+            1,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeAccuracyK3",
+          "args": [
+            1,
+            0,
+            2000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeAccuracyK3",
+          "args": [
+            1,
+            2000,
+            2000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeAccuracyK3",
+          "args": [
+            1,
+            2001,
+            2000
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAccuracyK3",
+          "args": [
+            1,
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAccuracyK3",
+          "args": [
+            1,
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAccuracyK3",
+          "args": [
+            -1,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAccuracyK3",
+          "args": [
+            0,
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeAccuracyK3",
+          "args": [
+            -128,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeAccuracyK3",
+          "args": [
+            2,
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            3,
+            4
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            4,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            4,
+            8
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            1,
+            16
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            1,
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            2,
+            15
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            5,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            -128,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeIsolationK3",
+          "args": [
+            0,
+            16
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeEqualK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeEqualK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeEqualK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeEqualK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            3,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            2,
+            63
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            1,
+            63
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            1,
+            64
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeOrderK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            2,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            -1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            -128,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            1,
+            -128,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            1,
+            1,
+            0,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            1,
+            1,
+            -1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            1,
+            1,
+            -128,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            2,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePairK3",
+          "args": [
+            0,
+            -1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            100,
+            99
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            100,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            100,
+            98
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            100,
+            101
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            20000000,
+            19800000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            20000001,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            1,
+            20000000
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            20000000,
+            20000001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            20000000,
+            20000000
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeGainK3",
+          "args": [
+            10000,
+            9901
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            14,
+            0,
+            7,
+            7,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            18,
+            0,
+            9,
+            9,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            64,
+            0,
+            32,
+            32,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            66,
+            0,
+            33,
+            33,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            4,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            -2,
+            0,
+            -1,
+            -1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            1,
+            8,
+            8,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            -1,
+            8,
+            8,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            9,
+            7,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            7,
+            7,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            9,
+            9,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            2,
+            4,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            4,
+            4,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            5,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            -1,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            2,
+            2,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            9,
+            16,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            9,
+            17,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            3,
+            4,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            3,
+            4,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            3,
+            4,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            3,
+            4,
+            1,
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            0,
+            4,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            8,
+            0,
+            4,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            -1,
+            17,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            17,
+            -1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            64,
+            0,
+            65,
+            -1,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            64,
+            0,
+            -1,
+            65,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            65,
+            8,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeStageK3",
+          "args": [
+            16,
+            0,
+            8,
+            65,
+            3,
+            4,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            -1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            1,
+            -1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeReviewK3",
+          "args": [
+            1,
+            1,
+            -128,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePrefetchK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aePrefetchK3",
+          "args": [
+            0,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aePrefetchK3",
+          "args": [
+            9,
+            10
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aePrefetchK3",
+          "args": [
+            10,
+            10
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePrefetchK3",
+          "args": [
+            -1,
+            10
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePrefetchK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePrefetchK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aePrefetchK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeExitK3",
+          "args": [
+            -128
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "aeExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "aeExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M01",
+          "claim": "aeAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 1 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M02",
+          "claim": "aeAndK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M03",
+          "claim": "aeAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return 0 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M04",
+          "claim": "aeAndK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 0 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M05",
+          "claim": "aeAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return 1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M06",
+          "claim": "aeAndK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return 1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M07",
+          "claim": "aeAndK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 { return 0 }\n  if right == 0 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow aeAndK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine evidence with denial dominating unknown; malformed evidence is denied.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left < -1 { return -1 }\n  if left > 1 { return -1 }\n  if right < -1 { return -1 }\n  if right > 1 { return -1 }\n  if left == 0 && right == 0 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M08",
+          "claim": "aeEvidenceK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeEvidenceK3(v: Int) -> Int\ncontract {\n  intent { \"Preserve internal K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if v == 1 { return 1 }\n  if v == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow aeEvidenceK3(v: Int) -> Int\ncontract {\n  intent { \"Preserve internal K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if v == 1 { return 1 }\n  if v == 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M09",
+          "claim": "aeEvidenceK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow aeEvidenceK3(v: Int) -> Int\ncontract {\n  intent { \"Preserve internal K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if v == 1 { return 1 }\n  if v == 0 { return 0 }\n  return -1\n}\n",
+          "replace": "pure flow aeEvidenceK3(v: Int) -> Int\ncontract {\n  intent { \"Preserve internal K3 evidence and deny malformed evidence including wire -128.\" }\n  effects {}\n}\n{\n  if v == 1 { return 1 }\n  if v == 0 { return 0 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "aeRoundStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 8 { return -1 }\n  if step % 2 != 0 { return -1 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return q * step }\n  if r * 2 > step { return (q + 1) * step }\n  if q % 2 == 0 { return q * step }\n  return (q + 1) * step\n}\n",
+          "replace": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 8 { return -1 }\n  if step % 2 != 0 { return -1 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return (q + 1) * step }\n  if r * 2 > step { return (q + 1) * step }\n  if q % 2 == 0 { return q * step }\n  return (q + 1) * step\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "aeRoundStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 8 { return -1 }\n  if step % 2 != 0 { return -1 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return q * step }\n  if r * 2 > step { return (q + 1) * step }\n  if q % 2 == 0 { return q * step }\n  return (q + 1) * step\n}\n",
+          "replace": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 8 { return -1 }\n  if step % 2 != 0 { return -1 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return q * step }\n  if r * 2 > step { return q * step }\n  if q % 2 == 0 { return q * step }\n  return (q + 1) * step\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "aeRoundStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 8 { return -1 }\n  if step % 2 != 0 { return -1 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return q * step }\n  if r * 2 > step { return (q + 1) * step }\n  if q % 2 == 0 { return q * step }\n  return (q + 1) * step\n}\n",
+          "replace": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 8 { return -1 }\n  if step % 2 != 0 { return -1 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return q * step }\n  if r * 2 > step { return (q + 1) * step }\n  if q % 2 == 0 { return (q + 1) * step }\n  return (q + 1) * step\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "aeRoundStep",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 8 { return -1 }\n  if step % 2 != 0 { return -1 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return q * step }\n  if r * 2 > step { return (q + 1) * step }\n  if q % 2 == 0 { return q * step }\n  return (q + 1) * step\n}\n",
+          "replace": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return 0 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 8 { return -1 }\n  if step % 2 != 0 { return -1 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return q * step }\n  if r * 2 > step { return (q + 1) * step }\n  if q % 2 == 0 { return q * step }\n  return (q + 1) * step\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "aeRoundStep",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 8 { return -1 }\n  if step % 2 != 0 { return -1 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return q * step }\n  if r * 2 > step { return (q + 1) * step }\n  if q % 2 == 0 { return q * step }\n  return (q + 1) * step\n}\n",
+          "replace": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 10 { return -1 }\n  if step % 2 != 0 { return -1 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return q * step }\n  if r * 2 > step { return (q + 1) * step }\n  if q % 2 == 0 { return q * step }\n  return (q + 1) * step\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "aeRoundStep",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 8 { return -1 }\n  if step % 2 != 0 { return -1 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return q * step }\n  if r * 2 > step { return (q + 1) * step }\n  if q % 2 == 0 { return q * step }\n  return (q + 1) * step\n}\n",
+          "replace": "pure flow aeRoundStep(m: Int, step: Int) -> Int\ncontract {\n  intent { \"Round a bounded nonnegative magnitude to a multiple of the step, with ties to even.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m > 134217728 { return -1 }\n  if step < 2 { return -1 }\n  if step > 8 { return -1 }\n  if step % 2 != 0 { return 0 }\n  let q: Int = m / step\n  let r: Int = m % step\n  if r * 2 < step { return q * step }\n  if r * 2 > step { return (q + 1) * step }\n  if q % 2 == 0 { return q * step }\n  return (q + 1) * step\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "aeRoundMagnitude",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeRoundMagnitude(m: Int) -> Int\ncontract {\n  intent { \"Round a nonnegative value in units of 2 to the power of minus 24 to binary32 precision.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m < 16777216 { return m }\n  if m < 33554432 { return aeRoundStep(m, 2) }\n  if m < 67108864 { return aeRoundStep(m, 4) }\n  if m < 134217728 { return aeRoundStep(m, 8) }\n  if m == 134217728 { return m }\n  return -1\n}\n",
+          "replace": "pure flow aeRoundMagnitude(m: Int) -> Int\ncontract {\n  intent { \"Round a nonnegative value in units of 2 to the power of minus 24 to binary32 precision.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m < 16777216 { return m }\n  if m < 33554432 { return aeRoundStep(m, 4) }\n  if m < 67108864 { return aeRoundStep(m, 4) }\n  if m < 134217728 { return aeRoundStep(m, 8) }\n  if m == 134217728 { return m }\n  return -1\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "aeRoundMagnitude",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeRoundMagnitude(m: Int) -> Int\ncontract {\n  intent { \"Round a nonnegative value in units of 2 to the power of minus 24 to binary32 precision.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m < 16777216 { return m }\n  if m < 33554432 { return aeRoundStep(m, 2) }\n  if m < 67108864 { return aeRoundStep(m, 4) }\n  if m < 134217728 { return aeRoundStep(m, 8) }\n  if m == 134217728 { return m }\n  return -1\n}\n",
+          "replace": "pure flow aeRoundMagnitude(m: Int) -> Int\ncontract {\n  intent { \"Round a nonnegative value in units of 2 to the power of minus 24 to binary32 precision.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m < 16777216 { return m }\n  if m < 33554432 { return aeRoundStep(m, 2) }\n  if m < 67108864 { return aeRoundStep(m, 2) }\n  if m < 134217728 { return aeRoundStep(m, 8) }\n  if m == 134217728 { return m }\n  return -1\n}\n"
+        },
+        {
+          "id": "M18",
+          "claim": "aeRoundMagnitude",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeRoundMagnitude(m: Int) -> Int\ncontract {\n  intent { \"Round a nonnegative value in units of 2 to the power of minus 24 to binary32 precision.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m < 16777216 { return m }\n  if m < 33554432 { return aeRoundStep(m, 2) }\n  if m < 67108864 { return aeRoundStep(m, 4) }\n  if m < 134217728 { return aeRoundStep(m, 8) }\n  if m == 134217728 { return m }\n  return -1\n}\n",
+          "replace": "pure flow aeRoundMagnitude(m: Int) -> Int\ncontract {\n  intent { \"Round a nonnegative value in units of 2 to the power of minus 24 to binary32 precision.\" }\n  effects {}\n}\n{\n  if m < 0 { return -1 }\n  if m < 16777216 { return m }\n  if m < 33554432 { return aeRoundStep(m, 2) }\n  if m < 67108864 { return aeRoundStep(m, 4) }\n  if m < 134217728 { return aeRoundStep(m, 4) }\n  if m == 134217728 { return m }\n  return -1\n}\n"
+        },
+        {
+          "id": "M19",
+          "claim": "aeRound",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeRound(x: Int) -> Int\ncontract {\n  intent { \"Apply symmetric binary32 rounding to a bounded signed fixed-point value.\" }\n  effects {}\n}\n{\n  if x < -134217728 { return 2147483647 }\n  if x > 134217728 { return 2147483647 }\n  if x < 0 {\n    let magnitude: Int = aeRoundMagnitude(0 - x)\n    if magnitude < 0 { return 2147483647 }\n    if magnitude > 134217728 { return 2147483647 }\n    return 0 - magnitude\n  }\n  return aeRoundMagnitude(x)\n}\n",
+          "replace": "pure flow aeRound(x: Int) -> Int\ncontract {\n  intent { \"Apply symmetric binary32 rounding to a bounded signed fixed-point value.\" }\n  effects {}\n}\n{\n  if x < -134217728 { return 2147483647 }\n  if x > 134217728 { return 2147483647 }\n  if x < -134217728 {\n    let magnitude: Int = aeRoundMagnitude(0 - x)\n    if magnitude < 0 { return 2147483647 }\n    if magnitude > 134217728 { return 2147483647 }\n    return 0 - magnitude\n  }\n  return aeRoundMagnitude(x)\n}\n"
+        },
+        {
+          "id": "M20",
+          "claim": "aeRound",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow aeRound(x: Int) -> Int\ncontract {\n  intent { \"Apply symmetric binary32 rounding to a bounded signed fixed-point value.\" }\n  effects {}\n}\n{\n  if x < -134217728 { return 2147483647 }\n  if x > 134217728 { return 2147483647 }\n  if x < 0 {\n    let magnitude: Int = aeRoundMagnitude(0 - x)\n    if magnitude < 0 { return 2147483647 }\n    if magnitude > 134217728 { return 2147483647 }\n    return 0 - magnitude\n  }\n  return aeRoundMagnitude(x)\n}\n",
+          "replace": "pure flow aeRound(x: Int) -> Int\ncontract {\n  intent { \"Apply symmetric binary32 rounding to a bounded signed fixed-point value.\" }\n  effects {}\n}\n{\n  if x < -134217728 { return 2147483647 }\n  if x > 134217728 { return 0 }\n  if x < 0 {\n    let magnitude: Int = aeRoundMagnitude(0 - x)\n    if magnitude < 0 { return 2147483647 }\n    if magnitude > 134217728 { return 2147483647 }\n    return 0 - magnitude\n  }\n  return aeRoundMagnitude(x)\n}\n"
+        },
+        {
+          "id": "M21",
+          "claim": "aeDirectWitness",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow aeDirectWitness(v: Int, index: Int) -> Int\ncontract {\n  intent { \"Compute direct multiplication for the RD-3998 witness in exact fixed-point units.\" }\n  effects {}\n}\n{\n  if v < 0 { return -1 }\n  if v > 16777216 { return -1 }\n  let a11: Int = 16777216\n  let negativeOne: Int = 0 - a11\n  let c00: Int = a11 + negativeOne\n  let c01: Int = negativeOne + a11\n  let c10: Int = v + negativeOne\n  let negativeV: Int = 0 - v\n  let c11: Int = negativeV + a11\n  match index {\n    0 => return c00\n    1 => return c01\n    2 => return c10\n    3 => return c11\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow aeDirectWitness(v: Int, index: Int) -> Int\ncontract {\n  intent { \"Compute direct multiplication for the RD-3998 witness in exact fixed-point units.\" }\n  effects {}\n}\n{\n  if v < 0 { return -1 }\n  if v > 16777216 { return -1 }\n  let a11: Int = 16777216\n  let negativeOne: Int = 0 - a11\n  let c00: Int = a11 + negativeOne\n  let c01: Int = negativeOne + a11\n  let c10: Int = v + negativeOne + 1\n  let negativeV: Int = 0 - v\n  let c11: Int = negativeV + a11\n  match index {\n    0 => return c00\n    1 => return c01\n    2 => return c10\n    3 => return c11\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "aeDirectWitness",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeDirectWitness(v: Int, index: Int) -> Int\ncontract {\n  intent { \"Compute direct multiplication for the RD-3998 witness in exact fixed-point units.\" }\n  effects {}\n}\n{\n  if v < 0 { return -1 }\n  if v > 16777216 { return -1 }\n  let a11: Int = 16777216\n  let negativeOne: Int = 0 - a11\n  let c00: Int = a11 + negativeOne\n  let c01: Int = negativeOne + a11\n  let c10: Int = v + negativeOne\n  let negativeV: Int = 0 - v\n  let c11: Int = negativeV + a11\n  match index {\n    0 => return c00\n    1 => return c01\n    2 => return c10\n    3 => return c11\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow aeDirectWitness(v: Int, index: Int) -> Int\ncontract {\n  intent { \"Compute direct multiplication for the RD-3998 witness in exact fixed-point units.\" }\n  effects {}\n}\n{\n  if v < 0 { return -1 }\n  if v > 16777216 { return -1 }\n  let a11: Int = 16777216\n  let negativeOne: Int = 0 - a11\n  let c00: Int = a11 + negativeOne\n  let c01: Int = negativeOne + a11\n  let c10: Int = v + negativeOne\n  let negativeV: Int = 0 - v\n  let c11: Int = negativeV + a11\n  match index {\n    0 => return c00\n    1 => return c01\n    2 => return c10\n    3 => return c10\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "aeWinogradWitness",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeWinogradWitness(v: Int, index: Int) -> Int\ncontract {\n  intent { \"Compute the RD-3998 Winograd witness with binary32 rounding after every operation.\" }\n  effects {}\n}\n{\n  if v < 0 { return 2147483647 }\n  if v > 16777216 { return 2147483647 }\n  if index < 0 { return 2147483647 }\n  if index > 3 { return 2147483647 }\n  let s1: Int = aeRound(v + 16777216)\n  if s1 < 0 { return 2147483647 }\n  if s1 > 33554432 { return 2147483647 }\n  let s2: Int = aeRound(s1 - 16777216)\n  if s2 < 0 { return 2147483647 }\n  if s2 > 16777216 { return 2147483647 }\n  let s3: Int = aeRound(16777216 - v)\n  if s3 < 0 { return 2147483647 }\n  if s3 > 16777216 { return 2147483647 }\n  let s4: Int = aeRound(16777216 - s2)\n  if s4 < 0 { return 2147483647 }\n  if s4 > 16777216 { return 2147483647 }\n  let doubled: Int = s1 * 2\n  let negative: Int = 0 - doubled\n  let product5: Int = aeRound(negative)\n  if product5 < -67108864 { return 2147483647 }\n  if product5 > 0 { return 2147483647 }\n  let product6: Int = aeRound(s2 * 3)\n  if product6 < 0 { return 2147483647 }\n  if product6 > 50331648 { return 2147483647 }\n  let product7: Int = aeRound(s3 * 2)\n  if product7 < 0 { return 2147483647 }\n  if product7 > 33554432 { return 2147483647 }\n  let u2: Int = aeRound(16777216 + product6)\n  if u2 < 0 { return 2147483647 }\n  if u2 > 67108864 { return 2147483647 }\n  let u3: Int = aeRound(u2 + product7)\n  if u3 < 0 { return 2147483647 }\n  if u3 > 100663296 { return 2147483647 }\n  let partial: Int = aeRound(u2 + s4)\n  if partial < 0 { return 2147483647 }\n  if partial > 83886080 { return 2147483647 }\n  match index {\n    0 => return 0\n    1 => return aeRound(partial + product5)\n    2 => return aeRound(u3 - 67108864)\n    3 => return aeRound(u3 + product5)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow aeWinogradWitness(v: Int, index: Int) -> Int\ncontract {\n  intent { \"Compute the RD-3998 Winograd witness with binary32 rounding after every operation.\" }\n  effects {}\n}\n{\n  if v < 0 { return 2147483647 }\n  if v > 16777216 { return 2147483647 }\n  if index < 0 { return 2147483647 }\n  if index > 3 { return 2147483647 }\n  let s1: Int = v + 16777216\n  if s1 < 0 { return 2147483647 }\n  if s1 > 33554432 { return 2147483647 }\n  let s2: Int = aeRound(s1 - 16777216)\n  if s2 < 0 { return 2147483647 }\n  if s2 > 16777216 { return 2147483647 }\n  let s3: Int = aeRound(16777216 - v)\n  if s3 < 0 { return 2147483647 }\n  if s3 > 16777216 { return 2147483647 }\n  let s4: Int = aeRound(16777216 - s2)\n  if s4 < 0 { return 2147483647 }\n  if s4 > 16777216 { return 2147483647 }\n  let doubled: Int = s1 * 2\n  let negative: Int = 0 - doubled\n  let product5: Int = aeRound(negative)\n  if product5 < -67108864 { return 2147483647 }\n  if product5 > 0 { return 2147483647 }\n  let product6: Int = aeRound(s2 * 3)\n  if product6 < 0 { return 2147483647 }\n  if product6 > 50331648 { return 2147483647 }\n  let product7: Int = aeRound(s3 * 2)\n  if product7 < 0 { return 2147483647 }\n  if product7 > 33554432 { return 2147483647 }\n  let u2: Int = aeRound(16777216 + product6)\n  if u2 < 0 { return 2147483647 }\n  if u2 > 67108864 { return 2147483647 }\n  let u3: Int = aeRound(u2 + product7)\n  if u3 < 0 { return 2147483647 }\n  if u3 > 100663296 { return 2147483647 }\n  let partial: Int = aeRound(u2 + s4)\n  if partial < 0 { return 2147483647 }\n  if partial > 83886080 { return 2147483647 }\n  match index {\n    0 => return 0\n    1 => return aeRound(partial + product5)\n    2 => return aeRound(u3 - 67108864)\n    3 => return aeRound(u3 + product5)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "aeWinogradWitness",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeWinogradWitness(v: Int, index: Int) -> Int\ncontract {\n  intent { \"Compute the RD-3998 Winograd witness with binary32 rounding after every operation.\" }\n  effects {}\n}\n{\n  if v < 0 { return 2147483647 }\n  if v > 16777216 { return 2147483647 }\n  if index < 0 { return 2147483647 }\n  if index > 3 { return 2147483647 }\n  let s1: Int = aeRound(v + 16777216)\n  if s1 < 0 { return 2147483647 }\n  if s1 > 33554432 { return 2147483647 }\n  let s2: Int = aeRound(s1 - 16777216)\n  if s2 < 0 { return 2147483647 }\n  if s2 > 16777216 { return 2147483647 }\n  let s3: Int = aeRound(16777216 - v)\n  if s3 < 0 { return 2147483647 }\n  if s3 > 16777216 { return 2147483647 }\n  let s4: Int = aeRound(16777216 - s2)\n  if s4 < 0 { return 2147483647 }\n  if s4 > 16777216 { return 2147483647 }\n  let doubled: Int = s1 * 2\n  let negative: Int = 0 - doubled\n  let product5: Int = aeRound(negative)\n  if product5 < -67108864 { return 2147483647 }\n  if product5 > 0 { return 2147483647 }\n  let product6: Int = aeRound(s2 * 3)\n  if product6 < 0 { return 2147483647 }\n  if product6 > 50331648 { return 2147483647 }\n  let product7: Int = aeRound(s3 * 2)\n  if product7 < 0 { return 2147483647 }\n  if product7 > 33554432 { return 2147483647 }\n  let u2: Int = aeRound(16777216 + product6)\n  if u2 < 0 { return 2147483647 }\n  if u2 > 67108864 { return 2147483647 }\n  let u3: Int = aeRound(u2 + product7)\n  if u3 < 0 { return 2147483647 }\n  if u3 > 100663296 { return 2147483647 }\n  let partial: Int = aeRound(u2 + s4)\n  if partial < 0 { return 2147483647 }\n  if partial > 83886080 { return 2147483647 }\n  match index {\n    0 => return 0\n    1 => return aeRound(partial + product5)\n    2 => return aeRound(u3 - 67108864)\n    3 => return aeRound(u3 + product5)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow aeWinogradWitness(v: Int, index: Int) -> Int\ncontract {\n  intent { \"Compute the RD-3998 Winograd witness with binary32 rounding after every operation.\" }\n  effects {}\n}\n{\n  if v < 0 { return 2147483647 }\n  if v > 16777216 { return 2147483647 }\n  if index < 0 { return 2147483647 }\n  if index > 3 { return 2147483647 }\n  let s1: Int = aeRound(v + 16777216)\n  if s1 < 0 { return 2147483647 }\n  if s1 > 33554432 { return 2147483647 }\n  let s2: Int = aeRound(s1 - 16777216)\n  if s2 < 0 { return 2147483647 }\n  if s2 > 16777216 { return 2147483647 }\n  let s3: Int = aeRound(16777216 - v)\n  if s3 < 0 { return 2147483647 }\n  if s3 > 16777216 { return 2147483647 }\n  let s4: Int = aeRound(16777216 - s2)\n  if s4 < 0 { return 2147483647 }\n  if s4 > 16777216 { return 2147483647 }\n  let doubled: Int = s1 * 2\n  let negative: Int = 0 - doubled\n  let product5: Int = aeRound(negative)\n  if product5 < -67108864 { return 2147483647 }\n  if product5 > 0 { return 2147483647 }\n  let product6: Int = aeRound(s2 * 2)\n  if product6 < 0 { return 2147483647 }\n  if product6 > 50331648 { return 2147483647 }\n  let product7: Int = aeRound(s3 * 2)\n  if product7 < 0 { return 2147483647 }\n  if product7 > 33554432 { return 2147483647 }\n  let u2: Int = aeRound(16777216 + product6)\n  if u2 < 0 { return 2147483647 }\n  if u2 > 67108864 { return 2147483647 }\n  let u3: Int = aeRound(u2 + product7)\n  if u3 < 0 { return 2147483647 }\n  if u3 > 100663296 { return 2147483647 }\n  let partial: Int = aeRound(u2 + s4)\n  if partial < 0 { return 2147483647 }\n  if partial > 83886080 { return 2147483647 }\n  match index {\n    0 => return 0\n    1 => return aeRound(partial + product5)\n    2 => return aeRound(u3 - 67108864)\n    3 => return aeRound(u3 + product5)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "aeWinogradWitness",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeWinogradWitness(v: Int, index: Int) -> Int\ncontract {\n  intent { \"Compute the RD-3998 Winograd witness with binary32 rounding after every operation.\" }\n  effects {}\n}\n{\n  if v < 0 { return 2147483647 }\n  if v > 16777216 { return 2147483647 }\n  if index < 0 { return 2147483647 }\n  if index > 3 { return 2147483647 }\n  let s1: Int = aeRound(v + 16777216)\n  if s1 < 0 { return 2147483647 }\n  if s1 > 33554432 { return 2147483647 }\n  let s2: Int = aeRound(s1 - 16777216)\n  if s2 < 0 { return 2147483647 }\n  if s2 > 16777216 { return 2147483647 }\n  let s3: Int = aeRound(16777216 - v)\n  if s3 < 0 { return 2147483647 }\n  if s3 > 16777216 { return 2147483647 }\n  let s4: Int = aeRound(16777216 - s2)\n  if s4 < 0 { return 2147483647 }\n  if s4 > 16777216 { return 2147483647 }\n  let doubled: Int = s1 * 2\n  let negative: Int = 0 - doubled\n  let product5: Int = aeRound(negative)\n  if product5 < -67108864 { return 2147483647 }\n  if product5 > 0 { return 2147483647 }\n  let product6: Int = aeRound(s2 * 3)\n  if product6 < 0 { return 2147483647 }\n  if product6 > 50331648 { return 2147483647 }\n  let product7: Int = aeRound(s3 * 2)\n  if product7 < 0 { return 2147483647 }\n  if product7 > 33554432 { return 2147483647 }\n  let u2: Int = aeRound(16777216 + product6)\n  if u2 < 0 { return 2147483647 }\n  if u2 > 67108864 { return 2147483647 }\n  let u3: Int = aeRound(u2 + product7)\n  if u3 < 0 { return 2147483647 }\n  if u3 > 100663296 { return 2147483647 }\n  let partial: Int = aeRound(u2 + s4)\n  if partial < 0 { return 2147483647 }\n  if partial > 83886080 { return 2147483647 }\n  match index {\n    0 => return 0\n    1 => return aeRound(partial + product5)\n    2 => return aeRound(u3 - 67108864)\n    3 => return aeRound(u3 + product5)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow aeWinogradWitness(v: Int, index: Int) -> Int\ncontract {\n  intent { \"Compute the RD-3998 Winograd witness with binary32 rounding after every operation.\" }\n  effects {}\n}\n{\n  if v < 0 { return 2147483647 }\n  if v > 16777216 { return 2147483647 }\n  if index < 0 { return 2147483647 }\n  if index > 3 { return 2147483647 }\n  let s1: Int = aeRound(v + 16777216)\n  if s1 < 0 { return 2147483647 }\n  if s1 > 33554432 { return 2147483647 }\n  let s2: Int = aeRound(s1 - 16777216)\n  if s2 < 0 { return 2147483647 }\n  if s2 > 16777216 { return 2147483647 }\n  let s3: Int = aeRound(16777216 - v)\n  if s3 < 0 { return 2147483647 }\n  if s3 > 16777216 { return 2147483647 }\n  let s4: Int = aeRound(16777216 - s2)\n  if s4 < 0 { return 2147483647 }\n  if s4 > 16777216 { return 2147483647 }\n  let doubled: Int = s1 * 2\n  let negative: Int = 0 - doubled\n  let product5: Int = aeRound(negative)\n  if product5 < -67108864 { return 2147483647 }\n  if product5 > 0 { return 2147483647 }\n  let product6: Int = aeRound(s2 * 3)\n  if product6 < 0 { return 2147483647 }\n  if product6 > 50331648 { return 2147483647 }\n  let product7: Int = aeRound(s3 * 2)\n  if product7 < 0 { return 2147483647 }\n  if product7 > 33554432 { return 2147483647 }\n  let u2: Int = aeRound(16777216 + product6)\n  if u2 < 0 { return 2147483647 }\n  if u2 > 67108864 { return 2147483647 }\n  let u3: Int = aeRound(u2 + product7)\n  if u3 < 0 { return 2147483647 }\n  if u3 > 100663296 { return 2147483647 }\n  let partial: Int = aeRound(u2 + s4)\n  if partial < 0 { return 2147483647 }\n  if partial > 83886080 { return 2147483647 }\n  match index {\n    0 => return 0\n    1 => return aeRound(partial + product5)\n    2 => return aeRound(u3 - 67108864)\n    3 => return aeRound(u3 - product5)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "aeWitnessElementK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow aeWitnessElementK3(v: Int, index: Int, direct: Int, candidate: Int) -> Int\ncontract {\n  intent { \"Require the direct result and the retained rounded witness to match their expected values.\" }\n  effects {}\n}\n{\n  if v < 0 { return -1 }\n  if v > 16777216 { return -1 }\n  if index < 0 { return -1 }\n  if index > 3 { return -1 }\n  if direct != aeDirectWitness(v, index) { return -1 }\n  if candidate != aeWinogradWitness(v, index) { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow aeWitnessElementK3(v: Int, index: Int, direct: Int, candidate: Int) -> Int\ncontract {\n  intent { \"Require the direct result and the retained rounded witness to match their expected values.\" }\n  effects {}\n}\n{\n  if v < 0 { return -1 }\n  if v > 16777216 { return -1 }\n  if index < 0 { return -1 }\n  if index > 3 { return -1 }\n  if direct != aeDirectWitness(v, index) { return 0 }\n  if candidate != aeWinogradWitness(v, index) { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "aeWitnessElementK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeWitnessElementK3(v: Int, index: Int, direct: Int, candidate: Int) -> Int\ncontract {\n  intent { \"Require the direct result and the retained rounded witness to match their expected values.\" }\n  effects {}\n}\n{\n  if v < 0 { return -1 }\n  if v > 16777216 { return -1 }\n  if index < 0 { return -1 }\n  if index > 3 { return -1 }\n  if direct != aeDirectWitness(v, index) { return -1 }\n  if candidate != aeWinogradWitness(v, index) { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow aeWitnessElementK3(v: Int, index: Int, direct: Int, candidate: Int) -> Int\ncontract {\n  intent { \"Require the direct result and the retained rounded witness to match their expected values.\" }\n  effects {}\n}\n{\n  if v < 0 { return -1 }\n  if v > 16777216 { return -1 }\n  if index < 0 { return -1 }\n  if index > 3 { return -1 }\n  if direct != aeDirectWitness(v, index) { return -1 }\n  if candidate != aeWinogradWitness(v, index) { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "aeAccuracyK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow aeAccuracyK3(finite: Int, errorUnits: Int, toleranceUnits: Int) -> Int\ncontract {\n  intent { \"Deny nonfinite or excessive numerical error; error and tolerance use identical integer units.\" }\n  effects {}\n}\n{\n  if finite == -1 { return -1 }\n  if finite == 0 { return 0 }\n  if finite != 1 { return -1 }\n  if errorUnits < 0 { return -1 }\n  if toleranceUnits < 0 { return -1 }\n  if errorUnits > toleranceUnits { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow aeAccuracyK3(finite: Int, errorUnits: Int, toleranceUnits: Int) -> Int\ncontract {\n  intent { \"Deny nonfinite or excessive numerical error; error and tolerance use identical integer units.\" }\n  effects {}\n}\n{\n  if finite == -1 { return -1 }\n  if finite == 0 { return 0 }\n  if finite != 1 { return -1 }\n  if errorUnits < 0 { return -1 }\n  if toleranceUnits < 0 { return -1 }\n  if errorUnits >= toleranceUnits { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "aeAccuracyK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeAccuracyK3(finite: Int, errorUnits: Int, toleranceUnits: Int) -> Int\ncontract {\n  intent { \"Deny nonfinite or excessive numerical error; error and tolerance use identical integer units.\" }\n  effects {}\n}\n{\n  if finite == -1 { return -1 }\n  if finite == 0 { return 0 }\n  if finite != 1 { return -1 }\n  if errorUnits < 0 { return -1 }\n  if toleranceUnits < 0 { return -1 }\n  if errorUnits > toleranceUnits { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow aeAccuracyK3(finite: Int, errorUnits: Int, toleranceUnits: Int) -> Int\ncontract {\n  intent { \"Deny nonfinite or excessive numerical error; error and tolerance use identical integer units.\" }\n  effects {}\n}\n{\n  if finite == -1 { return 1 }\n  if finite == 0 { return 0 }\n  if finite != 1 { return -1 }\n  if errorUnits < 0 { return -1 }\n  if toleranceUnits < 0 { return -1 }\n  if errorUnits > toleranceUnits { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "aeAccuracyK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow aeAccuracyK3(finite: Int, errorUnits: Int, toleranceUnits: Int) -> Int\ncontract {\n  intent { \"Deny nonfinite or excessive numerical error; error and tolerance use identical integer units.\" }\n  effects {}\n}\n{\n  if finite == -1 { return -1 }\n  if finite == 0 { return 0 }\n  if finite != 1 { return -1 }\n  if errorUnits < 0 { return -1 }\n  if toleranceUnits < 0 { return -1 }\n  if errorUnits > toleranceUnits { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow aeAccuracyK3(finite: Int, errorUnits: Int, toleranceUnits: Int) -> Int\ncontract {\n  intent { \"Deny nonfinite or excessive numerical error; error and tolerance use identical integer units.\" }\n  effects {}\n}\n{\n  if finite == -1 { return -1 }\n  if finite == 0 { return 1 }\n  if finite != 1 { return -1 }\n  if errorUnits < 0 { return -1 }\n  if toleranceUnits < 0 { return -1 }\n  if errorUnits > toleranceUnits { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "aeIsolationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeIsolationK3(factor: Int, changedMask: Int) -> Int\ncontract {\n  intent { \"Require exactly one changed factor matching the declared experiment.\" }\n  effects {}\n}\n{\n  if changedMask < 0 { return -1 }\n  if changedMask > 15 { return -1 }\n  if changedMask == 0 { return -1 }\n  if factor == 0 { return 0 }\n  match factor {\n    1 => return aeEqualK3(changedMask, 1)\n    2 => return aeEqualK3(changedMask, 2)\n    3 => return aeEqualK3(changedMask, 4)\n    4 => return aeEqualK3(changedMask, 8)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow aeIsolationK3(factor: Int, changedMask: Int) -> Int\ncontract {\n  intent { \"Require exactly one changed factor matching the declared experiment.\" }\n  effects {}\n}\n{\n  if changedMask < 0 { return -1 }\n  if changedMask > 15 { return -1 }\n  if changedMask == 0 { return -1 }\n  if factor == 0 { return 0 }\n  match factor {\n    1 => return aeEqualK3(changedMask, 3)\n    2 => return aeEqualK3(changedMask, 2)\n    3 => return aeEqualK3(changedMask, 4)\n    4 => return aeEqualK3(changedMask, 8)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "aeIsolationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeIsolationK3(factor: Int, changedMask: Int) -> Int\ncontract {\n  intent { \"Require exactly one changed factor matching the declared experiment.\" }\n  effects {}\n}\n{\n  if changedMask < 0 { return -1 }\n  if changedMask > 15 { return -1 }\n  if changedMask == 0 { return -1 }\n  if factor == 0 { return 0 }\n  match factor {\n    1 => return aeEqualK3(changedMask, 1)\n    2 => return aeEqualK3(changedMask, 2)\n    3 => return aeEqualK3(changedMask, 4)\n    4 => return aeEqualK3(changedMask, 8)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow aeIsolationK3(factor: Int, changedMask: Int) -> Int\ncontract {\n  intent { \"Require exactly one changed factor matching the declared experiment.\" }\n  effects {}\n}\n{\n  if changedMask < 0 { return -1 }\n  if changedMask > 15 { return -1 }\n  if changedMask == 0 { return -1 }\n  if factor == 0 { return 0 }\n  match factor {\n    1 => return aeEqualK3(changedMask, 1)\n    2 => return 1\n    3 => return aeEqualK3(changedMask, 4)\n    4 => return aeEqualK3(changedMask, 8)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "aeIsolationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeIsolationK3(factor: Int, changedMask: Int) -> Int\ncontract {\n  intent { \"Require exactly one changed factor matching the declared experiment.\" }\n  effects {}\n}\n{\n  if changedMask < 0 { return -1 }\n  if changedMask > 15 { return -1 }\n  if changedMask == 0 { return -1 }\n  if factor == 0 { return 0 }\n  match factor {\n    1 => return aeEqualK3(changedMask, 1)\n    2 => return aeEqualK3(changedMask, 2)\n    3 => return aeEqualK3(changedMask, 4)\n    4 => return aeEqualK3(changedMask, 8)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow aeIsolationK3(factor: Int, changedMask: Int) -> Int\ncontract {\n  intent { \"Require exactly one changed factor matching the declared experiment.\" }\n  effects {}\n}\n{\n  if changedMask < 0 { return -1 }\n  if changedMask > 15 { return -1 }\n  if changedMask == 0 { return -1 }\n  if factor == 0 { return 0 }\n  match factor {\n    1 => return aeEqualK3(changedMask, 1)\n    2 => return aeEqualK3(changedMask, 2)\n    3 => return 1\n    4 => return aeEqualK3(changedMask, 8)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "aeIsolationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeIsolationK3(factor: Int, changedMask: Int) -> Int\ncontract {\n  intent { \"Require exactly one changed factor matching the declared experiment.\" }\n  effects {}\n}\n{\n  if changedMask < 0 { return -1 }\n  if changedMask > 15 { return -1 }\n  if changedMask == 0 { return -1 }\n  if factor == 0 { return 0 }\n  match factor {\n    1 => return aeEqualK3(changedMask, 1)\n    2 => return aeEqualK3(changedMask, 2)\n    3 => return aeEqualK3(changedMask, 4)\n    4 => return aeEqualK3(changedMask, 8)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow aeIsolationK3(factor: Int, changedMask: Int) -> Int\ncontract {\n  intent { \"Require exactly one changed factor matching the declared experiment.\" }\n  effects {}\n}\n{\n  if changedMask < 0 { return -1 }\n  if changedMask > 15 { return -1 }\n  if changedMask == 0 { return -1 }\n  if factor == 0 { return 0 }\n  match factor {\n    1 => return aeEqualK3(changedMask, 1)\n    2 => return aeEqualK3(changedMask, 2)\n    3 => return aeEqualK3(changedMask, 4)\n    4 => return 1\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M35",
+          "claim": "aeIsolationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeIsolationK3(factor: Int, changedMask: Int) -> Int\ncontract {\n  intent { \"Require exactly one changed factor matching the declared experiment.\" }\n  effects {}\n}\n{\n  if changedMask < 0 { return -1 }\n  if changedMask > 15 { return -1 }\n  if changedMask == 0 { return -1 }\n  if factor == 0 { return 0 }\n  match factor {\n    1 => return aeEqualK3(changedMask, 1)\n    2 => return aeEqualK3(changedMask, 2)\n    3 => return aeEqualK3(changedMask, 4)\n    4 => return aeEqualK3(changedMask, 8)\n    _ => return -1\n  }\n}\n",
+          "replace": "pure flow aeIsolationK3(factor: Int, changedMask: Int) -> Int\ncontract {\n  intent { \"Require exactly one changed factor matching the declared experiment.\" }\n  effects {}\n}\n{\n  if changedMask < 0 { return -1 }\n  if changedMask > 15 { return -1 }\n  if changedMask == 0 { return -1 }\n  if factor == 0 { return 1 }\n  match factor {\n    1 => return aeEqualK3(changedMask, 1)\n    2 => return aeEqualK3(changedMask, 2)\n    3 => return aeEqualK3(changedMask, 4)\n    4 => return aeEqualK3(changedMask, 8)\n    _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "aeEqualK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeEqualK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Deny a mismatch between two captured integer values.\" }\n  effects {}\n}\n{\n  if actual == expected { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow aeEqualK3(actual: Int, expected: Int) -> Int\ncontract {\n  intent { \"Deny a mismatch between two captured integer values.\" }\n  effects {}\n}\n{\n  if actual != expected { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "aeOrderK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeOrderK3(order: Int, index: Int) -> Int\ncontract {\n  intent { \"Alternate baseline-first and candidate-first order for each successive pair.\" }\n  effects {}\n}\n{\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if order == 0 { return 0 }\n  if index % 2 == 0 {\n    if order == 1 { return 1 }\n    return -1\n  }\n  if order == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow aeOrderK3(order: Int, index: Int) -> Int\ncontract {\n  intent { \"Alternate baseline-first and candidate-first order for each successive pair.\" }\n  effects {}\n}\n{\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if order == 0 { return 0 }\n  if index % 2 == 0 {\n    if order == 1 { return 0 }\n    return -1\n  }\n  if order == 2 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "aeOrderK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeOrderK3(order: Int, index: Int) -> Int\ncontract {\n  intent { \"Alternate baseline-first and candidate-first order for each successive pair.\" }\n  effects {}\n}\n{\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if order == 0 { return 0 }\n  if index % 2 == 0 {\n    if order == 1 { return 1 }\n    return -1\n  }\n  if order == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow aeOrderK3(order: Int, index: Int) -> Int\ncontract {\n  intent { \"Alternate baseline-first and candidate-first order for each successive pair.\" }\n  effects {}\n}\n{\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if order == 0 { return 0 }\n  if index % 2 == 0 {\n    if order == 1 { return 1 }\n    return -1\n  }\n  if order == 2 { return -1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "aeOrderK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow aeOrderK3(order: Int, index: Int) -> Int\ncontract {\n  intent { \"Alternate baseline-first and candidate-first order for each successive pair.\" }\n  effects {}\n}\n{\n  if index < 0 { return -1 }\n  if index > 63 { return -1 }\n  if order == 0 { return 0 }\n  if index % 2 == 0 {\n    if order == 1 { return 1 }\n    return -1\n  }\n  if order == 2 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow aeOrderK3(order: Int, index: Int) -> Int\ncontract {\n  intent { \"Alternate baseline-first and candidate-first order for each successive pair.\" }\n  effects {}\n}\n{\n  if index < 0 { return -1 }\n  if index > 64 { return -1 }\n  if order == 0 { return 0 }\n  if index % 2 == 0 {\n    if order == 1 { return 1 }\n    return -1\n  }\n  if order == 2 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "M40",
+          "claim": "aePairK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow aePairK3(fresh: Int, binding: Int, isolation: Int, accuracy: Int, order: Int, index: Int) -> Int\ncontract {\n  intent { \"Admit a paired measurement only when it is fresh, bound, isolated, accurate and correctly ordered.\" }\n  effects {}\n}\n{\n  return aeAndK3(fresh, aeAndK3(binding, aeAndK3(isolation, aeAndK3(accuracy, aeOrderK3(order, index)))))\n}\n",
+          "replace": "pure flow aePairK3(fresh: Int, binding: Int, isolation: Int, accuracy: Int, order: Int, index: Int) -> Int\ncontract {\n  intent { \"Admit a paired measurement only when it is fresh, bound, isolated, accurate and correctly ordered.\" }\n  effects {}\n}\n{\n  return aeAndK3(1, aeAndK3(binding, aeAndK3(isolation, aeAndK3(accuracy, aeOrderK3(order, index)))))\n}\n"
+        },
+        {
+          "id": "M41",
+          "claim": "aePairK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aePairK3(fresh: Int, binding: Int, isolation: Int, accuracy: Int, order: Int, index: Int) -> Int\ncontract {\n  intent { \"Admit a paired measurement only when it is fresh, bound, isolated, accurate and correctly ordered.\" }\n  effects {}\n}\n{\n  return aeAndK3(fresh, aeAndK3(binding, aeAndK3(isolation, aeAndK3(accuracy, aeOrderK3(order, index)))))\n}\n",
+          "replace": "pure flow aePairK3(fresh: Int, binding: Int, isolation: Int, accuracy: Int, order: Int, index: Int) -> Int\ncontract {\n  intent { \"Admit a paired measurement only when it is fresh, bound, isolated, accurate and correctly ordered.\" }\n  effects {}\n}\n{\n  return aeAndK3(fresh, aeAndK3(1, aeAndK3(isolation, aeAndK3(accuracy, aeOrderK3(order, index)))))\n}\n"
+        },
+        {
+          "id": "M42",
+          "claim": "aePairK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aePairK3(fresh: Int, binding: Int, isolation: Int, accuracy: Int, order: Int, index: Int) -> Int\ncontract {\n  intent { \"Admit a paired measurement only when it is fresh, bound, isolated, accurate and correctly ordered.\" }\n  effects {}\n}\n{\n  return aeAndK3(fresh, aeAndK3(binding, aeAndK3(isolation, aeAndK3(accuracy, aeOrderK3(order, index)))))\n}\n",
+          "replace": "pure flow aePairK3(fresh: Int, binding: Int, isolation: Int, accuracy: Int, order: Int, index: Int) -> Int\ncontract {\n  intent { \"Admit a paired measurement only when it is fresh, bound, isolated, accurate and correctly ordered.\" }\n  effects {}\n}\n{\n  return aeAndK3(fresh, aeAndK3(binding, aeAndK3(1, aeAndK3(accuracy, aeOrderK3(order, index)))))\n}\n"
+        },
+        {
+          "id": "M43",
+          "claim": "aePairK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aePairK3(fresh: Int, binding: Int, isolation: Int, accuracy: Int, order: Int, index: Int) -> Int\ncontract {\n  intent { \"Admit a paired measurement only when it is fresh, bound, isolated, accurate and correctly ordered.\" }\n  effects {}\n}\n{\n  return aeAndK3(fresh, aeAndK3(binding, aeAndK3(isolation, aeAndK3(accuracy, aeOrderK3(order, index)))))\n}\n",
+          "replace": "pure flow aePairK3(fresh: Int, binding: Int, isolation: Int, accuracy: Int, order: Int, index: Int) -> Int\ncontract {\n  intent { \"Admit a paired measurement only when it is fresh, bound, isolated, accurate and correctly ordered.\" }\n  effects {}\n}\n{\n  return aeAndK3(fresh, aeAndK3(binding, aeAndK3(isolation, aeAndK3(1, aeOrderK3(order, index)))))\n}\n"
+        },
+        {
+          "id": "M44",
+          "claim": "aeGainK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow aeGainK3(baseline: Int, candidate: Int) -> Int\ncontract {\n  intent { \"Require at least one percent lower candidate time; insufficient improvement withholds.\" }\n  effects {}\n}\n{\n  if baseline < 1 { return -1 }\n  if candidate < 1 { return -1 }\n  if baseline > 20000000 { return -1 }\n  if candidate > 20000000 { return -1 }\n  if candidate * 100 <= baseline * 99 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow aeGainK3(baseline: Int, candidate: Int) -> Int\ncontract {\n  intent { \"Require at least one percent lower candidate time; insufficient improvement withholds.\" }\n  effects {}\n}\n{\n  if baseline < 1 { return -1 }\n  if candidate < 1 { return -1 }\n  if baseline > 20000000 { return -1 }\n  if candidate > 20000000 { return -1 }\n  if candidate * 100 < baseline * 99 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M45",
+          "claim": "aeGainK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeGainK3(baseline: Int, candidate: Int) -> Int\ncontract {\n  intent { \"Require at least one percent lower candidate time; insufficient improvement withholds.\" }\n  effects {}\n}\n{\n  if baseline < 1 { return -1 }\n  if candidate < 1 { return -1 }\n  if baseline > 20000000 { return -1 }\n  if candidate > 20000000 { return -1 }\n  if candidate * 100 <= baseline * 99 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow aeGainK3(baseline: Int, candidate: Int) -> Int\ncontract {\n  intent { \"Require at least one percent lower candidate time; insufficient improvement withholds.\" }\n  effects {}\n}\n{\n  if baseline < 1 { return -1 }\n  if candidate < 1 { return -1 }\n  if baseline > 20000000 { return -1 }\n  if candidate > 20000000 { return -1 }\n  if candidate * 100 <= baseline * 100 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M46",
+          "claim": "aeGainK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeGainK3(baseline: Int, candidate: Int) -> Int\ncontract {\n  intent { \"Require at least one percent lower candidate time; insufficient improvement withholds.\" }\n  effects {}\n}\n{\n  if baseline < 1 { return -1 }\n  if candidate < 1 { return -1 }\n  if baseline > 20000000 { return -1 }\n  if candidate > 20000000 { return -1 }\n  if candidate * 100 <= baseline * 99 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow aeGainK3(baseline: Int, candidate: Int) -> Int\ncontract {\n  intent { \"Require at least one percent lower candidate time; insufficient improvement withholds.\" }\n  effects {}\n}\n{\n  if baseline < 1 { return 0 }\n  if candidate < 1 { return -1 }\n  if baseline > 20000000 { return -1 }\n  if candidate > 20000000 { return -1 }\n  if candidate * 100 <= baseline * 99 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M47",
+          "claim": "aeStageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow aeStageK3(pairs: Int, failures: Int, forward: Int, reverse: Int, wins: Int, settings: Int, elapsed: Int, cpu: Int) -> Int\ncontract {\n  intent { \"Require sixteen or more balanced pairs, zero accuracy failures, improvement on both clocks and a strict majority of settings.\" }\n  effects {}\n}\n{\n  if pairs < 0 { return -1 }\n  if pairs > 64 { return -1 }\n  if failures < 0 { return -1 }\n  if failures > 0 { return -1 }\n  if forward < 0 { return -1 }\n  if reverse < 0 { return -1 }\n  if forward > 64 { return -1 }\n  if reverse > 64 { return -1 }\n  if forward + reverse != pairs { return -1 }\n  if forward != reverse { return -1 }\n  if settings < 2 { return -1 }\n  if settings > 16 { return -1 }\n  if wins < 0 { return -1 }\n  if wins > settings { return -1 }\n  let clocks: Int = aeAndK3(elapsed, cpu)\n  if clocks == -1 { return -1 }\n  if pairs < 16 { return 0 }\n  if wins * 2 <= settings { return 0 }\n  return clocks\n}\n",
+          "replace": "pure flow aeStageK3(pairs: Int, failures: Int, forward: Int, reverse: Int, wins: Int, settings: Int, elapsed: Int, cpu: Int) -> Int\ncontract {\n  intent { \"Require sixteen or more balanced pairs, zero accuracy failures, improvement on both clocks and a strict majority of settings.\" }\n  effects {}\n}\n{\n  if pairs < 0 { return -1 }\n  if pairs > 64 { return -1 }\n  if failures < 0 { return -1 }\n  if failures > 0 { return -1 }\n  if forward < 0 { return -1 }\n  if reverse < 0 { return -1 }\n  if forward > 64 { return -1 }\n  if reverse > 64 { return -1 }\n  if forward + reverse != pairs { return -1 }\n  if forward != reverse { return -1 }\n  if settings < 2 { return -1 }\n  if settings > 16 { return -1 }\n  if wins < 0 { return -1 }\n  if wins > settings { return -1 }\n  let clocks: Int = aeAndK3(elapsed, cpu)\n  if clocks == -1 { return -1 }\n  if pairs < 14 { return 0 }\n  if wins * 2 <= settings { return 0 }\n  return clocks\n}\n"
+        },
+        {
+          "id": "M48",
+          "claim": "aeStageK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow aeStageK3(pairs: Int, failures: Int, forward: Int, reverse: Int, wins: Int, settings: Int, elapsed: Int, cpu: Int) -> Int\ncontract {\n  intent { \"Require sixteen or more balanced pairs, zero accuracy failures, improvement on both clocks and a strict majority of settings.\" }\n  effects {}\n}\n{\n  if pairs < 0 { return -1 }\n  if pairs > 64 { return -1 }\n  if failures < 0 { return -1 }\n  if failures > 0 { return -1 }\n  if forward < 0 { return -1 }\n  if reverse < 0 { return -1 }\n  if forward > 64 { return -1 }\n  if reverse > 64 { return -1 }\n  if forward + reverse != pairs { return -1 }\n  if forward != reverse { return -1 }\n  if settings < 2 { return -1 }\n  if settings > 16 { return -1 }\n  if wins < 0 { return -1 }\n  if wins > settings { return -1 }\n  let clocks: Int = aeAndK3(elapsed, cpu)\n  if clocks == -1 { return -1 }\n  if pairs < 16 { return 0 }\n  if wins * 2 <= settings { return 0 }\n  return clocks\n}\n",
+          "replace": "pure flow aeStageK3(pairs: Int, failures: Int, forward: Int, reverse: Int, wins: Int, settings: Int, elapsed: Int, cpu: Int) -> Int\ncontract {\n  intent { \"Require sixteen or more balanced pairs, zero accuracy failures, improvement on both clocks and a strict majority of settings.\" }\n  effects {}\n}\n{\n  if pairs < 0 { return -1 }\n  if pairs > 64 { return -1 }\n  if failures < 0 { return -1 }\n  if failures > 0 { return 0 }\n  if forward < 0 { return -1 }\n  if reverse < 0 { return -1 }\n  if forward > 64 { return -1 }\n  if reverse > 64 { return -1 }\n  if forward + reverse != pairs { return -1 }\n  if forward != reverse { return -1 }\n  if settings < 2 { return -1 }\n  if settings > 16 { return -1 }\n  if wins < 0 { return -1 }\n  if wins > settings { return -1 }\n  let clocks: Int = aeAndK3(elapsed, cpu)\n  if clocks == -1 { return -1 }\n  if pairs < 16 { return 0 }\n  if wins * 2 <= settings { return 0 }\n  return clocks\n}\n"
+        },
+        {
+          "id": "M49",
+          "claim": "aeStageK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeStageK3(pairs: Int, failures: Int, forward: Int, reverse: Int, wins: Int, settings: Int, elapsed: Int, cpu: Int) -> Int\ncontract {\n  intent { \"Require sixteen or more balanced pairs, zero accuracy failures, improvement on both clocks and a strict majority of settings.\" }\n  effects {}\n}\n{\n  if pairs < 0 { return -1 }\n  if pairs > 64 { return -1 }\n  if failures < 0 { return -1 }\n  if failures > 0 { return -1 }\n  if forward < 0 { return -1 }\n  if reverse < 0 { return -1 }\n  if forward > 64 { return -1 }\n  if reverse > 64 { return -1 }\n  if forward + reverse != pairs { return -1 }\n  if forward != reverse { return -1 }\n  if settings < 2 { return -1 }\n  if settings > 16 { return -1 }\n  if wins < 0 { return -1 }\n  if wins > settings { return -1 }\n  let clocks: Int = aeAndK3(elapsed, cpu)\n  if clocks == -1 { return -1 }\n  if pairs < 16 { return 0 }\n  if wins * 2 <= settings { return 0 }\n  return clocks\n}\n",
+          "replace": "pure flow aeStageK3(pairs: Int, failures: Int, forward: Int, reverse: Int, wins: Int, settings: Int, elapsed: Int, cpu: Int) -> Int\ncontract {\n  intent { \"Require sixteen or more balanced pairs, zero accuracy failures, improvement on both clocks and a strict majority of settings.\" }\n  effects {}\n}\n{\n  if pairs < 0 { return -1 }\n  if pairs > 64 { return -1 }\n  if failures < 0 { return -1 }\n  if failures > 0 { return -1 }\n  if forward < 0 { return -1 }\n  if reverse < 0 { return -1 }\n  if forward > 64 { return -1 }\n  if reverse > 64 { return -1 }\n  if forward + reverse != pairs { return -1 }\n  if forward != reverse { return 1 }\n  if settings < 2 { return -1 }\n  if settings > 16 { return -1 }\n  if wins < 0 { return -1 }\n  if wins > settings { return -1 }\n  let clocks: Int = aeAndK3(elapsed, cpu)\n  if clocks == -1 { return -1 }\n  if pairs < 16 { return 0 }\n  if wins * 2 <= settings { return 0 }\n  return clocks\n}\n"
+        },
+        {
+          "id": "M50",
+          "claim": "aeStageK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow aeStageK3(pairs: Int, failures: Int, forward: Int, reverse: Int, wins: Int, settings: Int, elapsed: Int, cpu: Int) -> Int\ncontract {\n  intent { \"Require sixteen or more balanced pairs, zero accuracy failures, improvement on both clocks and a strict majority of settings.\" }\n  effects {}\n}\n{\n  if pairs < 0 { return -1 }\n  if pairs > 64 { return -1 }\n  if failures < 0 { return -1 }\n  if failures > 0 { return -1 }\n  if forward < 0 { return -1 }\n  if reverse < 0 { return -1 }\n  if forward > 64 { return -1 }\n  if reverse > 64 { return -1 }\n  if forward + reverse != pairs { return -1 }\n  if forward != reverse { return -1 }\n  if settings < 2 { return -1 }\n  if settings > 16 { return -1 }\n  if wins < 0 { return -1 }\n  if wins > settings { return -1 }\n  let clocks: Int = aeAndK3(elapsed, cpu)\n  if clocks == -1 { return -1 }\n  if pairs < 16 { return 0 }\n  if wins * 2 <= settings { return 0 }\n  return clocks\n}\n",
+          "replace": "pure flow aeStageK3(pairs: Int, failures: Int, forward: Int, reverse: Int, wins: Int, settings: Int, elapsed: Int, cpu: Int) -> Int\ncontract {\n  intent { \"Require sixteen or more balanced pairs, zero accuracy failures, improvement on both clocks and a strict majority of settings.\" }\n  effects {}\n}\n{\n  if pairs < 0 { return -1 }\n  if pairs > 64 { return -1 }\n  if failures < 0 { return -1 }\n  if failures > 0 { return -1 }\n  if forward < 0 { return -1 }\n  if reverse < 0 { return -1 }\n  if forward > 64 { return -1 }\n  if reverse > 64 { return -1 }\n  if forward + reverse != pairs { return -1 }\n  if forward != reverse { return -1 }\n  if settings < 2 { return -1 }\n  if settings > 16 { return -1 }\n  if wins < 0 { return -1 }\n  if wins > settings { return -1 }\n  let clocks: Int = aeAndK3(elapsed, cpu)\n  if clocks == -1 { return -1 }\n  if pairs < 16 { return 0 }\n  if wins * 2 < settings { return 0 }\n  return clocks\n}\n"
+        },
+        {
+          "id": "M51",
+          "claim": "aeStageK3",
+          "faultClass": "AND_TO_OR_SWAP",
+          "kind": "behavioral",
+          "find": "pure flow aeStageK3(pairs: Int, failures: Int, forward: Int, reverse: Int, wins: Int, settings: Int, elapsed: Int, cpu: Int) -> Int\ncontract {\n  intent { \"Require sixteen or more balanced pairs, zero accuracy failures, improvement on both clocks and a strict majority of settings.\" }\n  effects {}\n}\n{\n  if pairs < 0 { return -1 }\n  if pairs > 64 { return -1 }\n  if failures < 0 { return -1 }\n  if failures > 0 { return -1 }\n  if forward < 0 { return -1 }\n  if reverse < 0 { return -1 }\n  if forward > 64 { return -1 }\n  if reverse > 64 { return -1 }\n  if forward + reverse != pairs { return -1 }\n  if forward != reverse { return -1 }\n  if settings < 2 { return -1 }\n  if settings > 16 { return -1 }\n  if wins < 0 { return -1 }\n  if wins > settings { return -1 }\n  let clocks: Int = aeAndK3(elapsed, cpu)\n  if clocks == -1 { return -1 }\n  if pairs < 16 { return 0 }\n  if wins * 2 <= settings { return 0 }\n  return clocks\n}\n",
+          "replace": "pure flow aeStageK3(pairs: Int, failures: Int, forward: Int, reverse: Int, wins: Int, settings: Int, elapsed: Int, cpu: Int) -> Int\ncontract {\n  intent { \"Require sixteen or more balanced pairs, zero accuracy failures, improvement on both clocks and a strict majority of settings.\" }\n  effects {}\n}\n{\n  if pairs < 0 { return -1 }\n  if pairs > 64 { return -1 }\n  if failures < 0 { return -1 }\n  if failures > 0 { return -1 }\n  if forward < 0 { return -1 }\n  if reverse < 0 { return -1 }\n  if forward > 64 { return -1 }\n  if reverse > 64 { return -1 }\n  if forward + reverse != pairs { return -1 }\n  if forward != reverse { return -1 }\n  if settings < 2 { return -1 }\n  if settings > 16 { return -1 }\n  if wins < 0 { return -1 }\n  if wins > settings { return -1 }\n  let clocks: Int = aeAndK3(elapsed, 1)\n  if clocks == -1 { return -1 }\n  if pairs < 16 { return 0 }\n  if wins * 2 <= settings { return 0 }\n  return clocks\n}\n"
+        },
+        {
+          "id": "M52",
+          "claim": "aeReviewK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeReviewK3(authorized: Int, witness: Int, layout: Int, alignment: Int, padding: Int, prefetch: Int, independent: Int, rollback: Int) -> Int\ncontract {\n  intent { \"Admit a default-change proposal only for owner review after every separate experiment and confirmation.\" }\n  effects {}\n}\n{\n  let experiments: Int = aeAndK3(aeAndK3(layout, alignment), aeAndK3(padding, prefetch))\n  return aeAndK3(authorized, aeAndK3(witness, aeAndK3(experiments, aeAndK3(independent, rollback))))\n}\n",
+          "replace": "pure flow aeReviewK3(authorized: Int, witness: Int, layout: Int, alignment: Int, padding: Int, prefetch: Int, independent: Int, rollback: Int) -> Int\ncontract {\n  intent { \"Admit a default-change proposal only for owner review after every separate experiment and confirmation.\" }\n  effects {}\n}\n{\n  let experiments: Int = aeAndK3(aeAndK3(layout, 1), aeAndK3(padding, prefetch))\n  return aeAndK3(authorized, aeAndK3(witness, aeAndK3(experiments, aeAndK3(independent, rollback))))\n}\n"
+        },
+        {
+          "id": "M53",
+          "claim": "aeReviewK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeReviewK3(authorized: Int, witness: Int, layout: Int, alignment: Int, padding: Int, prefetch: Int, independent: Int, rollback: Int) -> Int\ncontract {\n  intent { \"Admit a default-change proposal only for owner review after every separate experiment and confirmation.\" }\n  effects {}\n}\n{\n  let experiments: Int = aeAndK3(aeAndK3(layout, alignment), aeAndK3(padding, prefetch))\n  return aeAndK3(authorized, aeAndK3(witness, aeAndK3(experiments, aeAndK3(independent, rollback))))\n}\n",
+          "replace": "pure flow aeReviewK3(authorized: Int, witness: Int, layout: Int, alignment: Int, padding: Int, prefetch: Int, independent: Int, rollback: Int) -> Int\ncontract {\n  intent { \"Admit a default-change proposal only for owner review after every separate experiment and confirmation.\" }\n  effects {}\n}\n{\n  let experiments: Int = aeAndK3(aeAndK3(layout, alignment), aeAndK3(padding, 1))\n  return aeAndK3(authorized, aeAndK3(witness, aeAndK3(experiments, aeAndK3(independent, rollback))))\n}\n"
+        },
+        {
+          "id": "M54",
+          "claim": "aeReviewK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow aeReviewK3(authorized: Int, witness: Int, layout: Int, alignment: Int, padding: Int, prefetch: Int, independent: Int, rollback: Int) -> Int\ncontract {\n  intent { \"Admit a default-change proposal only for owner review after every separate experiment and confirmation.\" }\n  effects {}\n}\n{\n  let experiments: Int = aeAndK3(aeAndK3(layout, alignment), aeAndK3(padding, prefetch))\n  return aeAndK3(authorized, aeAndK3(witness, aeAndK3(experiments, aeAndK3(independent, rollback))))\n}\n",
+          "replace": "pure flow aeReviewK3(authorized: Int, witness: Int, layout: Int, alignment: Int, padding: Int, prefetch: Int, independent: Int, rollback: Int) -> Int\ncontract {\n  intent { \"Admit a default-change proposal only for owner review after every separate experiment and confirmation.\" }\n  effects {}\n}\n{\n  let experiments: Int = aeAndK3(aeAndK3(layout, alignment), aeAndK3(padding, prefetch))\n  return aeAndK3(authorized, aeAndK3(witness, aeAndK3(experiments, aeAndK3(1, rollback))))\n}\n"
+        },
+        {
+          "id": "M55",
+          "claim": "aeReviewK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeReviewK3(authorized: Int, witness: Int, layout: Int, alignment: Int, padding: Int, prefetch: Int, independent: Int, rollback: Int) -> Int\ncontract {\n  intent { \"Admit a default-change proposal only for owner review after every separate experiment and confirmation.\" }\n  effects {}\n}\n{\n  let experiments: Int = aeAndK3(aeAndK3(layout, alignment), aeAndK3(padding, prefetch))\n  return aeAndK3(authorized, aeAndK3(witness, aeAndK3(experiments, aeAndK3(independent, rollback))))\n}\n",
+          "replace": "pure flow aeReviewK3(authorized: Int, witness: Int, layout: Int, alignment: Int, padding: Int, prefetch: Int, independent: Int, rollback: Int) -> Int\ncontract {\n  intent { \"Admit a default-change proposal only for owner review after every separate experiment and confirmation.\" }\n  effects {}\n}\n{\n  let experiments: Int = aeAndK3(aeAndK3(layout, alignment), aeAndK3(padding, prefetch))\n  return aeAndK3(1, aeAndK3(witness, aeAndK3(experiments, aeAndK3(independent, rollback))))\n}\n"
+        },
+        {
+          "id": "M56",
+          "claim": "aeReviewK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow aeReviewK3(authorized: Int, witness: Int, layout: Int, alignment: Int, padding: Int, prefetch: Int, independent: Int, rollback: Int) -> Int\ncontract {\n  intent { \"Admit a default-change proposal only for owner review after every separate experiment and confirmation.\" }\n  effects {}\n}\n{\n  let experiments: Int = aeAndK3(aeAndK3(layout, alignment), aeAndK3(padding, prefetch))\n  return aeAndK3(authorized, aeAndK3(witness, aeAndK3(experiments, aeAndK3(independent, rollback))))\n}\n",
+          "replace": "pure flow aeReviewK3(authorized: Int, witness: Int, layout: Int, alignment: Int, padding: Int, prefetch: Int, independent: Int, rollback: Int) -> Int\ncontract {\n  intent { \"Admit a default-change proposal only for owner review after every separate experiment and confirmation.\" }\n  effects {}\n}\n{\n  let experiments: Int = aeAndK3(aeAndK3(layout, alignment), aeAndK3(padding, prefetch))\n  return aeAndK3(authorized, aeAndK3(1, aeAndK3(experiments, aeAndK3(independent, rollback))))\n}\n"
+        },
+        {
+          "id": "M57",
+          "claim": "aePrefetchK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow aePrefetchK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Permit a look-ahead read only within the bounds of the input buffer.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if index < 0 { return -1 }\n  if index >= length { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow aePrefetchK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Permit a look-ahead read only within the bounds of the input buffer.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if index < 0 { return -1 }\n  if index > length { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M58",
+          "claim": "aePrefetchK3",
+          "faultClass": "OUT_OF_DOMAIN_AND_WIRE_MINUS_128",
+          "kind": "behavioral",
+          "find": "pure flow aePrefetchK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Permit a look-ahead read only within the bounds of the input buffer.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if index < 0 { return -1 }\n  if index >= length { return -1 }\n  return 1\n}\n",
+          "replace": "pure flow aePrefetchK3(index: Int, length: Int) -> Int\ncontract {\n  intent { \"Permit a look-ahead read only within the bounds of the input buffer.\" }\n  effects {}\n}\n{\n  if length < 1 { return -1 }\n  if index < 0 { return 1 }\n  if index >= length { return -1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M59",
+          "claim": "aeExitK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow aeExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow aeExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict >= 0 { return 1 }\n  return -1\n}\n"
+        },
+        {
+          "id": "E01",
+          "claim": "aeExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow aeExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if verdict == 1 { return 1 }\n  return -1\n}\n",
+          "replace": "pure flow aeExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  if 1 == verdict { return 1 }\n  return -1\n}\n",
+          "reason": "Reversing the operands of integer equality does not change any result."
+        }
+      ],
+      "requireAllClasses": true
+    }
+  ]
+}
