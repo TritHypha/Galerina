@@ -1,0 +1,336 @@
+@version 1
+
+/// Unified allocation ownership (3-4): atomic, page-rounded accounting binding
+/// (epoch, allocationId, generation) across host and Rust worker.
+/// Internal K3 lattice: ALLOW = +1, UNKNOWN = 0, DENY = -1.
+/// K3 dominance: DENY (-1) > UNKNOWN (0) > ALLOW (+1).
+/// Zero WASM imports. Zero cached authorisation. Zero caller-supplied totals.
+
+pure flow uaoK3DomainOk(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is a legal internal K3 trit (-1, 0, or +1); return 0 otherwise." }
+  effects {}
+}
+{
+  if v > 1 { return 0 }
+  if v < -1 { return 0 }
+  return 1
+}
+
+pure flow uaoK3And(a: Int, b: Int) -> Int
+contract {
+  intent { "Strong Kleene K3 conjunction: out-of-domain returns UNKNOWN (0); DENY (-1) dominates UNKNOWN (0) dominates ALLOW (+1)." }
+  effects {}
+}
+{
+  if uaoK3DomainOk(a) != 1 { return 0 }
+  if uaoK3DomainOk(b) != 1 { return 0 }
+  if a == -1 { return -1 }
+  if b == -1 { return -1 }
+  if a == 0 { return 0 }
+  if b == 0 { return 0 }
+  return 1
+}
+
+pure flow uaoIsPowerOfTwoPageSize(pageSize: Int) -> Int
+contract {
+  intent { "Accept only bounded hardware power-of-two page sizes from 4096 B to 64 MiB; reject all others with -1." }
+  effects {}
+}
+{
+  match pageSize {
+    4096 => return 1
+    8192 => return 1
+    16384 => return 1
+    32768 => return 1
+    65536 => return 1
+    131072 => return 1
+    262144 => return 1
+    524288 => return 1
+    1048576 => return 1
+    2097152 => return 1
+    4194304 => return 1
+    8388608 => return 1
+    16777216 => return 1
+    33554432 => return 1
+    67108864 => return 1
+    _ => return -1
+  }
+}
+
+pure flow uaoComputeChargedPages(
+  bytes: Int,
+  pageSize: Int,
+  callerSuppliedTotalFlag: Int,
+) -> Int
+contract {
+  intent { "Compute owner-authoritative page-rounded charge ceil(bytes / pageSize); reject caller-supplied totals, non-power-of-two pageSize, non-positive bytes, or integer overflow with -1." }
+  effects {}
+}
+{
+  if callerSuppliedTotalFlag != 0 { return -1 }
+  if pageSize < 4096 { return -1 }
+  if pageSize > 67108864 { return -1 }
+  if uaoIsPowerOfTwoPageSize(pageSize) != 1 { return -1 }
+  if bytes < 1 { return -1 }
+  if bytes > 2147483647 - (pageSize - 1) { return -1 }
+  let rem = bytes % pageSize
+  let whole = bytes / pageSize
+  if rem == 0 { return whole }
+  if rem < 1 { return -1 }
+  if whole < 0 { return -1 }
+  if whole > 524287 { return -1 }
+  return whole + 1
+}
+
+pure flow uaoBindTupleK3(
+  epoch: Int,
+  allocationId: Int,
+  generation: Int,
+  expectedEpoch: Int,
+  expectedAllocationId: Int,
+  expectedGeneration: Int,
+  workerEpoch: Int,
+  workerAllocationId: Int,
+  workerGeneration: Int,
+  workerBoundEvidence: Int,
+) -> Int
+contract {
+  intent { "Enforce strict positive (epoch, allocationId, generation) binding across owner ledger, caller request, and Rust worker; preserve UNKNOWN (0) when worker binding evidence is indeterminate." }
+  effects {}
+}
+{
+  if expectedEpoch < 1 { return -1 }
+  if expectedAllocationId < 1 { return -1 }
+  if expectedGeneration < 1 { return -1 }
+  if epoch < 1 { return -1 }
+  if allocationId < 1 { return -1 }
+  if generation < 1 { return -1 }
+  if epoch != expectedEpoch { return -1 }
+  if allocationId != expectedAllocationId { return -1 }
+  if generation != expectedGeneration { return -1 }
+  if workerBoundEvidence == -1 { return -1 }
+  if workerBoundEvidence != 1 { return 0 }
+  if workerEpoch < 1 { return -1 }
+  if workerAllocationId < 1 { return -1 }
+  if workerGeneration < 1 { return -1 }
+  if workerEpoch != expectedEpoch { return -1 }
+  if workerAllocationId != expectedAllocationId { return -1 }
+  if workerGeneration != expectedGeneration { return -1 }
+  return 1
+}
+
+pure flow uaoReserveCommitK3(
+  bytes: Int,
+  pageSize: Int,
+  callerSuppliedTotalFlag: Int,
+  ownerUsedPages: Int,
+  ceilingPages: Int,
+  expectedLedgerVersion: Int,
+  observedLedgerVersion: Int,
+  activeSlots: Int,
+  maxSlots: Int,
+  ledgerEvidence: Int,
+) -> Int
+contract {
+  intent { "Atomic compare-and-commit last-page race guard: reject caller-supplied totals, stale ledger versions, slot exhaustion, and over-ceiling charges; preserve UNKNOWN when ledger evidence is missing." }
+  effects {}
+}
+{
+  if callerSuppliedTotalFlag != 0 { return -1 }
+  let reqPages = uaoComputeChargedPages(bytes, pageSize, callerSuppliedTotalFlag)
+  if reqPages < 1 { return -1 }
+  if ledgerEvidence == -1 { return -1 }
+  if ledgerEvidence != 1 { return 0 }
+  if ceilingPages < 1 { return -1 }
+  if ownerUsedPages < 0 { return -1 }
+  if ownerUsedPages > ceilingPages { return -1 }
+  if maxSlots < 1 { return -1 }
+  if activeSlots < 0 { return -1 }
+  if activeSlots >= maxSlots { return -1 }
+  if expectedLedgerVersion < 0 { return -1 }
+  if observedLedgerVersion < 0 { return -1 }
+  if expectedLedgerVersion != observedLedgerVersion { return -1 }
+  if reqPages > ceilingPages - ownerUsedPages { return -1 }
+  return 1
+}
+
+pure flow uaoTransitionK3(fromState: Int, toState: Int) -> Int
+contract {
+  intent { "Validate monotonic allocation lifecycle transitions: 1=RESERVED, 2=BACKED_LIVE, 3=WIPING, 4=QUARANTINED (terminal for refund), 5=REFUNDED (terminal)." }
+  effects {}
+}
+{
+  match fromState {
+    1 => return uaoFromReservedK3(toState)
+    2 => return uaoFromLiveK3(toState)
+    3 => return uaoFromWipingK3(toState)
+    4 => return -1
+    5 => return -1
+    _ => return -1
+  }
+}
+
+pure flow uaoFromReservedK3(toState: Int) -> Int
+contract {
+  intent { "RESERVED (1) may transition only to BACKED_LIVE (2), QUARANTINED (4), or untouched-cancel REFUNDED (5)." }
+  effects {}
+}
+{
+  match toState {
+    2 => return 1
+    4 => return 1
+    5 => return 1
+    _ => return -1
+  }
+}
+
+pure flow uaoFromLiveK3(toState: Int) -> Int
+contract {
+  intent { "BACKED_LIVE (2) may transition only to WIPING (3) or QUARANTINED (4); never directly to REFUNDED (5)." }
+  effects {}
+}
+{
+  match toState {
+    3 => return 1
+    4 => return 1
+    _ => return -1
+  }
+}
+
+pure flow uaoFromWipingK3(toState: Int) -> Int
+contract {
+  intent { "WIPING (3) may transition only to QUARANTINED (4) or verified REFUNDED (5)." }
+  effects {}
+}
+{
+  match toState {
+    4 => return 1
+    5 => return 1
+    _ => return -1
+  }
+}
+
+pure flow uaoWorkerHealthK3(
+  workerAlive: Int,
+  workerExitCode: Int,
+  crashConfirmed: Int,
+  operationInFlight: Int,
+) -> Int
+contract {
+  intent { "Assess Rust worker health fail-closed: confirmed crash or non-zero exit returns -1; indeterminate liveness returns 0; only explicit alive + zero exit returns +1." }
+  effects {}
+}
+{
+  if crashConfirmed == 1 { return -1 }
+  if workerAlive == -1 { return -1 }
+  if workerExitCode != 0 { return -1 }
+  if workerAlive != 1 { return 0 }
+  if operationInFlight == -1 { return -1 }
+  if operationInFlight != 0 && operationInFlight != 1 { return 0 }
+  return 1
+}
+
+pure flow uaoWorkerDeathQuarantineState(workerHealthK3: Int) -> Int
+contract {
+  intent { "Return 1 when worker is healthy; return 4 (QUARANTINED, pages remain charged) whenever worker health is DENY (-1) or UNKNOWN (0)." }
+  effects {}
+}
+{
+  if workerHealthK3 == 1 { return 1 }
+  return 4
+}
+
+pure flow uaoWipeVerifyK3(
+  wipeExecuted: Int,
+  readBackZeroConfirmed: Int,
+  unmappedConfirmed: Int,
+  handleClosed: Int,
+  workerHealthK3: Int,
+) -> Int
+contract {
+  intent { "Verify wipe + read-back zeroing + unmap + handle close + worker health; any confirmed fault returns -1, any missing/unverified proof returns 0 (quarantine, never refund)." }
+  effects {}
+}
+{
+  if workerHealthK3 == -1 { return -1 }
+  if wipeExecuted == -1 { return -1 }
+  if readBackZeroConfirmed == -1 { return -1 }
+  if unmappedConfirmed == -1 { return -1 }
+  if handleClosed == -1 { return -1 }
+  if workerHealthK3 != 1 { return 0 }
+  if wipeExecuted != 1 { return 0 }
+  if readBackZeroConfirmed != 1 { return 0 }
+  if unmappedConfirmed != 1 { return 0 }
+  if handleClosed != 1 { return 0 }
+  return 1
+}
+
+pure flow uaoRefundGateK3(
+  currentState: Int,
+  alreadyRefundedFlag: Int,
+  tupleK3: Int,
+  wipeK3: Int,
+  untouchedProof: Int,
+  chargedPages: Int,
+  ownerUsedPages: Int,
+  callerSuppliedTotalFlag: Int,
+) -> Int
+contract {
+  intent { "Gate capacity refund: deny caller-supplied totals, double refunds, quarantined allocations, underflow, and tuple mismatches; require untouched proof (state 1) or verified wipe (state 3)." }
+  effects {}
+}
+{
+  if callerSuppliedTotalFlag != 0 { return -1 }
+  if alreadyRefundedFlag != 0 { return -1 }
+  if currentState == 5 { return -1 }
+  if currentState == 4 { return -1 }
+  if chargedPages < 1 { return -1 }
+  if ownerUsedPages < chargedPages { return -1 }
+  if tupleK3 == -1 { return -1 }
+  if tupleK3 != 1 { return 0 }
+  match currentState {
+    1 => return uaoUntouchedRefundK3(untouchedProof)
+    3 => return uaoK3And(tupleK3, wipeK3)
+    _ => return -1
+  }
+}
+
+pure flow uaoUntouchedRefundK3(untouchedProof: Int) -> Int
+contract {
+  intent { "Allow untouched-reservation cancellation refund iff untouchedProof == 1; -1 on confirmed dispatch; 0 on indeterminate proof." }
+  effects {}
+}
+{
+  if untouchedProof == -1 { return -1 }
+  if untouchedProof != 1 { return 0 }
+  return 1
+}
+
+pure flow uaoRestartRecoveryK3(
+  ledgerIntegrityK3: Int,
+  recomputedUsedPages: Int,
+  storedUsedPages: Int,
+  ceilingPages: Int,
+  quarantinedPages: Int,
+  callerSuppliedTotalFlag: Int,
+  ledgerVersion: Int,
+) -> Int
+contract {
+  intent { "Validate durable ledger reload on restart: reject caller-supplied totals, tampered ledger, mismatched recomputed totals, uncharged quarantine pages, or ceiling violations; preserve UNKNOWN on missing ledger integrity." }
+  effects {}
+}
+{
+  if callerSuppliedTotalFlag != 0 { return -1 }
+  if ledgerIntegrityK3 == -1 { return -1 }
+  if ledgerIntegrityK3 != 1 { return 0 }
+  if ceilingPages < 1 { return -1 }
+  if recomputedUsedPages < 0 { return -1 }
+  if storedUsedPages < 0 { return -1 }
+  if quarantinedPages < 0 { return -1 }
+  if ledgerVersion < 0 { return -1 }
+  if recomputedUsedPages != storedUsedPages { return -1 }
+  if quarantinedPages > recomputedUsedPages { return -1 }
+  if recomputedUsedPages > ceilingPages { return -1 }
+  return 1
+}
