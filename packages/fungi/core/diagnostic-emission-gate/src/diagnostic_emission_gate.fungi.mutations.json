@@ -1,0 +1,205 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "diagnostic-emission-gate",
+      "source": "diagnostic_emission_gate.fungi",
+      "requireAllClasses": false,
+      "tests": [
+        {
+          "flow": "dgCheckK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dgCheckK3",
+          "args": [
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dgCheckK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dgCheckK3",
+          "args": [
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dgCheckK3",
+          "args": [
+            2
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dgCheckK3",
+          "args": [
+            3
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dgCheckK3",
+          "args": [
+            4
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dgCheckK3",
+          "args": [
+            7
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dgCheckK3",
+          "args": [
+            2147483647
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dgExitK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dgExitK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dgExitK3",
+          "args": [
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dgExitK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dgExitK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dgExitK3",
+          "args": [
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dgExitK3",
+          "args": [
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dgExitK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dgExitK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "dgCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 1 { return -1 }\n  if severity == 2 { return 1 }\n  if severity == 3 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 2 { return 1 }\n  if severity == 3 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M2",
+          "claim": "dgCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 1 { return -1 }\n  if severity == 2 { return 1 }\n  if severity == 3 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 1 { return 1 }\n  if severity == 2 { return 1 }\n  if severity == 3 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M3",
+          "claim": "dgCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 1 { return -1 }\n  if severity == 2 { return 1 }\n  if severity == 3 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 1 { return -1 }\n  if severity == 2 { return -1 }\n  if severity == 3 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M4",
+          "claim": "dgCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 1 { return -1 }\n  if severity == 2 { return 1 }\n  if severity == 3 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 1 { return -1 }\n  if severity >= 2 { return 1 }\n  if severity == 3 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M5",
+          "claim": "dgCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 1 { return -1 }\n  if severity == 2 { return 1 }\n  if severity == 3 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 1 { return -1 }\n  if severity == 2 { return 1 }\n  if severity == 3 { return -1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M6",
+          "claim": "dgCheckK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 1 { return -1 }\n  if severity == 2 { return 1 }\n  if severity == 3 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow dgCheckK3(severity: Int) -> Int\ncontract {\n  intent { \"Allow emission only for warnings and informational diagnostics; refuse errors and unknown severities.\" }\n  effects {}\n}\n{\n  if severity == 1 { return -1 }\n  if severity == 2 { return 1 }\n  if severity == 3 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M7",
+          "claim": "dgExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dgExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dgExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M8",
+          "claim": "dgExitK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dgExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dgExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return 1\n  }\n}\n"
+        }
+      ]
+    }
+  ]
+}

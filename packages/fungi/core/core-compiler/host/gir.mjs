@@ -15,6 +15,7 @@ import { assertAccessScope } from "../../module-access-scope/host/index.mjs";
 import { copyModuleTypeDeclarations, validModuleTypeDeclarations } from "../../record-enum-integrity/host/index.mjs";
 import { copyApiDeclarations, validApiDeclarations } from "../../api-declaration-integrity/host/index.mjs";
 import { copyPolicyDeclarations, validPolicyDeclarations, refusePolicyDeclaration } from "../../policy-declaration-integrity/host/index.mjs";
+import { refuseParseErrors } from "../../diagnostic-emission-gate/host/index.mjs";
 
 export const GIR_SCHEMA_VERSION = "fungi.gir.v1";
 
@@ -788,6 +789,9 @@ export function emitGIR(ast, flows, effectResults, opts = {}) {
   for (const policyNode of policyNodes) {
     if (!emittedPolicies.includes(policyNode)) refusePolicyDeclaration();
   }
+
+  // Preserve the more specific refusals above; refuse every other parse error here.
+  refuseParseErrors(ast);
 
   return {
     gir: {

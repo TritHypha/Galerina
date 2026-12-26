@@ -31,6 +31,7 @@ import { createRecordEnumIntegrityReader } from "../../record-enum-integrity/hos
 import { findGenericArityErrors } from "../../type-assumption-integrity/host/index.mjs";
 import { readApiDeclaration, refuseGovernanceDeclaration } from "../../api-declaration-integrity/host/index.mjs";
 import { readPolicyDeclaration } from "../../policy-declaration-integrity/host/index.mjs";
+import { markParseErrors } from "../../diagnostic-emission-gate/host/index.mjs";
 import { parserPolicy, withStagedUtf16 } from "./_k3.mjs";
 
 export const FUNGI_REQUIREMENT_001 = Object.freeze({
@@ -6583,9 +6584,10 @@ export function parseProgram(source, file, options) {
     const tokens = lexResult.tokens;
     const parser = new Parser(tokens, file);
     const result = parser.parse();
+    const diagnostics = [...headerDiagnostics, ...lexDiagnostics, ...result.diagnostics];
     return {
-        ast: result.ast,
-        diagnostics: [...headerDiagnostics, ...lexDiagnostics, ...result.diagnostics],
+        ast: markParseErrors(result.ast, diagnostics),
+        diagnostics,
         flows: result.flows,
         versionHeader,
     };

@@ -1,0 +1,22 @@
+{
+  "schema": "galerina.diagnostic-emission-gate.v1",
+  "imports": 0,
+  "exports": [
+    "dgCheckK3",
+    "dgExitK3"
+  ],
+  "artifacts": {
+    "src/diagnostic_emission_gate.fungi": {
+      "bytes": 695,
+      "sha256": "c76a070f0af0999055b517fa7e82614d07b0ccc3d9bebcf5e42b9343ad3610f7"
+    },
+    "wasm/diagnostic_emission_gate.wat": {
+      "bytes": 857,
+      "sha256": "219a40ac153b5462c8a5fddd825d3b2ded0370e5cdfbf94746c7aba88011533a"
+    },
+    "wasm/diagnostic_emission_gate.wasm": {
+      "bytes": 123,
+      "sha256": "03f00dca2aa8bd8e129b3fd4860273e98a0da44b9e63afc8fb302a93775f768e"
+    }
+  }
+}

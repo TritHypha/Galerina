@@ -18,6 +18,7 @@ import { resolveTypeId, parseTypeString } from "./type-policy.mjs";
 import { capabilityToBitmask, normalizeCapability } from "./effect-policy.mjs";
 import { resolveGovernanceMode, flowShape } from "./governance-policy.mjs";
 import { emitGIR, computeGIRHash, validateGirProgramInvariantsK3 } from "./gir.mjs";
+import { diagnosticEmissionK3 } from "../../diagnostic-emission-gate/host/index.mjs";
 import { assembleWAT, validateWasmBinaryStructureK3, countWasmImports } from "./wasm-encode.mjs";
 
 export const DRIVER_STAGE_ID = Object.freeze({
@@ -376,6 +377,7 @@ export async function runCompilerPipeline(source, options = {}) {
   let girHash;
   let girValid;
   let contractSetRefused = false;
+  const diagnosticRefusal = new Error("error diagnostics withhold GIR and WASM");
   const girDiagnostics = [];
   const responseDenialDiagnostics = checkResponseDenials(parsed.ast);
   try {
@@ -390,18 +392,30 @@ export async function runCompilerPipeline(source, options = {}) {
       error.code = diagnostic.code;
       throw error;
     }
+    const beforeEmission = [
+      ...(lexResult.diagnostics ?? []),
+      ...(parsed.diagnostics ?? []),
+      ...responseDenialDiagnostics,
+      ...(syntaxDiags ?? []),
+      ...typeDiags,
+      ...(ovfResult.diagnostics ?? []),
+    ];
+    // Lowering still runs to preserve its diagnostics; its result is never released after an error.
     girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries);
+    if (diagnosticEmissionK3(beforeEmission) !== 1 || !govOk) throw diagnosticRefusal;
   } catch (error) {
-    if (!error || (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-CONTRACT-023" && error.code !== "FUNGI-CONTRACT-024" && error.code !== "FUNGI-CONTRACT-025" && error.code !== "FUNGI-CONTRACT-026" && error.code !== "FUNGI-CONTRACT-027" && error.code !== "FUNGI-CONTRACT-028" && error.code !== "FUNGI-CONTRACT-029" && error.code !== "FUNGI-CONTRACT-030" && error.code !== "FUNGI-CONTRACT-031" && error.code !== "FUNGI-CONTRACT-032" && error.code !== "FUNGI-CONTRACT-033" && error.code !== "FUNGI-CONTRACT-034" && error.code !== "FUNGI-SYNTAX-013" && error.code !== "FUNGI-TYPE-009" && error.code !== "FUNGI-GOV-003" && error.code !== "FUNGI-GOV-011" && error.code !== "FUNGI-GIR-CONTRACT-SET" && error.code !== "FUNGI-GIR-CONTRACT-CONTENT")) throw error;
+    if (error !== diagnosticRefusal && !(error && error.diagnosticGate === true)) {
+      if (!error || (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-CONTRACT-023" && error.code !== "FUNGI-CONTRACT-024" && error.code !== "FUNGI-CONTRACT-025" && error.code !== "FUNGI-CONTRACT-026" && error.code !== "FUNGI-CONTRACT-027" && error.code !== "FUNGI-CONTRACT-028" && error.code !== "FUNGI-CONTRACT-029" && error.code !== "FUNGI-CONTRACT-030" && error.code !== "FUNGI-CONTRACT-031" && error.code !== "FUNGI-CONTRACT-032" && error.code !== "FUNGI-CONTRACT-033" && error.code !== "FUNGI-CONTRACT-034" && error.code !== "FUNGI-SYNTAX-013" && error.code !== "FUNGI-TYPE-009" && error.code !== "FUNGI-GOV-003" && error.code !== "FUNGI-GOV-011" && error.code !== "FUNGI-GIR-CONTRACT-SET" && error.code !== "FUNGI-GIR-CONTRACT-CONTENT")) throw error;
+      if (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-CONTRACT-023" && error.code !== "FUNGI-CONTRACT-024" && error.code !== "FUNGI-CONTRACT-025" && error.code !== "FUNGI-CONTRACT-026" && error.code !== "FUNGI-CONTRACT-027" && error.code !== "FUNGI-CONTRACT-028" && error.code !== "FUNGI-CONTRACT-029" && error.code !== "FUNGI-CONTRACT-030" && error.code !== "FUNGI-CONTRACT-031" && error.code !== "FUNGI-CONTRACT-032" && error.code !== "FUNGI-CONTRACT-033" && error.code !== "FUNGI-CONTRACT-034" && error.code !== "FUNGI-SYNTAX-013" && error.code !== "FUNGI-TYPE-009" && error.code !== "FUNGI-GOV-003") girDiagnostics.push(Object.freeze({
+        code: error.code,
+        name: error.code === "FUNGI-GOV-011" ? "UNKNOWN_CONTRACT_SET" :
+          error.code === "FUNGI-GIR-CONTRACT-CONTENT" ? "CONTRACT_CONTENT_REFUSED" : "CONTRACT_SET_REFUSED",
+        severity: "error",
+        message: error.message,
+        file,
+      }));
+    }
     contractSetRefused = true;
-    if (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-CONTRACT-023" && error.code !== "FUNGI-CONTRACT-024" && error.code !== "FUNGI-CONTRACT-025" && error.code !== "FUNGI-CONTRACT-026" && error.code !== "FUNGI-CONTRACT-027" && error.code !== "FUNGI-CONTRACT-028" && error.code !== "FUNGI-CONTRACT-029" && error.code !== "FUNGI-CONTRACT-030" && error.code !== "FUNGI-CONTRACT-031" && error.code !== "FUNGI-CONTRACT-032" && error.code !== "FUNGI-CONTRACT-033" && error.code !== "FUNGI-CONTRACT-034" && error.code !== "FUNGI-SYNTAX-013" && error.code !== "FUNGI-TYPE-009" && error.code !== "FUNGI-GOV-003") girDiagnostics.push(Object.freeze({
-      code: error.code,
-      name: error.code === "FUNGI-GOV-011" ? "UNKNOWN_CONTRACT_SET" :
-        error.code === "FUNGI-GIR-CONTRACT-CONTENT" ? "CONTRACT_CONTENT_REFUSED" : "CONTRACT_SET_REFUSED",
-      severity: "error",
-      message: error.message,
-      file,
-    }));
   }
   if (contractSetRefused) {
     girResult = { gir: null, diagnostics: girDiagnostics };
@@ -475,8 +489,21 @@ export async function runCompilerPipeline(source, options = {}) {
     ...girDiagnostics,
   ];
 
+  // Final release gate: no error diagnostic may release GIR or WASM.
+  const releaseRefused = contractSetRefused || !girOk || !govOk ||
+    diagnosticEmissionK3(allDiagnostics) !== 1 ||
+    diagnosticEmissionK3(girResult.diagnostics ?? []) !== 1 ||
+    !wasmOk || pipelineVerdict !== 1 || targetVerdict !== 1 || allSevenMaskK3 !== 1;
+  if (releaseRefused) {
+    girResult = { gir: null, diagnostics: girDiagnostics };
+    girHash = null;
+    wasmBytes = null;
+    wasmHash = null;
+    wasmValidated = false;
+  }
+
   return Object.freeze({
-    ok: !contractSetRefused && pipelineVerdict === 1 && targetVerdict === 1 && allSevenMaskK3 === 1,
+    ok: !releaseRefused && pipelineVerdict === 1 && targetVerdict === 1 && allSevenMaskK3 === 1,
     file,
     target,
     sourceHash,
