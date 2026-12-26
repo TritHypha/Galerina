@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fixpoint } from "./_k3.mjs";
+import { fixpoint, setSnapshot, snapshotHas } from "./_k3.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PKG_ROOT = path.resolve(HERE, "..");
@@ -10,7 +10,7 @@ const REPO_ROOT = path.resolve(PKG_ROOT, "..", "..", "..", "..");
 export const DISPOSITION_PATH = path.join(PKG_ROOT, "compiler-disposition.json");
 
 const COMPILER_PACKAGE = "galerina-core-compiler";
-const BOUNDED_FLOOR_PACKAGES = new Set([
+const BOUNDED_FLOOR_PACKAGES = setSnapshot([
   "galerina-core-security",
   "galerina-devtools-graph-algorithms",
   "galerina-substrate-math",
@@ -18,12 +18,12 @@ const BOUNDED_FLOOR_PACKAGES = new Set([
 const BOUNDED_FLOOR_HOST_SEAM_PACKAGE = "galerina-framework-app-kernel";
 const BOUNDED_FLOOR_HOST_SEAM_SUFFIX = "/src/host-floor.ts";
 
-const BENCHMARK_PACKAGES = new Set([
+const BENCHMARK_PACKAGES = setSnapshot([
   "galerina-devtools-benchmarks",
   "galerina-tools-benchmark",
 ]);
 
-const CLI_RUNTIME_REQUIRED_PACKAGES = new Set([
+const CLI_RUNTIME_REQUIRED_PACKAGES = setSnapshot([
   "galerina-core-runtime-wasm",
   "galerina-tower-citizen",
   "galerina-devtools-kb-graph",
@@ -37,7 +37,7 @@ function packageOfLegacyPath(repoRelPath) {
 }
 
 function isFloorFile(repoRelPath, pkg) {
-  if (BOUNDED_FLOOR_PACKAGES.has(pkg)) return true;
+  if (snapshotHas(BOUNDED_FLOOR_PACKAGES, pkg)) return true;
   if (pkg === BOUNDED_FLOOR_HOST_SEAM_PACKAGE && repoRelPath.endsWith(BOUNDED_FLOOR_HOST_SEAM_SUFFIX)) {
     return true;
   }
@@ -54,7 +54,7 @@ export function buildDispositionManifest({
   const rd0528 = JSON.parse(fs.readFileSync(rd0528Path, "utf8"));
 
   const legacyPrefix = legacyTreeDirName + "/";
-  const twinnedSet = new Set(retirement.twinnedPairs ?? []);
+  const twinnedSet = setSnapshot(retirement.twinnedPairs ?? []);
   const tsSrc = (retirement.allTrackedTsPaths ?? [])
     .filter((p) => p.startsWith(legacyPrefix) && p.includes("/src/") && p.endsWith(".ts") && !p.endsWith(".d.ts"))
     .sort();
@@ -66,7 +66,7 @@ export function buildDispositionManifest({
 
   for (const filePath of tsSrc) {
     const pkg = packageOfLegacyPath(filePath);
-    const isTwin = twinnedSet.has(filePath);
+    const isTwin = snapshotHas(twinnedSet, filePath);
     const isFloor = isFloorFile(filePath, pkg);
     const isCompiler = pkg === COMPILER_PACKAGE;
 
@@ -100,23 +100,22 @@ export function buildDispositionManifest({
 
   const legacyTreeRoot = path.join(repoRoot, legacyTreeDirName);
   const archiveTreeRoot = path.join(repoRoot, ["archive", "ts", "packages"].join("-"));
-  const legacyPkgSet = new Set(
-    fs.readdirSync(legacyTreeRoot, { withFileTypes: true })
-      .filter((d) => d.isDirectory())
-      .map((d) => d.name),
-  );
+  const legacyPkgTable = Object.create(null);
+  for (const d of fs.readdirSync(legacyTreeRoot, { withFileTypes: true })) {
+    if (d.isDirectory()) legacyPkgTable[d.name] = true;
+  }
   if (fs.existsSync(archiveTreeRoot)) {
     for (const d of fs.readdirSync(archiveTreeRoot, { withFileTypes: true })) {
-      if (d.isDirectory()) legacyPkgSet.add(d.name);
+      if (d.isDirectory()) legacyPkgTable[d.name] = true;
     }
   }
-  const allLegacyPackages = [...legacyPkgSet].sort();
+  const allLegacyPackages = Object.keys(legacyPkgTable).sort();
 
   const packageDispositions = allLegacyPackages.map((pkg) => {
     const hasCompilerCore = pkg === COMPILER_PACKAGE ? 1 : 0;
-    const hasBoundedFloor = (BOUNDED_FLOOR_PACKAGES.has(pkg) || pkg === BOUNDED_FLOOR_HOST_SEAM_PACKAGE) ? 1 : 0;
-    const isBenchmarkPkg = BENCHMARK_PACKAGES.has(pkg) ? 1 : 0;
-    const isCliRuntimePkg = CLI_RUNTIME_REQUIRED_PACKAGES.has(pkg) ? 1 : 0;
+    const hasBoundedFloor = (snapshotHas(BOUNDED_FLOOR_PACKAGES, pkg) || pkg === BOUNDED_FLOOR_HOST_SEAM_PACKAGE) ? 1 : 0;
+    const isBenchmarkPkg = snapshotHas(BENCHMARK_PACKAGES, pkg) ? 1 : 0;
+    const isCliRuntimePkg = snapshotHas(CLI_RUNTIME_REQUIRED_PACKAGES, pkg) ? 1 : 0;
     const verdict = fixpoint.packageArchiveEligibilityK3(
       hasCompilerCore,
       hasBoundedFloor,

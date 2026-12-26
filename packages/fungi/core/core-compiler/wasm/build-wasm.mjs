@@ -28,6 +28,8 @@ const MODULES = [
   "compiler_wasm_encode",
   "compiler_runtime_policy",
   "compiler_interpreter_ops",
+  "compiler_driver_policy",
+  "compiler_self_hosted_fixpoint",
 ];
 
 function sha256(buf) {

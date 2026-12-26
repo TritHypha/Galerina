@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Stage 8 pure .fungi/WASM compiler core policies, Stage 2 Slice 1 lexer/flat-token-stream, Slice 2 K3/effect/governance verdict kernels, Slice 3 parser/syntax-safety kernels, Slice 4 type/value-state/i32-range validator kernels, Slice 5 GIR lowering/IR validation kernels, Slice 6 WAT/WASM emitter/binary encoding kernels, Slice 7 interpreter/runtime kernels, and self-hosted fixpoint disposition",
+  "description": "Stage 8 pure .fungi/WASM compiler core policies, Stage 2 Slices 1-8 (lexer, K3/effect/governance, parser/syntax-safety, type/value-state/i32-range, GIR lowering, WAT/WASM emitter, interpreter/runtime, and 7-stage self-hosted fixpoint & end-to-end pipeline)",
   "exports": {
     ".": "./host/index.mjs",
     "./disposition": "./host/disposition.mjs",
@@ -23,7 +23,9 @@
     "./wat-policy": "./host/wat-policy.mjs",
     "./wasm-encode": "./host/wasm-encode.mjs",
     "./runtime-policy": "./host/runtime-policy.mjs",
-    "./interpreter-ops": "./host/interpreter-ops.mjs"
+    "./interpreter-ops": "./host/interpreter-ops.mjs",
+    "./pipeline": "./host/pipeline.mjs",
+    "./fixpoint": "./host/fixpoint.mjs"
   },
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",

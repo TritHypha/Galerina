@@ -20,7 +20,7 @@ test("zero-import WASM binaries and SHA-256 build-manifest match build-wasm.mjs 
   assert.equal(manifest.schema, "galerina.core-compiler.wasm-manifest.v1");
   assert.deepEqual(
     Object.keys(manifest.modules).sort(),
-    ["compiler_diagnostics_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
+    ["compiler_diagnostics_policy", "compiler_driver_policy", "compiler_effect_policy", "compiler_fixpoint_policy", "compiler_gir_lowering", "compiler_gir_policy", "compiler_governance_policy", "compiler_i32_range", "compiler_interpreter_ops", "compiler_k3_verdict", "compiler_lexer_scan", "compiler_lexer_vocab", "compiler_parser_policy", "compiler_pipeline_policy", "compiler_runtime_policy", "compiler_self_hosted_fixpoint", "compiler_syntax_safety", "compiler_type_policy", "compiler_value_state", "compiler_wasm_encode", "compiler_wat_policy"],
   );
 
   for (const [relPath, meta] of Object.entries(manifest.artifacts)) {
@@ -1471,4 +1471,184 @@ test("Slice 7: compiler_interpreter_ops.wasm & host/interpreter-ops.mjs parity, 
   for (let i = 0; i < ioMem.length; i++) {
     assert.equal(ioMem[i], 0, "interpreterOps linear memory must be zero-scrubbed at byte " + i);
   }
+});
+
+test("Slice 8: compiler_driver_policy.wasm & host/pipeline.mjs K3 truth tables, Stage-B hashing, and scratch zero-scrubbing", async () => {
+  const dp = coreCompiler.wasmModules.driverPolicy;
+
+  // Stage bitmask & all-7-stages mask
+  assert.equal(coreCompiler.driverStageBitmask(1), 1);
+  assert.equal(coreCompiler.driverStageBitmask(7), 64);
+  assert.equal(coreCompiler.driverStageBitmask(0), 0);
+  assert.equal(coreCompiler.driverStageBitmask(8), 0);
+  assert.equal(coreCompiler.driverAllSevenStagesMaskK3(127), 1);
+  assert.equal(coreCompiler.driverAllSevenStagesMaskK3(63), -1);
+  assert.equal(coreCompiler.driverAllSevenStagesMaskK3(-1), 0);
+  assert.equal(coreCompiler.driverAllSevenStagesMaskK3(128), 0);
+
+  // Monotone stage ordering
+  assert.equal(coreCompiler.driverStageOrderGateK3(1, 0, 1), 1);
+  assert.equal(coreCompiler.driverStageOrderGateK3(2, 1, 1), 1);
+  assert.equal(coreCompiler.driverStageOrderGateK3(3, 1, 1), -1);
+  assert.equal(coreCompiler.driverStageOrderGateK3(2, 1, -1), -1);
+  assert.equal(coreCompiler.driverStageOrderGateK3(0, 0, 1), 0);
+
+  // 9-stage pipeline verdict
+  assert.equal(
+    coreCompiler.driverPipelineVerdictK3({
+      lexOk: true, parseOk: true, syntaxOk: true, typeOk: true,
+      rangeOk: true, effectOk: true, govOk: true, girOk: true, wasmOk: true,
+    }),
+    1,
+  );
+  assert.equal(
+    coreCompiler.driverPipelineVerdictK3({
+      lexOk: true, parseOk: true, syntaxOk: true, typeOk: true,
+      rangeOk: true, effectOk: true, govOk: true, girOk: false, wasmOk: true,
+    }),
+    -1,
+  );
+  assert.equal(coreCompiler.driverPipelineVerdictK3(null), 0);
+
+  // Target emission gate
+  assert.equal(coreCompiler.driverTargetEmissionGateK3("wasm-standalone", 1, true, true), 1);
+  assert.equal(coreCompiler.driverTargetEmissionGateK3("wasm-standalone", 1, false, true), -1);
+  assert.equal(coreCompiler.driverTargetEmissionGateK3("gir", 1, false, false), 1);
+  assert.equal(coreCompiler.driverTargetEmissionGateK3("gir", -1, true, true), -1);
+  assert.equal(coreCompiler.driverTargetEmissionGateK3("unknown-target", 1, true, true), 0);
+
+  // Corpus & hygiene gates
+  assert.equal(coreCompiler.driverCorpusGateK3(100, 100, 0, 0), 1);
+  assert.equal(coreCompiler.driverCorpusGateK3(100, 99, 1, 0), -1);
+  assert.equal(coreCompiler.driverCorpusGateK3(100, 100, 0, 1), -1);
+  assert.equal(coreCompiler.driverCorpusGateK3(100, 60, 50, 0), 0);
+  assert.equal(coreCompiler.driverZeroTsImportGateK3(22, 0, 0, 0), 1);
+  assert.equal(coreCompiler.driverZeroTsImportGateK3(22, 1, 0, 0), -1);
+  assert.equal(coreCompiler.driverZeroTsImportGateK3(-1, 0, 0, 0), 0);
+
+  // Hash match + linear-memory zero-scrubbing
+  const h1 = coreCompiler.canonicalHash({ a: 1, b: 2 });
+  const h2 = coreCompiler.canonicalHash({ b: 2, a: 1 });
+  assert.equal(h1, h2);
+  assert.equal(coreCompiler.driverHashMatchK3(h1, h2), 1);
+  assert.equal(coreCompiler.driverHashMatchK3(h1, "0".repeat(64)), -1);
+  assert.equal(coreCompiler.driverHashMatchK3("", h2), 0);
+  const memAfter = new Uint8Array(dp.memory.buffer).subarray(0, 256);
+  assert.ok(memAfter.every((byte) => byte === 0), "driverPolicy linear memory must be zero-scrubbed");
+
+  // Stage-B parity atom hashing
+  const atoms = [
+    { stage: "type", code: "FUNGI-TYPE-008" },
+    { stage: "type", code: "FUNGI-TYPE-001" },
+    { stage: "type", code: "FUNGI-TYPE-001" },
+  ];
+  const uniq = coreCompiler.uniqueStageBAtoms(atoms);
+  assert.equal(uniq.length, 2);
+  assert.equal(coreCompiler.verifyStageBAtomOrderingK3(uniq), 1);
+  assert.equal(coreCompiler.filterStageBTypeSubset(uniq).length, 2);
+  assert.equal(coreCompiler.hashStageBParity(uniq).length, 64);
+
+  // End-to-end compileSource / checkSource
+  const sampleSrc = "@version 1\npure flow addOne(x: Int) -> Int\ncontract {\n  intent { \"Add one.\" }\n  effects {}\n}\n{\n  if x > 1000 { return 0 }\n  if x < -1000 { return 0 }\n  return x + 1\n}\n";
+  const r = await coreCompiler.compileSource(sampleSrc, {
+    file: "sample.fungi",
+    requireVersionHeader: true,
+    strictUnknownAsError: true,
+    target: "gir",
+  });
+  assert.equal(r.ok, true);
+  assert.equal(r.stageMask, 127);
+  assert.equal(r.allSevenMaskK3, 1);
+  assert.equal(r.flowCount, 1);
+  const chk = await coreCompiler.checkSource(sampleSrc, {
+    file: "sample.fungi",
+    requireVersionHeader: true,
+    strictUnknownAsError: true,
+  });
+  assert.equal(chk.ok, true);
+  assert.equal(chk.girHash, r.girHash);
+});
+
+test("Slice 8: compiler_self_hosted_fixpoint.wasm, 7-stage self-hosted convergence, 21-WASM self-compile, RD-0528 gate, and host hygiene", async () => {
+  const fpMod = coreCompiler.wasmModules.selfHostedFixpoint;
+
+  // K3 truth tables
+  assert.equal(coreCompiler.fixpointStageCodeK3(1), 1);
+  assert.equal(coreCompiler.fixpointStageCodeK3(7), 1);
+  assert.equal(coreCompiler.fixpointStageCodeK3(0), -1);
+  assert.equal(coreCompiler.fixpointStageCodeK3(8), -1);
+  assert.equal(coreCompiler.fixpointHashConvergenceK3(7, 7, true, true), 1);
+  assert.equal(coreCompiler.fixpointHashConvergenceK3(7, 6, true, true), -1);
+  assert.equal(coreCompiler.fixpointHashConvergenceK3(7, 8, true, true), 0);
+  assert.equal(coreCompiler.fixpointSelfCompileRoundK3(1, true, true, true, true), 1);
+  assert.equal(coreCompiler.fixpointSelfCompileRoundK3(1, true, true, false, true), -1);
+  assert.equal(coreCompiler.fixpointSelfCompileRoundK3(0, true, true, true, true), 0);
+  assert.equal(coreCompiler.fixpointMutationKillK3(10, 10, 0), 1);
+  assert.equal(coreCompiler.fixpointMutationKillK3(10, 9, 1), -1);
+  assert.equal(coreCompiler.fixpointFunctionalOracleK3(50, 50, 0), 1);
+  assert.equal(coreCompiler.fixpointFunctionalOracleK3(50, 49, 1), -1);
+
+  // Byte identity + linear-memory zero-scrubbing
+  const bufA = Buffer.from("galerina-fixpoint-artifact-v1", "utf8");
+  const bufB = Buffer.from("galerina-fixpoint-artifact-v1", "utf8");
+  const bufC = Buffer.from("galerina-fixpoint-artifact-v2", "utf8");
+  assert.equal(coreCompiler.fixpointByteIdentityK3(bufA, bufB), 1);
+  assert.equal(coreCompiler.fixpointByteIdentityK3(bufA, bufC), -1);
+  const fpMemAfter = new Uint8Array(fpMod.memory.buffer).subarray(0, 256);
+  assert.ok(fpMemAfter.every((byte) => byte === 0), "selfHostedFixpoint linear memory must be zero-scrubbed");
+
+  // Live 7-stage self-hosted fixpoint convergence
+  const selfHostedDir = path.join(REPO_ROOT, "packages-ts", "galerina-core-compiler", "src", "self-hosted");
+  const fp = await coreCompiler.runSevenStageSelfHostedFixpoint({ selfHostedDir });
+  assert.equal(fp.converged, true);
+  assert.equal(fp.verdict, 1);
+  assert.equal(fp.stageCount, 7);
+  assert.equal(fp.matchingStageCount, 7);
+  assert.equal(fp.bundleHash.startsWith("sha256:") && fp.bundleHash.length, 71);
+
+  // Live 21-module core-compiler WASM self-compile fixpoint
+  const sc = await coreCompiler.runSelfCompileWasmFixpoint({ coreCompilerDir: PKG_ROOT });
+  assert.equal(sc.converged, true);
+  assert.equal(sc.moduleCount, 21);
+
+  // RD-0528 Tier 1 / Tier 2 & Stage 0 Decision 2 gate
+  const rdCurrent = coreCompiler.evaluateRd0528Gate({
+    fixpointReport: fp,
+    r3ParityOk: true,
+    mutationKillReport: { total: 7, killed: 7, survived: 0 },
+    functionalOracleReport: { total: 115, passed: 115, failed: 0 },
+    selfCompileOk: sc.converged,
+    bootstrapSeedReady: false,
+    bakeWindowComplete: false,
+    slideReplacementAdmitted: false,
+  });
+  assert.equal(rdCurrent.tier1Authoritative, true);
+  assert.equal(rdCurrent.tier1Verdict, 1);
+  assert.equal(rdCurrent.tier2Retirable, false);
+  assert.equal(rdCurrent.tier2Verdict, -1);
+  assert.equal(rdCurrent.legacyCompilerMustStay, true);
+
+  const rdFuture = coreCompiler.evaluateRd0528Gate({
+    fixpointReport: fp,
+    r3ParityOk: true,
+    mutationKillReport: { total: 7, killed: 7, survived: 0 },
+    functionalOracleReport: { total: 115, passed: 115, failed: 0 },
+    selfCompileOk: sc.converged,
+    bootstrapSeedReady: true,
+    bakeWindowComplete: true,
+    slideReplacementAdmitted: true,
+  });
+  assert.equal(rdFuture.tier1Authoritative, true);
+  assert.equal(rdFuture.tier2Retirable, true);
+  assert.equal(rdFuture.dispositionVerdict, 1);
+  assert.equal(rdFuture.legacyCompilerMustStay, false);
+
+  // Zero-TS-import & host hygiene across ALL host/*.mjs
+  const hygiene = coreCompiler.auditHostHygiene(path.join(PKG_ROOT, "host"));
+  assert.equal(hygiene.ok, true);
+  assert.equal(hygiene.verdict, 1);
+  assert.equal(hygiene.tsImportCount, 0);
+  assert.equal(hygiene.regexCount, 0);
+  assert.equal(hygiene.setMapCount, 0);
+  assert.equal(hygiene.wasmModuleCount, 21);
 });

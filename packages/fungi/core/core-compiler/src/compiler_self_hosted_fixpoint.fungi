@@ -1,0 +1,231 @@
+@version 1
+
+// compiler_self_hosted_fixpoint.fungi
+// Stage 2 Slice 8 pure .fungi/WASM kernel for 7-stage self-hosted fixpoint convergence,
+// byte-identity verification, mutation-kill & functional-oracle gates, and RD-0528 readiness.
+// Zero WASM imports. Every decision returns K3: +1 (admit), -1 (deny), 0 (UNKNOWN).
+
+pure flow isBinaryFlag(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow stickyByteDiff(prevDiff: Int, leftByte: Int, rightByte: Int) -> Int
+contract {
+  intent { "Return 1 if prevDiff is nonzero or bytes differ, else 0." }
+  effects {}
+}
+{
+  if prevDiff != 0 { return 1 }
+  if leftByte == rightByte { return 0 }
+  return 1
+}
+
+// Validate canonical self-hosted compiler stage code (1..7):
+// 1=lexer, 2=parser, 3=type-checker, 4=effect-checker, 5=governance-verifier, 6=gir-emitter, 7=runtime.
+pure flow fixpointStageCodeK3(stageCode: Int) -> Int
+contract {
+  intent { "Return +1 iff stageCode is a canonical self-hosted compiler stage in 1..7, else -1." }
+  effects {}
+}
+{
+  if stageCode < 1 { return -1 }
+  if stageCode > 7 { return -1 }
+  return 1
+}
+
+// Verify deterministic 7-stage hash convergence across two independent runs.
+pure flow fixpointHashConvergenceK3(
+  stageCount: Int,
+  matchingStageCount: Int,
+  run1Valid: Int,
+  run2Valid: Int
+) -> Int
+contract {
+  intent { "Return +1 iff all 7 canonical stages ran cleanly in both runs and all 7 artifact hashes match." }
+  effects {}
+}
+{
+  if isBinaryFlag(run1Valid) == 0 { return 0 }
+  if isBinaryFlag(run2Valid) == 0 { return 0 }
+  if stageCount < 0 { return 0 }
+  if matchingStageCount < 0 { return 0 }
+  if matchingStageCount > stageCount { return 0 }
+  if stageCount != 7 { return -1 }
+  if run1Valid == 0 { return -1 }
+  if run2Valid == 0 { return -1 }
+  if matchingStageCount == 7 { return 1 }
+  return -1
+}
+
+// Verify byte-for-byte identity of two staged artifact buffers at [0..lenA) and [lenA..lenA+lenB).
+pure flow fixpointByteIdentityK3(lenA: Int, lenB: Int) -> Int
+contract {
+  intent { "Return +1 iff two staged artifact buffers in linear memory are non-empty, equal length, and byte-identical." }
+  effects {}
+}
+{
+  if lenA <= 0 { return 0 }
+  if lenB <= 0 { return 0 }
+  if lenA > 32768 { return 0 }
+  if lenB > 32768 { return 0 }
+  if lenA != lenB { return -1 }
+  mut idx: Int = 0
+  mut diffCount: Int = 0
+  while idx < lenA {
+    let leftByte: Int = Slice.readU8(0, lenA, idx)
+    let rightByte: Int = Slice.readU8(lenA, lenA, idx)
+    diffCount = stickyByteDiff(diffCount, leftByte, rightByte)
+    idx = idx + 1
+  }
+  if diffCount == 0 { return 1 }
+  return -1
+}
+
+// Evaluate one self-compilation fixpoint round (roundIndex >= 1).
+pure flow fixpointSelfCompileRoundK3(
+  roundIndex: Int,
+  prevHashMatch: Int,
+  curHashMatch: Int,
+  zeroImportOk: Int,
+  wasmValidOk: Int
+) -> Int
+contract {
+  intent { "Return +1 iff self-compilation round >= 1 converged with matching hashes, 0 WASM imports, and valid WASM." }
+  effects {}
+}
+{
+  if roundIndex < 1 { return 0 }
+  if isBinaryFlag(prevHashMatch) == 0 { return 0 }
+  if isBinaryFlag(curHashMatch) == 0 { return 0 }
+  if isBinaryFlag(zeroImportOk) == 0 { return 0 }
+  if isBinaryFlag(wasmValidOk) == 0 { return 0 }
+  if prevHashMatch == 0 { return -1 }
+  if curHashMatch == 0 { return -1 }
+  if zeroImportOk == 0 { return -1 }
+  if wasmValidOk == 1 { return 1 }
+  return -1
+}
+
+// Gate mutation-kill oracle (all planted mutants killed, zero survivors).
+pure flow fixpointMutationKillK3(
+  mutantsTotal: Int,
+  mutantsKilled: Int,
+  mutantsSurvived: Int
+) -> Int
+contract {
+  intent { "Return +1 iff mutantsTotal > 0, mutantsKilled == mutantsTotal, and mutantsSurvived == 0." }
+  effects {}
+}
+{
+  if mutantsTotal < 0 { return 0 }
+  if mutantsTotal > 100000000 { return 0 }
+  if mutantsKilled < 0 { return 0 }
+  if mutantsSurvived < 0 { return 0 }
+  if mutantsTotal == 0 { return -1 }
+  if mutantsKilled > mutantsTotal { return 0 }
+  if mutantsSurvived > mutantsTotal { return 0 }
+  if mutantsTotal - mutantsKilled != mutantsSurvived { return 0 }
+  if mutantsSurvived > 0 { return -1 }
+  if mutantsKilled == mutantsTotal { return 1 }
+  return -1
+}
+
+// Gate functional oracle (R6/I-3 corpus: all cases pass, zero failures).
+pure flow fixpointFunctionalOracleK3(
+  corpusTotal: Int,
+  corpusPassed: Int,
+  corpusFailed: Int
+) -> Int
+contract {
+  intent { "Return +1 iff corpusTotal > 0, corpusPassed == corpusTotal, and corpusFailed == 0." }
+  effects {}
+}
+{
+  if corpusTotal < 0 { return 0 }
+  if corpusTotal > 100000000 { return 0 }
+  if corpusPassed < 0 { return 0 }
+  if corpusFailed < 0 { return 0 }
+  if corpusTotal == 0 { return -1 }
+  if corpusPassed > corpusTotal { return 0 }
+  if corpusFailed > corpusTotal { return 0 }
+  if corpusTotal - corpusPassed != corpusFailed { return 0 }
+  if corpusFailed > 0 { return -1 }
+  if corpusPassed == corpusTotal { return 1 }
+  return -1
+}
+
+// Evaluate RD-0528 Tier 1 authority readiness across all 7 canonical stages + R3 parity + mutation + oracle + determinism.
+pure flow fixpointRd0528Tier1K3(
+  allSevenClean: Int,
+  r3ParityOk: Int,
+  mutationKillOk: Int,
+  functionalOracleOk: Int,
+  deterministicHashOk: Int
+) -> Int
+contract {
+  intent { "Return +1 iff all 5 RD-0528 Tier 1 authority invariants hold, -1 if any fails, 0 on invalid flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(allSevenClean) == 0 { return 0 }
+  if isBinaryFlag(r3ParityOk) == 0 { return 0 }
+  if isBinaryFlag(mutationKillOk) == 0 { return 0 }
+  if isBinaryFlag(functionalOracleOk) == 0 { return 0 }
+  if isBinaryFlag(deterministicHashOk) == 0 { return 0 }
+  if allSevenClean == 0 { return -1 }
+  if r3ParityOk == 0 { return -1 }
+  if mutationKillOk == 0 { return -1 }
+  if functionalOracleOk == 0 { return -1 }
+  if deterministicHashOk == 1 { return 1 }
+  return -1
+}
+
+// Evaluate RD-0528 Tier 2 full retirement readiness (requires Tier 1 + self-compile fixpoint + bootstrap seed + bake window).
+pure flow fixpointRd0528Tier2K3(
+  tier1Ok: Int,
+  selfCompileFixpointOk: Int,
+  bootstrapSeedReady: Int,
+  bakeWindowComplete: Int
+) -> Int
+contract {
+  intent { "Return +1 iff Tier 1 authority, self-compile fixpoint, bootstrap seed, and bake window are all verified." }
+  effects {}
+}
+{
+  if isBinaryFlag(tier1Ok) == 0 { return 0 }
+  if isBinaryFlag(selfCompileFixpointOk) == 0 { return 0 }
+  if isBinaryFlag(bootstrapSeedReady) == 0 { return 0 }
+  if isBinaryFlag(bakeWindowComplete) == 0 { return 0 }
+  if tier1Ok == 0 { return -1 }
+  if selfCompileFixpointOk == 0 { return -1 }
+  if bootstrapSeedReady == 0 { return -1 }
+  if bakeWindowComplete == 1 { return 1 }
+  return -1
+}
+
+// Stage 0 Decision 2 release gate for retiring the legacy TypeScript compiler core.
+pure flow fixpointDispositionDecisionK3(
+  tier1Ok: Int,
+  tier2Ok: Int,
+  slideReplacementAdmitted: Int
+) -> Int
+contract {
+  intent { "Return +1 iff Tier 1, Tier 2, and SLIDE replacement are all admitted; -1 to hold legacy compiler core; 0 on invalid flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(tier1Ok) == 0 { return 0 }
+  if isBinaryFlag(tier2Ok) == 0 { return 0 }
+  if isBinaryFlag(slideReplacementAdmitted) == 0 { return 0 }
+  if tier1Ok == 0 { return -1 }
+  if tier2Ok == 0 { return -1 }
+  if slideReplacementAdmitted == 1 { return 1 }
+  return -1
+}

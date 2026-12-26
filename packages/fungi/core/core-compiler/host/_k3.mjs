@@ -30,6 +30,8 @@ export const watPolicy = loadZeroImportWasm(new URL("../wasm/compiler_wat_policy
 export const wasmEncode = loadZeroImportWasm(new URL("../wasm/compiler_wasm_encode.wasm", import.meta.url));
 export const runtimePolicy = loadZeroImportWasm(new URL("../wasm/compiler_runtime_policy.wasm", import.meta.url));
 export const interpreterOps = loadZeroImportWasm(new URL("../wasm/compiler_interpreter_ops.wasm", import.meta.url));
+export const driverPolicy = loadZeroImportWasm(new URL("../wasm/compiler_driver_policy.wasm", import.meta.url));
+export const selfHostedFixpoint = loadZeroImportWasm(new URL("../wasm/compiler_self_hosted_fixpoint.wasm", import.meta.url));
 
 export const wasmModules = Object.freeze({
   pipeline,
@@ -51,6 +53,8 @@ export const wasmModules = Object.freeze({
   wasmEncode,
   runtimePolicy,
   interpreterOps,
+  driverPolicy,
+  selfHostedFixpoint,
 });
 
 // Route a host-observed condition through the WASM K3 policy. Only +1 takes the branch.
@@ -108,6 +112,27 @@ export function withStagedBytes(wasmMod, bytes, fn) {
   }
 }
 
+// Stage two raw byte buffers contiguously at [0..lenA) and [lenA..lenA+lenB),
+// run fn(lenA, lenB), and zero-scrub every staged byte in finally.
+export function withStagedPairBytes(wasmMod, bytesA, bytesB, fn) {
+  const lenA = bytesA.length;
+  const lenB = bytesB.length;
+  const total = lenA + lenB;
+  if (total > 0) {
+    ensureLinearMemoryBytes(wasmMod.memory, total);
+    const view = new Uint8Array(wasmMod.memory.buffer);
+    if (lenA > 0) view.set(bytesA, 0);
+    if (lenB > 0) view.set(bytesB, lenA);
+  }
+  try {
+    return fn(lenA, lenB);
+  } finally {
+    if (total > 0) {
+      new Uint8Array(wasmMod.memory.buffer).fill(0, 0, total);
+    }
+  }
+}
+
 // Classify a short identifier slice (length 2..12) via compiler_lexer_vocab.wasm,
 // zero-scrubbing the staged bytes in finally.
 export function classifyIdentifierWasm(text) {
@@ -122,7 +147,7 @@ export function hasVersionHeaderWasm(sourceText) {
   return withStagedUtf16(lexerScan, sourceText, (n) => lexerScan.hasVersionHeaderLine(n));
 }
 
-// Frozen null-prototype Map-compatible read-only snapshot (zero internal new Map).
+// Frozen null-prototype dictionary snapshot (zero internal JS Map instances).
 const MAP_SNAPSHOT_TAG = Symbol.for("galerina.core-compiler.mapSnapshot");
 
 export function isMapSnapshot(value) {

@@ -533,3 +533,48 @@ export {
   registerOpcodeCode,
   isValidRegisterOpcode,
 } from "./interpreter-ops.mjs";
+
+// Stage 2 Slice 8 — End-to-End Compiler Pipeline & 7-Stage Self-Hosted Fixpoint (WASM-backed)
+export {
+  DRIVER_STAGE_ID,
+  DRIVER_BACKEND_CODE,
+  STAGE_B_PARITY_SCHEMA,
+  STAGE_B_TYPE_CODE_SUBSET,
+  driverStageBitmask,
+  driverAllSevenStagesMaskK3,
+  driverStageOrderGateK3,
+  driverPipelineVerdictK3,
+  driverTargetEmissionGateK3,
+  driverCorpusGateK3,
+  driverZeroTsImportGateK3,
+  stageBParityAtomOrderK3,
+  driverHashMatchK3,
+  canonicalHash,
+  hashSource,
+  hashGIR,
+  encodeStageBParity,
+  hashStageBParity,
+  filterStageBTypeSubset,
+  uniqueStageBAtoms,
+  verifyStageBAtomOrderingK3,
+  runCompilerPipeline,
+  compileSource,
+  checkSource,
+  auditHostHygiene,
+} from "./pipeline.mjs";
+
+export {
+  CANONICAL_SELF_HOSTED_STAGES,
+  fixpointStageCodeK3,
+  fixpointHashConvergenceK3,
+  fixpointByteIdentityK3,
+  fixpointSelfCompileRoundK3,
+  fixpointMutationKillK3,
+  fixpointFunctionalOracleK3,
+  fixpointRd0528Tier1K3,
+  fixpointRd0528Tier2K3,
+  fixpointDispositionDecisionK3,
+  runSevenStageSelfHostedFixpoint,
+  runSelfCompileWasmFixpoint,
+  evaluateRd0528Gate,
+} from "./fixpoint.mjs";

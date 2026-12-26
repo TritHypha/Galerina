@@ -1013,6 +1013,37 @@
       "bytecodeIntTypeValidK3",
       "bytecodeFlowKindValidK3",
       "registerOpcodeCode"
+    ],
+    "compiler_driver_policy": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "isK3Value",
+      "stickyDiffFlag",
+      "driverStageBitmask",
+      "driverAllSevenStagesMaskK3",
+      "driverStageOrderGateK3",
+      "driverPipelineVerdictK3",
+      "driverTargetEmissionGateK3",
+      "driverCorpusGateK3",
+      "driverZeroTsImportGateK3",
+      "stageBParityAtomOrderK3",
+      "driverHashMatchK3"
+    ],
+    "compiler_self_hosted_fixpoint": [
+      "__fungi_trap_reason_get",
+      "__fungi_trap_reason_clear",
+      "isBinaryFlag",
+      "stickyByteDiff",
+      "fixpointStageCodeK3",
+      "fixpointHashConvergenceK3",
+      "fixpointByteIdentityK3",
+      "fixpointSelfCompileRoundK3",
+      "fixpointMutationKillK3",
+      "fixpointFunctionalOracleK3",
+      "fixpointRd0528Tier1K3",
+      "fixpointRd0528Tier2K3",
+      "fixpointDispositionDecisionK3"
     ]
   },
   "artifacts": {
@@ -1243,6 +1274,30 @@
     "wasm/compiler_interpreter_ops.wasm": {
       "bytes": 5903,
       "sha256": "67d0c14211ab548dbc9ea35ed355e3f5d6810f47659c57a17ac531af9d91d322"
+    },
+    "src/compiler_driver_policy.fungi": {
+      "bytes": 7545,
+      "sha256": "9e08c3c3a439d4637486c0efb9ad401801df335923fb04b592d6025c300fcf23"
+    },
+    "wasm/compiler_driver_policy.wat": {
+      "bytes": 17278,
+      "sha256": "88284ab8e0e4c2fef570679090e646de87ceb7c5a5c1f45b9dcee60c3aa9310d"
+    },
+    "wasm/compiler_driver_policy.wasm": {
+      "bytes": 1793,
+      "sha256": "2bac0cc20618fdb053386a3a93c565a03482df7d8d603338cade5bd8ee14747a"
+    },
+    "src/compiler_self_hosted_fixpoint.fungi": {
+      "bytes": 7300,
+      "sha256": "5b0ee196d1d51603114f9207e1f0d82a26755d6294f837e31beda8130de921ff"
+    },
+    "wasm/compiler_self_hosted_fixpoint.wat": {
+      "bytes": 15505,
+      "sha256": "8cab024f767006afcb701246964dfcc93278eab7eaaf4ee118043d8baf379845"
+    },
+    "wasm/compiler_self_hosted_fixpoint.wasm": {
+      "bytes": 1627,
+      "sha256": "ba58c0a21bdd834cf2b8c84734099506f89f9f72af29aeada5267c19916622c5"
     }
   }
 }

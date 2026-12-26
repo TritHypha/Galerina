@@ -1,0 +1,258 @@
+@version 1
+
+// compiler_driver_policy.fungi
+// Stage 2 Slice 8 pure .fungi/WASM kernel for end-to-end compiler driver orchestration,
+// monotone 7-stage pipeline ordering, target emission gates, corpus differential checks,
+// zero-TS-import hygiene gates, and staged hash equality.
+// Zero WASM imports. Every decision returns K3: +1 (admit), -1 (deny), 0 (UNKNOWN).
+
+pure flow isBinaryFlag(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is 0 or 1, else 0." }
+  effects {}
+}
+{
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow isK3Value(v: Int) -> Int
+contract {
+  intent { "Return 1 iff v is -1, 0, or +1, else 0." }
+  effects {}
+}
+{
+  if v == -1 { return 1 }
+  if v == 0 { return 1 }
+  if v == 1 { return 1 }
+  return 0
+}
+
+pure flow stickyDiffFlag(prevDiff: Int, leftByte: Int, rightByte: Int) -> Int
+contract {
+  intent { "Return 1 if prevDiff is nonzero or bytes differ, else 0." }
+  effects {}
+}
+{
+  if prevDiff != 0 { return 1 }
+  if leftByte == rightByte { return 0 }
+  return 1
+}
+
+// Map canonical compiler stage ID (1..7) to its stage bitmask (1, 2, 4, 8, 16, 32, 64), or 0 if invalid.
+// 1=lex, 2=parse/syntax, 3=type/range/value-state, 4=effect/governance, 5=gir, 6=wat/wasm, 7=runtime/verify.
+pure flow driverStageBitmask(stageId: Int) -> Int
+contract {
+  intent { "Return power-of-two bitmask for canonical compiler stageId in 1..7, or 0 if out of range." }
+  effects {}
+}
+{
+  if stageId == 1 { return 1 }
+  if stageId == 2 { return 2 }
+  if stageId == 3 { return 4 }
+  if stageId == 4 { return 8 }
+  if stageId == 5 { return 16 }
+  if stageId == 6 { return 32 }
+  if stageId == 7 { return 64 }
+  return 0
+}
+
+// Verify that all 7 canonical compiler stages completed (mask == 127).
+pure flow driverAllSevenStagesMaskK3(mask: Int) -> Int
+contract {
+  intent { "Return +1 iff all 7 canonical compiler stage bits are set (127), -1 if incomplete in [0,126], 0 if out of range." }
+  effects {}
+}
+{
+  if mask < 0 { return 0 }
+  if mask > 127 { return 0 }
+  if mask == 127 { return 1 }
+  return -1
+}
+
+// Enforce strict monotone 7-stage pipeline execution order.
+pure flow driverStageOrderGateK3(stageId: Int, prevStageId: Int, prevVerdict: Int) -> Int
+contract {
+  intent { "Admit (+1) stageId iff stageId is in 1..7, follows prevStageId by exactly +1, and predecessor verdict is +1." }
+  effects {}
+}
+{
+  if stageId < 1 { return 0 }
+  if stageId > 7 { return 0 }
+  if prevStageId < 0 { return 0 }
+  if prevStageId > 6 { return 0 }
+  if isK3Value(prevVerdict) == 0 { return 0 }
+  if stageId == 1 {
+    if prevStageId == 0 {
+      if prevVerdict == 1 { return 1 }
+      return -1
+    }
+    return -1
+  }
+  if stageId != prevStageId + 1 { return -1 }
+  if prevVerdict == 1 { return 1 }
+  return -1
+}
+
+// Aggregate all 9 end-to-end compiler stage checks into one K3 verdict.
+pure flow driverPipelineVerdictK3(
+  lexOk: Int,
+  parseOk: Int,
+  syntaxOk: Int,
+  typeOk: Int,
+  rangeOk: Int,
+  effectOk: Int,
+  govOk: Int,
+  girOk: Int,
+  wasmOk: Int
+) -> Int
+contract {
+  intent { "Return +1 iff all 9 end-to-end compiler pipeline stage flags are 1, -1 if any is 0, 0 on invalid flag." }
+  effects {}
+}
+{
+  if isBinaryFlag(lexOk) == 0 { return 0 }
+  if isBinaryFlag(parseOk) == 0 { return 0 }
+  if isBinaryFlag(syntaxOk) == 0 { return 0 }
+  if isBinaryFlag(typeOk) == 0 { return 0 }
+  if isBinaryFlag(rangeOk) == 0 { return 0 }
+  if isBinaryFlag(effectOk) == 0 { return 0 }
+  if isBinaryFlag(govOk) == 0 { return 0 }
+  if isBinaryFlag(girOk) == 0 { return 0 }
+  if isBinaryFlag(wasmOk) == 0 { return 0 }
+  if lexOk == 0 { return -1 }
+  if parseOk == 0 { return -1 }
+  if syntaxOk == 0 { return -1 }
+  if typeOk == 0 { return -1 }
+  if rangeOk == 0 { return -1 }
+  if effectOk == 0 { return -1 }
+  if govOk == 0 { return -1 }
+  if girOk == 0 { return -1 }
+  if wasmOk == 1 { return 1 }
+  return -1
+}
+
+// Gate target emission: 1=wasm-standalone, 2=gir, 3=interpreter, 4=check-only.
+pure flow driverTargetEmissionGateK3(
+  backendCode: Int,
+  pipelineVerdict: Int,
+  zeroImportVerified: Int,
+  wasmValidated: Int
+) -> Int
+contract {
+  intent { "Admit (+1) emission for backendCode iff pipelineVerdict is +1 and, for wasm-standalone (1), zero-import and validation checks pass." }
+  effects {}
+}
+{
+  if isK3Value(pipelineVerdict) == 0 { return 0 }
+  if isBinaryFlag(zeroImportVerified) == 0 { return 0 }
+  if isBinaryFlag(wasmValidated) == 0 { return 0 }
+  if backendCode < 1 { return 0 }
+  if backendCode > 4 { return 0 }
+  if pipelineVerdict != 1 { return -1 }
+  if backendCode == 1 {
+    if zeroImportVerified == 0 { return -1 }
+    if wasmValidated == 1 { return 1 }
+    return -1
+  }
+  return 1
+}
+
+// Evaluate an end-to-end corpus or differential run.
+pure flow driverCorpusGateK3(
+  totalFiles: Int,
+  passedFiles: Int,
+  failedFiles: Int,
+  mismatchCount: Int
+) -> Int
+contract {
+  intent { "Return +1 iff totalFiles > 0, passedFiles == totalFiles, failedFiles == 0, and mismatchCount == 0." }
+  effects {}
+}
+{
+  if totalFiles < 0 { return 0 }
+  if totalFiles > 100000000 { return 0 }
+  if passedFiles < 0 { return 0 }
+  if failedFiles < 0 { return 0 }
+  if mismatchCount < 0 { return 0 }
+  if totalFiles == 0 { return -1 }
+  if passedFiles > totalFiles { return 0 }
+  if failedFiles > totalFiles { return 0 }
+  if totalFiles - passedFiles != failedFiles { return 0 }
+  if failedFiles > 0 { return -1 }
+  if mismatchCount > 0 { return -1 }
+  if passedFiles == totalFiles { return 1 }
+  return -1
+}
+
+// Enforce zero-TS-import and host hygiene invariants across all core-compiler host modules.
+pure flow driverZeroTsImportGateK3(
+  hostModuleCount: Int,
+  tsImportCount: Int,
+  regexCount: Int,
+  setMapCount: Int
+) -> Int
+contract {
+  intent { "Return +1 iff hostModuleCount > 0 and tsImportCount, regexCount, and setMapCount are all 0." }
+  effects {}
+}
+{
+  if hostModuleCount < 0 { return 0 }
+  if tsImportCount < 0 { return 0 }
+  if regexCount < 0 { return 0 }
+  if setMapCount < 0 { return 0 }
+  if hostModuleCount == 0 { return -1 }
+  if tsImportCount > 0 { return -1 }
+  if regexCount > 0 { return -1 }
+  if setMapCount > 0 { return -1 }
+  return 1
+}
+
+// Validate canonical ordering of Stage-B parity atoms (stageId: 1=type, 2=effect, 3=governance).
+pure flow stageBParityAtomOrderK3(
+  prevStageId: Int,
+  prevCodeRank: Int,
+  curStageId: Int,
+  curCodeRank: Int
+) -> Int
+contract {
+  intent { "Return +1 iff (prevStageId, prevCodeRank) <= (curStageId, curCodeRank) with valid Stage-B stage IDs 1..3." }
+  effects {}
+}
+{
+  if prevStageId < 1 { return 0 }
+  if prevStageId > 3 { return 0 }
+  if curStageId < 1 { return 0 }
+  if curStageId > 3 { return 0 }
+  if prevCodeRank < 0 { return 0 }
+  if curCodeRank < 0 { return 0 }
+  if prevStageId < curStageId { return 1 }
+  if prevStageId > curStageId { return -1 }
+  if prevCodeRank <= curCodeRank { return 1 }
+  return -1
+}
+
+// Compare two byte regions staged at [0..lenA) and [lenA..lenA+lenB) in linear memory.
+pure flow driverHashMatchK3(lenA: Int, lenB: Int) -> Int
+contract {
+  intent { "Return +1 iff two staged hash buffers at [0..lenA) and [lenA..lenA+lenB) are non-empty, equal length, and byte-identical." }
+  effects {}
+}
+{
+  if lenA <= 0 { return 0 }
+  if lenB <= 0 { return 0 }
+  if lenA > 1024 { return 0 }
+  if lenB > 1024 { return 0 }
+  if lenA != lenB { return -1 }
+  mut idx: Int = 0
+  mut diffCount: Int = 0
+  while idx < lenA {
+    let b1: Int = Slice.readU8(0, lenA, idx)
+    let b2: Int = Slice.readU8(lenA, lenA, idx)
+    diffCount = stickyDiffFlag(diffCount, b1, b2)
+    idx = idx + 1
+  }
+  if diffCount == 0 { return 1 }
+  return -1
+}
