@@ -14,7 +14,7 @@ import * as legacyRt from "../../../../../packages-ts/galerina-core-runtime/dist
 
 const HOST_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../host");
 
-test("WASM build-manifest byte identity holds for all 10 zero-import modules", async () => {
+test("WASM build-manifest byte identity holds for all 11 zero-import modules", async () => {
   const manifest = await buildAll({ write: false });
   assert.deepEqual(Object.keys(manifest.modules), [
     "runtime_hold_pin",
@@ -27,6 +27,7 @@ test("WASM build-manifest byte identity holds for all 10 zero-import modules", a
     "runtime_token_validators",
     "runtime_fallback_and_budget_policy",
     "runtime_lifecycle_policy",
+    "passive_dispatch_crypto_policy",
   ]);
   for (const name of Object.keys(manifest.modules)) {
     const wasmBytes = readFileSync(new URL(`../wasm/${name}.wasm`, import.meta.url));
@@ -41,7 +42,19 @@ test("100% export parity against @galerina/core-runtime and zero packages-ts/ ru
   const missing = legacyKeys.filter((k) => !fungiKeys.includes(k));
   const extra = fungiKeys.filter((k) => !legacyKeys.includes(k));
   assert.deepEqual(missing, []);
-  assert.deepEqual(extra, ["wasm"]);
+  assert.deepEqual(extra, [
+    "CRYPTO_QUARANTINE_ACTION",
+    "DEFAULT_PASSIVE_DISPATCH_POLICY",
+    "PASSIVE_EXECUTOR_STATE",
+    "createCancellableCryptoCallbackContract",
+    "createCancellationToken",
+    "createPassiveGovernedRuntimeExecutor",
+    "evaluatePassiveEvidenceK3",
+    "evaluatePassiveExecutorAdmissionK3",
+    "invokeCancellableCryptoCallback",
+    "wasm",
+    "zeroScrubBuffers",
+  ]);
 
   const hostFiles = readdirSync(HOST_DIR).filter((f) => f.endsWith(".mjs"));
   assert.ok(hostFiles.length >= 7);

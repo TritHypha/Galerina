@@ -19,6 +19,7 @@ const MODULES = [
   "runtime_token_validators",
   "runtime_fallback_and_budget_policy",
   "runtime_lifecycle_policy",
+  "passive_dispatch_crypto_policy",
 ];
 
 function sha256(buf) {

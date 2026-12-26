@@ -122,6 +122,17 @@
       "isolatedSpecBoundsVerdictK3",
       "governedSeamBindVerdictK3",
       "governedExecutorStepVerdictK3"
+    ],
+    "passive_dispatch_crypto_policy": [
+      "isBinaryFlag",
+      "isValidK3Trit",
+      "composeK3And",
+      "passiveEvidenceVerdictK3",
+      "executorLifecycleStateVerdictK3",
+      "passiveDispatchAdmissionVerdictK3",
+      "cryptoCallbackPreInvokeVerdictK3",
+      "cryptoCallbackPostInvokeVerdictK3",
+      "cryptoCallbackQuarantineAction"
     ]
   },
   "artifacts": {
@@ -244,6 +255,18 @@
     "wasm/runtime_lifecycle_policy.wasm": {
       "bytes": 2065,
       "sha256": "db059c764ddc327cc45c2ef491deced34161bd669f3e22d20f92ffcdf2b71624"
+    },
+    "src/passive_dispatch_crypto_policy.fungi": {
+      "bytes": 7047,
+      "sha256": "8932786d3f69c5176d6a05645fff3a14b3a0728e6d9571ce048c611e0e6cebd5"
+    },
+    "wasm/passive_dispatch_crypto_policy.wat": {
+      "bytes": 11967,
+      "sha256": "b8d458f0a252eb127381a7dc646d1e48ccb65899eeb2da0e24ff1f493242072e"
+    },
+    "wasm/passive_dispatch_crypto_policy.wasm": {
+      "bytes": 1401,
+      "sha256": "f5659ce06dc317a01005b2055bb681e48cce6dbf15ad911edfeeec36583e8383"
     }
   }
 }
