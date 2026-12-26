@@ -205,8 +205,8 @@ test("passive mutation runner kills every targeted behavioural mutant", async ()
     configName: "direct_gir_provenance.fungi.mutations.json",
   });
   assert.equal(r.verdict, 1, formatPassiveReport(r));
-  assert.equal(r.behavioral.total, 9);
-  assert.equal(r.behavioral.killed, 9);
+  assert.equal(r.behavioral.total, 16);
+  assert.equal(r.behavioral.killed, 16);
   assert.equal(r.behavioral.survived, 0);
   assert.equal(r.behavioral.unresolved, 0);
   assert.equal(r.integrity.sourcesUnchanged, true);

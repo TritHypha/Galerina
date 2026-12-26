@@ -19,6 +19,7 @@ import { resolveTypeId, parseTypeString } from "./type-policy.mjs";
 import { capabilityToBitmask, normalizeCapability } from "./effect-policy.mjs";
 import { resolveGovernanceMode, flowShape } from "./governance-policy.mjs";
 import { emitGIR, computeGIRHash, validateGirProgramInvariantsK3 } from "./gir.mjs";
+import { girStructureDiagnostic } from "../../direct-gir-provenance/host/index.mjs";
 import { diagnosticEmissionK3 } from "../../diagnostic-emission-gate/host/index.mjs";
 import { assembleWAT, validateWasmBinaryStructureK3, countWasmImports } from "./wasm-encode.mjs";
 
@@ -345,7 +346,15 @@ export async function runCompilerPipeline(source, options = {}) {
   advanceStage(DRIVER_STAGE_ID.LEX, lexOk);
 
   // Stage 2: Parser + Core Syntax Safety
-  const parsed = parseProgram(normalizedSource, file, { requireVersionHeader });
+  const originalParsed = parseProgram(normalizedSource, file, { requireVersionHeader });
+  const structuralDiagnostic = girStructureDiagnostic(originalParsed.ast, originalParsed.flows, file);
+  // Later stages never traverse a cyclic, excessively deep or unreadable program.
+  const parsed = structuralDiagnostic === undefined ? originalParsed : {
+    ...originalParsed,
+    ast: { kind: "program", children: [] },
+    flows: [],
+    diagnostics: [...(originalParsed.diagnostics ?? []), structuralDiagnostic],
+  };
   const parseErrors = countErrors(parsed.diagnostics ?? []);
   const syntaxRes = validateCoreSyntaxSafety({ text: normalizedSource, file });
   const syntaxDiags = [...(Array.isArray(syntaxRes) ? syntaxRes : (syntaxRes?.diagnostics ?? [])), ...checkImmutableBindings(parsed.ast, file)];
@@ -401,11 +410,18 @@ export async function runCompilerPipeline(source, options = {}) {
       ...typeDiags,
       ...(ovfResult.diagnostics ?? []),
     ];
+    if (structuralDiagnostic !== undefined) {
+      const error = new Error(structuralDiagnostic.message);
+      error.structuralRefusal = true;
+      throw error;
+    }
     // Lowering still runs to preserve its diagnostics; its result is never released after an error.
     girResult = emitGIR(parsed.ast, parsed.flows ?? [], effectSummaries, { strictUnknownAsError });
     if (diagnosticEmissionK3(beforeEmission) !== 1 || !govOk) throw diagnosticRefusal;
   } catch (error) {
-    if (error !== diagnosticRefusal && !(error && error.diagnosticGate === true)) {
+    if (error && error.structuralRefusal === true) {
+      // The structural diagnostic is already included in the parsed diagnostics.
+    } else if (error !== diagnosticRefusal && !(error && error.diagnosticGate === true)) {
       if (!error || (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-CONTRACT-023" && error.code !== "FUNGI-CONTRACT-024" && error.code !== "FUNGI-CONTRACT-025" && error.code !== "FUNGI-CONTRACT-026" && error.code !== "FUNGI-CONTRACT-027" && error.code !== "FUNGI-CONTRACT-028" && error.code !== "FUNGI-CONTRACT-029" && error.code !== "FUNGI-CONTRACT-030" && error.code !== "FUNGI-CONTRACT-031" && error.code !== "FUNGI-CONTRACT-032" && error.code !== "FUNGI-CONTRACT-033" && error.code !== "FUNGI-CONTRACT-034" && error.code !== "FUNGI-SYNTAX-013" && error.code !== "FUNGI-TYPE-009" && error.code !== "FUNGI-GOV-003" && error.code !== "FUNGI-GOV-011" && error.code !== "FUNGI-GIR-CONTRACT-SET" && error.code !== "FUNGI-GIR-CONTRACT-CONTENT")) throw error;
       if (error.code !== "FUNGI-CONTRACT-022" && error.code !== "FUNGI-CONTRACT-023" && error.code !== "FUNGI-CONTRACT-024" && error.code !== "FUNGI-CONTRACT-025" && error.code !== "FUNGI-CONTRACT-026" && error.code !== "FUNGI-CONTRACT-027" && error.code !== "FUNGI-CONTRACT-028" && error.code !== "FUNGI-CONTRACT-029" && error.code !== "FUNGI-CONTRACT-030" && error.code !== "FUNGI-CONTRACT-031" && error.code !== "FUNGI-CONTRACT-032" && error.code !== "FUNGI-CONTRACT-033" && error.code !== "FUNGI-CONTRACT-034" && error.code !== "FUNGI-SYNTAX-013" && error.code !== "FUNGI-TYPE-009" && error.code !== "FUNGI-GOV-003") girDiagnostics.push(Object.freeze({
         code: error.code,

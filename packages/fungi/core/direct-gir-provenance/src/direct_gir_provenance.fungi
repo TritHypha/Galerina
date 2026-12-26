@@ -27,3 +27,22 @@ contract {
       _ => return -1
   }
 }
+
+/// Slice 60: structure of an AST or its flows before any GIR traversal.
+/// 0 unknown, 1 acyclic and bounded, 2 cyclic, 3 too deep, 4 too large, 5 unreadable.
+pure flow dpStructureK3(structure: Int) -> Int
+contract {
+  intent { "Allow GIR lowering only for an acyclic AST and flows within the traversal limits." }
+  effects {}
+}
+{
+  match structure {
+      0 => return 0
+      1 => return 1
+      2 => return -1
+      3 => return -1
+      4 => return -1
+      5 => return -1
+      _ => return -1
+  }
+}

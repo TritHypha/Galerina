@@ -631,6 +631,83 @@
             2147483647
           ],
           "expected": -1
+        },
+        {
+          "flow": "dpStructureK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpStructureK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpStructureK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dpStructureK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpStructureK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpStructureK3",
+          "args": [
+            3
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpStructureK3",
+          "args": [
+            4
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpStructureK3",
+          "args": [
+            5
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpStructureK3",
+          "args": [
+            6
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpStructureK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpStructureK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -705,6 +782,71 @@
           "kind": "behavioral",
           "find": "pure flow dpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return -1\n  }\n}\n",
           "replace": "pure flow dpExitK3(verdict: Int) -> Int\ncontract {\n  intent { \"Enforce every decision; unknown, denied and malformed verdicts exit with denial.\" }\n  effects {}\n}\n{\n  match verdict {\n      1 => return 1\n      _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M10",
+          "claim": "dpStructureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return -1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M11",
+          "claim": "dpStructureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return 1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M12",
+          "claim": "dpStructureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return 1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M13",
+          "claim": "dpStructureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return 1\n      5 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M14",
+          "claim": "dpStructureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return 1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M15",
+          "claim": "dpStructureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 1\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n"
+        },
+        {
+          "id": "M16",
+          "claim": "dpStructureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return 1\n  }\n}\n"
+        },
+        {
+          "id": "M17",
+          "claim": "dpStructureK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "equivalent",
+          "find": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      2 => return -1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n",
+          "replace": "pure flow dpStructureK3(structure: Int) -> Int\ncontract {\n  intent { \"Allow GIR lowering only for an acyclic AST and flows within the traversal limits.\" }\n  effects {}\n}\n{\n  match structure {\n      0 => return 0\n      1 => return 1\n      3 => return -1\n      4 => return -1\n      5 => return -1\n      _ => return -1\n  }\n}\n",
+          "reason": "Removing the cycle arm sends a cyclic structure to the default arm, which also denies emission."
         }
       ]
     }

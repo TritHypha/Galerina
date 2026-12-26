@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 import { girPolicy, withStagedUtf16, mapSnapshot, isMapSnapshot, b } from "./_k3.mjs";
 import { NodeFlags, parseProgram } from "./parser.mjs";
-import { verifyDirectEmission } from "../../direct-gir-provenance/host/index.mjs";
+import { verifyDirectEmission, assertGirStructure } from "../../direct-gir-provenance/host/index.mjs";
 import { effectsToFlags } from "./type-policy.mjs";
 import { buildTypedArrayLoweringPlan } from "./lowering-plan.mjs";
 import { createGirContractMetadataReader } from "../../gir-contract-metadata/host/index.mjs";
@@ -634,6 +634,7 @@ export function analyzeGirLowering(ast, flows) {
 }
 
 function lowerGIR(ast, flows, effectResults, opts, release) {
+  assertGirStructure(ast, flows);
   assertAccessScope(ast);
   // Access blocks may also appear outside a contract, including at module level.
   const pending = [ast];

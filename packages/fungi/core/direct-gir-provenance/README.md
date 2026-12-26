@@ -7,6 +7,8 @@ Verified provenance and validation for direct `emitGIR` calls in `packages/fungi
 - `analyzeGirLowering` is used by termination analysis. It returns only diagnostics and a flow count, never GIR, and still refuses parse errors.
 - Direct emission runs the same syntax-safety and integer range checks as the compiler pipeline. Pass `strictUnknownAsError: true` to treat unproven overflow as an error. Warnings still allow emission.
 
+- Before any lowering traversal, `emitGIR` and `analyzeGirLowering` iteratively check the AST and its flows. A cycle produces `FUNGI-GIR-CYCLE`. Nesting deeper than 3,072 object levels produces `FUNGI-GIR-DEPTH`, and more than 2,000,000 expanded objects produces `FUNGI-GIR-SIZE`. Accessors, inherited custom prototypes and unreadable objects produce `FUNGI-GIR-STRUCTURE` without invoking getters. The compiler pipeline runs the same check before its recursive stages. These errors withhold GIR and WASM. Shared acyclic nodes remain valid.
+
 The policy in `src/direct_gir_provenance.fungi` compiles to zero-import WASM. The host adapter verifies the pinned SHA-256 hashes of the source, WAT and WASM when the policy is first loaded.
 
 ## Verify
