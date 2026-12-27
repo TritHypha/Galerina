@@ -5,13 +5,19 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateKeyPairSync, sign as cryptoSign } from "node:crypto";
+import { createHash, generateKeyPairSync, sign as cryptoSign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import {
+  PINNED_NATIVE_AOT_BIN_URL,
   SMH_BACKEND,
+  SMH_BINARY_AUTHORITY_PUBKEY_ENV,
+  SMH_BINARY_ID,
+  SMH_BINARY_MANIFEST_PATH_ENV,
+  SMH_BINARY_MANIFEST_SCHEMA,
+  SMH_EXPECTED_BINARY_VERSIONS,
   SMH_PERM,
   SMH_SCHEMA_VERSION,
   SMH_STATE,
@@ -21,7 +27,9 @@ import {
   SMH_WASM_URL,
   UNSAFE_TEST_ONLY_openSharedMemoryOwner,
   UNSAFE_TEST_ONLY_sendRawRustLines,
+  canonicalBinaryManifestPayload,
   canonicalGrantPayload,
+  verifySignedBinaryManifest,
   canonicalRevocationPayload,
   evaluateSlideVokHandleEnvelope,
   loadSecureMemoryHandlesPolicy,
@@ -41,6 +49,75 @@ const GALERINA_CLI = fileURLToPath(new URL("../../../../galerina.mjs", import.me
 const FUNGI_SRC_PATH = fileURLToPath(FUNGI_SRC_URL);
 
 process.env[SMH_UNSAFE_TEST_HELPERS_ENV] = "1";
+
+const OWNER_NATIVE_BIN_PATH = fileURLToPath(new URL(
+  process.platform === "win32" ? "../native/target/release/galerina-memory-owner.exe" : "../native/target/release/galerina-memory-owner",
+  import.meta.url,
+));
+const AOT_NATIVE_BIN_PATH = fileURLToPath(PINNED_NATIVE_AOT_BIN_URL);
+const TEST_PLATFORM_ID = process.platform + "-" + process.arch;
+const REAL_OWNER_BIN_SHA256 = createHash("sha256").update(readFileSync(OWNER_NATIVE_BIN_PATH)).digest("hex");
+const REAL_AOT_BIN_SHA256 = createHash("sha256").update(readFileSync(AOT_NATIVE_BIN_PATH)).digest("hex");
+
+function makeEphemeralBinaryAuthority() {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const spkiDer = publicKey.export({ format: "der", type: "spki" });
+  const rawPubHex = spkiDer.subarray(spkiDer.length - 32).toString("hex");
+  return {
+    publicKeyHex: rawPubHex,
+    signManifest(overrides = {}) {
+      const now = Date.now();
+      const base = {
+        schema: SMH_BINARY_MANIFEST_SCHEMA,
+        manifestId: 1n,
+        manifestEpoch: 1n,
+        issuedAtMs: now - 1000,
+        expiresAtMs: now + 3600000,
+        binaries: [
+          {
+            binaryId: SMH_BINARY_ID.MEMORY_OWNER,
+            platform: TEST_PLATFORM_ID,
+            version: SMH_EXPECTED_BINARY_VERSIONS[SMH_BINARY_ID.MEMORY_OWNER],
+            minVersion: SMH_EXPECTED_BINARY_VERSIONS[SMH_BINARY_ID.MEMORY_OWNER],
+            sha256: REAL_OWNER_BIN_SHA256,
+          },
+          {
+            binaryId: SMH_BINARY_ID.NATIVE_AOT,
+            platform: TEST_PLATFORM_ID,
+            version: SMH_EXPECTED_BINARY_VERSIONS[SMH_BINARY_ID.NATIVE_AOT],
+            minVersion: SMH_EXPECTED_BINARY_VERSIONS[SMH_BINARY_ID.NATIVE_AOT],
+            sha256: REAL_AOT_BIN_SHA256,
+          },
+        ],
+        revokedHashes: [],
+        revokedVersions: [],
+        revokedBinaryIds: [],
+        ...overrides,
+      };
+      const payload = canonicalBinaryManifestPayload(base);
+      if (payload === null) throw new Error("TEST_MANIFEST_PAYLOAD_INVALID");
+      const signatureHex = cryptoSign(null, Buffer.from(payload, "utf8"), privateKey).toString("hex");
+      return {
+        ...base,
+        manifestId: base.manifestId.toString(),
+        manifestEpoch: base.manifestEpoch.toString(),
+        issuedAtMs: base.issuedAtMs.toString(),
+        expiresAtMs: base.expiresAtMs.toString(),
+        signatureHex,
+      };
+    },
+  };
+}
+
+const SUITE_EPHEMERAL_BIN_AUTH = makeEphemeralBinaryAuthority();
+const SUITE_MANIFEST_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-s107-manifest-"));
+const SUITE_MANIFEST_PATH = path.join(SUITE_MANIFEST_DIR, "signed-binary-manifest.json");
+fs.writeFileSync(SUITE_MANIFEST_PATH, JSON.stringify(SUITE_EPHEMERAL_BIN_AUTH.signManifest(), null, 2), "utf8");
+process.env[SMH_BINARY_AUTHORITY_PUBKEY_ENV] = SUITE_EPHEMERAL_BIN_AUTH.publicKeyHex;
+process.env[SMH_BINARY_MANIFEST_PATH_ENV] = SUITE_MANIFEST_PATH;
+process.on("exit", () => {
+  try { fs.rmSync(SUITE_MANIFEST_DIR, { recursive: true, force: true }); } catch {}
+});
 
 const PROG_A = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const PROG_B = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -1961,20 +2038,46 @@ test("22. Slice 106: Loopback IPC uses RFC 8439 ChaCha20-Poly1305 AEAD (zero pla
   process.env[SMH_TRUSTED_PUBKEY_ENV] = auth.publicKeyHex;
   process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX = sensorPubHex;
 
-  // (a) Binary content hash mismatch MUST refuse launch before spawning!
-  process.env.GALERINA_PINNED_NATIVE_AOT_SHA256 = "0".repeat(64);
-  const badHashOwner = await openSharedMemoryOwner({ ownerEpoch: 91n, programDigest: PROG_A });
+  // (a) Signed manifest hash mismatch MUST refuse native AOT launch before spawning,
+  //     and legacy GALERINA_PINNED_NATIVE_AOT_SHA256 env override is ignored in the normal path!
+  process.env.GALERINA_PINNED_NATIVE_AOT_SHA256 = REAL_AOT_BIN_SHA256;
+  const badAotManifest = SUITE_EPHEMERAL_BIN_AUTH.signManifest({
+    binaries: [
+      {
+        binaryId: SMH_BINARY_ID.MEMORY_OWNER,
+        platform: TEST_PLATFORM_ID,
+        version: SMH_EXPECTED_BINARY_VERSIONS[SMH_BINARY_ID.MEMORY_OWNER],
+        minVersion: SMH_EXPECTED_BINARY_VERSIONS[SMH_BINARY_ID.MEMORY_OWNER],
+        sha256: REAL_OWNER_BIN_SHA256,
+      },
+      {
+        binaryId: SMH_BINARY_ID.NATIVE_AOT,
+        platform: TEST_PLATFORM_ID,
+        version: SMH_EXPECTED_BINARY_VERSIONS[SMH_BINARY_ID.NATIVE_AOT],
+        minVersion: SMH_EXPECTED_BINARY_VERSIONS[SMH_BINARY_ID.NATIVE_AOT],
+        sha256: "0".repeat(64),
+      },
+    ],
+  });
+  const badHashOwner = await UNSAFE_TEST_ONLY_openSharedMemoryOwner({
+    ownerEpoch: 91n,
+    programDigest: PROG_A,
+    trustedAuthorityPubkeyHex: auth.publicKeyHex,
+    trustedBinaryAuthorityPubkeyHex: SUITE_EPHEMERAL_BIN_AUTH.publicKeyHex,
+    signedBinaryManifest: badAotManifest,
+  });
   try {
     assert.throws(
       () => badHashOwner.spawnPinnedNativeCapMemProcess(["--cap-mem-session"]),
-      /SMH_NATIVE_AOT_BINARY_HASH_MISMATCH/,
+      /SMH_BINARY_HASH_MISMATCH/,
     );
   } finally {
     await badHashOwner.shutdown();
   }
 
   // (b) Strict argument allowlist + owner-bound sensor key immutability + AEAD end-to-end execution
-  delete process.env.GALERINA_PINNED_NATIVE_AOT_SHA256;
+  //     Even with GALERINA_PINNED_NATIVE_AOT_SHA256 set to all-zeros, normal path uses the signed manifest!
+  process.env.GALERINA_PINNED_NATIVE_AOT_SHA256 = "0".repeat(64);
   const owner = await openSharedMemoryOwner({ ownerEpoch: 92n, programDigest: PROG_A });
   try {
     // Allowlist rejects --trusted-sensor-pubkey-hex, unknown flags, duplicate flags, bad poll ms
@@ -2036,4 +2139,172 @@ test("22. Slice 106: Loopback IPC uses RFC 8439 ChaCha20-Poly1305 AEAD (zero pla
     if (prevHashEnv === undefined) delete process.env.GALERINA_PINNED_NATIVE_AOT_SHA256;
     else process.env.GALERINA_PINNED_NATIVE_AOT_SHA256 = prevHashEnv;
   }
+});
+
+test("23. Slice 107: Ed25519-signed binary manifest (owner + native AOT), revocation, anti-rollback, no env override, and fd-verified staging", async () => {
+  const binAuth = makeEphemeralBinaryAuthority();
+  const rogueBinAuth = makeEphemeralBinaryAuthority();
+
+  // (a) Production openSharedMemoryOwner forbids caller-supplied binary trust overrides
+  for (const [k, v] of [
+    ["trustedBinaryAuthorityPubkeyHex", binAuth.publicKeyHex],
+    ["signedBinaryManifest", binAuth.signManifest()],
+    ["signedBinaryManifestPath", SUITE_MANIFEST_PATH],
+    ["binaryManifestNowMs", Date.now()],
+  ]) {
+    await assert.rejects(
+      () => openSharedMemoryOwner({ programDigest: PROG_A, [k]: v }),
+      /SMH_PRODUCTION_OVERRIDE_FORBIDDEN/,
+    );
+  }
+
+  // (b) Missing out-of-band authority pubkey or manifest path fails closed even if legacy env override is set
+  const prevBinAuth = process.env[SMH_BINARY_AUTHORITY_PUBKEY_ENV];
+  const prevBinPath = process.env[SMH_BINARY_MANIFEST_PATH_ENV];
+  const prevLegacy = process.env.GALERINA_PINNED_NATIVE_AOT_SHA256;
+  try {
+    process.env.GALERINA_PINNED_NATIVE_AOT_SHA256 = REAL_AOT_BIN_SHA256;
+    delete process.env[SMH_BINARY_AUTHORITY_PUBKEY_ENV];
+    await assert.rejects(
+      () => openSharedMemoryOwner({ ownerEpoch: 101n, programDigest: PROG_A }),
+      /SMH_BINARY_AUTHORITY_UNCONFIGURED/,
+    );
+    process.env[SMH_BINARY_AUTHORITY_PUBKEY_ENV] = binAuth.publicKeyHex;
+    delete process.env[SMH_BINARY_MANIFEST_PATH_ENV];
+    await assert.rejects(
+      () => openSharedMemoryOwner({ ownerEpoch: 102n, programDigest: PROG_A }),
+      /SMH_BINARY_MANIFEST_UNCONFIGURED/,
+    );
+  } finally {
+    process.env[SMH_BINARY_AUTHORITY_PUBKEY_ENV] = prevBinAuth;
+    process.env[SMH_BINARY_MANIFEST_PATH_ENV] = prevBinPath;
+    if (prevLegacy === undefined) delete process.env.GALERINA_PINNED_NATIVE_AOT_SHA256;
+    else process.env.GALERINA_PINNED_NATIVE_AOT_SHA256 = prevLegacy;
+  }
+
+  // (c) Signature verification: wrong authority key or tampered field MUST fail closed
+  const validManifest = binAuth.signManifest();
+  assert.equal(verifySignedBinaryManifest(validManifest, binAuth.publicKeyHex).ok, true);
+  assert.equal(verifySignedBinaryManifest(validManifest, rogueBinAuth.publicKeyHex).reason, "SMH_BINARY_MANIFEST_SIGNATURE_INVALID");
+  const tamperedHash = structuredClone(validManifest);
+  tamperedHash.binaries[0].sha256 = "f".repeat(64);
+  assert.equal(verifySignedBinaryManifest(tamperedHash, binAuth.publicKeyHex).reason, "SMH_BINARY_MANIFEST_SIGNATURE_INVALID");
+  const tamperedRev = structuredClone(validManifest);
+  tamperedRev.revokedHashes = ["1".repeat(64)];
+  assert.equal(verifySignedBinaryManifest(tamperedRev, binAuth.publicKeyHex).reason, "SMH_BINARY_MANIFEST_SIGNATURE_INVALID");
+  const tamperedPlatform = structuredClone(validManifest);
+  tamperedPlatform.binaries[0].platform = "linux-arm64";
+  assert.equal(verifySignedBinaryManifest(tamperedPlatform, binAuth.publicKeyHex).reason, "SMH_BINARY_MANIFEST_SIGNATURE_INVALID");
+
+  // (d) Expiry and time bounds
+  const now = Date.now();
+  const expiredManifest = binAuth.signManifest({ issuedAtMs: now - 10000, expiresAtMs: now - 1000 });
+  assert.equal(verifySignedBinaryManifest(expiredManifest, binAuth.publicKeyHex, now).reason, "SMH_BINARY_MANIFEST_EXPIRED");
+  const futureManifest = binAuth.signManifest({ issuedAtMs: now + 60000, expiresAtMs: now + 120000 });
+  assert.equal(verifySignedBinaryManifest(futureManifest, binAuth.publicKeyHex, now).reason, "SMH_BINARY_MANIFEST_TIME_INVALID");
+  const hugeTtlManifest = binAuth.signManifest({ issuedAtMs: now - 1000, expiresAtMs: now + 40 * 86400 * 1000 });
+  assert.equal(verifySignedBinaryManifest(hugeTtlManifest, binAuth.publicKeyHex, now).reason, "SMH_BINARY_MANIFEST_TIME_INVALID");
+
+  // (e) Memory owner binary itself is verified before launch: hash mismatch, wrong platform, version mismatch, rollback, revocations
+  const badOwnerHash = binAuth.signManifest({
+    binaries: [
+      { binaryId: SMH_BINARY_ID.MEMORY_OWNER, platform: TEST_PLATFORM_ID, version: "0.2.0", minVersion: "0.2.0", sha256: "0".repeat(64) },
+      { binaryId: SMH_BINARY_ID.NATIVE_AOT, platform: TEST_PLATFORM_ID, version: "0.1.0", minVersion: "0.1.0", sha256: REAL_AOT_BIN_SHA256 },
+    ],
+  });
+  await assert.rejects(
+    () => UNSAFE_TEST_ONLY_openSharedMemoryOwner({ programDigest: PROG_A, trustedBinaryAuthorityPubkeyHex: binAuth.publicKeyHex, signedBinaryManifest: badOwnerHash }),
+    /SMH_BINARY_HASH_MISMATCH/,
+  );
+
+  const wrongPlatform = binAuth.signManifest({
+    binaries: [
+      { binaryId: SMH_BINARY_ID.MEMORY_OWNER, platform: "freebsd-riscv64", version: "0.2.0", minVersion: "0.2.0", sha256: REAL_OWNER_BIN_SHA256 },
+      { binaryId: SMH_BINARY_ID.NATIVE_AOT, platform: "freebsd-riscv64", version: "0.1.0", minVersion: "0.1.0", sha256: REAL_AOT_BIN_SHA256 },
+    ],
+  });
+  await assert.rejects(
+    () => UNSAFE_TEST_ONLY_openSharedMemoryOwner({ programDigest: PROG_A, trustedBinaryAuthorityPubkeyHex: binAuth.publicKeyHex, signedBinaryManifest: wrongPlatform }),
+    /SMH_BINARY_MANIFEST_ENTRY_MISSING/,
+  );
+
+  const wrongVersion = binAuth.signManifest({
+    binaries: [
+      { binaryId: SMH_BINARY_ID.MEMORY_OWNER, platform: TEST_PLATFORM_ID, version: "0.1.9", minVersion: "0.1.0", sha256: REAL_OWNER_BIN_SHA256 },
+      { binaryId: SMH_BINARY_ID.NATIVE_AOT, platform: TEST_PLATFORM_ID, version: "0.1.0", minVersion: "0.1.0", sha256: REAL_AOT_BIN_SHA256 },
+    ],
+  });
+  await assert.rejects(
+    () => UNSAFE_TEST_ONLY_openSharedMemoryOwner({ programDigest: PROG_A, trustedBinaryAuthorityPubkeyHex: binAuth.publicKeyHex, signedBinaryManifest: wrongVersion }),
+    /SMH_BINARY_VERSION_MISMATCH/,
+  );
+
+  const rollbackOwner = binAuth.signManifest({
+    binaries: [
+      { binaryId: SMH_BINARY_ID.MEMORY_OWNER, platform: TEST_PLATFORM_ID, version: "0.2.0", minVersion: "0.3.0", sha256: REAL_OWNER_BIN_SHA256 },
+      { binaryId: SMH_BINARY_ID.NATIVE_AOT, platform: TEST_PLATFORM_ID, version: "0.1.0", minVersion: "0.1.0", sha256: REAL_AOT_BIN_SHA256 },
+    ],
+  });
+  await assert.rejects(
+    () => UNSAFE_TEST_ONLY_openSharedMemoryOwner({ programDigest: PROG_A, trustedBinaryAuthorityPubkeyHex: binAuth.publicKeyHex, signedBinaryManifest: rollbackOwner }),
+    /SMH_BINARY_VERSION_ROLLBACK/,
+  );
+
+  const revokedOwnerHash = binAuth.signManifest({ revokedHashes: [REAL_OWNER_BIN_SHA256] });
+  await assert.rejects(
+    () => UNSAFE_TEST_ONLY_openSharedMemoryOwner({ programDigest: PROG_A, trustedBinaryAuthorityPubkeyHex: binAuth.publicKeyHex, signedBinaryManifest: revokedOwnerHash }),
+    /SMH_BINARY_REVOKED_HASH/,
+  );
+
+  const revokedOwnerVer = binAuth.signManifest({ revokedVersions: ["galerina-memory-owner@0.2.0"] });
+  await assert.rejects(
+    () => UNSAFE_TEST_ONLY_openSharedMemoryOwner({ programDigest: PROG_A, trustedBinaryAuthorityPubkeyHex: binAuth.publicKeyHex, signedBinaryManifest: revokedOwnerVer }),
+    /SMH_BINARY_REVOKED_VERSION/,
+  );
+
+  const revokedOwnerId = binAuth.signManifest({ revokedBinaryIds: [SMH_BINARY_ID.MEMORY_OWNER] });
+  await assert.rejects(
+    () => UNSAFE_TEST_ONLY_openSharedMemoryOwner({ programDigest: PROG_A, trustedBinaryAuthorityPubkeyHex: binAuth.publicKeyHex, signedBinaryManifest: revokedOwnerId }),
+    /SMH_BINARY_REVOKED_ID/,
+  );
+
+  // (f) Native AOT revocations enforced at spawnPinnedNativeCapMemProcess
+  const revokedAotHash = binAuth.signManifest({ revokedHashes: [REAL_AOT_BIN_SHA256] });
+  const revAotOwner = await UNSAFE_TEST_ONLY_openSharedMemoryOwner({
+    programDigest: PROG_A,
+    trustedBinaryAuthorityPubkeyHex: binAuth.publicKeyHex,
+    signedBinaryManifest: revokedAotHash,
+  });
+  try {
+    assert.throws(
+      () => revAotOwner.spawnPinnedNativeCapMemProcess(["--cap-mem-session"]),
+      /SMH_BINARY_REVOKED_HASH/,
+    );
+  } finally {
+    await revAotOwner.shutdown();
+  }
+
+  const revokedAotVer = binAuth.signManifest({ revokedVersions: ["galerina-native-aot@0.1.0"] });
+  const revAotVerOwner = await UNSAFE_TEST_ONLY_openSharedMemoryOwner({
+    programDigest: PROG_A,
+    trustedBinaryAuthorityPubkeyHex: binAuth.publicKeyHex,
+    signedBinaryManifest: revokedAotVer,
+  });
+  try {
+    assert.throws(
+      () => revAotVerOwner.spawnPinnedNativeCapMemProcess(["--cap-mem-session"]),
+      /SMH_BINARY_REVOKED_VERSION/,
+    );
+  } finally {
+    await revAotVerOwner.shutdown();
+  }
+
+  // (g) Verify staged private temp dirs are cleaned up after owner shutdown
+  const beforeDirs = fs.readdirSync(os.tmpdir()).filter(n => n.startsWith("galerina-bin-")).length;
+  const cleanOwner = await openSharedMemoryOwner({ ownerEpoch: 109n, programDigest: PROG_A });
+  const duringDirs = fs.readdirSync(os.tmpdir()).filter(n => n.startsWith("galerina-bin-")).length;
+  assert.equal(duringDirs >= beforeDirs + 1, true, "expected private staged binary dir while owner is live");
+  await cleanOwner.shutdown();
+  const afterDirs = fs.readdirSync(os.tmpdir()).filter(n => n.startsWith("galerina-bin-")).length;
+  assert.equal(afterDirs, beforeDirs, "staged binary dir must be cleaned up on owner shutdown");
 });

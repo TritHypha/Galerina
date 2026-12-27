@@ -17,7 +17,9 @@
 // - Test-only overrides are strictly isolated behind UNSAFE_TEST_ONLY_* helpers.
 
 import { createHash, createPublicKey, timingSafeEqual, verify as cryptoVerify } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { chmodSync, closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -63,32 +65,318 @@ export const PINNED_NATIVE_AOT_BIN_URL = new URL(
   "../../core/native-aot-backend/native/target/release/" + (process.platform === "win32" ? "galerina-native-aot.exe" : "galerina-native-aot"),
   import.meta.url,
 );
-const PINNED_NATIVE_AOT_MANIFEST_URL = new URL(
-  "../../core/native-aot-backend/native/pinned-native-aot.sha256.json",
-  import.meta.url,
-);
-const SMH_PINNED_NATIVE_SHA256_ENV = "GALERINA_PINNED_NATIVE_AOT_SHA256";
+export const SMH_BINARY_MANIFEST_SCHEMA = "galerina.signed-binary-manifest.v1";
+export const SMH_BINARY_AUTHORITY_PUBKEY_ENV = "GALERINA_TRUSTED_BINARY_AUTHORITY_PUBKEY_HEX";
+export const SMH_BINARY_MANIFEST_PATH_ENV = "GALERINA_SIGNED_BINARY_MANIFEST_PATH";
+export const SMH_BINARY_ID = Object.freeze({
+  MEMORY_OWNER: "galerina-memory-owner",
+  NATIVE_AOT: "galerina-native-aot",
+});
+export const SMH_EXPECTED_BINARY_VERSIONS = Object.freeze({
+  "galerina-memory-owner": "0.2.0",
+  "galerina-native-aot": "0.1.0",
+});
+const MAX_BINARY_MANIFEST_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const SMH_TRUSTED_SENSOR_PUBKEY_ENV = "GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX";
 
-function resolveTrustedNativeAotSha256() {
-  const envHash = typeof process.env[SMH_PINNED_NATIVE_SHA256_ENV] === "string"
-    ? process.env[SMH_PINNED_NATIVE_SHA256_ENV].trim()
-    : "";
-  if (envHash.length > 0) {
-    if (!isLowerHexOfLength(envHash, 64)) {
-      throw new Error("SMH_NATIVE_AOT_TRUSTED_HASH_INVALID");
-    }
-    return envHash;
+function isKnownBinaryId(s) {
+  return s === SMH_BINARY_ID.MEMORY_OWNER || s === SMH_BINARY_ID.NATIVE_AOT;
+}
+
+function isValidPlatformId(s) {
+  if (typeof s !== "string" || s.length < 3 || s.length > 32) return false;
+  let dashCount = 0;
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    const ok = (c >= 97 && c <= 122) || (c >= 48 && c <= 57) || c === 45;
+    if (!ok) return false;
+    if (c === 45) dashCount += 1;
   }
-  try {
-    const raw = readFileSync(fileURLToPath(PINNED_NATIVE_AOT_MANIFEST_URL), "utf8");
-    const parsed = JSON.parse(raw);
-    const key = process.platform + "-" + process.arch;
-    const h = parsed && parsed.targets && typeof parsed.targets[key] === "string" ? parsed.targets[key].trim() : "";
-    return isLowerHexOfLength(h, 64) ? h : null;
-  } catch {
+  return dashCount >= 1 && s.charCodeAt(0) !== 45 && s.charCodeAt(s.length - 1) !== 45;
+}
+
+function parseStrictSemver(s) {
+  if (typeof s !== "string" || s.length < 5 || s.length > 23) return null;
+  const parts = s.split(".");
+  if (parts.length !== 3) return null;
+  const nums = [];
+  for (let i = 0; i < 3; i += 1) {
+    const p = parts[i];
+    if (!isStrictDecimalIntString(p)) return null;
+    if (p.length > 1 && p.charCodeAt(0) === 48) return null;
+    nums.push(Number(p));
+  }
+  return nums;
+}
+
+function compareSemver(a, b) {
+  const pa = parseStrictSemver(a);
+  const pb = parseStrictSemver(b);
+  if (!pa || !pb) return -2;
+  for (let i = 0; i < 3; i += 1) {
+    if (pa[i] < pb[i]) return -1;
+    if (pa[i] > pb[i]) return 1;
+  }
+  return 0;
+}
+
+function isStrictlySortedUniqueStrings(arr) {
+  if (!Array.isArray(arr)) return false;
+  for (let i = 0; i < arr.length; i += 1) {
+    if (typeof arr[i] !== "string") return false;
+    if (i > 0 && arr[i] <= arr[i - 1]) return false;
+  }
+  return true;
+}
+
+export function canonicalBinaryManifestPayload(manifest) {
+  if (!manifest || typeof manifest !== "object") return null;
+  if (manifest.schema !== SMH_BINARY_MANIFEST_SCHEMA) return null;
+  const manifestId = toBigUint64(manifest.manifestId);
+  const manifestEpoch = toBigUint64(manifest.manifestEpoch);
+  const issuedAtMs = toBigUint64(manifest.issuedAtMs);
+  const expiresAtMs = toBigUint64(manifest.expiresAtMs);
+  if (manifestId === null || manifestEpoch === null || issuedAtMs === null || expiresAtMs === null) {
     return null;
   }
+  if (!Array.isArray(manifest.binaries) || manifest.binaries.length === 0 || manifest.binaries.length > 64) {
+    return null;
+  }
+  const binParts = [];
+  let prevKey = null;
+  for (let i = 0; i < manifest.binaries.length; i += 1) {
+    const b = manifest.binaries[i];
+    if (!b || typeof b !== "object") return null;
+    if (!isKnownBinaryId(b.binaryId) || !isValidPlatformId(b.platform)) return null;
+    if (!parseStrictSemver(b.version) || !parseStrictSemver(b.minVersion)) return null;
+    if (!isLowerHexOfLength(b.sha256, 64)) return null;
+    const sortKey = b.binaryId + "\t" + b.platform;
+    if (prevKey !== null && sortKey <= prevKey) return null;
+    prevKey = sortKey;
+    binParts.push(b.binaryId + "@" + b.platform + "@" + b.version + "@" + b.minVersion + "@" + b.sha256);
+  }
+  if (!isStrictlySortedUniqueStrings(manifest.revokedHashes)) return null;
+  for (let i = 0; i < manifest.revokedHashes.length; i += 1) {
+    if (!isLowerHexOfLength(manifest.revokedHashes[i], 64)) return null;
+  }
+  if (!isStrictlySortedUniqueStrings(manifest.revokedVersions)) return null;
+  for (let i = 0; i < manifest.revokedVersions.length; i += 1) {
+    const rv = manifest.revokedVersions[i];
+    const atIdx = rv.indexOf("@");
+    if (atIdx <= 0 || atIdx !== rv.lastIndexOf("@")) return null;
+    const rBin = rv.slice(0, atIdx);
+    const rVer = rv.slice(atIdx + 1);
+    if (!isKnownBinaryId(rBin) || !parseStrictSemver(rVer)) return null;
+  }
+  if (!isStrictlySortedUniqueStrings(manifest.revokedBinaryIds)) return null;
+  for (let i = 0; i < manifest.revokedBinaryIds.length; i += 1) {
+    if (!isKnownBinaryId(manifest.revokedBinaryIds[i])) return null;
+  }
+  return [
+    SMH_BINARY_MANIFEST_SCHEMA,
+    manifestId.toString(),
+    manifestEpoch.toString(),
+    issuedAtMs.toString(),
+    expiresAtMs.toString(),
+    "binaries:" + binParts.join(";"),
+    "revokedHashes:" + manifest.revokedHashes.join(","),
+    "revokedVersions:" + manifest.revokedVersions.join(","),
+    "revokedBinaryIds:" + manifest.revokedBinaryIds.join(","),
+  ].join("|");
+}
+
+export function verifySignedBinaryManifest(manifest, trustedAuthorityPubkeyHex, nowMs = Date.now()) {
+  if (typeof trustedAuthorityPubkeyHex !== "string" || trustedAuthorityPubkeyHex.length === 0) {
+    return Object.freeze({ ok: false, reason: "SMH_BINARY_AUTHORITY_UNCONFIGURED" });
+  }
+  if (!isLowerHexOfLength(trustedAuthorityPubkeyHex, 64)) {
+    return Object.freeze({ ok: false, reason: "SMH_BINARY_AUTHORITY_INVALID" });
+  }
+  if (!manifest || typeof manifest !== "object" || manifest.schema !== SMH_BINARY_MANIFEST_SCHEMA) {
+    return Object.freeze({ ok: false, reason: "SMH_BINARY_MANIFEST_SCHEMA_INVALID" });
+  }
+  const payload = canonicalBinaryManifestPayload(manifest);
+  if (payload === null) {
+    return Object.freeze({ ok: false, reason: "SMH_BINARY_MANIFEST_MALFORMED" });
+  }
+  const pubKey = ed25519PublicKeyFromRawHex(trustedAuthorityPubkeyHex);
+  if (!verifyEd25519Hex(payload, manifest.signatureHex, pubKey)) {
+    return Object.freeze({ ok: false, reason: "SMH_BINARY_MANIFEST_SIGNATURE_INVALID" });
+  }
+  const issuedMs = toBigUint64(manifest.issuedAtMs);
+  const expiresMs = toBigUint64(manifest.expiresAtMs);
+  const nowBig = BigInt(Math.floor(nowMs));
+  if (
+    issuedMs === null ||
+    expiresMs === null ||
+    issuedMs >= expiresMs ||
+    expiresMs - issuedMs > BigInt(MAX_BINARY_MANIFEST_TTL_MS) ||
+    issuedMs > nowBig + BigInt(MAX_FUTURE_SKEW_MS)
+  ) {
+    return Object.freeze({ ok: false, reason: "SMH_BINARY_MANIFEST_TIME_INVALID" });
+  }
+  if (nowBig > expiresMs) {
+    return Object.freeze({ ok: false, reason: "SMH_BINARY_MANIFEST_EXPIRED" });
+  }
+  return Object.freeze({ ok: true, reason: "OK", manifest, payload, expiresAtMs: expiresMs });
+}
+
+function loadAndVerifyOwnerBinaryManifest({
+  trustedBinaryAuthorityPubkeyHex = null,
+  signedBinaryManifest = null,
+  signedBinaryManifestPath = null,
+  binaryManifestNowMs = null,
+} = {}) {
+  const authHex = typeof trustedBinaryAuthorityPubkeyHex === "string" ? trustedBinaryAuthorityPubkeyHex.trim() : "";
+  if (authHex.length === 0) {
+    throw new Error("SMH_BINARY_AUTHORITY_UNCONFIGURED");
+  }
+  let manifestObj = signedBinaryManifest;
+  if (manifestObj === null || manifestObj === undefined) {
+    const mPath = typeof signedBinaryManifestPath === "string" ? signedBinaryManifestPath.trim() : "";
+    if (mPath.length === 0) {
+      throw new Error("SMH_BINARY_MANIFEST_UNCONFIGURED");
+    }
+    let raw;
+    try {
+      raw = readFileSync(mPath, "utf8");
+    } catch {
+      throw new Error("SMH_BINARY_MANIFEST_UNREADABLE");
+    }
+    try {
+      manifestObj = JSON.parse(raw);
+    } catch {
+      throw new Error("SMH_BINARY_MANIFEST_JSON_INVALID");
+    }
+  }
+  const checkNow = typeof binaryManifestNowMs === "number" ? binaryManifestNowMs : Date.now();
+  const res = verifySignedBinaryManifest(manifestObj, authHex, checkNow);
+  if (!res.ok) {
+    throw new Error(res.reason);
+  }
+  return res;
+}
+
+function arrayContainsString(arr, target) {
+  for (let i = 0; i < arr.length; i += 1) {
+    if (arr[i] === target) return true;
+  }
+  return false;
+}
+
+function buildMinimalChildEnv(extraEnv) {
+  const childEnv = Object.create(null);
+  if (extraEnv && typeof extraEnv === "object") {
+    const keys = Object.keys(extraEnv);
+    for (let i = 0; i < keys.length; i += 1) {
+      const k = keys[i];
+      if (typeof extraEnv[k] === "string") {
+        childEnv[k] = extraEnv[k];
+      }
+    }
+  }
+  if (process.platform === "win32") {
+    if (typeof process.env.SystemRoot === "string" && process.env.SystemRoot.length > 0) {
+      childEnv.SystemRoot = process.env.SystemRoot;
+    }
+    if (typeof process.env.TEMP === "string" && process.env.TEMP.length > 0) {
+      childEnv.TEMP = process.env.TEMP;
+    }
+    if (typeof process.env.TMP === "string" && process.env.TMP.length > 0) {
+      childEnv.TMP = process.env.TMP;
+    }
+  }
+  return childEnv;
+}
+
+function resolveAndStageVerifiedBinary({ binaryId, sourceBinPath, verifiedManifest, nowMs = Date.now() }) {
+  if (!verifiedManifest || !verifiedManifest.ok) {
+    throw new Error("SMH_BINARY_MANIFEST_UNCONFIGURED");
+  }
+  if (BigInt(Math.floor(nowMs)) > verifiedManifest.expiresAtMs) {
+    throw new Error("SMH_BINARY_MANIFEST_EXPIRED");
+  }
+  const m = verifiedManifest.manifest;
+  if (arrayContainsString(m.revokedBinaryIds, binaryId)) {
+    throw new Error("SMH_BINARY_REVOKED_ID");
+  }
+  const platform = process.platform + "-" + process.arch;
+  let entry = null;
+  for (let i = 0; i < m.binaries.length; i += 1) {
+    const b = m.binaries[i];
+    if (b.binaryId === binaryId && b.platform === platform) {
+      entry = b;
+      break;
+    }
+  }
+  if (entry === null) {
+    throw new Error("SMH_BINARY_MANIFEST_ENTRY_MISSING");
+  }
+  const expectedVersion = SMH_EXPECTED_BINARY_VERSIONS[binaryId];
+  if (entry.version !== expectedVersion) {
+    throw new Error("SMH_BINARY_VERSION_MISMATCH");
+  }
+  if (compareSemver(entry.version, entry.minVersion) < 0) {
+    throw new Error("SMH_BINARY_VERSION_ROLLBACK");
+  }
+  if (arrayContainsString(m.revokedVersions, binaryId + "@" + entry.version)) {
+    throw new Error("SMH_BINARY_REVOKED_VERSION");
+  }
+  if (arrayContainsString(m.revokedHashes, entry.sha256)) {
+    throw new Error("SMH_BINARY_REVOKED_HASH");
+  }
+  // Reduce check-to-launch TOCTOU: read from a single open fd, verify SHA-256 in memory,
+  // then write those exact verified bytes exclusively into an owner-private temp directory.
+  let fd = -1;
+  let binBytes;
+  try {
+    fd = openSync(sourceBinPath, "r");
+    binBytes = readFileSync(fd);
+  } catch {
+    throw new Error("SMH_BINARY_UNREADABLE");
+  } finally {
+    if (fd >= 0) {
+      try { closeSync(fd); } catch {}
+    }
+  }
+  const actualHex = sha256Hex(binBytes);
+  if (arrayContainsString(m.revokedHashes, actualHex)) {
+    throw new Error("SMH_BINARY_REVOKED_HASH");
+  }
+  const okHash = timingSafeEqual(
+    Buffer.from(actualHex, "utf8"),
+    Buffer.from(entry.sha256, "utf8"),
+  );
+  if (!okHash) {
+    throw new Error("SMH_BINARY_HASH_MISMATCH");
+  }
+  const stagedDir = mkdtempSync(join(tmpdir(), "galerina-bin-"));
+  if (process.platform !== "win32") {
+    chmodSync(stagedDir, 0o700);
+  }
+  const binFileName = binaryId + (process.platform === "win32" ? ".exe" : "");
+  const stagedPath = join(stagedDir, binFileName);
+  try {
+    writeFileSync(stagedPath, binBytes, { flag: "wx", mode: 0o500 });
+  } catch {
+    try { rmSync(stagedDir, { recursive: true, force: true }); } catch {}
+    throw new Error("SMH_BINARY_STAGE_FAILED");
+  }
+  let cleaned = false;
+  function cleanup() {
+    if (cleaned) return;
+    cleaned = true;
+    try {
+      rmSync(stagedDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 50 });
+    } catch {}
+  }
+  return Object.freeze({
+    stagedPath,
+    stagedDir,
+    sha256: actualHex,
+    version: entry.version,
+    cleanup,
+  });
 }
 
 function isStrictDecimalIntString(s) {
@@ -508,6 +796,10 @@ async function createSharedOwnerInternal({
   trustedAuthorityPubkeyHex,
   nativeBinaryPath,
   policyOverride,
+  trustedBinaryAuthorityPubkeyHex = null,
+  signedBinaryManifest = null,
+  signedBinaryManifestPath = null,
+  binaryManifestNowMs = null,
   onClose = null,
 }) {
   const policy = policyOverride ?? loadSecureMemoryHandlesPolicy();
@@ -522,16 +814,41 @@ async function createSharedOwnerInternal({
     throw new Error("SMH_INIT_PARAMS_INVALID");
   }
 
+  const resolvedBinAuthHex = trustedBinaryAuthorityPubkeyHex !== null
+    ? trustedBinaryAuthorityPubkeyHex
+    : (typeof process.env[SMH_BINARY_AUTHORITY_PUBKEY_ENV] === "string" ? process.env[SMH_BINARY_AUTHORITY_PUBKEY_ENV] : null);
+  const resolvedManifestPath = signedBinaryManifestPath !== null
+    ? signedBinaryManifestPath
+    : (typeof process.env[SMH_BINARY_MANIFEST_PATH_ENV] === "string" ? process.env[SMH_BINARY_MANIFEST_PATH_ENV] : null);
+  const verifiedManifest = loadAndVerifyOwnerBinaryManifest({
+    trustedBinaryAuthorityPubkeyHex: resolvedBinAuthHex,
+    signedBinaryManifest,
+    signedBinaryManifestPath: resolvedManifestPath,
+    binaryManifestNowMs,
+  });
   const cliArgs = ["--ipc-listen"];
   if (typeof trustedAuthorityPubkeyHex === "string" && trustedAuthorityPubkeyHex.length > 0) {
     cliArgs.push("--trusted-authority-pubkey-hex", trustedAuthorityPubkeyHex);
   }
   const binPath = nativeBinaryPath ?? fileURLToPath(SMH_NATIVE_BIN_URL);
-  const child = spawn(binPath, cliArgs, {
-    stdio: ["pipe", "pipe", "pipe"],
-    windowsHide: true,
-    env: { ...process.env, [SMH_TRUSTED_PUBKEY_ENV]: "" },
+  const stagedOwnerBin = resolveAndStageVerifiedBinary({
+    binaryId: SMH_BINARY_ID.MEMORY_OWNER,
+    sourceBinPath: binPath,
+    verifiedManifest,
+    nowMs: typeof binaryManifestNowMs === "number" ? binaryManifestNowMs : Date.now(),
   });
+  let child;
+  try {
+    child = spawn(stagedOwnerBin.stagedPath, cliArgs, {
+      stdio: ["pipe", "pipe", "pipe"],
+      windowsHide: true,
+      env: buildMinimalChildEnv({ [SMH_TRUSTED_PUBKEY_ENV]: "" }),
+    });
+  } catch (err) {
+    stagedOwnerBin.cleanup();
+    throw err;
+  }
+  child.once("error", stagedOwnerBin.cleanup);
 
   const rl = createInterface({ input: child.stdout });
   const pendingLines = [];
@@ -552,6 +869,7 @@ async function createSharedOwnerInternal({
   const exitPromise = new Promise(resolve => {
     child.on("close", code => {
       closed = true;
+      stagedOwnerBin.cleanup();
       if (typeof onClose === "function") onClose();
       while (lineWaiters.length > 0) {
         const w = lineWaiters.shift();
@@ -599,7 +917,6 @@ async function createSharedOwnerInternal({
   }
   const ipcAddr = ipcInfoResp.ipc_addr;
   const ipcTokenHex = ipcInfoResp.ipc_token_hex;
-  const ownerBoundNativeAotSha256 = resolveTrustedNativeAotSha256();
   const rawSensorEnv = typeof process.env[SMH_TRUSTED_SENSOR_PUBKEY_ENV] === "string"
     ? process.env[SMH_TRUSTED_SENSOR_PUBKEY_ENV].trim()
     : "";
@@ -671,51 +988,38 @@ async function createSharedOwnerInternal({
         }
       }
 
-      // Verify binary content SHA-256 against owner-bound trusted hash BEFORE launching!
-      if (!ownerBoundNativeAotSha256) {
-        throw new Error("SMH_NATIVE_AOT_TRUSTED_HASH_MISSING");
-      }
+      // Verify galerina-native-aot against owner-bound Ed25519-signed manifest (platform,
+      // binary identity, version/minVersion, revocation, SHA-256) and stage from open fd.
       const pinnedBinPath = fileURLToPath(PINNED_NATIVE_AOT_BIN_URL);
-      let binBytes;
-      try {
-        binBytes = readFileSync(pinnedBinPath);
-      } catch {
-        throw new Error("SMH_NATIVE_AOT_BINARY_UNREADABLE");
-      }
-      const actualHex = createHash("sha256").update(binBytes).digest("hex");
-      const okHash = timingSafeEqual(
-        Buffer.from(actualHex, "utf8"),
-        Buffer.from(ownerBoundNativeAotSha256, "utf8"),
-      );
-      if (!okHash) {
-        throw new Error("SMH_NATIVE_AOT_BINARY_HASH_MISMATCH");
-      }
+      const stagedNativeBin = resolveAndStageVerifiedBinary({
+        binaryId: SMH_BINARY_ID.NATIVE_AOT,
+        sourceBinPath: pinnedBinPath,
+        verifiedManifest,
+        nowMs: typeof binaryManifestNowMs === "number" ? binaryManifestNowMs : Date.now(),
+      });
 
       // Minimal child environment (never leaks unrelated host process.env secrets!)
-      const childEnv = {
+      const extraEnv = {
         GALERINA_MEMORY_OWNER_IPC_ADDR: ipcAddr,
         GALERINA_MEMORY_OWNER_IPC_TOKEN: ipcTokenHex,
       };
       if (ownerBoundSensorPubkeyHex !== null) {
-        childEnv[SMH_TRUSTED_SENSOR_PUBKEY_ENV] = ownerBoundSensorPubkeyHex;
+        extraEnv[SMH_TRUSTED_SENSOR_PUBKEY_ENV] = ownerBoundSensorPubkeyHex;
       }
-      if (process.platform === "win32") {
-        if (typeof process.env.SystemRoot === "string" && process.env.SystemRoot.length > 0) {
-          childEnv.SystemRoot = process.env.SystemRoot;
-        }
-        if (typeof process.env.TEMP === "string" && process.env.TEMP.length > 0) {
-          childEnv.TEMP = process.env.TEMP;
-        }
-        if (typeof process.env.TMP === "string" && process.env.TMP.length > 0) {
-          childEnv.TMP = process.env.TMP;
-        }
+      let nativeChild;
+      try {
+        nativeChild = spawn(stagedNativeBin.stagedPath, validatedArgs, {
+          stdio: ["pipe", "pipe", "pipe"],
+          windowsHide: true,
+          env: buildMinimalChildEnv(extraEnv),
+        });
+      } catch (err) {
+        stagedNativeBin.cleanup();
+        throw err;
       }
-
-      return spawn(pinnedBinPath, validatedArgs, {
-        stdio: ["pipe", "pipe", "pipe"],
-        windowsHide: true,
-        env: childEnv,
-      });
+      nativeChild.once("close", stagedNativeBin.cleanup);
+      nativeChild.once("error", stagedNativeBin.cleanup);
+      return nativeChild;
     },
 
     async stats() {
@@ -976,6 +1280,10 @@ export async function openSharedMemoryOwner(options = {}) {
     "policyOverride",
     "initialHandleId",
     "maxHandleId",
+    "trustedBinaryAuthorityPubkeyHex",
+    "signedBinaryManifest",
+    "signedBinaryManifestPath",
+    "binaryManifestNowMs",
   ];
   for (let i = 0; i < forbidden.length; i += 1) {
     if (Object.prototype.hasOwnProperty.call(options, forbidden[i]) && options[forbidden[i]] !== undefined) {
@@ -1003,6 +1311,10 @@ export async function openSharedMemoryOwner(options = {}) {
       trustedAuthorityPubkeyHex: envKey.length > 0 ? envKey : null,
       nativeBinaryPath: null,
       policyOverride: null,
+      trustedBinaryAuthorityPubkeyHex: typeof process.env[SMH_BINARY_AUTHORITY_PUBKEY_ENV] === "string" ? process.env[SMH_BINARY_AUTHORITY_PUBKEY_ENV].trim() : "",
+      signedBinaryManifest: null,
+      signedBinaryManifestPath: typeof process.env[SMH_BINARY_MANIFEST_PATH_ENV] === "string" ? process.env[SMH_BINARY_MANIFEST_PATH_ENV].trim() : "",
+      binaryManifestNowMs: null,
       onClose() {
         if (activeProductionOwner === owner) {
           activeProductionOwner = null;
