@@ -5,6 +5,7 @@ import { diagnosticEmissionK3, refuseParseErrors } from "../../diagnostic-emissi
 import { validateCoreSyntaxSafety } from "../../core-compiler/host/syntax-safety.mjs";
 import { checkI32OverflowRanges } from "../../core-compiler/host/i32-range.mjs";
 import { checkImmutableBindings } from "../../immutable-binding-integrity/host/index.mjs";
+import { checkVerifiedImports } from "../../verified-import-resolution/host/index.mjs";
 import { normalizeCapability, capabilityToBitmask } from "../../core-compiler/host/effect-policy.mjs";
 import { resolveGovernanceMode } from "../../core-compiler/host/governance-policy.mjs";
 import { parseTypeString, resolveTypeId } from "../../core-compiler/host/type-policy.mjs";
@@ -391,6 +392,9 @@ export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = 
     refuse("GIR withheld because validation diagnostics are missing.");
   const bindingDiagnostics = checkImmutableBindings(ast, record.file ?? "input.fungi");
   if (!Array.isArray(bindingDiagnostics)) refuse("GIR withheld because binding diagnostics are missing.");
+  const importDiagnostics = checkVerifiedImports(ast, record.file ?? "input.fungi", { parse: reparse, structure: girStructureDiagnostic });
+  if (!Array.isArray(importDiagnostics)) refuse("GIR withheld because import diagnostics are missing.");
+  const checkedBindings = [...bindingDiagnostics, ...importDiagnostics];
   const file = record.file ?? "input.fungi";
   let derived;
   let typeDiagnostics;
@@ -399,7 +403,7 @@ export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = 
   try {
     typeDiagnostics = [...checkFlowSignatures(flows ?? [])];
     // Preserve the root-cause diagnostic for undeclared or invalid bindings; emission is still refused below.
-    if (diagnosticEmissionK3(bindingDiagnostics) === 1) typeDiagnostics.push(...checkReturnTypes(ast, flows ?? [], file));
+    if (diagnosticEmissionK3(checkedBindings) === 1) typeDiagnostics.push(...checkReturnTypes(ast, flows ?? [], file));
     derived = deriveProgramEffects(ast, flows ?? [], file);
     buildEffectSummaries(flows ?? [], derived);
     effectDiagnostics = checkEffectResults(flows ?? [], effectResults, file);
@@ -431,7 +435,7 @@ export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = 
     }]);
   }
 
-  const diagnostics = [...originalErrors, ...safetyDiagnostics, ...rangeDiagnostics, ...bindingDiagnostics];
+  const diagnostics = [...originalErrors, ...safetyDiagnostics, ...rangeDiagnostics, ...checkedBindings];
   const valid = diagnosticEmissionK3(diagnostics) === 1;
   if (check(true, true, valid ? 1 : 0) !== 1) {
     refuse("GIR withheld because syntax-safety or range validation failed.", diagnostics.filter(d => diagnosticEmissionK3([d]) !== 1));

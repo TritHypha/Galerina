@@ -160,6 +160,10 @@ const BUILTIN_READS = names([
   "sgd slice startsWith toInt toStr toString toml trim true unit",
   "unwrapOr usd users validate vault",
 ]);
+export function isDocumentedBuiltinName(name) {
+  return typeof name === "string" && Object.hasOwn(BUILTIN_READS, name);
+}
+
 const TYPE_DECLARATIONS = ["typeDecl", "recordDecl", "enumDecl", "hallmarkDecl", "bitfieldDecl", "resourceDecl"];
 const METADATA = ["contractDecl", "typeRef", "effectRef", "typeDecl", "recordDecl", "enumDecl", "authorityDecl",
   "policyDecl", "accessDecl", "secretsBlock", "credentialDecl", "rotationDecl", "attributeDecl", "importDecl",

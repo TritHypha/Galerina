@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/verified-import-resolution",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Resolve explicit module imports securely before GIR emission",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/verified-import-resolution.test.mjs"
+  }
+}

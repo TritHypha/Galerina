@@ -57,7 +57,16 @@ function stripVersion(src) {
 function splitOnce(src, needle, label) {
   const parts = src.split(needle);
   assert.equal(parts.length, 2, label);
-  return parts[0] + "\n" + parts[1];
+  let rest = parts[1];
+  // Remove the explicit selection that follows this import; the flattened program binds the same unit.
+  const selections = [
+    ["\nimport \"./release-commit-point.fungi\"\n", "import { finish } from \"./release-commit-point.fungi\"\n"],
+    ["\nimport \"./auth-verify-route.fungi\"\n", "import { httpStatusFor } from \"./auth-verify-route.fungi\"\n"],
+  ];
+  for (const [whole, selected] of selections) {
+    if (needle === whole && rest.startsWith(selected)) rest = rest.slice(selected.length);
+  }
+  return parts[0] + "\n" + rest;
 }
 
 function stripBodyFinish(src) {

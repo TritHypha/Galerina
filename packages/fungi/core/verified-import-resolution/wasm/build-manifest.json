@@ -1,0 +1,38 @@
+{
+  "schema": "galerina.verified-import-resolution.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "viExitK3",
+    "viCharK3",
+    "viSegment",
+    "viStep",
+    "viDescend",
+    "viAscend",
+    "viPathK3",
+    "viFileK3",
+    "viGraphK3",
+    "viNewModuleK3",
+    "viExportK3",
+    "viVisibility",
+    "viNameK3",
+    "viUseK3",
+    "viCallableK3",
+    "viTypeK3"
+  ],
+  "artifacts": {
+    "src/verified_import_resolution.fungi": {
+      "bytes": 6161,
+      "sha256": "2b07c0d0de1ed645244ce0343e1eb5471e3b78d48cf30365e53f4e757df82132"
+    },
+    "wasm/verified_import_resolution.wat": {
+      "bytes": 14589,
+      "sha256": "8ec7beb693663ee76041e7404557a475433cd134e970d2ba425045d30d5c642f"
+    },
+    "wasm/verified_import_resolution.wasm": {
+      "bytes": 1398,
+      "sha256": "d90aa9baa0b7f196e48bd2242720635220eb0c92122f5bc73ca3a389053fae1a"
+    }
+  }
+}

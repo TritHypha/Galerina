@@ -321,7 +321,30 @@ class Parser {
                 break;
             let decl;
             try {
-                decl = this.parseDeclaration();
+                const visibilityToken = this.current();
+                if ((visibilityToken.kind === "identifier" || visibilityToken.kind === "keyword") &&
+                    (visibilityToken.value === "export" || visibilityToken.value === "private")) {
+                    // Slice 70: explicit module visibility. A module using either modifier
+                    // exports only the declarations marked export.
+                    const visibility = visibilityToken.value;
+                    this.advance();
+                    const next = this.current();
+                    const exportable = ["type", "record", "enum", "flow", "pure", "secure", "guarded", "governed",
+                        "static", "bitfield", "hallmark", "resource"];
+                    const linear = next.kind === "identifier" && next.value === "linear" &&
+                        this.peek(1).kind === "keyword" && this.peek(1).value === "type";
+                    if (!linear && !(next.kind === "keyword" && exportable.includes(next.value))) {
+                        this.emitUnexpected('Unexpected token after "' + visibility + '". Use export or private before a module-level declaration.');
+                        this.skipToNextDeclaration();
+                        decl = undefined;
+                    } else {
+                        decl = this.parseDeclaration();
+                        if (decl !== undefined)
+                            decl.visibility = visibility;
+                    }
+                } else {
+                    decl = this.parseDeclaration();
+                }
             }
             catch (e) {
                 // The FUNGI-PARSE-DEPTH-001 guard (or a similar fail-closed abort) unwound this declaration's parse to

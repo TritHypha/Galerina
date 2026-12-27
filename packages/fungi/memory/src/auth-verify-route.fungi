@@ -42,6 +42,7 @@
 import "./c-boundary.fungi"
 import "./body-reader.fungi"
 import "./release-commit-point.fungi"
+import { finish } from "./release-commit-point.fungi"
 import "./secret-gate.fungi"
 
 pure flow admitIngress(
