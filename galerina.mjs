@@ -405,7 +405,7 @@ Baseline comparison (governance-cost):
     // A deploy is inherently a PRODUCTION action, so the pipeline runs under GALERINA_PROFILE=production by
     // default — build must sign, and `verify` enforces the signature + revocation (fail-closed). This closes
     // the fail-open where `galerina deploy` inherited the ambient (dev) profile and shipped UNSIGNED code.
-    // `--dev` opts into a non-production deploy (auto-provisioned dev key, lenient verify) for local testing.
+    // `--dev` opts into a non-production deploy (delegated or in-memory development signing) for local testing.
     // AUDIT FIX: --dev must NOT silently defeat an ops-enforced production posture. If the inherited
     // environment resolves to production, refuse the downgrade unless --force-dev is given explicitly.
     const devDeploy = rest.includes("--dev");
@@ -465,6 +465,7 @@ Baseline comparison (governance-cost):
       { name: "Health check",     argv: [self, "run", "examples/deployment/health-check.fungi", "--invoke", "getHealthStatus", "--governed"] },
     ];
 
+    let developmentDeployReceipt;
     for (const step of steps) {
       process.stdout.write(`  ⏳ ${step.name}...`);
       // Preserve module preloads across deploy steps, as automatic source runs do.
@@ -478,7 +479,16 @@ Baseline comparison (governance-cost):
           loaderArgs.push(arg);
         }
       }
-      const r = spawnSync(process.execPath, [...loaderArgs, ...step.argv], { cwd: process.cwd(), encoding: "utf-8", timeout: 60000, shell: false, env: stepEnv });
+      const stepArgs = [...step.argv];
+      if (devDeploy && developmentDeployReceipt && step.name === "Verify manifest") {
+        stepArgs.push("--dev-receipt", developmentDeployReceipt);
+      }
+      const r = spawnSync(process.execPath, [...loaderArgs, ...stepArgs], { cwd: process.cwd(), encoding: "utf-8", timeout: 60000, shell: false, env: stepEnv });
+      if (r.status === 0 && devDeploy && step.name === "Build WASM") {
+        const prefix = "Development verification receipt (public): ";
+        const line = String(r.stdout ?? "").split(String.fromCharCode(10)).map(l => l.trim()).find(l => l.startsWith(prefix));
+        if (line) developmentDeployReceipt = line.slice(prefix.length).trim();
+      }
       if (r.status !== 0) {
         console.log(`  ❌ ${step.name} FAILED`);
         console.error((r.stderr || r.stdout || r.error?.message || "").toString());
@@ -1948,10 +1958,22 @@ Baseline comparison (governance-cost):
             const isHybridSig = sig.sigAlgorithm === "fungi.gov.sig.v2" || sig.algorithm === "Ed25519+ML-DSA-65"
               || (typeof sig.signature === "string" && sig.signature.includes("|"));
             if (verifyProgram.isEphemeralSignature(sig)) {
-              console.error(requireSigned
-                ? "❌ FUNGI-MANIFEST-DEVELOPMENT-KEY: ephemeral development signature is not trusted in production — fail-closed."
-                : "❌ FUNGI-MANIFEST-EPHEMERAL: this development signature was valid only for the run that created it — fail-closed.");
-              process.exit(1);
+              try {
+                const receipt = verifyProgram.readDevelopmentReceipt(rest);
+                if (requireSigned) throw new Error("FUNGI-MANIFEST-DEVELOPMENT-KEY: ephemeral development signature is not trusted in production");
+                if (!receipt) throw new Error("FUNGI-MANIFEST-EPHEMERAL: this development signature requires the public receipt printed by its build (--dev-receipt)");
+                verifyProgram.assertDevelopmentReceipt(receipt, manifest, manifestBytes);
+                const { manifestSigningInput } = await import(
+                  new URL("packages-ts/galerina-core-compiler/dist/manifest-generator.js", import.meta.url).href
+                );
+                verifyProgram.verifyEphemeralDevelopmentManifest(verifyRoot, manifest, {
+                  production: requireSigned, signingInput: manifestSigningInput, session: receipt,
+                });
+                console.log("   🔐 Development signature verified against the supplied public receipt (development only)");
+              } catch (err) {
+                console.error("❌ " + err.message + " — fail-closed.");
+                process.exit(1);
+              }
             } else if (verifyProgram.isDelegatedSignature(sig)) {
               try {
                 const { manifestSigningInput } = await import(
@@ -2079,7 +2101,10 @@ Baseline comparison (governance-cost):
               process.exit(1);
             }
             try {
-              if (!verifyProgram.isDelegatedSignature(sig)) {
+              if (!verifyProgram.isEphemeralSignature(sig) && verifyProgram.readDevelopmentReceipt(rest)) {
+                throw new Error("FUNGI-MANIFEST-TAMPER: development receipt does not match this manifest");
+              }
+              if (!verifyProgram.isDelegatedSignature(sig) && !verifyProgram.isEphemeralSignature(sig)) {
                 governanceAdmission.assertManifestSigner(verifyRoot, sig.keyId);
                 await verifyProgram.assertManifestAuthority(verifyRoot, sig.keyId, requireSigned);
               }
@@ -2138,10 +2163,18 @@ Baseline comparison (governance-cost):
 
     // Direct source runs may rebuild an authentic manifest when the source changed.
     // An explicitly selected signed artifact is only verified and never rebuilt.
-    const explicitSignedArtifact = rest.includes("--signed-artifact");
+    let developmentReceipt;
+    try {
+      developmentReceipt = runProgram.readDevelopmentReceipt(rest);
+    } catch (e) {
+      console.error("❌ " + e.message + " — fail-closed.");
+      process.exit(1);
+    }
+    const explicitSignedArtifact = rest.includes("--signed-artifact") || developmentReceipt !== undefined;
     const directSource = typeof fungiFile === "string" && fungiFile.endsWith(".fungi") && !explicitSignedArtifact;
     let rebuildForRun = absentManifest && !explicitSignedArtifact;
     let ephemeralSession = null;
+    let runManifestBytes;
     if (manifestPresent && directSource) {
       let previous;
       try {
@@ -2250,6 +2283,7 @@ Baseline comparison (governance-cost):
           new URL("packages-ts/galerina-core-compiler/dist/manifest-generator.js", import.meta.url).href
         );
         const manifestBytes = new Uint8Array(readFileSync(manifestPath));
+        runManifestBytes = manifestBytes;
         manifest = decodeCBOR(manifestBytes).value;
         const actualHash = "sha256:" + createHash("sha256").update(source, "utf8").digest("hex");
         if (manifest.sourceHash !== actualHash) {
@@ -2331,6 +2365,10 @@ Baseline comparison (governance-cost):
           // (which would mis-reject the jcs v2 sig) NOR the single-key cryptoVerify below (Adv-1 #2 / Adv-2 #2).
           const runIsDelegated = runProgram.isDelegatedSignature(sig);
           const runIsEphemeral = runProgram.isEphemeralSignature(sig);
+          if (developmentReceipt) {
+            runProgram.assertDevelopmentReceipt(developmentReceipt, manifest, runManifestBytes);
+            ephemeralSession = developmentReceipt;
+          }
           const runIsHybridSig = sig.sigAlgorithm === "fungi.gov.sig.v2" || sig.algorithm === "Ed25519+ML-DSA-65"
             || (typeof sig.signature === "string" && sig.signature.includes("|"));
           if (runIsEphemeral) {
@@ -2773,8 +2811,10 @@ Baseline comparison (governance-cost):
               name,
               version: packageDescriptor.version ?? "0.0.0",
               kind: packageDescriptor.kind ?? "capability",
-              provides: packageDescriptor.provides ?? null,
-              seam: packageDescriptor.seam ?? null,
+              // CBOR has no null. Omit only absent optional fields before signing;
+              // the fuse loader already interprets their absence as no capability or seam.
+              ...(packageDescriptor.provides != null ? { provides: packageDescriptor.provides } : {}),
+              ...(packageDescriptor.seam != null ? { seam: packageDescriptor.seam } : {}),
               capabilities: packageDescriptor.capabilities ?? [],
               wasmSha256,
             },
@@ -2814,9 +2854,8 @@ Baseline comparison (governance-cost):
 
       // ── Real manifest signing (#108) — ZERO-TOUCH key lifecycle ──────────────
       // Stage A: Ed25519 (Node.js native crypto). Stage B: ML-DSA-65 (FIPS 204).
-      // A developer never handles keys: the dev signing key is auto-provisioned, healthy
-      // keys sign silently, and a coded FUNGI-KEY-* diagnostic appears ONLY when action is
-      // needed (stale → warn; revoked/tampered/prod-missing → fail-closed).
+      // Delegated certificate signing is the default. Only an explicit development
+      // or test profile may use an in-memory key when no delegation exists.
       let signingKeyId = process.env.GALERINA_SIGNING_KEY_ID;
       let signingKeyB64 = process.env.GALERINA_SIGNING_PRIVATE_KEY_B64;
       // #34 / 0102: the `keygen --hybrid` ceremony also persists the ML-DSA private half + an algorithm
@@ -2853,7 +2892,11 @@ Baseline comparison (governance-cost):
         console.error("❌ FUNGI-KEY-010: " + e.message + " — stopping build (fail-closed).");
         process.exit(1);
       }
-      if (automaticMode === "ephemeral") {
+      const suppliedSigningCredentials = Boolean(signingKeyId || signingKeyB64 || signingMlDsaB64);
+      const { requiresRootSigningTrust: buildRequiresRoot } = await import("./governance/profile.mjs");
+      const ephemeralBuild = automaticMode === "ephemeral" ||
+        (!delegatedBuild && automaticMode === undefined && !suppliedSigningCredentials && !buildRequiresRoot());
+      if (ephemeralBuild) {
         try {
           const { resolveSigningProfile } = await import("./governance/profile.mjs");
           const mp = String(process.env.GALERINA_MANIFEST_PROFILE ?? "").trim().toLowerCase();
@@ -2867,12 +2910,18 @@ Baseline comparison (governance-cost):
           const bytes = Buffer.from(serializeManifestCBOR(signedManifest));
           writeFileSync(outDir + "/" + name + ".lmanifest", bytes);
           writeFileSync(manifestJsonPath, JSON.stringify(signedManifest, null, 2));
-          const { writeSync } = await import("node:fs");
-          writeSync(3, JSON.stringify({
-            publicKey: signedManifest.governanceSignature.publicKey,
-            manifestSha256: createHash("sha256").update(bytes).digest("hex"),
-          }));
-          console.log("   🔐 Manifest signed with an in-memory development key for this run only (not valid in production)");
+          if (automaticMode === "ephemeral") {
+            const { writeSync } = await import("node:fs");
+            writeSync(3, JSON.stringify({
+              publicKey: signedManifest.governanceSignature.publicKey,
+              manifestSha256: createHash("sha256").update(bytes).digest("hex"),
+            }));
+            console.log("   🔐 Manifest signed with an in-memory development key for this run only (not valid in production)");
+          } else {
+            console.log("   🔐 Manifest signed with an in-memory development key; the private key was discarded (not valid in production)");
+            console.log("   Development verification receipt (public): " +
+              buildProgram.createDevelopmentReceipt(signedManifest.governanceSignature.publicKey, bytes));
+          }
           signingKeyId = undefined;
           signingKeyB64 = undefined;
           signingMlDsaB64 = undefined;
@@ -2906,55 +2955,29 @@ Baseline comparison (governance-cost):
       } else {
       try {
         const kl = await import("./governance/key-lifecycle.mjs");
-        // FAIL-SECURE profile: a set-but-unrecognized GALERINA_PROFILE (e.g. typo'd "prod") resolves to
-        // production (with a warning) so a malformed value can't silently downgrade to throwaway dev-key
-        // signing. UNSET stays dev (zero-touch local development). Mirrors core-config posture.ts.
         const { resolveSigningProfileWarned } = await import("./governance/profile.mjs");
-        const profile = resolveSigningProfileWarned().profile;
-        const assessment = kl.assessSigningKey({ rootDir: ".", profile });
+        resolveSigningProfileWarned();
+        const assessment = kl.assessSigningKey({ rootDir: ".", profile: "production" });
         const { loadGovernanceRevocations } = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
         const lifecycleGate = loadGovernanceRevocations(".");
         if (assessment?.diagnostics?.length > 0) console.log(kl.formatDiagnostics(assessment.diagnostics));
         if (lifecycleGate.lifecycleVerdict(assessment) !== 1) {
-          console.error(`❌ Refusing to sign (fail-closed) — resolve the FUNGI-KEY-* issue above and re-run.`);
+          console.error("❌ Refusing to sign (fail-closed) — resolve the FUNGI-KEY-* issue above and re-run.");
           process.exit(1);
         }
-        if (assessment.action === "auto-provision") {
-          const newId = kl.provisionDevKey(".");
-          console.log(`   🔑 Auto-provisioned a development signing key (${newId.slice(0, 8)}…) — zero-touch, no action needed.`);
-        }
-        // Auto-load from .env.galerina-signing so the developer never has to `source` it.
-        if ((!signingKeyId || !signingKeyB64 || !signingAlgorithm || !signingMlDsaB64) && existsSync(".env.galerina-signing")) {
-          for (const line of readFileSync(".env.galerina-signing", "utf-8").split(/\r?\n/)) {
-            const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)$/.exec(line);
-            if (!m) continue;
-            if (m[1] === "GALERINA_SIGNING_KEY_ID") signingKeyId = signingKeyId || m[2].trim();
-            if (m[1] === "GALERINA_SIGNING_PRIVATE_KEY_B64") signingKeyB64 = signingKeyB64 || m[2].trim();
-            // 0102 / #34: the two extra vars the `keygen --hybrid` ceremony writes (galerina.mjs:315,318).
-            if (m[1] === "GALERINA_SIGNING_ALGORITHM") signingAlgorithm = signingAlgorithm || m[2].trim();
-            if (m[1] === "GALERINA_SIGNING_MLDSA_PRIVATE_KEY_B64") signingMlDsaB64 = signingMlDsaB64 || m[2].trim();
-          }
-        }
-        // Final fail-safe: reload the strict snapshot and check every signing key.
+        // Only credentials explicitly supplied to this process are considered.
+        // Persistent key files are never created or read by the build.
         const { assertSigningKeyBinding } = await import("./packages/fungi/core/governance-revocation/host/index.mjs");
         const finalGate = loadGovernanceRevocations(".");
-        if (signingKeyId) {
-          if (finalGate.isRevoked(signingKeyId)) {
-            console.error(`❌ FUNGI-KEY-004 (error): signing key ${signingKeyId} is REVOKED — refusing to sign. Mint a fresh key.`);
-            process.exit(1);
-          }
+        if (signingKeyId && finalGate.isRevoked(signingKeyId)) {
+          console.error("❌ FUNGI-KEY-004 (error): signing key " + signingKeyId + " is REVOKED — refusing to sign.");
+          process.exit(1);
         }
-        if ((signingKeyB64 || signingMlDsaB64) && (!signingKeyId || !signingKeyB64)) {
-          throw new Error("incomplete signing credentials");
-        }
-        if (signingKeyId && signingKeyB64) {
-          assertSigningKeyBinding(".", signingKeyId, signingKeyB64);
-          if (profile === "production") {
-            await buildProgram.assertManifestAuthority(".", signingKeyId, true);
-          }
-        }
+        if (!signingKeyId || !signingKeyB64) throw new Error("incomplete signing credentials");
+        assertSigningKeyBinding(".", signingKeyId, signingKeyB64);
+        await buildProgram.assertManifestAuthority(".", signingKeyId, true);
       } catch (klErr) {
-        console.error(`❌ FUNGI-KEY-010: key-lifecycle check failed (${klErr?.message ?? "unknown error"}) — stopping build (fail-closed).`);
+        console.error("❌ FUNGI-KEY-010: key-lifecycle check failed (" + klErr?.message + ") — stopping build (fail-closed).");
         process.exit(1);
       }
 

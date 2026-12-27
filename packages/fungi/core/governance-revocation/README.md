@@ -35,9 +35,9 @@ signing stops. There is no fallback to another signing key.
 If no program delegation has ever been installed, an automatic run in an
 explicitly selected development or test profile creates an Ed25519 key in memory,
 signs that run, and discards the private key. The next run creates a new key.
-This signature is not a persistent trusted artifact, so `galerina verify` and
-`--signed-artifact` refuse it. Every other profile refuses to create or run such
-a program.
+This signature is not a persistent trusted artifact. An automatic run passes its
+public key to that run only, so a later `galerina verify` or `--signed-artifact`
+refuses it. Every other profile refuses to create or run such a program.
 
 ## Profiles
 
@@ -80,20 +80,54 @@ policy and the persistent record together. Someone who can delete every
 independent record can remove this local evidence; the default, production, and
 unknown profiles still refuse development-signed programs in that case.
 
-## Remaining explicit build behavior
+## Explicit builds and development verification receipts
 
-Explicit `galerina build` without a program delegation retains its existing
-signing-key behavior only when a development or test profile is explicitly
-selected. If `.env.galerina-signing` does not contain a signing key,
-`provisionDevKey()` in `governance/key-lifecycle.mjs` generates an Ed25519 key,
-writes its public key to `governance/signing-key-<id>.pub.pem`, and writes the
-private key as base64-encoded plaintext to `.env.galerina-signing`. The write is
-not exclusive, so it can overwrite an existing file. Later explicit builds reuse
-that file. Automatic `galerina run` does not use this path.
+Explicit `galerina build` uses the delegated certificate service whenever a
+program delegation is installed, in every profile. Without a delegation, an
+explicitly selected development or test profile creates an Ed25519 key in memory,
+signs the build, and discards the private key. The default, production, and
+unknown profiles refuse this build unless an explicitly supplied process
+credential is authorized by the pinned root. Incomplete credentials are refused.
 
-The next slice should move this explicit build path to the delegated certificate
-service or to protected, non-overwriting key storage. Default, production, and
-unknown profiles do not auto-provision this key and do not trust it.
+Neither `galerina build` nor `governance/key-lifecycle.mjs` creates, reads, or
+overwrites `.env.galerina-signing`. `provisionDevKey()` always refuses. Existing
+files are left untouched.
+
+An explicit development build prints a public receipt:
+
+    Development verification receipt (public): dev1.<public key>.<manifest SHA-256>
+
+Retain that receipt from the build output and supply it to a later development
+step:
+
+    galerina verify app.fungi --dev-receipt <receipt>
+    galerina run app.fungi --dev-receipt <receipt> --invoke main
+
+The receipt contains only the public key and the SHA-256 of the exact manifest
+bytes. The CLI does not save it or load it from the project. Verification still
+checks the signature and the signed revocation snapshot. A run with a receipt
+never rebuilds. `galerina deploy --dev` passes the receipt between its build and
+verification steps in memory. Default, production, and unknown profiles refuse
+development receipts.
+
+Limitations:
+
+- A receipt is useful only if the caller retained it directly from a trusted
+  build. Reconstructing a receipt from an untrusted artifact provides no trust.
+- A receipt has no expiry time. Revoking its key or replacing the artifact stops
+  its use. If the receipt is lost, rebuild the program.
+- Development receipts never grant production trust. Use the delegated service
+  for artifacts that must be trusted in production.
+- The separate manual `galerina keygen` command can still write
+  `.env.galerina-signing` for an offline ceremony, and the separate
+  `governance/sign-revocations.mjs` script can still read a signing environment
+  file. Builds do not use either file. Existing legacy files should be reviewed
+  by their owner; this change does not modify or delete them.
+
+Package builds omit absent optional `fuse.provides` and `fuse.seam` fields before
+signing, because canonical CBOR cannot encode null. The fuse loader treats an
+absent field as no capability or seam. Delegated and development package builds
+both write canonical CBOR, and verification still requires canonical CBOR.
 
 ## Administrator setup
 

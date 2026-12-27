@@ -5,7 +5,7 @@
  * (signProofGraphHybrid / verifyGovernanceSignatureHybrid). THIS test proves the WIRING through the
  * user-facing CLI end to end, so a regression in the build→sign→persist→verify plumbing is caught:
  *
- *   (1) keygen --hybrid                       mint a hybrid Ed25519+ML-DSA-65 key in a temp dir
+ *   (1) isolated fixture                      mint a hybrid Ed25519+ML-DSA-65 key in memory
  *   (2) write a PURE .fungi flow returning Int  (no effects → fuses clean, signs over governance facts)
  *   (3) build under GALERINA_MANIFEST_PROFILE=certified (MANDATES hybrid; a classical-only key fail-closes)
  *         → the emitted build/<name>.lmanifest.json must be a both-half v2 hybrid signature
@@ -21,13 +21,15 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { decodeCBOR, encodeCBOR } from "../dist/manifest-generator.js";
+import { installMemorySigner } from "../../../tests/support/memory-signer.mjs";
 import { installSignedRevocations } from "../../../tests/support/signed-revocations.mjs";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const CLI = join(REPO, "galerina.mjs");
 
+let fixtureEnv = {};
 const run = (args, env, dir) =>
-  spawnSync("node", [CLI, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, GALERINA_PROFILE: "dev", ...env } });
+  spawnSync("node", [CLI, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, GALERINA_PROFILE: "dev", ...fixtureEnv, ...env } });
 const out = (r) => (r.stdout ?? "") + (r.stderr ?? "");
 
 function nonCanonicalTopLevelMap(bytes) {
@@ -51,18 +53,18 @@ flow answer() -> Int {
 }
 `;
 
-test("hybrid CLI round-trip: certified build emits a v2 both-half manifest, verify passes, tamper fails closed", () => {
+test("hybrid CLI round-trip: certified build emits a v2 both-half manifest, verify passes, tamper fails closed", async () => {
   const dir = mkdtempSync(join(tmpdir(), "galerina-hybrid-rt-"));
   try {
-    // ── (1) keygen --hybrid — mints the hybrid keypair + .env.galerina-signing into the temp cwd. ──
-    const kg = run(["keygen", "--hybrid"], {}, dir);
-    assert.equal(kg.status, 0, `keygen --hybrid should exit 0: ${out(kg)}`);
+    // ── (1) Create an isolated hybrid keypair in memory. ──
+    const signer = await installMemorySigner(dir, { hybrid: true });
+    fixtureEnv = signer.env;
 
     // ── (2) write the PURE Int flow. ──
     const fungi = join(dir, "answer.fungi");
     writeFileSync(fungi, PURE_FLOW);
 
-    const revocations = installSignedRevocations(dir);
+    const revocations = signer;
 
     // ── (3) build under certified — MANDATES the hybrid signature (no PQ downgrade). ──
     const build = run(["build", "answer.fungi"], { GALERINA_MANIFEST_PROFILE: "certified" }, dir);
@@ -125,9 +127,22 @@ test("hybrid CLI round-trip: certified build emits a v2 both-half manifest, veri
 
     rmSync(edPublicPath);
     rmSync(mlPublicPath);
+    const verifyMissingRoot = run(["verify", "answer.fungi"], {}, dir);
+    assert.equal(verifyMissingRoot.status, 1);
+    assert.match(out(verifyMissingRoot), /FUNGI-REVOCATION-REGISTRY/);
+
+    // With an independent registry root, verification reaches the manifest's
+    // own public-key check and must still refuse the missing hybrid keys.
+    const pinPath = join(dir, "governance", "trust-anchor.json");
+    const registryPathBefore = join(dir, "governance", "revocations.json");
+    const savedPin = readFileSync(pinPath);
+    const savedRegistry = readFileSync(registryPathBefore);
+    installSignedRevocations(dir);
     const verifyMissingPublic = run(["verify", "answer.fungi"], {}, dir);
     assert.equal(verifyMissingPublic.status, 1);
     assert.match(out(verifyMissingPublic), /FUNGI-MANIFEST-PUBKEY-MISSING/);
+    writeFileSync(pinPath, savedPin);
+    writeFileSync(registryPathBefore, savedRegistry);
     writeFileSync(edPublicPath, edPublic);
     writeFileSync(mlPublicPath, mlPublic);
 
@@ -141,9 +156,15 @@ test("hybrid CLI round-trip: certified build emits a v2 both-half manifest, veri
     assert.match(out(verifyUnsignedRevocations), /UNSIGNED/);
 
     revocations.write([sig.keyId]);
+    const verifyRevokedRoot = run(["verify", "answer.fungi"], {}, dir);
+    assert.equal(verifyRevokedRoot.status, 1);
+    assert.match(out(verifyRevokedRoot), /FUNGI-REVOCATION-REGISTRY.*REVOKED/);
+
+    installSignedRevocations(dir, [sig.keyId]);
     const verifyRevoked = run(["verify", "answer.fungi"], {}, dir);
     assert.equal(verifyRevoked.status, 1);
     assert.match(out(verifyRevoked), /FUNGI-MANIFEST-REVOKED-KEY/);
+    writeFileSync(pinPath, savedPin);
     revocations.write([]);
 
     // ── (5) sidecar-only flip must NOT fail: JSON is not the checked subject. ──

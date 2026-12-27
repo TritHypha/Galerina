@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/governance-revocation",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fail-closed governance revocation policy",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/governance-revocation.test.mjs"
+  }
+}

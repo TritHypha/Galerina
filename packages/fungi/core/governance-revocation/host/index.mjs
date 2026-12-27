@@ -56,7 +56,7 @@ export function loadGovernanceRevocations(rootDir = ".") {
     lifecycleVerdict(assessment) {
       if (!assessment || typeof assessment !== "object") return 0;
       const fatal = assessment.fatal === true ? 1 : assessment.fatal === false ? 0 : -1;
-      const action = assessment.action === "ok" ? 1 : assessment.action === "auto-provision" ? 2 : 0;
+      const action = assessment.action === "ok" ? 1 : assessment.action === "ephemeral" ? 2 : 0;
       return policy.governanceLifecycleK3(1, fatal, action);
     },
   });

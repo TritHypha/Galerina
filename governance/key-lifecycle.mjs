@@ -1,29 +1,17 @@
 /**
- * governance/key-lifecycle.mjs — zero-touch signing-key lifecycle for app developers.
+ * governance/key-lifecycle.mjs — signing-key assessment without persistent
+ * development private keys.
  *
- * GOAL: a developer building an app with Galerina never has to think about keys. The dev
- * signing key is provisioned AUTOMATICALLY, the toolchain stays SILENT in normal operation,
- * and a diagnostic appears ONLY when something needs attention — a stale key, a revoked key,
- * an untrusted revocation registry, or weak key-file permissions. Every diagnostic carries a
- * stable code, a severity, and concrete remediation instructions.
- *
- * Diagnostic codes (FUNGI-KEY-*) are documented in
- * ../ZTF-Knowledge-Bases/galerina-key-lifecycle-diagnostics.md.
- *
- * This is the developer-facing, zero-touch layer over the crypto-on-core primitives
- * (revocation-registry.mjs). Production key custody (HSM/KMS, auto-rotation) is #149.
+ * Builds use the delegated certificate service by default. This assessment only
+ * considers credentials explicitly supplied to the process. It never creates,
+ * reads, or overwrites a key file.
  */
-import {
-  readFileSync, existsSync, statSync, writeFileSync, mkdirSync, chmodSync,
-} from "node:fs";
+import { statSync } from "node:fs";
 import { join } from "node:path";
-import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { loadGovernanceRevocations } from "../packages/fungi/core/governance-revocation/host/index.mjs";
 
 const DEFAULT_STALE_DAYS = 90;
-const ENV_FILE = ".env.galerina-signing";
 
-/** Stable code registry (severity may vary by profile; see assessSigningKey). */
 export const KEY_DIAGNOSTICS = {
   "FUNGI-KEY-001": "No signing key found",
   "FUNGI-KEY-002": "Signing key is stale (past rotation age)",
@@ -36,17 +24,6 @@ function diag(code, severity, message, fix) {
   return { code, severity, message, fix };
 }
 
-function readSigningEnv(rootDir) {
-  const path = join(rootDir, ENV_FILE);
-  const out = {};
-  if (!existsSync(path)) return out;
-  for (const line of readFileSync(path, "utf-8").split(/\r?\n/)) {
-    const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)$/.exec(line);
-    if (m) out[m[1]] = m[2].trim();
-  }
-  return out;
-}
-
 function keyAgeDays(rootDir, keyId, createdAt) {
   let ms = null;
   if (createdAt) {
@@ -54,47 +31,47 @@ function keyAgeDays(rootDir, keyId, createdAt) {
     if (!Number.isNaN(t)) ms = Date.now() - t;
   }
   if (ms === null && keyId) {
-    const pub = join(rootDir, "governance", `signing-key-${keyId}.pub.pem`);
-    if (existsSync(pub)) ms = Date.now() - statSync(pub).mtimeMs;
+    const pub = join(rootDir, "governance", "signing-key-" + keyId + ".pub.pem");
+    try { ms = statSync(pub).mtimeMs; }
+    catch (e) { if (e.code !== "ENOENT") throw e; }
   }
   return ms === null ? null : Math.floor(ms / 86_400_000);
 }
 
 /**
- * Assess the signing-key state and return developer-facing diagnostics.
- * @returns {{ keyId:string|null, diagnostics:Array, fatal:boolean, action:"ok"|"auto-provision"|"fail-closed", ageDays?:number }}
+ * @returns {{ keyId:string|null, diagnostics:Array, fatal:boolean, action:"ok"|"ephemeral"|"fail-closed", ageDays?:number }}
  */
-export function assessSigningKey({ rootDir = ".", profile = "production", staleDays = DEFAULT_STALE_DAYS } = {}) {
+export function assessSigningKey({ rootDir = ".", profile = "production", staleDays = DEFAULT_STALE_DAYS, credentials = process.env } = {}) {
   const diagnostics = [];
-
-  // 1. The revocation registry must itself be trustworthy before we trust what it says.
   let revocations;
   try {
     revocations = loadGovernanceRevocations(rootDir);
   } catch (e) {
     diagnostics.push(diag("FUNGI-KEY-010", "error",
-      `Revocation registry is untrusted: ${e.message}`,
-      "Do NOT proceed — a tampered registry could hide a revoked key. Restore governance/revocations.json from a trusted source and re-sign it: node governance/sign-revocations.mjs"));
+      "Revocation registry is untrusted: " + e.message,
+      "Do NOT proceed — a tampered registry could hide a revoked key. Restore governance/revocations.json from a trusted source."));
     return { keyId: null, diagnostics, fatal: true, action: "fail-closed" };
   }
 
-  // 2. Is there a signing key at all?
-  const env = readSigningEnv(rootDir);
+  const env = credentials ?? {};
   const keyId = env.GALERINA_SIGNING_KEY_ID || null;
   if (!keyId) {
+    if (env.GALERINA_SIGNING_PRIVATE_KEY_B64 || env.GALERINA_SIGNING_MLDSA_PRIVATE_KEY_B64) {
+      diagnostics.push(diag("FUNGI-KEY-001", "error", "Incomplete signing credentials.", "Supply a complete root-authorized signing key, or use the delegated certificate service."));
+      return { keyId: null, diagnostics, fatal: true, action: "fail-closed" };
+    }
     if (profile !== "dev") {
       diagnostics.push(diag("FUNGI-KEY-001", "error",
-        "No signing key found, and auto-provisioning is disabled in production.",
-        "Provision the production signing key in your KMS/HSM and expose it as GALERINA_SIGNING_KEY_ID (private key via the keystore — never on disk or the command line). See #149."));
+        "No delegated certificate service or root-authorized signing key is available.",
+        "Install a root-signed program certificate delegation and start the delegated certificate service."));
       return { keyId: null, diagnostics, fatal: true, action: "fail-closed" };
     }
     diagnostics.push(diag("FUNGI-KEY-001", "notice",
-      "No signing key found — auto-provisioning a development signing key (zero-touch).",
-      "Nothing to do for local development. For production, provision via KMS/HSM; never commit the private key (.env.galerina-signing is git-ignored)."));
-    return { keyId: null, diagnostics, fatal: false, action: "auto-provision" };
+      "Using an in-memory development key for this build only.",
+      "Use the delegated certificate service for artifacts that must be trusted later."));
+    return { keyId: null, diagnostics, fatal: false, action: "ephemeral" };
   }
 
-  // 3. Revoked? Never sign with a revoked key — fail closed.
   const revocation = revocations.verdict(keyId);
   if (revocation !== 1 && revocation !== -1) {
     diagnostics.push(diag("FUNGI-KEY-010", "error",
@@ -104,61 +81,28 @@ export function assessSigningKey({ rootDir = ".", profile = "production", staleD
   }
   if (revocation === -1) {
     diagnostics.push(diag("FUNGI-KEY-004", "error",
-      `Signing key ${keyId} is REVOKED — refusing to use it.`,
-      "Mint a fresh key (run `galerina keygen`, or let the next build auto-provision one). The revoked key must never sign again; see security/revocations/."));
+      "Signing key " + keyId + " is REVOKED — refusing to use it.",
+      "Use the delegated certificate service. The revoked key must never sign again."));
     return { keyId, diagnostics, fatal: true, action: "fail-closed" };
   }
 
-  // 4. Private-key file permissions (POSIX; best-effort — Windows mode bits are not meaningful).
-  if (process.platform !== "win32") {
-    const p = join(rootDir, ENV_FILE);
-    try {
-      if (existsSync(p) && (statSync(p).mode & 0o077) !== 0) {
-        diagnostics.push(diag("FUNGI-KEY-005", "warning",
-          `${ENV_FILE} is group/world-accessible.`,
-          `Restrict it: chmod 600 ${ENV_FILE}. Better: move the key into a KMS/HSM (#149).`));
-      }
-    } catch { /* best-effort */ }
-  }
-
-  // 5. Staleness — the ONE thing a developer is asked to act on (a warning, never a hard stop).
   const ageDays = keyAgeDays(rootDir, keyId, env.GALERINA_SIGNING_KEY_CREATED);
   if (ageDays !== null && ageDays > staleDays) {
     diagnostics.push(diag("FUNGI-KEY-002", "warning",
-      `Signing key ${keyId} is STALE — ${ageDays} days old (rotate after ${staleDays}).`,
-      "Rotate it: run `galerina keygen` to mint a new key, add the OLD key id to governance/revocations.json, then `node governance/sign-revocations.mjs`. (Automatic rotation is the roadmap — #149.)"));
+      "Signing key " + keyId + " is STALE (" + ageDays + " days old; rotate after " + staleDays + ").",
+      "Rotate the key through the offline root process and revoke the old key."));
   }
-
   return { keyId, diagnostics, fatal: false, action: "ok", ageDays };
 }
 
-/** Auto-provision a development signing key (zero-touch). Mirrors `galerina keygen`. */
-export function provisionDevKey(rootDir = ".") {
-  const { publicKey, privateKey } = generateKeyPairSync("ed25519", {
-    publicKeyEncoding: { type: "spki", format: "pem" },
-    privateKeyEncoding: { type: "pkcs8", format: "pem" },
-  });
-  const keyId = randomBytes(8).toString("hex");
-  mkdirSync(join(rootDir, "governance"), { recursive: true });
-  writeFileSync(join(rootDir, "governance", `signing-key-${keyId}.pub.pem`), publicKey);
-  const envPath = join(rootDir, ENV_FILE);
-  writeFileSync(envPath, [
-    "# Galerina governance signing key — NEVER COMMIT THIS FILE (git-ignored)",
-    `# Key ID: ${keyId}`,
-    "# Ed25519, auto-provisioned (dev). Production: use a KMS/HSM (#149).",
-    `GALERINA_SIGNING_KEY_ID=${keyId}`,
-    `GALERINA_SIGNING_KEY_CREATED=${new Date().toISOString()}`,
-    `GALERINA_SIGNING_PRIVATE_KEY_B64=${Buffer.from(privateKey).toString("base64")}`,
-    "",
-  ].join("\n"), { mode: 0o600 });
-  try { chmodSync(envPath, 0o600); } catch { /* Windows best-effort */ }
-  return keyId;
+/** Persistent plaintext development-key provisioning has been removed. */
+export function provisionDevKey() {
+  throw new Error("FUNGI-KEY-001: persistent development-key provisioning is disabled; use the delegated certificate service or an explicit development profile with in-memory keys");
 }
 
-/** Render diagnostics for CLI output: code · severity · message · remediation. */
 export function formatDiagnostics(diagnostics) {
   return diagnostics.map((d) => {
     const icon = d.severity === "error" ? "❌" : d.severity === "warning" ? "⚠️ " : "ℹ️ ";
-    return `${icon} ${d.code} (${d.severity}): ${d.message}\n   → ${d.fix}`;
-  }).join("\n");
+    return icon + " " + d.code + " (" + d.severity + "): " + d.message + String.fromCharCode(10) + "   → " + d.fix;
+  }).join(String.fromCharCode(10));
 }

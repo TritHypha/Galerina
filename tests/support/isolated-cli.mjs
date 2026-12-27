@@ -12,6 +12,13 @@ const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..")
 const PRELOAD = pathToFileURL(path.join(REPO, "tests/support/hardware-cli-preload.mjs")).href;
 let dir;
 let cached = null;
+let cachedReceipt = null;
+
+function developmentReceipt(output) {
+  const prefix = "Development verification receipt (public): ";
+  const line = String(output).split(String.fromCharCode(10)).map(l => l.trim()).find(l => l.startsWith(prefix));
+  return line ? line.slice(prefix.length).trim() : null;
+}
 
 function isolated() {
   if (!dir) {
@@ -80,8 +87,14 @@ export function spawnIsolatedCli(executable, argv, options = {}) {
       return { ...built, stdout: (built.stdout ?? ""), stderr: (built.stderr ?? "") };
     }
     cached = identity;
+    cachedReceipt = developmentReceipt(built.stdout ?? "");
+  }
+  const runArgs = [...args];
+  // Execute the exact artifact built above, using only its public receipt.
+  if (cachedReceipt && !runArgs.includes("--dev-receipt")) {
+    runArgs.splice(3, 0, "--signed-artifact", "--dev-receipt", cachedReceipt);
   }
   return spawnSync(executable,
-    ["--experimental-test-module-mocks", "--disable-warning=ExperimentalWarning", "--import", PRELOAD, ...args],
+    ["--experimental-test-module-mocks", "--disable-warning=ExperimentalWarning", "--import", PRELOAD, ...runArgs],
     opts);
 }

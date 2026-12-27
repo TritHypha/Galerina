@@ -12,6 +12,7 @@ import {
   publicText, draftProgramCertificatePolicy,
 } from "../../generic-hardware-evidence/host/certificates.mjs";
 import { loadPolicy, loadGovernanceRevocations } from "./index.mjs";
+import { requiresRootSigningTrust } from "../../../../../governance/profile.mjs";
 
 const INSTALL = fileURLToPath(new URL("../../../../../", import.meta.url));
 const LIMIT = 65536;
@@ -405,7 +406,7 @@ function decodePublic(text) {
 }
 
 export function signEphemeralDevelopmentManifest(root, manifest, { production, signingInput }) {
-  if (production) throw new Error("FUNGI-MANIFEST-DEVELOPMENT-KEY: ephemeral development keys cannot sign for production");
+  if (production !== false || requiresRootSigningTrust()) throw new Error("FUNGI-MANIFEST-DEVELOPMENT-KEY: ephemeral development keys cannot sign for production");
   if (automaticSigningMode(".") !== "ephemeral") throw new Error("delegated program signing is required");
   const gate = loadGovernanceRevocations(root);
   const pair = generateKeyPairSync("ed25519");
@@ -428,10 +429,48 @@ export function signEphemeralDevelopmentManifest(root, manifest, { production, s
 
 // The embedded public key detects damage only. Execution also requires the
 // public key received over the private pipe from this invocation's build.
+// A public receipt lets a later development step verify one exact build.
+// The caller must retain it from the build output; it is never loaded from
+// the project, and it contains no private key.
+export function createDevelopmentReceipt(publicKey, manifestBytes) {
+  decodePublic(publicKey);
+  const encoded = Buffer.from(publicKey, "base64").toString("base64url");
+  return "dev1." + encoded + "." + createHash("sha256").update(manifestBytes).digest("hex");
+}
+
+export function readDevelopmentReceipt(args) {
+  const indexes = args.flatMap((a, i) => a === "--dev-receipt" || (typeof a === "string" && a.startsWith("--dev-receipt=")) ? [i] : []);
+  if (indexes.length === 0) return undefined;
+  if (requiresRootSigningTrust()) {
+    throw new Error("FUNGI-MANIFEST-DEVELOPMENT-KEY: development receipts require an explicit development or test profile");
+  }
+  if (indexes.length !== 1 || args[indexes[0]] !== "--dev-receipt") {
+    throw new Error("FUNGI-MANIFEST-EPHEMERAL: supply exactly one --dev-receipt <receipt>");
+  }
+  const value = args[indexes[0] + 1];
+  const m = typeof value === "string" ? /^dev1[.]([A-Za-z0-9_-]+)[.]([0-9a-f]{64})$/.exec(value) : null;
+  if (!m) throw new Error("FUNGI-MANIFEST-EPHEMERAL: invalid development receipt");
+  const publicKey = Buffer.from(m[1], "base64url").toString("base64");
+  decodePublic(publicKey);
+  return Object.freeze({ publicKey, manifestSha256: m[2] });
+}
+
+export function assertDevelopmentReceipt(receipt, manifest, manifestBytes) {
+  if (!receipt) throw new Error("FUNGI-MANIFEST-EPHEMERAL: development receipt is missing");
+  if (requiresRootSigningTrust()) {
+    throw new Error("FUNGI-MANIFEST-DEVELOPMENT-KEY: development receipts require an explicit development or test profile");
+  }
+  if (!isEphemeralSignature(manifest?.governanceSignature) ||
+      receipt.publicKey !== manifest.governanceSignature.publicKey ||
+      receipt.manifestSha256 !== createHash("sha256").update(manifestBytes).digest("hex")) {
+    throw new Error("FUNGI-MANIFEST-TAMPER: manifest does not match the development receipt");
+  }
+}
+
 export function verifyEphemeralDevelopmentManifest(root, manifest, { production, signingInput, session = undefined, integrityOnly = false }) {
   const sig = manifest?.governanceSignature;
   if (!production) assertProgramDelegationNotRemoved(".");
-  if (production) throw new Error("FUNGI-MANIFEST-DEVELOPMENT-KEY: ephemeral development signature is not trusted in production");
+  if (production !== false || requiresRootSigningTrust()) throw new Error("FUNGI-MANIFEST-DEVELOPMENT-KEY: ephemeral development signature is not trusted in production");
   if (!isEphemeralSignature(sig) || sig.ephemeralDevelopment !== "isolated-run" ||
       sig.algorithm !== "Ed25519" || sig.canon !== "jcs" || sig.sigAlgorithm !== undefined ||
       Object.hasOwn(sig, "certificate")) {

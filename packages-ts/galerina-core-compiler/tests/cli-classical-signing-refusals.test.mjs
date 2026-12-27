@@ -16,7 +16,7 @@ import { test } from "node:test";
 
 import { decodeCBOR, encodeCBOR } from "../dist/manifest-generator.js";
 import { signRegistryObject } from "../../../governance/revocation-registry.mjs";
-import { installSignedRevocations } from "../../../tests/support/signed-revocations.mjs";
+import { installMemorySigner } from "../../../tests/support/memory-signer.mjs";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const CLI = join(REPO, "galerina.mjs");
@@ -45,6 +45,7 @@ WebAssembly.instantiate = async (...args) => {
 };
 `;
 
+let fixtureEnv = {};
 function run(args, env, cwd, nodeArgs = []) {
   const childEnv = { ...process.env };
   for (const name of Object.keys(childEnv)) {
@@ -64,7 +65,7 @@ function run(args, env, cwd, nodeArgs = []) {
     {
       cwd,
       encoding: "utf8",
-      env: { ...childEnv, GALERINA_PROFILE: "dev", ...env },
+      env: { ...childEnv, GALERINA_PROFILE: "dev", ...fixtureEnv, ...env },
       shell: false,
       timeout: 120_000,
     },
@@ -78,10 +79,9 @@ function output(result) {
 test("classical CLI admits a trusted fixture and refuses invalid signature or revocation evidence", async (t) => {
   const cwd = mkdtempSync(join(tmpdir(), "galerina-classical-refusal-"));
   try {
-    const keygen = run(["keygen"], {}, cwd);
-    assert.equal(keygen.status, 0, output(keygen));
+    const fixture = await installMemorySigner(cwd);
+    fixtureEnv = fixture.env;
     writeFileSync(join(cwd, "answer.fungi"), SOURCE);
-    installSignedRevocations(cwd);
 
     const build = run(["build", "answer.fungi"], {}, cwd);
     assert.equal(build.status, 0, output(build));
@@ -89,18 +89,13 @@ test("classical CLI admits a trusted fixture and refuses invalid signature or re
     const verifyControl = run(["verify", "answer.fungi"], {}, cwd);
     assert.equal(verifyControl.status, 0, output(verifyControl));
 
-    // Only this fixture's ephemeral key may establish its test trust root.
-    const signing = Object.fromEntries(
-      readFileSync(join(cwd, ".env.galerina-signing"), "utf8")
-        .split(/\r?\n/).flatMap(line => {
-          const match = /^\s*([A-Z0-9_]+)\s*=\s*(.*)$/.exec(line);
-          return match ? [[match[1], match[2].trim()]] : [];
-        }),
-    );
+    // Only this fixture's in-memory key establishes its test trust root.
+    const signing = fixture.env;
     const keyId = signing.GALERINA_SIGNING_KEY_ID;
     assert.match(keyId, /^[0-9a-f]{16}$/);
-    assert.ok(signing.GALERINA_SIGNING_PRIVATE_KEY_B64, "fixture keygen must supply its key");
-    const privatePem = Buffer.from(signing.GALERINA_SIGNING_PRIVATE_KEY_B64, "base64").toString("utf8");
+    assert.ok(signing.GALERINA_SIGNING_PRIVATE_KEY_B64, "fixture must supply its key");
+    assert.equal(existsSync(join(cwd, ".env.galerina-signing")), false);
+    const privatePem = fixture.privatePem;
     const governance = join(cwd, "governance");
     const pinPath = join(governance, "trust-anchor.json");
     const registryPath = join(governance, "revocations.json");

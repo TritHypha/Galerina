@@ -23,13 +23,14 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { installSignedRevocations } from "../../../tests/support/signed-revocations.mjs";
+import { installMemorySigner } from "../../../tests/support/memory-signer.mjs";
 
 const REPO = join(import.meta.dirname, "..", "..", "..");
 const CLI = join(REPO, "galerina.mjs");
 
+let fixtureEnv = {};
 const run = (args, env, dir) =>
-  spawnSync("node", [CLI, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, GALERINA_PROFILE: "dev", ...env } });
+  spawnSync("node", [CLI, ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, GALERINA_PROFILE: "dev", ...fixtureEnv, ...env } });
 const out = (r) => (r.stdout ?? "") + (r.stderr ?? "");
 
 // A PURE Int flow: no effects → fuses cleanly, manifest signs over the governance facts.
@@ -39,15 +40,12 @@ flow answer() -> Int {
 }
 `;
 
-test("certified-consume PQ floor: a v1 manifest is rejected at verify under certified, accepted by default", () => {
+test("certified-consume PQ floor: a v1 manifest is rejected at verify under certified, accepted by default", async () => {
   const dir = mkdtempSync(join(tmpdir(), "galerina-pqfloor-"));
   try {
     // ── (1) CLASSICAL keygen + non-certified build → a genuine v1 Ed25519-only manifest. ──
-    const kg = run(["keygen"], {}, dir);
-    assert.equal(kg.status, 0, `classical keygen should exit 0: ${out(kg)}`);
-
+    fixtureEnv = (await installMemorySigner(dir)).env;
     writeFileSync(join(dir, "answer.fungi"), PURE_FLOW);
-    installSignedRevocations(dir);
 
     const build = run(["build", "answer.fungi"], {}, dir);
     assert.equal(build.status, 0, `non-certified build should succeed: ${out(build)}`);

@@ -7,6 +7,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { installSignedRevocations } from "../../../../../tests/support/signed-revocations.mjs";
+import { installMemorySigner, developmentReceipt } from "../../../../../tests/support/memory-signer.mjs";
 import { signRegistryObject } from "../../../../../governance/revocation-registry.mjs";
 import {
   loadPolicy, loadGovernanceRevocations, checkBridgePublicKey,
@@ -136,7 +137,9 @@ test("lifecycle admission requires a completed permitted assessment", t => {
   installSignedRevocations(dir);
   const g = loadGovernanceRevocations(dir);
   assert.equal(g.lifecycleVerdict({ fatal: false, action: "ok" }), 1);
-  assert.equal(g.lifecycleVerdict({ fatal: false, action: "auto-provision" }), 1);
+  assert.equal(g.lifecycleVerdict({ fatal: false, action: "ephemeral" }), 1);
+  assert.notEqual(g.lifecycleVerdict({ fatal: false, action: "auto-provision" }), 1);
+  assert.equal(g.lifecycleVerdict({ fatal: true, action: "ephemeral" }), -1);
   assert.equal(g.lifecycleVerdict({ fatal: true, action: "ok" }), -1);
   for (const bad of [undefined, null, "ok", {}, { action: "ok" }, { fatal: false }, { fatal: false, action: "fail-closed" }, { fatal: "false", action: "ok" }]) {
     assert.notEqual(g.lifecycleVerdict(bad), 1);
@@ -188,32 +191,48 @@ test("CLI run builds automatically, and run and verify refuse untrusted manifest
   const ephemeral = JSON.parse(fs.readFileSync(path.join(dir, "build/answer.lmanifest.json"), "utf8"));
   assert.equal(ephemeral.governanceSignature.ephemeralDevelopment, "isolated-run");
 
-  // The remaining checks exercise an explicitly built, persistent development artifact.
-  ok(await cli(dir, ["build", "answer.fungi"]));
+  // The remaining checks exercise an explicitly built development artifact.
+  const built = await cli(dir, ["build", "answer.fungi"]);
+  ok(built);
+  const receipt = developmentReceipt(built);
   const manifestPath = path.join(dir, "build/answer.lmanifest");
   const jsonPath = manifestPath + ".json";
   const original = fs.readFileSync(manifestPath);
   const originalJson = fs.readFileSync(jsonPath);
   const manifest = JSON.parse(originalJson);
   const signer = manifest.governanceSignature.keyId;
-  ok(await cli(dir, ["verify", "answer.fungi"]));
+  refused(await cli(dir, ["verify", "answer.fungi"]), /FUNGI-MANIFEST-EPHEMERAL/);
+  ok(await cli(dir, ["verify", "answer.fungi", "--dev-receipt", receipt]));
 
   // A development key is never production authority.
   refused(await cli(dir, run, { GALERINA_PROFILE: "production" }), /DEVELOPMENT-KEY/);
   refused(await cli(dir, ["verify", "answer.fungi"], { GALERINA_PROFILE: "production" }), /DEVELOPMENT-KEY/);
-  refused(await cli(dir, ["build", "answer.fungi"], { GALERINA_PROFILE: "production" }), /DEVELOPMENT-KEY/);
+  refused(await cli(dir, ["verify", "answer.fungi", "--dev-receipt", receipt], { GALERINA_PROFILE: "production" }), /DEVELOPMENT-KEY/);
+  refused(await cli(dir, ["build", "answer.fungi"], { GALERINA_PROFILE: "production" }), /FUNGI-KEY-001/);
+  const unauthorized = await installMemorySigner(dir, { pin: false });
+  refused(await cli(dir, ["build", "answer.fungi"], { ...unauthorized.env, GALERINA_PROFILE: "production" }), /DEVELOPMENT-KEY/);
+  refused(await cli(dir, ["build", "answer.fungi"], { ...unauthorized.env, GALERINA_PROFILE: "dev" }), /DEVELOPMENT-KEY/);
 
   const { decodeCBOR, encodeCBOR } = await import(pathToFileURL(path.join(REPO, "packages-ts/galerina-core-compiler/dist/manifest-generator.js")).href);
   for (const profile of ["dev", "production"]) {
     for (const kind of ["missing", "unsigned", "invalid", "unpinned", "revoked"]) {
-      const current = installSignedRevocations(dir);
-      if (kind === "revoked") current.write([signer]);
-      else damage(dir, current, kind);
-      refused(await cli(dir, run, { GALERINA_PROFILE: profile }));
-      const v = await cli(dir, ["verify", "answer.fungi"], { GALERINA_PROFILE: profile });
+      let current;
+      let buildEnv = { GALERINA_PROFILE: profile };
+      if (kind === "revoked") {
+        // Use an authorized supplied signer and revoke both it and the previous artifact signer.
+        current = await installMemorySigner(dir);
+        current.write([signer, current.keyId]);
+        buildEnv = { ...buildEnv, ...current.env };
+      } else {
+        current = installSignedRevocations(dir);
+        damage(dir, current, kind);
+      }
+      const receiptArgs = profile === "dev" ? ["--dev-receipt", receipt] : [];
+      refused(await cli(dir, [...run, ...receiptArgs], { GALERINA_PROFILE: profile }));
+      const v = await cli(dir, ["verify", "answer.fungi", ...receiptArgs], { GALERINA_PROFILE: profile });
       refused(v);
       assert.doesNotMatch(v.stdout, /manifest verified/);
-      refused(await cli(dir, ["build", "answer.fungi"], { GALERINA_PROFILE: profile }), /FUNGI-KEY-/);
+      refused(await cli(dir, ["build", "answer.fungi"], buildEnv), /FUNGI-KEY-/);
     }
   }
   installSignedRevocations(dir);
@@ -246,12 +265,17 @@ test("CLI run builds automatically, and run and verify refuse untrusted manifest
 test("unexpected key-lifecycle errors stop the build", async t => {
   const dir = temp(t);
   fs.writeFileSync(path.join(dir, "answer.fungi"), SOURCE);
-  installSignedRevocations(dir);
-  // A directory where the signing environment should be causes an unexpected read error.
-  fs.mkdirSync(path.join(dir, ".env.galerina-signing"));
-  const r = await cli(dir, ["build", "answer.fungi"]);
+  const fixture = await installMemorySigner(dir);
+  // A directory where the public key should be causes an unexpected read error.
+  const pub = path.join(dir, "governance", "signing-key-" + fixture.keyId + ".pub.pem");
+  fs.rmSync(pub);
+  fs.mkdirSync(pub);
+  const env = { ...fixture.env };
+  delete env.GALERINA_SIGNING_KEY_CREATED;
+  const r = await cli(dir, ["build", "answer.fungi"], env);
   refused(r, /FUNGI-KEY-010/);
   assert.doesNotMatch(r.text, /proceeding with existing env key/);
+  assert.doesNotMatch(r.text, /Development verification receipt/);
 });
 
 test("bridge-attest always checks revocation, including when key ID is omitted", async t => {
@@ -528,17 +552,21 @@ test("default, production, and unknown profiles require root-authorized signing"
     fs.rmSync(path.join(dir, "build"), { recursive: true, force: true });
   }
 
-  ok(await cli(dir, ["build", "answer.fungi"], { GALERINA_PROFILE: "test" }));
+  const built = await cli(dir, ["build", "answer.fungi"], { GALERINA_PROFILE: "test" });
+  ok(built);
+  const receipt = developmentReceipt(built);
   for (const profile of strict) {
     const env = { GALERINA_PROFILE: profile };
     refused(await cli(dir, ["verify", "answer.fungi"], env), /DEVELOPMENT-KEY/);
     refused(await cli(dir, run, env), /DEVELOPMENT-KEY/);
     refused(await cli(dir, ["run", "answer.fungi", "--signed-artifact", "--invoke", "answer"], env), /DEVELOPMENT-KEY/);
+    refused(await cli(dir, ["verify", "answer.fungi", "--dev-receipt", receipt], env), /DEVELOPMENT-KEY/);
+    refused(await cli(dir, ["run", "answer.fungi", "--dev-receipt", receipt, "--invoke", "answer"], env), /DEVELOPMENT-KEY/);
   }
   for (const profile of relaxed) {
     const env = { GALERINA_PROFILE: profile };
-    ok(await cli(dir, ["verify", "answer.fungi"], env));
-    ok(await cli(dir, ["run", "answer.fungi", "--signed-artifact", "--invoke", "answer"], env));
+    ok(await cli(dir, ["verify", "answer.fungi", "--dev-receipt", receipt], env));
+    ok(await cli(dir, ["run", "answer.fungi", "--signed-artifact", "--dev-receipt", receipt, "--invoke", "answer"], env));
   }
 
   const prod = await delegated(t, "production");
@@ -573,7 +601,9 @@ test("removing a delegation never enables a development fallback, even without p
   const old = temp(t);
   fs.writeFileSync(path.join(old, "answer.fungi"), SOURCE);
   installSignedRevocations(old);
-  ok(await cli(old, ["build", "answer.fungi"]));
+  const oldBuild = await cli(old, ["build", "answer.fungi"]);
+  ok(oldBuild);
+  const oldReceipt = developmentReceipt(oldBuild);
 
   fs.rmSync(path.join(d.dir, PROGRAM_POLICY_FILE));
   for (const profile of ["dev", "test", undefined, "", "production"]) {
@@ -585,8 +615,8 @@ test("removing a delegation never enables a development fallback, even without p
 
   fs.cpSync(path.join(old, "governance"), path.join(d.dir, "governance"), { recursive: true });
   fs.cpSync(path.join(old, "build"), path.join(d.dir, "build"), { recursive: true });
-  refused(await cli(d.dir, ["verify", "answer.fungi"]), /DELEGATION/);
-  refused(await cli(d.dir, ["run", "answer.fungi", "--signed-artifact", "--invoke", "answer"]), /DELEGATION/);
+  refused(await cli(d.dir, ["verify", "answer.fungi", "--dev-receipt", oldReceipt]), /DELEGATION/);
+  refused(await cli(d.dir, ["run", "answer.fungi", "--signed-artifact", "--dev-receipt", oldReceipt, "--invoke", "answer"]), /DELEGATION/);
 
   // Git independently records a delegation even before the service or CLI has used it.
   const gitDir = temp(t);
@@ -612,4 +642,258 @@ test("removing a delegation never enables a development fallback, even without p
   commit("remove policy");
   refused(await cli(gitDir, run), /DELEGATION/);
   assert.equal(fs.existsSync(path.join(gitDir, ".env.galerina-signing")), false);
+});
+
+
+function projectFiles(dir, base = dir) {
+  const result = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) result.push(...projectFiles(p, base));
+    else if (entry.isFile()) result.push(path.relative(base, p).split(path.sep).join("/"));
+  }
+  return result.sort();
+}
+
+function legacyAccessProbe(t) {
+  const dir = temp(t);
+  const probe = path.join(dir, "probe.cjs");
+  const log = path.join(dir, "access.log");
+  fs.writeFileSync(log, "");
+  fs.writeFileSync(probe, [
+    'const fs = require("node:fs");',
+    'const path = require("node:path");',
+    'const { syncBuiltinESMExports } = require("node:module");',
+    'const log = process.env.GALERINA_TEST_LEGACY_LOG;',
+    'const append = fs.appendFileSync;',
+    'function wrap(target, name) {',
+    '  const original = target[name];',
+    '  if (typeof original !== "function") return;',
+    '  target[name] = function (...args) {',
+    '    for (const arg of args.slice(0, 2)) {',
+    '      if ((typeof arg === "string" || arg instanceof URL || Buffer.isBuffer(arg)) &&',
+    '          path.basename(String(arg)) === ".env.galerina-signing") append(log, name + "\\n");',
+    '    }',
+    '    return original.apply(this, args);',
+    '  };',
+    '}',
+    'for (const name of ["readFileSync","readFile","openSync","open","writeFileSync","writeFile","appendFileSync","appendFile","existsSync","statSync","lstatSync","accessSync","access","createReadStream","createWriteStream","unlinkSync","rmSync","renameSync"]) wrap(fs, name);',
+    'for (const name of ["readFile","open","writeFile","appendFile","stat","lstat","access","unlink","rm","rename"]) wrap(fs.promises, name);',
+    'syncBuiltinESMExports();',
+  ].join(String.fromCharCode(10)));
+  return { probe, log };
+}
+
+async function probedCli(dir, args, env, probe) {
+  const childEnv = { ...process.env };
+  for (const n of Object.keys(childEnv)) {
+    if (n.startsWith("GALERINA_SIGNING_") || ["GALERINA_PROFILE", "GALERINA_MANIFEST_PROFILE", "GALERINA_AUTOMATIC_RUN_SIGNING", "NODE_OPTIONS", "NODE_PATH"].includes(n)) delete childEnv[n];
+  }
+  const selected = { ...childEnv, ...env, GALERINA_TEST_LEGACY_LOG: probe.log };
+  if (selected.GALERINA_PROFILE === undefined) delete selected.GALERINA_PROFILE;
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["--require", probe.probe, CLI, ...args], {
+      cwd: dir, env: selected, stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "", stderr = "";
+    child.stdout.on("data", d => stdout += d);
+    child.stderr.on("data", d => stderr += d);
+    const timer = setTimeout(() => child.kill(), 120000);
+    child.on("error", e => { clearTimeout(timer); reject(e); });
+    child.on("close", status => { clearTimeout(timer); resolve({ status, stdout, stderr, text: stdout + stderr }); });
+  });
+}
+
+test("explicit builds never create, read, or overwrite persistent development private keys", async t => {
+  const dir = temp(t);
+  fs.writeFileSync(path.join(dir, "answer.fungi"), SOURCE);
+  installSignedRevocations(dir);
+  const probe = legacyAccessProbe(t);
+  const legacy = path.join(dir, ".env.galerina-signing");
+  const strict = [undefined, "", "   ", "production", "prod", "unknown"];
+
+  for (const profile of strict) {
+    refused(await probedCli(dir, ["build", "answer.fungi"], { GALERINA_PROFILE: profile }, probe), /FUNGI-KEY-001/);
+    assert.equal(fs.existsSync(legacy), false);
+  }
+  const first = await probedCli(dir, ["build", "answer.fungi"], { GALERINA_PROFILE: "dev" }, probe);
+  ok(first);
+  assert.equal(fs.existsSync(legacy), false);
+
+  // A synthetic root-authorized credential stored only in the legacy fixture
+  // must not be used for signing.
+  const fixture = await installMemorySigner(dir);
+  const sentinel = Object.entries(fixture.env).map(([k, v]) => k + "=" + v).join(String.fromCharCode(10));
+  fs.writeFileSync(legacy, sentinel);
+  for (const profile of strict) {
+    refused(await probedCli(dir, ["build", "answer.fungi"], { GALERINA_PROFILE: profile }, probe), /FUNGI-KEY-001/);
+    assert.equal(fs.readFileSync(legacy, "utf8"), sentinel);
+  }
+  for (const profile of ["dev", "test"]) {
+    const built = await probedCli(dir, ["build", "answer.fungi"], { GALERINA_PROFILE: profile }, probe);
+    ok(built);
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, "build/answer.lmanifest.json"), "utf8"));
+    assert.equal(manifest.governanceSignature.ephemeralDevelopment, "isolated-run");
+    assert.notEqual(manifest.governanceSignature.keyId, fixture.keyId);
+    assert.equal(fs.readFileSync(legacy, "utf8"), sentinel);
+  }
+  assert.equal(fs.readFileSync(probe.log, "utf8"), "");
+
+  // The probe itself detects access, using only this temporary fixture.
+  const control = spawnSync(process.execPath, ["--require", probe.probe, "-e",
+    "require('node:fs').existsSync('.env.galerina-signing')"], {
+    cwd: dir, encoding: "utf8", env: { ...process.env, GALERINA_TEST_LEGACY_LOG: probe.log },
+  });
+  assert.equal(control.status, 0, control.stderr);
+  assert.match(fs.readFileSync(probe.log, "utf8"), /existsSync/);
+
+  for (const env of [
+    { GALERINA_SIGNING_KEY_ID: fixture.keyId },
+    { GALERINA_SIGNING_PRIVATE_KEY_B64: fixture.env.GALERINA_SIGNING_PRIVATE_KEY_B64 },
+  ]) {
+    refused(await cli(dir, ["build", "answer.fungi"], env), /FUNGI-KEY-/);
+    assert.doesNotMatch((await cli(dir, ["build", "answer.fungi"], env)).text, /Development verification receipt/);
+  }
+});
+
+test("public development receipt verifies only its exact build and contains no private key", async t => {
+  const dir = temp(t);
+  fs.writeFileSync(path.join(dir, "answer.fungi"), SOURCE);
+  const f = installSignedRevocations(dir);
+  const built = await cli(dir, ["build", "answer.fungi"]);
+  ok(built);
+  const receipt = developmentReceipt(built);
+  const file = path.join(dir, "build/answer.lmanifest");
+  const bytes = fs.readFileSync(file);
+  const json = fs.readFileSync(file + ".json");
+  const { decodeCBOR, encodeCBOR } = await import(pathToFileURL(path.join(REPO, "packages-ts/galerina-core-compiler/dist/manifest-generator.js")).href);
+  const manifest = decodeCBOR(new Uint8Array(bytes)).value;
+  const { createHash, createPublicKey } = await import("node:crypto");
+
+  const parts = receipt.split(".");
+  assert.equal(parts.length, 3);
+  assert.equal(parts[0], "dev1");
+  const publicDer = Buffer.from(parts[1], "base64url");
+  assert.equal(publicDer.toString("base64"), manifest.governanceSignature.publicKey);
+  assert.equal(createPublicKey({ key: publicDer, format: "der", type: "spki" }).type, "public");
+  assert.equal(publicDer.length, 44);
+  assert.equal(parts[2], createHash("sha256").update(bytes).digest("hex"));
+  for (const name of projectFiles(dir)) {
+    assert.doesNotMatch(fs.readFileSync(path.join(dir, name)).toString("latin1"), /PRIVATE KEY|GALERINA_SIGNING_PRIVATE_KEY/, name);
+  }
+  assert.doesNotMatch(built.text, /PRIVATE KEY|GALERINA_SIGNING_PRIVATE_KEY/);
+  assert.deepEqual(fs.readdirSync(path.join(dir, "governance")).sort(),
+    ["revocations.json", "signing-key-" + f.rootId + ".pub.pem", "trust-anchor.json"].sort());
+
+  const verify = ["verify", "answer.fungi", "--dev-receipt", receipt];
+  const run = ["run", "answer.fungi", "--dev-receipt", receipt, "--invoke", "answer"];
+  ok(await cli(dir, verify));
+  const executed = await cli(dir, run);
+  ok(executed);
+  assert.equal(executed.stdout.trim().split(String.fromCharCode(10)).at(-1).trim(), "42");
+  assert.deepEqual(fs.readFileSync(file), bytes);
+
+  const wrongHash = [parts[0], parts[1], "0".repeat(64)].join(".");
+  refused(await cli(dir, ["verify", "answer.fungi", "--dev-receipt", wrongHash]), /TAMPER/);
+  refused(await cli(dir, ["run", "answer.fungi", "--dev-receipt", wrongHash, "--invoke", "answer"]), /TAMPER/);
+  for (const bad of [
+    ["--dev-receipt"],
+    ["--dev-receipt", "invalid"],
+    ["--dev-receipt", receipt, "--dev-receipt", receipt],
+    ["--dev-receipt=" + receipt],
+  ]) {
+    refused(await cli(dir, ["verify", "answer.fungi", ...bad]), /FUNGI-MANIFEST-EPHEMERAL/);
+    refused(await cli(dir, ["run", "answer.fungi", ...bad, "--invoke", "answer"]), /FUNGI-MANIFEST-EPHEMERAL/);
+  }
+
+  const tampered = structuredClone(manifest);
+  tampered.flowCount = (tampered.flowCount ?? 0) + 1;
+  fs.writeFileSync(file, Buffer.from(encodeCBOR(tampered)));
+  fs.writeFileSync(file + ".json", JSON.stringify(tampered));
+  refused(await cli(dir, verify), /TAMPER/);
+  refused(await cli(dir, run), /TAMPER/);
+
+  // Even a receipt carrying the correct byte hash cannot replace signature verification.
+  const program = await import("../host/program-signing.mjs");
+  const forged = program.createDevelopmentReceipt(manifest.governanceSignature.publicKey, fs.readFileSync(file));
+  refused(await cli(dir, ["verify", "answer.fungi", "--dev-receipt", forged]), /TAMPER/);
+  refused(await cli(dir, ["run", "answer.fungi", "--dev-receipt", forged, "--invoke", "answer"]), /TAMPER/);
+
+  fs.writeFileSync(file, bytes);
+  fs.writeFileSync(file + ".json", json);
+  f.write([manifest.governanceSignature.keyId]);
+  refused(await cli(dir, verify), /REVOKED/);
+  refused(await cli(dir, run), /REVOKED/);
+  f.write([]);
+
+  fs.writeFileSync(path.join(dir, "answer.fungi"), SOURCE.replace("42", "43"));
+  refused(await cli(dir, run), /TAMPER/);
+  assert.deepEqual(fs.readFileSync(file), bytes);
+  fs.writeFileSync(path.join(dir, "answer.fungi"), SOURCE);
+
+  ok(await cli(dir, ["build", "answer.fungi"]));
+  refused(await cli(dir, verify), /TAMPER/);
+  refused(await cli(dir, run), /TAMPER/);
+
+  const root = await installMemorySigner(dir);
+  ok(await cli(dir, ["build", "answer.fungi"], root.env));
+  refused(await cli(dir, verify), /TAMPER/);
+  refused(await cli(dir, run), /TAMPER/);
+});
+
+test("delegated and development package builds emit canonical CBOR without persistent private keys", async t => {
+  const { decodeCBOR, encodeCBOR } = await import(pathToFileURL(path.join(REPO, "packages-ts/galerina-core-compiler/dist/manifest-generator.js")).href);
+  const d = await delegated(t, "production");
+  const dev = temp(t);
+  installSignedRevocations(dev);
+  const cases = [
+    { dir: d.dir, env: { GALERINA_PROFILE: undefined }, delegated: true },
+    { dir: d.dir, env: { GALERINA_PROFILE: "dev" }, delegated: true },
+    { dir: dev, env: { GALERINA_PROFILE: "dev" }, delegated: false },
+  ];
+  let index = 0;
+  for (const c of cases) {
+    for (const explicit of [false, true]) {
+      const name = "pkg" + (index++);
+      const pkg = path.join(c.dir, name);
+      fs.mkdirSync(path.join(pkg, "src"), { recursive: true });
+      const descriptor = { name, entry: "src/index.fungi" };
+      if (explicit) Object.assign(descriptor, { provides: "example.answer", seam: "example.seam" });
+      fs.writeFileSync(path.join(pkg, "package.fungi.json"), JSON.stringify(descriptor));
+      fs.writeFileSync(path.join(pkg, "src/index.fungi"), SOURCE);
+      const built = await cli(c.dir, ["build", "--package", pkg, "--no-refresh"], c.env);
+      ok(built);
+      const bytes = new Uint8Array(fs.readFileSync(path.join(pkg, "dist", name + ".lmanifest")));
+      const manifest = decodeCBOR(bytes).value;
+      assert.deepEqual(Buffer.from(encodeCBOR(manifest)), Buffer.from(bytes));
+      assert.deepEqual(JSON.parse(fs.readFileSync(path.join(pkg, "dist", name + ".lmanifest.json"), "utf8")), manifest);
+      if (explicit) {
+        assert.equal(manifest.fuse.provides, "example.answer");
+        assert.equal(manifest.fuse.seam, "example.seam");
+      } else {
+        assert.equal(Object.hasOwn(manifest.fuse, "provides"), false);
+        assert.equal(Object.hasOwn(manifest.fuse, "seam"), false);
+      }
+      if (c.delegated) {
+        assert.equal(manifest.governanceSignature.certificate.body.scope, "program-manifest.sign");
+        assert.equal(manifest.governanceSignature.ephemeralDevelopment, undefined);
+        assert.doesNotMatch(built.text, /Development verification receipt/);
+        const { manifestSigningInput } = await import(pathToFileURL(path.join(REPO, "packages-ts/galerina-core-compiler/dist/manifest-generator.js")).href);
+        assert.equal(verifyDelegatedManifest(c.dir, manifest, { production: true, signingInput: manifestSigningInput }),
+          manifest.governanceSignature.keyId);
+      } else {
+        assert.equal(manifest.governanceSignature.ephemeralDevelopment, "isolated-run");
+        assert.ok(developmentReceipt(built));
+      }
+      assert.equal(fs.existsSync(path.join(c.dir, ".env.galerina-signing")), false);
+    }
+  }
+  await d.close();
+  const fresh = path.join(d.dir, "freshpkg");
+  fs.mkdirSync(path.join(fresh, "src"), { recursive: true });
+  fs.writeFileSync(path.join(fresh, "package.fungi.json"), JSON.stringify({ name: "freshpkg", entry: "src/index.fungi" }));
+  fs.writeFileSync(path.join(fresh, "src/index.fungi"), SOURCE);
+  const unavailable = await cli(d.dir, ["build", "--package", fresh, "--no-refresh"], { GALERINA_PROFILE: "dev" });
+  refused(unavailable, /delegated program signing failed/);
+  assert.doesNotMatch(unavailable.text, /Development verification receipt/);
 });

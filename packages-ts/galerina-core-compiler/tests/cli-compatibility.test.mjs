@@ -18,7 +18,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, copyFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { installSignedRevocations } from "../../../tests/support/signed-revocations.mjs";
-import { signRegistryObject } from "../../../governance/revocation-registry.mjs";
+import { installMemorySigner, developmentReceipt } from "../../../tests/support/memory-signer.mjs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
@@ -60,21 +60,6 @@ function isolatedEnv(extraEnv = {}) {
 }
 const HARDWARE = ["--experimental-test-module-mocks", "--disable-warning=ExperimentalWarning", "--import",
   pathToFileURL(join(ROOT, "tests/support/hardware-cli-preload.mjs")).href];
-
-// Pin only this temporary directory's ephemeral signing key as its test root.
-function pinTestRoot() {
-  const dir = isolated();
-  const signing = Object.fromEntries(readFileSync(join(dir, ".env.galerina-signing"), "utf8")
-    .split(/\r?\n/).flatMap(line => {
-      const m = /^\s*([A-Z0-9_]+)\s*=\s*(.*)$/.exec(line);
-      return m ? [[m[1], m[2].trim()]] : [];
-    }));
-  const id = signing.GALERINA_SIGNING_KEY_ID;
-  const pem = Buffer.from(signing.GALERINA_SIGNING_PRIVATE_KEY_B64, "base64").toString("utf8");
-  writeFileSync(join(dir, "governance/trust-anchor.json"), JSON.stringify({ schemaVersion: 1, registrySigningRootKeyId: id }));
-  writeFileSync(join(dir, "governance/revocations.json"),
-    JSON.stringify(signRegistryObject({ schemaVersion: 1, appendOnly: true, revoked: [] }, pem, id)));
-}
 
 /** Run node galerina.mjs and return stdout/stderr/code */
 function galerina(...args) {
@@ -178,7 +163,7 @@ describe("CLI compatibility — galerina run", () => {
 
   // #67 happy path: a properly jcs-signed build self-verifies from the AUTHORITATIVE CBOR (no .json read)
   // and RUNS under production when its signer is the pinned root.
-  it("galerina run ACCEPTS a jcs-signed manifest under GALERINA_PROFILE=production (#67 CBOR self-verify)", () => {
+  it("galerina run ACCEPTS a jcs-signed manifest under GALERINA_PROFILE=production (#67 CBOR self-verify)", async () => {
     mkdirSync(join(isolated(), "build"), { recursive: true });
     const built = galerina("build", BENCH);
     assert.equal(built.code, 0, "build failed: " + built.stdout + built.stderr);
@@ -192,7 +177,15 @@ describe("CLI compatibility — galerina run", () => {
     assert.notEqual(untrusted.code, 0, "production must reject an automatically generated development key");
     assert.ok(untrusted.stderr.includes("FUNGI-MANIFEST-DEVELOPMENT-KEY"), untrusted.stderr);
 
-    pinTestRoot();
+    // An ephemeral development artifact can never become production authority.
+    // Create a separate root-signed artifact with an isolated in-memory test root.
+    const fixture = await installMemorySigner(isolated());
+    const rootBuild = galerinaEnv(fixture.env, "build", BENCH);
+    assert.equal(rootBuild.code, 0, "root-signed build failed: " + rootBuild.stdout + rootBuild.stderr);
+    const rootSig = JSON.parse(readFileSync(jsonPath, "utf8")).governanceSignature;
+    assert.equal(rootSig.keyId, fixture.keyId);
+    assert.equal(rootSig.canon, "jcs");
+    assert.equal(rootSig.ephemeralDevelopment, undefined);
     rmSync(jsonPath);
     const prod = galerinaEnv({ GALERINA_PROFILE: "production" }, "run", BENCH, "--invoke", "main");
     assert.equal(prod.code, 0, "production run of a jcs-signed manifest should succeed: " + prod.stderr);
@@ -334,7 +327,7 @@ describe("CLI compatibility — verify signature-required policy", () => {
     const jsonPath = join(isolated(), "build", "benchmark.lmanifest.json");
     assert.ok(existsSync(cborPath) && existsSync(jsonPath), "build must produce both manifest representations for this refusal control");
 
-    const signed = galerina("verify", BENCH);
+    const signed = galerina("verify", BENCH, "--dev-receipt", developmentReceipt(built));
     assert.equal(signed.code, 0, "dev verify of a signed manifest should pass: " + signed.stderr);
 
     // Mutate the authoritative CBOR as well as its inspection sidecar. Changing
