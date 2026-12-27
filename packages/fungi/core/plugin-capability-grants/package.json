@@ -1,0 +1,16 @@
+{
+  "name": "@galerina/plugin-capability-grants",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-trust root-controlled plugin import resolution and exact dependency-chain capability grants.",
+  "main": "./host/index.mjs",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "verify:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/plugin-capability-grants.test.mjs"
+  }
+}

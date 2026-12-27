@@ -6,6 +6,7 @@ import { validateCoreSyntaxSafety } from "../../core-compiler/host/syntax-safety
 import { checkI32OverflowRanges } from "../../core-compiler/host/i32-range.mjs";
 import { checkImmutableBindings } from "../../immutable-binding-integrity/host/index.mjs";
 import { checkVerifiedImports } from "../../verified-import-resolution/host/index.mjs";
+import { checkPluginCapabilityGrants } from "../../plugin-capability-grants/host/index.mjs";
 import { normalizeCapability, capabilityToBitmask } from "../../core-compiler/host/effect-policy.mjs";
 import { resolveGovernanceMode } from "../../core-compiler/host/governance-policy.mjs";
 import { parseTypeString, resolveTypeId } from "../../core-compiler/host/type-policy.mjs";
@@ -394,7 +395,9 @@ export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = 
   if (!Array.isArray(bindingDiagnostics)) refuse("GIR withheld because binding diagnostics are missing.");
   const importDiagnostics = checkVerifiedImports(ast, record.file ?? "input.fungi", { parse: reparse, structure: girStructureDiagnostic });
   if (!Array.isArray(importDiagnostics)) refuse("GIR withheld because import diagnostics are missing.");
-  const checkedBindings = [...bindingDiagnostics, ...importDiagnostics];
+  const pluginDiagnostics = checkPluginCapabilityGrants(ast, record.file ?? "input.fungi", { parse: reparse, structure: girStructureDiagnostic, ...(opts?.pluginPolicy ?? {}) });
+  if (!Array.isArray(pluginDiagnostics)) refuse("GIR withheld because plugin capability diagnostics are missing.");
+  const checkedBindings = [...bindingDiagnostics, ...importDiagnostics, ...pluginDiagnostics];
   const file = record.file ?? "input.fungi";
   let derived;
   let typeDiagnostics;

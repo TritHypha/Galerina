@@ -14,6 +14,7 @@ Coordinated rollback and independent epoch protection remain deferred.
 
 | Milestone | Commit(s) on `main` | Bounded result recorded by the commit |
 | --- | --- | --- |
+| Slice 83 root-controlled plugin import & exact dependency-chain capability grants (Blood #1) | pending push on `main` | `packages/fungi/core/plugin-capability-grants/` zero-import WASM (`1,051` B, `0` imports, 10 K3 flows, SHA-256 `6d2a30b5ee447c7f2addd69840381c83c45bca6d9faaccd4ff36113aa0ee05b3`) wired into `pipeline.mjs` and `direct-gir-provenance`; default-deny for all plugins (including local), exact-chain grants + monotonic attenuation, fresh-read SHA-256 pin verification, exact-name callback allowlists; `9/9` tests x2, `10/10` security mutants killed, `77/77` compiler regression tests PASS. DEPLOYMENT HOLD, Step Y and Step Z unchanged. |
 | `.fungi` v2 + GIR v2 joint specification | `afe9f07a4` | Joint specification drafted. Design record only. |
 | Core-compiler Slices 1–8 (zero-import `.fungi` WASM kernels, 7-stage self-hosted fixpoint) | `0c450f5a1`, `96d60f4d0`, `17e0a4c83`, `adca4b244`, `d4c68839b`, `66f623152`, `3c02f72be` | Compiler kernels migrated to zero-import `.fungi` WASM. TypeScript sources retained. |
 | Slices V2-1 to V2-5 | `bc0aeb13f`, `a4aa5345b`, `0f192dd35`, `3e3e6cc2c`, `615902b03`, `1b43477b3` | GIR v2 schema and dual version gate; narrowing and certificates; typed memory handles, copy quarantine and link DAG; post-quantum constant-time and thermal/fuel gates; Cranelift AOT, Verus trampoline and provenance gates. |

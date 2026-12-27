@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.plugin-capability-grants.v1",
+  "imports": 0,
+  "exports": [
+    "pcgExitK3",
+    "pcgAndK3",
+    "pcgDefaultDenyK3",
+    "pcgChainGrantK3",
+    "pcgCapabilityIntersectionK3",
+    "pcgDigestPinK3",
+    "pcgCallbackAllowlistK3",
+    "pcgGraphBoundsK3",
+    "pcgAliasK3",
+    "pcgUseCheckK3"
+  ],
+  "artifacts": {
+    "src/plugin_capability_grants.fungi": {
+      "bytes": 6252,
+      "sha256": "32580ec29696aa9926ec73c057a460c91f01af49f366536685c01e7e3a26c68d"
+    },
+    "wasm/plugin_capability_grants.wat": {
+      "bytes": 9328,
+      "sha256": "5a6c664213cac7c84e82954bf34cb1013f8ede7720eae11fc354e45bb0c25718"
+    },
+    "wasm/plugin_capability_grants.wasm": {
+      "bytes": 1051,
+      "sha256": "6d2a30b5ee447c7f2addd69840381c83c45bca6d9faaccd4ff36113aa0ee05b3"
+    }
+  }
+}

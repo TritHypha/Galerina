@@ -1,0 +1,205 @@
+@version 1
+
+/// Slice 83: Root-controlled plugin import resolution and exact dependency-chain
+/// capability grants (zero-trust default-deny for all plugins, including local ones).
+/// Kleene K3 verdicts: +1 ALLOW (verified), 0 UNKNOWN (withhold), -1 DENY (refuse).
+
+pure flow pcgExitK3(verdict: Int) -> Int
+contract {
+  intent { "Withhold compiler output for every verdict other than verified +1." }
+  effects {}
+}
+{
+  match verdict {
+      1 => return 1
+      _ => return -1
+  }
+}
+
+pure flow pcgAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Kleene K3 conjunction over the closed verdict set {-1, 0, +1}." }
+  effects {}
+}
+{
+  if left < -1 { return -1 }
+  if left > 1 { return -1 }
+  if right < -1 { return -1 }
+  if right > 1 { return -1 }
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left == 0 { return 0 }
+  if right == 0 { return 0 }
+  return 1
+}
+
+/// Zero-trust default-deny: no plugin (remote or local) receives any capability
+/// without an explicit grant from root authority.
+pure flow pcgDefaultDenyK3(explicitGrant: Int, rootAuthority: Int, localPkg: Int) -> Int
+contract {
+  intent { "Deny all capabilities by default for both remote and local plugins unless explicitly granted by root." }
+  effects {}
+}
+{
+  if localPkg < 0 { return -1 }
+  if localPkg > 1 { return -1 }
+  if rootAuthority != 1 { return -1 }
+  if explicitGrant == 1 { return 1 }
+  return -1
+}
+
+/// Exact dependency-chain capability grant gate with monotonic attenuation.
+/// depth: 1 for direct root->A plugin, 2..16 for transitive root->A->B->... chains.
+/// rootExactChainGrant: +1 granted for exact chain, 0 missing/unknown, -1 denied.
+/// parentEffectiveGrant: +1 parent holds capability, 0 unknown, -1 not held (required when depth >= 2).
+/// pluginRequested: 1 requested by plugin, 0 not requested (least privilege).
+/// explicitlyDenied: 1 explicitly denied, 0 not denied.
+pure flow pcgChainGrantK3(
+  depth: Int,
+  rootExactChainGrant: Int,
+  parentEffectiveGrant: Int,
+  pluginRequested: Int,
+  explicitlyDenied: Int
+) -> Int
+contract {
+  intent { "Permit a plugin capability only when requested, not denied, explicitly granted by root for the exact dependency chain, and monotonically attenuated from parent." }
+  effects {}
+}
+{
+  if depth < 1 { return -1 }
+  if depth > 16 { return -1 }
+  if explicitlyDenied == 1 { return -1 }
+  if explicitlyDenied != 0 { return -1 }
+  if pluginRequested != 1 { return -1 }
+  if rootExactChainGrant == -1 { return -1 }
+  if rootExactChainGrant == 0 { return 0 }
+  if rootExactChainGrant != 1 { return -1 }
+  if depth == 1 { return 1 }
+  if parentEffectiveGrant == 1 { return 1 }
+  if parentEffectiveGrant == 0 { return 0 }
+  return -1
+}
+
+/// Capability intersection gate: effective = rootGranted cap parentEffective cap pluginRequested minus denied.
+pure flow pcgCapabilityIntersectionK3(
+  rootGranted: Int,
+  parentEffective: Int,
+  pluginRequested: Int,
+  denied: Int
+) -> Int
+contract {
+  intent { "Compute exact K3 capability intersection with explicit-deny precedence." }
+  effects {}
+}
+{
+  if denied == 1 { return -1 }
+  if denied != 0 { return -1 }
+  if rootGranted == -1 { return -1 }
+  if parentEffective == -1 { return -1 }
+  if pluginRequested == -1 { return -1 }
+  if rootGranted == 0 { return 0 }
+  if parentEffective == 0 { return 0 }
+  if pluginRequested == 0 { return 0 }
+  if rootGranted != 1 { return -1 }
+  if parentEffective != 1 { return -1 }
+  if pluginRequested != 1 { return -1 }
+  return 1
+}
+
+/// Content-digest pinning gate: every plugin read must be fresh and match its pinned SHA-256.
+pure flow pcgDigestPinK3(
+  pinRequired: Int,
+  pinPresent: Int,
+  digestMatches: Int,
+  freshRead: Int
+) -> Int
+contract {
+  intent { "Verify plugin content digest on every fresh read and refuse mismatched or missing required pins." }
+  effects {}
+}
+{
+  if freshRead != 1 { return -1 }
+  if pinRequired < 0 { return -1 }
+  if pinRequired > 1 { return -1 }
+  if pinPresent == 1 {
+    if digestMatches == 1 { return 1 }
+    if digestMatches == 0 { return 0 }
+    return -1
+  }
+  if pinPresent == 0 {
+    if pinRequired == 1 { return -1 }
+    return 1
+  }
+  return -1
+}
+
+/// Exact-name callback allowlist gate: wildcards are always denied.
+pure flow pcgCallbackAllowlistK3(
+  callbackDeclared: Int,
+  exactNameMatched: Int,
+  wildcardUsed: Int,
+  rootAllowed: Int
+) -> Int
+contract {
+  intent { "Allow only exact-name callbacks explicitly allowlisted by root and deny all wildcards." }
+  effects {}
+}
+{
+  if wildcardUsed != 0 { return -1 }
+  if callbackDeclared == 0 { return 1 }
+  if callbackDeclared != 1 { return -1 }
+  if rootAllowed == -1 { return -1 }
+  if rootAllowed == 0 { return 0 }
+  if rootAllowed != 1 { return -1 }
+  if exactNameMatched == 1 { return 1 }
+  return -1
+}
+
+/// Plugin dependency graph bounds and cycle refusal.
+/// state: 0 unknown, 1 new plugin, 2 completed plugin (DAG reuse on another chain), 3 active (cycle).
+pure flow pcgGraphBoundsK3(state: Int, plugins: Int, depth: Int, totalBytes: Int) -> Int
+contract {
+  intent { "Refuse plugin import cycles and enforce bounded plugin count, chain depth, and total bytes." }
+  effects {}
+}
+{
+  if plugins < 0 { return -1 }
+  if plugins > 64 { return -1 }
+  if depth < 1 { return -1 }
+  if depth > 16 { return -1 }
+  if totalBytes < 0 { return -1 }
+  if totalBytes > 8388608 { return -1 }
+  match state {
+      0 => return 0
+      1 => return 1
+      2 => return 1
+      _ => return -1
+  }
+}
+
+/// Alias and placement validation for plugin imports.
+pure flow pcgAliasK3(validAlias: Int, duplicateAlias: Int, topLevel: Int) -> Int
+contract {
+  intent { "Require top-level plugin imports with valid, non-duplicate aliases." }
+  effects {}
+}
+{
+  if topLevel != 1 { return -1 }
+  if validAlias != 1 { return -1 }
+  if duplicateAlias != 0 { return -1 }
+  return 1
+}
+
+/// Per-use capability re-verification gate (never cached authorization).
+pure flow pcgUseCheckK3(capabilityInEffectiveSet: Int, revoked: Int, freshCheck: Int) -> Int
+contract {
+  intent { "Re-verify capability membership on every use without cached authorization." }
+  effects {}
+}
+{
+  if revoked != 0 { return -1 }
+  if freshCheck == 0 { return 0 }
+  if freshCheck != 1 { return -1 }
+  if capabilityInEffectiveSet == 1 { return 1 }
+  return -1
+}

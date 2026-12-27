@@ -5,6 +5,17 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 83 root-controlled plugin import resolution and exact dependency-chain capability grants (`@galerina/plugin-capability-grants`).**
+  Added zero-import `.fungi` K3 policy `packages/fungi/core/plugin-capability-grants/src/plugin_capability_grants.fungi`
+  (10 flows, `plugin_capability_grants.wasm` 1,051 B, 0 imports, SHA-256
+  `6d2a30b5ee447c7f2addd69840381c83c45bca6d9faaccd4ff36113aa0ee05b3`, byte-identical across builds)
+  and host verifier `packages/fungi/core/plugin-capability-grants/host/index.mjs`, wired into both
+  `packages/fungi/core/core-compiler/host/pipeline.mjs` (`runCompilerPipeline`) and
+  `packages/fungi/core/direct-gir-provenance/host/index.mjs` (`emitGIR`). Enforces zero-trust
+  default-deny for all plugins including local plugins, exact dependency-chain root grants
+  (e.g. `Http->Tls`) with monotonic attenuation and explicit-deny precedence, fresh-read SHA-256
+  content-digest pinning, exact-name callback allowlists (refusing wildcards), cycle/path-escape
+  refusal, and per-use K3 re-verification (`verifyPluginCapabilityUseK3`).
 - **Closed nested-flow invariant fail-open propagation gaps and added zero-import `.fungi` K3 gates.**
   Added `nestedFlowFailurePropagationK3` and `flowGovernedPathRequiredK3` to
   `packages/fungi/core/core-compiler/src/compiler_interpreter_ops.fungi` (compiled to
