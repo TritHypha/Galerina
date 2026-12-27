@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import os from "node:os";
@@ -1387,7 +1388,8 @@ test("17. Slice 104: ONE single shared Rust MemoryOwner serves wasm-hybrid, slid
   } finally {
     await owner.shutdown();
     assert.equal(owner.isClosed(), true);
-    assert.equal(owner.getNativeIpcCredentials(), null);
+    assert.equal(owner.getNativeIpcCredentials, undefined);
+    assert.equal(owner.spawnPinnedNativeCapMemProcess(["--cap-mem-session"]), null);
     if (prevEnv === undefined) delete process.env[SMH_TRUSTED_PUBKEY_ENV];
     else process.env[SMH_TRUSTED_PUBKEY_ENV] = prevEnv;
     if (prevSensorEnv === undefined) delete process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX;
@@ -1486,9 +1488,19 @@ test("18. Slice 104: Fail-closed when shared owner unavailable (zero fallback) &
   process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX = sensorPubHex;
 
   try {
+    const nativeAotBin = fileURLToPath(new URL("../../core/native-aot-backend/native/target/release/" + (process.platform === "win32" ? "galerina-native-aot.exe" : "galerina-native-aot"), import.meta.url));
     const fakeOwner = {
-      getNativeIpcCredentials() {
-        return { ipcAddr: impAddr, ipcTokenHex: "a".repeat(64) };
+      isClosed: () => false,
+      spawnPinnedNativeCapMemProcess(cliArgs) {
+        return spawn(nativeAotBin, cliArgs, {
+          stdio: ["pipe", "pipe", "pipe"],
+          windowsHide: true,
+          env: {
+            ...process.env,
+            GALERINA_MEMORY_OWNER_IPC_ADDR: impAddr,
+            GALERINA_MEMORY_OWNER_IPC_TOKEN: "a".repeat(64),
+          },
+        });
       },
     };
     const impRun = await executeVerifiedNativeCapMemFlow({
@@ -1760,5 +1772,138 @@ test("20. Slice 104: Secret-dependent memory addresses are rejected by ir.rs and
     else process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX = prevSensorEnv;
     if (prevUnsafe === undefined) delete process.env.GALERINA_ALLOW_UNSAFE_TEST_HELPERS;
     else process.env.GALERINA_ALLOW_UNSAFE_TEST_HELPERS = prevUnsafe;
+  }
+});
+
+test("21. Slice 105: IPC token is never exposed to JS, pinned spawn rejects bad args, and thermal monitoring fails closed on stale or missing readings/feeds", async () => {
+  const auth = makeEphemeralAuthority();
+  const sensorKeys = generateKeyPairSync("ed25519");
+  const sensorPubHex = sensorKeys.publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("hex");
+  const makeThermal = (tag, temp = 500, ageMs = 100, sampledOffsetMs = 0) => {
+    const base = {
+      schema: PASSIVE_THERMAL_READING_SCHEMA,
+      device_class: "cpu",
+      source: "linux-sysfs-thermal",
+      temp_tenths_c: temp,
+      sensor_age_ms: ageMs,
+      sampled_at_ms: Date.now() - sampledOffsetMs,
+      max_sensor_age_ms: 5000,
+      pause_tenths_c: 750,
+      hard_stop_tenths_c: 900,
+      nonce: "s105-therm-" + tag,
+      sensor_key_id: computeSensorKeyId(sensorKeys.publicKey),
+    };
+    const preimage = computePassiveThermalReadingPreimage(base);
+    return Object.freeze({
+      ...base,
+      reading_sha256: computePassiveThermalReadingDigest(base),
+      signature_ed25519: cryptoSign(null, Buffer.from(preimage, "utf8"), sensorKeys.privateKey).toString("base64"),
+    });
+  };
+
+  const src = [
+    "@version 1",
+    "pure flow secretWork(v: Int, expected: Int) -> Bool",
+    'contract { intent { "Secret work under fail-closed thermal supervision." } effects {} }',
+    "{ let h: Int = cap_alloc_secret(16) let w: Int = cap_write_i32(h, 0, v) let r: Int = cap_read_i32(h, 0) return r == expected }",
+  ].join("\n");
+  const pipeOut = await runCompilerPipeline(src, { file: "s105_therm.fungi", target: "gir" });
+  const rawGirV2 = upgradeGirV1ToV2(pipeOut.gir);
+  const girV2 = {
+    ...rawGirV2,
+    flows: rawGirV2.flows.map(f => ({
+      ...f,
+      blocks: f.blocks.map(b => (b.terminator?.kind === "return" ? { ...b, ops: [...b.ops, "gir.scrub"] } : b)),
+    })),
+  };
+  const verifiedUnit = mintNativeVerifiedUnit(girV2, "cranelift-aot");
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-s105-therm-"));
+  const staleFeedFile = path.join(tmpDir, "stale-feed.json");
+  const missingFeedFile = path.join(tmpDir, "does-not-exist-feed.json");
+
+  const prevEnv = process.env[SMH_TRUSTED_PUBKEY_ENV];
+  const prevSensorEnv = process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX;
+  process.env[SMH_TRUSTED_PUBKEY_ENV] = auth.publicKeyHex;
+  process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX = sensorPubHex;
+
+  const owner = await openSharedMemoryOwner({ ownerEpoch: 81n, programDigest: PROG_A });
+  let revSeq = 1n;
+  try {
+    // (a) IPC token is NEVER exposed to JavaScript!
+    assert.equal(owner.getNativeIpcCredentials, undefined);
+    assert.equal(Object.prototype.hasOwnProperty.call(owner, "ipcTokenHex"), false);
+    assert.throws(() => owner.spawnPinnedNativeCapMemProcess(["--not-cap-mem"]), /SMH_PINNED_NATIVE_CAP_MEM_ARG_REQUIRED/);
+    assert.throws(() => owner.spawnPinnedNativeCapMemProcess(["--cap-mem-session", "--trusted-authority-pubkey-hex", "00"]), /SMH_PINNED_NATIVE_CAP_MEM_FORBIDDEN_ARG/);
+
+    // (b) Stale pre-execution thermal reading -> 0 UNKNOWN withhold!
+    const stalePreRun = await executeVerifiedNativeCapMemFlow({
+      owner,
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "secretWork",
+      verifiedUnit,
+      vectors: [{ fuel: 200, args: [42, 42] }],
+      thermalReading: makeThermal("stale-pre", 500, 60000, 60000),
+      authorizeForSession() { throw new Error("SHOULD_NOT_REACH_GRANT"); },
+    });
+    assert.equal(stalePreRun.ok, false);
+    assert.equal(stalePreRun.verdict, 0);
+
+    // (c) Stale runtime --thermal-feed-file -> 0 UNKNOWN cooperative stop + verified M05 erasure!
+    fs.writeFileSync(staleFeedFile, JSON.stringify(makeThermal("stale-feed", 500, 60000, 60000)), "utf8");
+    const staleFeedRun = await executeVerifiedNativeCapMemFlow({
+      owner,
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "secretWork",
+      verifiedUnit,
+      vectors: [{ fuel: 200, args: [42, 42] }],
+      thermalReading: makeThermal("fresh-pre1", 500, 100, 0),
+      thermalFeedFile: staleFeedFile,
+      supervisorPollMs: 5,
+      authorizeForSession({ sessionNonce, codeSha256 }) {
+        return {
+          revocation: auth.signRevocation(sessionNonce, { revocationSeq: revSeq++, revocationEpoch: 81n, programDigest: codeSha256 }),
+          grant: auth.signGrant(sessionNonce, { grantId: 9301n, grantEpoch: 81n, programDigest: codeSha256 }),
+        };
+      },
+    });
+    assert.equal(staleFeedRun.ok, false);
+    assert.equal(staleFeedRun.verdict, 0);
+    assert.equal(staleFeedRun.cooperativeStopUsed, true);
+    assert.equal(staleFeedRun.eraseVerified, true);
+    assert.equal(staleFeedRun.liveSlots, 0);
+
+    // (d) Missing/unreadable runtime --thermal-feed-file -> 0 UNKNOWN cooperative stop + verified M05 erasure!
+    const missingFeedRun = await executeVerifiedNativeCapMemFlow({
+      owner,
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "secretWork",
+      verifiedUnit,
+      vectors: [{ fuel: 200, args: [42, 42] }],
+      thermalReading: makeThermal("fresh-pre2", 500, 100, 0),
+      thermalFeedFile: missingFeedFile,
+      supervisorPollMs: 5,
+      authorizeForSession({ sessionNonce, codeSha256 }) {
+        return {
+          revocation: auth.signRevocation(sessionNonce, { revocationSeq: revSeq++, revocationEpoch: 81n, programDigest: codeSha256 }),
+          grant: auth.signGrant(sessionNonce, { grantId: 9302n, grantEpoch: 81n, programDigest: codeSha256 }),
+        };
+      },
+    });
+    assert.equal(missingFeedRun.ok, false);
+    assert.equal(missingFeedRun.verdict, 0);
+    assert.equal(missingFeedRun.cooperativeStopUsed, true);
+    assert.equal(missingFeedRun.eraseVerified, true);
+    assert.equal(missingFeedRun.liveSlots, 0);
+  } finally {
+    await owner.shutdown();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    if (prevEnv === undefined) delete process.env[SMH_TRUSTED_PUBKEY_ENV];
+    else process.env[SMH_TRUSTED_PUBKEY_ENV] = prevEnv;
+    if (prevSensorEnv === undefined) delete process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX;
+    else process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX = prevSensorEnv;
   }
 });

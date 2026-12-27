@@ -59,7 +59,11 @@ export const SMH_BACKEND = Object.freeze({
 });
 
 export const SMH_WASM_URL = new URL("../wasm/secure_memory_handles.wasm", import.meta.url);
-export const SMH_NATIVE_BIN_URL = new URL(
+export const PINNED_NATIVE_AOT_BIN_URL = new URL(
+  "../../core/native-aot-backend/native/target/release/" + (process.platform === "win32" ? "galerina-native-aot.exe" : "galerina-native-aot"),
+  import.meta.url,
+);
+const SMH_NATIVE_BIN_URL = new URL(
   process.platform === "win32"
     ? "../native/target/release/galerina-memory-owner.exe"
     : "../native/target/release/galerina-memory-owner",
@@ -575,9 +579,31 @@ async function createSharedOwnerInternal({
       return closed;
     },
 
-    getNativeIpcCredentials() {
+    /**
+     * Slice 105: Confine the 256-bit OS-CSPRNG IPC token strictly inside the owner closure.
+     * Never exposes ipcTokenHex to JavaScript callers; spawns ONLY the pinned
+     * galerina-native-aot binary in --cap-mem-session mode with IPC env vars injected.
+     */
+    spawnPinnedNativeCapMemProcess(extraCliArgs = []) {
       if (closed) return null;
-      return Object.freeze({ ipcAddr, ipcTokenHex });
+      if (!Array.isArray(extraCliArgs) || extraCliArgs.length === 0 || extraCliArgs[0] !== "--cap-mem-session") {
+        throw new Error("SMH_PINNED_NATIVE_CAP_MEM_ARG_REQUIRED");
+      }
+      for (const arg of extraCliArgs) {
+        if (typeof arg !== "string" || arg === "--trusted-authority-pubkey-hex") {
+          throw new Error("SMH_PINNED_NATIVE_CAP_MEM_FORBIDDEN_ARG");
+        }
+      }
+      const pinnedBinPath = fileURLToPath(PINNED_NATIVE_AOT_BIN_URL);
+      return spawn(pinnedBinPath, extraCliArgs, {
+        stdio: ["pipe", "pipe", "pipe"],
+        windowsHide: true,
+        env: {
+          ...process.env,
+          GALERINA_MEMORY_OWNER_IPC_ADDR: ipcAddr,
+          GALERINA_MEMORY_OWNER_IPC_TOKEN: ipcTokenHex,
+        },
+      });
     },
 
     async stats() {

@@ -12,8 +12,9 @@ use crate::ir::{is_valid_hex_len, parse_module, validate_module};
 use crate::thermal::{verify_passive_thermal_reading, TrustedThermalConfig};
 use crate::trampoline::run_native_code_wx_with_hostcall;
 use galerina_memory_owner::{
-    compute_ipc_auth_mac, constant_time_eq_str, generate_os_session_nonce, scrub_bytes,
-    SignedGrant, SignedRevocationSnapshot, K3_ALLOW, K3_DENY, K3_UNKNOWN,
+    compute_ipc_auth_mac, constant_time_eq_str, derive_ipc_session_key, format_ipc_frame,
+    generate_os_session_nonce, scrub_bytes, verify_ipc_frame, SignedGrant,
+    SignedRevocationSnapshot, K3_ALLOW, K3_DENY, K3_UNKNOWN,
 };
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -129,6 +130,15 @@ struct SharedOwnerIpcClient {
     addr: String,
     reader: BufReader<TcpStream>,
     writer: TcpStream,
+    session_key: [u8; 32],
+    c2s_seq: u64,
+    s2c_seq: u64,
+}
+
+impl Drop for SharedOwnerIpcClient {
+    fn drop(&mut self) {
+        scrub_bytes(&mut self.session_key);
+    }
 }
 
 impl SharedOwnerIpcClient {
@@ -150,6 +160,9 @@ impl SharedOwnerIpcClient {
             addr: addr.to_string(),
             reader: BufReader::new(stream),
             writer,
+            session_key: [0u8; 32],
+            c2s_seq: 1,
+            s2c_seq: 1,
         };
 
         // Step 1: Send fresh OS-CSPRNG client nonce (token NEVER sent in plaintext)
@@ -183,7 +196,38 @@ impl SharedOwnerIpcClient {
         if o_k3 != 1 || o_reason != "IPC_AUTH_OK" {
             return Err((-1, "IPC_CLIENT_AUTH_FAILED".to_string()));
         }
+        client.session_key = derive_ipc_session_key(token, &client_nonce, server_nonce);
         Ok(client)
+    }
+
+    /// Send an authenticated c2s frame (HMAC-SHA256 + monotonic seq) and verify the s2c response frame.
+    fn send_authenticated_cmd(&mut self, payload: &str) -> Result<Value, (i32, String)> {
+        let mut frame = format_ipc_frame(&self.session_key, "c2s", self.c2s_seq, payload);
+        self.c2s_seq = self.c2s_seq.saturating_add(1);
+        let write_ok = writeln!(self.writer, "{}", frame).is_ok() && self.writer.flush().is_ok();
+        scrub_string(&mut frame);
+        if !write_ok {
+            return Err((-1, "SHARED_MEMORY_OWNER_IPC_IO_ERROR".to_string()));
+        }
+        let mut resp = String::new();
+        match self.reader.read_line(&mut resp) {
+            Ok(0) | Err(_) => {
+                scrub_string(&mut resp);
+                Err((-1, "SHARED_MEMORY_OWNER_IPC_DISCONNECTED".to_string()))
+            }
+            Ok(_) => {
+                let parsed = match verify_ipc_frame(&self.session_key, "s2c", self.s2c_seq, resp.trim()) {
+                    Ok(inner_json) => {
+                        self.s2c_seq = self.s2c_seq.saturating_add(1);
+                        serde_json::from_str::<Value>(inner_json)
+                            .map_err(|_| (-1, "SHARED_MEMORY_OWNER_IPC_MALFORMED_JSON".to_string()))
+                    }
+                    Err(reason) => Err((-1, reason.to_string())),
+                };
+                scrub_string(&mut resp);
+                parsed
+            }
+        }
     }
 
     fn send_raw_line(&mut self, line: &str) -> Result<Value, (i32, String)> {
@@ -246,7 +290,7 @@ pub extern "C" fn galerina_cap_mem_hostcall(op: i64, a0: i64, a1: i64, a2: i64) 
                     return pack_hostcall_k3(K3_DENY, 0);
                 }
                 let cmd = format!("ALLOC\t{}\t{}", a0 as usize, grant_tsv);
-                match ctx.ipc.send_raw_line(&cmd) {
+                match ctx.ipc.send_authenticated_cmd(&cmd) {
                     Ok(resp) => {
                         let k3 = resp.get("k3").and_then(|v| v.as_i64()).unwrap_or(-1) as i8;
                         let reason = resp.get("reason").and_then(|v| v.as_str()).unwrap_or("IPC_ERR");
@@ -281,7 +325,7 @@ pub extern "C" fn galerina_cap_mem_hostcall(op: i64, a0: i64, a1: i64, a2: i64) 
                     a0 as u64, ctx.owner_epoch, a1 as usize, hex_data, grant_tsv
                 );
                 scrub_string(&mut hex_data);
-                let res = ctx.ipc.send_raw_line(&cmd);
+                let res = ctx.ipc.send_authenticated_cmd(&cmd);
                 scrub_string(&mut cmd);
                 match res {
                     Ok(resp) => {
@@ -309,7 +353,7 @@ pub extern "C" fn galerina_cap_mem_hostcall(op: i64, a0: i64, a1: i64, a2: i64) 
                     "READ\t{}\t{}\t{}\t4\t{}",
                     a0 as u64, ctx.owner_epoch, a1 as usize, grant_tsv
                 );
-                match ctx.ipc.send_raw_line(&cmd) {
+                match ctx.ipc.send_authenticated_cmd(&cmd) {
                     Ok(resp) => {
                         let k3 = resp.get("k3").and_then(|v| v.as_i64()).unwrap_or(-1) as i8;
                         let reason = resp.get("reason").and_then(|v| v.as_str()).unwrap_or("IPC_ERR");
@@ -340,7 +384,7 @@ pub extern "C" fn galerina_cap_mem_hostcall(op: i64, a0: i64, a1: i64, a2: i64) 
                     return pack_hostcall_k3(K3_DENY, 0);
                 }
                 let cmd = format!("FREE\t{}\t{}\t{}", a0 as u64, ctx.owner_epoch, grant_tsv);
-                match ctx.ipc.send_raw_line(&cmd) {
+                match ctx.ipc.send_authenticated_cmd(&cmd) {
                     Ok(resp) => {
                         let k3 = resp.get("k3").and_then(|v| v.as_i64()).unwrap_or(-1) as i8;
                         let reason = resp.get("reason").and_then(|v| v.as_str()).unwrap_or("IPC_ERR");
@@ -610,7 +654,7 @@ pub fn run_cap_mem_session_cli(
     }
 
     // Begin session on the SINGLE shared Rust MemoryOwner bound to THIS compiled code_sha256!
-    let begin_resp = match ipc.send_raw_line(&format!("BEGIN_SESSION_FOR_PROGRAM\t{}", compiled.code_sha256)) {
+    let begin_resp = match ipc.send_authenticated_cmd(&format!("BEGIN_SESSION_FOR_PROGRAM\t{}", compiled.code_sha256)) {
         Ok(v) => v,
         Err((k3, r)) => {
             emit_json(&json!({ "ok": false, "k3_verdict": k3, "error": r }));
@@ -647,7 +691,7 @@ pub fn run_cap_mem_session_cli(
     let auth_line = match lines.next() {
         Some(Ok(l)) => l,
         _ => {
-            let end = ipc.send_raw_line(&format!("END_SESSION\t{}", session_nonce)).ok();
+            let end = ipc.send_authenticated_cmd(&format!("END_SESSION\t{}", session_nonce)).ok();
             let ev = end.as_ref().and_then(|v| v.get("erase_verified")).and_then(|v| v.as_bool()).unwrap_or(false);
             emit_json(&json!({ "ok": false, "k3_verdict": -1, "error": "MISSING_STEP2_AUTH", "erase_verified": ev }));
             return 1;
@@ -656,7 +700,7 @@ pub fn run_cap_mem_session_cli(
     let auth_val: Value = match serde_json::from_str(&auth_line) {
         Ok(v) => v,
         Err(e) => {
-            let end = ipc.send_raw_line(&format!("END_SESSION\t{}", session_nonce)).ok();
+            let end = ipc.send_authenticated_cmd(&format!("END_SESSION\t{}", session_nonce)).ok();
             let ev = end.as_ref().and_then(|v| v.get("erase_verified")).and_then(|v| v.as_bool()).unwrap_or(false);
             emit_json(&json!({ "ok": false, "k3_verdict": -1, "error": format!("STEP2_JSON_ERROR: {}", e), "erase_verified": ev }));
             return 1;
@@ -665,7 +709,7 @@ pub fn run_cap_mem_session_cli(
     let rev = match auth_val.get("revocation").ok_or("missing revocation".to_string()).and_then(parse_rev_from_json) {
         Ok(r) => r,
         Err(e) => {
-            let end = ipc.send_raw_line(&format!("END_SESSION\t{}", session_nonce)).ok();
+            let end = ipc.send_authenticated_cmd(&format!("END_SESSION\t{}", session_nonce)).ok();
             let ev = end.as_ref().and_then(|v| v.get("erase_verified")).and_then(|v| v.as_bool()).unwrap_or(false);
             emit_json(&json!({ "ok": false, "k3_verdict": -1, "error": e, "erase_verified": ev }));
             return 1;
@@ -674,7 +718,7 @@ pub fn run_cap_mem_session_cli(
     let grant = match auth_val.get("grant").ok_or("missing grant".to_string()).and_then(parse_grant_from_json) {
         Ok(g) => g,
         Err(e) => {
-            let end = ipc.send_raw_line(&format!("END_SESSION\t{}", session_nonce)).ok();
+            let end = ipc.send_authenticated_cmd(&format!("END_SESSION\t{}", session_nonce)).ok();
             let ev = end.as_ref().and_then(|v| v.get("erase_verified")).and_then(|v| v.as_bool()).unwrap_or(false);
             emit_json(&json!({ "ok": false, "k3_verdict": -1, "error": e, "erase_verified": ev }));
             return 1;
@@ -682,17 +726,17 @@ pub fn run_cap_mem_session_cli(
     };
 
     // Sync signed revocation snapshot on the SINGLE shared Rust MemoryOwner
-    let sync_resp = match ipc.send_raw_line(&format_rev_tsv(&rev)) {
+    let sync_resp = match ipc.send_authenticated_cmd(&format_rev_tsv(&rev)) {
         Ok(v) => v,
         Err((k3, r)) => {
-            let _ = ipc.send_raw_line(&format!("END_SESSION\t{}", session_nonce));
+            let _ = ipc.send_authenticated_cmd(&format!("END_SESSION\t{}", session_nonce));
             emit_json(&json!({ "ok": false, "k3_verdict": k3, "error": r }));
             return 1;
         }
     };
     let sync_k3 = sync_resp.get("k3").and_then(|v| v.as_i64()).unwrap_or(-1);
     if sync_k3 != 1 {
-        let end = ipc.send_raw_line(&format!("END_SESSION\t{}", session_nonce)).ok();
+        let end = ipc.send_authenticated_cmd(&format!("END_SESSION\t{}", session_nonce)).ok();
         let ev = end.as_ref().and_then(|v| v.get("erase_verified")).and_then(|v| v.as_bool()).unwrap_or(false);
         let eb = end.as_ref().and_then(|v| v.get("erased_bytes")).and_then(|v| v.as_u64()).unwrap_or(0);
         emit_json(&json!({
@@ -853,18 +897,47 @@ pub fn run_cap_mem_session_cli(
     let _ = mon_handle.join();
     let total_polls = supervisor_polls.load(Ordering::SeqCst);
 
-    // Post-execution passive thermal check (same default policy as compile_and_run)
+    // Slice 105: Honor ANY supervisor stop detected up through monitor thread join (even after the last vector!)
+    if stop_requested.load(Ordering::SeqCst) {
+        stopped_during_execution = true;
+        let sv = stop_verdict.load(Ordering::SeqCst);
+        overall_k3 = if sv == 0 { K3_UNKNOWN } else { K3_DENY };
+        overall_error = stop_reason
+            .lock()
+            .ok()
+            .and_then(|g| g.clone())
+            .or_else(|| Some("RUNTIME_THERMAL_COOPERATIVE_STOP".to_string()));
+    }
+
+    // Post-execution passive thermal check: when --thermal-feed-file is configured, NEVER fall back
+    // to the initial thermal_reading if the feed file is missing, unreadable, or unparseable!
     if overall_k3 == K3_ALLOW {
-        let post_sample: Option<Value> = sup_opts
-            .thermal_feed_file
-            .as_ref()
-            .and_then(|ff| fs::read_to_string(ff).ok())
-            .and_then(|raw| serde_json::from_str::<Value>(raw.trim()).ok())
-            .or_else(|| thermal_reading.cloned());
-        let (post_k3, post_reason) = check_thermal_sample(post_sample.as_ref(), thermal_config);
-        if post_k3 != 1 {
-            overall_k3 = if post_k3 == 0 { K3_UNKNOWN } else { K3_DENY };
-            overall_error = Some(format!("THERMAL_POSTCHECK_BLOCKED: {}", post_reason));
+        if let Some(ref ff) = sup_opts.thermal_feed_file {
+            match fs::read_to_string(ff) {
+                Ok(raw) => match serde_json::from_str::<Value>(raw.trim()) {
+                    Ok(sample) => {
+                        let (post_k3, post_reason) = check_thermal_sample(Some(&sample), thermal_config);
+                        if post_k3 != 1 {
+                            overall_k3 = if post_k3 == 0 { K3_UNKNOWN } else { K3_DENY };
+                            overall_error = Some(format!("THERMAL_POSTCHECK_BLOCKED: {}", post_reason));
+                        }
+                    }
+                    Err(_) => {
+                        overall_k3 = K3_UNKNOWN;
+                        overall_error = Some("THERMAL_POSTCHECK_FEED_UNPARSEABLE".to_string());
+                    }
+                },
+                Err(_) => {
+                    overall_k3 = K3_UNKNOWN;
+                    overall_error = Some("THERMAL_POSTCHECK_FEED_UNREADABLE".to_string());
+                }
+            }
+        } else {
+            let (post_k3, post_reason) = check_thermal_sample(thermal_reading, thermal_config);
+            if post_k3 != 1 {
+                overall_k3 = if post_k3 == 0 { K3_UNKNOWN } else { K3_DENY };
+                overall_error = Some(format!("THERMAL_POSTCHECK_BLOCKED: {}", post_reason));
+            }
         }
     }
 
@@ -872,8 +945,8 @@ pub fn run_cap_mem_session_cli(
     let ctx = ACTIVE_MEM_CTX.with(|cell| cell.borrow_mut().take());
     let (ops_executed, last_refusal, erase_verified, erased_bytes, live_slots) = match ctx {
         Some(mut c) => {
-            let end_resp = c.ipc.send_raw_line(&format!("END_SESSION\t{}", session_nonce)).ok();
-            let stats_resp = c.ipc.send_raw_line("STATS").ok();
+            let end_resp = c.ipc.send_authenticated_cmd(&format!("END_SESSION\t{}", session_nonce)).ok();
+            let stats_resp = c.ipc.send_authenticated_cmd("STATS").ok();
             let ev = end_resp.as_ref().and_then(|v| v.get("erase_verified")).and_then(|v| v.as_bool()).unwrap_or(false);
             let eb = end_resp.as_ref().and_then(|v| v.get("erased_bytes")).and_then(|v| v.as_u64()).unwrap_or(0);
             let ls = stats_resp.as_ref().and_then(|v| v.get("live_slots")).and_then(|v| v.as_u64()).unwrap_or(1);

@@ -195,26 +195,117 @@ pub fn scrub_bytes(buf: &mut [u8]) {
     std::hint::black_box(buf);
 }
 
-/// Compute a domain-separated SHA-256 mutual-authentication MAC for loopback IPC.
-/// Neither side ever sends `ipc_token` in plaintext over the socket.
-pub fn compute_ipc_auth_mac(role: &str, ipc_token: &str, client_nonce: &str, server_nonce: &str) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(b"galerina.memory-owner.ipc-mutual-auth.v1|");
-    hasher.update(role.as_bytes());
-    hasher.update(b"|");
-    hasher.update(ipc_token.as_bytes());
-    hasher.update(b"|");
-    hasher.update(client_nonce.as_bytes());
-    hasher.update(b"|");
-    hasher.update(server_nonce.as_bytes());
-    let digest = hasher.finalize();
+fn bytes_to_lower_hex(bytes: &[u8]) -> String {
     const HEX: &[u8; 16] = b"0123456789abcdef";
-    let mut out = String::with_capacity(64);
-    for &b in digest.iter() {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for &b in bytes {
         out.push(HEX[(b >> 4) as usize] as char);
         out.push(HEX[(b & 0x0f) as usize] as char);
     }
     out
+}
+
+/// Standard RFC 2104 HMAC-SHA256 (pure safe Rust, scrubs key pads before return).
+pub fn hmac_sha256_bytes(key: &[u8], message: &[u8]) -> [u8; 32] {
+    const BLOCK: usize = 64;
+    let mut key_block = [0u8; BLOCK];
+    if key.len() > BLOCK {
+        let hashed = Sha256::digest(key);
+        key_block[..32].copy_from_slice(&hashed);
+    } else {
+        key_block[..key.len()].copy_from_slice(key);
+    }
+    let mut ipad = [0x36u8; BLOCK];
+    let mut opad = [0x5cu8; BLOCK];
+    for i in 0..BLOCK {
+        ipad[i] ^= key_block[i];
+        opad[i] ^= key_block[i];
+    }
+    let mut inner = Sha256::new();
+    inner.update(&ipad);
+    inner.update(message);
+    let mut inner_hash = inner.finalize();
+
+    let mut outer = Sha256::new();
+    outer.update(&opad);
+    outer.update(&inner_hash);
+    let outer_hash = outer.finalize();
+
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&outer_hash);
+    scrub_bytes(&mut key_block);
+    scrub_bytes(&mut ipad);
+    scrub_bytes(&mut opad);
+    scrub_bytes(&mut inner_hash);
+    out
+}
+
+pub fn hmac_sha256_hex(key: &[u8], message: &[u8]) -> String {
+    let mut mac = hmac_sha256_bytes(key, message);
+    let hex = bytes_to_lower_hex(&mac);
+    scrub_bytes(&mut mac);
+    hex
+}
+
+/// Compute a domain-separated RFC 2104 HMAC-SHA256 mutual-authentication MAC for loopback IPC.
+/// Neither side ever sends `ipc_token` in plaintext over the socket.
+pub fn compute_ipc_auth_mac(role: &str, ipc_token: &str, client_nonce: &str, server_nonce: &str) -> String {
+    let msg = format!(
+        "galerina.memory-owner.ipc-mutual-auth.v2|{}|{}|{}",
+        role, client_nonce, server_nonce
+    );
+    hmac_sha256_hex(ipc_token.as_bytes(), msg.as_bytes())
+}
+
+/// Derive a per-connection 256-bit IPC session key bound to both handshake nonces via HMAC-SHA256.
+pub fn derive_ipc_session_key(ipc_token: &str, client_nonce: &str, server_nonce: &str) -> [u8; 32] {
+    let msg = format!(
+        "galerina.memory-owner.ipc-session-key.v1|{}|{}",
+        client_nonce, server_nonce
+    );
+    hmac_sha256_bytes(ipc_token.as_bytes(), msg.as_bytes())
+}
+
+/// Compute per-message RFC 2104 HMAC-SHA256 bound to direction ("c2s" or "s2c"), strict monotonic seq, and payload.
+pub fn compute_ipc_frame_mac(session_key: &[u8; 32], direction: &str, seq: u64, payload: &str) -> String {
+    let msg = format!(
+        "galerina.memory-owner.ipc-frame.v1|{}|{}|{}",
+        direction, seq, payload
+    );
+    hmac_sha256_hex(session_key, msg.as_bytes())
+}
+
+/// Format an authenticated loopback IPC frame: MSG\t<seq>\t<hmac_64hex>\t<payload>.
+pub fn format_ipc_frame(session_key: &[u8; 32], direction: &str, seq: u64, payload: &str) -> String {
+    let mac = compute_ipc_frame_mac(session_key, direction, seq, payload);
+    format!("MSG\t{}\t{}\t{}", seq, mac, payload)
+}
+
+/// Verify an authenticated loopback IPC frame against direction, expected monotonic seq, and HMAC-SHA256.
+/// Rejects unauthenticated frames, tampered payloads/MACs, replays, reordered frames, and direction reflection.
+pub fn verify_ipc_frame<'a>(
+    session_key: &[u8; 32],
+    direction: &str,
+    expected_seq: u64,
+    raw_line: &'a str,
+) -> Result<&'a str, &'static str> {
+    let mut it = raw_line.splitn(4, '\t');
+    let tag = it.next().ok_or("IPC_FRAME_MALFORMED")?;
+    let seq_str = it.next().ok_or("IPC_FRAME_MALFORMED")?;
+    let mac_hex = it.next().ok_or("IPC_FRAME_MALFORMED")?;
+    let payload = it.next().ok_or("IPC_FRAME_MALFORMED")?;
+    if tag != "MSG" || mac_hex.len() != 64 {
+        return Err("IPC_FRAME_MALFORMED");
+    }
+    let seq = seq_str.parse::<u64>().map_err(|_| "IPC_FRAME_BAD_SEQ")?;
+    if seq != expected_seq {
+        return Err("IPC_FRAME_REPLAY_OR_REORDER");
+    }
+    let expected_mac = compute_ipc_frame_mac(session_key, direction, seq, payload);
+    if !constant_time_eq_str(mac_hex, &expected_mac) {
+        return Err("IPC_FRAME_AUTH_FAILED");
+    }
+    Ok(payload)
 }
 
 pub fn constant_time_eq_str(a: &str, b: &str) -> bool {
@@ -1141,5 +1232,45 @@ mod tests {
         let end = owner.end_session(&n1);
         assert_eq!(end.erased_bytes, 16);
         assert!(end.erase_verified);
+    }
+
+    #[test]
+    fn rfc4231_hmac_sha256_test_vectors() {
+        // RFC 4231 Test Case 1
+        let k1 = [0x0bu8; 20];
+        let d1 = b"Hi There";
+        assert_eq!(
+            hmac_sha256_hex(&k1, d1),
+            "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"
+        );
+        // RFC 4231 Test Case 2
+        assert_eq!(
+            hmac_sha256_hex(b"Jefe", b"what do ya want for nothing?"),
+            "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+        );
+    }
+
+    #[test]
+    fn ipc_authenticated_frames_reject_tamper_replay_reorder_and_direction_swap() {
+        let mut sk = derive_ipc_session_key(
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "11111111111111111111111111111111",
+            "22222222222222222222222222222222",
+        );
+        let f1 = format_ipc_frame(&sk, "c2s", 1, "STATS");
+        assert_eq!(verify_ipc_frame(&sk, "c2s", 1, &f1), Ok("STATS"));
+        // Replay seq 1 when seq 2 expected -> rejected
+        assert_eq!(verify_ipc_frame(&sk, "c2s", 2, &f1), Err("IPC_FRAME_REPLAY_OR_REORDER"));
+        // Reorder: seq 3 when seq 2 expected -> rejected
+        let f3 = format_ipc_frame(&sk, "c2s", 3, "STATS");
+        assert_eq!(verify_ipc_frame(&sk, "c2s", 2, &f3), Err("IPC_FRAME_REPLAY_OR_REORDER"));
+        // Tamper payload -> rejected
+        let tampered = f1.replace("STATS", "STATX");
+        assert_eq!(verify_ipc_frame(&sk, "c2s", 1, &tampered), Err("IPC_FRAME_AUTH_FAILED"));
+        // Direction reflection (c2s frame replayed as s2c) -> rejected
+        assert_eq!(verify_ipc_frame(&sk, "s2c", 1, &f1), Err("IPC_FRAME_AUTH_FAILED"));
+        // Unauthenticated raw line -> rejected
+        assert_eq!(verify_ipc_frame(&sk, "c2s", 1, "STATS"), Err("IPC_FRAME_MALFORMED"));
+        scrub_bytes(&mut sk);
     }
 }

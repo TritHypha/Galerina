@@ -2656,15 +2656,12 @@ export async function executeVerifiedNativeCapMemFlow({
   if (typeof authorizeForSession !== "function") {
     throw new Error("NAB_CAP_MEM_AUTHORIZE_CALLBACK_REQUIRED");
   }
-  // Slice 104: REQUIRE the single shared Rust MemoryOwner — ZERO fallback to a separate owner!
-  const ipcCreds = owner && typeof owner.getNativeIpcCredentials === "function"
-    ? owner.getNativeIpcCredentials()
-    : null;
-  if (!ipcCreds || !ipcCreds.ipcAddr || !ipcCreds.ipcTokenHex) {
+  // Slice 105: REQUIRE the single shared Rust MemoryOwner — token never exposed to JS, ZERO fallback!
+  if (!owner || typeof owner.spawnPinnedNativeCapMemProcess !== "function" || (typeof owner.isClosed === "function" && owner.isClosed())) {
     return Object.freeze({
       ok: false,
       verdict: -1,
-      error: "SHARED_MEMORY_OWNER_REQUIRED: live shared MemoryOwner with IPC credentials is required (no fallback)",
+      error: "SHARED_MEMORY_OWNER_REQUIRED: live shared MemoryOwner is required (no fallback)",
       sharedOwnerIpc: false,
       eraseVerified: false,
       liveSlots: 0,
@@ -2683,7 +2680,6 @@ export async function executeVerifiedNativeCapMemFlow({
     });
   }
 
-  const binPath = getNativeBinaryPath();
   const cliArgs = ["--cap-mem-session"];
   if (sensorPublicKey) {
     cliArgs.push("--trusted-sensor-pubkey-hex", extractEd25519RawPubkeyHex(sensorPublicKey));
@@ -2698,15 +2694,17 @@ export async function executeVerifiedNativeCapMemFlow({
     cliArgs.push("--supervisor-poll-ms", String(supervisorPollMs));
   }
 
-  const child = spawn(binPath, cliArgs, {
-    stdio: ["pipe", "pipe", "pipe"],
-    windowsHide: true,
-    env: {
-      ...process.env,
-      GALERINA_MEMORY_OWNER_IPC_ADDR: ipcCreds.ipcAddr,
-      GALERINA_MEMORY_OWNER_IPC_TOKEN: ipcCreds.ipcTokenHex,
-    },
-  });
+  const child = owner.spawnPinnedNativeCapMemProcess(cliArgs);
+  if (!child) {
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      error: "SHARED_MEMORY_OWNER_REQUIRED: shared MemoryOwner is closed",
+      sharedOwnerIpc: false,
+      eraseVerified: false,
+      liveSlots: 0,
+    });
+  }
 
   const pending = [];
   const waiters = [];
