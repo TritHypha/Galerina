@@ -1,0 +1,29 @@
+{
+  "schema": "galerina.post-opt-gir-validator.v1",
+  "imports": 0,
+  "exports": [
+    "pogvExitK3",
+    "pogvAndK3",
+    "pogvWitnessKindK3",
+    "pogvStructuralPreservationK3",
+    "pogvSecurityInvariantPreservationK3",
+    "pogvWitnessSoundnessK3",
+    "pogvPostOptPairGateK3",
+    "pogvVerifiedUnitMintK3",
+    "pogvBackendAdmissionGateK3"
+  ],
+  "artifacts": {
+    "src/post_opt_gir_validator.fungi": {
+      "bytes": 6723,
+      "sha256": "a2efa635009fb47d86965e2e35e04141c60b1b199a27e38610d10db842f1c3e2"
+    },
+    "wasm/post_opt_gir_validator.wat": {
+      "bytes": 9192,
+      "sha256": "dcfffbf0a5d47c5170980ad36bcb9e972e0ec6654d7b9524354c9cbfda245d21"
+    },
+    "wasm/post_opt_gir_validator.wasm": {
+      "bytes": 937,
+      "sha256": "e996a6645171bee0bfca24947d5e91bb93ef60be7c53bf3758c72da9b6231610"
+    }
+  }
+}

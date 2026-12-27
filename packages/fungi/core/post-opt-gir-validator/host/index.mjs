@@ -1,0 +1,952 @@
+// host/index.mjs - Slice 85 always-on post-optimization GIR v2 rewrite validator
+// and unforgeable VerifiedUnit backend admission gate (Blood Recommendation #3).
+// Zero legacy-TS imports, 0 JS regexes, 0 JS Set/Map, pinned zero-import WASM.
+import crypto from "node:crypto";
+import fs from "node:fs";
+import { isProxy } from "node:util/types";
+
+export const POST_OPT_GIR_VALIDATOR_WASM_PIN = Object.freeze({
+  bytes: 937,
+  sha256: "e996a6645171bee0bfca24947d5e91bb93ef60be7c53bf3758c72da9b6231610",
+  imports: 0,
+});
+
+const PINS = Object.freeze({
+  "src/post_opt_gir_validator.fungi": "a2efa635009fb47d86965e2e35e04141c60b1b199a27e38610d10db842f1c3e2",
+  "wasm/post_opt_gir_validator.wat": "dcfffbf0a5d47c5170980ad36bcb9e972e0ec6654d7b9524354c9cbfda245d21",
+  "wasm/post_opt_gir_validator.wasm": POST_OPT_GIR_VALIDATOR_WASM_PIN.sha256,
+});
+
+export const VERIFIED_UNIT_SCHEMA = "galerina.gir-v2.verified-unit.v1";
+
+export const POST_OPT_WITNESS_KIND = Object.freeze({
+  UNKNOWN: 0,
+  SROA: 1,
+  JUMP_TO_MATCH: 2,
+  BYTE_LOAD_MERGE: 3,
+  INLINE: 4,
+  BRANCH_NARROWING: 5,
+  IDENTITY: 6,
+});
+
+const WITNESS_KIND_BY_NAME = Object.create(null);
+WITNESS_KIND_BY_NAME.sroa = POST_OPT_WITNESS_KIND.SROA;
+WITNESS_KIND_BY_NAME.jump_to_match = POST_OPT_WITNESS_KIND.JUMP_TO_MATCH;
+WITNESS_KIND_BY_NAME.byte_load_merge = POST_OPT_WITNESS_KIND.BYTE_LOAD_MERGE;
+WITNESS_KIND_BY_NAME.inline = POST_OPT_WITNESS_KIND.INLINE;
+WITNESS_KIND_BY_NAME.branch_narrowing = POST_OPT_WITNESS_KIND.BRANCH_NARROWING;
+WITNESS_KIND_BY_NAME.identity = POST_OPT_WITNESS_KIND.IDENTITY;
+export const POST_OPT_WITNESS_KIND_BY_NAME = Object.freeze(WITNESS_KIND_BY_NAME);
+
+export const VERIFIED_UNIT_BACKEND = Object.freeze({
+  UNKNOWN: 0,
+  WASM_STANDALONE: 1,
+  CRANELIFT_AOT: 2,
+  GIR: 3,
+  SLIDE: 4,
+  LYTH_WEAVER: 5,
+  INTERPRETER: 6,
+  CHECK_ONLY: 7,
+});
+
+const BACKEND_BY_NAME = Object.create(null);
+BACKEND_BY_NAME["wasm-standalone"] = VERIFIED_UNIT_BACKEND.WASM_STANDALONE;
+BACKEND_BY_NAME["cranelift-aot"] = VERIFIED_UNIT_BACKEND.CRANELIFT_AOT;
+BACKEND_BY_NAME.gir = VERIFIED_UNIT_BACKEND.GIR;
+BACKEND_BY_NAME.slide = VERIFIED_UNIT_BACKEND.SLIDE;
+BACKEND_BY_NAME["lyth-weaver"] = VERIFIED_UNIT_BACKEND.LYTH_WEAVER;
+BACKEND_BY_NAME.interpreter = VERIFIED_UNIT_BACKEND.INTERPRETER;
+BACKEND_BY_NAME["check-only"] = VERIFIED_UNIT_BACKEND.CHECK_ONLY;
+export const VERIFIED_UNIT_BACKEND_BY_NAME = Object.freeze(BACKEND_BY_NAME);
+
+const VALID_V2_FAMILIES = Object.create(null);
+VALID_V2_FAMILIES.region_cap = true;
+VALID_V2_FAMILIES.k3_control = true;
+VALID_V2_FAMILIES.refined_arith_bitops = true;
+VALID_V2_FAMILIES.ct_pq = true;
+VALID_V2_FAMILIES.budget_hw = true;
+VALID_V2_FAMILIES.simd_hw = true;
+VALID_V2_FAMILIES.link_table = true;
+
+const VALID_OWNERSHIP_STATES = Object.create(null);
+VALID_OWNERSHIP_STATES.maybe = true;
+VALID_OWNERSHIP_STATES.init = true;
+VALID_OWNERSHIP_STATES.uninit = true;
+VALID_OWNERSHIP_STATES.moved = true;
+
+// Per-process ephemeral HMAC key for unforgeable VerifiedUnit tokens.
+const PROCESS_UNIT_HMAC_KEY = crypto.randomBytes(32);
+
+function sha256Hex(bytesOrStr) {
+  return crypto.createHash("sha256").update(bytesOrStr).digest("hex");
+}
+
+function fail(reason) {
+  throw new Error("post-opt-gir-validator: " + reason);
+}
+
+function isPlainRecord(v) {
+  if (v === null || typeof v !== "object" || Array.isArray(v) || isProxy(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === Object.prototype || proto === null;
+}
+
+function isK3(v) {
+  return v === 1 || v === 0 || v === -1;
+}
+
+function isValidSha256Prefixed(s) {
+  if (typeof s !== "string" || !s.startsWith("sha256:") || s.length !== 71) return false;
+  for (let i = 7; i < 71; i++) {
+    const c = s.charCodeAt(i);
+    if (!((c >= 48 && c <= 57) || (c >= 97 && c <= 102))) return false;
+  }
+  return true;
+}
+
+function makeDiagnostic(code, message, file, severity = "error") {
+  return Object.freeze({
+    code,
+    severity,
+    message,
+    file: typeof file === "string" && file.length > 0 ? file : "input.fungi",
+  });
+}
+
+// --- Pinned zero-import WASM loader (no cached authorization) ---
+
+export function loadPostOptGirValidatorPolicy() {
+  const captured = Object.create(null);
+  const pinEntries = Object.entries(PINS);
+  for (let i = 0; i < pinEntries.length; i++) {
+    const [relPath, expectedSha] = pinEntries[i];
+    const url = new URL("../" + relPath, import.meta.url);
+    const bytes = fs.readFileSync(url);
+    if (sha256Hex(bytes) !== expectedSha) {
+      fail("artifact digest mismatch for " + relPath);
+    }
+    captured[relPath] = bytes;
+  }
+  const wasmBytes = captured["wasm/post_opt_gir_validator.wasm"];
+  if (wasmBytes.length !== POST_OPT_GIR_VALIDATOR_WASM_PIN.bytes) {
+    fail("wasm byte length mismatch");
+  }
+  if (!WebAssembly.validate(wasmBytes)) {
+    fail("wasm binary failed WebAssembly.validate");
+  }
+  const mod = new WebAssembly.Module(wasmBytes);
+  if (WebAssembly.Module.imports(mod).length !== 0) {
+    fail("wasm binary must have zero imports");
+  }
+  const inst = new WebAssembly.Instance(mod, {});
+  const exp = inst.exports;
+  const required = [
+    "pogvExitK3",
+    "pogvAndK3",
+    "pogvWitnessKindK3",
+    "pogvStructuralPreservationK3",
+    "pogvSecurityInvariantPreservationK3",
+    "pogvWitnessSoundnessK3",
+    "pogvPostOptPairGateK3",
+    "pogvVerifiedUnitMintK3",
+    "pogvBackendAdmissionGateK3",
+  ];
+  for (let i = 0; i < required.length; i++) {
+    if (typeof exp[required[i]] !== "function") {
+      fail("missing required WASM export " + required[i]);
+    }
+  }
+  return Object.freeze({
+    pogvExitK3: exp.pogvExitK3,
+    pogvAndK3: exp.pogvAndK3,
+    pogvWitnessKindK3: exp.pogvWitnessKindK3,
+    pogvStructuralPreservationK3: exp.pogvStructuralPreservationK3,
+    pogvSecurityInvariantPreservationK3: exp.pogvSecurityInvariantPreservationK3,
+    pogvWitnessSoundnessK3: exp.pogvWitnessSoundnessK3,
+    pogvPostOptPairGateK3: exp.pogvPostOptPairGateK3,
+    pogvVerifiedUnitMintK3: exp.pogvVerifiedUnitMintK3,
+    pogvBackendAdmissionGateK3: exp.pogvBackendAdmissionGateK3,
+  });
+}
+
+// --- Deterministic canonical hashing (0 regexes, 0 Set/Map) ---
+
+function isSnapshotIterable(v) {
+  return (
+    v !== null &&
+    typeof v === "object" &&
+    !Array.isArray(v) &&
+    typeof v[Symbol.iterator] === "function" &&
+    typeof v.get === "function" &&
+    typeof v.size === "number"
+  );
+}
+
+function canonicalizeValue(value) {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) {
+    const arr = [];
+    for (let i = 0; i < value.length; i++) {
+      arr.push(canonicalizeValue(value[i]));
+    }
+    return arr;
+  }
+  if (isSnapshotIterable(value)) {
+    const entries = [];
+    for (const pair of value) {
+      if (Array.isArray(pair) && pair.length >= 2) {
+        entries.push([String(pair[0]), canonicalizeValue(pair[1])]);
+      }
+    }
+    entries.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    const plain = {};
+    for (let i = 0; i < entries.length; i++) {
+      plain[entries[i][0]] = entries[i][1];
+    }
+    return plain;
+  }
+  const keys = Object.keys(value)
+    .filter((k) => value[k] !== undefined)
+    .sort();
+  const out = {};
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    out[k] = canonicalizeValue(value[k]);
+  }
+  return out;
+}
+
+export function computeCanonicalGirV2Digest(girV2) {
+  if (!girV2 || typeof girV2 !== "object" || Array.isArray(girV2) || isProxy(girV2)) {
+    return "";
+  }
+  const copy = canonicalizeValue(girV2);
+  delete copy.generatedAt;
+  delete copy.girHash;
+  if (Array.isArray(copy.linkTable)) {
+    copy.linkTable = [...copy.linkTable].sort((a, b) => {
+      const ka = String(a?.digest ?? a?.name ?? "");
+      const kb = String(b?.digest ?? b?.name ?? "");
+      return ka < kb ? -1 : ka > kb ? 1 : 0;
+    });
+  }
+  if (Array.isArray(copy.regions)) {
+    copy.regions = [...copy.regions].sort((a, b) => {
+      const ka = String(a?.id ?? a?.name ?? "");
+      const kb = String(b?.id ?? b?.name ?? "");
+      return ka < kb ? -1 : ka > kb ? 1 : 0;
+    });
+  }
+  return "sha256:" + sha256Hex(JSON.stringify(canonicalizeValue(copy)));
+}
+
+function canonicalDigest(obj) {
+  return "sha256:" + sha256Hex(JSON.stringify(canonicalizeValue(obj)));
+}
+
+// --- Built-in GIR v2 structural & budget invariant checks ---
+
+function validateV2NodeList(list) {
+  if (list === undefined) return 1;
+  if (!Array.isArray(list)) return -1;
+  for (let i = 0; i < list.length; i++) {
+    const n = list[i];
+    if (!n || typeof n !== "object" || Array.isArray(n) || isProxy(n)) return -1;
+    if (typeof n.family === "string" && !VALID_V2_FAMILIES[n.family]) return -1;
+    if (n.opcode !== undefined && (typeof n.opcode !== "string" || n.opcode.length === 0)) return -1;
+  }
+  return 1;
+}
+
+function validateBudgetObject(env) {
+  if (!env || typeof env !== "object" || Array.isArray(env) || isProxy(env)) return -1;
+  const numFields = [
+    "fuel",
+    "memBytes",
+    "tempResumeC",
+    "tempPauseC",
+    "tempHardStopC",
+    "cpuCapPct",
+    "telemetryMaxAgeMs",
+  ];
+  for (let i = 0; i < numFields.length; i++) {
+    const k = numFields[i];
+    const v = env[k];
+    if (typeof v !== "number" || !Number.isFinite(v) || !Number.isInteger(v) || v < 0) return -1;
+  }
+  if (env.tempResumeC > env.tempPauseC || env.tempPauseC > env.tempHardStopC) return -1;
+  if (env.cpuCapPct < 1 || env.cpuCapPct > 100) return -1;
+  return 1;
+}
+
+function validateGirV2BasicK3(gir) {
+  if (gir === undefined || gir === null) return 0;
+  if (typeof gir !== "object" || Array.isArray(gir) || isProxy(gir)) return -1;
+  if (gir.schemaVersion !== "fungi.gir.v2") return -1;
+  if (!Array.isArray(gir.flows) || !Array.isArray(gir.entryPoints)) return -1;
+  if (!Array.isArray(gir.regions) || !Array.isArray(gir.linkTable)) return -1;
+  if (validateBudgetObject(gir.budgetEnvelope) !== 1) return -1;
+  if (validateV2NodeList(gir.v2Nodes) !== 1) return -1;
+  for (let i = 0; i < gir.flows.length; i++) {
+    const f = gir.flows[i];
+    if (!f || typeof f !== "object" || Array.isArray(f) || isProxy(f)) return -1;
+    if (typeof f.name !== "string" || f.name.length === 0) return -1;
+    if (!f.effects || (f.effects.status !== "compliant" && f.effects.status !== "violation")) return -1;
+    if (validateV2NodeList(f.v2Nodes) !== 1) return -1;
+  }
+  return 1;
+}
+
+// --- Structural, signature, contract, effect, and CFG preservation ---
+
+function sameCanonical(a, b) {
+  return JSON.stringify(canonicalizeValue(a)) === JSON.stringify(canonicalizeValue(b));
+}
+
+function checkStructuralPreservation(before, after, witnesses, diagnostics, file) {
+  if (before.flows.length !== after.flows.length) {
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-001", "Post-opt GIR v2 changed flow count.", file));
+    return { sigMatchK3: -1, contractMatchK3: -1, effectMatchK3: -1, blockGraphK3: -1 };
+  }
+  if (!sameCanonical(before.entryPoints, after.entryPoints)) {
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-001", "Post-opt GIR v2 altered entryPoints.", file));
+    return { sigMatchK3: -1, contractMatchK3: 1, effectMatchK3: 1, blockGraphK3: 1 };
+  }
+
+  let sigMatchK3 = 1;
+  let contractMatchK3 = 1;
+  let effectMatchK3 = 1;
+  let blockGraphK3 = 1;
+
+  // Build lookup of flows that have jump_to_match or inline witnesses (allowed to adjust CFG blocks).
+  const cfgWitnessedFlows = Object.create(null);
+  if (Array.isArray(witnesses)) {
+    for (let i = 0; i < witnesses.length; i++) {
+      const w = witnesses[i];
+      if (w && (w.kind === "jump_to_match" || w.kind === "inline") && typeof w.flow === "string") {
+        cfgWitnessedFlows[w.flow] = true;
+      }
+    }
+  }
+
+  for (let i = 0; i < before.flows.length; i++) {
+    const fb = before.flows[i];
+    const fa = after.flows[i];
+    if (
+      fb.name !== fa.name ||
+      fb.qualifier !== fa.qualifier ||
+      fb.governancePosture !== fa.governancePosture ||
+      !sameCanonical(fb.params ?? [], fa.params ?? []) ||
+      !sameCanonical(fb.returnType ?? null, fa.returnType ?? null)
+    ) {
+      sigMatchK3 = -1;
+      diagnostics.push(
+        makeDiagnostic("FUNGI-OPT-001", "Post-opt GIR v2 altered flow signature or qualifier for " + fb.name + ".", file),
+      );
+    }
+
+    if (
+      !sameCanonical(fb.contracts ?? null, fa.contracts ?? null) ||
+      !sameCanonical(fb.preconditions ?? null, fa.preconditions ?? null) ||
+      !sameCanonical(fb.postconditions ?? null, fa.postconditions ?? null) ||
+      !sameCanonical(fb.invariants ?? null, fa.invariants ?? null)
+    ) {
+      contractMatchK3 = -1;
+      diagnostics.push(
+        makeDiagnostic("FUNGI-OPT-001", "Post-opt GIR v2 altered or dropped contracts for " + fb.name + ".", file),
+      );
+    }
+
+    if (
+      fb.allowedEffectsMask !== fa.allowedEffectsMask ||
+      !sameCanonical(fb.effects ?? null, fa.effects ?? null) ||
+      !sameCanonical(fb.capabilities ?? null, fa.capabilities ?? null)
+    ) {
+      effectMatchK3 = -1;
+      diagnostics.push(
+        makeDiagnostic("FUNGI-OPT-001", "Post-opt GIR v2 altered effect envelope or capabilities for " + fb.name + ".", file),
+      );
+    }
+
+    // Block/CFG preservation for flows carrying explicit basic blocks.
+    if (Array.isArray(fb.blocks) || Array.isArray(fa.blocks)) {
+      if (!Array.isArray(fb.blocks) || !Array.isArray(fa.blocks)) {
+        blockGraphK3 = -1;
+        diagnostics.push(makeDiagnostic("FUNGI-OPT-001", "Post-opt GIR v2 dropped or fabricated CFG blocks for " + fb.name + ".", file));
+      } else if (!cfgWitnessedFlows[fb.name]) {
+        if (fb.blocks.length !== fa.blocks.length) {
+          blockGraphK3 = -1;
+          diagnostics.push(makeDiagnostic("FUNGI-OPT-001", "Post-opt GIR v2 changed block count without CFG witness for " + fb.name + ".", file));
+        } else {
+          for (let b = 0; b < fb.blocks.length; b++) {
+            const tb = fb.blocks[b]?.terminator ?? null;
+            const ta = fa.blocks[b]?.terminator ?? null;
+            if (!sameCanonical(tb, ta)) {
+              blockGraphK3 = -1;
+              diagnostics.push(makeDiagnostic("FUNGI-OPT-001", "Post-opt GIR v2 altered block terminator without CFG witness for " + fb.name + ".", file));
+              break;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  return { sigMatchK3, contractMatchK3, effectMatchK3, blockGraphK3 };
+}
+
+// --- Security-invariant preservation (scrub, fuel, thermal, ct_pq, budget) ---
+
+function countSecurityGuards(gir) {
+  let scrub = 0;
+  let fuel = 0;
+  let thermal = 0;
+  let ct = 0;
+
+  const inspectNodes = (nodes) => {
+    if (!Array.isArray(nodes)) return;
+    for (let i = 0; i < nodes.length; i++) {
+      const n = nodes[i];
+      if (!n || typeof n !== "object") continue;
+      const fam = typeof n.family === "string" ? n.family.toLowerCase() : "";
+      const op = typeof n.opcode === "string" ? n.opcode.toLowerCase() : "";
+      if (op.includes("scrub") || op.includes("zeroize") || op.includes("region_free") || n.hasScrubOnAllExits === 1 || n.hasScrubOnAllExits === true) {
+        scrub += 1;
+      }
+      if (op.includes("fuel")) {
+        fuel += 1;
+      }
+      if (op.includes("thermal") || op.includes("temp")) {
+        thermal += 1;
+      }
+      if (fam === "ct_pq" || op.includes("ct_") || op.includes("const_time")) {
+        ct += 1;
+      }
+    }
+  };
+
+  const inspectGuardObj = (g) => {
+    if (!g || typeof g !== "object") return;
+    if (typeof g.scrub === "number" && Number.isInteger(g.scrub) && g.scrub >= 0) scrub += g.scrub;
+    else if (g.scrub === true) scrub += 1;
+    if (typeof g.fuel === "number" && Number.isInteger(g.fuel) && g.fuel >= 0) fuel += g.fuel;
+    else if (g.fuel === true) fuel += 1;
+    if (typeof g.thermal === "number" && Number.isInteger(g.thermal) && g.thermal >= 0) thermal += g.thermal;
+    else if (g.thermal === true) thermal += 1;
+    if (typeof g.constantTime === "number" && Number.isInteger(g.constantTime) && g.constantTime >= 0) ct += g.constantTime;
+    else if (g.constantTime === true) ct += 1;
+  };
+
+  inspectNodes(gir.v2Nodes);
+  inspectGuardObj(gir.securityGuards);
+  if (gir.scrubOnExit === true) scrub += 1;
+
+  if (Array.isArray(gir.flows)) {
+    for (let i = 0; i < gir.flows.length; i++) {
+      const f = gir.flows[i];
+      if (!f || typeof f !== "object") continue;
+      inspectNodes(f.v2Nodes);
+      inspectGuardObj(f.securityGuards);
+      if (f.scrubOnExit === true) scrub += 1;
+    }
+  }
+  return { scrub, fuel, thermal, ct };
+}
+
+function checkSecurityInvariants(before, after, diagnostics, file) {
+  const gb = countSecurityGuards(before);
+  const ga = countSecurityGuards(after);
+
+  let scrubPreservedK3 = 1;
+  let fuelPreservedK3 = 1;
+  let thermalPreservedK3 = 1;
+  let ctPreservedK3 = 1;
+  let budgetMonotoneK3 = 1;
+
+  if (ga.scrub < gb.scrub || (before.scrubOnExit === true && after.scrubOnExit === false)) {
+    scrubPreservedK3 = -1;
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-002", "Post-opt GIR v2 removed or weakened memory scrub guard.", file));
+  }
+  if (ga.fuel < gb.fuel) {
+    fuelPreservedK3 = -1;
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-002", "Post-opt GIR v2 removed or weakened fuel check guard.", file));
+  }
+  if (ga.thermal < gb.thermal) {
+    thermalPreservedK3 = -1;
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-002", "Post-opt GIR v2 removed or weakened thermal check guard.", file));
+  }
+  if (ga.ct < gb.ct) {
+    ctPreservedK3 = -1;
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-002", "Post-opt GIR v2 removed or weakened constant-time/PQ guard.", file));
+  }
+
+  const eb = before.budgetEnvelope;
+  const ea = after.budgetEnvelope;
+  if (
+    validateBudgetObject(eb) !== 1 ||
+    validateBudgetObject(ea) !== 1 ||
+    ea.fuel > eb.fuel ||
+    ea.memBytes > eb.memBytes ||
+    ea.tempResumeC > eb.tempResumeC ||
+    ea.tempPauseC > eb.tempPauseC ||
+    ea.tempHardStopC > eb.tempHardStopC ||
+    ea.cpuCapPct > eb.cpuCapPct ||
+    ea.telemetryMaxAgeMs > eb.telemetryMaxAgeMs
+  ) {
+    budgetMonotoneK3 = -1;
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-002", "Post-opt GIR v2 loosened hardware/thermal/fuel budgetEnvelope.", file));
+  }
+
+  return { scrubPreservedK3, fuelPreservedK3, thermalPreservedK3, ctPreservedK3, budgetMonotoneK3 };
+}
+
+// --- Witness soundness & ownership monotonicity ---
+
+function checkOwnershipMonotonicity(before, after, diagnostics, file) {
+  for (let i = 0; i < before.flows.length; i++) {
+    const ob = before.flows[i]?.ownership;
+    const oa = after.flows[i]?.ownership;
+    if (ob === undefined && oa === undefined) continue;
+    if (!isPlainRecord(ob) || !isPlainRecord(oa)) {
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Post-opt GIR v2 corrupted flow ownership map for " + before.flows[i].name + ".", file));
+      return -1;
+    }
+    const keys = Object.keys(ob);
+    for (let k = 0; k < keys.length; k++) {
+      const slot = keys[k];
+      const sb = ob[slot];
+      const sa = oa[slot];
+      if (!VALID_OWNERSHIP_STATES[sb] || !VALID_OWNERSHIP_STATES[sa]) {
+        diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Post-opt GIR v2 has invalid ownership state on slot " + slot + ".", file));
+        return -1;
+      }
+      if (sb === sa) continue;
+      if (sb === "maybe" && (sa === "init" || sa === "uninit")) continue;
+      diagnostics.push(
+        makeDiagnostic("FUNGI-OPT-003", "Post-opt GIR v2 violated monotonic ownership narrowing (" + sb + " -> " + sa + ") on slot " + slot + ".", file),
+      );
+      return -1;
+    }
+  }
+  return 1;
+}
+
+function checkWitnessSoundness(policy, before, after, beforeHash, afterHash, witnesses, diagnostics, file) {
+  const ownershipMonotoneK3 = checkOwnershipMonotonicity(before, after, diagnostics, file);
+  if (witnesses === undefined) {
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Post-opt GIR v2 rewrite witnesses are missing (K3 UNKNOWN).", file));
+    return {
+      witnessCount: 0,
+      kindValidK3: 0,
+      disjointTargetsK3: 0,
+      singlePassHomogeneousK3: 0,
+      residualUnwitnessedDiffs: beforeHash === afterHash ? 0 : 1,
+      ownershipMonotoneK3,
+    };
+  }
+  if (!Array.isArray(witnesses)) {
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Post-opt GIR v2 rewrite witnesses must be an array.", file));
+    return {
+      witnessCount: -1,
+      kindValidK3: -1,
+      disjointTargetsK3: -1,
+      singlePassHomogeneousK3: -1,
+      residualUnwitnessedDiffs: 1,
+      ownershipMonotoneK3,
+    };
+  }
+
+  if (witnesses.length === 0) {
+    const diffs = beforeHash === afterHash ? 0 : 1;
+    if (diffs > 0) {
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Post-opt GIR v2 mutated IR with zero rewrite witnesses.", file));
+    }
+    return {
+      witnessCount: 0,
+      kindValidK3: diffs === 0 ? 1 : -1,
+      disjointTargetsK3: 1,
+      singlePassHomogeneousK3: 1,
+      residualUnwitnessedDiffs: diffs,
+      ownershipMonotoneK3,
+    };
+  }
+
+  let kindValidK3 = 1;
+  let singlePassHomogeneousK3 = 1;
+  let disjointTargetsK3 = 1;
+  let firstKindCode = null;
+  const seenTargets = Object.create(null);
+  const witnessedFlows = Object.create(null);
+  let hasProgramScopeWitness = false;
+
+  for (let i = 0; i < witnesses.length; i++) {
+    const w = witnesses[i];
+    if (!isPlainRecord(w)) {
+      kindValidK3 = -1;
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Rewrite witness at index " + i + " is not a plain record.", file));
+      continue;
+    }
+    const kindCode =
+      typeof w.kind === "string" && Object.prototype.hasOwnProperty.call(WITNESS_KIND_BY_NAME, w.kind)
+        ? WITNESS_KIND_BY_NAME[w.kind]
+        : w.kind === undefined
+          ? 0
+          : -1;
+    const kv = policy.pogvWitnessKindK3(kindCode);
+    if (kv !== 1) {
+      kindValidK3 = policy.pogvAndK3(kindValidK3, kv);
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Unsupported or missing rewrite witness kind: " + String(w.kind) + ".", file));
+      continue;
+    }
+    if (firstKindCode === null) {
+      firstKindCode = kindCode;
+    } else if (kindCode !== firstKindCode) {
+      singlePassHomogeneousK3 = -1;
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Mixed rewrite witness kinds in a single optimization pass are refused.", file));
+    }
+
+    if (kindCode !== POST_OPT_WITNESS_KIND.IDENTITY) {
+      if (typeof w.flow !== "string" || w.flow.length === 0) {
+        if (w.scope === "program" && typeof w.site === "string" && w.site.length > 0) {
+          hasProgramScopeWitness = true;
+          const tk = "program::" + w.site;
+          if (seenTargets[tk]) {
+            disjointTargetsK3 = -1;
+            diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Overlapping program-scope rewrite witness target: " + tk + ".", file));
+          }
+          seenTargets[tk] = true;
+        } else {
+          kindValidK3 = -1;
+          diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Non-identity rewrite witness must name target flow and site.", file));
+        }
+      } else {
+        const site = w.site ?? w.slot ?? w.inst ?? w.block;
+        if (site === undefined || site === null || String(site).length === 0) {
+          kindValidK3 = -1;
+          diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Non-identity rewrite witness for flow " + w.flow + " is missing target site/slot/inst/block.", file));
+        } else {
+          const tk = w.flow + "::" + String(w.block ?? "*") + "::" + String(site);
+          if (seenTargets[tk]) {
+            disjointTargetsK3 = -1;
+            diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Overlapping rewrite witness target: " + tk + ".", file));
+          }
+          seenTargets[tk] = true;
+          witnessedFlows[w.flow] = true;
+        }
+      }
+    }
+  }
+
+  // Residual unwitnessed diffs check.
+  let residualUnwitnessedDiffs = 0;
+  if (firstKindCode === POST_OPT_WITNESS_KIND.IDENTITY) {
+    if (beforeHash !== afterHash) {
+      residualUnwitnessedDiffs += 1;
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-003", "Identity witness supplied but before/after GIR v2 digests differ.", file));
+    }
+  } else {
+    for (let i = 0; i < before.flows.length; i++) {
+      const fb = before.flows[i];
+      const fa = after.flows[i];
+      if (!sameCanonical(fb, fa) && !witnessedFlows[fb.name]) {
+        residualUnwitnessedDiffs += 1;
+        diagnostics.push(
+          makeDiagnostic("FUNGI-OPT-003", "Unwitnessed post-opt GIR v2 mutation in flow " + fb.name + ".", file),
+        );
+      }
+    }
+    const progBefore = {
+      v2Nodes: before.v2Nodes ?? [],
+      regions: before.regions ?? [],
+      linkTable: before.linkTable ?? [],
+      budgetEnvelope: before.budgetEnvelope ?? null,
+    };
+    const progAfter = {
+      v2Nodes: after.v2Nodes ?? [],
+      regions: after.regions ?? [],
+      linkTable: after.linkTable ?? [],
+      budgetEnvelope: after.budgetEnvelope ?? null,
+    };
+    if (!sameCanonical(progBefore, progAfter) && !hasProgramScopeWitness) {
+      // Allow budget tightening only when no other program table changed? No: any program-level mutation needs a witness!
+      residualUnwitnessedDiffs += 1;
+      diagnostics.push(
+        makeDiagnostic("FUNGI-OPT-003", "Unwitnessed program-level GIR v2 mutation (v2Nodes/regions/linkTable/budgetEnvelope).", file),
+      );
+    }
+  }
+
+  return {
+    witnessCount: witnesses.length,
+    kindValidK3,
+    disjointTargetsK3,
+    singlePassHomogeneousK3,
+    residualUnwitnessedDiffs,
+    ownershipMonotoneK3,
+  };
+}
+
+// --- Unforgeable VerifiedUnit HMAC signing & verification ---
+
+function computeUnitHmac(fields) {
+  const canonical = JSON.stringify({
+    schema: fields.schema,
+    beforeHash: fields.beforeHash,
+    afterHash: fields.afterHash,
+    witnessDigest: fields.witnessDigest,
+    backendTarget: fields.backendTarget,
+    postOptVerdict: fields.postOptVerdict,
+  });
+  return crypto.createHmac("sha256", PROCESS_UNIT_HMAC_KEY).update(canonical, "utf8").digest("hex");
+}
+
+function resolveBackendTargetCode(target) {
+  if (typeof target === "number" && Number.isInteger(target)) return target;
+  if (target === undefined || target === null || target === "") return 0;
+  if (typeof target === "string" && Object.prototype.hasOwnProperty.call(BACKEND_BY_NAME, target)) {
+    return BACKEND_BY_NAME[target];
+  }
+  return -1;
+}
+
+// --- Public API ---
+
+export function validatePostOptGirV2Rewrite(beforeGirV2, afterGirV2, witnesses, options = {}) {
+  const policy = loadPostOptGirValidatorPolicy();
+  const file = typeof options?.file === "string" && options.file.length > 0 ? options.file : "input.fungi";
+  const backendTarget = options?.backendTarget ?? "wasm-standalone";
+  const backendCode = resolveBackendTargetCode(backendTarget);
+  const diagnostics = [];
+
+  let beforeValidK3 = validateGirV2BasicK3(beforeGirV2);
+  let afterValidK3 = validateGirV2BasicK3(afterGirV2);
+  let reverifyAfterK3 = afterValidK3;
+
+  if (typeof options?.reverifyGirV2 === "function") {
+    try {
+      const rb = options.reverifyGirV2(beforeGirV2);
+      const ra = options.reverifyGirV2(afterGirV2);
+      beforeValidK3 = policy.pogvAndK3(beforeValidK3, isK3(rb) ? rb : -1);
+      afterValidK3 = policy.pogvAndK3(afterValidK3, isK3(ra) ? ra : -1);
+      reverifyAfterK3 = policy.pogvAndK3(reverifyAfterK3, isK3(ra) ? ra : -1);
+    } catch {
+      beforeValidK3 = -1;
+      afterValidK3 = -1;
+      reverifyAfterK3 = -1;
+    }
+  }
+
+  if (beforeValidK3 !== 1) {
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-001", "Pre-optimization GIR v2 failed structural invariant verification.", file));
+  }
+  if (afterValidK3 !== 1) {
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-001", "Post-optimization GIR v2 failed independent reverification.", file));
+  }
+
+  const beforeHash = beforeValidK3 === 1 ? computeCanonicalGirV2Digest(beforeGirV2) : "";
+  const afterHash = afterValidK3 === 1 ? computeCanonicalGirV2Digest(afterGirV2) : "";
+  const witnessDigest = Array.isArray(witnesses) ? canonicalDigest(witnesses) : "";
+
+  let structuralK3 = -1;
+  let securityK3 = -1;
+  let witnessK3 = -1;
+
+  if (beforeValidK3 === 1 && afterValidK3 === 1) {
+    const st = checkStructuralPreservation(beforeGirV2, afterGirV2, witnesses, diagnostics, file);
+    structuralK3 = policy.pogvStructuralPreservationK3(
+      beforeValidK3,
+      afterValidK3,
+      st.sigMatchK3,
+      st.contractMatchK3,
+      st.effectMatchK3,
+      st.blockGraphK3,
+    );
+
+    const sec = checkSecurityInvariants(beforeGirV2, afterGirV2, diagnostics, file);
+    securityK3 = policy.pogvSecurityInvariantPreservationK3(
+      sec.scrubPreservedK3,
+      sec.fuelPreservedK3,
+      sec.thermalPreservedK3,
+      sec.ctPreservedK3,
+      sec.budgetMonotoneK3,
+    );
+
+    const wit = checkWitnessSoundness(policy, beforeGirV2, afterGirV2, beforeHash, afterHash, witnesses, diagnostics, file);
+    witnessK3 = policy.pogvWitnessSoundnessK3(
+      wit.witnessCount,
+      wit.kindValidK3,
+      wit.disjointTargetsK3,
+      wit.singlePassHomogeneousK3,
+      wit.residualUnwitnessedDiffs,
+      wit.ownershipMonotoneK3,
+    );
+  } else {
+    structuralK3 = policy.pogvStructuralPreservationK3(beforeValidK3, afterValidK3, 0, 0, 0, 0);
+    securityK3 = beforeValidK3 === -1 || afterValidK3 === -1 ? -1 : 0;
+    witnessK3 = beforeValidK3 === -1 || afterValidK3 === -1 ? -1 : 0;
+  }
+
+  const pairVerdict = policy.pogvPostOptPairGateK3(structuralK3, securityK3, witnessK3, reverifyAfterK3);
+  const mintVerdict = policy.pogvVerifiedUnitMintK3(
+    pairVerdict,
+    isValidSha256Prefixed(beforeHash) ? 1 : (beforeValidK3 === 0 ? 0 : -1),
+    isValidSha256Prefixed(afterHash) ? 1 : (afterValidK3 === 0 ? 0 : -1),
+    isValidSha256Prefixed(witnessDigest) ? 1 : (witnesses === undefined ? 0 : -1),
+    backendCode,
+  );
+  if (backendCode < 0) {
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-004", "Unsupported backend target for VerifiedUnit: " + String(backendTarget) + ".", file));
+  }
+
+  const finalVerdict = policy.pogvAndK3(pairVerdict, mintVerdict);
+  const exit = policy.pogvExitK3(finalVerdict);
+  let verifiedUnit = null;
+
+  if (exit === 1) {
+    const baseFields = {
+      schema: VERIFIED_UNIT_SCHEMA,
+      beforeHash,
+      afterHash,
+      witnessDigest,
+      backendTarget: String(backendTarget),
+      postOptVerdict: 1,
+    };
+    const hmac = computeUnitHmac(baseFields);
+    verifiedUnit = Object.freeze({
+      ...baseFields,
+      hmac,
+    });
+  }
+
+  return Object.freeze({
+    ok: exit === 1,
+    verdict: finalVerdict,
+    exit,
+    beforeHash,
+    afterHash,
+    witnessDigest,
+    structuralK3,
+    securityK3,
+    witnessK3,
+    reverifyAfterK3,
+    diagnostics: Object.freeze(diagnostics),
+    verifiedUnit,
+  });
+}
+
+export function verifyBackendGirV2Unit(unit, options = {}) {
+  const policy = loadPostOptGirValidatorPolicy();
+  const file = typeof options?.file === "string" && options.file.length > 0 ? options.file : "input.fungi";
+  const expectedAfterHash = options?.expectedAfterHash;
+  const expectedBackendTarget = options?.expectedBackendTarget;
+  const diagnostics = [];
+
+  if (unit === undefined || unit === null) {
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-004", "Backend emission withheld: VerifiedUnit token is missing.", file));
+    const verdict = policy.pogvBackendAdmissionGateK3(0, 0, 0, 0, 0);
+    return Object.freeze({
+      ok: false,
+      verdict,
+      exit: policy.pogvExitK3(verdict),
+      diagnostics: Object.freeze(diagnostics),
+    });
+  }
+
+  if (!isPlainRecord(unit) || unit.schema !== VERIFIED_UNIT_SCHEMA || typeof unit.hmac !== "string" || unit.hmac.length !== 64) {
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-004", "Backend emission refused: malformed or forged VerifiedUnit token.", file));
+    const verdict = policy.pogvBackendAdmissionGateK3(1, -1, -1, -1, -1);
+    return Object.freeze({
+      ok: false,
+      verdict,
+      exit: policy.pogvExitK3(verdict),
+      diagnostics: Object.freeze(diagnostics),
+    });
+  }
+
+  let tokenAuthenticK3 = -1;
+  try {
+    const expectedHmac = computeUnitHmac({
+      schema: unit.schema,
+      beforeHash: unit.beforeHash,
+      afterHash: unit.afterHash,
+      witnessDigest: unit.witnessDigest,
+      backendTarget: unit.backendTarget,
+      postOptVerdict: unit.postOptVerdict,
+    });
+    const actualBuf = Buffer.from(unit.hmac, "hex");
+    const expectedBuf = Buffer.from(expectedHmac, "hex");
+    if (actualBuf.length === 32 && expectedBuf.length === 32 && crypto.timingSafeEqual(actualBuf, expectedBuf)) {
+      tokenAuthenticK3 = 1;
+    }
+  } catch {
+    tokenAuthenticK3 = -1;
+  }
+  if (tokenAuthenticK3 !== 1) {
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-004", "Backend emission refused: VerifiedUnit HMAC signature invalid (forged or tampered).", file));
+  }
+
+  let afterHashMatchK3 = 0;
+  if (expectedAfterHash !== undefined && expectedAfterHash !== "") {
+    if (isValidSha256Prefixed(expectedAfterHash) && unit.afterHash === expectedAfterHash) {
+      afterHashMatchK3 = 1;
+    } else {
+      afterHashMatchK3 = -1;
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-004", "Backend emission refused: VerifiedUnit afterHash does not match emitted GIR v2.", file));
+    }
+  } else {
+    afterHashMatchK3 = 0;
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-004", "Backend emission withheld: expectedAfterHash not provided.", file));
+  }
+
+  let targetMatchK3 = 0;
+  if (expectedBackendTarget !== undefined && expectedBackendTarget !== "") {
+    const expectedCode = resolveBackendTargetCode(expectedBackendTarget);
+    if (expectedCode >= 1 && unit.backendTarget === expectedBackendTarget) {
+      targetMatchK3 = 1;
+    } else {
+      targetMatchK3 = -1;
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-004", "Backend emission refused: VerifiedUnit backendTarget mismatch.", file));
+    }
+  } else {
+    targetMatchK3 = 0;
+    diagnostics.push(makeDiagnostic("FUNGI-OPT-004", "Backend emission withheld: expectedBackendTarget not provided.", file));
+  }
+
+  const postOptVerdictK3 = isK3(unit.postOptVerdict) ? unit.postOptVerdict : -1;
+  const verdict = policy.pogvBackendAdmissionGateK3(1, tokenAuthenticK3, afterHashMatchK3, targetMatchK3, postOptVerdictK3);
+  const exit = policy.pogvExitK3(verdict);
+
+  return Object.freeze({
+    ok: exit === 1,
+    verdict,
+    exit,
+    diagnostics: Object.freeze(diagnostics),
+  });
+}
+
+export function checkPostOptGirV2(pair, file = "input.fungi", options = {}) {
+  if (!pair || typeof pair !== "object" || Array.isArray(pair) || isProxy(pair)) {
+    const diag = makeDiagnostic("FUNGI-OPT-001", "Post-opt GIR v2 rewrite descriptor is missing or invalid.", file);
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      exit: -1,
+      diagnostics: Object.freeze([diag]),
+      verifiedUnit: null,
+      result: null,
+    });
+  }
+  const result = validatePostOptGirV2Rewrite(pair.before, pair.after, pair.witnesses, {
+    ...options,
+    file,
+    backendTarget: pair.backendTarget ?? options?.backendTarget ?? "wasm-standalone",
+  });
+  return Object.freeze({
+    ok: result.ok,
+    verdict: result.verdict,
+    exit: result.exit,
+    diagnostics: result.diagnostics,
+    verifiedUnit: result.verifiedUnit,
+    result,
+  });
+}

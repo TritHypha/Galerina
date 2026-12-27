@@ -595,6 +595,12 @@ export {
   validateDowngradeEligibilityK3,
   downgradeGirV2ToV1,
   computeGIRV2Hash,
+  POST_OPT_WITNESS_KIND,
+  VERIFIED_UNIT_BACKEND,
+  VERIFIED_UNIT_SCHEMA,
+  validatePostOptGirV2Rewrite,
+  verifyBackendGirV2Unit,
+  checkPostOptGirV2,
 } from "./gir-v2.mjs";
 
 // Slice V2-2 — FUNGI-INT-OVF-002 v2, Hygienic Locals, BitOps32/Slice.equals & Structured Loop Continue (WASM-backed)
@@ -693,6 +699,7 @@ export {
   validateTargetProfileK3,
   craneliftCodegenSafetyGateK3,
   buildClifLoweringPlan,
+  buildVerifiedClifLoweringPlan,
   marshalK3ExitCodeK3,
   verusTrampolineGateK3,
   provenanceAttestationGateK3,
@@ -700,6 +707,7 @@ export {
   differentialEquivalenceGateK3,
   combineAotAdmissionVerdictsK3,
   evaluateNativeAotAdmission,
+  evaluateVerifiedNativeAotAdmission,
 } from "./v2-aot-contract.mjs";
 
 // 2a Termination & Branch-Exit Proofs (WASM-backed)

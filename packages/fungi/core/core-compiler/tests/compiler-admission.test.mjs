@@ -258,6 +258,7 @@ function isolatedRoot() {
   fs.cpSync(path.resolve(ROOT, "..", "verified-import-resolution"), path.join(core, "verified-import-resolution"), { recursive: true });
   fs.cpSync(path.resolve(ROOT, "..", "plugin-capability-grants"), path.join(core, "plugin-capability-grants"), { recursive: true });
   fs.cpSync(path.resolve(ROOT, "..", "method-call-abi"), path.join(core, "method-call-abi"), { recursive: true });
+  fs.cpSync(path.resolve(ROOT, "..", "post-opt-gir-validator"), path.join(core, "post-opt-gir-validator"), { recursive: true });
   const build = path.join(dest, "wasm", "build-admission.mjs");
   const text = fs.readFileSync(build, "utf8");
   const legacy = ["..", "..", "..", "..", "..", ["packages", "ts"].join("-"), "galerina-core-compiler", "dist", "index.js"].join("/");

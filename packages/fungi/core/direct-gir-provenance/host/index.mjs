@@ -8,6 +8,7 @@ import { checkImmutableBindings } from "../../immutable-binding-integrity/host/i
 import { checkVerifiedImports } from "../../verified-import-resolution/host/index.mjs";
 import { checkPluginCapabilityGrants } from "../../plugin-capability-grants/host/index.mjs";
 import { checkMethodResolutionAndCallAbi } from "../../method-call-abi/host/index.mjs";
+import { checkPostOptGirV2, verifyBackendGirV2Unit } from "../../post-opt-gir-validator/host/index.mjs";
 import { normalizeCapability, capabilityToBitmask } from "../../core-compiler/host/effect-policy.mjs";
 import { resolveGovernanceMode } from "../../core-compiler/host/governance-policy.mjs";
 import { parseTypeString, resolveTypeId } from "../../core-compiler/host/type-policy.mjs";
@@ -400,7 +401,24 @@ export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = 
   if (!Array.isArray(pluginDiagnostics)) refuse("GIR withheld because plugin capability diagnostics are missing.");
   const callAbiDiagnostics = checkMethodResolutionAndCallAbi(ast, record.file ?? "input.fungi", opts?.callAbiPolicy ?? {});
   if (!Array.isArray(callAbiDiagnostics)) refuse("GIR withheld because method resolution and call ABI diagnostics are missing.");
-  const checkedBindings = [...bindingDiagnostics, ...importDiagnostics, ...pluginDiagnostics, ...callAbiDiagnostics];
+  const postOptDiagnostics = [];
+  if (opts?.postOptRewrite !== undefined) {
+    const postOpt = checkPostOptGirV2(opts.postOptRewrite, record.file ?? "input.fungi", { backendTarget: opts?.backendTarget ?? "gir" });
+    if (!postOpt || !postOpt.ok) {
+      postOptDiagnostics.push(...(postOpt?.diagnostics ?? [{ code: "FUNGI-OPT-001", severity: "error", message: "GIR withheld because post-optimization GIR v2 validation failed." }]));
+    }
+  }
+  if (opts?.verifiedUnit !== undefined) {
+    const unitCheck = verifyBackendGirV2Unit(opts.verifiedUnit, {
+      expectedAfterHash: opts?.expectedAfterHash,
+      expectedBackendTarget: opts?.backendTarget ?? "gir",
+      file: record.file ?? "input.fungi",
+    });
+    if (!unitCheck || !unitCheck.ok) {
+      postOptDiagnostics.push(...(unitCheck?.diagnostics ?? [{ code: "FUNGI-OPT-004", severity: "error", message: "GIR withheld because VerifiedUnit backend verification failed." }]));
+    }
+  }
+  const checkedBindings = [...bindingDiagnostics, ...importDiagnostics, ...pluginDiagnostics, ...callAbiDiagnostics, ...postOptDiagnostics];
   const file = record.file ?? "input.fungi";
   let derived;
   let typeDiagnostics;

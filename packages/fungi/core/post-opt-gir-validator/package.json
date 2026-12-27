@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/post-opt-gir-validator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-import .fungi WASM always-on post-optimization GIR v2 validator and VerifiedUnit backend admission gate (Slice 85, Blood #3)",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "check:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/post-opt-gir-validator.test.mjs"
+  }
+}

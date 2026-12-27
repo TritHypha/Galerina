@@ -20,6 +20,7 @@ import { checkMethodResolutionAndCallAbi } from "../../method-call-abi/host/inde
 import { checkI32OverflowRanges } from "./i32-range.mjs";
 import { flowShape } from "./governance-policy.mjs";
 import { emitGIR, computeGIRHash, validateGirProgramInvariantsK3 } from "./gir.mjs";
+import { upgradeGirV1ToV2, validateGirV2ProgramInvariantsK3, validatePostOptGirV2Rewrite, verifyBackendGirV2Unit } from "./gir-v2.mjs";
 import { girStructureDiagnostic, checkReturnTypes, deriveProgramEffects, buildEffectSummaries, checkFlowSignatures, checkGovernanceMode } from "../../direct-gir-provenance/host/index.mjs";
 import { diagnosticEmissionK3 } from "../../diagnostic-emission-gate/host/index.mjs";
 import { assembleWAT, validateWasmBinaryStructureK3, countWasmImports } from "./wasm-encode.mjs";
@@ -411,7 +412,47 @@ export async function runCompilerPipeline(source, options = {}) {
     girHash = computeGIRHash(girResult.gir);
     girValid = validateGirProgramInvariantsK3(girResult.gir);
   }
-  const girOk = !contractSetRefused && girValid === 1 && (girHash.length === 64 || (girHash.startsWith("sha256:") && girHash.length === 71));
+  let girOk = !contractSetRefused && girValid === 1 && (girHash.length === 64 || (girHash.startsWith("sha256:") && girHash.length === 71));
+  let postOptVerdict = girOk ? 0 : -1;
+  let verifiedUnit = null;
+  if (girOk) {
+    try {
+      const canonicalGirV2 = upgradeGirV1ToV2(girResult.gir);
+      const optSpec = options?.postOptRewrite;
+      const beforeV2 = optSpec && optSpec.before !== undefined ? optSpec.before : canonicalGirV2;
+      const afterV2 = optSpec && optSpec.after !== undefined ? optSpec.after : canonicalGirV2;
+      const witnesses = optSpec ? optSpec.witnesses : [{ kind: "identity" }];
+      const postOpt = validatePostOptGirV2Rewrite(beforeV2, afterV2, witnesses, {
+        backendTarget: target,
+        file,
+        reverifyGirV2: validateGirV2ProgramInvariantsK3,
+      });
+      const unitCheck = verifyBackendGirV2Unit(postOpt.verifiedUnit, {
+        expectedAfterHash: postOpt.afterHash,
+        expectedBackendTarget: target,
+        file,
+      });
+      if (!postOpt.ok || !unitCheck.ok) {
+        postOptVerdict = postOpt.verdict === -1 || unitCheck.verdict === -1 ? -1 : 0;
+        girDiagnostics.push(...postOpt.diagnostics, ...unitCheck.diagnostics);
+        girOk = false;
+        verifiedUnit = null;
+      } else {
+        postOptVerdict = 1;
+        verifiedUnit = postOpt.verifiedUnit;
+      }
+    } catch {
+      postOptVerdict = -1;
+      girDiagnostics.push(Object.freeze({
+        code: "FUNGI-OPT-001",
+        severity: "error",
+        message: "Post-optimization GIR v2 verification failed.",
+        file,
+      }));
+      girOk = false;
+      verifiedUnit = null;
+    }
+  }
   advanceStage(DRIVER_STAGE_ID.GIR, girOk);
 
   // Stage 6: WAT/WASM Binary Validation / Assembly
@@ -477,7 +518,7 @@ export async function runCompilerPipeline(source, options = {}) {
   ];
 
   // Final release gate: no error diagnostic may release GIR or WASM.
-  const releaseRefused = contractSetRefused || !girOk || !govOk ||
+  const releaseRefused = contractSetRefused || !girOk || !govOk || postOptVerdict !== 1 || verifiedUnit === null ||
     diagnosticEmissionK3(allDiagnostics) !== 1 ||
     diagnosticEmissionK3(girResult.diagnostics ?? []) !== 1 ||
     !wasmOk || pipelineVerdict !== 1 || targetVerdict !== 1 || allSevenMaskK3 !== 1;
@@ -487,6 +528,7 @@ export async function runCompilerPipeline(source, options = {}) {
     wasmBytes = null;
     wasmHash = null;
     wasmValidated = false;
+    verifiedUnit = null;
   }
 
   return Object.freeze({
@@ -511,6 +553,8 @@ export async function runCompilerPipeline(source, options = {}) {
     ast: parsed.ast,
     flows: parsed.flows,
     effects: effectSummaries,
+    postOptVerdict,
+    verifiedUnit,
     gir: girResult.gir,
     wasm: wasmBytes,
   });

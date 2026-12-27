@@ -4,6 +4,14 @@
 // Pure zero-trust host adapter: 0 JS regexes, 0 internal Set/Map, null-prototype tables, no legacy TS imports.
 import { createHash } from "node:crypto";
 import { createGirContractContentUpgradeCheck } from "../../gir-contract-content/host/index.mjs";
+import {
+  POST_OPT_WITNESS_KIND,
+  VERIFIED_UNIT_BACKEND,
+  VERIFIED_UNIT_SCHEMA,
+  validatePostOptGirV2Rewrite as validatePostOptGirV2RewriteCore,
+  verifyBackendGirV2Unit,
+  checkPostOptGirV2 as checkPostOptGirV2Core,
+} from "../../post-opt-gir-validator/host/index.mjs";
 import { assertNoModuleAccessInGir, hasUnscopedGirAccess } from "../../module-access-scope/host/index.mjs";
 import { copyModuleTypeDeclarations as copyTypeDeclarations, validModuleTypeDeclarations } from "../../record-enum-integrity/host/index.mjs";
 import { copyApiDeclarations, validApiDeclarations } from "../../api-declaration-integrity/host/index.mjs";
@@ -481,4 +489,27 @@ export function computeGIRV2Hash(v2Gir) {
   const canonical = canonicaliseGIRV2(v2Gir);
   const json = JSON.stringify(canonical);
   return "sha256:" + createHash("sha256").update(json, "utf8").digest("hex");
+}
+
+// --- 7. Slice 85 Always-On Post-Optimization GIR v2 Validator & VerifiedUnit Gate ---
+
+export {
+  POST_OPT_WITNESS_KIND,
+  VERIFIED_UNIT_BACKEND,
+  VERIFIED_UNIT_SCHEMA,
+  verifyBackendGirV2Unit,
+};
+
+export function validatePostOptGirV2Rewrite(beforeGirV2, afterGirV2, witnesses, options = {}) {
+  return validatePostOptGirV2RewriteCore(beforeGirV2, afterGirV2, witnesses, {
+    ...options,
+    reverifyGirV2: options?.reverifyGirV2 ?? validateGirV2ProgramInvariantsK3,
+  });
+}
+
+export function checkPostOptGirV2(pair, file = "input.fungi", options = {}) {
+  return checkPostOptGirV2Core(pair, file, {
+    ...options,
+    reverifyGirV2: options?.reverifyGirV2 ?? validateGirV2ProgramInvariantsK3,
+  });
 }

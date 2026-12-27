@@ -5,6 +5,21 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 85 always-on post-optimization GIR v2 rewrite validator and unforgeable `VerifiedUnit` backend admission gate (`@galerina/post-opt-gir-validator`, Blood #3).**
+  Added zero-import `.fungi` K3 policy `packages/fungi/core/post-opt-gir-validator/src/post_opt_gir_validator.fungi`
+  (9 flows, `post_opt_gir_validator.wasm` 937 B, 0 imports, SHA-256
+  `e996a6645171bee0bfca24947d5e91bb93ef60be7c53bf3758c72da9b6231610`, byte-identical across builds)
+  and pinned host verifier `packages/fungi/core/post-opt-gir-validator/host/index.mjs`, wired into
+  `core-compiler/host/gir-v2.mjs`, `core-compiler/host/pipeline.mjs` (`runCompilerPipeline`),
+  `core-compiler/host/v2-aot-contract.mjs` (`buildClifLoweringPlan`, `buildVerifiedClifLoweringPlan`,
+  `evaluateNativeAotAdmission`, `evaluateVerifiedNativeAotAdmission`), `core-compiler/host/index.mjs`,
+  and `direct-gir-provenance/host/index.mjs`. Validates `(before, after)` GIR v2 pairs against
+  closed-set single-pass witnesses (`sroa`, `jump_to_match`, `byte_load_merge`, `inline`,
+  `branch_narrowing`, `identity`), refuses any optimization that alters signatures/contracts/effects
+  (`FUNGI-OPT-001`), removes or weakens `scrub`/`fuel`/`thermal`/`ct_pq` guards or loosens
+  `budgetEnvelope` (`FUNGI-OPT-002`), mutates IR without a disjoint homogeneous witness or violates
+  monotonic ownership narrowing (`FUNGI-OPT-003`), or attempts backend emission without an authentic
+  process-HMAC-bound `VerifiedUnit` (`FUNGI-OPT-004`).
 - **Added Slice 83 root-controlled plugin import resolution and exact dependency-chain capability grants (`@galerina/plugin-capability-grants`).**
   Added zero-import `.fungi` K3 policy `packages/fungi/core/plugin-capability-grants/src/plugin_capability_grants.fungi`
   (10 flows, `plugin_capability_grants.wasm` 1,051 B, 0 imports, SHA-256
