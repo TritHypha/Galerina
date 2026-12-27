@@ -24,7 +24,7 @@ function source(entries, { section = "response", inherited = false } = {}) {
   return [
     "@version 1",
     ...(inherited ? ["contract set Shared {", "audit {", "require audit.write", "}", "}"] : []),
-    "pure flow kernel(left: Int) -> Int",
+    "pure flow kernel(left: Int) -> " + (section === "response" && entries.some(e => e.startsWith("exposes")) ? "Response" : "Int"),
     "contract {",
     'intent { "Compute a value." }',
     "effects {}",
@@ -132,7 +132,7 @@ test("error variants, dotted inline returns and empty blocks are preserved", asy
 
   const empty = await compile(source(["exposes {}", "denies {}"]));
   assert.deepEqual(values(sections(empty.gir.flows[0])[0].children), ["exposes:block"]);
-  withheld(await compileSource(source(["exposes {}", "denies {}"]).replace("return {}", "return left"), options), "empty allowlist");
+  withheld(await compileSource(source(["exposes {}", "denies {}"]).replace("return {}", "return left").replace("-> Response", "-> Int"), options), "empty allowlist");
 });
 
 test("changing or removing response restrictions in GIR is detected", async () => {

@@ -142,3 +142,18 @@ contract {
       _ => return -1
   }
 }
+
+/// Slice 66: anonymous records and match expressions.
+/// +1 compatible, 0 UNKNOWN (type not determined), -1 definite mismatch.
+pure flow dpCompositeTypeK3(compositeCheck: Int) -> Int
+contract {
+  intent { "Refuse an anonymous record or match expression whose known types are incompatible." }
+  effects {}
+}
+{
+  match compositeCheck {
+      0 => return 0
+      1 => return 1
+      _ => return -1
+  }
+}

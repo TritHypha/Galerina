@@ -85,7 +85,7 @@ function parameterInfo(child) {
   return { name: p.name, type: ref && typeof ref.value === "string" ? ref.value : p.type };
 }
 
-export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decideAssignment = decide, decideRecord = decideAssignment) {
+export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decideAssignment = decide, decideRecord = decideAssignment, decideComposite = decideRecord) {
   const diagnostics = [];
   const aliases = dict();
   const nominal = dict();
@@ -197,12 +197,84 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
     return KNOWN.includes(base);
   }
 
+  const anonymousRecords = dict();
+  const anonymousKeys = dict();
+  let anonymousCount = 0;
+  function anonymousType(fields) {
+    const names = Object.keys(fields).sort();
+    const key = JSON.stringify(names.map(name => [name, resolve(fields[name])]));
+    if (Object.hasOwn(anonymousKeys, key)) return anonymousKeys[key];
+    const name = "#AnonymousRecord" + String(++anonymousCount);
+    anonymousRecords[name] = fields;
+    anonymousKeys[key] = name;
+    return name;
+  }
+  const isAnonymous = type => Object.hasOwn(anonymousRecords, type);
+  function displayTypeOnce(type) {
+    if (typeof type !== "string" || !type.includes("#AnonymousRecord")) return type;
+    let out = "";
+    let i = 0;
+    while (i < type.length) {
+      const at = type.indexOf("#AnonymousRecord", i);
+      if (at < 0) { out += type.slice(i); break; }
+      out += type.slice(i, at);
+      let end = at + "#AnonymousRecord".length;
+      while (end < type.length && type[end] >= "0" && type[end] <= "9") end++;
+      const name = type.slice(at, end);
+      if (isAnonymous(name)) {
+        const fields = anonymousRecords[name];
+        out += "{ " + Object.keys(fields).map(f => f + ": " + (fields[f] || "Auto")).join(", ") + " }";
+      } else out += name;
+      i = end;
+    }
+    return out;
+  }
+
+  function displayType(type) {
+    let value = type;
+    for (let i = 0; i < 64 && typeof value === "string" && value.includes("#AnonymousRecord"); i++) {
+      value = displayTypeOnce(value);
+    }
+    return value;
+  }
+
+  function compareAnonymous(expected, actual, depth) {
+    const ea = isAnonymous(expected);
+    const aa = isAnonymous(actual);
+    const ef = ea ? anonymousRecords[expected] : Object.hasOwn(recordSchemas, expected) ? recordSchemas[expected] : undefined;
+    const af = aa ? anonymousRecords[actual] : Object.hasOwn(recordSchemas, actual) ? recordSchemas[actual] : undefined;
+    if (ef && af) {
+      if (depth >= 16) return 0;
+      const en = Object.keys(ef), an = Object.keys(af);
+      if (en.length !== an.length || en.some(name => !Object.hasOwn(af, name))) return -1;
+      let result = 1;
+      for (const name of en) {
+        const c = compare(ef[name], af[name], depth + 1);
+        if (c === -1) return -1;
+        if (c === 0) result = 0;
+      }
+      return result;
+    }
+    if (aa) {
+      // HTTP responses and JSON values may be written as anonymous records.
+      if (expected === "Response" || expected === "Json" || expected === "Record") return 1;
+      if (!known(expected)) return 0;
+      return -1;
+    }
+    if (ea) {
+      if (!known(actual)) return 0;
+      return -1;
+    }
+    return 0;
+  }
+
   // +1 compatible, 0 unknown, -1 definite mismatch.
   function compare(expectedRaw, actualRaw, depth = 0) {
     const expected = resolve(expectedRaw);
     const actual = resolve(actualRaw);
     if (UNCERTAIN.includes(expected) || UNCERTAIN.includes(actual)) return 0;
     if (expected === actual) return 1;
+    if (isAnonymous(expected) || isAnonymous(actual)) return compareAnonymous(expected, actual, depth);
     const e = parseTypeString(expected);
     const a = parseTypeString(actual);
     if (Object.hasOwn(WIDTHS, expected) && Object.hasOwn(WIDTHS, actual)) {
@@ -226,6 +298,73 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
     return -1;
   }
 
+  // Contextual numeric literals keep their contextual type inside constructors and records.
+  // Only direct literals are contextual; a previously inferred binding retains its own type.
+  function compareExpression(expectedRaw, expr, actualRaw, s, depth = 0) {
+    const ordinary = compare(expectedRaw, actualRaw);
+    if (ordinary !== -1 || !expr || depth >= 16) return ordinary;
+    const expected = resolve(expectedRaw);
+    const actual = resolve(actualRaw);
+    if ((integerLiteral(expr) && Object.hasOwn(WIDTHS, expected)) ||
+        (decimalLiteral(expr) && expected === "Decimal")) return 1;
+
+    if (isRecordLiteral(expr) && typeof expr.typeName !== "string" && isAnonymous(actual)) {
+      const ef = isAnonymous(expected) ? anonymousRecords[expected] :
+        Object.hasOwn(recordSchemas, expected) ? recordSchemas[expected] : undefined;
+      if (!ef) return ordinary;
+      const af = anonymousRecords[actual];
+      const en = Object.keys(ef), an = Object.keys(af);
+      if (en.length !== an.length || en.some(name => !Object.hasOwn(af, name))) return -1;
+      const values = dict();
+      for (const field of children(expr)) {
+        if (field?.kind === "identifier" && typeof field.value === "string" && !Object.hasOwn(values, field.value)) {
+          values[field.value] = children(field)[0];
+        }
+      }
+      let result = 1;
+      for (const name of en) {
+        const c = compareExpression(ef[name], values[name], af[name], s, depth + 1);
+        if (c === -1) return -1;
+        if (c === 0) result = 0;
+      }
+      return result;
+    }
+
+    if (expr.kind === "callExpr" && expr.callStyle !== "method" && ["Ok", "Err", "Some"].includes(expr.value) &&
+        !lookup(s, expr.value) && !Object.hasOwn(topFlows, expr.value)) {
+      const e = parseTypeString(expected), a = parseTypeString(actual);
+      const index = expr.value === "Err" ? 1 : 0;
+      const payload = children(expr)[0];
+      if (e.base !== a.base || e.args.length !== a.args.length || index >= e.args.length || !payload) return ordinary;
+      let result = 1;
+      for (let i = 0; i < e.args.length; i++) {
+        const c = i === index ? compareExpression(e.args[i], payload, a.args[i], s, depth + 1) : compare(e.args[i], a.args[i]);
+        if (c === -1) return -1;
+        if (c === 0) result = 0;
+      }
+      return result;
+    }
+
+    if (expr.kind === "matchExpr") {
+      const c = children(expr);
+      const subject = c[0] ? infer(c[0], s) : "";
+      let result = 1;
+      let count = 0;
+      for (const arm of c.slice(1)) {
+        if (arm?.kind !== "matchArm") return ordinary;
+        const r = armResult(arm, matchArmScope(arm, s, subject));
+        if (!r.expr || DIVERGING.includes(r.expr.kind)) continue;
+        if (NON_VALUE.includes(r.expr.kind)) return ordinary;
+        count++;
+        const v = compareExpression(expected, r.expr, infer(r.expr, r.s), r.s, depth + 1);
+        if (v === -1) return -1;
+        if (v === 0) result = 0;
+      }
+      return count > 0 ? result : ordinary;
+    }
+    return ordinary;
+  }
+
   const isRecordLiteral = n => n?.kind === "callExpr" && n.value === "#record" && n.callStyle !== "method";
   const checkedRecords = new WeakSet();
   const siteCodes = {
@@ -247,7 +386,82 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
     diagnostics.push(d);
   }
 
-  function checkRecordContext(expectedRaw, expr, s, site) {
+  const checkedMatches = new WeakSet();
+  function compositeDiagnostic(n, s, site, message, from, to) {
+    const [code, name] = siteCodes[site];
+    diagnostics.push({
+      code, name, severity: "error", message,
+      typeMismatch: { fromType: resolve(from), toType: resolve(to), site },
+      location: n.location ?? s.flow?.node.location ?? { file, line: 1, column: 1 },
+      suggestedFix: "Make every match arm produce a value compatible with the expected type.",
+    });
+  }
+
+  function checkMatchContext(n, expected, s, site, pending) {
+    if (checkedMatches.has(n)) return;
+    checkedMatches.add(n);
+    const c = children(n);
+    const subject = c[0] ? infer(c[0], s) : "";
+    const values = [];
+    let statementArm = false;
+    for (const arm of c.slice(1)) {
+      if (arm?.kind !== "matchArm") continue;
+      const result = armResult(arm, matchArmScope(arm, s, subject));
+      const expr = result.expr;
+      if (!expr || DIVERGING.includes(expr.kind)) continue;
+      if (NON_VALUE.includes(expr.kind)) { statementArm = true; continue; }
+      const actual = infer(expr, result.s);
+      values.push({ expr, s: result.s, actual });
+      pending.push({ expected, expr, s: result.s });
+    }
+
+    let reported = false;
+    if (!UNCERTAIN.includes(expected)) {
+      for (const value of values) {
+        const expr = value.expr;
+        // Direct record literals are checked field by field against a declared record.
+        if (isRecordLiteral(expr) && Object.hasOwn(recordSchemas, expected) && recordSchemas[expected]) continue;
+        const literal = (integerLiteral(expr) && Object.hasOwn(WIDTHS, expected)) ||
+          (decimalLiteral(expr) && expected === "Decimal");
+        const comparison = literal ? 1 : compareExpression(expected, expr, value.actual, value.s);
+        const verdict = decideComposite ? decideComposite(comparison) : comparison;
+        if (verdict !== 1 && verdict !== 0) {
+          compositeDiagnostic(expr, value.s, site,
+            "Match arm produces '" + value.actual + "' but the expected type is '" + expected + "'.",
+            value.actual, expected);
+          reported = true;
+        }
+      }
+    }
+    if (reported || statementArm) return;
+    let joined = "";
+    for (const value of values) {
+      const actual = resolve(value.actual);
+      if (UNCERTAIN.includes(actual)) continue;
+      if (joined === "") { joined = actual; continue; }
+      const next = joinTypes(joined, actual);
+      if (next !== "") { joined = next; continue; }
+      // Contextual literals can make different numeric arms valid for one expected type.
+      if (!UNCERTAIN.includes(expected)) {
+        const allCompatible = values.every(v => {
+          const e = v.expr;
+          return (integerLiteral(e) && Object.hasOwn(WIDTHS, expected)) ||
+            (decimalLiteral(e) && expected === "Decimal") ||
+            compareExpression(expected, v.expr, v.actual, v.s) !== -1;
+        });
+        if (allCompatible) continue;
+      }
+      const verdict = decideComposite ? decideComposite(-1) : -1;
+      if (verdict !== 1 && verdict !== 0) {
+        compositeDiagnostic(value.expr, value.s, site,
+          "Match arms produce incompatible types '" + joined + "' and '" + actual + "'.",
+          actual, joined);
+      }
+      break;
+    }
+  }
+
+  function checkRecordContext(expectedRaw, expr, initialContextScope, site) {
     const pending = [{ expected: expectedRaw, expr }];
     const seenContext = new WeakSet();
     while (pending.length > 0) {
@@ -256,13 +470,18 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
       if (!n || typeof n !== "object" || seenContext.has(n)) continue;
       seenContext.add(n);
       const expected = resolve(item.expected);
+      const s = item.s ?? initialContextScope;
       if (n.kind === "callExpr" && n.callStyle !== "method" && ["Ok", "Err", "Some"].includes(n.value) &&
           !lookup(s, n.value) && !Object.hasOwn(topFlows, n.value)) {
         const p = parseTypeString(expected);
         let payload = "";
         if ((n.value === "Ok" && p.base === "Result") || (n.value === "Some" && p.base === "Option")) payload = p.args[0] ?? "";
         else if (n.value === "Err" && p.base === "Result") payload = p.args[1] ?? "";
-        if (children(n)[0]) pending.push({ expected: payload, expr: children(n)[0] });
+        if (children(n)[0]) pending.push({ expected: payload, expr: children(n)[0], s });
+        continue;
+      }
+      if (n.kind === "matchExpr") {
+        checkMatchContext(n, expected, s, site, pending);
         continue;
       }
       const update = n.kind === "callExpr" && n.value === "#record-update" && n.callStyle !== "method";
@@ -320,11 +539,11 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
         const value = children(present[name])[0];
         if (!value) continue;
         const fieldType = fields[name];
-        pending.push({ expected: fieldType, expr: value });
+        pending.push({ expected: fieldType, expr: value, s });
         const actual = infer(value, s);
         const literal = (integerLiteral(value) && Object.hasOwn(WIDTHS, resolve(fieldType))) ||
           (decimalLiteral(value) && resolve(fieldType) === "Decimal");
-        const comparison = literal ? 1 : compare(fieldType, actual);
+        const comparison = literal || handledComposite(fieldType, value) ? 1 : compareExpression(fieldType, value, actual, s);
         const verdict = decideRecord ? decideRecord(comparison) : comparison;
         if (verdict !== 1 && verdict !== 0) {
           recordDiagnostic(present[name], s, site,
@@ -345,12 +564,20 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
     if (name !== "") s.vars[name] = { type: type ?? "", annotated, declaredType: declaredType ?? "", initialType: type ?? "" };
   }
 
+  function handledComposite(expected, expr) {
+    if (expr?.kind === "matchExpr") return true;
+    const e = resolve(expected);
+    return isRecordLiteral(expr) && typeof expr.typeName !== "string" &&
+      Object.hasOwn(recordSchemas, e) && !!recordSchemas[e];
+  }
+
   function refusedAssignment(expected, expr, s) {
     if (!expected || !expr) return undefined;
+    if (handledComposite(expected, expr)) return undefined;
     const actual = infer(expr, s);
     const literalWidening = (integerLiteral(expr) && Object.hasOwn(WIDTHS, resolve(expected))) ||
         (decimalLiteral(expr) && resolve(expected) === "Decimal");
-    const comparison = literalWidening ? 1 : compare(expected, actual);
+    const comparison = literalWidening ? 1 : compareExpression(expected, expr, actual, s);
     const verdict = decideAssignment ? decideAssignment(comparison) : comparison;
     return verdict !== 1 && verdict !== 0 ? { actual } : undefined;
   }
@@ -432,21 +659,225 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
     return "";
   }
 
-  function infer(rootNode, s) {
+  const DIVERGING = ["returnStmt", "trapDecl"];
+  const NON_VALUE = ["assignStmt", "letDecl", "mutDecl", "readonlyDecl", "staticDecl", "ifStmt", "whileStmt", "forEachStmt", "fnDecl"];
+
+  function matchArmScope(arm, s, subject) {
+    const armScope = scope(s);
+    const ac = children(arm);
+    if (arm.value !== "__guard__" && ac.length === 2 && ac[0]?.kind === "identifier" && typeof ac[0].value === "string") {
+      let payload = "";
+      const p = parseTypeString(resolve(subject));
+      if ((arm.value === "Ok" && p.base === "Result") || (arm.value === "Some" && p.base === "Option")) payload = p.args[0] ?? "";
+      else if (arm.value === "Err" && p.base === "Result") payload = p.args[1] ?? "";
+      if (UNCERTAIN.includes(payload)) payload = "";
+      declare(armScope, ac[0].value, payload);
+    }
+    return armScope;
+  }
+
+  function bindingInfo(n) {
+    const b = splitBinding(n.value);
+    const c = children(n);
+    const init = c.find(x => x && x.kind !== "typeRef");
+    const ref = c.find(x => x?.kind === "typeRef");
+    const annotation = b.type || (ref && typeof ref.value === "string" ? ref.value : "");
+    return { name: b.name, init, annotation };
+  }
+
+  function applyBlockAssignment(s, n, type) {
+    const b = lookup(s, typeof n.value === "string" ? n.value : "");
+    if (b && !b.annotated && (b.type === "" || type === "" || resolve(b.type) !== resolve(type))) {
+      // Do not change the caller's binding while inferring a nested block.
+      s.vars[n.value] = { ...b, type: "" };
+    }
+  }
+
+  // Resolve the value produced by a match arm, including local bindings in a block.
+  function armResult(arm, s) {
+    let n = children(arm).at(-1);
+    const seenBlocks = new WeakSet();
+    while (n && n.kind === "block") {
+      if (seenBlocks.has(n)) return { expr: undefined, s };
+      seenBlocks.add(n);
+      const c = children(n);
+      if (c.length === 0) return { expr: undefined, s };
+      s = scope(s);
+      for (let i = 0; i < c.length - 1; i++) {
+        const st = c[i];
+        if (st && BINDINGS.includes(st.kind)) {
+          const b = bindingInfo(st);
+          const type = b.annotation || (b.init ? infer(b.init, s) : "");
+          declare(s, b.name, type, b.annotation !== "");
+        } else if (st?.kind === "assignStmt") {
+          applyBlockAssignment(s, st, children(st)[0] ? infer(children(st)[0], s) : "");
+        } else if (st?.kind === "fnDecl") {
+          s.vars[flowName(st)] = { type: "", flow: st };
+        }
+      }
+      n = c[c.length - 1];
+    }
+    return { expr: n, s };
+  }
+
+  function joinTypes(aRaw, bRaw, depth = 0) {
+    const a = resolve(aRaw), b = resolve(bRaw);
+    if (UNCERTAIN.includes(a) || UNCERTAIN.includes(b) || depth >= 16) return "";
+    if (a === b) return a;
+    if (isAnonymous(a) && isAnonymous(b)) {
+      const af = anonymousRecords[a], bf = anonymousRecords[b];
+      const an = Object.keys(af), bn = Object.keys(bf);
+      if (an.length !== bn.length || an.some(name => !Object.hasOwn(bf, name))) return "";
+      const fields = dict();
+      for (const name of an) fields[name] = joinTypes(af[name], bf[name], depth + 1);
+      return anonymousType(fields);
+    }
+    if (isAnonymous(a) && Object.hasOwn(recordSchemas, b) && recordSchemas[b]) return compare(b, a, depth + 1) === 1 ? b : "";
+    if (isAnonymous(b) && Object.hasOwn(recordSchemas, a) && recordSchemas[a]) return compare(a, b, depth + 1) === 1 ? a : "";
+    if (Object.hasOwn(WIDTHS, a) && Object.hasOwn(WIDTHS, b)) {
+      if (integerFits(a, b)) return b;
+      if (integerFits(b, a)) return a;
+      for (const candidate of ["Int16", "Int32", "Int64"]) {
+        if (integerFits(a, candidate) && integerFits(b, candidate)) return candidate;
+      }
+      return "";
+    }
+    const pa = parseTypeString(a), pb = parseTypeString(b);
+    if (pa.base === pb.base && ["Array", "List", "Set", "Map", "Option", "Result"].includes(pa.base)) {
+      if (pa.args.length === 0) return b;
+      if (pb.args.length === 0) return a;
+      if (pa.args.length !== pb.args.length) return "";
+      const args = [];
+      for (let i = 0; i < pa.args.length; i++) {
+        const x = resolve(pa.args[i]), y = resolve(pb.args[i]);
+        if (UNCERTAIN.includes(x)) args.push(y || "Auto");
+        else if (UNCERTAIN.includes(y)) args.push(x);
+        else {
+          const joined = joinTypes(x, y, depth + 1);
+          if (joined === "") return "";
+          args.push(joined);
+        }
+      }
+      return pa.base + "<" + args.join(", ") + ">";
+    }
+    if (compare(b, a, depth + 1) === 1) return b;
+    if (compare(a, b, depth + 1) === 1) return a;
+    return "";
+  }
+
+  function infer(rootNode, initialScope) {
     const types = new WeakMap();
-    const stack = [{ node: rootNode, done: false }];
+    let currentScope = initialScope;
+    const stack = [];
+    const append = Array.prototype.push;
+    stack.push = function (...items) {
+      for (const entry of items) if (entry.s === undefined) entry.s = currentScope;
+      return append.apply(this, items);
+    };
+    stack.push({ node: rootNode, done: false, s: initialScope });
     const get = n => n && typeof n === "object" && types.has(n) ? types.get(n) : "";
     while (stack.length > 0) {
       const item = stack.pop();
       const n = item.node;
       if (!n || typeof n !== "object") continue;
+      const s = item.s ?? initialScope;
+      currentScope = s;
       const c = children(n);
+      if (item.phase === "matchSubject") {
+        const subject = get(c[0]);
+        const arms = [];
+        for (const arm of c.slice(1)) {
+          if (arm?.kind !== "matchArm") continue;
+          const body = children(arm).at(-1);
+          arms.push({ body, s: matchArmScope(arm, s, subject) });
+        }
+        stack.push({ node: n, phase: "matchEnd", s, arms });
+        for (const arm of arms) if (arm.body) stack.push({ node: arm.body, done: false, s: arm.s });
+        continue;
+      }
+      if (item.phase === "matchEnd") {
+        let joined = "";
+        let unknown = false;
+        let count = 0;
+        for (const arm of item.arms) {
+          let end = arm.body;
+          const seenEnd = new WeakSet();
+          while (end?.kind === "block" && !seenEnd.has(end)) {
+            seenEnd.add(end);
+            end = children(end).at(-1);
+          }
+          if (end && DIVERGING.includes(end.kind)) continue;
+          count++;
+          const value = get(arm.body);
+          if (UNCERTAIN.includes(resolve(value))) { unknown = true; continue; }
+          if (joined === "") joined = value;
+          else {
+            joined = joinTypes(joined, value);
+            if (joined === "") { unknown = true; break; }
+          }
+        }
+        types.set(n, count > 0 && !unknown ? joined : "");
+        continue;
+      }
+      if (item.phase === "block") {
+        if (item.binding) {
+          const b = item.binding;
+          declare(s, b.name, b.annotation || get(b.init), b.annotation !== "");
+          item.binding = undefined;
+        }
+        if (item.assignment) {
+          applyBlockAssignment(s, item.assignment, get(children(item.assignment)[0]));
+          item.assignment = undefined;
+        }
+        if (item.index >= c.length) {
+          types.set(n, "");
+          continue;
+        }
+        const st = c[item.index++];
+        if (item.index === c.length) {
+          stack.push({ node: n, phase: "blockEnd", s, value: st });
+          if (st) stack.push({ node: st, done: false, s });
+          continue;
+        }
+        if (st && BINDINGS.includes(st.kind)) {
+          item.binding = bindingInfo(st);
+          stack.push(item);
+          if (item.binding.init) stack.push({ node: item.binding.init, done: false, s });
+        } else if (st?.kind === "assignStmt") {
+          item.assignment = st;
+          stack.push(item);
+          if (children(st)[0]) stack.push({ node: children(st)[0], done: false, s });
+        } else {
+          if (st?.kind === "fnDecl") s.vars[flowName(st)] = { type: "", flow: st };
+          stack.push(item);
+        }
+        continue;
+      }
+      if (item.phase === "blockEnd") {
+        types.set(n, get(item.value));
+        continue;
+      }
       if (item.spread) {
         types.set(n, get(c[0]));
         continue;
       }
       if (!item.done) {
+        if (n.kind === "matchExpr") {
+          stack.push({ node: n, phase: "matchSubject", s });
+          if (c[0]) stack.push({ node: c[0], done: false, s });
+          continue;
+        }
+        if (n.kind === "block") {
+          stack.push({ node: n, phase: "block", s: scope(s), index: 0 });
+          continue;
+        }
         stack.push({ node: n, done: true });
+        if (isRecordLiteral(n) && typeof n.typeName !== "string") {
+          for (const field of c) {
+            if (field?.kind === "identifier" && children(field)[0]) stack.push({ node: children(field)[0], done: false });
+          }
+          continue;
+        }
         if (n.kind === "unaryExpr" || n.kind === "binaryExpr") {
           for (const child of c) stack.push({ node: child, done: false });
         } else if (n.kind === "memberExpr") {
@@ -476,6 +907,9 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
         if (typeof n.value === "string") {
           if (Object.hasOwn(recordSchemas, receiver) && recordSchemas[receiver]) {
             const fields = recordSchemas[receiver];
+            if (Object.hasOwn(fields, n.value)) t = fields[n.value];
+          } else if (isAnonymous(receiver)) {
+            const fields = anonymousRecords[receiver];
             if (Object.hasOwn(fields, n.value)) t = fields[n.value];
           }
         }
@@ -511,12 +945,29 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
           if (typeof n.typeName === "string") {
             const named = resolve(n.typeName);
             if (Object.hasOwn(recordSchemas, named) && recordSchemas[named]) t = named;
+          } else {
+            const fields = dict();
+            for (const field of c) {
+              if (field?.kind === "identifier" && typeof field.value === "string" && !Object.hasOwn(fields, field.value)) {
+                fields[field.value] = get(children(field)[0]);
+              }
+            }
+            t = anonymousType(fields);
           }
         } else if (name === "#record-update") {
           const spreads = c.filter(f => f?.kind === "identifier" && f.value === "#spread");
           if (spreads.length === 1) {
             const base = resolve(get(spreads[0]));
             if (Object.hasOwn(recordSchemas, base) && recordSchemas[base]) t = base;
+            else if (isAnonymous(base)) {
+              const fields = Object.assign(dict(), anonymousRecords[base]);
+              for (const field of c) {
+                if (field?.kind === "identifier" && field.value !== "#spread" && typeof field.value === "string") {
+                  fields[field.value] = "";
+                }
+              }
+              t = anonymousType(fields);
+            }
           }
         } else {
           t = calleeType(s, name);
@@ -567,6 +1018,7 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
       const ref = c.find(x => x?.kind === "typeRef");
       const annotation = b.type || (ref && typeof ref.value === "string" ? ref.value : "");
       const type = annotation || (init ? infer(init, s) : "");
+      if (!annotation && init?.kind === "matchExpr") checkRecordContext("", init, s, "assignment");
       if (annotation && init) {
         checkRecordContext(annotation, init, s, "assignment");
         const mismatch = refusedAssignment(annotation, init, s);
@@ -600,6 +1052,17 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
       if (typeof n.value === "string" && Object.hasOwn(recordSchemas, receiver) && recordSchemas[receiver] &&
           !Object.hasOwn(recordSchemas[receiver], n.value)) {
         recordDiagnostic(n, s, "assignment", "Record '" + receiver + "' has no field '" + n.value + "'.");
+      } else if (typeof n.value === "string" && isAnonymous(receiver) &&
+          !Object.hasOwn(anonymousRecords[receiver], n.value)) {
+        const verdict = decideComposite ? decideComposite(-1) : -1;
+        if (verdict !== 1 && verdict !== 0) {
+          diagnostics.push({
+            code: "FUNGI-TYPE-002", name: "TYPE_MISMATCH", severity: "error",
+            message: "Anonymous record '" + receiver + "' has no field '" + n.value + "'.",
+            location: n.location ?? s.flow?.node.location ?? { file, line: 1, column: 1 },
+            suggestedFix: "Use a field that exists in the anonymous record.",
+          });
+        }
       }
       push(c);
     } else if (n.kind === "returnStmt") {
@@ -609,7 +1072,7 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
         checkRecordContext(expected, c[0], s, "return");
         const literalWidening = (integerLiteral(c[0]) && Object.hasOwn(WIDTHS, resolve(expected))) ||
           (decimalLiteral(c[0]) && resolve(expected) === "Decimal");
-        const comparison = literalWidening ? 1 : compare(expected, actual);
+        const comparison = literalWidening || handledComposite(expected, c[0]) ? 1 : compareExpression(expected, c[0], actual, s);
         const verdict = decide ? decide(comparison) : comparison;
         // UNKNOWN preserves an unresolved type; only a definite mismatch, or a malformed policy verdict, is refused.
         if (verdict !== 1 && verdict !== 0) {
@@ -661,6 +1124,14 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
       push(c);
     }
     for (let i = next.length - 1; i >= 0; i--) stack.push(next[i]);
+  }
+  for (const d of diagnostics) {
+    d.message = displayType(d.message);
+    if (d.typeMismatch) {
+      d.typeMismatch.fromType = displayType(d.typeMismatch.fromType);
+      d.typeMismatch.toType = displayType(d.typeMismatch.toType);
+    }
+    if (d.suggestedFix) d.suggestedFix = displayType(d.suggestedFix);
   }
   return diagnostics;
 }

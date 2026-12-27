@@ -14,14 +14,14 @@ import { checkReturnTypes as deriveReturnTypeDiagnostics } from "./return-types.
 export { deriveProgramEffects, recordedEffectCovered };
 
 export const DIRECT_GIR_PROVENANCE_WASM_PIN = Object.freeze({
-  bytes: 574,
-  sha256: "ea25c912929996b4f909a4fd81d237619e51e860fa0f361dcca64e5c7ef9529c",
+  bytes: 626,
+  sha256: "7d923858646b9668a7c9527f1499ab2e2028ca7900f94f6a6966e9758d07502f",
   imports: 0,
 });
 const PINS = Object.freeze({
-  "src/direct_gir_provenance.fungi": "2e4da9a889fa57fecb3237d10d374d695cb9603cb2a7adb112fd53e61cfb93ed",
-  "wasm/direct_gir_provenance.wat": "210284640c640619008fb254a096c0b3aff700161b7015cab62a28079a8bc57e",
-  "wasm/direct_gir_provenance.wasm": "ea25c912929996b4f909a4fd81d237619e51e860fa0f361dcca64e5c7ef9529c"
+  "src/direct_gir_provenance.fungi": "b70d03a9eba933e527869a21623efb0efd950e044b3c1dcdf27d5d2f3a5a0d8d",
+  "wasm/direct_gir_provenance.wat": "e9afa08663b4bfec99985496ce01d9056500596479eefabaa11c67fbff2a7193",
+  "wasm/direct_gir_provenance.wasm": "7d923858646b9668a7c9527f1499ab2e2028ca7900f94f6a6966e9758d07502f"
 });
 
 function fail(reason) {
@@ -269,6 +269,9 @@ export function checkReturnTypes(ast, flows, file = "input.fungi") {
   }, comparison => {
     if (policy === undefined) policy = loadDirectGirProvenancePolicy();
     return policy.dpRecordTypeK3(comparison);
+  }, comparison => {
+    if (policy === undefined) policy = loadDirectGirProvenancePolicy();
+    return policy.dpCompositeTypeK3(comparison);
   });
   if (!Array.isArray(diagnostics)) throw new Error("return-type diagnostics are missing");
   return diagnostics;

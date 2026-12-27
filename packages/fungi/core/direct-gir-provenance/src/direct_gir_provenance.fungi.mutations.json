@@ -1636,6 +1636,55 @@
             2147483647
           ],
           "expected": -1
+        },
+        {
+          "flow": "dpCompositeTypeK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCompositeTypeK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCompositeTypeK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dpCompositeTypeK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpCompositeTypeK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCompositeTypeK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpCompositeTypeK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -1975,6 +2024,38 @@
           "kind": "behavioral",
           "find": "pure flow dpRecordTypeK3(recordCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a record literal or member access that does not match the declared closed record.\" }\n  effects {}\n}\n{\n  match recordCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
           "replace": "pure flow dpRecordTypeK3(recordCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a record literal or member access that does not match the declared closed record.\" }\n  effects {}\n}\n{\n  match recordCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M43",
+          "claim": "dpCompositeTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCompositeTypeK3(compositeCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an anonymous record or match expression whose known types are incompatible.\" }\n  effects {}\n}\n{\n  match compositeCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpCompositeTypeK3(compositeCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an anonymous record or match expression whose known types are incompatible.\" }\n  effects {}\n}\n{\n  match compositeCheck {\n      0 => return 1\n      1 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M44",
+          "claim": "dpCompositeTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCompositeTypeK3(compositeCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an anonymous record or match expression whose known types are incompatible.\" }\n  effects {}\n}\n{\n  match compositeCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpCompositeTypeK3(compositeCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an anonymous record or match expression whose known types are incompatible.\" }\n  effects {}\n}\n{\n  match compositeCheck {\n      0 => return 0\n      1 => return -1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M45",
+          "claim": "dpCompositeTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCompositeTypeK3(compositeCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an anonymous record or match expression whose known types are incompatible.\" }\n  effects {}\n}\n{\n  match compositeCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpCompositeTypeK3(compositeCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an anonymous record or match expression whose known types are incompatible.\" }\n  effects {}\n}\n{\n  match compositeCheck {\n      0 => return 0\n      1 => return 1\n      _ => return 1\n  }\n}"
+        },
+        {
+          "id": "M46",
+          "claim": "dpCompositeTypeK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpCompositeTypeK3(compositeCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an anonymous record or match expression whose known types are incompatible.\" }\n  effects {}\n}\n{\n  match compositeCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpCompositeTypeK3(compositeCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an anonymous record or match expression whose known types are incompatible.\" }\n  effects {}\n}\n{\n  match compositeCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
         }
       ]
     }

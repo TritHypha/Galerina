@@ -58,7 +58,7 @@ async function refuses(body, verdict, opts) {
 }
 async function accepts(body, opts, returnType) {
   let text = source(body, opts);
-  if (returnType !== undefined) text = text.replace("-> Int", "-> " + returnType);
+  if (returnType !== undefined) text = text.replace("pure flow kernel(user: User, flag: Bool, left: Int) -> Int", "pure flow kernel(user: User, flag: Bool, left: Int) -> " + returnType);
   const c = await compileSource(text, options);
   assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
   return c;
@@ -91,12 +91,12 @@ test("safe returns compile and preserve denial rules in GIR v1 and v2", async ()
     "if flag { return { name: user.name } }\nreturn { name: \"anonymous\" }",
     "return match flag {\n1 => 1\n_ => 0\n}",
     "return { email: redact(user.email), name: user.name }",
-  ]) await accepts(body);
+  ]) await accepts(body, undefined, body.includes("return {") ? "Response" : undefined);
   await accepts("return [left, 2, 3]", undefined, "Array<Int>");
-  await accepts("return { name: user.name.toString() }");
+  await accepts("return { name: user.name.toString() }", undefined, "Response");
 
   await accepts("let name = user.name\nreturn Ok(Response.ok({ name: name }))", undefined, "Result<Response, Error>");
-  const c = await accepts("return { name: user.name }", { inherited: true });
+  const c = await accepts("return { name: user.name }", { inherited: true }, "Response");
   const v2 = upgradeGirV1ToV2(c.gir);
   const flowNode = c.ast.children.find(n => n.kind === "pureFlowDecl");
   assert.equal(verifyGirV2ContractContent({ program: c.ast, flowNode, gir: v2 }).verdict, 1);
@@ -255,8 +255,8 @@ test("local helper bodies are analyzed with positional and named arguments", asy
   await accepts("return h(left)", { extra: identity });
   await accepts("return h(a: left)", { extra: identity });
   await accepts("return step h(left)", { extra: identity });
-  await accepts("return h(user)", { extra: helper("h", "a: User", "return { contact: a.name }") });
-  await accepts("return { email: h(user.email) }", { extra: helper("h", "a: Int", "return redact(a)") });
+  await accepts("return h(user)", { extra: helper("h", "a: User", "return { contact: a.name }").replace("-> Int", "-> Response") }, "Response");
+  await accepts("return { email: h(user.email) }", { extra: helper("h", "a: Int", "return redact(a)") }, "Response");
   await accepts("return h(user)", {
     extra: helper("h", "a: User", "return g(a)") + helper("g", "b: User", "return b.name"),
   });
@@ -391,6 +391,7 @@ test("response.exposes allows only declared output fields", async () => {
     let text = exposureSource(body);
     if (body.includes("return Ok(")) text = text.replace("-> Int", "-> Result<Response, Error>");
     else if (body === "return [{ name: 1 }, { status: 2 }]") text = text.replace("-> Int", "-> Array<Auto>");
+    else if (body.includes("return {")) text = text.replace("-> Int", "-> Response");
     const c = await compileSource(text, options);
     assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
   }
@@ -430,7 +431,8 @@ test("response.exposes allows only declared output fields", async () => {
 
 test("response.exposes follows helper flows and dotted nested fields", async () => {
   const check = async (body, exposes, expected, extra = "") => {
-    const text = exposureSource(body, { exposes, extra });
+    let text = exposureSource(body, { exposes, extra });
+    if (expected === 1) text = text.replaceAll("-> Int\ncontract", "-> Response\ncontract");
     const c = await compileSource(text, options);
     if (expected === 1) assert.equal(c.ok, true, text + "\n" + JSON.stringify(c.diagnostics, (_, v) => typeof v === "bigint" ? String(v) : v));
     else {
