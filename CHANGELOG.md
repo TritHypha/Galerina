@@ -5,6 +5,21 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 86 zero-trust content-addressed incremental compilation and selective test rerun gate (`@galerina/incremental-compile`, Blood #4).**
+  Added zero-import `.fungi` K3 policy `packages/fungi/core/incremental-compile/src/incremental_compile.fungi`
+  (10 pure K3 flows, `incremental_compile.wasm` 838 B, 0 imports, SHA-256
+  `10bc00b1eef0899f8f9106702e6e014daa7acd8392f598bc4f953c68b00b73aa`, byte-identical across builds)
+  and pinned host verifier `packages/fungi/core/incremental-compile/host/index.mjs`, wired into
+  `core-compiler/host/pipeline.mjs` (`runCompilerPipeline`), `core-compiler/host/index.mjs`, and
+  `direct-gir-provenance/host/index.mjs`. Binds artifact reuse to length-framed, variant-tagged
+  256-bit SHA-256 keys over source, canonical tracked dependency reads (including negative/absent
+  reads, `FUNGI-INC-001`), pinned compiler digest, current security policy digest, and allowlisted
+  target (file timestamps are never authoritative); denies any entry storing cached authorization,
+  `VerifiedUnit`, or capability grants (`FUNGI-INC-002`); verifies constant-time key and recomputed
+  GIR/WASM/envelope digests (`FUNGI-INC-003`); mandates current security checks, GIR/GIR v2
+  invariants, fresh post-opt validation, and fresh `VerifiedUnit` minting on every hit
+  (`FUNGI-INC-004`); enforces bounded outside-checkout cache storage (`FUNGI-INC-005`); and adds
+  selective test rerun planning with warm-vs-clean parity.
 - **Added Slice 85 always-on post-optimization GIR v2 rewrite validator and unforgeable `VerifiedUnit` backend admission gate (`@galerina/post-opt-gir-validator`, Blood #3).**
   Added zero-import `.fungi` K3 policy `packages/fungi/core/post-opt-gir-validator/src/post_opt_gir_validator.fungi`
   (9 flows, `post_opt_gir_validator.wasm` 937 B, 0 imports, SHA-256

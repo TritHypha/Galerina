@@ -9,6 +9,7 @@ import { checkVerifiedImports } from "../../verified-import-resolution/host/inde
 import { checkPluginCapabilityGrants } from "../../plugin-capability-grants/host/index.mjs";
 import { checkMethodResolutionAndCallAbi } from "../../method-call-abi/host/index.mjs";
 import { checkPostOptGirV2, verifyBackendGirV2Unit } from "../../post-opt-gir-validator/host/index.mjs";
+import { verifyIncrementalArtifactReuse } from "../../incremental-compile/host/index.mjs";
 import { normalizeCapability, capabilityToBitmask } from "../../core-compiler/host/effect-policy.mjs";
 import { resolveGovernanceMode } from "../../core-compiler/host/governance-policy.mjs";
 import { parseTypeString, resolveTypeId } from "../../core-compiler/host/type-policy.mjs";
@@ -418,7 +419,17 @@ export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = 
       postOptDiagnostics.push(...(unitCheck?.diagnostics ?? [{ code: "FUNGI-OPT-004", severity: "error", message: "GIR withheld because VerifiedUnit backend verification failed." }]));
     }
   }
-  const checkedBindings = [...bindingDiagnostics, ...importDiagnostics, ...pluginDiagnostics, ...callAbiDiagnostics, ...postOptDiagnostics];
+  const incrementalDiagnostics = [];
+  if (opts?.incrementalCacheEntry !== undefined) {
+    const incReuse = verifyIncrementalArtifactReuse(opts.incrementalCacheEntry, opts?.incrementalExpected ?? {}, {
+      file: record.file ?? "input.fungi",
+      computeGirHash: opts?.computeGirHash,
+    });
+    if (!incReuse || !incReuse.ok) {
+      incrementalDiagnostics.push(...(incReuse?.diagnostics ?? [{ code: "FUNGI-INC-004", severity: "error", message: "GIR withheld because incremental artifact reuse verification failed." }]));
+    }
+  }
+  const checkedBindings = [...bindingDiagnostics, ...importDiagnostics, ...pluginDiagnostics, ...callAbiDiagnostics, ...postOptDiagnostics, ...incrementalDiagnostics];
   const file = record.file ?? "input.fungi";
   let derived;
   let typeDiagnostics;

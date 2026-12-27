@@ -758,3 +758,31 @@ export {
   SLIDE_COMPAT_DEFAULT_BUDGETS,
   runSlideCompatibility,
 } from "./slide-compat.mjs";
+
+// Slice 86 — Zero-Trust Content-Addressed Incremental Compilation & Selective Test Reruns (Blood #4)
+export {
+  INCREMENTAL_COMPILE_WASM_PIN,
+  INCREMENTAL_CACHE_SCHEMA,
+  INCREMENTAL_TARGET_CODE,
+  INCREMENTAL_DEFAULT_LIMITS,
+  incExitK3,
+  incAndK3,
+  incTargetKindK3,
+  incKeyCanonicalK3,
+  incNoCachedAuthK3,
+  incArtifactIntegrityK3,
+  incSecurityRecheckK3,
+  incStoreBoundK3,
+  incReuseGateK3,
+  incSelectiveTestK3,
+  canonicalizeTrackedReads,
+  computeCompilerDigest,
+  computePolicyDigest,
+  computeArtifactDigest,
+  computeIncrementalCacheKey,
+  inspectNoCachedAuth,
+  isCachePathOutsideCheckout,
+  verifyIncrementalArtifactReuse,
+  createIncrementalCacheStore,
+  planSelectiveTestRerun,
+} from "../../incremental-compile/host/index.mjs";

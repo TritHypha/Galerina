@@ -21,6 +21,7 @@ import { checkI32OverflowRanges } from "./i32-range.mjs";
 import { flowShape } from "./governance-policy.mjs";
 import { emitGIR, computeGIRHash, validateGirProgramInvariantsK3 } from "./gir.mjs";
 import { upgradeGirV1ToV2, validateGirV2ProgramInvariantsK3, validatePostOptGirV2Rewrite, verifyBackendGirV2Unit } from "./gir-v2.mjs";
+import { INCREMENTAL_CACHE_SCHEMA, computeCompilerDigest, computePolicyDigest, computeIncrementalCacheKey, computeArtifactDigest, verifyIncrementalArtifactReuse } from "../../incremental-compile/host/index.mjs";
 import { girStructureDiagnostic, checkReturnTypes, deriveProgramEffects, buildEffectSummaries, checkFlowSignatures, checkGovernanceMode } from "../../direct-gir-provenance/host/index.mjs";
 import { diagnosticEmissionK3 } from "../../diagnostic-emission-gate/host/index.mjs";
 import { assembleWAT, validateWasmBinaryStructureK3, countWasmImports } from "./wasm-encode.mjs";
@@ -347,11 +348,52 @@ export async function runCompilerPipeline(source, options = {}) {
   const govOk = governanceCheck.ok === true;
   advanceStage(DRIVER_STAGE_ID.EFFECT_GOVERNANCE, effectOk && govOk);
 
-  // Stage 5: GIR Lowering + Invariant Validation
+  // Stage 5: GIR Lowering + Invariant Validation (with zero-trust incremental reuse)
   let girResult;
   let girHash;
   let girValid;
   let contractSetRefused = false;
+  const incStore = options.incrementalCache ?? null;
+  let incKeyRes = null;
+  let incCachedEntry = null;
+  let incReusedGir = false;
+  let incReusedWasm = false;
+  let incMode = "bypass";
+  let incVerdict = 0;
+  const incDiagnostics = [];
+  if (incStore !== null && typeof incStore === "object" && typeof incStore.get === "function" && typeof incStore.put === "function") {
+    const compilerDigest = options.compilerDigest ?? computeCompilerDigest({ admission: COMPILER_ADMISSION_WASM_PIN.sha256 });
+    const policyDigest = options.policyDigest ?? computePolicyDigest({
+      governanceMode,
+      requireVersionHeader,
+      strictUnknownAsError,
+      policyVersion: options.policyVersion ?? 1,
+      pluginPolicy: options.pluginPolicy ?? null,
+      callAbiPolicy: options.callAbiPolicy ?? null,
+      hasWatSource: typeof watSource === "string" && watSource.length > 0,
+      watSourceHash: typeof watSource === "string" && watSource.length > 0 ? hashSource(watSource) : null,
+    });
+    incKeyRes = computeIncrementalCacheKey({
+      sourceHash,
+      dependencies: options.dependencies ?? [],
+      compilerDigest,
+      policyDigest,
+      target,
+      requirePreSortedDeps: options.requirePreSortedDeps === true,
+      file,
+    });
+    if (!incKeyRes.ok) {
+      incMode = "refused";
+      incVerdict = incKeyRes.verdict;
+      incDiagnostics.push(...incKeyRes.diagnostics);
+      if (typeof incStore.recordRefusal === "function") incStore.recordRefusal();
+    } else {
+      incCachedEntry = incStore.get(incKeyRes.cacheKey);
+      if (incCachedEntry === null) {
+        incMode = "miss";
+      }
+    }
+  }
   const diagnosticRefusal = new Error("error diagnostics withhold GIR and WASM");
   const girDiagnostics = [];
   const responseDenialDiagnostics = checkResponseDenials(parsed.ast);
@@ -382,8 +424,18 @@ export async function runCompilerPipeline(source, options = {}) {
       throw error;
     }
     // Lowering still runs to preserve its diagnostics; its result is never released after an error.
-    // emitGIR derives observed effects itself; no caller-supplied effect results are needed.
-    girResult = emitGIR(parsed.ast, parsed.flows ?? [], [], { strictUnknownAsError, governanceMode });
+    if (incMode === "refused") {
+      girDiagnostics.push(...incDiagnostics);
+      throw diagnosticRefusal;
+    }
+    const preSecurityOk = lexOk && parseOk && syntaxOk && typeOk && rangeOk && effectOk && govOk && diagnosticEmissionK3(beforeEmission) === 1;
+    if (incCachedEntry !== null && preSecurityOk) {
+      girResult = { gir: incCachedEntry.gir, diagnostics: [] };
+      incReusedGir = true;
+    } else {
+      // emitGIR derives observed effects itself; no caller-supplied effect results are needed.
+      girResult = emitGIR(parsed.ast, parsed.flows ?? [], [], { strictUnknownAsError, governanceMode });
+    }
     if (diagnosticEmissionK3(beforeEmission) !== 1 || !govOk) throw diagnosticRefusal;
   } catch (error) {
     if (error && error.diagnosticGate === true && Array.isArray(error.diagnostics) &&
@@ -463,6 +515,14 @@ export async function runCompilerPipeline(source, options = {}) {
   let wasmOk = true;
   if (contractSetRefused) {
     wasmOk = false;
+  } else if (incReusedGir && incCachedEntry !== null && incCachedEntry.wasm instanceof Uint8Array && incCachedEntry.wasm.length > 0) {
+    wasmBytes = Buffer.from(incCachedEntry.wasm);
+    wasmHash = crypto.createHash("sha256").update(wasmBytes).digest("hex");
+    const structK3 = validateWasmBinaryStructureK3(wasmBytes);
+    wasmImports = countWasmImports(wasmBytes);
+    wasmValidated = structK3 === 1 && WebAssembly.validate(wasmBytes);
+    wasmOk = wasmValidated && wasmImports === 0;
+    incReusedWasm = wasmOk;
   } else if (typeof watSource === "string" && watSource.length > 0) {
     const asm = await assembleWAT(watSource);
     if (asm && asm.valid && asm.wasm) {
@@ -484,6 +544,45 @@ export async function runCompilerPipeline(source, options = {}) {
     wasmOk = wasmValidated && wasmImports === 0;
   }
   advanceStage(DRIVER_STAGE_ID.WAT_WASM, wasmOk);
+
+  // Zero-trust incremental artifact reuse verification (never reuses cached authorization)
+  if (incReusedGir && incCachedEntry !== null && incKeyRes !== null) {
+    const currentPolicyCheckK3 = (lexOk && parseOk && syntaxOk && typeOk && rangeOk && effectOk && govOk && responseDenialDiagnostics.length === 0) ? 1 : -1;
+    const reuseCheck = verifyIncrementalArtifactReuse(incCachedEntry, {
+      cacheKey: incKeyRes.cacheKey,
+      target,
+      sourceHash,
+      keyVerdictK3: incKeyRes.verdict,
+      currentPolicyCheckK3,
+      girInvariantsK3: girValid === 1 ? 1 : -1,
+      postOptK3: postOptVerdict,
+      freshVerifiedUnitK3: verifiedUnit !== null ? 1 : -1,
+      requireWasm: (typeof watSource === "string" && watSource.length > 0) || (target === "wasm-standalone" && options.wasmBytes instanceof Uint8Array),
+    }, {
+      file,
+      computeGirHash: computeGIRHash,
+      validateWasm: (bytes) => validateWasmBinaryStructureK3(bytes) === 1 && countWasmImports(bytes) === 0,
+      outsideCheckoutK3: typeof incStore.outsideCheckoutK3 === "number" ? incStore.outsideCheckoutK3 : 1,
+      maxEntryBytes: incStore.limits?.maxEntryBytes,
+      maxTotalBytes: incStore.limits?.maxTotalBytes,
+    });
+    if (!reuseCheck.ok) {
+      incMode = "refused";
+      incVerdict = reuseCheck.verdict;
+      incReusedGir = false;
+      incReusedWasm = false;
+      incDiagnostics.push(...reuseCheck.diagnostics);
+      girDiagnostics.push(...reuseCheck.diagnostics);
+      girOk = false;
+      wasmOk = false;
+      verifiedUnit = null;
+      if (typeof incStore.recordRefusal === "function") incStore.recordRefusal();
+    } else {
+      incMode = "hit";
+      incVerdict = 1;
+      if (typeof incStore.recordHit === "function") incStore.recordHit();
+    }
+  }
 
   // Stage 7: Runtime / Pipeline Verdict Gate
   const pipelineVerdict = driverPipelineVerdictK3({
@@ -531,6 +630,45 @@ export async function runCompilerPipeline(source, options = {}) {
     verifiedUnit = null;
   }
 
+  let incStored = false;
+  if (!releaseRefused && incStore !== null && incMode === "miss" && incKeyRes !== null && incKeyRes.ok) {
+    const artifactDigest = computeArtifactDigest({
+      cacheKey: incKeyRes.cacheKey,
+      target,
+      girHash,
+      wasmHash,
+    });
+    if (artifactDigest !== null) {
+      const putRes = incStore.put({
+        schema: INCREMENTAL_CACHE_SCHEMA,
+        cacheKey: incKeyRes.cacheKey,
+        target,
+        sourceHash,
+        girHash,
+        wasmHash,
+        wasmImports,
+        artifactDigest,
+        gir: girResult.gir,
+        wasm: wasmBytes,
+      });
+      incStored = putRes.ok === true;
+      incVerdict = putRes.verdict;
+      if (!putRes.ok && Array.isArray(putRes.diagnostics)) {
+        incDiagnostics.push(...putRes.diagnostics);
+      }
+    }
+  }
+
+  const incremental = Object.freeze({
+    mode: incMode,
+    cacheKey: incKeyRes ? incKeyRes.cacheKey : null,
+    reusedGir: incReusedGir,
+    reusedWasm: incReusedWasm,
+    stored: incStored,
+    verdict: incVerdict,
+    diagnostics: Object.freeze(incDiagnostics),
+  });
+
   return Object.freeze({
     ok: !releaseRefused && pipelineVerdict === 1 && targetVerdict === 1 && allSevenMaskK3 === 1,
     file,
@@ -555,6 +693,7 @@ export async function runCompilerPipeline(source, options = {}) {
     effects: effectSummaries,
     postOptVerdict,
     verifiedUnit,
+    incremental,
     gir: girResult.gir,
     wasm: wasmBytes,
   });
