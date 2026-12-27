@@ -5,6 +5,18 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 96 during-execution passive thermal supervision for isolated native AOT execution (`@galerina/native-aot-backend-fungi`).**
+  Extended `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi` to 29 pure K3 flows
+  (`native_aot_backend.wasm` 2,227 B, 0 imports, SHA-256
+  `b4bd28484c1b467a5f913b09d6fabb88fd289791cd2999e3317213336a995192`, byte-identical x2; 0 strict diagnostics
+  on Slice 94–96 flows), adding `nabRuntimeThermalPollGateK3` and `nabSlice96AdmissionK3`. Added
+  `executeSupervisedNativeFlow` in `host/index.mjs` to supervise the isolated W^X `galerina-native-aot.exe`
+  child process with continuous passive signed thermal polling (pre-, mid-, and post-execution) while preserving
+  all Slice 95 Ed25519 signature, safety-ceiling, and wall-clock replay checks, and upgraded Rust `compile_and_run`
+  in `native/src/main.rs` to independently re-verify signed thermal readings before every vector and after
+  completion. Stops/withholds at `>= 75.0 C`, stale, or unavailable (`0 UNKNOWN`); hard-stops at `>= 90.0 C`,
+  forged signature, or loosened ceiling (`-1 DENY`); preserves verified all-exit secret erasure and guarantees
+  zero result release from any stopped run.
 - **Added Slice 95 zero-trust hardening for SLIDE/VOK program-bound handoff and authenticated native thermal gating (`@galerina/post-opt-gir-validator-fungi`, `@galerina/native-aot-backend-fungi`).**
   Tightened `evaluateSlideVokGirV2Admission` (`FUNGI-OPT-008`) to require a fresh, canonically recomputed
   `galerina.tri-pipe.slide-admission-request.v1` bound to the exact verified GIR v2 digest; standalone

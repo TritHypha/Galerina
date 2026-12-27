@@ -556,3 +556,41 @@ contract {
   let a: Int = nabAndK3(slice90V, cfgGuardV)
   return nabAndK3(a, passiveThermalV)
 }
+
+/// Slice 96: Runtime (during-execution) passive thermal supervision gate.
+/// Requires pre-, mid-, and post-execution authenticated thermal verdicts to all be +1,
+/// at least 1 runtime poll, verified all-exit secret scrubbing, and zero result release on stop.
+pure flow nabRuntimeThermalPollGateK3(
+  preThermalK3: Int,
+  midThermalK3: Int,
+  postThermalK3: Int,
+  pollCount: Int,
+  secretsScrubbedK3: Int,
+  resultWithheldOnStopK3: Int
+) -> Int
+contract {
+  intent { "Enforce continuous passive thermal supervision during native execution with verified secret erasure and zero result release on stop." }
+  effects {}
+}
+{
+  let pollPos: Int = nabPositiveK3(pollCount)
+  let preMid: Int = nabAndK3(preThermalK3, midThermalK3)
+  let allTherm: Int = nabAndK3(preMid, postThermalK3)
+  let safety: Int = nabAndK3(secretsScrubbedK3, resultWithheldOnStopK3)
+  let pollsOk: Int = nabAndK3(pollPos, allTherm)
+  return nabAndK3(pollsOk, safety)
+}
+
+/// Master Slice 96 native AOT admission gate combining Slice 94/95 admission with
+/// Slice 96 during-execution passive thermal supervision under K3.
+pure flow nabSlice96AdmissionK3(
+  slice94V: Int,
+  runtimeThermalV: Int
+) -> Int
+contract {
+  intent { "Combine Slice 94/95 native AOT admission with Slice 96 during-execution passive thermal supervision under K3." }
+  effects {}
+}
+{
+  return nabAndK3(slice94V, runtimeThermalV)
+}

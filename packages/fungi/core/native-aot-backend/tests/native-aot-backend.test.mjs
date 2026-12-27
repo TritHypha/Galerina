@@ -26,6 +26,7 @@ import {
   buildNativeAttestationEnvelope,
   compileVerifiedGirV2ToNative,
   executeVerifiedNativeFlow,
+  executeSupervisedNativeFlow,
   verifyThreeWayNativeParity,
 } from "../host/index.mjs";
 import { runCompilerPipeline } from "../../core-compiler/host/pipeline.mjs";
@@ -167,7 +168,7 @@ test("1. Zero-import WASM policy manifest and pins verify byte-identically", asy
   assert.equal(m1.imports, 0);
   assert.equal(m1.artifacts["wasm/native_aot_backend.wasm"].bytes, NATIVE_AOT_BACKEND_WASM_PIN.bytes);
   assert.equal(m1.artifacts["wasm/native_aot_backend.wasm"].sha256, NATIVE_AOT_BACKEND_WASM_PIN.sha256);
-  assert.equal(m1.exports.length, 27);
+  assert.equal(m1.exports.length, 29);
 });
 
 test("2. Policy K3 flows enforce closed verdict, subset, fuel, overflow, trampoline, and parity gates", () => {
@@ -652,6 +653,18 @@ test("9. Targeted .fungi policy mutants recompiled to WASM are all killed", asyn
       find: "return nabAndK3(baseThermalK3, signatureVerifiedK3)",
       replace: "return nabAndK3(baseThermalK3, 1)",
       check: exp => exp.nabAuthenticatedThermalGateK3(1, 0) === 0 && exp.nabAuthenticatedThermalGateK3(1, -1) === -1,
+    },
+    {
+      name: "M23: nabRuntimeThermalPollGateK3 ignores midThermalK3",
+      find: "let preMid: Int = nabAndK3(preThermalK3, midThermalK3)",
+      replace: "let preMid: Int = nabAndK3(preThermalK3, 1)",
+      check: exp => exp.nabRuntimeThermalPollGateK3(1, 0, 1, 2, 1, 1) === 0 && exp.nabRuntimeThermalPollGateK3(1, -1, 1, 2, 1, 1) === -1,
+    },
+    {
+      name: "M24: nabSlice96AdmissionK3 ignores runtimeThermalV",
+      find: "return nabAndK3(slice94V, runtimeThermalV)",
+      replace: "return nabAndK3(slice94V, 1)",
+      check: exp => exp.nabSlice96AdmissionK3(1, 0) === 0 && exp.nabSlice96AdmissionK3(1, -1) === -1,
     },
   ];
 
@@ -1352,4 +1365,222 @@ test("15. Slice 95: Ceiling-loosening refusal, independent Rust+JS Ed25519 senso
   const directRightNonce = runDirectBin(nonceReading, ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX, "--expected-thermal-nonce", "exec-challenge-xyz"]);
   assert.equal(directRightNonce.status, 0);
   assert.equal(directRightNonce.resp.k3_verdict, 1);
+});
+
+test("16. Slice 96: During-execution passive thermal supervision (isolated child supervisor + Rust per-vector/post-exec) enforces 75C pause, 90C hard-stop, secret erasure, and zero result release", async () => {
+  const { compiled, verifiedUnit } = await compileAndVerifyArith();
+  const lowered = lowerVerifiedGirV2ToNativeSubset({
+    girV2: compiled.girV2, ast: compiled.ast, verifiedUnit, entryFlowName: "clampK3",
+  });
+  assert.equal(lowered.ok, true);
+  const att = buildNativeAttestationEnvelope({
+    verifiedUnit: lowered.verifiedUnit, girV2Hash: lowered.girV2Hash, nativeModule: lowered.nativeModule,
+  });
+
+  // (a) Healthy supervised execution: pre + mid + post authenticated passive polls all +1 => ALLOW with results
+  let okPolls = 0;
+  const okRun = await executeSupervisedNativeFlow({
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: [{ fuel: 100, args: [1] }, { fuel: 100, args: [0] }, { fuel: 100, args: [-1] }],
+    readThermalReading: () => {
+      okPolls += 1;
+      return makeSignedThermalReading({ temp_tenths_c: 530 });
+    },
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+    pollIntervalMs: 10,
+  });
+  assert.equal(okRun.ok, true);
+  assert.equal(okRun.verdict, 1);
+  assert.equal(okRun.runtimeThermalVerdict, 1);
+  assert.equal(okRun.stoppedDuringExecution, false);
+  assert.ok(okRun.pollCount >= 2);
+  assert.ok(okRun.rustRuntimeThermalPolls >= 4);
+  assert.equal(okRun.results.length, 3);
+  assert.equal(okRun.results[0].value, 1);
+  assert.equal(okPolls >= 2, true);
+
+  // (b) Supervised mid-run thermal pause (>= 75.0C) => K3 0 UNKNOWN, child terminated / results strictly empty
+  let pausePollIdx = 0;
+  const manyVectors = [];
+  for (let i = 0; i < 64; i += 1) manyVectors.push({ fuel: 100, args: [1] });
+  const pauseRun = await executeSupervisedNativeFlow({
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: manyVectors,
+    readThermalReading: () => {
+      pausePollIdx += 1;
+      if (pausePollIdx === 1) return makeSignedThermalReading({ temp_tenths_c: 520 });
+      return makeSignedThermalReading({ temp_tenths_c: 750 });
+    },
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+    pollIntervalMs: 5,
+  });
+  assert.equal(pauseRun.ok, false);
+  assert.equal(pauseRun.verdict, 0);
+  assert.equal(pauseRun.runtimeThermalVerdict, 0);
+  assert.equal(pauseRun.results.length, 0);
+
+  // (c) Supervised mid-run thermal hard-stop (>= 90.0C) => K3 -1 DENY, results strictly empty
+  let hardPollIdx = 0;
+  const hardRun = await executeSupervisedNativeFlow({
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: manyVectors,
+    readThermalReading: () => {
+      hardPollIdx += 1;
+      if (hardPollIdx === 1) return makeSignedThermalReading({ temp_tenths_c: 520 });
+      return makeSignedThermalReading({ temp_tenths_c: 900 });
+    },
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+    pollIntervalMs: 5,
+  });
+  assert.equal(hardRun.ok, false);
+  assert.equal(hardRun.verdict, -1);
+  assert.equal(hardRun.runtimeThermalVerdict, -1);
+  assert.equal(hardRun.results.length, 0);
+
+  // (d) Supervised mid-run reading becomes unavailable (null) => K3 0 UNKNOWN, results strictly empty
+  let unavailIdx = 0;
+  const unavailRun = await executeSupervisedNativeFlow({
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: manyVectors,
+    readThermalReading: () => {
+      unavailIdx += 1;
+      if (unavailIdx === 1) return makeSignedThermalReading({ temp_tenths_c: 520 });
+      return null;
+    },
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+    pollIntervalMs: 5,
+  });
+  assert.equal(unavailRun.ok, false);
+  assert.equal(unavailRun.verdict, 0);
+  assert.equal(unavailRun.results.length, 0);
+
+  // (e) Supervised mid-run reading becomes stale (sampled_at_ms aged out) => K3 0 UNKNOWN, results strictly empty
+  let staleIdx = 0;
+  const staleRun = await executeSupervisedNativeFlow({
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: manyVectors,
+    readThermalReading: () => {
+      staleIdx += 1;
+      if (staleIdx === 1) return makeSignedThermalReading({ temp_tenths_c: 520 });
+      return makeSignedThermalReading({ sensor_age_ms: 0, sampled_at_ms: Date.now() - 10000 });
+    },
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+    pollIntervalMs: 5,
+  });
+  assert.equal(staleRun.ok, false);
+  assert.equal(staleRun.verdict, 0);
+  assert.equal(staleRun.results.length, 0);
+
+  // (f) Supervised mid-run forged Ed25519 signature or loosened ceiling => K3 -1 DENY, results strictly empty
+  let forgedIdx = 0;
+  const forgedRun = await executeSupervisedNativeFlow({
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: manyVectors,
+    readThermalReading: () => {
+      forgedIdx += 1;
+      if (forgedIdx === 1) return makeSignedThermalReading({ temp_tenths_c: 520 });
+      const good = makeSignedThermalReading({ temp_tenths_c: 520 });
+      const b = Buffer.from(good.signature_ed25519, "base64");
+      b[0] ^= 0xff;
+      return { ...good, signature_ed25519: b.toString("base64") };
+    },
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+    pollIntervalMs: 5,
+  });
+  assert.equal(forgedRun.ok, false);
+  assert.equal(forgedRun.verdict, -1);
+  assert.equal(forgedRun.results.length, 0);
+
+  // (g) Direct Rust binary per-vector mid_thermal_readings & post_thermal_reading enforcement (zero result release on stop!)
+  const runDirectMid = (midReadings, postReading = undefined) => {
+    const payload = {
+      mode: "compile_and_run",
+      module: lowered.nativeModule,
+      flow_name: "clampK3",
+      vectors: [{ fuel: 100, args: [1] }, { fuel: 100, args: [0] }],
+      attestation: att,
+      thermal_reading: makeSignedThermalReading({ temp_tenths_c: 520 }),
+      mid_thermal_readings: midReadings,
+    };
+    if (postReading !== undefined) payload.post_thermal_reading = postReading;
+    const proc = spawnSync(getNativeBinaryPath(), ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX], {
+      input: JSON.stringify(payload),
+      encoding: "utf8",
+      timeout: 30000,
+      windowsHide: true,
+    });
+    return { status: proc.status, resp: JSON.parse(proc.stdout.trim()) };
+  };
+
+  // Vector 0 safe (52C), Vector 1 hits 75.0C pause => 0 UNKNOWN, NO results released!
+  const rustMidPause = runDirectMid([
+    makeSignedThermalReading({ temp_tenths_c: 520 }),
+    makeSignedThermalReading({ temp_tenths_c: 750 }),
+  ]);
+  assert.notEqual(rustMidPause.status, 0);
+  assert.equal(rustMidPause.resp.k3_verdict, 0);
+  assert.equal(rustMidPause.resp.results, undefined);
+
+  // Vector 0 safe (52C), Vector 1 hits 90.0C hard-stop => -1 DENY, NO results released!
+  const rustMidHard = runDirectMid([
+    makeSignedThermalReading({ temp_tenths_c: 520 }),
+    makeSignedThermalReading({ temp_tenths_c: 900 }),
+  ]);
+  assert.notEqual(rustMidHard.status, 0);
+  assert.equal(rustMidHard.resp.k3_verdict, -1);
+  assert.equal(rustMidHard.resp.results, undefined);
+
+  // Vector 0 safe, Vector 1 unavailable (null) => 0 UNKNOWN, NO results released!
+  const rustMidNull = runDirectMid([makeSignedThermalReading({ temp_tenths_c: 520 }), null]);
+  assert.notEqual(rustMidNull.status, 0);
+  assert.equal(rustMidNull.resp.k3_verdict, 0);
+  assert.equal(rustMidNull.resp.results, undefined);
+
+  // Both vectors safe, post_thermal_reading hits 75.0C => 0 UNKNOWN, NO results released!
+  const rustPostPause = runDirectMid(
+    [makeSignedThermalReading({ temp_tenths_c: 520 }), makeSignedThermalReading({ temp_tenths_c: 530 })],
+    makeSignedThermalReading({ temp_tenths_c: 750 }),
+  );
+  assert.notEqual(rustPostPause.status, 0);
+  assert.equal(rustPostPause.resp.k3_verdict, 0);
+  assert.equal(rustPostPause.resp.results, undefined);
+
+  // (h) Secret-bearing constant-time flow under supervision: verified all-exit secret scrub on pass, zero results on stop!
+  const secPipe = await runCompilerPipeline(SECRET_CT_COMPARE_SRC, { file: "sec_s96.fungi", target: "gir" });
+  assert.equal(secPipe.ok, true);
+  const secGirV2 = upgradeGirV1ToV2(secPipe.gir);
+  const secFlowAst = secPipe.ast.children.find((n) => n && n.value === "ctCompareSecretTokens");
+  applyCfgLoweringToGirFlow(secGirV2.flows.find((f) => f.name === "ctCompareSecretTokens"), secFlowAst, ["secretA", "secretB"]);
+  const secUnit = mintNativeVerifiedUnit(secGirV2, "cranelift-aot");
+
+  const secPass = await executeSupervisedNativeFlow({
+    girV2: secGirV2, ast: secPipe.ast, flowName: "ctCompareSecretTokens", verifiedUnit: secUnit,
+    secretParamsByFlow: { ctCompareSecretTokens: ["secretA", "secretB"] },
+    vectors: [{ fuel: 100, args: [0x5a5a1234, 0x5a5a1234] }],
+    readThermalReading: () => makeSignedThermalReading({ temp_tenths_c: 510 }),
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+    pollIntervalMs: 10,
+  });
+  assert.equal(secPass.ok, true);
+  assert.equal(secPass.verdict, 1);
+  assert.equal(secPass.hasSecrets, true);
+  assert.equal(secPass.scrubReadbackVerified, true);
+  assert.equal(secPass.results[0].value, 1);
+
+  let secIdx = 0;
+  const secStopped = await executeSupervisedNativeFlow({
+    girV2: secGirV2, ast: secPipe.ast, flowName: "ctCompareSecretTokens", verifiedUnit: secUnit,
+    secretParamsByFlow: { ctCompareSecretTokens: ["secretA", "secretB"] },
+    vectors: [{ fuel: 100, args: [0x5a5a1234, 0x5a5a1234] }],
+    readThermalReading: () => {
+      secIdx += 1;
+      if (secIdx === 1) return makeSignedThermalReading({ temp_tenths_c: 510 });
+      return makeSignedThermalReading({ temp_tenths_c: 910 });
+    },
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+    pollIntervalMs: 5,
+  });
+  assert.equal(secStopped.ok, false);
+  assert.equal(secStopped.verdict, -1);
+  assert.equal(secStopped.results.length, 0);
 });

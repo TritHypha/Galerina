@@ -216,29 +216,89 @@ fn run_request(req: &Value, thermal_config: &TrustedThermalConfig) -> Value {
                     format!("vector count {} exceeds max {}", vectors.len(), MAX_VECTORS),
                 );
             }
+            let mid_readings_opt = match req.get("mid_thermal_readings") {
+                None | Some(Value::Null) => None,
+                Some(Value::Array(arr)) => Some(arr),
+                Some(_) => return fail_k3(-1, "mid_thermal_readings must be an array".to_string()),
+            };
             let mut results = Vec::with_capacity(vectors.len());
-            for vec_val in vectors {
+            let mut runtime_thermal_polls: usize = 1; // pre-execution verified sample
+            for (idx, vec_val) in vectors.iter().enumerate() {
+                // Slice 96: Re-verify authenticated thermal reading before EVERY vector execution
+                // (checking both explicit mid_thermal_readings[idx] and live wall-clock freshness).
+                if let Some(mid_arr) = mid_readings_opt {
+                    let sample_opt = match mid_arr.get(idx) {
+                        None | Some(Value::Null) => None,
+                        Some(v) => Some(v),
+                    };
+                    runtime_thermal_polls += 1;
+                    if let Err(e) = verify_passive_thermal_reading(sample_opt, true, thermal_config) {
+                        results.clear();
+                        return fail_k3(
+                            e.k3_verdict(),
+                            format!("mid-execution thermal stop at vector {}: {}", idx, e.message()),
+                        );
+                    }
+                } else if idx > 0 {
+                    runtime_thermal_polls += 1;
+                    if let Err(e) = verify_passive_thermal_reading(req.get("thermal_reading"), true, thermal_config) {
+                        results.clear();
+                        return fail_k3(
+                            e.k3_verdict(),
+                            format!("mid-execution thermal freshness stop at vector {}: {}", idx, e.message()),
+                        );
+                    }
+                }
                 let fuel = match vec_val.get("fuel").and_then(|x| x.as_i64()) {
                     Some(f) => f,
-                    None => return fail_k3(-1, "vector missing integer fuel".to_string()),
+                    None => {
+                        results.clear();
+                        return fail_k3(-1, "vector missing integer fuel".to_string());
+                    }
                 };
                 let args_arr = match vec_val.get("args").and_then(|x| x.as_array()) {
                     Some(a) => a,
-                    None => return fail_k3(-1, "vector missing args array".to_string()),
+                    None => {
+                        results.clear();
+                        return fail_k3(-1, "vector missing args array".to_string());
+                    }
                 };
                 let mut args = Vec::with_capacity(args_arr.len());
                 for a in args_arr {
                     let n = match a.as_i64().and_then(|x| i32::try_from(x).ok()) {
                         Some(v) => v,
-                        None => return fail_k3(-1, "vector arg must be i32".to_string()),
+                        None => {
+                            results.clear();
+                            return fail_k3(-1, "vector arg must be i32".to_string());
+                        }
                     };
                     args.push(n);
                 }
                 match run_native_code_wx(&compiled.code, fuel, &args) {
                     Ok(r) => results.push(r.to_json()),
-                    Err(e) => return fail_k3(-1, e),
+                    Err(e) => {
+                        results.clear();
+                        return fail_k3(-1, e);
+                    }
                 }
             }
+            // Slice 96: Mandatory post-execution authenticated thermal re-check before releasing results.
+            let post_sample_opt = match req.get("post_thermal_reading") {
+                Some(Value::Null) => None,
+                Some(v) => Some(v),
+                None => req.get("thermal_reading"),
+            };
+            runtime_thermal_polls += 1;
+            let post_thermal = match verify_passive_thermal_reading(post_sample_opt, true, thermal_config) {
+                Ok(t) => t,
+                Err(e) => {
+                    results.clear();
+                    return fail_k3(
+                        e.k3_verdict(),
+                        format!("post-execution thermal stop (results withheld): {}", e.message()),
+                    );
+                }
+            };
             json!({
                 "ok": true,
                 "k3_verdict": 1,
@@ -256,6 +316,9 @@ fn run_request(req: &Value, thermal_config: &TrustedThermalConfig) -> Value {
                 "thermal_source": thermal.source,
                 "thermal_temp_tenths_c": thermal.temp_tenths_c,
                 "thermal_sensor_age_ms": thermal.sensor_age_ms,
+                "runtime_thermal_verified": true,
+                "runtime_thermal_polls": runtime_thermal_polls,
+                "post_thermal_verdict": post_thermal.verdict,
                 "module_sha256": validated.canonical_module_sha256,
                 "cranelift_version": CRANELIFT_VERSION,
                 "target_triple": compiled.target_triple,

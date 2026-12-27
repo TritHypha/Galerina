@@ -716,4 +716,26 @@
   )
   (export "nabSlice94AdmissionK3" (func $nabSlice94AdmissionK3))
 
+  ;; pure flow: nabRuntimeThermalPollGateK3
+  (func $nabRuntimeThermalPollGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (result i32)
+    (local $pollPos i32)
+    (local $preMid i32)
+    (local $allTherm i32)
+    (local $safety i32)
+    (local $pollsOk i32)
+    (local.set $pollPos (call $nabPositiveK3 (local.get $p3)))
+    (local.set $preMid (call $nabAndK3 (local.get $p0) (local.get $p1)))
+    (local.set $allTherm (call $nabAndK3 (local.get $preMid) (local.get $p2)))
+    (local.set $safety (call $nabAndK3 (local.get $p4) (local.get $p5)))
+    (local.set $pollsOk (call $nabAndK3 (local.get $pollPos) (local.get $allTherm)))
+    (call $nabAndK3 (local.get $pollsOk) (local.get $safety))
+  )
+  (export "nabRuntimeThermalPollGateK3" (func $nabRuntimeThermalPollGateK3))
+
+  ;; pure flow: nabSlice96AdmissionK3
+  (func $nabSlice96AdmissionK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (call $nabAndK3 (local.get $p0) (local.get $p1))
+  )
+  (export "nabSlice96AdmissionK3" (func $nabSlice96AdmissionK3))
+
 )
