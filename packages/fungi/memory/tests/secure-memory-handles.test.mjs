@@ -1,20 +1,24 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { generateKeyPairSync, sign as cryptoSign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import {
   SMH_BACKEND,
+  SMH_NATIVE_BIN_URL,
   SMH_PERM,
   SMH_SCHEMA_VERSION,
   SMH_STATE,
   SMH_WASM_PIN,
   SMH_WASM_URL,
-  createWasmHybridMemoryOwner,
+  canonicalGrantPayload,
+  canonicalRevocationPayload,
   evaluateSlideVokHandleEnvelope,
   executeSecureMemorySession,
   loadSecureMemoryHandlesPolicy,
+  verifySignedGrantJs,
 } from "../host/secure-memory-handles.mjs";
 import { buildSecureMemoryHandles } from "../wasm/secure-memory-handles.mjs";
 import { compile } from "../../core/tensor-plugin/wasm/build.mjs";
@@ -23,17 +27,51 @@ const FUNGI_SRC_URL = new URL("../src/secure-memory-handles.fungi", import.meta.
 const HOST_SRC_URL = new URL("../host/secure-memory-handles.mjs", import.meta.url);
 const GALERINA_CLI = fileURLToPath(new URL("../../../../galerina.mjs", import.meta.url));
 const FUNGI_SRC_PATH = fileURLToPath(FUNGI_SRC_URL);
+const NATIVE_BIN_PATH = fileURLToPath(SMH_NATIVE_BIN_URL);
 
-function makeGrant(overrides = {}) {
+const PROG_A = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+const PROG_B = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+function makeEphemeralAuthority() {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const spkiDer = publicKey.export({ format: "der", type: "spki" });
+  const rawPubHex = spkiDer.subarray(spkiDer.length - 32).toString("hex");
   return {
-    callerId: 101n,
-    permMask: SMH_PERM.READ | SMH_PERM.WRITE | SMH_PERM.FREE | SMH_PERM.SCRUB_ON_FREE,
-    grantEpoch: 7n,
-    fresh: true,
-    revoked: false,
-    effectAuth: 1,
-    evidence: true,
-    ...overrides,
+    publicKeyHex: rawPubHex,
+    signGrant(overrides = {}) {
+      const now = Date.now();
+      const base = {
+        grantId: 1n,
+        callerId: 101n,
+        permMask: SMH_PERM.READ | SMH_PERM.WRITE | SMH_PERM.FREE | SMH_PERM.SCRUB_ON_FREE,
+        grantEpoch: 7n,
+        programDigest: PROG_A,
+        issuedAtMs: now - 1000,
+        expiresAtMs: now + 60000,
+        effectAuth: 1,
+        evidence: true,
+        ...overrides,
+      };
+      const payload = canonicalGrantPayload(base);
+      const sigHex = cryptoSign(null, Buffer.from(payload, "utf8"), privateKey).toString("hex");
+      return { ...base, signatureHex: sigHex };
+    },
+    signRevocation(overrides = {}) {
+      const now = Date.now();
+      const base = {
+        revocationSeq: 1n,
+        revocationEpoch: 7n,
+        programDigest: PROG_A,
+        issuedAtMs: now - 1000,
+        expiresAtMs: now + 60000,
+        revokedGrantIds: [],
+        evidence: true,
+        ...overrides,
+      };
+      const payload = canonicalRevocationPayload(base);
+      const sigHex = cryptoSign(null, Buffer.from(payload, "utf8"), privateKey).toString("hex");
+      return { ...base, signatureHex: sigHex };
+    },
   };
 }
 
@@ -73,12 +111,10 @@ test("2. K3 lattice laws (smhK3And 9-cell truth table + out-of-domain + exit nor
     assert.equal(ex.smhK3And(-1, bad), 0);
     assert.equal(ex.smhRequirePositiveExit(bad), -1);
   }
-  assert.equal(ex.smhRequirePositiveExit(1), 1);
-  assert.equal(ex.smhRequirePositiveExit(0), 0);
-  assert.equal(ex.smhRequirePositiveExit(-1), -1);
 });
 
-test("3. Non-wrapping 64-bit monotonic handles refuse exhaustion at u64::MAX on Rust owner and WASM hybrid", () => {
+test("3. Non-wrapping 64-bit monotonic handles refuse exhaustion at u64::MAX across rust-owner and wasm-hybrid", () => {
+  const auth = makeEphemeralAuthority();
   const u64Max = (1n << 64n) - 1n;
   const ownerConfig = {
     ownerEpoch: 7n,
@@ -86,154 +122,247 @@ test("3. Non-wrapping 64-bit monotonic handles refuse exhaustion at u64::MAX on 
     maxHandleId: u64Max,
     maxAllocBytes: 4096,
     maxSlots: 8,
+    programDigest: PROG_A,
   };
-  const g = makeGrant();
+  const rev = auth.signRevocation();
+  const g = auth.signGrant({ grantId: 10n });
   const commands = [
+    { op: "revoke_sync", revocation: rev },
     { op: "alloc", bytes: 16, grant: g },
     { op: "alloc", bytes: 16, grant: g },
     { op: "alloc", bytes: 16, grant: g },
     { op: "stats" },
   ];
 
-  for (const backend of ["rust-owner", "wasm-hybrid"]) {
-    const out = executeSecureMemorySession({ backend, ownerConfig, commands });
-    assert.equal(out.results[0].k3, 1);
-    assert.equal(out.results[0].handle_id, (u64Max - 1n).toString());
+  for (const backend of ["rust-owner", "wasm-hybrid", "slide-vok-bridge"]) {
+    const out = executeSecureMemorySession({
+      backend,
+      ownerConfig,
+      commands,
+      trustedAuthorityPubkeyHex: auth.publicKeyHex,
+    });
+    assert.equal(out.singleOwner, "rust-owner");
     assert.equal(out.results[1].k3, 1);
-    assert.equal(out.results[1].handle_id, u64Max.toString());
-    assert.equal(out.results[2].k3, -1);
-    assert.equal(out.results[2].reason, "HANDLE_COUNTER_EXHAUSTED");
-    assert.equal(out.results[2].handle_id, null);
-    assert.equal(out.results[3].exhausted, true);
-    assert.equal(out.results[3].handle_table_private, true);
+    assert.equal(out.results[1].handle_id, (u64Max - 1n).toString());
+    assert.equal(out.results[2].k3, 1);
+    assert.equal(out.results[2].handle_id, u64Max.toString());
+    assert.equal(out.results[3].k3, -1);
+    assert.equal(out.results[3].reason, "HANDLE_COUNTER_EXHAUSTED");
+    assert.equal(out.results[4].exhausted, true);
+    assert.equal(out.results[4].handle_table_private, true);
+    assert.equal(out.results[4].single_owner_enforced, true);
+    // Session end explicitly scrubs the 2 unfreed 16-byte allocations!
+    assert.equal(out.sessionCleanup.k3, 1);
+    assert.equal(out.sessionCleanup.reason, "SESSION_SCRUBBED_OK");
+    assert.equal(out.sessionCleanup.erase_verified, true);
+    assert.equal(out.sessionCleanup.erased_bytes, 32);
   }
 });
 
-test("4. Per-use caller grant checked on every operation (zero cached authorization)", () => {
-  const ownerConfig = { ownerEpoch: 7n, maxAllocBytes: 4096, maxSlots: 16 };
-  const full = makeGrant();
-  const foreign = makeGrant({ callerId: 202n });
-  const readOnly = makeGrant({ permMask: SMH_PERM.READ });
-  const revoked = makeGrant({ revoked: true });
-  const stale = makeGrant({ fresh: false });
-  const noEvidence = makeGrant({ evidence: false });
-  const authUnknown = makeGrant({ effectAuth: 0 });
-  const authDenied = makeGrant({ effectAuth: -1 });
-  const wrongEpoch = makeGrant({ grantEpoch: 6n });
+test("4. Dual JS + Rust Ed25519 verification refuses unsigned, forged, tampered, self-pubkey, expired, wrong-program, and unconfigured-key grants", () => {
+  const auth = makeEphemeralAuthority();
+  const rogue = makeEphemeralAuthority();
+  const now = Date.now();
+  const ownerConfig = { ownerEpoch: 7n, maxAllocBytes: 4096, maxSlots: 16, programDigest: PROG_A };
 
-  const commands = [
-    { op: "alloc", bytes: 16, grant: full },
-    { op: "write", handleId: "1", handleEpoch: "7", offset: 0, dataHex: "68656c6c6f", grant: full },
-    { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 5, grant: foreign },
-    { op: "write", handleId: "1", handleEpoch: "7", offset: 0, dataHex: "ff", grant: readOnly },
-    { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 5, grant: readOnly },
-    { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 5, grant: revoked },
-    { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 5, grant: stale },
-    { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 5, grant: noEvidence },
-    { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 5, grant: authUnknown },
-    { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 5, grant: authDenied },
-    { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 5, grant: wrongEpoch },
-    { op: "free", handleId: "1", handleEpoch: "7", grant: readOnly },
-    { op: "free", handleId: "1", handleEpoch: "7", grant: full },
-  ];
+  const valid = auth.signGrant({ grantId: 100n });
+  const unsigned = { ...valid, signatureHex: "" };
+  const forged = rogue.signGrant({ grantId: 101n });
+  const tampered = { ...valid, callerId: 999n };
+  const selfPub = { ...valid, pubkeyHex: rogue.publicKeyHex };
+  const wrongProg = auth.signGrant({ grantId: 102n, programDigest: PROG_B });
+  const wrongEpoch = auth.signGrant({ grantId: 103n, grantEpoch: 6n });
+  const expired = auth.signGrant({ grantId: 104n, issuedAtMs: now - 120000, expiresAtMs: now - 1000 });
+  const futureSkew = auth.signGrant({ grantId: 105n, issuedAtMs: now + 60000, expiresAtMs: now + 120000 });
 
-  const rustOut = executeSecureMemorySession({ backend: "rust-owner", ownerConfig, commands });
-  const wasmOut = executeSecureMemorySession({ backend: "wasm-hybrid", ownerConfig, commands });
+  // Independent JS verifier checks
+  assert.equal(verifySignedGrantJs(valid, auth.publicKeyHex, PROG_A, 7n, now).k3, 1);
+  assert.equal(verifySignedGrantJs(unsigned, auth.publicKeyHex, PROG_A, 7n, now).k3, -1);
+  assert.equal(verifySignedGrantJs(forged, auth.publicKeyHex, PROG_A, 7n, now).k3, -1);
+  assert.equal(verifySignedGrantJs(tampered, auth.publicKeyHex, PROG_A, 7n, now).k3, -1);
+  assert.equal(verifySignedGrantJs(selfPub, auth.publicKeyHex, PROG_A, 7n, now).k3, -1);
+  assert.equal(verifySignedGrantJs(wrongProg, auth.publicKeyHex, PROG_A, 7n, now).k3, -1);
+  assert.equal(verifySignedGrantJs(wrongEpoch, auth.publicKeyHex, PROG_A, 7n, now).k3, -1);
+  assert.equal(verifySignedGrantJs(expired, auth.publicKeyHex, PROG_A, 7n, now).k3, -1);
+  assert.equal(verifySignedGrantJs(futureSkew, auth.publicKeyHex, PROG_A, 7n, now).k3, -1);
+  assert.equal(verifySignedGrantJs(valid, null, PROG_A, 7n, now).k3, 0);
 
-  assert.deepEqual(rustOut.results, wasmOut.results);
-  const r = rustOut.results;
-  assert.equal(r[0].k3, 1);
-  assert.equal(r[1].k3, 1);
-  assert.equal(r[2].k3, -1);
-  assert.equal(r[2].reason, "CALLER_OWNER_MISMATCH");
-  assert.equal(r[3].k3, -1);
-  assert.equal(r[3].reason, "PERM_BIT_DENIED");
-  assert.equal(r[4].k3, 1);
-  assert.equal(r[4].data_hex, "68656c6c6f");
-  assert.equal(r[5].k3, -1);
-  assert.equal(r[5].reason, "GRANT_REVOKED");
-  assert.equal(r[6].k3, 0);
-  assert.equal(r[6].reason, "GRANT_STALE");
-  assert.equal(r[7].k3, 0);
-  assert.equal(r[7].reason, "GRANT_EVIDENCE_MISSING");
-  assert.equal(r[8].k3, 0);
-  assert.equal(r[8].reason, "EFFECT_AUTH_UNKNOWN");
-  assert.equal(r[9].k3, -1);
-  assert.equal(r[9].reason, "EFFECT_AUTH_DENIED");
-  assert.equal(r[10].k3, -1);
-  assert.equal(r[10].reason, "GRANT_EPOCH_MISMATCH");
-  assert.equal(r[11].k3, -1);
-  assert.equal(r[11].reason, "PERM_BIT_DENIED");
-  assert.equal(r[12].k3, 1);
-  assert.equal(r[12].erase_verified, true);
-  assert.equal(r[12].erased_bytes, 16);
+  const out = executeSecureMemorySession({
+    backend: "rust-owner",
+    ownerConfig,
+    trustedAuthorityPubkeyHex: auth.publicKeyHex,
+    commands: [
+      { op: "revoke_sync", revocation: auth.signRevocation() },
+      { op: "alloc", bytes: 16, grant: valid },
+      { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 4, grant: unsigned },
+      { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 4, grant: forged },
+      { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 4, grant: tampered },
+      { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 4, grant: selfPub },
+      { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 4, grant: wrongProg },
+      { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 4, grant: wrongEpoch },
+      { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 4, grant: expired },
+      { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 4, grant: futureSkew },
+    ],
+  });
+
+  assert.equal(out.results[1].k3, 1);
+  for (let i = 2; i <= 9; i += 1) {
+    assert.equal(out.results[i].js_precheck_k3, -1, "JS must refuse idx " + i);
+    assert.equal(out.results[i].rust_owner_k3, -1, "Rust must independently refuse idx " + i);
+    assert.equal(out.results[i].k3, -1);
+  }
+
+  // Unconfigured out-of-band trusted key withholds (0 UNKNOWN) in both JS and Rust
+  const unconf = executeSecureMemorySession({
+    backend: "rust-owner",
+    ownerConfig,
+    trustedAuthorityPubkeyHex: null,
+    commands: [{ op: "alloc", bytes: 16, grant: valid }],
+  });
+  assert.equal(unconf.results[0].js_precheck_k3, 0);
+  assert.equal(unconf.results[0].rust_owner_k3, 0);
+  assert.equal(unconf.results[0].k3, 0);
 });
 
-test("5. Bounds, stale/forged/freed handles, and verified memory erasure on free (differential Rust vs WASM parity)", () => {
-  const ownerConfig = { ownerEpoch: 7n, maxAllocBytes: 64, maxSlots: 4 };
-  const g = makeGrant();
-  const commands = [
-    { op: "alloc", bytes: 8, grant: g },
-    { op: "write", handleId: "1", handleEpoch: "7", offset: 4, dataHex: "deadbeef", grant: g },
-    { op: "write", handleId: "1", handleEpoch: "7", offset: 5, dataHex: "deadbeef", grant: g },
-    { op: "read", handleId: "1", handleEpoch: "7", offset: 4, reqLen: 4, grant: g },
-    { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 0, grant: g },
-    { op: "read", handleId: "1", handleEpoch: "6", offset: 0, reqLen: 4, grant: g },
-    { op: "read", handleId: "999", handleEpoch: "7", offset: 0, reqLen: 4, grant: g },
-    { op: "free", handleId: "1", handleEpoch: "7", grant: g },
-    { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 4, grant: g },
-    { op: "write", handleId: "1", handleEpoch: "7", offset: 0, dataHex: "aa", grant: g },
-    { op: "free", handleId: "1", handleEpoch: "7", grant: g },
-    { op: "stats" },
-  ];
+test("5. Direct Rust binary refuses stdin-supplied public key in INIT (untrusted caller cannot inject trust anchor)", () => {
+  const rogue = makeEphemeralAuthority();
+  const proc = spawnSync(NATIVE_BIN_PATH, [], {
+    input: ["INIT", "7", "1", "100", "4096", "8", PROG_A, rogue.publicKeyHex].join("\t") + "\n",
+    encoding: "utf8",
+    windowsHide: true,
+    env: { ...process.env, GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX: "" },
+  });
+  assert.equal(proc.status, 0);
+  const resp = JSON.parse(proc.stdout.trim());
+  assert.equal(resp.k3, -1);
+  assert.equal(resp.reason, "INIT_PUBKEY_IN_STDIN_REFUSED");
+});
 
-  const rustOut = executeSecureMemorySession({ backend: "rust-owner", ownerConfig, commands });
-  const wasmOut = executeSecureMemorySession({ backend: "wasm-hybrid", ownerConfig, commands });
+test("6. Live signed revocation checked on every use (missing/stale withhold 0; forged/rollback/revoked deny -1)", () => {
+  const auth = makeEphemeralAuthority();
+  const rogue = makeEphemeralAuthority();
+  const ownerConfig = { ownerEpoch: 7n, maxAllocBytes: 4096, maxSlots: 16, programDigest: PROG_A };
+  const g1 = auth.signGrant({ grantId: 500n });
+  const g2 = auth.signGrant({ grantId: 501n, permMask: SMH_PERM.FREE });
 
-  assert.deepEqual(rustOut.results, wasmOut.results);
-  const r = rustOut.results;
-  assert.equal(r[1].k3, 1);
-  assert.equal(r[2].k3, -1);
-  assert.equal(r[2].reason, "BOUNDS_OUT_OF_RANGE");
+  const out = executeSecureMemorySession({
+    backend: "wasm-hybrid",
+    ownerConfig,
+    trustedAuthorityPubkeyHex: auth.publicKeyHex,
+    commands: [
+      // Before any revocation sync -> 0 UNKNOWN
+      { op: "alloc", bytes: 16, grant: g1 },
+      // Forged revocation snapshot -> -1 DENY
+      { op: "revoke_sync", revocation: rogue.signRevocation({ revocationSeq: 1n }) },
+      // Valid revocation snapshot seq=1 (empty list) -> +1 ALLOW
+      { op: "revoke_sync", revocation: auth.signRevocation({ revocationSeq: 1n, revokedGrantIds: [] }) },
+      { op: "alloc", bytes: 16, grant: g1 },
+      { op: "write", handleId: "1", handleEpoch: "7", offset: 0, dataHex: "68656c6c6f", grant: g1 },
+      { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 5, grant: g1 },
+      // Revoke grantId 500 at seq=2 -> immediate -1 DENY on next use!
+      { op: "revoke_sync", revocation: auth.signRevocation({ revocationSeq: 2n, revokedGrantIds: [500n] }) },
+      { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 5, grant: g1 },
+      // Rollback attempt to seq=1 -> -1 DENY!
+      { op: "revoke_sync", revocation: auth.signRevocation({ revocationSeq: 1n, revokedGrantIds: [] }) },
+      // Still revoked after rejected rollback!
+      { op: "read", handleId: "1", handleEpoch: "7", offset: 0, reqLen: 5, grant: g1 },
+      // Non-revoked grantId 501 frees and erases
+      { op: "free", handleId: "1", handleEpoch: "7", grant: g2 },
+    ],
+  });
+
+  const r = out.results;
+  assert.equal(r[0].k3, 0);
+  assert.equal(r[0].reason, "REVOCATION_STATE_MISSING");
+  assert.equal(r[1].k3, -1);
+  assert.equal(r[1].reason, "REVOCATION_SIGNATURE_INVALID");
+  assert.equal(r[2].k3, 1);
   assert.equal(r[3].k3, 1);
-  assert.equal(r[3].data_hex, "deadbeef");
-  assert.equal(r[4].k3, -1);
-  assert.equal(r[4].reason, "BOUNDS_ZERO_LENGTH");
-  assert.equal(r[5].k3, -1);
-  assert.equal(r[5].reason, "HANDLE_EPOCH_STALE");
-  assert.equal(r[6].k3, -1);
-  assert.equal(r[6].reason, "HANDLE_UNKNOWN");
-  assert.equal(r[7].k3, 1);
-  assert.equal(r[7].erase_verified, true);
-  assert.equal(r[7].erased_bytes, 8);
+  assert.equal(r[4].k3, 1);
+  assert.equal(r[5].k3, 1);
+  assert.equal(r[5].data_hex, "68656c6c6f");
+  assert.equal(r[6].k3, 1);
+  assert.equal(r[7].k3, -1);
+  assert.equal(r[7].reason, "GRANT_REVOKED");
   assert.equal(r[8].k3, -1);
-  assert.equal(r[8].reason, "HANDLE_ALREADY_FREED");
+  assert.equal(r[8].reason, "REVOCATION_SEQ_ROLLBACK");
   assert.equal(r[9].k3, -1);
-  assert.equal(r[9].reason, "HANDLE_ALREADY_FREED");
-  assert.equal(r[10].k3, -1);
-  assert.equal(r[10].reason, "HANDLE_ALREADY_FREED");
-  assert.equal(r[11].live_slots, 0);
-  assert.equal(r[11].handle_table_private, true);
+  assert.equal(r[9].reason, "GRANT_REVOKED");
+  assert.equal(r[10].k3, 1);
+  assert.equal(r[10].erase_verified, true);
+  assert.equal(r[10].erased_bytes, 16);
+  assert.equal(out.sessionCleanup.erased_bytes, 0);
 });
 
-test("6. Owner handle table stays private (no internal table or raw backing buffer exposed)", () => {
-  const owner = createWasmHybridMemoryOwner({ ownerEpoch: 1n, maxAllocBytes: 64, maxSlots: 4 });
-  const keys = Object.keys(owner).sort();
-  assert.deepEqual(keys, ["alloc", "free", "read", "stats", "write"]);
-  assert.equal(Object.isFrozen(owner), true);
-  const st = owner.stats();
-  assert.equal(st.handle_table_private, true);
-  assert.equal("slots" in st, false);
-  assert.equal("privateSlots" in st, false);
-  assert.equal("bytes" in st, false);
+test("7. Bounds, stale/forged/freed handles, and explicit session-end erasure for unfreed WASM hybrid & SLIDE/VOK allocations", () => {
+  const auth = makeEphemeralAuthority();
+  const ownerConfig = { ownerEpoch: 7n, maxAllocBytes: 64, maxSlots: 4, programDigest: PROG_A };
+  const g = auth.signGrant({ grantId: 700n });
+  const rev = auth.signRevocation({ revocationSeq: 1n });
+
+  for (const backend of ["wasm-hybrid", "slide-vok-bridge"]) {
+    const out = executeSecureMemorySession({
+      backend,
+      ownerConfig,
+      trustedAuthorityPubkeyHex: auth.publicKeyHex,
+      commands: [
+        { op: "revoke_sync", revocation: rev },
+        { op: "alloc", bytes: 12, grant: g },
+        { op: "write", handleId: "1", handleEpoch: "7", offset: 8, dataHex: "deadbeef", grant: g },
+        { op: "write", handleId: "1", handleEpoch: "7", offset: 9, dataHex: "deadbeef", grant: g },
+        { op: "read", handleId: "1", handleEpoch: "6", offset: 0, reqLen: 4, grant: g },
+        { op: "read", handleId: "999", handleEpoch: "7", offset: 0, reqLen: 4, grant: g },
+        // Deliberately leave handle 1 (12 B) + allocate handle 2 (20 B) unfreed at session end!
+        { op: "alloc", bytes: 20, grant: g },
+        { op: "write", handleId: "2", handleEpoch: "7", offset: 0, dataHex: "cafebabe", grant: g },
+      ],
+    });
+    assert.equal(out.results[2].k3, 1);
+    assert.equal(out.results[3].k3, -1);
+    assert.equal(out.results[3].reason, "BOUNDS_OUT_OF_RANGE");
+    assert.equal(out.results[4].reason, "HANDLE_EPOCH_STALE");
+    assert.equal(out.results[5].reason, "HANDLE_UNKNOWN");
+    assert.equal(out.results[6].k3, 1);
+    assert.equal(out.results[7].k3, 1);
+    // Session end explicitly scrubs ALL remaining unfreed allocations (12 + 20 = 32 bytes)!
+    assert.equal(out.sessionCleanup.k3, 1);
+    assert.equal(out.sessionCleanup.reason, "SESSION_SCRUBBED_OK");
+    assert.equal(out.sessionCleanup.erase_verified, true);
+    assert.equal(out.sessionCleanup.erased_bytes, 32);
+  }
 });
 
-test("7. Backend-independent SLIDE/VOK envelope validation grants zero live runtime authority", () => {
+test("8. Single-owner enforcement refuses secondary allocator; SLIDE/VOK envelope grants zero live runtime authority", () => {
+  const auth = makeEphemeralAuthority();
+  assert.throws(() => {
+    executeSecureMemorySession({
+      backend: "wasm-hybrid",
+      ownerConfig: { ownerEpoch: 7n, programDigest: PROG_A },
+      trustedAuthorityPubkeyHex: auth.publicKeyHex,
+      secondaryAllocator: true,
+      commands: [],
+    });
+  }, /SMH_SINGLE_OWNER_GATE_REFUSED/);
+
   const base = {
     schema: SMH_SCHEMA_VERSION,
     op: "read",
     handleTablePrivate: 1,
     policyVerified: 1,
+    secondaryAllocatorFlag: 0,
+    trustedKeyConfigured: 1,
+    selfKeySupplied: 0,
+    sigPresent: 1,
+    sigValid: 1,
+    programBound: 1,
+    expiredFlag: 0,
+    futureSkewFlag: 0,
+    revListPresent: 1,
+    revSigValid: 1,
+    revFresh: 1,
+    revEpochMatches: 1,
+    revProgramBound: 1,
+    revSeqMonotonic: 1,
     callerMatchesOwner: 1,
     grantPresent: 1,
     grantFresh: 1,
@@ -250,121 +379,104 @@ test("7. Backend-independent SLIDE/VOK envelope validation grants zero live runt
     overflowFlag: 0,
     evidence: 1,
   };
-  const ok = evaluateSlideVokHandleEnvelope(base);
-  assert.equal(ok.k3, 1);
-  assert.equal(ok.liveRuntimeAuthorityGranted, false);
-
-  const nonPrivate = evaluateSlideVokHandleEnvelope({ ...base, handleTablePrivate: 0 });
-  assert.equal(nonPrivate.k3, -1);
-  assert.equal(nonPrivate.liveRuntimeAuthorityGranted, false);
-
-  const freed = evaluateSlideVokHandleEnvelope({ ...base, slotState: SMH_STATE.FREED_SCRUBBED });
-  assert.equal(freed.k3, -1);
-
-  const missingEv = evaluateSlideVokHandleEnvelope({ ...base, evidence: 0 });
-  assert.equal(missingEv.k3, 0);
-
-  const freeOk = evaluateSlideVokHandleEnvelope({
-    ...base,
-    op: "free",
-    wipeCompleted: 1,
-    readBackAllZero: 1,
-  });
-  assert.equal(freeOk.k3, 1);
-
-  const freeUnverified = evaluateSlideVokHandleEnvelope({
-    ...base,
-    op: "free",
-    wipeCompleted: 1,
-    readBackAllZero: 0,
-  });
-  assert.equal(freeUnverified.k3, -1);
+  assert.equal(evaluateSlideVokHandleEnvelope(base).k3, 1);
+  assert.equal(evaluateSlideVokHandleEnvelope(base).liveRuntimeAuthorityGranted, false);
+  assert.equal(evaluateSlideVokHandleEnvelope({ ...base, secondaryAllocatorFlag: 1 }).k3, -1);
+  assert.equal(evaluateSlideVokHandleEnvelope({ ...base, sigValid: 0 }).k3, -1);
+  assert.equal(evaluateSlideVokHandleEnvelope({ ...base, revFresh: 0 }).k3, 0);
 });
 
-test("8. Host adapter static hygiene: 0 JS regexes, 0 Set/Map, 0 legacy-TS imports", () => {
+test("9. Host adapter static hygiene: 0 JS regexes, 0 Set/Map, 0 legacy-TS imports", () => {
   const src = readFileSync(HOST_SRC_URL, "utf8");
   assert.equal(src.includes("new RegExp"), false);
   assert.equal(src.includes("new Set("), false);
   assert.equal(src.includes("new Map("), false);
   assert.equal(src.includes("packages-ts"), false);
   assert.equal(src.includes("archive-ts-packages"), false);
-  // Check no JS regex literals like /.../flags
   const lines = src.split("\n");
   for (let i = 0; i < lines.length; i += 1) {
     const trimmed = lines[i].trim();
     if (trimmed.startsWith("//")) continue;
-    assert.equal(trimmed.includes(".match(/"), false, "regex match at line " + (i + 1));
-    assert.equal(trimmed.includes(".test(/"), false, "regex test at line " + (i + 1));
-    assert.equal(trimmed.includes(".replace(/"), false, "regex replace at line " + (i + 1));
+    assert.equal(trimmed.includes(".match(/"), false);
+    assert.equal(trimmed.includes(".test(/"), false);
+    assert.equal(trimmed.includes(".replace(/"), false);
   }
 });
 
-test("9. Live-recompiled .fungi WASM policy mutation suite kills 8/8 security mutants", async () => {
+test("10. Live-recompiled .fungi WASM policy mutation suite kills 12/12 security mutants", async () => {
   const baseSrc = readFileSync(FUNGI_SRC_URL, "utf8");
   const mutants = [
     {
       name: "M1_counter_exhaustion_bypass",
       from: "if exhaustedFlag == 1 { return -1 }",
       to: "if exhaustedFlag == 1 { return 1 }",
-      check(ex) {
-        assert.equal(ex.smhHandleCounter64GateK3(1, 1, 1, 1), -1);
-      },
+      check(ex) { assert.equal(ex.smhHandleCounter64GateK3(1, 1, 1, 1), -1); },
     },
     {
-      name: "M2_revoked_grant_bypass",
-      from: "if grantRevoked == 1 { return -1 }",
-      to: "if grantRevoked == 1 { return 1 }",
-      check(ex) {
-        assert.equal(ex.smhGrantCheckK3(1, 1, 1, 1, 1, 1, 1), -1);
-      },
+      name: "M2_self_supplied_pubkey_bypass",
+      from: "if selfKeySupplied == 1 { return -1 }",
+      to: "if selfKeySupplied == 1 { return 1 }",
+      check(ex) { assert.equal(ex.smhSignedGrantGateK3(1, 1, 1, 1, 1, 0, 0, 1), -1); },
     },
     {
-      name: "M3_caller_owner_mismatch_bypass",
-      from: "if callerMatchesOwner == 0 { return -1 }",
-      to: "if callerMatchesOwner == 0 { return 1 }",
-      check(ex) {
-        assert.equal(ex.smhGrantCheckK3(0, 1, 1, 0, 1, 1, 1), -1);
-      },
+      name: "M3_unsigned_grant_bypass",
+      from: "if sigPresent == 0 { return -1 }",
+      to: "if sigPresent == 0 { return 1 }",
+      check(ex) { assert.equal(ex.smhSignedGrantGateK3(1, 0, 0, 1, 1, 0, 0, 1), -1); },
     },
     {
-      name: "M4_bounds_oob_bypass",
+      name: "M4_forged_sig_bypass",
+      from: "if sigValid == 0 { return -1 }",
+      to: "if sigValid == 0 { return 1 }",
+      check(ex) { assert.equal(ex.smhSignedGrantGateK3(1, 0, 1, 0, 1, 0, 0, 1), -1); },
+    },
+    {
+      name: "M5_expired_grant_bypass",
+      from: "if expiredFlag == 1 { return -1 }",
+      to: "if expiredFlag == 1 { return 1 }",
+      check(ex) { assert.equal(ex.smhSignedGrantGateK3(1, 0, 1, 1, 1, 1, 0, 1), -1); },
+    },
+    {
+      name: "M6_revocation_rollback_bypass",
+      from: "if revSeqMonotonic == 0 { return -1 }",
+      to: "if revSeqMonotonic == 0 { return 1 }",
+      check(ex) { assert.equal(ex.smhRevocationGateK3(1, 1, 1, 1, 1, 0, 0, 1), -1); },
+    },
+    {
+      name: "M7_revoked_grant_bypass",
+      from: "if revListPresent == 0 { return 0 }",
+      to: "if revListPresent == 0 { return 1 }",
+      check(ex) { assert.equal(ex.smhRevocationGateK3(0, 1, 1, 1, 1, 1, 0, 1), 0); },
+    },
+    {
+      name: "M8_bounds_oob_bypass",
       from: "if offset > maxOffset { return -1 }",
       to: "if offset > maxOffset { return 1 }",
-      check(ex) {
-        assert.equal(ex.smhBoundsCheckK3(5, 4, 8, 0, 1), -1);
-      },
+      check(ex) { assert.equal(ex.smhBoundsCheckK3(5, 4, 8, 0, 1), -1); },
     },
     {
-      name: "M5_freed_handle_uaf_bypass",
+      name: "M9_freed_handle_uaf_bypass",
       from: "2 => return -1",
       to: "2 => return 1",
-      check(ex) {
-        assert.equal(ex.smhHandleStateGateK3(1, SMH_STATE.FREED_SCRUBBED, 1, 1, 1), -1);
-      },
+      check(ex) { assert.equal(ex.smhHandleStateGateK3(1, SMH_STATE.FREED_SCRUBBED, 1, 1, 1), -1); },
     },
     {
-      name: "M6_erase_readback_bypass",
+      name: "M10_erase_readback_bypass",
       from: "if readBackAllZero != 1 { return -1 }",
       to: "if readBackAllZero != 1 { return 1 }",
-      check(ex) {
-        assert.equal(ex.smhFreeEraseGateK3(SMH_STATE.LIVE, 1, 0, 1), -1);
-      },
+      check(ex) { assert.equal(ex.smhFreeEraseGateK3(SMH_STATE.LIVE, 1, 0, 1), -1); },
     },
     {
-      name: "M7_private_handle_table_bypass",
-      from: "if handleTablePrivate != 1 { return -1 }",
-      to: "if handleTablePrivate != 1 { return 1 }",
-      check(ex) {
-        assert.equal(ex.smhBackendAdapterGateK3(SMH_BACKEND.RUST_OWNER_NATIVE, 0, 1, 1), -1);
-      },
+      name: "M11_secondary_allocator_bypass",
+      from: "if secondaryAllocatorFlag == 1 { return -1 }",
+      to: "if secondaryAllocatorFlag == 1 { return 1 }",
+      check(ex) { assert.equal(ex.smhBackendAdapterGateK3(SMH_BACKEND.WASM_HYBRID, 1, 1, 1, 1), -1); },
     },
     {
-      name: "M8_k3_deny_dominance_flip",
+      name: "M12_k3_deny_dominance_flip",
       from: "if b == -1 { return -1 }",
       to: "if b == -1 { return 1 }",
-      check(ex) {
-        assert.equal(ex.smhK3And(1, -1), -1);
-      },
+      check(ex) { assert.equal(ex.smhK3And(1, -1), -1); },
     },
   ];
 

@@ -1,16 +1,24 @@
 #![forbid(unsafe_code)]
 
-//! Minimal stdin/stdout line-protocol runner for galerina-memory-owner (zero external crates).
-//! Protocol: galerina.secure-memory-handle.v1 (one TAB-delimited command per line, one JSON line out).
+//! Minimal stdin/stdout line-protocol runner for galerina-memory-owner (Slice 100).
+//! Protocol: galerina.secure-memory-handle.v1 (TAB-delimited commands, JSON line responses).
 //! Commands:
-//!   INIT	<epoch>	<initial_handle_id>	<max_handle_id>	<max_alloc_bytes>	<max_slots>
-//!   ALLOC	<bytes>	<caller_id>	<perm_mask>	<grant_epoch>	<fresh>	<revoked>	<effect_auth>	<evidence>
-//!   WRITE	<handle_id>	<handle_epoch>	<offset>	<hex_bytes>	<caller_id>	<perm_mask>	<grant_epoch>	<fresh>	<revoked>	<effect_auth>	<evidence>
-//!   READ	<handle_id>	<handle_epoch>	<offset>	<req_len>	<caller_id>	<perm_mask>	<grant_epoch>	<fresh>	<revoked>	<effect_auth>	<evidence>
-//!   FREE	<handle_id>	<handle_epoch>	<caller_id>	<perm_mask>	<grant_epoch>	<fresh>	<revoked>	<effect_auth>	<evidence>
+//!   INIT	<epoch>	<initial_handle_id>	<max_handle_id>	<max_alloc_bytes>	<max_slots>	<program_digest>	<trusted_pubkey_hex_or_NONE>
+//!   REVOKE_SYNC	<seq>	<epoch>	<program_digest>	<issued_ms>	<expires_ms>	<revoked_ids_csv>	<sig_hex>	<evidence>
+//!   ALLOC	<bytes>	<grant_fields(11)>
+//!   WRITE	<handle_id>	<handle_epoch>	<offset>	<hex_bytes>	<grant_fields(11)>
+//!   READ	<handle_id>	<handle_epoch>	<offset>	<req_len>	<grant_fields(11)>
+//!   FREE	<handle_id>	<handle_epoch>	<grant_fields(11)>
 //!   STATS
+//!
+//! grant_fields(11):
+//!   grant_id, caller_id, perm_mask, grant_epoch, program_digest,
+//!   issued_at_ms, expires_at_ms, effect_auth, signature_hex, self_pubkey_present(0|1), evidence(0|1)
 
-use galerina_memory_owner::{CallerGrant, MemoryOwner, OwnerOutcome, K3_DENY, K3_UNKNOWN};
+use galerina_memory_owner::{
+    MemoryOwner, OwnerOutcome, SignedGrant, SignedRevocationSnapshot, K3_DENY, K3_UNKNOWN,
+};
+use std::env;
 use std::io::{self, BufRead, Write};
 
 const MAX_LINE_BYTES: usize = 262_144;
@@ -24,19 +32,34 @@ fn parse_bool01(s: &str) -> Option<bool> {
     }
 }
 
-fn parse_grant(fields: &[&str]) -> Option<CallerGrant> {
-    if fields.len() != 7 {
+fn parse_signed_grant(fields: &[&str]) -> Option<SignedGrant> {
+    if fields.len() != 11 {
         return None;
     }
-    Some(CallerGrant {
-        caller_id: fields[0].parse().ok()?,
-        perm_mask: fields[1].parse().ok()?,
-        grant_epoch: fields[2].parse().ok()?,
-        fresh: parse_bool01(fields[3])?,
-        revoked: parse_bool01(fields[4])?,
-        effect_auth: fields[5].parse().ok()?,
-        evidence: parse_bool01(fields[6])?,
+    Some(SignedGrant {
+        grant_id: fields[0].parse().ok()?,
+        caller_id: fields[1].parse().ok()?,
+        perm_mask: fields[2].parse().ok()?,
+        grant_epoch: fields[3].parse().ok()?,
+        program_digest: fields[4].to_string(),
+        issued_at_ms: fields[5].parse().ok()?,
+        expires_at_ms: fields[6].parse().ok()?,
+        effect_auth: fields[7].parse().ok()?,
+        signature_hex: fields[8].to_string(),
+        self_pubkey_present: parse_bool01(fields[9])?,
+        evidence: parse_bool01(fields[10])?,
     })
+}
+
+fn parse_revocation_ids(csv: &str) -> Option<Vec<u64>> {
+    if csv.is_empty() || csv == "-" {
+        return Some(Vec::new());
+    }
+    let mut out = Vec::new();
+    for part in csv.split(',') {
+        out.push(part.parse::<u64>().ok()?);
+    }
+    Some(out)
 }
 
 fn decode_hex(s: &str) -> Option<Vec<u8>> {
@@ -84,7 +107,7 @@ fn format_outcome(o: &OwnerOutcome) -> String {
         None => "null".to_string(),
     };
     format!(
-        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":{},\"reason\":\"{}\",\"handle_id\":{},\"handle_epoch\":{},\"data_hex\":\"{}\",\"written_bytes\":{},\"erased_bytes\":{},\"erase_verified\":{},\"handle_table_private\":true}}",
+        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":{},\"reason\":\"{}\",\"handle_id\":{},\"handle_epoch\":{},\"data_hex\":\"{}\",\"written_bytes\":{},\"erased_bytes\":{},\"erase_verified\":{},\"handle_table_private\":true,\"single_owner_enforced\":true}}",
         o.k3,
         o.reason,
         hid,
@@ -98,12 +121,46 @@ fn format_outcome(o: &OwnerOutcome) -> String {
 
 fn format_err(k3: i8, reason: &str) -> String {
     format!(
-        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":{},\"reason\":\"{}\",\"handle_id\":null,\"handle_epoch\":null,\"data_hex\":\"\",\"written_bytes\":0,\"erased_bytes\":0,\"erase_verified\":false,\"handle_table_private\":true}}",
+        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":{},\"reason\":\"{}\",\"handle_id\":null,\"handle_epoch\":null,\"data_hex\":\"\",\"written_bytes\":0,\"erased_bytes\":0,\"erase_verified\":false,\"handle_table_private\":true,\"single_owner_enforced\":true}}",
         k3, reason
     )
 }
 
+fn load_out_of_band_pubkey() -> Result<Option<String>, &'static str> {
+    let args: Vec<String> = env::args().skip(1).collect();
+    let mut cli_key: Option<String> = None;
+    let mut i = 0;
+    while i < args.len() {
+        if args[i] == "--trusted-authority-pubkey-hex" {
+            if i + 1 >= args.len() || cli_key.is_some() {
+                return Err("TRUSTED_KEY_CLI_INVALID");
+            }
+            cli_key = Some(args[i + 1].clone());
+            i += 2;
+        } else {
+            return Err("UNKNOWN_CLI_ARG");
+        }
+    }
+    if let Some(k) = cli_key {
+        return Ok(Some(k));
+    }
+    if let Ok(k) = env::var("GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX") {
+        let trimmed = k.trim().to_string();
+        if !trimmed.is_empty() {
+            return Ok(Some(trimmed));
+        }
+    }
+    Ok(None)
+}
+
 fn main() {
+    let out_of_band_pk = match load_out_of_band_pubkey() {
+        Ok(pk) => pk,
+        Err(reason) => {
+            println!("{}", format_err(K3_DENY, reason));
+            std::process::exit(1);
+        }
+    };
     let stdin = io::stdin();
     let stdout = io::stdout();
     let mut out = io::BufWriter::new(stdout.lock());
@@ -133,7 +190,9 @@ fn main() {
             "INIT" => {
                 if owner.is_some() {
                     format_err(K3_DENY, "ALREADY_INITIALIZED")
-                } else if parts.len() != 6 {
+                } else if parts.len() > 7 {
+                    format_err(K3_DENY, "INIT_PUBKEY_IN_STDIN_REFUSED")
+                } else if parts.len() != 7 {
                     format_err(K3_DENY, "INIT_BAD_ARITY")
                 } else {
                     let parsed = (|| -> Option<MemoryOwner> {
@@ -142,28 +201,62 @@ fn main() {
                         let max_id: u64 = parts[3].parse().ok()?;
                         let max_bytes: usize = parts[4].parse().ok()?;
                         let max_slots: usize = parts[5].parse().ok()?;
-                        MemoryOwner::with_handle_bounds(epoch, init_id, max_id, max_bytes, max_slots)
+                        let program_digest = parts[6].to_string();
+                        MemoryOwner::with_config(
+                            epoch,
+                            init_id,
+                            max_id,
+                            max_bytes,
+                            max_slots,
+                            program_digest,
+                            out_of_band_pk.as_deref(),
+                        )
                     })();
                     match parsed {
                         Some(m) => {
                             let st = m.stats();
                             owner = Some(m);
                             format!(
-                                "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":1,\"reason\":\"INIT_OK\",\"owner_epoch\":\"{}\",\"live_slots\":{},\"max_slots\":{},\"max_alloc_bytes\":{},\"exhausted\":{},\"handle_table_private\":true}}",
-                                st.owner_epoch, st.live_slots, st.max_slots, st.max_alloc_bytes, st.exhausted
+                                "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":1,\"reason\":\"INIT_OK\",\"owner_epoch\":\"{}\",\"live_slots\":{},\"max_slots\":{},\"max_alloc_bytes\":{},\"exhausted\":{},\"trusted_key_configured\":{},\"revocation_seq\":{},\"revoked_count\":{},\"handle_table_private\":true,\"single_owner_enforced\":true}}",
+                                st.owner_epoch, st.live_slots, st.max_slots, st.max_alloc_bytes, st.exhausted, st.trusted_key_configured, st.revocation_seq, st.revoked_count
                             )
                         }
                         None => format_err(K3_DENY, "INIT_PARAMS_INVALID"),
                     }
                 }
             }
-            "ALLOC" => match owner.as_mut() {
+            "REVOKE_SYNC" => match owner.as_mut() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => {
                     if parts.len() != 9 {
+                        format_err(K3_DENY, "REVOKE_SYNC_BAD_ARITY")
+                    } else {
+                        let parsed = (|| -> Option<SignedRevocationSnapshot> {
+                            Some(SignedRevocationSnapshot {
+                                revocation_seq: parts[1].parse().ok()?,
+                                revocation_epoch: parts[2].parse().ok()?,
+                                program_digest: parts[3].to_string(),
+                                issued_at_ms: parts[4].parse().ok()?,
+                                expires_at_ms: parts[5].parse().ok()?,
+                                revoked_grant_ids: parse_revocation_ids(parts[6])?,
+                                signature_hex: parts[7].to_string(),
+                                evidence: parse_bool01(parts[8])?,
+                            })
+                        })();
+                        match parsed {
+                            Some(snap) => format_outcome(&m.sync_revocation(&snap)),
+                            None => format_err(K3_UNKNOWN, "REVOKE_SYNC_PARSE_ERROR"),
+                        }
+                    }
+                }
+            },
+            "ALLOC" => match owner.as_mut() {
+                None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
+                Some(m) => {
+                    if parts.len() != 13 {
                         format_err(K3_DENY, "ALLOC_BAD_ARITY")
                     } else {
-                        match (parts[1].parse::<usize>().ok(), parse_grant(&parts[2..9])) {
+                        match (parts[1].parse::<usize>().ok(), parse_signed_grant(&parts[2..13])) {
                             (Some(bytes), Some(grant)) => format_outcome(&m.alloc(bytes, &grant)),
                             _ => format_err(K3_UNKNOWN, "ALLOC_PARSE_ERROR"),
                         }
@@ -173,7 +266,7 @@ fn main() {
             "WRITE" => match owner.as_mut() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => {
-                    if parts.len() != 12 {
+                    if parts.len() != 16 {
                         format_err(K3_DENY, "WRITE_BAD_ARITY")
                     } else {
                         match (
@@ -181,7 +274,7 @@ fn main() {
                             parts[2].parse::<u64>().ok(),
                             parts[3].parse::<usize>().ok(),
                             decode_hex(parts[4]),
-                            parse_grant(&parts[5..12]),
+                            parse_signed_grant(&parts[5..16]),
                         ) {
                             (Some(hid), Some(hep), Some(off), Some(data), Some(grant)) => {
                                 format_outcome(&m.write(hid, hep, off, &data, &grant))
@@ -194,7 +287,7 @@ fn main() {
             "READ" => match owner.as_ref() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => {
-                    if parts.len() != 12 {
+                    if parts.len() != 16 {
                         format_err(K3_DENY, "READ_BAD_ARITY")
                     } else {
                         match (
@@ -202,7 +295,7 @@ fn main() {
                             parts[2].parse::<u64>().ok(),
                             parts[3].parse::<usize>().ok(),
                             parts[4].parse::<usize>().ok(),
-                            parse_grant(&parts[5..12]),
+                            parse_signed_grant(&parts[5..16]),
                         ) {
                             (Some(hid), Some(hep), Some(off), Some(len), Some(grant)) => {
                                 format_outcome(&m.read(hid, hep, off, len, &grant))
@@ -215,13 +308,13 @@ fn main() {
             "FREE" => match owner.as_mut() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => {
-                    if parts.len() != 10 {
+                    if parts.len() != 14 {
                         format_err(K3_DENY, "FREE_BAD_ARITY")
                     } else {
                         match (
                             parts[1].parse::<u64>().ok(),
                             parts[2].parse::<u64>().ok(),
-                            parse_grant(&parts[3..10]),
+                            parse_signed_grant(&parts[3..14]),
                         ) {
                             (Some(hid), Some(hep), Some(grant)) => {
                                 format_outcome(&m.free(hid, hep, &grant))
@@ -231,13 +324,17 @@ fn main() {
                     }
                 }
             },
+            "CLOSE_SESSION" => match owner.as_mut() {
+                None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
+                Some(m) => format_outcome(&m.close_and_scrub_all()),
+            },
             "STATS" => match owner.as_ref() {
                 None => format_err(K3_DENY, "OWNER_NOT_INITIALIZED"),
                 Some(m) => {
                     let st = m.stats();
                     format!(
-                        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":1,\"reason\":\"STATS_OK\",\"owner_epoch\":\"{}\",\"live_slots\":{},\"max_slots\":{},\"max_alloc_bytes\":{},\"exhausted\":{},\"handle_table_private\":true}}",
-                        st.owner_epoch, st.live_slots, st.max_slots, st.max_alloc_bytes, st.exhausted
+                        "{{\"schema\":\"galerina.secure-memory-handle.v1\",\"k3\":1,\"reason\":\"STATS_OK\",\"owner_epoch\":\"{}\",\"live_slots\":{},\"max_slots\":{},\"max_alloc_bytes\":{},\"exhausted\":{},\"trusted_key_configured\":{},\"revocation_seq\":{},\"revoked_count\":{},\"handle_table_private\":true,\"single_owner_enforced\":true}}",
+                        st.owner_epoch, st.live_slots, st.max_slots, st.max_alloc_bytes, st.exhausted, st.trusted_key_configured, st.revocation_seq, st.revoked_count
                     )
                 }
             },

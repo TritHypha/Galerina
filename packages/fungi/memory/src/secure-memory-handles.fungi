@@ -1,9 +1,10 @@
 @version 1
 
-/// Phase 3 Memory (Slice 99): Backend-Independent Secure Memory Handle K3 Policy.
+/// Phase 3 Memory (Slices 99-100): Backend-Independent Secure Memory Handle K3 Policy.
 /// Reuses K3 lattice discipline (+1 ALLOW, 0 UNKNOWN withhold, -1 DENY exit immediately),
-/// RD-3579 per-use caller grant + effect authority separation, M03 non-wrapping 64-bit
-/// monotonic handle identity, and M05 verified memory erasure on free.
+/// RD-3579 per-use authenticated caller grant + effect authority separation, M03 non-wrapping
+/// 64-bit monotonic handle identity, M05 verified memory erasure on free, and Slice 100
+/// out-of-band Ed25519 grant/revocation verification + single-memory-owner enforcement.
 ///
 /// Handle states:
 ///   0 = UNALLOCATED
@@ -14,10 +15,10 @@
 /// Permission mask bits (aligned with compiler_v2_memory_link_policy.fungi):
 ///   1 = READ, 2 = WRITE, 4 = FREE, 8 = SCRUB_ON_FREE (valid range: 1..15)
 ///
-/// Backend kinds (backend-independent contract; WASM is replaceable):
-///   1 = WASM_HYBRID
-///   2 = RUST_OWNER_NATIVE
-///   3 = SLIDE_VOK_BRIDGE
+/// Caller/backend modes (all routed through the single Rust memory owner; WASM is replaceable):
+///   1 = WASM_HYBRID (uses .fungi WASM K3 policy + single Rust memory owner via authenticated grants)
+///   2 = RUST_OWNER_NATIVE (default single live memory owner)
+///   3 = SLIDE_VOK_BRIDGE (SLIDE/VOK backend-independent bridge using authenticated grants)
 ///
 /// Zero WASM imports. Zero cached authorization. Private owner handle table required.
 
@@ -108,6 +109,74 @@ contract {
   return 1
 }
 
+pure flow smhSignedGrantGateK3(
+  trustedKeyConfigured: Int,
+  selfKeySupplied: Int,
+  sigPresent: Int,
+  sigValid: Int,
+  programBound: Int,
+  expiredFlag: Int,
+  futureSkewFlag: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Slice 100 cryptographic grant gate: refuse self-supplied pubkeys, unsigned, forged, program-mismatched, expired, or future-skewed grants (-1); withhold if out-of-band authority key is unconfigured (0)." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  if smhIsBinaryFlag(selfKeySupplied) != 1 { return 0 }
+  if selfKeySupplied == 1 { return -1 }
+  if smhIsBinaryFlag(trustedKeyConfigured) != 1 { return 0 }
+  if trustedKeyConfigured == 0 { return 0 }
+  if smhIsBinaryFlag(sigPresent) != 1 { return 0 }
+  if sigPresent == 0 { return -1 }
+  if smhIsBinaryFlag(sigValid) != 1 { return 0 }
+  if sigValid == 0 { return -1 }
+  if smhIsBinaryFlag(programBound) != 1 { return 0 }
+  if programBound == 0 { return -1 }
+  if smhIsBinaryFlag(futureSkewFlag) != 1 { return 0 }
+  if futureSkewFlag == 1 { return -1 }
+  if smhIsBinaryFlag(expiredFlag) != 1 { return 0 }
+  if expiredFlag == 1 { return -1 }
+  return 1
+}
+
+pure flow smhRevocationGateK3(
+  revListPresent: Int,
+  revSigValid: Int,
+  revFresh: Int,
+  revEpochMatches: Int,
+  revProgramBound: Int,
+  revSeqMonotonic: Int,
+  grantRevoked: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Slice 100 per-use signed revocation gate: refuse forged, wrong-epoch, wrong-program, rollback, or revoked grants (-1); withhold if revocation snapshot is missing or stale (0)." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  if smhIsBinaryFlag(revListPresent) != 1 { return 0 }
+  if revListPresent == 0 { return 0 }
+  if smhIsBinaryFlag(revSigValid) != 1 { return 0 }
+  if revSigValid == 0 { return -1 }
+  if smhIsBinaryFlag(revEpochMatches) != 1 { return 0 }
+  if revEpochMatches == 0 { return -1 }
+  if smhIsBinaryFlag(revProgramBound) != 1 { return 0 }
+  if revProgramBound == 0 { return -1 }
+  if smhIsBinaryFlag(revSeqMonotonic) != 1 { return 0 }
+  if revSeqMonotonic == 0 { return -1 }
+  if smhIsBinaryFlag(grantRevoked) != 1 { return 0 }
+  if grantRevoked == 1 { return -1 }
+  if smhIsBinaryFlag(revFresh) != 1 { return 0 }
+  if revFresh == 0 { return 0 }
+  return 1
+}
+
 pure flow smhGrantCheckK3(
   callerMatchesOwner: Int,
   grantPresent: Int,
@@ -138,6 +207,23 @@ contract {
   if grantFresh == 0 { return 0 }
   if effectAuth == 0 { return 0 }
   return 1
+}
+
+pure flow smhAuthenticatedGrantGateK3(
+  signedGate: Int,
+  revocationGate: Int,
+  grantGate: Int,
+  evidence: Int,
+) -> Int
+contract {
+  intent { "Compose cryptographic signature/binding/expiry, live signed revocation, and RD-3579 caller/permission checks via Kleene K3 AND." }
+  effects {}
+}
+{
+  if smhIsBinaryFlag(evidence) != 1 { return 0 }
+  if evidence != 1 { return 0 }
+  let g1 = smhK3And(signedGate, revocationGate)
+  return smhK3And(g1, grantGate)
 }
 
 pure flow smhBoundsCheckK3(
@@ -219,15 +305,18 @@ pure flow smhBackendAdapterGateK3(
   backendKind: Int,
   handleTablePrivate: Int,
   policyVerified: Int,
+  secondaryAllocatorFlag: Int,
   evidence: Int,
 ) -> Int
 contract {
-  intent { "Backend-independent owner gate across WASM_HYBRID (1), RUST_OWNER_NATIVE (2), and SLIDE_VOK_BRIDGE (3); requires private handle table and verified policy." }
+  intent { "Single-memory-owner gate: admit WASM_HYBRID (1), RUST_OWNER_NATIVE (2), and SLIDE_VOK_BRIDGE (3) iff routed through the single private owner with verified policy and no secondary allocator." }
   effects {}
 }
 {
   if smhIsBinaryFlag(evidence) != 1 { return 0 }
   if evidence != 1 { return 0 }
+  if smhIsBinaryFlag(secondaryAllocatorFlag) != 1 { return 0 }
+  if secondaryAllocatorFlag == 1 { return -1 }
   if smhIsBinaryFlag(handleTablePrivate) != 1 { return 0 }
   if handleTablePrivate != 1 { return -1 }
   if smhIsBinaryFlag(policyVerified) != 1 { return 0 }
@@ -251,7 +340,7 @@ pure flow smhAllocAdmissionK3(
   evidence: Int,
 ) -> Int
 contract {
-  intent { "Single-owner allocation admission composing non-wrapping 64-bit counter gate, caller grant, backend privacy gate, and byte/slot ceilings." }
+  intent { "Single-owner allocation admission composing non-wrapping 64-bit counter gate, authenticated grant gate, single-owner backend gate, and byte/slot ceilings." }
   effects {}
 }
 {
@@ -277,7 +366,7 @@ pure flow smhUseAdmissionK3(
   evidence: Int,
 ) -> Int
 contract {
-  intent { "Per-use handle read/write admission composing liveness/freshness, caller grant, checked bounds, and backend privacy gate." }
+  intent { "Per-use handle read/write admission composing liveness/freshness, authenticated grant gate, checked bounds, and single-owner backend gate." }
   effects {}
 }
 {
@@ -296,7 +385,7 @@ pure flow smhFreeAdmissionK3(
   evidence: Int,
 ) -> Int
 contract {
-  intent { "Handle free admission composing liveness/freshness, per-use FREE grant, verified memory erasure, and backend privacy gate." }
+  intent { "Handle free admission composing liveness/freshness, authenticated FREE grant gate, verified memory erasure, and single-owner backend gate." }
   effects {}
 }
 {

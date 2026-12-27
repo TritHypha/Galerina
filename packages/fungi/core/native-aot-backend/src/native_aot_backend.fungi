@@ -308,13 +308,11 @@ contract {
   effects {}
 }
 {
-  let presOk: Int = nabPresentK3(unitPresent)
-  let backOk: Int = nabEqOneK3(unitBackendMatches)
-  let boundOk: Int = nabEqOneK3(unitProgramBound)
-  let postOk: Int = nabAndK3(1, postOptVerdict)
-  let a: Int = nabAndK3(presOk, backOk)
-  let b: Int = nabAndK3(boundOk, postOk)
-  return nabAndK3(a, b)
+  if unitPresent == 0 { return 0 }
+  if unitPresent != 1 { return -1 }
+  if unitBackendMatches != 1 { return -1 }
+  if unitProgramBound != 1 { return -1 }
+  return nabAndK3(1, postOptVerdict)
 }
 
 /// Slice 90: Independent native-executable self-verification and canonical binding gate.
@@ -334,19 +332,14 @@ contract {
   effects {}
 }
 {
-  let envOk: Int = nabPresentK3(envelopePresent)
-  let schOk: Int = nabEqOneK3(schemaOk)
-  let bckOk: Int = nabEqOneK3(backendOk)
-  let girOk: Int = nabEqOneK3(girHashMatch)
-  let modOk: Int = nabEqOneK3(moduleHashMatch)
-  let rustOk: Int = nabEqOneK3(rustSelfVerifyOk)
-  let postOk: Int = nabAndK3(1, postOptVerdict)
-  let a: Int = nabAndK3(envOk, schOk)
-  let b: Int = nabAndK3(bckOk, girOk)
-  let c: Int = nabAndK3(modOk, rustOk)
-  let ab: Int = nabAndK3(a, b)
-  let cp: Int = nabAndK3(c, postOk)
-  return nabAndK3(ab, cp)
+  if envelopePresent == 0 { return 0 }
+  if envelopePresent != 1 { return -1 }
+  if schemaOk != 1 { return -1 }
+  if backendOk != 1 { return -1 }
+  if girHashMatch != 1 { return -1 }
+  if moduleHashMatch != 1 { return -1 }
+  if rustSelfVerifyOk != 1 { return -1 }
+  return nabAndK3(1, postOptVerdict)
 }
 
 pure flow nabSecretTaintActiveK3(
@@ -383,9 +376,13 @@ contract {
   effects {}
 }
 {
-  let evOk: Int = nabPresentK3(taintEvidencePresent)
-  let actOk: Int = nabSecretTaintActiveK3(hasSecrets, secretBranchCount, secretLeakCount)
-  return nabAndK3(evOk, actOk)
+  if taintEvidencePresent == 0 { return 0 }
+  if taintEvidencePresent != 1 { return -1 }
+  if hasSecrets == 0 { return 1 }
+  if hasSecrets != 1 { return -1 }
+  if secretBranchCount != 0 { return -1 }
+  if secretLeakCount != 0 { return -1 }
+  return 1
 }
 
 pure flow nabSecretScrubActiveK3(

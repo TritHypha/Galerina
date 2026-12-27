@@ -1,14 +1,18 @@
-// Phase 3 Memory (Slice 99): Backend-Independent Secure Memory Handle Host Adapter.
+// Phase 3 Memory (Slices 99-100): Backend-Independent Secure Memory Handle Host Adapter.
 // Zero JS regexes. Zero Set/Map. Zero legacy-TS imports. Zero cached authorization.
-// Works with Rust native owner (backend="rust-owner"), WASM hybrid (backend="wasm-hybrid"),
-// and SLIDE/VOK backend-independent envelope validation (backend="slide-vok-bridge").
+// Single memory owner: Rust galerina-memory-owner.exe is the sole default live memory owner.
+// WASM hybrid (backend="wasm-hybrid") and SLIDE/VOK (backend="slide-vok-bridge") both route
+// through that single Rust owner using independently verified Ed25519 grants + live signed
+// revocation lists, and explicitly erase any remaining allocations on session close.
 
-import { createHash } from "node:crypto";
+import { createHash, createPublicKey, verify as cryptoVerify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 export const SMH_SCHEMA_VERSION = "galerina.secure-memory-handle.v1";
+export const SMH_GRANT_SCHEMA = "galerina.secure-memory-grant.v1";
+export const SMH_REVOCATION_SCHEMA = "galerina.secure-memory-revocation.v1";
 
 export const SMH_PERM = Object.freeze({
   READ: 1,
@@ -41,15 +45,17 @@ export const SMH_NATIVE_BIN_URL = new URL(
 
 export const SMH_WASM_PIN = Object.freeze({
   file: "secure_memory_handles.wasm",
-  size: 1763,
-  sha256: "3650083a697860c2614d661a3230f997fecadfea7514ad6d7637d75c1ea43afe",
+  size: 2317,
+  sha256: "ac0bbb370afc4fc5c80b1288921f30a00d025a24571edb50c833958c2cdf872d",
   imports: 0,
 });
 
 const U64_MAX = (1n << 64n) - 1n;
 const I32_MAX = 2147483647;
 const I32_MIN = -2147483648;
-const HEX_CHARS = "0123456789abcdef";
+const MAX_FUTURE_SKEW_MS = 5000;
+const MAX_GRANT_TTL_MS = 3600000;
+const ED25519_SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
 
 function sha256Hex(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
@@ -57,6 +63,26 @@ function sha256Hex(bytes) {
 
 function isSafeI32(v) {
   return typeof v === "number" && Number.isSafeInteger(v) && v >= I32_MIN && v <= I32_MAX;
+}
+
+function isHexOfLength(s, len) {
+  if (typeof s !== "string" || s.length !== len) return false;
+  for (let i = 0; i < len; i += 1) {
+    const c = s.charCodeAt(i);
+    const ok = (c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70);
+    if (!ok) return false;
+  }
+  return true;
+}
+
+function isLowerSha256Hex(s) {
+  if (typeof s !== "string" || s.length !== 64) return false;
+  for (let i = 0; i < 64; i += 1) {
+    const c = s.charCodeAt(i);
+    const ok = (c >= 48 && c <= 57) || (c >= 97 && c <= 102);
+    if (!ok) return false;
+  }
+  return true;
 }
 
 function toBigUint64(v) {
@@ -80,39 +106,83 @@ function toBigUint64(v) {
   return null;
 }
 
-function bytesToHex(bytes) {
-  let out = "";
-  for (let i = 0; i < bytes.length; i += 1) {
-    const b = bytes[i];
-    out += HEX_CHARS[(b >> 4) & 15] + HEX_CHARS[b & 15];
+function ed25519PublicKeyFromRawHex(pubHex) {
+  if (!isHexOfLength(pubHex, 64)) return null;
+  const raw = Buffer.from(pubHex, "hex");
+  const der = Buffer.concat([ED25519_SPKI_PREFIX, raw]);
+  return createPublicKey({ key: der, format: "der", type: "spki" });
+}
+
+function verifyEd25519Hex(payloadStr, sigHex, pubKeyObj) {
+  if (!pubKeyObj || !isHexOfLength(sigHex, 128)) return false;
+  const sigBuf = Buffer.from(sigHex, "hex");
+  return cryptoVerify(null, Buffer.from(payloadStr, "utf8"), pubKeyObj, sigBuf);
+}
+
+export function canonicalGrantPayload(grant) {
+  const grantId = toBigUint64(grant.grantId);
+  const callerId = toBigUint64(grant.callerId);
+  const grantEpoch = toBigUint64(grant.grantEpoch);
+  const issuedAtMs = toBigUint64(grant.issuedAtMs);
+  const expiresAtMs = toBigUint64(grant.expiresAtMs);
+  if (
+    grantId === null || callerId === null || grantEpoch === null ||
+    issuedAtMs === null || expiresAtMs === null ||
+    !isSafeI32(grant.permMask) || !isSafeI32(grant.effectAuth) ||
+    typeof grant.programDigest !== "string"
+  ) {
+    return null;
   }
-  return out;
+  return (
+    SMH_GRANT_SCHEMA +
+    "|grant_id=" + grantId.toString() +
+    "|caller_id=" + callerId.toString() +
+    "|perm_mask=" + String(grant.permMask) +
+    "|grant_epoch=" + grantEpoch.toString() +
+    "|program_digest=" + grant.programDigest +
+    "|issued_at_ms=" + issuedAtMs.toString() +
+    "|expires_at_ms=" + expiresAtMs.toString() +
+    "|effect_auth=" + String(grant.effectAuth)
+  );
 }
 
-function hexToBytes(hex) {
-  if (typeof hex !== "string" || hex.length % 2 !== 0) return null;
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < hex.length; i += 2) {
-    const hi = parseHexNibble(hex.charCodeAt(i));
-    const lo = parseHexNibble(hex.charCodeAt(i + 1));
-    if (hi < 0 || lo < 0) return null;
-    out[i / 2] = (hi << 4) | lo;
+function canonicalSortedRevokedIds(ids) {
+  if (!Array.isArray(ids)) return null;
+  const bigs = [];
+  for (let i = 0; i < ids.length; i += 1) {
+    const b = toBigUint64(ids[i]);
+    if (b === null) return null;
+    bigs.push(b);
   }
-  return out;
+  bigs.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const dedup = [];
+  for (let i = 0; i < bigs.length; i += 1) {
+    if (i === 0 || bigs[i] !== bigs[i - 1]) dedup.push(bigs[i]);
+  }
+  return dedup;
 }
 
-function parseHexNibble(code) {
-  if (code >= 48 && code <= 57) return code - 48;
-  if (code >= 97 && code <= 102) return code - 87;
-  if (code >= 65 && code <= 70) return code - 55;
-  return -1;
-}
-
-function splitU64ToPositiveLimbs(val) {
-  // Split 64-bit unsigned counter into non-negative 31-bit i32-safe limbs for .fungi Int gates.
-  const lo = Number(val & 0x7fffffffn);
-  const hi = Number((val >> 31n) & 0x7fffffffn) | (val >> 62n > 0n ? 1 : 0);
-  return { hi, lo };
+export function canonicalRevocationPayload(rev) {
+  const seq = toBigUint64(rev.revocationSeq);
+  const epoch = toBigUint64(rev.revocationEpoch);
+  const issuedAtMs = toBigUint64(rev.issuedAtMs);
+  const expiresAtMs = toBigUint64(rev.expiresAtMs);
+  const ids = canonicalSortedRevokedIds(rev.revokedGrantIds ?? []);
+  if (
+    seq === null || epoch === null || issuedAtMs === null || expiresAtMs === null ||
+    ids === null || typeof rev.programDigest !== "string"
+  ) {
+    return null;
+  }
+  return (
+    SMH_REVOCATION_SCHEMA +
+    "|revocation_seq=" + seq.toString() +
+    "|revocation_epoch=" + epoch.toString() +
+    "|program_digest=" + rev.programDigest +
+    "|issued_at_ms=" + issuedAtMs.toString() +
+    "|expires_at_ms=" + expiresAtMs.toString() +
+    "|revoked_ids=" + ids.map(v => v.toString()).join(",")
+  );
 }
 
 export function loadSecureMemoryHandlesPolicy(wasmBytesOverride = null) {
@@ -139,382 +209,277 @@ export function loadSecureMemoryHandlesPolicy(wasmBytesOverride = null) {
   });
 }
 
-function normalizeGrant(grant) {
-  if (!grant || typeof grant !== "object") {
-    return Object.freeze({
-      valid: false,
-      callerId: 0n,
-      permMask: -1,
-      grantEpoch: 0n,
-      fresh: 0,
-      revoked: 0,
-      effectAuth: 0,
-      evidence: 0,
-    });
-  }
-  const callerId = toBigUint64(grant.callerId);
-  const grantEpoch = toBigUint64(grant.grantEpoch);
-  const permMask = isSafeI32(grant.permMask) ? grant.permMask : -1;
-  const fresh = grant.fresh === true ? 1 : grant.fresh === false ? 0 : -1;
-  const revoked = grant.revoked === true ? 1 : grant.revoked === false ? 0 : -1;
-  const effectAuth = isSafeI32(grant.effectAuth) ? grant.effectAuth : 99;
-  const evidence = grant.evidence === true ? 1 : grant.evidence === false ? 0 : -1;
-  return Object.freeze({
-    valid: callerId !== null && grantEpoch !== null,
-    callerId: callerId ?? 0n,
-    permMask,
-    grantEpoch: grantEpoch ?? 0n,
-    fresh,
-    revoked,
-    effectAuth,
-    evidence,
-  });
+function hasSelfSuppliedPubkey(obj) {
+  if (!obj || typeof obj !== "object") return false;
+  return (
+    Object.prototype.hasOwnProperty.call(obj, "pubkeyHex") ||
+    Object.prototype.hasOwnProperty.call(obj, "publicKeyHex") ||
+    Object.prototype.hasOwnProperty.call(obj, "trustedPubkeyHex") ||
+    obj.selfPubkeyPresent === true
+  );
 }
 
-function scrubAndVerifyUint8Array(buf) {
-  buf.fill(0);
-  let acc = 0;
-  for (let i = 0; i < buf.length; i += 1) {
-    acc |= buf[i];
-  }
-  return acc === 0;
-}
-
-export function createWasmHybridMemoryOwner(config = {}, policyOverride = null) {
+export function verifySignedGrantJs(
+  grant,
+  trustedPubkeyHex,
+  expectedProgramDigest,
+  expectedEpoch,
+  nowMs = Date.now(),
+  policyOverride = null,
+) {
   const policy = policyOverride ?? loadSecureMemoryHandlesPolicy();
   const ex = policy.exports;
-
-  const ownerEpoch = toBigUint64(config.ownerEpoch ?? 1n);
-  const initialHandleId = toBigUint64(config.initialHandleId ?? 1n);
-  const maxHandleId = toBigUint64(config.maxHandleId ?? U64_MAX);
-  const maxAllocBytes = isSafeI32(config.maxAllocBytes ?? 1048576) ? (config.maxAllocBytes ?? 1048576) : -1;
-  const maxSlots = isSafeI32(config.maxSlots ?? 256) ? (config.maxSlots ?? 256) : -1;
-
-  if (
-    ownerEpoch === null || ownerEpoch < 1n ||
-    initialHandleId === null || initialHandleId < 1n ||
-    maxHandleId === null || initialHandleId > maxHandleId ||
-    maxAllocBytes < 1 || maxAllocBytes > 67108864 ||
-    maxSlots < 1 || maxSlots > 4096
-  ) {
-    throw new Error("SMH_INIT_PARAMS_INVALID");
+  if (!grant || typeof grant !== "object" || grant.evidence === false) {
+    return Object.freeze({ k3: 0, reason: "GRANT_EVIDENCE_MISSING" });
   }
+  const selfSupplied = hasSelfSuppliedPubkey(grant) ? 1 : 0;
+  const pubKeyObj = ed25519PublicKeyFromRawHex(trustedPubkeyHex);
+  const trustedConfigured = pubKeyObj ? 1 : 0;
+  const sigHex = typeof grant.signatureHex === "string" ? grant.signatureHex : "";
+  const sigPresent = sigHex.length > 0 ? 1 : 0;
+  const payload = canonicalGrantPayload(grant);
+  const sigValid = trustedConfigured === 1 && sigPresent === 1 && payload !== null && verifyEd25519Hex(payload, sigHex, pubKeyObj) ? 1 : 0;
 
-  // Strictly private handle table inside closure (zero Map/Set, zero external exposure).
-  const privateSlots = Object.create(null);
-  let nextHandleId = initialHandleId;
-  let exhausted = false;
-  let liveSlots = 0;
+  const grantEpoch = toBigUint64(grant.grantEpoch);
+  const expEpoch = toBigUint64(expectedEpoch);
+  const issuedMs = toBigUint64(grant.issuedAtMs);
+  const expiresMs = toBigUint64(grant.expiresAtMs);
+  const nowBig = BigInt(Math.floor(nowMs));
 
-  const backendGate = ex.smhBackendAdapterGateK3(SMH_BACKEND.WASM_HYBRID, 1, 1, 1);
+  const programBound =
+    typeof grant.programDigest === "string" &&
+    grant.programDigest === expectedProgramDigest &&
+    grantEpoch !== null &&
+    expEpoch !== null &&
+    grantEpoch === expEpoch
+      ? 1
+      : 0;
+  const futureSkew =
+    issuedMs === null ||
+    expiresMs === null ||
+    issuedMs >= expiresMs ||
+    expiresMs - issuedMs > BigInt(MAX_GRANT_TTL_MS) ||
+    issuedMs > nowBig + BigInt(MAX_FUTURE_SKEW_MS)
+      ? 1
+      : 0;
+  const expired = expiresMs !== null && nowBig > expiresMs ? 1 : 0;
 
-  function evaluateGrant(expectedOwnerCaller, requiredPermBit, rawGrant) {
-    const g = normalizeGrant(rawGrant);
-    if (g.evidence !== 1) {
-      return { k3: 0, reason: "GRANT_EVIDENCE_MISSING" };
-    }
-    if (!g.valid) {
-      return { k3: 0, reason: "GRANT_MALFORMED" };
-    }
-    const callerMatchesOwner =
-      g.callerId >= 1n &&
-      g.grantEpoch === ownerEpoch &&
-      (expectedOwnerCaller === null || g.callerId === expectedOwnerCaller)
-        ? 1
-        : 0;
-    const permValid = ex.smhPermMaskValidK3(g.permMask, 1);
-    const permBitSatisfied =
-      permValid === 1 && (requiredPermBit === 0 || (g.permMask & requiredPermBit) !== 0) ? 1 : 0;
-    const grantPresent = g.callerId >= 1n ? 1 : 0;
-
-    const k3 = ex.smhGrantCheckK3(
-      callerMatchesOwner,
-      grantPresent,
-      g.fresh,
-      g.revoked,
-      permBitSatisfied,
-      g.effectAuth,
-      g.evidence,
-    );
-    if (k3 === 1) return { k3: 1, reason: "OK", grant: g };
-    if (g.revoked === 1) return { k3, reason: "GRANT_REVOKED" };
-    if (g.callerId < 1n) return { k3, reason: "CALLER_ID_INVALID" };
-    if (expectedOwnerCaller !== null && g.callerId !== expectedOwnerCaller) return { k3, reason: "CALLER_OWNER_MISMATCH" };
-    if (g.grantEpoch !== ownerEpoch) return { k3, reason: "GRANT_EPOCH_MISMATCH" };
-    if (permValid !== 1) return { k3, reason: "PERM_MASK_INVALID" };
-    if (permBitSatisfied !== 1) return { k3, reason: "PERM_BIT_DENIED" };
-    if (g.effectAuth === -1) return { k3, reason: "EFFECT_AUTH_DENIED" };
-    if (g.fresh === 0) return { k3, reason: "GRANT_STALE" };
-    if (g.effectAuth === 0) return { k3, reason: "EFFECT_AUTH_UNKNOWN" };
-    return { k3, reason: "GRANT_REFUSED" };
-  }
-
-  function makeOutcome(k3, reason, fields = {}) {
-    return Object.freeze({
-      schema: SMH_SCHEMA_VERSION,
-      k3,
-      reason,
-      handle_id: fields.handle_id ?? null,
-      handle_epoch: fields.handle_epoch ?? null,
-      data_hex: fields.data_hex ?? "",
-      written_bytes: fields.written_bytes ?? 0,
-      erased_bytes: fields.erased_bytes ?? 0,
-      erase_verified: fields.erase_verified === true,
-      handle_table_private: true,
-    });
-  }
-
-  function checkLiveSlot(rawHandleId, rawHandleEpoch) {
-    const hid = toBigUint64(rawHandleId);
-    const hep = toBigUint64(rawHandleEpoch);
-    if (hid === null || hid < 1n) {
-      return { ok: false, outcome: makeOutcome(-1, "HANDLE_ID_ZERO_INVALID") };
-    }
-    const key = hid.toString();
-    const slot = Object.prototype.hasOwnProperty.call(privateSlots, key) ? privateSlots[key] : null;
-    const slotPresent = slot !== null ? 1 : 0;
-    const slotState = slot !== null ? slot.state : SMH_STATE.UNALLOCATED;
-    const handleIdMatches = slot !== null && slot.handleId === hid ? 1 : 0;
-    const ownerEpochMatches = hep !== null && hep === ownerEpoch && (slot === null || slot.ownerEpoch === ownerEpoch) ? 1 : 0;
-
-    const stateGate = ex.smhHandleStateGateK3(slotPresent, slotState, handleIdMatches, ownerEpochMatches, 1);
-    if (stateGate === 1) {
-      return { ok: true, slot, stateGate };
-    }
-    if (hep !== ownerEpoch) return { ok: false, outcome: makeOutcome(stateGate, "HANDLE_EPOCH_STALE") };
-    if (!slot) return { ok: false, outcome: makeOutcome(stateGate, "HANDLE_UNKNOWN") };
-    if (slot.state === SMH_STATE.FREED_SCRUBBED) return { ok: false, outcome: makeOutcome(stateGate, "HANDLE_ALREADY_FREED") };
-    if (slot.state === SMH_STATE.QUARANTINED) return { ok: false, outcome: makeOutcome(stateGate, "HANDLE_QUARANTINED") };
-    return { ok: false, outcome: makeOutcome(stateGate, "HANDLE_STATE_INVALID") };
-  }
-
-  return Object.freeze({
-    stats() {
-      return Object.freeze({
-        schema: SMH_SCHEMA_VERSION,
-        k3: 1,
-        reason: "STATS_OK",
-        owner_epoch: ownerEpoch.toString(),
-        live_slots: liveSlots,
-        max_slots: maxSlots,
-        max_alloc_bytes: maxAllocBytes,
-        exhausted,
-        handle_table_private: true,
-      });
-    },
-
-    alloc(requestedBytes, rawGrant) {
-      const gRes = evaluateGrant(null, 0, rawGrant);
-      const limbs = splitU64ToPositiveLimbs(nextHandleId);
-      const counterGate = ex.smhHandleCounter64GateK3(limbs.hi, limbs.lo, exhausted ? 1 : 0, 1);
-      const reqI32 = isSafeI32(requestedBytes) ? requestedBytes : -1;
-      const admit = ex.smhAllocAdmissionK3(
-        counterGate,
-        gRes.k3,
-        backendGate,
-        reqI32,
-        maxAllocBytes,
-        liveSlots,
-        maxSlots,
-        1,
-      );
-      if (admit !== 1) {
-        if (gRes.k3 !== 1) return makeOutcome(gRes.k3, gRes.reason);
-        if (counterGate !== 1) return makeOutcome(counterGate, "HANDLE_COUNTER_EXHAUSTED");
-        if (reqI32 < 1 || reqI32 > maxAllocBytes) return makeOutcome(-1, "ALLOC_BYTES_OUT_OF_BOUNDS");
-        if (liveSlots >= maxSlots) return makeOutcome(-1, "SLOT_LIMIT_EXCEEDED");
-        return makeOutcome(admit, "ALLOC_REFUSED");
-      }
-
-      const issued = nextHandleId;
-      if (issued >= maxHandleId) {
-        exhausted = true;
-      } else {
-        nextHandleId = issued + 1n;
-      }
-
-      privateSlots[issued.toString()] = {
-        handleId: issued,
-        ownerCallerId: gRes.grant.callerId,
-        ownerEpoch,
-        state: SMH_STATE.LIVE,
-        allocLen: reqI32,
-        bytes: new Uint8Array(reqI32),
-      };
-      liveSlots += 1;
-
-      return makeOutcome(1, "ALLOC_OK", {
-        handle_id: issued.toString(),
-        handle_epoch: ownerEpoch.toString(),
-      });
-    },
-
-    write(handleId, handleEpoch, offset, dataInput, rawGrant) {
-      const live = checkLiveSlot(handleId, handleEpoch);
-      if (!live.ok) return live.outcome;
-
-      const gRes = evaluateGrant(live.slot.ownerCallerId, SMH_PERM.WRITE, rawGrant);
-      if (gRes.k3 !== 1) return makeOutcome(gRes.k3, gRes.reason);
-
-      const bytes = typeof dataInput === "string" ? hexToBytes(dataInput) : dataInput instanceof Uint8Array ? dataInput : null;
-      if (!bytes) return makeOutcome(0, "WRITE_DATA_INVALID");
-
-      const offOk = isSafeI32(offset) && offset >= 0;
-      const overflowFlag = !offOk || offset + bytes.length > I32_MAX ? 1 : 0;
-      const boundsGate = ex.smhBoundsCheckK3(
-        offOk ? offset : -1,
-        bytes.length,
-        live.slot.allocLen,
-        overflowFlag,
-        1,
-      );
-      const admit = ex.smhUseAdmissionK3(live.stateGate, gRes.k3, boundsGate, backendGate, 1);
-      if (admit !== 1) {
-        if (bytes.length === 0) return makeOutcome(-1, "BOUNDS_ZERO_LENGTH");
-        if (overflowFlag === 1) return makeOutcome(-1, "BOUNDS_OVERFLOW");
-        return makeOutcome(admit, "BOUNDS_OUT_OF_RANGE");
-      }
-
-      live.slot.bytes.set(bytes, offset);
-      return makeOutcome(1, "WRITE_OK", {
-        handle_id: live.slot.handleId.toString(),
-        handle_epoch: ownerEpoch.toString(),
-        written_bytes: bytes.length,
-      });
-    },
-
-    read(handleId, handleEpoch, offset, reqLen, rawGrant) {
-      const live = checkLiveSlot(handleId, handleEpoch);
-      if (!live.ok) return live.outcome;
-
-      const gRes = evaluateGrant(live.slot.ownerCallerId, SMH_PERM.READ, rawGrant);
-      if (gRes.k3 !== 1) return makeOutcome(gRes.k3, gRes.reason);
-
-      const offOk = isSafeI32(offset) && offset >= 0;
-      const lenOk = isSafeI32(reqLen) && reqLen >= 0;
-      const overflowFlag = !offOk || !lenOk || offset + reqLen > I32_MAX ? 1 : 0;
-      const boundsGate = ex.smhBoundsCheckK3(
-        offOk ? offset : -1,
-        lenOk ? reqLen : -1,
-        live.slot.allocLen,
-        overflowFlag,
-        1,
-      );
-      const admit = ex.smhUseAdmissionK3(live.stateGate, gRes.k3, boundsGate, backendGate, 1);
-      if (admit !== 1) {
-        if (reqLen === 0) return makeOutcome(-1, "BOUNDS_ZERO_LENGTH");
-        if (overflowFlag === 1) return makeOutcome(-1, "BOUNDS_OVERFLOW");
-        return makeOutcome(admit, "BOUNDS_OUT_OF_RANGE");
-      }
-
-      const copy = live.slot.bytes.slice(offset, offset + reqLen);
-      return makeOutcome(1, "READ_OK", {
-        handle_id: live.slot.handleId.toString(),
-        handle_epoch: ownerEpoch.toString(),
-        data_hex: bytesToHex(copy),
-      });
-    },
-
-    free(handleId, handleEpoch, rawGrant) {
-      const live = checkLiveSlot(handleId, handleEpoch);
-      if (!live.ok) return live.outcome;
-
-      const gRes = evaluateGrant(live.slot.ownerCallerId, SMH_PERM.FREE, rawGrant);
-      if (gRes.k3 !== 1) return makeOutcome(gRes.k3, gRes.reason);
-
-      const erasedLen = live.slot.bytes.length;
-      const verified = scrubAndVerifyUint8Array(live.slot.bytes);
-      const eraseGate = ex.smhFreeEraseGateK3(live.slot.state, 1, verified ? 1 : 0, 1);
-      const admit = ex.smhFreeAdmissionK3(live.stateGate, gRes.k3, eraseGate, backendGate, 1);
-      if (admit !== 1) {
-        live.slot.state = SMH_STATE.QUARANTINED;
-        return makeOutcome(admit, "ERASE_VERIFICATION_FAILED");
-      }
-
-      live.slot.bytes = new Uint8Array(0);
-      live.slot.state = SMH_STATE.FREED_SCRUBBED;
-      liveSlots = liveSlots > 0 ? liveSlots - 1 : 0;
-      return makeOutcome(1, "FREE_ERASED_OK", {
-        handle_id: live.slot.handleId.toString(),
-        handle_epoch: ownerEpoch.toString(),
-        erased_bytes: erasedLen,
-        erase_verified: true,
-      });
-    },
-  });
+  const k3 = ex.smhSignedGrantGateK3(
+    trustedConfigured,
+    selfSupplied,
+    sigPresent,
+    sigValid,
+    programBound,
+    expired,
+    futureSkew,
+    1,
+  );
+  if (k3 === 1) return Object.freeze({ k3: 1, reason: "OK" });
+  if (selfSupplied === 1) return Object.freeze({ k3, reason: "SELF_SUPPLIED_PUBKEY_REFUSED" });
+  if (trustedConfigured === 0) return Object.freeze({ k3, reason: "TRUSTED_KEY_UNCONFIGURED" });
+  if (sigPresent === 0) return Object.freeze({ k3, reason: "GRANT_UNSIGNED" });
+  if (sigValid === 0) return Object.freeze({ k3, reason: "GRANT_SIGNATURE_INVALID" });
+  if (grant.programDigest !== expectedProgramDigest) return Object.freeze({ k3, reason: "GRANT_PROGRAM_MISMATCH" });
+  if (grantEpoch !== expEpoch) return Object.freeze({ k3, reason: "GRANT_EPOCH_MISMATCH" });
+  if (futureSkew === 1) return Object.freeze({ k3, reason: "GRANT_TIMESTAMP_INVALID" });
+  if (expired === 1) return Object.freeze({ k3, reason: "GRANT_EXPIRED" });
+  return Object.freeze({ k3, reason: "GRANT_REFUSED" });
 }
 
-function formatGrantFields(grant) {
-  const g = normalizeGrant(grant);
+export function verifySignedRevocationJs(
+  rev,
+  trustedPubkeyHex,
+  expectedProgramDigest,
+  expectedEpoch,
+  currentSeq = 0n,
+  nowMs = Date.now(),
+  policyOverride = null,
+) {
+  const policy = policyOverride ?? loadSecureMemoryHandlesPolicy();
+  const ex = policy.exports;
+  if (!rev || typeof rev !== "object" || rev.evidence === false) {
+    return Object.freeze({ k3: 0, reason: "REVOCATION_EVIDENCE_MISSING" });
+  }
+  const pubKeyObj = ed25519PublicKeyFromRawHex(trustedPubkeyHex);
+  if (!pubKeyObj) {
+    return Object.freeze({ k3: 0, reason: "TRUSTED_KEY_UNCONFIGURED" });
+  }
+  const sigHex = typeof rev.signatureHex === "string" ? rev.signatureHex : "";
+  const payload = canonicalRevocationPayload(rev);
+  const sigValid = sigHex.length > 0 && payload !== null && verifyEd25519Hex(payload, sigHex, pubKeyObj) ? 1 : 0;
+
+  const seq = toBigUint64(rev.revocationSeq);
+  const epoch = toBigUint64(rev.revocationEpoch);
+  const expEpoch = toBigUint64(expectedEpoch);
+  const issuedMs = toBigUint64(rev.issuedAtMs);
+  const expiresMs = toBigUint64(rev.expiresAtMs);
+  const nowBig = BigInt(Math.floor(nowMs));
+
+  const epochMatches = epoch !== null && expEpoch !== null && epoch === expEpoch ? 1 : 0;
+  const programBound = typeof rev.programDigest === "string" && rev.programDigest === expectedProgramDigest ? 1 : 0;
+  const monotonic = seq !== null && seq >= currentSeq ? 1 : 0;
+  const tsValid =
+    issuedMs !== null &&
+    expiresMs !== null &&
+    issuedMs < expiresMs &&
+    expiresMs - issuedMs <= BigInt(MAX_GRANT_TTL_MS) &&
+    issuedMs <= nowBig + BigInt(MAX_FUTURE_SKEW_MS);
+  const fresh = tsValid && nowBig <= expiresMs ? 1 : 0;
+
+  const k3 = ex.smhRevocationGateK3(1, sigValid, fresh, epochMatches, programBound, monotonic, 0, 1);
+  if (k3 === 1) {
+    return Object.freeze({
+      k3: 1,
+      reason: "REVOKE_SYNC_OK",
+      revocationSeq: seq,
+      expiresAtMs: expiresMs,
+      revokedIds: canonicalSortedRevokedIds(rev.revokedGrantIds ?? []),
+    });
+  }
+  if (sigHex.length === 0) return Object.freeze({ k3: -1, reason: "REVOCATION_UNSIGNED" });
+  if (sigValid === 0) return Object.freeze({ k3: -1, reason: "REVOCATION_SIGNATURE_INVALID" });
+  if (epochMatches === 0) return Object.freeze({ k3: -1, reason: "REVOCATION_EPOCH_MISMATCH" });
+  if (programBound === 0) return Object.freeze({ k3: -1, reason: "REVOCATION_PROGRAM_MISMATCH" });
+  if (monotonic === 0) return Object.freeze({ k3: -1, reason: "REVOCATION_SEQ_ROLLBACK" });
+  if (!tsValid) return Object.freeze({ k3: -1, reason: "REVOCATION_TIMESTAMP_INVALID" });
+  return Object.freeze({ k3: 0, reason: "REVOCATION_STATE_STALE" });
+}
+
+function formatSignedGrantFields(grant) {
+  const g = grant && typeof grant === "object" ? grant : {};
+  const selfPk = hasSelfSuppliedPubkey(g) ? "1" : "0";
+  const ev = g.evidence === false ? "0" : "1";
   return [
-    g.callerId.toString(),
-    String(g.permMask),
-    g.grantEpoch.toString(),
-    String(g.fresh === 1 ? 1 : 0),
-    String(g.revoked === 1 ? 1 : 0),
-    String(g.effectAuth),
-    String(g.evidence === 1 ? 1 : 0),
+    String(g.grantId ?? 0),
+    String(g.callerId ?? 0),
+    String(g.permMask ?? 0),
+    String(g.grantEpoch ?? 0),
+    String(g.programDigest ?? ""),
+    String(g.issuedAtMs ?? 0),
+    String(g.expiresAtMs ?? 0),
+    String(g.effectAuth ?? 0),
+    String(g.signatureHex ?? ""),
+    selfPk,
+    ev,
   ].join("\t");
 }
 
+function formatRevocationFields(rev) {
+  const r = rev && typeof rev === "object" ? rev : {};
+  const ids = canonicalSortedRevokedIds(r.revokedGrantIds ?? []) ?? [];
+  const csv = ids.length > 0 ? ids.map(v => v.toString()).join(",") : "-";
+  const ev = r.evidence === false ? "0" : "1";
+  return [
+    String(r.revocationSeq ?? 0),
+    String(r.revocationEpoch ?? 0),
+    String(r.programDigest ?? ""),
+    String(r.issuedAtMs ?? 0),
+    String(r.expiresAtMs ?? 0),
+    csv,
+    String(r.signatureHex ?? ""),
+    ev,
+  ].join("\t");
+}
+
+function backendCodeFor(backend) {
+  if (backend === "wasm-hybrid") return SMH_BACKEND.WASM_HYBRID;
+  if (backend === "rust-owner") return SMH_BACKEND.RUST_OWNER_NATIVE;
+  if (backend === "slide-vok-bridge") return SMH_BACKEND.SLIDE_VOK_BRIDGE;
+  return -1;
+}
+
+/**
+ * Single-memory-owner session runner.
+ * Default backend is "rust-owner" (galerina-memory-owner.exe).
+ * "wasm-hybrid" and "slide-vok-bridge" also execute through this SAME single Rust owner
+ * using independently verified Ed25519 grants (JS + Rust) and live signed revocation lists,
+ * and explicitly erase all remaining live allocations via CLOSE_SESSION at session end.
+ */
 export function executeSecureMemorySession({
   backend = "rust-owner",
   ownerConfig = {},
   commands = [],
+  trustedAuthorityPubkeyHex = null,
   nativeBinaryPath = null,
   policyOverride = null,
+  secondaryAllocator = false,
 }) {
   const policy = policyOverride ?? loadSecureMemoryHandlesPolicy();
   const ex = policy.exports;
 
-  if (backend === "wasm-hybrid") {
-    const owner = createWasmHybridMemoryOwner(ownerConfig, policy);
-    const results = [];
-    for (let i = 0; i < commands.length; i += 1) {
-      const cmd = commands[i];
-      if (cmd.op === "alloc") {
-        results.push(owner.alloc(cmd.bytes, cmd.grant));
-      } else if (cmd.op === "write") {
-        results.push(owner.write(cmd.handleId, cmd.handleEpoch, cmd.offset, cmd.dataHex, cmd.grant));
-      } else if (cmd.op === "read") {
-        results.push(owner.read(cmd.handleId, cmd.handleEpoch, cmd.offset, cmd.reqLen, cmd.grant));
-      } else if (cmd.op === "free") {
-        results.push(owner.free(cmd.handleId, cmd.handleEpoch, cmd.grant));
-      } else if (cmd.op === "stats") {
-        results.push(owner.stats());
-      } else {
-        results.push(Object.freeze({ schema: SMH_SCHEMA_VERSION, k3: -1, reason: "UNKNOWN_COMMAND", handle_table_private: true }));
-      }
-    }
-    return Object.freeze({
-      schema: SMH_SCHEMA_VERSION,
-      backend: "wasm-hybrid",
-      policySha256: policy.sha256,
-      results: Object.freeze(results),
-    });
+  const backendCode = backendCodeFor(backend);
+  const backendGate = ex.smhBackendAdapterGateK3(
+    backendCode,
+    1,
+    1,
+    secondaryAllocator ? 1 : 0,
+    1,
+  );
+  if (backendGate !== 1) {
+    throw new Error("SMH_SINGLE_OWNER_GATE_REFUSED:" + backend + ":" + backendGate);
   }
 
-  if (backend === "rust-owner") {
-    const backendGate = ex.smhBackendAdapterGateK3(SMH_BACKEND.RUST_OWNER_NATIVE, 1, 1, 1);
-    if (backendGate !== 1) {
-      throw new Error("SMH_RUST_BACKEND_GATE_REFUSED:" + backendGate);
-    }
-    const epoch = toBigUint64(ownerConfig.ownerEpoch ?? 1n);
-    const initId = toBigUint64(ownerConfig.initialHandleId ?? 1n);
-    const maxId = toBigUint64(ownerConfig.maxHandleId ?? U64_MAX);
-    const maxBytes = ownerConfig.maxAllocBytes ?? 1048576;
-    const maxSlots = ownerConfig.maxSlots ?? 256;
-    if (epoch === null || initId === null || maxId === null) {
-      throw new Error("SMH_INIT_PARAMS_INVALID");
-    }
+  const epoch = toBigUint64(ownerConfig.ownerEpoch ?? 1n);
+  const initId = toBigUint64(ownerConfig.initialHandleId ?? 1n);
+  const maxId = toBigUint64(ownerConfig.maxHandleId ?? U64_MAX);
+  const maxBytes = ownerConfig.maxAllocBytes ?? 1048576;
+  const maxSlots = ownerConfig.maxSlots ?? 256;
+  const programDigest = ownerConfig.programDigest;
+  if (epoch === null || initId === null || maxId === null || !isLowerSha256Hex(programDigest)) {
+    throw new Error("SMH_INIT_PARAMS_INVALID");
+  }
 
-    const lines = [
-      ["INIT", epoch.toString(), initId.toString(), maxId.toString(), String(maxBytes), String(maxSlots)].join("\t"),
-    ];
-    for (let i = 0; i < commands.length; i += 1) {
-      const cmd = commands[i];
+  // Independent JS-side Ed25519 pre-verification tracking (mirrors Rust independently).
+  const jsPrechecks = [];
+  let jsRevSeq = 0n;
+  let jsRevExpires = 0n;
+  let jsRevIds = [];
+  let jsHasRev = false;
+
+  const lines = [
+    ["INIT", epoch.toString(), initId.toString(), maxId.toString(), String(maxBytes), String(maxSlots), programDigest].join("\t"),
+  ];
+
+  for (let i = 0; i < commands.length; i += 1) {
+    const cmd = commands[i];
+    if (cmd.op === "revoke_sync") {
+      const rv = verifySignedRevocationJs(
+        cmd.revocation,
+        trustedAuthorityPubkeyHex,
+        programDigest,
+        epoch,
+        jsRevSeq,
+        Date.now(),
+        policy,
+      );
+      jsPrechecks.push(rv.k3);
+      if (rv.k3 === 1) {
+        jsHasRev = true;
+        jsRevSeq = rv.revocationSeq;
+        jsRevExpires = rv.expiresAtMs;
+        jsRevIds = rv.revokedIds;
+      }
+      lines.push(["REVOKE_SYNC", formatRevocationFields(cmd.revocation)].join("\t"));
+    } else if (cmd.op === "alloc" || cmd.op === "write" || cmd.op === "read" || cmd.op === "free") {
+      const gv = verifySignedGrantJs(
+        cmd.grant,
+        trustedAuthorityPubkeyHex,
+        programDigest,
+        epoch,
+        Date.now(),
+        policy,
+      );
+      let revK3 = 0;
+      if (jsHasRev) {
+        const gid = toBigUint64(cmd.grant?.grantId);
+        const isRevoked = gid !== null && jsRevIds.includes(gid) ? 1 : 0;
+        const revFresh = BigInt(Date.now()) <= jsRevExpires ? 1 : 0;
+        revK3 = ex.smhRevocationGateK3(1, 1, revFresh, 1, 1, 1, isRevoked, 1);
+      }
+      jsPrechecks.push(ex.smhK3And(gv.k3, revK3));
+
       if (cmd.op === "alloc") {
-        lines.push(["ALLOC", String(cmd.bytes), formatGrantFields(cmd.grant)].join("\t"));
+        lines.push(["ALLOC", String(cmd.bytes), formatSignedGrantFields(cmd.grant)].join("\t"));
       } else if (cmd.op === "write") {
         lines.push([
           "WRITE",
@@ -522,7 +487,7 @@ export function executeSecureMemorySession({
           String(cmd.handleEpoch),
           String(cmd.offset),
           String(cmd.dataHex ?? ""),
-          formatGrantFields(cmd.grant),
+          formatSignedGrantFields(cmd.grant),
         ].join("\t"));
       } else if (cmd.op === "read") {
         lines.push([
@@ -531,53 +496,76 @@ export function executeSecureMemorySession({
           String(cmd.handleEpoch),
           String(cmd.offset),
           String(cmd.reqLen),
-          formatGrantFields(cmd.grant),
+          formatSignedGrantFields(cmd.grant),
         ].join("\t"));
-      } else if (cmd.op === "free") {
+      } else {
         lines.push([
           "FREE",
           String(cmd.handleId),
           String(cmd.handleEpoch),
-          formatGrantFields(cmd.grant),
+          formatSignedGrantFields(cmd.grant),
         ].join("\t"));
-      } else if (cmd.op === "stats") {
-        lines.push("STATS");
-      } else {
-        lines.push("UNKNOWN_OP");
       }
+    } else if (cmd.op === "stats") {
+      jsPrechecks.push(1);
+      lines.push("STATS");
+    } else {
+      jsPrechecks.push(-1);
+      lines.push("UNKNOWN_OP");
     }
-
-    const binPath = nativeBinaryPath ?? fileURLToPath(SMH_NATIVE_BIN_URL);
-    const proc = spawnSync(binPath, [], {
-      input: lines.join("\n") + "\n",
-      encoding: "utf8",
-      timeout: 15000,
-      windowsHide: true,
-    });
-    if (proc.error || proc.status !== 0) {
-      throw new Error("SMH_RUST_OWNER_EXEC_FAILED:" + (proc.error ? proc.error.message : "exit=" + proc.status));
-    }
-    const rawLines = proc.stdout.split("\n").map(s => s.trim()).filter(s => s.length > 0);
-    if (rawLines.length < 1) {
-      throw new Error("SMH_RUST_OWNER_EMPTY_OUTPUT");
-    }
-    const initResp = JSON.parse(rawLines[0]);
-    if (initResp.k3 !== 1) {
-      throw new Error("SMH_RUST_OWNER_INIT_FAILED:" + initResp.reason);
-    }
-    const results = [];
-    for (let i = 1; i < rawLines.length; i += 1) {
-      results.push(Object.freeze(JSON.parse(rawLines[i])));
-    }
-    return Object.freeze({
-      schema: SMH_SCHEMA_VERSION,
-      backend: "rust-owner",
-      policySha256: policy.sha256,
-      results: Object.freeze(results),
-    });
   }
 
-  throw new Error("SMH_UNSUPPORTED_BACKEND:" + String(backend));
+  // Always explicitly erase any remaining live allocations at session end!
+  lines.push("CLOSE_SESSION");
+
+  const cliArgs = [];
+  if (typeof trustedAuthorityPubkeyHex === "string" && trustedAuthorityPubkeyHex.length > 0) {
+    cliArgs.push("--trusted-authority-pubkey-hex", trustedAuthorityPubkeyHex);
+  }
+
+  const binPath = nativeBinaryPath ?? fileURLToPath(SMH_NATIVE_BIN_URL);
+  const proc = spawnSync(binPath, cliArgs, {
+    input: lines.join("\n") + "\n",
+    encoding: "utf8",
+    timeout: 15000,
+    windowsHide: true,
+    env: { ...process.env, GALERINA_TRUSTED_MEMORY_AUTHORITY_PUBKEY_HEX: "" },
+  });
+  if (proc.error || proc.status !== 0) {
+    throw new Error("SMH_RUST_OWNER_EXEC_FAILED:" + (proc.error ? proc.error.message : "exit=" + proc.status));
+  }
+  const rawLines = proc.stdout.split("\n").map(s => s.trim()).filter(s => s.length > 0);
+  if (rawLines.length < 2) {
+    throw new Error("SMH_RUST_OWNER_INCOMPLETE_OUTPUT");
+  }
+  const initResp = JSON.parse(rawLines[0]);
+  if (initResp.k3 !== 1) {
+    throw new Error("SMH_RUST_OWNER_INIT_FAILED:" + initResp.reason);
+  }
+  const sessionCleanup = Object.freeze(JSON.parse(rawLines[rawLines.length - 1]));
+  const results = [];
+  for (let i = 1; i < rawLines.length - 1; i += 1) {
+    const rustResp = JSON.parse(rawLines[i]);
+    const jsK3 = jsPrechecks[i - 1] ?? -1;
+    // Fail-closed dual verification: JS and Rust must BOTH agree to admit (+1).
+    const combinedK3 = ex.smhK3And(jsK3, rustResp.k3);
+    results.push(Object.freeze({
+      ...rustResp,
+      k3: combinedK3,
+      js_precheck_k3: jsK3,
+      rust_owner_k3: rustResp.k3,
+    }));
+  }
+
+  return Object.freeze({
+    schema: SMH_SCHEMA_VERSION,
+    backend,
+    singleOwner: "rust-owner",
+    policySha256: policy.sha256,
+    liveRuntimeAuthorityGranted: false,
+    sessionCleanup,
+    results: Object.freeze(results),
+  });
 }
 
 export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) {
@@ -599,6 +587,27 @@ export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) 
     SMH_BACKEND.SLIDE_VOK_BRIDGE,
     envelope.handleTablePrivate === 1 ? 1 : 0,
     envelope.policyVerified === 1 ? 1 : 0,
+    envelope.secondaryAllocatorFlag ?? 0,
+    evidence,
+  );
+  const signedGate = ex.smhSignedGrantGateK3(
+    envelope.trustedKeyConfigured ?? 0,
+    envelope.selfKeySupplied ?? 0,
+    envelope.sigPresent ?? 0,
+    envelope.sigValid ?? 0,
+    envelope.programBound ?? 0,
+    envelope.expiredFlag ?? 0,
+    envelope.futureSkewFlag ?? 0,
+    evidence,
+  );
+  const revGate = ex.smhRevocationGateK3(
+    envelope.revListPresent ?? 0,
+    envelope.revSigValid ?? 0,
+    envelope.revFresh ?? 0,
+    envelope.revEpochMatches ?? 0,
+    envelope.revProgramBound ?? 0,
+    envelope.revSeqMonotonic ?? 0,
+    envelope.grantRevoked ?? 0,
     evidence,
   );
   const grantGate = ex.smhGrantCheckK3(
@@ -610,6 +619,7 @@ export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) 
     envelope.effectAuth ?? 0,
     evidence,
   );
+  const authGrantGate = ex.smhAuthenticatedGrantGateK3(signedGate, revGate, grantGate, evidence);
 
   let k3 = -1;
   if (envelope.op === "alloc") {
@@ -621,7 +631,7 @@ export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) 
     );
     k3 = ex.smhAllocAdmissionK3(
       counterGate,
-      grantGate,
+      authGrantGate,
       backendGate,
       envelope.requestedBytes ?? 0,
       envelope.maxAllocBytes ?? 0,
@@ -644,7 +654,7 @@ export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) 
       envelope.overflowFlag ?? 0,
       evidence,
     );
-    k3 = ex.smhUseAdmissionK3(stateGate, grantGate, boundsGate, backendGate, evidence);
+    k3 = ex.smhUseAdmissionK3(stateGate, authGrantGate, boundsGate, backendGate, evidence);
   } else if (envelope.op === "free") {
     const stateGate = ex.smhHandleStateGateK3(
       envelope.slotPresent ?? 0,
@@ -659,7 +669,7 @@ export function evaluateSlideVokHandleEnvelope(envelope, policyOverride = null) 
       envelope.readBackAllZero ?? 0,
       evidence,
     );
-    k3 = ex.smhFreeAdmissionK3(stateGate, grantGate, eraseGate, backendGate, evidence);
+    k3 = ex.smhFreeAdmissionK3(stateGate, authGrantGate, eraseGate, backendGate, evidence);
   } else {
     k3 = -1;
   }

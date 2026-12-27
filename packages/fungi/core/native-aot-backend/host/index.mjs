@@ -29,14 +29,14 @@ import {
 import { compilePure } from "../../mutation-testing/wasm/build-passive-mutation.mjs";
 
 export const NATIVE_AOT_BACKEND_WASM_PIN = Object.freeze({
-  bytes: 2674,
-  sha256: "afea8508f1fcafcc57a45dca744c0a3986af50d60ec166bcf08d320d441f5d3b",
+  bytes: 2709,
+  sha256: "81dafa151e34932c95ddc6ce5a5f80c62644960047edc57c5c1b2184f002111e",
   imports: 0,
 });
 
 const PINS = Object.freeze({
-  "src/native_aot_backend.fungi": "c0bec558214d93f234c2225cd24ccc1404028f8434160d15eb01eb33b18f78e1",
-  "wasm/native_aot_backend.wat": "1df47114b21dc938990cd770df0b518a4b34609be9be49c6868c7d16744ce0b9",
+  "src/native_aot_backend.fungi": "35f3c7fa3d2a4571950b31f3dac89e0dd51735e4538ad36a901d51b535b47b68",
+  "wasm/native_aot_backend.wat": "99fd7145fd00ac86553451285cb0ab71ec68ff2669011450e7fcc700a5d94420",
   "wasm/native_aot_backend.wasm": NATIVE_AOT_BACKEND_WASM_PIN.sha256,
 });
 
