@@ -16,7 +16,7 @@
 //   dispatched to Rust (rust_executed: false).
 // - Test-only overrides are strictly isolated behind UNSAFE_TEST_ONLY_* helpers.
 
-import { createHash, createPublicKey, verify as cryptoVerify } from "node:crypto";
+import { createHash, createPublicKey, timingSafeEqual, verify as cryptoVerify } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
 import { createInterface } from "node:readline";
@@ -63,6 +63,42 @@ export const PINNED_NATIVE_AOT_BIN_URL = new URL(
   "../../core/native-aot-backend/native/target/release/" + (process.platform === "win32" ? "galerina-native-aot.exe" : "galerina-native-aot"),
   import.meta.url,
 );
+const PINNED_NATIVE_AOT_MANIFEST_URL = new URL(
+  "../../core/native-aot-backend/native/pinned-native-aot.sha256.json",
+  import.meta.url,
+);
+const SMH_PINNED_NATIVE_SHA256_ENV = "GALERINA_PINNED_NATIVE_AOT_SHA256";
+const SMH_TRUSTED_SENSOR_PUBKEY_ENV = "GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX";
+
+function resolveTrustedNativeAotSha256() {
+  const envHash = typeof process.env[SMH_PINNED_NATIVE_SHA256_ENV] === "string"
+    ? process.env[SMH_PINNED_NATIVE_SHA256_ENV].trim()
+    : "";
+  if (envHash.length > 0) {
+    if (!isLowerHexOfLength(envHash, 64)) {
+      throw new Error("SMH_NATIVE_AOT_TRUSTED_HASH_INVALID");
+    }
+    return envHash;
+  }
+  try {
+    const raw = readFileSync(fileURLToPath(PINNED_NATIVE_AOT_MANIFEST_URL), "utf8");
+    const parsed = JSON.parse(raw);
+    const key = process.platform + "-" + process.arch;
+    const h = parsed && parsed.targets && typeof parsed.targets[key] === "string" ? parsed.targets[key].trim() : "";
+    return isLowerHexOfLength(h, 64) ? h : null;
+  } catch {
+    return null;
+  }
+}
+
+function isStrictDecimalIntString(s) {
+  if (typeof s !== "string" || s.length === 0 || s.length > 6) return false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 48 || c > 57) return false;
+  }
+  return true;
+}
 const SMH_NATIVE_BIN_URL = new URL(
   process.platform === "win32"
     ? "../native/target/release/galerina-memory-owner.exe"
@@ -563,6 +599,11 @@ async function createSharedOwnerInternal({
   }
   const ipcAddr = ipcInfoResp.ipc_addr;
   const ipcTokenHex = ipcInfoResp.ipc_token_hex;
+  const ownerBoundNativeAotSha256 = resolveTrustedNativeAotSha256();
+  const rawSensorEnv = typeof process.env[SMH_TRUSTED_SENSOR_PUBKEY_ENV] === "string"
+    ? process.env[SMH_TRUSTED_SENSOR_PUBKEY_ENV].trim()
+    : "";
+  const ownerBoundSensorPubkeyHex = isLowerHexOfLength(rawSensorEnv, 64) ? rawSensorEnv : null;
 
   // Owner-wide JS mirror of monotonic revocation high-water mark and used session nonces
   // (null-prototype object, zero Set/Map!).
@@ -580,29 +621,100 @@ async function createSharedOwnerInternal({
     },
 
     /**
-     * Slice 105: Confine the 256-bit OS-CSPRNG IPC token strictly inside the owner closure.
-     * Never exposes ipcTokenHex to JavaScript callers; spawns ONLY the pinned
-     * galerina-native-aot binary in --cap-mem-session mode with IPC env vars injected.
+     * Slice 106: Zero-trust pinned native AOT launcher:
+     * 1. Verifies galerina-native-aot binary SHA-256 against owner-bound trusted hash BEFORE launch.
+     * 2. Enforces a strict CLI argument allowlist (no caller key substitution).
+     * 3. Injects ONLY owner-bound trust roots and a minimal child environment.
      */
     spawnPinnedNativeCapMemProcess(extraCliArgs = []) {
       if (closed) return null;
       if (!Array.isArray(extraCliArgs) || extraCliArgs.length === 0 || extraCliArgs[0] !== "--cap-mem-session") {
         throw new Error("SMH_PINNED_NATIVE_CAP_MEM_ARG_REQUIRED");
       }
-      for (const arg of extraCliArgs) {
-        if (typeof arg !== "string" || arg === "--trusted-authority-pubkey-hex") {
-          throw new Error("SMH_PINNED_NATIVE_CAP_MEM_FORBIDDEN_ARG");
+      // Strict argument allowlist (each optional flag allowed at most once)
+      const validatedArgs = ["--cap-mem-session"];
+      const seenFlags = Object.create(null);
+      let i = 1;
+      while (i < extraCliArgs.length) {
+        const flag = extraCliArgs[i];
+        if (typeof flag !== "string") {
+          throw new Error("SMH_PINNED_NATIVE_CAP_MEM_ARG_NOT_ALLOWED");
+        }
+        if (flag === "--thermal-feed-file" || flag === "--stop-signal-file") {
+          if (Object.prototype.hasOwnProperty.call(seenFlags, flag) || i + 1 >= extraCliArgs.length) {
+            throw new Error("SMH_PINNED_NATIVE_CAP_MEM_ARG_NOT_ALLOWED");
+          }
+          const val = extraCliArgs[i + 1];
+          if (typeof val !== "string" || val.length === 0 || val.length > 4096) {
+            throw new Error("SMH_PINNED_NATIVE_CAP_MEM_ARG_NOT_ALLOWED");
+          }
+          seenFlags[flag] = true;
+          validatedArgs.push(flag, val);
+          i += 2;
+        } else if (flag === "--supervisor-poll-ms") {
+          if (Object.prototype.hasOwnProperty.call(seenFlags, flag) || i + 1 >= extraCliArgs.length) {
+            throw new Error("SMH_PINNED_NATIVE_CAP_MEM_ARG_NOT_ALLOWED");
+          }
+          const val = extraCliArgs[i + 1];
+          if (!isStrictDecimalIntString(val)) {
+            throw new Error("SMH_PINNED_NATIVE_CAP_MEM_ARG_NOT_ALLOWED");
+          }
+          const ms = Number(val);
+          if (!Number.isInteger(ms) || ms < 5 || ms > 5000) {
+            throw new Error("SMH_PINNED_NATIVE_CAP_MEM_ARG_NOT_ALLOWED");
+          }
+          seenFlags[flag] = true;
+          validatedArgs.push(flag, String(ms));
+          i += 2;
+        } else {
+          throw new Error("SMH_PINNED_NATIVE_CAP_MEM_ARG_NOT_ALLOWED:" + flag);
         }
       }
+
+      // Verify binary content SHA-256 against owner-bound trusted hash BEFORE launching!
+      if (!ownerBoundNativeAotSha256) {
+        throw new Error("SMH_NATIVE_AOT_TRUSTED_HASH_MISSING");
+      }
       const pinnedBinPath = fileURLToPath(PINNED_NATIVE_AOT_BIN_URL);
-      return spawn(pinnedBinPath, extraCliArgs, {
+      let binBytes;
+      try {
+        binBytes = readFileSync(pinnedBinPath);
+      } catch {
+        throw new Error("SMH_NATIVE_AOT_BINARY_UNREADABLE");
+      }
+      const actualHex = createHash("sha256").update(binBytes).digest("hex");
+      const okHash = timingSafeEqual(
+        Buffer.from(actualHex, "utf8"),
+        Buffer.from(ownerBoundNativeAotSha256, "utf8"),
+      );
+      if (!okHash) {
+        throw new Error("SMH_NATIVE_AOT_BINARY_HASH_MISMATCH");
+      }
+
+      // Minimal child environment (never leaks unrelated host process.env secrets!)
+      const childEnv = {
+        GALERINA_MEMORY_OWNER_IPC_ADDR: ipcAddr,
+        GALERINA_MEMORY_OWNER_IPC_TOKEN: ipcTokenHex,
+      };
+      if (ownerBoundSensorPubkeyHex !== null) {
+        childEnv[SMH_TRUSTED_SENSOR_PUBKEY_ENV] = ownerBoundSensorPubkeyHex;
+      }
+      if (process.platform === "win32") {
+        if (typeof process.env.SystemRoot === "string" && process.env.SystemRoot.length > 0) {
+          childEnv.SystemRoot = process.env.SystemRoot;
+        }
+        if (typeof process.env.TEMP === "string" && process.env.TEMP.length > 0) {
+          childEnv.TEMP = process.env.TEMP;
+        }
+        if (typeof process.env.TMP === "string" && process.env.TMP.length > 0) {
+          childEnv.TMP = process.env.TMP;
+        }
+      }
+
+      return spawn(pinnedBinPath, validatedArgs, {
         stdio: ["pipe", "pipe", "pipe"],
         windowsHide: true,
-        env: {
-          ...process.env,
-          GALERINA_MEMORY_OWNER_IPC_ADDR: ipcAddr,
-          GALERINA_MEMORY_OWNER_IPC_TOKEN: ipcTokenHex,
-        },
+        env: childEnv,
       });
     },
 

@@ -16,6 +16,8 @@
 //! 6. Explicit per-session erasure on END_SESSION + full scrub on SHUTDOWN and Drop.
 
 use ed25519_dalek::{Signature, VerifyingKey};
+pub mod ipc_aead;
+
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::hint::black_box;

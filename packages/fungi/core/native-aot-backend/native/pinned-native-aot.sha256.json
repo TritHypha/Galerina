@@ -1,0 +1,6 @@
+{
+  "schema": "galerina.pinned-native-aot-binary.v1",
+  "targets": {
+    "win32-x64": "6ab6c6889b65bf2221cfeb32e44a29510406c549fd229f78ca7d0d7530032740"
+  }
+}

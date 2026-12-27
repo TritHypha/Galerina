@@ -22,7 +22,7 @@
 //!   issued_at_ms, expires_at_ms, effect_auth, signature_hex, self_pubkey_present(0|1), evidence(0|1)
 
 use galerina_memory_owner::{
-    compute_ipc_auth_mac, constant_time_eq_str, derive_ipc_session_key, format_ipc_frame, generate_os_ipc_token, generate_os_session_nonce, is_valid_session_nonce, scrub_bytes, verify_ipc_frame, K3_ALLOW,
+    compute_ipc_auth_mac, constant_time_eq_str, generate_os_ipc_token, generate_os_session_nonce, ipc_aead::IpcAeadChannel, is_valid_session_nonce, scrub_bytes, K3_ALLOW,
     MemoryOwner, OwnerOutcome, SignedGrant, SignedRevocationSnapshot, K3_DENY, K3_UNKNOWN,
 };
 use std::env;
@@ -470,10 +470,8 @@ fn handle_ipc_client(
     );
     let _ = writer.flush();
 
-    // Slice 105: Per-connection session key & strict monotonic seq counters for bidirectional HMAC-SHA256 framing
-    let mut session_key = derive_ipc_session_key(expected_token, client_nonce, &server_nonce);
-    let mut c2s_seq: u64 = 1;
-    let mut s2c_seq: u64 = 1;
+    // Slice 106: RFC 8439 ChaCha20-Poly1305 AEAD channel (separate directional keys, zero plaintext fallback!)
+    let mut aead = IpcAeadChannel::derive(expected_token, client_nonce, &server_nonce);
 
     let mut client_active_nonce: Option<String> = None;
     let mut line = String::new();
@@ -485,50 +483,63 @@ fn handle_ipc_client(
             Ok(_) => {
                 count += 1;
                 if count > MAX_COMMANDS {
-                    let err_frame = format_ipc_frame(&session_key, "s2c", s2c_seq, &format_err(K3_DENY, "COMMAND_LIMIT_EXCEEDED"));
-                    let _ = writeln!(writer, "{}", err_frame);
-                    let _ = writer.flush();
+                    if let Ok(err_frame) = aead.seal_frame("s2c", &format_err(K3_DENY, "COMMAND_LIMIT_EXCEEDED")) {
+                        let _ = writeln!(writer, "{}", err_frame);
+                        let _ = writer.flush();
+                    }
                     break;
                 }
                 if line.len() > MAX_LINE_BYTES {
-                    let err_frame = format_ipc_frame(&session_key, "s2c", s2c_seq, &format_err(K3_DENY, "LINE_TOO_LONG"));
-                    let _ = writeln!(writer, "{}", err_frame);
-                    let _ = writer.flush();
+                    if let Ok(err_frame) = aead.seal_frame("s2c", &format_err(K3_DENY, "LINE_TOO_LONG")) {
+                        let _ = writeln!(writer, "{}", err_frame);
+                        let _ = writer.flush();
+                    }
                     break;
                 }
                 let trimmed = line.trim();
                 if trimmed.is_empty() {
                     continue;
                 }
-                let payload = match verify_ipc_frame(&session_key, "c2s", c2s_seq, trimmed) {
-                    Ok(p) => {
-                        c2s_seq = c2s_seq.saturating_add(1);
-                        p
-                    }
+                let mut payload = match aead.open_frame("c2s", trimmed) {
+                    Ok(p) => p,
                     Err(reason) => {
-                        let err_frame = format_ipc_frame(&session_key, "s2c", s2c_seq, &format_err(K3_DENY, reason));
-                        let _ = writeln!(writer, "{}", err_frame);
-                        let _ = writer.flush();
+                        if let Ok(err_frame) = aead.seal_frame("s2c", &format_err(K3_DENY, reason)) {
+                            let _ = writeln!(writer, "{}", err_frame);
+                            let _ = writer.flush();
+                        }
                         break;
                     }
                 };
                 let parts: Vec<&str> = payload.split('\t').collect();
-                let resp = {
+                let mut resp = {
                     let mut guard = match shared_owner.lock() {
                         Ok(g) => g,
-                        Err(_) => break,
+                        Err(_) => {
+                            let mut pb = std::mem::take(&mut payload).into_bytes();
+                            scrub_bytes(&mut pb);
+                            break;
+                        }
                     };
                     dispatch_command(&parts, &mut guard, None, false, None, &mut client_active_nonce).0
                 };
-                let auth_resp = format_ipc_frame(&session_key, "s2c", s2c_seq, &resp);
-                s2c_seq = s2c_seq.saturating_add(1);
-                if writeln!(writer, "{}", auth_resp).is_err() || writer.flush().is_err() {
+                let mut pb = std::mem::take(&mut payload).into_bytes();
+                scrub_bytes(&mut pb);
+                let sealed_resp = match aead.seal_frame("s2c", &resp) {
+                    Ok(f) => f,
+                    Err(_) => {
+                        let mut rb = std::mem::take(&mut resp).into_bytes();
+                        scrub_bytes(&mut rb);
+                        break;
+                    }
+                };
+                let mut rb = std::mem::take(&mut resp).into_bytes();
+                scrub_bytes(&mut rb);
+                if writeln!(writer, "{}", sealed_resp).is_err() || writer.flush().is_err() {
                     break;
                 }
             }
         }
     }
-    scrub_bytes(&mut session_key);
     // Fail-closed disconnect cleanup: if an IPC client disconnects mid-session, erase all live slots!
     if let Some(nonce) = client_active_nonce.take() {
         if let Ok(mut guard) = shared_owner.lock() {

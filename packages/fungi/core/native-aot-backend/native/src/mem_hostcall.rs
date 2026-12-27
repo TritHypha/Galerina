@@ -12,9 +12,9 @@ use crate::ir::{is_valid_hex_len, parse_module, validate_module};
 use crate::thermal::{verify_passive_thermal_reading, TrustedThermalConfig};
 use crate::trampoline::run_native_code_wx_with_hostcall;
 use galerina_memory_owner::{
-    compute_ipc_auth_mac, constant_time_eq_str, derive_ipc_session_key, format_ipc_frame,
-    generate_os_session_nonce, scrub_bytes, verify_ipc_frame, SignedGrant,
-    SignedRevocationSnapshot, K3_ALLOW, K3_DENY, K3_UNKNOWN,
+    compute_ipc_auth_mac, constant_time_eq_str, generate_os_session_nonce,
+    ipc_aead::IpcAeadChannel, scrub_bytes, SignedGrant, SignedRevocationSnapshot, K3_ALLOW,
+    K3_DENY, K3_UNKNOWN,
 };
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -130,15 +130,7 @@ struct SharedOwnerIpcClient {
     addr: String,
     reader: BufReader<TcpStream>,
     writer: TcpStream,
-    session_key: [u8; 32],
-    c2s_seq: u64,
-    s2c_seq: u64,
-}
-
-impl Drop for SharedOwnerIpcClient {
-    fn drop(&mut self) {
-        scrub_bytes(&mut self.session_key);
-    }
+    aead: Option<IpcAeadChannel>,
 }
 
 impl SharedOwnerIpcClient {
@@ -160,9 +152,7 @@ impl SharedOwnerIpcClient {
             addr: addr.to_string(),
             reader: BufReader::new(stream),
             writer,
-            session_key: [0u8; 32],
-            c2s_seq: 1,
-            s2c_seq: 1,
+            aead: None,
         };
 
         // Step 1: Send fresh OS-CSPRNG client nonce (token NEVER sent in plaintext)
@@ -196,14 +186,20 @@ impl SharedOwnerIpcClient {
         if o_k3 != 1 || o_reason != "IPC_AUTH_OK" {
             return Err((-1, "IPC_CLIENT_AUTH_FAILED".to_string()));
         }
-        client.session_key = derive_ipc_session_key(token, &client_nonce, server_nonce);
+        client.aead = Some(IpcAeadChannel::derive(token, &client_nonce, server_nonce));
         Ok(client)
     }
 
-    /// Send an authenticated c2s frame (HMAC-SHA256 + monotonic seq) and verify the s2c response frame.
+    /// Encrypt & authenticate c2s command with RFC 8439 ChaCha20-Poly1305 AEAD and decrypt & verify s2c response.
+    /// Zero plaintext fallback: refuses any unencrypted or tampered/replayed/reordered frame.
     fn send_authenticated_cmd(&mut self, payload: &str) -> Result<Value, (i32, String)> {
-        let mut frame = format_ipc_frame(&self.session_key, "c2s", self.c2s_seq, payload);
-        self.c2s_seq = self.c2s_seq.saturating_add(1);
+        let aead = self
+            .aead
+            .as_mut()
+            .ok_or_else(|| (-1, "IPC_AEAD_NOT_INITIALIZED".to_string()))?;
+        let mut frame = aead
+            .seal_frame("c2s", payload)
+            .map_err(|r| (-1, r.to_string()))?;
         let write_ok = writeln!(self.writer, "{}", frame).is_ok() && self.writer.flush().is_ok();
         scrub_string(&mut frame);
         if !write_ok {
@@ -216,15 +212,14 @@ impl SharedOwnerIpcClient {
                 Err((-1, "SHARED_MEMORY_OWNER_IPC_DISCONNECTED".to_string()))
             }
             Ok(_) => {
-                let parsed = match verify_ipc_frame(&self.session_key, "s2c", self.s2c_seq, resp.trim()) {
-                    Ok(inner_json) => {
-                        self.s2c_seq = self.s2c_seq.saturating_add(1);
-                        serde_json::from_str::<Value>(inner_json)
-                            .map_err(|_| (-1, "SHARED_MEMORY_OWNER_IPC_MALFORMED_JSON".to_string()))
-                    }
-                    Err(reason) => Err((-1, reason.to_string())),
-                };
+                let open_res = aead
+                    .open_frame("s2c", resp.trim())
+                    .map_err(|r| (-1, r.to_string()));
                 scrub_string(&mut resp);
+                let mut inner_json = open_res?;
+                let parsed = serde_json::from_str::<Value>(&inner_json)
+                    .map_err(|_| (-1, "SHARED_MEMORY_OWNER_IPC_MALFORMED_JSON".to_string()));
+                scrub_string(&mut inner_json);
                 parsed
             }
         }

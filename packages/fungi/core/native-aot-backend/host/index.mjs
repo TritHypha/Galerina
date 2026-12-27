@@ -2650,7 +2650,7 @@ export async function executeVerifiedNativeCapMemFlow({
   if (trustedAuthorityPubkeyHex !== undefined) {
     throw new Error("NAB_CAP_MEM_CALLER_PUBKEY_FORBIDDEN");
   }
-  if (sensorPublicKey !== undefined && sensorPublicKey !== null && process.env.GALERINA_ALLOW_UNSAFE_TEST_HELPERS !== "1") {
+  if (sensorPublicKey !== undefined && sensorPublicKey !== null) {
     throw new Error("NAB_CAP_MEM_CALLER_SENSOR_KEY_FORBIDDEN");
   }
   if (typeof authorizeForSession !== "function") {
@@ -2681,9 +2681,6 @@ export async function executeVerifiedNativeCapMemFlow({
   }
 
   const cliArgs = ["--cap-mem-session"];
-  if (sensorPublicKey) {
-    cliArgs.push("--trusted-sensor-pubkey-hex", extractEd25519RawPubkeyHex(sensorPublicKey));
-  }
   if (typeof thermalFeedFile === "string" && thermalFeedFile.length > 0) {
     cliArgs.push("--thermal-feed-file", thermalFeedFile);
   }

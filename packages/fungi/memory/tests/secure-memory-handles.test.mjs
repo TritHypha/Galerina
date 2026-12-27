@@ -1834,7 +1834,7 @@ test("21. Slice 105: IPC token is never exposed to JS, pinned spawn rejects bad 
     assert.equal(owner.getNativeIpcCredentials, undefined);
     assert.equal(Object.prototype.hasOwnProperty.call(owner, "ipcTokenHex"), false);
     assert.throws(() => owner.spawnPinnedNativeCapMemProcess(["--not-cap-mem"]), /SMH_PINNED_NATIVE_CAP_MEM_ARG_REQUIRED/);
-    assert.throws(() => owner.spawnPinnedNativeCapMemProcess(["--cap-mem-session", "--trusted-authority-pubkey-hex", "00"]), /SMH_PINNED_NATIVE_CAP_MEM_FORBIDDEN_ARG/);
+    assert.throws(() => owner.spawnPinnedNativeCapMemProcess(["--cap-mem-session", "--trusted-authority-pubkey-hex", "00"]), /SMH_PINNED_NATIVE_CAP_MEM_ARG_NOT_ALLOWED/);
 
     // (b) Stale pre-execution thermal reading -> 0 UNKNOWN withhold!
     const stalePreRun = await executeVerifiedNativeCapMemFlow({
@@ -1905,5 +1905,135 @@ test("21. Slice 105: IPC token is never exposed to JS, pinned spawn rejects bad 
     else process.env[SMH_TRUSTED_PUBKEY_ENV] = prevEnv;
     if (prevSensorEnv === undefined) delete process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX;
     else process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX = prevSensorEnv;
+  }
+});
+
+test("22. Slice 106: Loopback IPC uses RFC 8439 ChaCha20-Poly1305 AEAD (zero plaintext fallback), binary SHA-256 content pinning, strict arg allowlist, and owner-bound sensor trust root", async () => {
+  const auth = makeEphemeralAuthority();
+  const sensorKeys = generateKeyPairSync("ed25519");
+  const rogueSensorKeys = generateKeyPairSync("ed25519");
+  const sensorPubHex = sensorKeys.publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("hex");
+  const rogueSensorPubHex = rogueSensorKeys.publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("hex");
+
+  const makeThermal = (tag, keys = sensorKeys) => {
+    const base = {
+      schema: PASSIVE_THERMAL_READING_SCHEMA,
+      device_class: "cpu",
+      source: "linux-sysfs-thermal",
+      temp_tenths_c: 500,
+      sensor_age_ms: 100,
+      sampled_at_ms: Date.now(),
+      max_sensor_age_ms: 5000,
+      pause_tenths_c: 750,
+      hard_stop_tenths_c: 900,
+      nonce: "s106-" + tag,
+      sensor_key_id: computeSensorKeyId(keys.publicKey),
+    };
+    const preimage = computePassiveThermalReadingPreimage(base);
+    return Object.freeze({
+      ...base,
+      reading_sha256: computePassiveThermalReadingDigest(base),
+      signature_ed25519: cryptoSign(null, Buffer.from(preimage, "utf8"), keys.privateKey).toString("base64"),
+    });
+  };
+
+  const src = [
+    "@version 1",
+    "pure flow ctCheck(v: Int, expected: Int) -> Bool",
+    'contract { intent { "AEAD-encrypted IPC memory check." } effects {} }',
+    "{ let h: Int = cap_alloc_secret(16) let w: Int = cap_write_i32(h, 0, v) let r: Int = cap_read_i32(h, 0) return r == expected }",
+  ].join("\n");
+  const pipeOut = await runCompilerPipeline(src, { file: "s106_aead.fungi", target: "gir" });
+  const rawGirV2 = upgradeGirV1ToV2(pipeOut.gir);
+  const girV2 = {
+    ...rawGirV2,
+    flows: rawGirV2.flows.map(f => ({
+      ...f,
+      blocks: f.blocks.map(b => (b.terminator?.kind === "return" ? { ...b, ops: [...b.ops, "gir.scrub"] } : b)),
+    })),
+  };
+  const verifiedUnit = mintNativeVerifiedUnit(girV2, "cranelift-aot");
+
+  const prevEnv = process.env[SMH_TRUSTED_PUBKEY_ENV];
+  const prevSensorEnv = process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX;
+  const prevHashEnv = process.env.GALERINA_PINNED_NATIVE_AOT_SHA256;
+
+  process.env[SMH_TRUSTED_PUBKEY_ENV] = auth.publicKeyHex;
+  process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX = sensorPubHex;
+
+  // (a) Binary content hash mismatch MUST refuse launch before spawning!
+  process.env.GALERINA_PINNED_NATIVE_AOT_SHA256 = "0".repeat(64);
+  const badHashOwner = await openSharedMemoryOwner({ ownerEpoch: 91n, programDigest: PROG_A });
+  try {
+    assert.throws(
+      () => badHashOwner.spawnPinnedNativeCapMemProcess(["--cap-mem-session"]),
+      /SMH_NATIVE_AOT_BINARY_HASH_MISMATCH/,
+    );
+  } finally {
+    await badHashOwner.shutdown();
+  }
+
+  // (b) Strict argument allowlist + owner-bound sensor key immutability + AEAD end-to-end execution
+  delete process.env.GALERINA_PINNED_NATIVE_AOT_SHA256;
+  const owner = await openSharedMemoryOwner({ ownerEpoch: 92n, programDigest: PROG_A });
+  try {
+    // Allowlist rejects --trusted-sensor-pubkey-hex, unknown flags, duplicate flags, bad poll ms
+    assert.throws(
+      () => owner.spawnPinnedNativeCapMemProcess(["--cap-mem-session", "--trusted-sensor-pubkey-hex", rogueSensorPubHex]),
+      /SMH_PINNED_NATIVE_CAP_MEM_ARG_NOT_ALLOWED/,
+    );
+    assert.throws(
+      () => owner.spawnPinnedNativeCapMemProcess(["--cap-mem-session", "--unknown-flag"]),
+      /SMH_PINNED_NATIVE_CAP_MEM_ARG_NOT_ALLOWED/,
+    );
+    assert.throws(
+      () => owner.spawnPinnedNativeCapMemProcess(["--cap-mem-session", "--supervisor-poll-ms", "1"]),
+      /SMH_PINNED_NATIVE_CAP_MEM_ARG_NOT_ALLOWED/,
+    );
+
+    // Mutating process.env AFTER owner startup CANNOT substitute the owner-bound thermal sensor key!
+    process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX = rogueSensorPubHex;
+    const rogueThermRun = await executeVerifiedNativeCapMemFlow({
+      owner,
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "ctCheck",
+      verifiedUnit,
+      vectors: [{ fuel: 200, args: [42, 42] }],
+      thermalReading: makeThermal("rogue", rogueSensorKeys),
+      authorizeForSession() { throw new Error("SHOULD_NOT_REACH_GRANT"); },
+    });
+    assert.equal(rogueThermRun.ok, false);
+    assert.equal(rogueThermRun.verdict, -1);
+
+    // Original owner-bound sensor key STILL succeeds over RFC 8439 ChaCha20-Poly1305 AEAD IPC!
+    const okAeadRun = await executeVerifiedNativeCapMemFlow({
+      owner,
+      girV2,
+      ast: pipeOut.ast,
+      flowName: "ctCheck",
+      verifiedUnit,
+      vectors: [{ fuel: 200, args: [12345, 12345] }],
+      thermalReading: makeThermal("good", sensorKeys),
+      authorizeForSession({ sessionNonce, codeSha256 }) {
+        return {
+          revocation: auth.signRevocation(sessionNonce, { revocationSeq: 1n, revocationEpoch: 92n, programDigest: codeSha256 }),
+          grant: auth.signGrant(sessionNonce, { grantId: 9401n, grantEpoch: 92n, programDigest: codeSha256 }),
+        };
+      },
+    });
+    assert.equal(okAeadRun.ok, true, String(okAeadRun.error));
+    assert.equal(okAeadRun.verdict, 1);
+    assert.equal(okAeadRun.results[0].value, 1);
+    assert.equal(okAeadRun.eraseVerified, true);
+    assert.equal(okAeadRun.liveSlots, 0);
+  } finally {
+    await owner.shutdown();
+    if (prevEnv === undefined) delete process.env[SMH_TRUSTED_PUBKEY_ENV];
+    else process.env[SMH_TRUSTED_PUBKEY_ENV] = prevEnv;
+    if (prevSensorEnv === undefined) delete process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX;
+    else process.env.GALERINA_TRUSTED_THERMAL_SENSOR_PUBKEY_HEX = prevSensorEnv;
+    if (prevHashEnv === undefined) delete process.env.GALERINA_PINNED_NATIVE_AOT_SHA256;
+    else process.env.GALERINA_PINNED_NATIVE_AOT_SHA256 = prevHashEnv;
   }
 });
