@@ -28,16 +28,30 @@ import {
 import { compilePure } from "../../mutation-testing/wasm/build-passive-mutation.mjs";
 
 export const NATIVE_AOT_BACKEND_WASM_PIN = Object.freeze({
-  bytes: 1424,
-  sha256: "f3afd505b0befa79eefcc0bbce4e1c049d6d51aa5f5dea0676463b6a7c30b7b7",
+  bytes: 1989,
+  sha256: "d17c5e800435f4fcbbe02ceef9140e76dc6422b3080d17d6570c014fb03841c7",
   imports: 0,
 });
 
 const PINS = Object.freeze({
-  "src/native_aot_backend.fungi": "5d8461b2a5bd58db2c3dc51f6fbe14891a72960d1d91333ac719f43376e7c9da",
-  "wasm/native_aot_backend.wat": "1257066d1170f41dcce6e7a3b9c03a5a04c4756433fca3458afd1619d39b1970",
+  "src/native_aot_backend.fungi": "e7ba334f460c672333531c821ad143612f100c957278e5b82592cc61881d061b",
+  "wasm/native_aot_backend.wat": "a13c8687b78f1629763955b6c06720f01387e2c8ca2cd691c32f1f25d4dc9a16",
   "wasm/native_aot_backend.wasm": NATIVE_AOT_BACKEND_WASM_PIN.sha256,
 });
+
+export const PASSIVE_THERMAL_READING_SCHEMA = "galerina.passive-thermal-reading.v1";
+export const PASSIVE_THERMAL_DEFAULTS = Object.freeze({
+  maxSensorAgeMs: 5000,
+  pauseTenthsC: 750,
+  hardStopTenthsC: 900,
+});
+
+const ALLOWED_THERMAL_DEVICE_CLASSES = Object.create(null);
+ALLOWED_THERMAL_DEVICE_CLASSES.cpu = true;
+ALLOWED_THERMAL_DEVICE_CLASSES.arm = true;
+ALLOWED_THERMAL_DEVICE_CLASSES.gpu = true;
+ALLOWED_THERMAL_DEVICE_CLASSES.soc = true;
+ALLOWED_THERMAL_DEVICE_CLASSES.multi = true;
 
 export const NATIVE_SUBSET_IR_SCHEMA = "galerina.native-subset-ir.v2";
 export const NATIVE_ATTESTATION_SCHEMA = "galerina.native-verified-unit-attestation.v1";
@@ -173,6 +187,170 @@ function hashNativeBlockCanonical(hasher, stmts) {
  * Deterministic length-framed canonical SHA-256 of a galerina.native-subset-ir.v2 module.
  * Matches Rust ir::canonical_module_sha256 byte-for-byte.
  */
+
+function hashGirCfgBlocksCanonical(hasher, blocks) {
+  pushFramedStr(hasher, "gir_cfg_blocks.v1");
+  pushFramedU32(hasher, blocks.length);
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    pushFramedI32(hasher, b.id | 0);
+    const ops = Array.isArray(b.ops) ? b.ops : [];
+    pushFramedU32(hasher, ops.length);
+    for (let j = 0; j < ops.length; j++) pushFramedStr(hasher, String(ops[j]));
+    const term = b.terminator || {};
+    pushFramedStr(hasher, String(term.kind || ""));
+    pushFramedI32(hasher, Number.isInteger(term.target) ? term.target : -1);
+    pushFramedI32(hasher, Number.isInteger(term.then_target) ? term.then_target : -1);
+    pushFramedI32(hasher, Number.isInteger(term.else_target) ? term.else_target : -1);
+    const tList = Array.isArray(term.targets) ? term.targets : [];
+    pushFramedU32(hasher, tList.length);
+    for (let k = 0; k < tList.length; k++) pushFramedI32(hasher, tList[k] | 0);
+    pushFramedU32(hasher, term.secret_condition === true ? 1 : 0);
+  }
+}
+
+function isValidPassiveSourceId(s) {
+  if (typeof s !== "string" || s.length === 0 || s.length > 64) return false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    const ok =
+      (c >= 97 && c <= 122) ||
+      (c >= 65 && c <= 90) ||
+      (c >= 48 && c <= 57) ||
+      c === 95 || c === 45 || c === 46;
+    if (!ok) return false;
+  }
+  return true;
+}
+
+/**
+ * Hardware-agnostic passive thermal probe (Linux/ARM sysfs thermal zones; never requires HWiNFO).
+ * Returns null when no passive OS sensor file is readable, so callers fail closed (K3 0 UNKNOWN)
+ * unless an explicit valid passive thermal reading is provided.
+ */
+export function readPassiveThermalReading({ probeLinuxSysfs = true } = {}) {
+  if (probeLinuxSysfs && process.platform === "linux") {
+    try {
+      const baseDir = "/sys/class/thermal";
+      if (fs.existsSync(baseDir)) {
+        const entries = fs.readdirSync(baseDir);
+        let maxTenthsC = null;
+        for (let i = 0; i < entries.length; i++) {
+          const name = entries[i];
+          if (!name.startsWith("thermal_zone")) continue;
+          const tempPath = path.join(baseDir, name, "temp");
+          if (!fs.existsSync(tempPath)) continue;
+          const raw = fs.readFileSync(tempPath, "utf8").trim();
+          const milliC = Number.parseInt(raw, 10);
+          if (!Number.isInteger(milliC) || milliC < -40000 || milliC > 200000) continue;
+          const tenthsC = Math.round(milliC / 100);
+          if (maxTenthsC === null || tenthsC > maxTenthsC) maxTenthsC = tenthsC;
+        }
+        if (maxTenthsC !== null) {
+          const isArm = process.arch === "arm64" || process.arch === "arm";
+          return Object.freeze({
+            schema: PASSIVE_THERMAL_READING_SCHEMA,
+            device_class: isArm ? "arm" : "cpu",
+            source: isArm ? "arm-thermal-zone" : "linux-sysfs-thermal",
+            temp_tenths_c: maxTenthsC,
+            sensor_age_ms: 0,
+            max_sensor_age_ms: PASSIVE_THERMAL_DEFAULTS.maxSensorAgeMs,
+            pause_tenths_c: PASSIVE_THERMAL_DEFAULTS.pauseTenthsC,
+            hard_stop_tenths_c: PASSIVE_THERMAL_DEFAULTS.hardStopTenthsC,
+          });
+        }
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+export function evaluatePassiveThermalReadingK3(reading) {
+  if (reading === undefined || reading === null) return 0;
+  if (typeof reading !== "object" || Array.isArray(reading)) return -1;
+  if (reading.schema !== PASSIVE_THERMAL_READING_SCHEMA) return -1;
+  if (typeof reading.device_class !== "string" || ALLOWED_THERMAL_DEVICE_CLASSES[reading.device_class] !== true) return -1;
+  if (!isValidPassiveSourceId(reading.source)) return -1;
+  if (!Number.isInteger(reading.temp_tenths_c) || !Number.isInteger(reading.sensor_age_ms)) return -1;
+  const maxAge = reading.max_sensor_age_ms === undefined ? PASSIVE_THERMAL_DEFAULTS.maxSensorAgeMs : reading.max_sensor_age_ms;
+  const pauseC = reading.pause_tenths_c === undefined ? PASSIVE_THERMAL_DEFAULTS.pauseTenthsC : reading.pause_tenths_c;
+  const hardStopC = reading.hard_stop_tenths_c === undefined ? PASSIVE_THERMAL_DEFAULTS.hardStopTenthsC : reading.hard_stop_tenths_c;
+  if (!Number.isInteger(maxAge) || !Number.isInteger(pauseC) || !Number.isInteger(hardStopC)) return -1;
+  return wasmPolicy.nabPassiveThermalGateK3(
+    1,
+    reading.sensor_age_ms,
+    maxAge,
+    reading.temp_tenths_c,
+    pauseC,
+    hardStopC,
+  );
+}
+
+function extractGirCfgBlocksForNative(girFlow) {
+  if (!girFlow || !Array.isArray(girFlow.blocks) || girFlow.blocks.length === 0) {
+    throw new Error("flow " + String(girFlow && girFlow.name) + " missing Slice 92 block-level GIR v2 CFG");
+  }
+  const idToInt = Object.create(null);
+  for (let i = 0; i < girFlow.blocks.length; i++) {
+    const b = girFlow.blocks[i];
+    if (!b || (typeof b.id !== "string" && !Number.isInteger(b.id))) {
+      throw new Error("invalid GIR v2 CFG block id in flow " + String(girFlow.name));
+    }
+    const key = String(b.id);
+    if (Object.prototype.hasOwnProperty.call(idToInt, key)) {
+      throw new Error("duplicate GIR v2 CFG block id " + key + " in flow " + String(girFlow.name));
+    }
+    idToInt[key] = i;
+  }
+  const mapTarget = (raw) => {
+    if (raw === undefined || raw === null) return undefined;
+    const key = String(raw);
+    if (!Object.prototype.hasOwnProperty.call(idToInt, key)) {
+      return -999999; // preserve dangling target for fail-closed Rust refusal
+    }
+    return idToInt[key];
+  };
+  const out = [];
+  for (let i = 0; i < girFlow.blocks.length; i++) {
+    const b = girFlow.blocks[i];
+    if (!Array.isArray(b.ops) || !b.terminator || typeof b.terminator.kind !== "string") {
+      throw new Error("invalid GIR v2 CFG block in flow " + String(girFlow.name));
+    }
+    const ops = [];
+    for (let j = 0; j < b.ops.length; j++) {
+      const op = b.ops[j];
+      if (typeof op === "string") ops.push(op);
+      else if (op && typeof op === "object" && typeof op.opcode === "string") ops.push(op.opcode);
+      else throw new Error("unsupported GIR v2 CFG op in flow " + String(girFlow.name));
+    }
+    const t = b.terminator;
+    const term = {
+      kind: t.kind,
+      secret_condition:
+        t.secretCondition === true ||
+        t.secret_condition === true ||
+        t.secretBranch === true ||
+        t.condTaint === "secret" ||
+        t.condTaint === 1,
+    };
+    const tgt = mapTarget(t.target);
+    if (tgt !== undefined) term.target = tgt;
+    const thenT = mapTarget(t.then_target !== undefined ? t.then_target : t.thenTarget);
+    const elseT = mapTarget(t.else_target !== undefined ? t.else_target : t.elseTarget);
+    if (thenT !== undefined) term.then_target = thenT;
+    if (elseT !== undefined) term.else_target = elseT;
+    if (Array.isArray(t.targets)) {
+      const mapped = [];
+      for (let k = 0; k < t.targets.length; k++) mapped.push(mapTarget(t.targets[k]));
+      term.targets = mapped;
+    }
+    out.push({ id: i, ops, terminator: term });
+  }
+  return out;
+}
+
 export function computeCanonicalNativeModuleSha256(nativeModule) {
   const h = crypto.createHash("sha256");
   pushFramedStr(h, "galerina.native-module-canonical.v2");
@@ -188,6 +366,7 @@ export function computeCanonicalNativeModuleSha256(nativeModule) {
     pushFramedU32(h, sp.length);
     for (let j = 0; j < sp.length; j++) pushFramedStr(h, sp[j]);
     hashNativeBlockCanonical(h, f.body);
+    hashGirCfgBlocksCanonical(h, Array.isArray(f.gir_cfg_blocks) ? f.gir_cfg_blocks : []);
   }
   return h.digest("hex");
 }
@@ -672,7 +851,8 @@ export function lowerVerifiedGirV2ToNativeSubset({
         }
       }
       const body = lowerAstBlock(bodyNode, allowedFlowNames);
-      nativeFlows.push({ name, params, secret_params: secretParams, body });
+      const girCfgBlocks = extractGirCfgBlocksForNative(girF);
+      nativeFlows.push({ name, params, secret_params: secretParams, body, gir_cfg_blocks: girCfgBlocks });
     }
   } catch (err) {
     return Object.freeze({
@@ -1041,6 +1221,7 @@ export function compileVerifiedGirV2ToNative({
   flowName,
   verifiedUnit,
   postOptRewrite,
+  thermalReading = undefined,
   targetTriple = defaultHostTargetTriple(),
   optLevel = "speed",
 } = {}) {
@@ -1069,6 +1250,7 @@ export function compileVerifiedGirV2ToNative({
     opt_level: optLevel,
     attestation,
   };
+  if (thermalReading !== undefined) req.thermal_reading = thermalReading;
   const build1 = invokeNativeChildProcess(req);
   const build2 = invokeNativeChildProcess(req);
   if (!build1.ok || !build2.ok) {
@@ -1127,11 +1309,25 @@ export function compileVerifiedGirV2ToNative({
     wasmPolicy.nabAndK3(lowered.unitVerdict, lowered.subsetVerdict),
     wasmPolicy.nabAndK3(reproVerdict, plan.verdict),
   );
-  const verdict = wasmPolicy.nabSlice90AdmissionK3(
+  const slice90Verdict = wasmPolicy.nabSlice90AdmissionK3(
     baseVerdict,
     selfVerifyVerdict,
     lowered.taintVerdict,
     scrubVerdict,
+  );
+  const cfgGuardVerdict = wasmPolicy.nabCfgGuardEnforcementGateK3(
+    build1.cfg_guards_verified === true && build2.cfg_guards_verified === true ? 1 : -1,
+    build1.entry_fuel_verified === true && build2.entry_fuel_verified === true ? 1 : -1,
+    build1.entry_thermal_verified === true && build2.entry_thermal_verified === true ? 1 : -1,
+    build1.loop_fuel_verified === true && build2.loop_fuel_verified === true ? 1 : -1,
+    build1.loop_thermal_verified === true && build2.loop_thermal_verified === true ? 1 : -1,
+    build1.all_exit_scrub_verified === true && build2.all_exit_scrub_verified === true ? 1 : -1,
+  );
+  const compileThermalVerdict = thermalReading === undefined ? 1 : evaluatePassiveThermalReadingK3(thermalReading);
+  const verdict = wasmPolicy.nabSlice94AdmissionK3(
+    slice90Verdict,
+    cfgGuardVerdict,
+    compileThermalVerdict,
   );
   return Object.freeze({
     ok: verdict === 1,
@@ -1177,6 +1373,7 @@ export function executeVerifiedNativeFlow({
   vectors = [],
   verifiedUnit,
   postOptRewrite,
+  thermalReading = undefined,
   targetTriple = defaultHostTargetTriple(),
   optLevel = "speed",
 } = {}) {
@@ -1198,7 +1395,8 @@ export function executeVerifiedNativeFlow({
     girV2Hash: lowered.girV2Hash,
     nativeModule: lowered.nativeModule,
   });
-  const resp = invokeNativeChildProcess({
+  const preThermalVerdict = evaluatePassiveThermalReadingK3(thermalReading);
+  const execPayload = {
     mode: "compile_and_run",
     module: lowered.nativeModule,
     flow_name: flowName,
@@ -1206,15 +1404,22 @@ export function executeVerifiedNativeFlow({
     opt_level: optLevel,
     vectors,
     attestation,
-  });
+  };
+  if (thermalReading !== undefined && thermalReading !== null) {
+    execPayload.thermal_reading = thermalReading;
+  }
+  const resp = invokeNativeChildProcess(execPayload);
   if (!resp.ok || !Array.isArray(resp.results)) {
+    const respK3 = resp.k3_verdict === 0 ? 0 : -1;
+    const failVerdict = preThermalVerdict === -1 || respK3 === -1 ? -1 : 0;
     return Object.freeze({
       ok: false,
-      verdict: -1,
+      verdict: failVerdict,
+      thermalVerdict: preThermalVerdict,
       error: resp.error || "native trampoline execution failed",
       unitVerdict: lowered.unitVerdict,
       subsetVerdict: lowered.subsetVerdict,
-      trampolineVerdict: -1,
+      trampolineVerdict: failVerdict,
       results: [],
       verifiedUnit: null,
     });
@@ -1258,11 +1463,28 @@ export function executeVerifiedNativeFlow({
     wasmPolicy.nabAndK3(lowered.unitVerdict, lowered.subsetVerdict),
     trampolineVerdict,
   );
-  const verdict = wasmPolicy.nabSlice90AdmissionK3(
+  const slice90Verdict = wasmPolicy.nabSlice90AdmissionK3(
     baseVerdict,
     selfVerifyVerdict,
     lowered.taintVerdict,
     scrubVerdict,
+  );
+  const cfgGuardVerdict = wasmPolicy.nabCfgGuardEnforcementGateK3(
+    resp.cfg_guards_verified === true ? 1 : -1,
+    resp.entry_fuel_verified === true ? 1 : -1,
+    resp.entry_thermal_verified === true ? 1 : -1,
+    resp.loop_fuel_verified === true ? 1 : -1,
+    resp.loop_thermal_verified === true ? 1 : -1,
+    resp.all_exit_scrub_verified === true ? 1 : -1,
+  );
+  const thermalVerdict = wasmPolicy.nabAndK3(
+    preThermalVerdict,
+    resp.thermal_verdict === 1 ? 1 : (resp.thermal_verdict === 0 ? 0 : -1),
+  );
+  const verdict = wasmPolicy.nabSlice94AdmissionK3(
+    slice90Verdict,
+    cfgGuardVerdict,
+    thermalVerdict,
   );
   return Object.freeze({
     ok: verdict === 1,
@@ -1273,6 +1495,9 @@ export function executeVerifiedNativeFlow({
     selfVerifyVerdict,
     taintVerdict: lowered.taintVerdict,
     scrubVerdict,
+    cfgGuardVerdict,
+    thermalVerdict,
+    cfgGuardsVerified: resp.cfg_guards_verified === true,
     rustSelfVerified: resp.rust_self_verified === true,
     hasSecrets: resp.has_secrets === true,
     secretSlotCount: resp.secret_slot_count || 0,
@@ -1315,9 +1540,11 @@ export async function verifyThreeWayNativeParity({
   flowName,
   vectors = [],
   secretParamsByFlow = null,
+  thermalReading = undefined,
   targetTriple = defaultHostTargetTriple(),
   optLevel = "speed",
 } = {}) {
+  const effectiveThermal = thermalReading === undefined ? readPassiveThermalReading() : thermalReading;
   const pipeOut = await runCompilerPipeline(source, { file: filename, target: "gir" });
   if (!pipeOut.ok || !pipeOut.gir) {
     throw new Error("core-compiler GIR pipeline failed for " + filename);
@@ -1390,6 +1617,7 @@ export async function verifyThreeWayNativeParity({
     flowName,
     vectors,
     verifiedUnit,
+    thermalReading: effectiveThermal,
     targetTriple,
     optLevel,
   });

@@ -9,6 +9,9 @@ import {
   NATIVE_AOT_BACKEND_WASM_PIN,
   NATIVE_SUBSET_IR_SCHEMA,
   NATIVE_ATTESTATION_SCHEMA,
+  PASSIVE_THERMAL_READING_SCHEMA,
+  evaluatePassiveThermalReadingK3,
+  readPassiveThermalReading,
   computeCanonicalNativeModuleSha256,
   nativeAotPolicyWasm,
   getNativeBinaryPath,
@@ -26,6 +29,33 @@ import { validatePostOptGirV2Rewrite } from "../../post-opt-gir-validator/host/i
 import { compilePure } from "../../mutation-testing/wasm/build-passive-mutation.mjs";
 
 const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+const SAFE_CPU_THERMAL_READING = Object.freeze({
+  schema: PASSIVE_THERMAL_READING_SCHEMA,
+  device_class: "cpu",
+  source: "linux-sysfs-thermal",
+  temp_tenths_c: 520,
+  sensor_age_ms: 100,
+  max_sensor_age_ms: 5000,
+  pause_tenths_c: 750,
+  hard_stop_tenths_c: 900,
+});
+
+const SAFE_SINGLE_BLOCK_CFG = Object.freeze([
+  Object.freeze({
+    id: 0,
+    ops: Object.freeze(["gir.fuel_check", "gir.thermal_check"]),
+    terminator: Object.freeze({ kind: "return" }),
+  }),
+]);
+
+const SAFE_SECRET_SINGLE_BLOCK_CFG = Object.freeze([
+  Object.freeze({
+    id: 0,
+    ops: Object.freeze(["gir.fuel_check", "gir.thermal_check", "gir.secret_load", "gir.scrub"]),
+    terminator: Object.freeze({ kind: "return" }),
+  }),
+]);
 const REPO_ROOT = path.resolve(PKG_DIR, "../../../..");
 
 const ARITH_AND_CONTROL_SRC = `@version 1
@@ -101,7 +131,7 @@ test("1. Zero-import WASM policy manifest and pins verify byte-identically", asy
   assert.equal(m1.imports, 0);
   assert.equal(m1.artifacts["wasm/native_aot_backend.wasm"].bytes, NATIVE_AOT_BACKEND_WASM_PIN.bytes);
   assert.equal(m1.artifacts["wasm/native_aot_backend.wasm"].sha256, NATIVE_AOT_BACKEND_WASM_PIN.sha256);
-  assert.equal(m1.exports.length, 14);
+  assert.equal(m1.exports.length, 25);
 });
 
 test("2. Policy K3 flows enforce closed verdict, subset, fuel, overflow, trampoline, and parity gates", () => {
@@ -289,6 +319,7 @@ test("5. Real Cranelift x86-64 native compilation is byte-identical and achieves
     filename: "arith_control.fungi",
     flowName: "computeScore",
     vectors,
+    thermalReading: SAFE_CPU_THERMAL_READING,
   });
 
   assert.equal(parity.ok, true);
@@ -330,6 +361,7 @@ test("6. Defense-in-depth: Cranelift hardware overflow checks (add/sub/mul/neg) 
         name: "ovfOps",
         params: ["a", "b", "op"],
         secret_params: [],
+        gir_cfg_blocks: SAFE_SINGLE_BLOCK_CFG,
         body: [
           {
             kind: "match",
@@ -363,7 +395,7 @@ test("6. Defense-in-depth: Cranelift hardware overflow checks (add/sub/mul/neg) 
     post_opt_verdict: 1,
   };
   const proc = spawnSync(getNativeBinaryPath(), [], {
-    input: JSON.stringify({ mode: "compile_and_run", module: ovfModule, flow_name: "ovfOps", vectors, attestation: att }),
+    input: JSON.stringify({ mode: "compile_and_run", module: ovfModule, flow_name: "ovfOps", vectors, attestation: att, thermal_reading: SAFE_CPU_THERMAL_READING }),
     encoding: "utf8",
     windowsHide: true,
   });
@@ -398,6 +430,7 @@ test("7. 3-way differential parity on real Galerina production module (post_opt_
     filename: "post_opt_gir_validator.fungi",
     flowName: "pogvExitK3",
     vectors: exitVectors,
+    thermalReading: SAFE_CPU_THERMAL_READING,
   });
   assert.equal(exitParity.ok, true);
   assert.equal(exitParity.verdict, 1);
@@ -414,6 +447,7 @@ test("7. 3-way differential parity on real Galerina production module (post_opt_
     filename: "post_opt_gir_validator.fungi",
     flowName: "pogvAndK3",
     vectors: andVectors,
+    thermalReading: SAFE_CPU_THERMAL_READING,
   });
   assert.equal(andParity.ok, true);
   assert.equal(andParity.verdict, 1);
@@ -544,6 +578,30 @@ test("9. Targeted .fungi policy mutants recompiled to WASM are all killed", asyn
       replace: "if scrubbedExitCount < 0 { return -1 }",
       check: exp => exp.nabSecretScrubGateK3(1, 2, 2, 3, 1) === -1,
     },
+    {
+      name: "M17: nabCfgGuardEnforcementGateK3 ignores loopFuelK3",
+      find: "let b: Int = nabAndK3(entryThermalK3, loopFuelK3)",
+      replace: "let b: Int = nabAndK3(entryThermalK3, 1)",
+      check: exp => exp.nabCfgGuardEnforcementGateK3(1, 1, 1, -1, 1, 1) === -1,
+    },
+    {
+      name: "M18: nabThermalStaleK3 admits stale passive thermal reading",
+      find: "if sensorAgeMs > maxSensorAgeMs {\n    return 0",
+      replace: "if sensorAgeMs > maxSensorAgeMs {\n    return 1",
+      check: exp => exp.nabPassiveThermalGateK3(1, 6000, 5000, 520, 750, 900) === 0,
+    },
+    {
+      name: "M19: nabThermalHighGateK3 admits hard-stop temperature",
+      find: "if tempTenthsC >= hardStopTenthsC {\n    return -1",
+      replace: "if tempTenthsC >= hardStopTenthsC {\n    return 1",
+      check: exp => exp.nabPassiveThermalGateK3(1, 100, 5000, 950, 750, 900) === -1,
+    },
+    {
+      name: "M20: nabSlice94AdmissionK3 ignores passiveThermalV",
+      find: "return nabAndK3(a, passiveThermalV)",
+      replace: "return a",
+      check: exp => exp.nabSlice94AdmissionK3(1, 1, 0) === 0,
+    },
   ];
 
   let killed = 0;
@@ -632,6 +690,7 @@ test("10. Slice 90: Direct native binary independently refuses missing attestati
         name: "addPub",
         params: ["a", "b"],
         secret_params: [],
+        gir_cfg_blocks: SAFE_SINGLE_BLOCK_CFG,
         body: [
           { kind: "return", expr: { kind: "bin_op", op: "add", left: { kind: "var", name: "a" }, right: { kind: "var", name: "b" } } },
         ],
@@ -700,6 +759,7 @@ test("10. Slice 90: Direct native binary independently refuses missing attestati
         name: "badBranch",
         params: ["s"],
         secret_params: ["s"],
+        gir_cfg_blocks: SAFE_SECRET_SINGLE_BLOCK_CFG,
         body: [
           {
             kind: "if",
@@ -730,6 +790,7 @@ test("10. Slice 90: Direct native binary independently refuses missing attestati
         name: "badLeak",
         params: ["s"],
         secret_params: ["s"],
+        gir_cfg_blocks: SAFE_SECRET_SINGLE_BLOCK_CFG,
         body: [{ kind: "return", expr: { kind: "var", name: "s" } }],
       },
     ],
@@ -753,6 +814,7 @@ test("10. Slice 90: Direct native binary independently refuses missing attestati
     flow_name: "addPub",
     vectors: tooManyVectors,
     attestation: validAtt,
+    thermal_reading: SAFE_CPU_THERMAL_READING,
   });
   assert.notEqual(vecCapRes.status, 0);
   assert.equal(vecCapRes.resp.k3_verdict, -1);
@@ -765,6 +827,7 @@ test("11. Slice 90: Secret-bearing constant-time scalar flows achieve 3-way pari
     filename: "secret_ct_compare.fungi",
     flowName: "ctCompareSecretTokens",
     secretParamsByFlow: { ctCompareSecretTokens: ["secretA", "secretB"] },
+    thermalReading: SAFE_CPU_THERMAL_READING,
     vectors: [
       { args: [0x5a5a1234, 0x5a5a1234], fuel: 100 }, // +1 ALLOW, match => 1
       { args: [0x5a5a1234, 0x1337beef], fuel: 100 }, // +1 ALLOW, mismatch => 0
@@ -803,6 +866,7 @@ test("11. Slice 90: Secret-bearing constant-time scalar flows achieve 3-way pari
         name: "ctSecretArithVerdict",
         params: ["secretA", "secretB"],
         secret_params: ["secretA", "secretB"],
+        gir_cfg_blocks: SAFE_SECRET_SINGLE_BLOCK_CFG,
         body: [
           { kind: "let", name: "sum", expr: { kind: "bin_op", op: "add", left: { kind: "var", name: "secretA" }, right: { kind: "var", name: "secretB" } } },
           { kind: "return", expr: { kind: "bin_op", op: "eq", left: { kind: "var", name: "sum" }, right: { kind: "int_lit", value: 0 } } },
@@ -831,6 +895,7 @@ test("11. Slice 90: Secret-bearing constant-time scalar flows achieve 3-way pari
     flow_name: "ctSecretArithVerdict",
     vectors: ovfVecs,
     attestation: secOvfAtt,
+    thermal_reading: SAFE_CPU_THERMAL_READING,
   });
   assert.equal(ovfRes.status, 0);
   assert.equal(ovfRes.resp.ok, true);
@@ -856,6 +921,7 @@ test("11. Slice 90: Secret-bearing constant-time scalar flows achieve 3-way pari
         name: "ctSelCheck",
         params: ["cond", "secA", "secB", "expected"],
         secret_params: ["secA", "secB", "expected"],
+        gir_cfg_blocks: SAFE_SECRET_SINGLE_BLOCK_CFG,
         body: [
           {
             kind: "let",
@@ -896,6 +962,7 @@ test("11. Slice 90: Secret-bearing constant-time scalar flows achieve 3-way pari
     flow_name: "ctSelCheck",
     vectors: ctVecs,
     attestation: ctSelAtt,
+    thermal_reading: SAFE_CPU_THERMAL_READING,
   });
   assert.equal(ctRes.status, 0);
   assert.equal(ctRes.resp.ok, true);
@@ -936,4 +1003,196 @@ test("12. Slice 90: Compiler-derived taint refuses secret-dependent if/match bra
       assert.equal(res.taintVerdict, -1);
     }
   }
+});
+
+test("13. Slice 94: Rust binary independently enforces block-level GIR v2 CFG guards (entry/loop fuel & thermal, all-exit scrub)", () => {
+  const girHex = "5".repeat(64);
+  const makeMod = (cfgBlocks, secretParams = []) => {
+    const flow = {
+      name: "fGuard",
+      params: ["x"],
+      secret_params: secretParams,
+      body: [
+        { kind: "return", expr: { kind: "bin_op", op: "eq", left: { kind: "var", name: "x" }, right: { kind: "int_lit", value: 1 } } },
+      ],
+    };
+    if (cfgBlocks !== undefined) flow.gir_cfg_blocks = cfgBlocks;
+    const mod = { schema: NATIVE_SUBSET_IR_SCHEMA, gir_v2_hash: girHex, flows: [flow] };
+    const att = {
+      schema: NATIVE_ATTESTATION_SCHEMA,
+      backend: "cranelift-aot",
+      gir_v2_hash: girHex,
+      module_sha256: computeCanonicalNativeModuleSha256(mod),
+      unit_id: "unit:s94-cfg",
+      unit_hmac_sha256: "e".repeat(64),
+      post_opt_verdict: 1,
+    };
+    return { mod, att };
+  };
+
+  // (a) Missing gir_cfg_blocks => K3 0 UNKNOWN (refuses legacy summary-only)
+  const missing = makeMod(undefined);
+  const rMissing = invokeRawNativeBin({ mode: "compile", module: missing.mod, flow_name: "fGuard", attestation: missing.att });
+  assert.notEqual(rMissing.status, 0);
+  assert.equal(rMissing.resp.k3_verdict, 0);
+
+  // (b) Empty gir_cfg_blocks => K3 -1 DENY
+  const empty = makeMod([]);
+  const rEmpty = invokeRawNativeBin({ mode: "compile", module: empty.mod, flow_name: "fGuard", attestation: empty.att });
+  assert.notEqual(rEmpty.status, 0);
+  assert.equal(rEmpty.resp.k3_verdict, -1);
+
+  // (c) Missing entry gir.fuel_check => K3 -1 DENY
+  const noEntryFuel = makeMod([{ id: 0, ops: ["gir.thermal_check"], terminator: { kind: "return" } }]);
+  const rNoFuel = invokeRawNativeBin({ mode: "compile", module: noEntryFuel.mod, flow_name: "fGuard", attestation: noEntryFuel.att });
+  assert.notEqual(rNoFuel.status, 0);
+  assert.equal(rNoFuel.resp.k3_verdict, -1);
+
+  // (d) Missing entry gir.thermal_check => K3 -1 DENY
+  const noEntryThermal = makeMod([{ id: 0, ops: ["gir.fuel_check"], terminator: { kind: "return" } }]);
+  const rNoThermal = invokeRawNativeBin({ mode: "compile", module: noEntryThermal.mod, flow_name: "fGuard", attestation: noEntryThermal.att });
+  assert.notEqual(rNoThermal.status, 0);
+  assert.equal(rNoThermal.resp.k3_verdict, -1);
+
+  // (e) Reachable loop cycle missing gir.fuel_check => K3 -1 DENY
+  const loopNoFuel = makeMod([
+    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check"], terminator: { kind: "jump", target: 1 } },
+    { id: 1, ops: ["gir.thermal_check"], terminator: { kind: "branch", then_target: 1, else_target: 2 } },
+    { id: 2, ops: [], terminator: { kind: "return" } },
+  ]);
+  const rLoopNoFuel = invokeRawNativeBin({ mode: "compile", module: loopNoFuel.mod, flow_name: "fGuard", attestation: loopNoFuel.att });
+  assert.notEqual(rLoopNoFuel.status, 0);
+  assert.equal(rLoopNoFuel.resp.k3_verdict, -1);
+
+  // (f) Reachable loop cycle missing gir.thermal_check => K3 -1 DENY
+  const loopNoThermal = makeMod([
+    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check"], terminator: { kind: "jump", target: 1 } },
+    { id: 1, ops: ["gir.fuel_check"], terminator: { kind: "branch", then_target: 1, else_target: 2 } },
+    { id: 2, ops: [], terminator: { kind: "return" } },
+  ]);
+  const rLoopNoThermal = invokeRawNativeBin({ mode: "compile", module: loopNoThermal.mod, flow_name: "fGuard", attestation: loopNoThermal.att });
+  assert.notEqual(rLoopNoThermal.status, 0);
+  assert.equal(rLoopNoThermal.resp.k3_verdict, -1);
+
+  // (g) Reachable loop cycle WITH both gir.fuel_check and gir.thermal_check => K3 +1 ALLOW
+  const loopOk = makeMod([
+    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check"], terminator: { kind: "jump", target: 1 } },
+    { id: 1, ops: ["gir.fuel_check", "gir.thermal_check"], terminator: { kind: "branch", then_target: 1, else_target: 2 } },
+    { id: 2, ops: [], terminator: { kind: "return" } },
+  ]);
+  const rLoopOk = invokeRawNativeBin({ mode: "compile", module: loopOk.mod, flow_name: "fGuard", attestation: loopOk.att });
+  assert.equal(rLoopOk.status, 0);
+  assert.equal(rLoopOk.resp.ok, true);
+  assert.equal(rLoopOk.resp.cfg_guards_verified, true);
+  assert.equal(rLoopOk.resp.loop_fuel_verified, true);
+  assert.equal(rLoopOk.resp.loop_thermal_verified, true);
+
+  // (h) Secret-bearing flow missing gir.scrub on one exit => K3 -1 DENY
+  const secNoScrub = makeMod([
+    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check", "gir.secret_load"], terminator: { kind: "branch", then_target: 1, else_target: 2 } },
+    { id: 1, ops: ["gir.scrub"], terminator: { kind: "return" } },
+    { id: 2, ops: [], terminator: { kind: "withhold" } },
+  ], ["x"]);
+  const rNoScrub = invokeRawNativeBin({ mode: "compile", module: secNoScrub.mod, flow_name: "fGuard", attestation: secNoScrub.att });
+  assert.notEqual(rNoScrub.status, 0);
+  assert.equal(rNoScrub.resp.k3_verdict, -1);
+
+  // (i) Secret-dependent CFG branch => K3 -1 DENY
+  const secBranch = makeMod([
+    { id: 0, ops: ["gir.fuel_check", "gir.thermal_check"], terminator: { kind: "branch", then_target: 1, else_target: 2, secret_condition: true } },
+    { id: 1, ops: [], terminator: { kind: "return" } },
+    { id: 2, ops: [], terminator: { kind: "return" } },
+  ]);
+  const rSecBranch = invokeRawNativeBin({ mode: "compile", module: secBranch.mod, flow_name: "fGuard", attestation: secBranch.att });
+  assert.notEqual(rSecBranch.status, 0);
+  assert.equal(rSecBranch.resp.k3_verdict, -1);
+});
+
+test("14. Slice 94: Hardware-agnostic passive thermal gate (CPU, ARM, GPU; no HWiNFO) fails closed on missing, stale, or unsafe readings", async () => {
+  const pipeOut = await runCompilerPipeline(ARITH_AND_CONTROL_SRC, { file: "s94_therm.fungi", target: "gir" });
+  assert.equal(pipeOut.ok, true);
+  const girV2 = upgradeGirV1ToV2(pipeOut.gir);
+  const unit = mintNativeVerifiedUnit(girV2, "cranelift-aot");
+  const vecs = [{ args: [10, 20, 0], fuel: 100 }];
+
+  // (a) Missing thermalReading => K3 0 UNKNOWN (withheld fail-closed, never executes)
+  const noTherm = executeVerifiedNativeFlow({ girV2, ast: pipeOut.ast, flowName: "computeScore", vectors: vecs, verifiedUnit: unit });
+  assert.equal(noTherm.ok, false);
+  assert.equal(noTherm.verdict, 0);
+  assert.equal(noTherm.thermalVerdict, 0);
+
+  // (b) Stale thermalReading (> 5000ms) => K3 0 UNKNOWN
+  const staleTherm = executeVerifiedNativeFlow({
+    girV2, ast: pipeOut.ast, flowName: "computeScore", vectors: vecs, verifiedUnit: unit,
+    thermalReading: { ...SAFE_CPU_THERMAL_READING, sensor_age_ms: 5001 },
+  });
+  assert.equal(staleTherm.ok, false);
+  assert.equal(staleTherm.verdict, 0);
+  assert.equal(staleTherm.thermalVerdict, 0);
+
+  // (c) Warm/pause reading (75.0 C >= 75.0 C) => K3 0 UNKNOWN
+  const warmTherm = executeVerifiedNativeFlow({
+    girV2, ast: pipeOut.ast, flowName: "computeScore", vectors: vecs, verifiedUnit: unit,
+    thermalReading: { ...SAFE_CPU_THERMAL_READING, temp_tenths_c: 750 },
+  });
+  assert.equal(warmTherm.ok, false);
+  assert.equal(warmTherm.verdict, 0);
+  assert.equal(warmTherm.thermalVerdict, 0);
+
+  // (d) Unsafe hard-stop reading (90.0 C >= 90.0 C) => K3 -1 DENY
+  const hotTherm = executeVerifiedNativeFlow({
+    girV2, ast: pipeOut.ast, flowName: "computeScore", vectors: vecs, verifiedUnit: unit,
+    thermalReading: { ...SAFE_CPU_THERMAL_READING, temp_tenths_c: 900 },
+  });
+  assert.equal(hotTherm.ok, false);
+  assert.equal(hotTherm.verdict, -1);
+  assert.equal(hotTherm.thermalVerdict, -1);
+
+  // (e) Negative sensor age or implausible temperature => K3 -1 DENY
+  assert.equal(evaluatePassiveThermalReadingK3({ ...SAFE_CPU_THERMAL_READING, sensor_age_ms: -1 }), -1);
+  assert.equal(evaluatePassiveThermalReadingK3({ ...SAFE_CPU_THERMAL_READING, temp_tenths_c: -500 }), -1);
+  assert.equal(evaluatePassiveThermalReadingK3({ ...SAFE_CPU_THERMAL_READING, device_class: "hwinfo_only" }), -1);
+  assert.equal(evaluatePassiveThermalReadingK3(null), 0);
+
+  // (f) Passive readings across CPU, ARM, and GPU all succeed without HWiNFO
+  for (const [deviceClass, source, temp] of [
+    ["cpu", "linux-sysfs-thermal", 540],
+    ["arm", "arm-thermal-zone", 480],
+    ["gpu", "nvml-passive", 610],
+  ]) {
+    const res = executeVerifiedNativeFlow({
+      girV2, ast: pipeOut.ast, flowName: "computeScore", vectors: vecs, verifiedUnit: unit,
+      thermalReading: {
+        schema: PASSIVE_THERMAL_READING_SCHEMA,
+        device_class: deviceClass,
+        source,
+        temp_tenths_c: temp,
+        sensor_age_ms: 50,
+        max_sensor_age_ms: 5000,
+        pause_tenths_c: 750,
+        hard_stop_tenths_c: 900,
+      },
+    });
+    assert.equal(res.ok, true, "expected passive " + deviceClass + " thermal reading to admit");
+    assert.equal(res.verdict, 1);
+    assert.equal(res.cfgGuardVerdict, 1);
+    assert.equal(res.thermalVerdict, 1);
+    assert.equal(res.cfgGuardsVerified, true);
+    assert.equal(res.results[0].value, 27);
+  }
+
+  // (g) K3 boundary grid on nabCfgGuardEnforcementGateK3 & nabSlice94AdmissionK3
+  const w = nativeAotPolicyWasm;
+  let s94Allows = 0;
+  for (const a of [-1, 0, 1]) {
+    for (const b of [-1, 0, 1]) {
+      for (const c of [-1, 0, 1]) {
+        const out = w.nabSlice94AdmissionK3(a, b, c);
+        if (out === 1) s94Allows += 1;
+        assert.equal(out === 1, a === 1 && b === 1 && c === 1);
+      }
+    }
+  }
+  assert.equal(s94Allows, 1);
+  assert.equal(typeof readPassiveThermalReading, "function");
 });

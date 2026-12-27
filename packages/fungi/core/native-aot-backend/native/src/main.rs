@@ -2,12 +2,14 @@
 
 mod codegen;
 mod ir;
+mod thermal;
 mod trampoline;
 
 use crate::codegen::{compile_flow_cranelift, CRANELIFT_VERSION};
 use crate::ir::{
     constant_time_eq_bytes, is_valid_hex_len, parse_module, validate_module, IrError,
 };
+use crate::thermal::verify_passive_thermal_reading;
 use crate::trampoline::{run_native_code_wx, MAX_CODE_BYTES, MAX_STACK_LIMIT_BYTES};
 use serde_json::{json, Value};
 use std::io::{self, Read};
@@ -159,11 +161,31 @@ fn run_request(req: &Value) -> Value {
         Err(e) => return fail_k3(-1, e),
     };
 
+    // 5 (Slice 94): Passive hardware-agnostic thermal check (required on compile_and_run; validated if provided on compile).
+    let thermal_required = mode == "compile_and_run";
+    let thermal = match verify_passive_thermal_reading(req.get("thermal_reading"), thermal_required) {
+        Ok(t) => t,
+        Err(e) => return fail_k3(e.k3_verdict(), e.message().to_string()),
+    };
+
     match mode {
         "compile" => json!({
             "ok": true,
             "k3_verdict": 1,
             "rust_self_verified": true,
+            "cfg_guards_verified": true,
+            "entry_fuel_verified": true,
+            "entry_thermal_verified": true,
+            "loop_fuel_verified": true,
+            "loop_thermal_verified": true,
+            "all_exit_scrub_verified": true,
+            "thermal_present": thermal.present,
+            "thermal_verdict": thermal.verdict,
+            "thermal_device_class": thermal.device_class,
+            "thermal_source": thermal.source,
+            "thermal_max_sensor_age_ms": thermal.max_sensor_age_ms,
+            "thermal_pause_tenths_c": thermal.pause_tenths_c,
+            "thermal_hard_stop_tenths_c": thermal.hard_stop_tenths_c,
             "module_sha256": validated.canonical_module_sha256,
             "cranelift_version": CRANELIFT_VERSION,
             "target_triple": compiled.target_triple,
@@ -220,6 +242,17 @@ fn run_request(req: &Value) -> Value {
                 "ok": true,
                 "k3_verdict": 1,
                 "rust_self_verified": true,
+                "cfg_guards_verified": true,
+                "entry_fuel_verified": true,
+                "entry_thermal_verified": true,
+                "loop_fuel_verified": true,
+                "loop_thermal_verified": true,
+                "all_exit_scrub_verified": true,
+                "thermal_verdict": thermal.verdict,
+                "thermal_device_class": thermal.device_class,
+                "thermal_source": thermal.source,
+                "thermal_temp_tenths_c": thermal.temp_tenths_c,
+                "thermal_sensor_age_ms": thermal.sensor_age_ms,
                 "module_sha256": validated.canonical_module_sha256,
                 "cranelift_version": CRANELIFT_VERSION,
                 "target_triple": compiled.target_triple,

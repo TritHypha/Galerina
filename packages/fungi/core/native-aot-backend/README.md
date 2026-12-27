@@ -24,3 +24,9 @@ node --test ./packages/fungi/core/native-aot-backend/tests/native-aot-backend.te
 ```
 
 DEPLOYMENT HOLD, Step Y, and Step Z remain unchanged.
+
+## Slice 94: Full Block-Level GIR v2 CFG Guard Enforcement & Passive Multi-Platform Thermal Gate
+
+- Extended `src/native_aot_backend.fungi` to 25 pure K3 flows (`wasm/native_aot_backend.wasm`, 1,989 B, 0 imports, SHA-256 `d17c5e800435f4fcbbe02ceef9140e76dc6422b3080d17d6570c014fb03841c7`, byte-identical across 2 builds; 0 strict diagnostics on all Slice 94 flows), adding `nabCfgGuardEnforcementGateK3`, `nabPassiveThermalGateK3`, and `nabSlice94AdmissionK3`.
+- `galerina-native-aot.exe` (`native/src/ir.rs`, `native/src/thermal.rs`, `native/src/main.rs`, `#![forbid(unsafe_code)]`) independently verifies Slice 92's full block-level GIR v2 CFG guards on every flow (bound into canonical `module_sha256`): entry-block `gir.fuel_check` and `gir.thermal_check`, loop-cycle dominance of `gir.fuel_check` and `gir.thermal_check`, all-exit `gir.scrub` secret erasure (with reload-after-scrub refusal), and constant-time refusal of secret-dependent CFG branches. Missing `gir_cfg_blocks` fails closed with K3 `0 UNKNOWN`; missing or weakened guards fail closed with K3 `-1 DENY`.
+- Added hardware-agnostic passive thermal enforcement (`galerina.passive-thermal-reading.v1`, supporting `cpu`, `arm`, `gpu`, `soc`, `multi` — no HWiNFO dependency). Missing, stale (`sensor_age_ms > max_sensor_age_ms`), or warm/pause (`>= 75.0 C`) readings withhold fail-closed with K3 `0 UNKNOWN`; unsafe hard-stop (`>= 90.0 C`) or invalid readings refuse with K3 `-1 DENY` before any native code runs.

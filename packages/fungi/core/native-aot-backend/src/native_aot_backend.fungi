@@ -354,3 +354,173 @@ contract {
   let b: Int = nabAndK3(taintV, scrubV)
   return nabAndK3(a, b)
 }
+
+/// Slice 94: Full block-level GIR v2 CFG security guard enforcement gate in native AOT.
+pure flow nabCfgGuardEnforcementGateK3(
+  blocksPresentK3: Int,
+  entryFuelK3: Int,
+  entryThermalK3: Int,
+  loopFuelK3: Int,
+  loopThermalK3: Int,
+  allExitScrubK3: Int
+) -> Int
+contract {
+  intent { "Require independent Rust verification of block-level GIR v2 entry/loop fuel & thermal guards and all-exit secret erasure." }
+  effects {}
+}
+{
+  let a: Int = nabAndK3(blocksPresentK3, entryFuelK3)
+  let b: Int = nabAndK3(entryThermalK3, loopFuelK3)
+  let c: Int = nabAndK3(loopThermalK3, allExitScrubK3)
+  let ab: Int = nabAndK3(a, b)
+  return nabAndK3(ab, c)
+}
+
+pure flow nabPositiveK3(value: Int) -> Int
+contract {
+  intent { "Return +1 when value > 0; otherwise refuse with -1." }
+  effects {}
+}
+{
+  if value > 0 {
+    return 1
+  } else {
+    return -1
+  }
+}
+
+pure flow nabGreaterK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Return +1 when left > right without arithmetic overflow; otherwise refuse with -1." }
+  effects {}
+}
+{
+  if left > right {
+    return 1
+  } else {
+    return -1
+  }
+}
+
+pure flow nabThermalThresholdValidK3(
+  maxSensorAgeMs: Int,
+  pauseTenthsC: Int,
+  hardStopTenthsC: Int
+) -> Int
+contract {
+  intent { "Verify passive thermal age and temperature thresholds are positive and strictly ordered." }
+  effects {}
+}
+{
+  let ageOk: Int = nabPositiveK3(maxSensorAgeMs)
+  let pauseOk: Int = nabPositiveK3(pauseTenthsC)
+  let orderOk: Int = nabGreaterK3(hardStopTenthsC, pauseTenthsC)
+  let ap: Int = nabAndK3(ageOk, pauseOk)
+  return nabAndK3(ap, orderOk)
+}
+
+pure flow nabThermalStaleK3(sensorAgeMs: Int, maxSensorAgeMs: Int) -> Int
+contract {
+  intent { "Return 0 UNKNOWN when sensorAgeMs exceeds maxSensorAgeMs; otherwise +1." }
+  effects {}
+}
+{
+  if sensorAgeMs > maxSensorAgeMs {
+    return 0
+  } else {
+    return 1
+  }
+}
+
+pure flow nabThermalAgeGateK3(sensorAgeMs: Int, maxSensorAgeMs: Int) -> Int
+contract {
+  intent { "Return +1 when 0 <= sensorAgeMs <= maxSensorAgeMs, 0 UNKNOWN when stale, -1 DENY when negative." }
+  effects {}
+}
+{
+  let staleVerdict: Int = nabThermalStaleK3(sensorAgeMs, maxSensorAgeMs)
+  if sensorAgeMs < 0 {
+    return -1
+  } else {
+    return staleVerdict
+  }
+}
+
+pure flow nabThermalPauseGateK3(tempTenthsC: Int, pauseTenthsC: Int) -> Int
+contract {
+  intent { "Return 0 UNKNOWN at or above pauseTenthsC; otherwise +1 ALLOW." }
+  effects {}
+}
+{
+  if tempTenthsC >= pauseTenthsC {
+    return 0
+  } else {
+    return 1
+  }
+}
+
+pure flow nabThermalHighGateK3(tempTenthsC: Int, pauseTenthsC: Int, hardStopTenthsC: Int) -> Int
+contract {
+  intent { "Return -1 DENY at or above hardStopTenthsC; otherwise check pauseTenthsC." }
+  effects {}
+}
+{
+  let pauseVerdict: Int = nabThermalPauseGateK3(tempTenthsC, pauseTenthsC)
+  if tempTenthsC >= hardStopTenthsC {
+    return -1
+  } else {
+    return pauseVerdict
+  }
+}
+
+pure flow nabThermalTempGateK3(tempTenthsC: Int, pauseTenthsC: Int, hardStopTenthsC: Int) -> Int
+contract {
+  intent { "Evaluate passive sensor temperature in tenths of C: < -400 or >= hardStop => -1 DENY; >= pause => 0 UNKNOWN; else +1 ALLOW." }
+  effects {}
+}
+{
+  let nonLowVerdict: Int = nabThermalHighGateK3(tempTenthsC, pauseTenthsC, hardStopTenthsC)
+  if tempTenthsC < -400 {
+    return -1
+  } else {
+    return nonLowVerdict
+  }
+}
+
+/// Slice 94: Hardware-agnostic passive thermal gate (any CPU, ARM, or GPU; no HWiNFO required).
+pure flow nabPassiveThermalGateK3(
+  readingPresentK3: Int,
+  sensorAgeMs: Int,
+  maxSensorAgeMs: Int,
+  tempTenthsC: Int,
+  pauseTenthsC: Int,
+  hardStopTenthsC: Int
+) -> Int
+contract {
+  intent { "Fail-closed passive multi-platform thermal gate over reading presence, freshness, and safe temperature bounds." }
+  effects {}
+}
+{
+  let threshOk: Int = nabThermalThresholdValidK3(maxSensorAgeMs, pauseTenthsC, hardStopTenthsC)
+  let ageOk: Int = nabThermalAgeGateK3(sensorAgeMs, maxSensorAgeMs)
+  let tempOk: Int = nabThermalTempGateK3(tempTenthsC, pauseTenthsC, hardStopTenthsC)
+  let readingOk: Int = nabAndK3(readingPresentK3, threshOk)
+  let sensorOk: Int = nabAndK3(ageOk, tempOk)
+  return nabAndK3(readingOk, sensorOk)
+}
+
+/// Master Slice 94 native AOT admission gate combining Slice 90 with independent Rust
+/// block-level CFG guard enforcement and passive multi-platform thermal verification.
+pure flow nabSlice94AdmissionK3(
+  slice90V: Int,
+  cfgGuardV: Int,
+  passiveThermalV: Int
+) -> Int
+contract {
+  intent { "Combine Slice 90 native AOT admission with Slice 94 block-level CFG guard enforcement and passive thermal gate under K3." }
+  effects {}
+}
+{
+  let a: Int = nabAndK3(slice90V, cfgGuardV)
+  return nabAndK3(a, passiveThermalV)
+}

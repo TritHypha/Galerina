@@ -5,6 +5,21 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 94 independent Rust block-level GIR v2 CFG guard enforcement and hardware-agnostic passive thermal gate (`@galerina/native-aot-backend-fungi`).**
+  Extended `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi` to 25 pure K3 flows
+  (`native_aot_backend.wasm` 1,989 B, 0 imports, SHA-256
+  `d17c5e800435f4fcbbe02ceef9140e76dc6422b3080d17d6570c014fb03841c7`, byte-identical across 2 builds; 0 strict
+  diagnostics on all Slice 94 flows), adding `nabCfgGuardEnforcementGateK3`, `nabPassiveThermalGateK3`, and
+  `nabSlice94AdmissionK3`. Upgraded `galerina-native-aot.exe` (`native/src/ir.rs`, `native/src/thermal.rs`,
+  `native/src/main.rs`, `#![forbid(unsafe_code)]`) and `host/index.mjs` so every native module carries and
+  cryptographically hashes Slice 92's `gir_cfg_blocks`, and Rust independently enforces entry-block and
+  loop-cycle `gir.fuel_check` and `gir.thermal_check`, all-exit `gir.scrub` secret erasure, and constant-time
+  CFG branch checks (missing `gir_cfg_blocks` => K3 `0 UNKNOWN`; missing/weakened guards => K3 `-1 DENY`).
+  Added hardware-agnostic passive thermal monitoring (`galerina.passive-thermal-reading.v1`, supporting `cpu`,
+  `arm`, `gpu`, `soc`, `multi`; no HWiNFO dependency; Linux/ARM sysfs passive probe in `readPassiveThermalReading`)
+  that fails closed on missing, stale, warm/pause (`>= 75.0 C` => K3 `0 UNKNOWN`), or unsafe hard-stop
+  (`>= 90.0 C` => K3 `-1 DENY`) readings before any native machine code executes. Kept WASM + SLIDE/VOK hybrid
+  and eventual WASM replacement intact.
 - **Added Slice 93 strict `FUNGI-EXIT-CHAIN` closure and WASM-independent SLIDE/VOK GIR v2 guard-verified admission gate (`@galerina/post-opt-gir-validator`, `@galerina/core-compiler`).**
   Refactored `pogvAndK3`, `pogvWitnessSoundnessK3`, and `pogvIntervalCertBindingK3` in
   `packages/fungi/core/post-opt-gir-validator/src/post_opt_gir_validator.fungi` to eliminate all 12 pre-existing

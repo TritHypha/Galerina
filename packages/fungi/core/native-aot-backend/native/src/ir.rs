@@ -40,12 +40,33 @@ pub struct NativeModule {
     pub flows: Vec<NativeFlow>,
 }
 
+pub const MAX_CFG_BLOCKS: usize = 512;
+pub const MAX_CFG_OPS_PER_BLOCK: usize = 1024;
+
+#[derive(Debug, Clone)]
+pub struct GirCfgTerminator {
+    pub kind: String,
+    pub target: Option<i32>,
+    pub then_target: Option<i32>,
+    pub else_target: Option<i32>,
+    pub targets: Vec<i32>,
+    pub secret_condition: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct GirCfgBlock {
+    pub id: i32,
+    pub ops: Vec<String>,
+    pub terminator: GirCfgTerminator,
+}
+
 #[derive(Debug, Clone)]
 pub struct NativeFlow {
     pub name: String,
     pub params: Vec<String>,
     pub secret_params: Vec<String>,
     pub body: Vec<NativeStmt>,
+    pub gir_cfg_blocks: Vec<GirCfgBlock>,
 }
 
 #[derive(Debug, Clone)]
@@ -381,11 +402,22 @@ pub fn parse_module(v: &Value) -> Result<NativeModule, IrError> {
             .get("body")
             .ok_or_else(|| IrError::Deny(format!("flow {} missing body", name)))?;
         let body = parse_block(body_val, 0)?;
+        let cfg_val = match f.get("gir_cfg_blocks") {
+            Some(x) => x,
+            None => {
+                return Err(IrError::Unknown(format!(
+                    "flow {} missing Slice 92 gir_cfg_blocks block-level CFG (K3 0 UNKNOWN)",
+                    name
+                )));
+            }
+        };
+        let gir_cfg_blocks = parse_gir_cfg_blocks(&name, cfg_val)?;
         flows.push(NativeFlow {
             name,
             params,
             secret_params,
             body,
+            gir_cfg_blocks,
         });
     }
     Ok(NativeModule {
@@ -508,6 +540,7 @@ pub fn canonical_module_sha256(module: &NativeModule) -> String {
             push_framed_str(&mut h, sp);
         }
         hash_block(&mut h, &f.body);
+        hash_gir_cfg_blocks(&mut h, &f.gir_cfg_blocks);
     }
     let digest = h.finalize();
     let mut out = String::with_capacity(64);
@@ -681,6 +714,12 @@ pub fn validate_module(module: &NativeModule) -> Result<ValidatedModule, IrError
                 returns_ct_verdict: any_tainted_return && all_tainted_returns_ct_verdict,
             },
         );
+    }
+
+    // Pass 4 (Slice 94): independent Rust verification of Slice 92 block-level GIR v2 CFG guards.
+    for flow in &module.flows {
+        let taint = &flow_taint[&flow.name];
+        validate_flow_cfg_guards(flow, taint)?;
     }
 
     let canonical_sha = canonical_module_sha256(module);
@@ -1105,5 +1144,327 @@ fn validate_block_taint(
             }
         }
     }
+    Ok(())
+}
+
+fn parse_opt_i32(v: &Value, field: &str) -> Result<Option<i32>, IrError> {
+    match v.get(field) {
+        None | Some(Value::Null) => Ok(None),
+        Some(x) => {
+            let n = x
+                .as_i64()
+                .ok_or_else(|| IrError::Deny(format!("CFG terminator field {} must be integer", field)))?;
+            let iv = i32::try_from(n)
+                .map_err(|_| IrError::Deny(format!("CFG terminator field {} out of i32 range", field)))?;
+            Ok(Some(iv))
+        }
+    }
+}
+
+fn parse_gir_cfg_blocks(flow_name: &str, v: &Value) -> Result<Vec<GirCfgBlock>, IrError> {
+    let arr = v.as_array().ok_or_else(|| {
+        IrError::Deny(format!("flow {} gir_cfg_blocks must be an array", flow_name))
+    })?;
+    if arr.is_empty() || arr.len() > MAX_CFG_BLOCKS {
+        return Err(IrError::Deny(format!(
+            "flow {} gir_cfg_blocks length out of bounds: {}",
+            flow_name,
+            arr.len()
+        )));
+    }
+    let mut blocks = Vec::with_capacity(arr.len());
+    for b in arr {
+        let id = req_i32(b, "id")?;
+        let ops_arr = b.get("ops").and_then(|x| x.as_array()).ok_or_else(|| {
+            IrError::Deny(format!("flow {} CFG block {} missing ops array", flow_name, id))
+        })?;
+        if ops_arr.len() > MAX_CFG_OPS_PER_BLOCK {
+            return Err(IrError::Deny(format!(
+                "flow {} CFG block {} ops count exceeds max {}",
+                flow_name, id, MAX_CFG_OPS_PER_BLOCK
+            )));
+        }
+        let mut ops = Vec::with_capacity(ops_arr.len());
+        for op in ops_arr {
+            let s = op.as_str().ok_or_else(|| {
+                IrError::Deny(format!("flow {} CFG block {} has non-string op", flow_name, id))
+            })?;
+            ops.push(s.to_string());
+        }
+        let term = b.get("terminator").ok_or_else(|| {
+            IrError::Deny(format!("flow {} CFG block {} missing terminator", flow_name, id))
+        })?;
+        let kind = req_str(term, "kind")?;
+        let valid_kind = matches!(
+            kind.as_str(),
+            "return"
+                | "withhold"
+                | "deny"
+                | "trap"
+                | "budget_stop"
+                | "thermal_stop"
+                | "jump"
+                | "branch"
+                | "match"
+                | "conditional_trap"
+        );
+        if !valid_kind {
+            return Err(IrError::Deny(format!(
+                "flow {} CFG block {} unsupported terminator kind: {}",
+                flow_name, id, kind
+            )));
+        }
+        let target = parse_opt_i32(term, "target")?;
+        let then_target = parse_opt_i32(term, "then_target")?;
+        let else_target = parse_opt_i32(term, "else_target")?;
+        let mut targets = Vec::new();
+        if let Some(t_arr) = term.get("targets").and_then(|x| x.as_array()) {
+            for t in t_arr {
+                let n = t.as_i64().and_then(|x| i32::try_from(x).ok()).ok_or_else(|| {
+                    IrError::Deny(format!("flow {} CFG block {} targets must be i32", flow_name, id))
+                })?;
+                targets.push(n);
+            }
+        }
+        let secret_condition = term
+            .get("secret_condition")
+            .and_then(|x| x.as_bool())
+            .unwrap_or(false);
+        blocks.push(GirCfgBlock {
+            id,
+            ops,
+            terminator: GirCfgTerminator {
+                kind,
+                target,
+                then_target,
+                else_target,
+                targets,
+                secret_condition,
+            },
+        });
+    }
+    Ok(blocks)
+}
+
+fn hash_gir_cfg_blocks(h: &mut Sha256, blocks: &[GirCfgBlock]) {
+    push_framed_str(h, "gir_cfg_blocks.v1");
+    push_framed_u32(h, blocks.len() as u32);
+    for b in blocks {
+        push_framed_i32(h, b.id);
+        push_framed_u32(h, b.ops.len() as u32);
+        for op in &b.ops {
+            push_framed_str(h, op);
+        }
+        push_framed_str(h, &b.terminator.kind);
+        push_framed_i32(h, b.terminator.target.unwrap_or(-1));
+        push_framed_i32(h, b.terminator.then_target.unwrap_or(-1));
+        push_framed_i32(h, b.terminator.else_target.unwrap_or(-1));
+        push_framed_u32(h, b.terminator.targets.len() as u32);
+        for &t in &b.terminator.targets {
+            push_framed_i32(h, t);
+        }
+        push_framed_u32(h, if b.terminator.secret_condition { 1 } else { 0 });
+    }
+}
+
+fn cfg_successors(term: &GirCfgTerminator) -> Result<Vec<i32>, IrError> {
+    match term.kind.as_str() {
+        "jump" | "conditional_trap" => {
+            let t = term.target.ok_or_else(|| {
+                IrError::Deny(format!("CFG terminator {} missing target", term.kind))
+            })?;
+            Ok(vec![t])
+        }
+        "branch" => {
+            let tt = term
+                .then_target
+                .ok_or_else(|| IrError::Deny("CFG branch missing then_target".to_string()))?;
+            let et = term
+                .else_target
+                .ok_or_else(|| IrError::Deny("CFG branch missing else_target".to_string()))?;
+            Ok(vec![tt, et])
+        }
+        "match" => {
+            if term.targets.is_empty() {
+                return Err(IrError::Deny("CFG match missing targets".to_string()));
+            }
+            Ok(term.targets.clone())
+        }
+        _ => Ok(Vec::new()),
+    }
+}
+
+fn is_cfg_exit_kind(kind: &str) -> bool {
+    matches!(
+        kind,
+        "return" | "withhold" | "deny" | "trap" | "budget_stop" | "thermal_stop"
+    )
+}
+
+fn is_cfg_secret_op(op: &str) -> bool {
+    matches!(op, "gir.secret_load" | "gir.secret_alloc" | "gir.secret_copy")
+}
+
+fn has_cycle_without_guard(
+    start: i32,
+    adj: &BTreeMap<i32, Vec<i32>>,
+    guarded: &BTreeSet<i32>,
+    color: &mut BTreeMap<i32, u8>,
+) -> bool {
+    if guarded.contains(&start) {
+        return false;
+    }
+    match color.get(&start).copied().unwrap_or(0) {
+        1 => return true,
+        2 => return false,
+        _ => {}
+    }
+    color.insert(start, 1);
+    if let Some(succs) = adj.get(&start) {
+        for &s in succs {
+            if has_cycle_without_guard(s, adj, guarded, color) {
+                return true;
+            }
+        }
+    }
+    color.insert(start, 2);
+    false
+}
+
+fn validate_flow_cfg_guards(flow: &NativeFlow, taint: &FlowTaintInfo) -> Result<(), IrError> {
+    if flow.gir_cfg_blocks.is_empty() {
+        return Err(IrError::Deny(format!(
+            "flow {} has empty gir_cfg_blocks",
+            flow.name
+        )));
+    }
+    let mut block_map: BTreeMap<i32, &GirCfgBlock> = BTreeMap::new();
+    for b in &flow.gir_cfg_blocks {
+        if block_map.insert(b.id, b).is_some() {
+            return Err(IrError::Deny(format!(
+                "flow {} has duplicate CFG block id {}",
+                flow.name, b.id
+            )));
+        }
+    }
+    let entry_id = flow.gir_cfg_blocks[0].id;
+    let mut adj: BTreeMap<i32, Vec<i32>> = BTreeMap::new();
+    for b in &flow.gir_cfg_blocks {
+        let succs = cfg_successors(&b.terminator)?;
+        for &s in &succs {
+            if !block_map.contains_key(&s) {
+                return Err(IrError::Deny(format!(
+                    "flow {} CFG block {} targets missing block {}",
+                    flow.name, b.id, s
+                )));
+            }
+        }
+        adj.insert(b.id, succs);
+    }
+
+    // BFS reachability from entry block.
+    let mut reachable: BTreeSet<i32> = BTreeSet::new();
+    let mut queue: Vec<i32> = vec![entry_id];
+    reachable.insert(entry_id);
+    while let Some(cur) = queue.pop() {
+        if let Some(succs) = adj.get(&cur) {
+            for &s in succs {
+                if reachable.insert(s) {
+                    queue.push(s);
+                }
+            }
+        }
+    }
+
+    // 1. Entry block must execute both gir.fuel_check and gir.thermal_check.
+    let entry_blk = block_map[&entry_id];
+    if !entry_blk.ops.iter().any(|op| op == "gir.fuel_check") {
+        return Err(IrError::Deny(format!(
+            "flow {} entry CFG block {} missing gir.fuel_check",
+            flow.name, entry_id
+        )));
+    }
+    if !entry_blk.ops.iter().any(|op| op == "gir.thermal_check") {
+        return Err(IrError::Deny(format!(
+            "flow {} entry CFG block {} missing gir.thermal_check",
+            flow.name, entry_id
+        )));
+    }
+
+    // 2. Collect guard sets and check constant-time secret branches on reachable blocks.
+    let mut fuel_blocks: BTreeSet<i32> = BTreeSet::new();
+    let mut thermal_blocks: BTreeSet<i32> = BTreeSet::new();
+    let mut any_cfg_secret_op = false;
+    for &bid in &reachable {
+        let b = block_map[&bid];
+        if b.ops.iter().any(|op| op == "gir.fuel_check") {
+            fuel_blocks.insert(bid);
+        }
+        if b.ops.iter().any(|op| op == "gir.thermal_check") {
+            thermal_blocks.insert(bid);
+        }
+        if b.ops.iter().any(|op| is_cfg_secret_op(op)) {
+            any_cfg_secret_op = true;
+        }
+        if b.terminator.secret_condition {
+            return Err(IrError::Deny(format!(
+                "flow {} CFG block {} has secret-dependent branch/trap refused",
+                flow.name, bid
+            )));
+        }
+    }
+
+    // 3. Every reachable loop cycle must contain gir.fuel_check and gir.thermal_check.
+    let mut fuel_color: BTreeMap<i32, u8> = BTreeMap::new();
+    for &bid in &reachable {
+        if has_cycle_without_guard(bid, &adj, &fuel_blocks, &mut fuel_color) {
+            return Err(IrError::Deny(format!(
+                "flow {} contains reachable loop cycle without gir.fuel_check",
+                flow.name
+            )));
+        }
+    }
+    let mut thermal_color: BTreeMap<i32, u8> = BTreeMap::new();
+    for &bid in &reachable {
+        if has_cycle_without_guard(bid, &adj, &thermal_blocks, &mut thermal_color) {
+            return Err(IrError::Deny(format!(
+                "flow {} contains reachable loop cycle without gir.thermal_check",
+                flow.name
+            )));
+        }
+    }
+
+    // 4. All-exit secret erasure (gir.scrub) with reload-after-scrub refusal.
+    if taint.has_secrets || any_cfg_secret_op {
+        let mut visited: BTreeSet<(i32, bool)> = BTreeSet::new();
+        let mut worklist: Vec<(i32, bool)> = vec![(entry_id, taint.has_secrets)];
+        visited.insert((entry_id, taint.has_secrets));
+        while let Some((bid, mut unscrubbed)) = worklist.pop() {
+            let b = block_map[&bid];
+            for op in &b.ops {
+                if is_cfg_secret_op(op) {
+                    unscrubbed = true;
+                } else if op == "gir.scrub" {
+                    unscrubbed = false;
+                }
+            }
+            if is_cfg_exit_kind(&b.terminator.kind) || b.terminator.kind == "conditional_trap" {
+                if unscrubbed {
+                    return Err(IrError::Deny(format!(
+                        "flow {} reachable exit CFG block {} ({}) lacks gir.scrub secret erasure",
+                        flow.name, bid, b.terminator.kind
+                    )));
+                }
+            }
+            if let Some(succs) = adj.get(&bid) {
+                for &s in succs {
+                    if visited.insert((s, unscrubbed)) {
+                        worklist.push((s, unscrubbed));
+                    }
+                }
+            }
+        }
+    }
+
     Ok(())
 }
