@@ -120,4 +120,30 @@
   )
   (export "certificateServiceLoadK3" (func $certificateServiceLoadK3))
 
+  ;; pure flow: certificateServiceRouteK3
+  (func $certificateServiceRouteK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (local.get $p1) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "certificateServiceRouteK3" (func $certificateServiceRouteK3))
+
 )

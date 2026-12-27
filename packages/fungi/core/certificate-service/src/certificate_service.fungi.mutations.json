@@ -1728,6 +1728,175 @@
           "expected": 0
         }
       ]
+    },
+    {
+      "id": "certificateServiceRouteK3",
+      "source": "certificate_service.fungi",
+      "requireAllClasses": false,
+      "mutants": [
+        {
+          "id": "M21",
+          "claim": "certificateServiceRouteK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRouteK3(configured: Int, protectedTransport: Int) -> Int\ncontract {\n  intent { \"Route certificate requests only through a configured authenticated protected certificate service.\" }\n  effects {}\n}\n{\n  if configured == 0 { return -1 }\n  if configured != 1 { return 0 }\n  if protectedTransport == 0 { return -1 }\n  if protectedTransport != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRouteK3(configured: Int, protectedTransport: Int) -> Int\ncontract {\n  intent { \"Route certificate requests only through a configured authenticated protected certificate service.\" }\n  effects {}\n}\n{\n  if configured == 0 { return 1 }\n  if configured != 1 { return 0 }\n  if protectedTransport == 0 { return -1 }\n  if protectedTransport != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M22",
+          "claim": "certificateServiceRouteK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRouteK3(configured: Int, protectedTransport: Int) -> Int\ncontract {\n  intent { \"Route certificate requests only through a configured authenticated protected certificate service.\" }\n  effects {}\n}\n{\n  if configured == 0 { return -1 }\n  if configured != 1 { return 0 }\n  if protectedTransport == 0 { return -1 }\n  if protectedTransport != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRouteK3(configured: Int, protectedTransport: Int) -> Int\ncontract {\n  intent { \"Route certificate requests only through a configured authenticated protected certificate service.\" }\n  effects {}\n}\n{\n  if configured == 0 { return -1 }\n  if configured != 1 { return 1 }\n  if protectedTransport == 0 { return -1 }\n  if protectedTransport != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "certificateServiceRouteK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRouteK3(configured: Int, protectedTransport: Int) -> Int\ncontract {\n  intent { \"Route certificate requests only through a configured authenticated protected certificate service.\" }\n  effects {}\n}\n{\n  if configured == 0 { return -1 }\n  if configured != 1 { return 0 }\n  if protectedTransport == 0 { return -1 }\n  if protectedTransport != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRouteK3(configured: Int, protectedTransport: Int) -> Int\ncontract {\n  intent { \"Route certificate requests only through a configured authenticated protected certificate service.\" }\n  effects {}\n}\n{\n  if configured == 0 { return -1 }\n  if configured != 1 { return 0 }\n  if protectedTransport == 0 { return 1 }\n  if protectedTransport != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "certificateServiceRouteK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow certificateServiceRouteK3(configured: Int, protectedTransport: Int) -> Int\ncontract {\n  intent { \"Route certificate requests only through a configured authenticated protected certificate service.\" }\n  effects {}\n}\n{\n  if configured == 0 { return -1 }\n  if configured != 1 { return 0 }\n  if protectedTransport == 0 { return -1 }\n  if protectedTransport != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow certificateServiceRouteK3(configured: Int, protectedTransport: Int) -> Int\ncontract {\n  intent { \"Route certificate requests only through a configured authenticated protected certificate service.\" }\n  effects {}\n}\n{\n  if configured == 0 { return -1 }\n  if configured != 1 { return 0 }\n  if protectedTransport == 0 { return -1 }\n  if protectedTransport != 1 { return 1 }\n  return 1\n}\n"
+        }
+      ],
+      "tests": [
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "certificateServiceRouteK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 0
+        }
+      ]
     }
   ]
 }

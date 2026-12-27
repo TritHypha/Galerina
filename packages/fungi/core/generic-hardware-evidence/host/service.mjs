@@ -47,13 +47,30 @@ export function createSensorService({ hardware, authority, issuer, now = () => D
     keys.set(device.id, entry);
     return entry;
   }
-  for (const d of devices) enroll(d);
+  const asynchronous = issuer?.asynchronous === true;
+  async function enrollAsync(device) {
+    retire(device.id);
+    const pair = generateSensorKey();
+    let certificate;
+    let reason;
+    try { certificate = await issuer.issue(pair.publicKey, device); }
+    catch (e) { reason = String(e?.message || e); }
+    if (closed) throw new Error("sensor service is closed");
+    const entry = { pair, certificate, reason };
+    keys.set(device.id, entry);
+    return entry;
+  }
+  for (const d of devices) {
+    if (asynchronous) {
+      keys.set(d.id, { certificate: undefined, reason: "certificate has not been requested" });
+    } else enroll(d);
+  }
 
   async function sample(device) {
     const start = monotonic();
     let entry = keys.get(device.id);
     if (!entry) throw new Error("sensor service is closed");
-    if (issuer && (!entry.certificate || now() >= entry.certificate.body.notAfter ||
+    if (issuer && !asynchronous && (!entry.certificate || now() >= entry.certificate.body.notAfter ||
         authority.verifyCertificate(entry.certificate, { deviceId: device.id, kind: device.kind }) !== 1)) {
       // A locally revoked certificate must not be silently replaced by a new
       // certificate. Renewal is allowed only after normal expiry or when the
@@ -102,6 +119,18 @@ export function createSensorService({ hardware, authority, issuer, now = () => D
         if (!selected.length || (scope === "combined" &&
             (!selected.some(d => d.kind === "cpu") || !selected.some(d => d.kind === "gpu")))) {
           return Object.freeze({ verdict: 0, reason: "required hardware was not discovered", devices: [] });
+        }
+        // Obtain remote certificates before reading any sensor so that
+        // protected-storage latency does not age the sensor evidence.
+        if (asynchronous) {
+          for (const d of selected) {
+            const entry = keys.get(d.id);
+            if (!entry) throw new Error("sensor service is closed");
+            if (!entry.certificate || now() >= entry.certificate.body.notAfter ||
+                authority.verifyCertificate(entry.certificate, { deviceId: d.id, kind: d.kind }) !== 1) {
+              if (!entry.certificate || authority.canRenew(entry.certificate)) await enrollAsync(d);
+            }
+          }
         }
         const results = [];
         for (const d of selected) {

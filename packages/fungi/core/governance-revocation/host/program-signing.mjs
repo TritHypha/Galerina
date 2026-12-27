@@ -1,11 +1,10 @@
 // Automatic program signing through the delegated certificate service.
 // Developers never receive or manage the issuer's private key.
 import fs from "node:fs";
-import net from "node:net";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
-import { createHash, createPrivateKey, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
+import { createHash, createPublicKey, generateKeyPairSync, sign, verify } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import {
   PROGRAM_POLICY_FILE, createProgramCertificateAuthority, programManifestDigest,
@@ -46,106 +45,19 @@ export function programServiceEndpoint(root) {
   return path.join(os.tmpdir(), "galerina-program-" + id + ".sock");
 }
 
-function readMessages(socket, onMessage) {
-  let data = Buffer.alloc(0);
-  let done = false;
-  socket.on("data", chunk => {
-    if (done) return;
-    data = Buffer.concat([data, chunk]);
-    if (data.length > LIMIT) {
-      done = true;
-      socket.destroy(new Error("program certificate message is too large"));
-      return;
-    }
-    const end = data.indexOf(10);
-    if (end >= 0) {
-      done = true;
-      try {
-        if (end !== data.length - 1) throw new Error("unexpected program certificate data");
-        onMessage(JSON.parse(data.subarray(0, end).toString("utf8")));
-      } catch (e) {
-        socket.destroy(e);
-      }
-    }
-  });
-}
-
-export async function startProgramCertificateServer({ root, issuerPrivateKey }) {
-  const authority = createProgramCertificateAuthority({ root });
-  const issuer = authority.openIssuer(issuerPrivateKey);
-  recordProgramDelegation(root);
-  const endpoint = programServiceEndpoint(root);
-  const server = net.createServer(socket => {
-    socket.setTimeout(5000, () => socket.destroy());
-    socket.on("error", () => {});
-    readMessages(socket, request => {
-      try {
-        if (!request || typeof request !== "object" || Array.isArray(request) ||
-            Object.keys(request).sort().join(",") !== "manifestDigest,publicKey") {
-          throw new Error("invalid program certificate request");
-        }
-        const certificate = issuer.issue(request.publicKey, request.manifestDigest);
-        socket.end(JSON.stringify({ ok: true, certificate }) + "\n");
-      } catch (e) {
-        socket.end(JSON.stringify({ ok: false, error: String(e?.message || e) }) + "\n");
-      }
-    });
-  });
-  await new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(endpoint, () => {
-      server.removeListener("error", reject);
-      resolve();
-    });
-  });
-  if (process.platform !== "win32") fs.chmodSync(endpoint, 0o600);
-  return server;
+// The former unauthenticated service is permanently disabled.
+export async function startProgramCertificateServer() {
+  const { LEGACY_PROGRAM_SERVICE_DISABLED } = await import("../../certificate-service/host/client.mjs");
+  throw new Error(LEGACY_PROGRAM_SERVICE_DISABLED);
 }
 
 async function requestCertificate(root, request) {
-  const directory = process.env.GALERINA_CERTIFICATE_SERVICE_DIR;
-  const caller = process.env.GALERINA_CERTIFICATE_CALLER;
-  const callerDirectory = process.env.GALERINA_CERTIFICATE_CALLER_DIR;
-  if (directory !== undefined || caller !== undefined || callerDirectory !== undefined) {
-    if (!directory || !caller || !callerDirectory) {
-      throw new Error("protected certificate service configuration is incomplete");
-    }
-    const service = await import("../../certificate-service/host/index.mjs");
-    const callerPrivateKey = await service.loadCallerKey({ directory: callerDirectory, caller });
-    const result = await service.requestCertificateService({
-      root, directory, caller, callerPrivateKey,
-      purpose: "program-certificates.issue", payload: request,
-    });
-    return result.certificate;
-  }
-  return requestLegacyCertificate(root, request);
-}
-
-function requestLegacyCertificate(root, request) {
-  return new Promise((resolve, reject) => {
-    const socket = net.createConnection(programServiceEndpoint(root));
-    let settled = false;
-    const fail = e => {
-      if (settled) return;
-      settled = true;
-      socket.destroy();
-      reject(e);
-    };
-    socket.setTimeout(5000, () => fail(new Error("program certificate service timed out")));
-    socket.on("error", e => fail(new Error("program certificate service unavailable: " + e.message)));
-    socket.on("close", () => fail(new Error("program certificate service closed without a certificate")));
-    socket.on("connect", () => socket.write(JSON.stringify(request) + "\n"));
-    readMessages(socket, response => {
-      if (settled) return;
-      if (!response || response.ok !== true) {
-        fail(new Error("program certificate service refused: " + String(response?.error ?? "invalid response")));
-        return;
-      }
-      settled = true;
-      socket.end();
-      resolve(response.certificate);
-    });
+  const client = await import("../../certificate-service/host/client.mjs");
+  const connection = client.resolveCertificateConnection("program");
+  const result = await client.requestProtectedCertificate({
+    root, purpose: "program", payload: request, connection,
   });
+  return result.certificate;
 }
 
 function authorityVerdict(production, authority, revoked = 0) {
@@ -588,21 +500,10 @@ if (import.meta.main) {
         issuedAt: new Date().toISOString(),
       });
       console.log(JSON.stringify({ destination: PROGRAM_POLICY_FILE, signatureDomain: "galerina.program-certificate-policy.sig.v1", unsignedPolicy: draft }, null, 2));
-    } else if (args.length === 1 && args[0] === "serve") {
-      // The protected service manager supplies the delegated issuer key on stdin.
-      const chunks = [];
-      let size = 0;
-      for await (const chunk of process.stdin) {
-        size += chunk.length;
-        if (size > LIMIT) throw new Error("issuer input is too large");
-        chunks.push(chunk);
-      }
-      const key = createPrivateKey(Buffer.concat(chunks));
-      const server = await startProgramCertificateServer({ root: process.cwd(), issuerPrivateKey: key });
-      console.error("Galerina program certificate service is listening.");
-      for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => server.close());
+    } else if (args[0] === "serve") {
+      await startProgramCertificateServer();
     } else {
-      throw new Error("usage: program-signing.mjs draft-policy <issuer.pub.pem> <development|production> | serve");
+      throw new Error("usage: program-signing.mjs draft-policy <issuer.pub.pem> <development|production>. To serve certificates, use packages/fungi/core/certificate-service/host/cli.mjs serve");
     }
   } catch (e) {
     console.error(String(e?.message || e));

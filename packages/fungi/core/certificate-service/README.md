@@ -38,6 +38,50 @@ The default local endpoint is private to that account. Sharing it across
 different accounts requires an administrator-provided operating-system access
 configuration and is not enabled automatically.
 
+## Automatic connections for the same account
+
+Slice 81 connects the CLI's delegated program signing and both production
+hardware evidence entry points to this protected service. Developers using the
+same operating-system account do not need to configure a connection.
+
+The administrator can initialize, provision, and start the default service
+without specifying directories:
+
+```sh
+node packages/fungi/core/certificate-service/host/cli.mjs init --root .
+node packages/fungi/core/certificate-service/host/cli.mjs provision --root .
+node packages/fungi/core/certificate-service/host/cli.mjs serve --root .
+```
+
+The default directory is `.galerina-cs` in the account home reported by the
+operating system. Its protected `s` subdirectory holds the service, and its
+protected `c` subdirectory holds caller keys. Complete the combined offline
+approval and install the first fresh revocation list as described below before
+requesting certificates.
+
+When the default service starts, it creates and registers two separate protected
+caller keys: `local-program`, permitted only to request program certificates,
+and `local-hardware`, permitted only to request hardware certificates.
+Revocation renewal is not granted automatically. Restarting the service reuses
+these keys, preserves disabled callers, and refuses to replace missing keys.
+Every request still signs a fresh service challenge.
+
+Explicit connections remain optional. Save one with:
+
+```sh
+node packages/fungi/core/certificate-service/host/cli.mjs connect --root . --purpose program --state D:/galerina-cs --caller-state D:/galerina-caller --caller developer
+```
+
+Use `--purpose hardware` or `--purpose revocation` for the other purposes.
+Program signing also accepts the three environment variables listed in step 9.
+Hardware production connections ignore those environment variables. An explicit
+connection that fails, is incomplete, or conflicts with another explicit setting
+refuses the request; it does not switch to the default connection.
+
+The older unauthenticated `program-signing.mjs serve` command and
+`startProgramCertificateServer()` are disabled. Both direct users to this
+service. No client falls back to the older service.
+
 ## Remaining activation steps
 
 Nothing in this change creates production keys, signs governance files, changes
@@ -126,8 +170,8 @@ the local socket, such as `/home/<service-user>/galerina-cs`.
    ```
 
    Installing it as a persistent operating-system service is a separate
-   administrator decision. Do not run the older unauthenticated
-   `program-signing.mjs serve` alongside it.
+   administrator decision. Stop any previously started unauthenticated
+   `program-signing.mjs serve` process; that older entry point is now disabled.
 
 8. Request the first revocation list using a caller permitted to renew
    revocations. Create `D:/galerina-approval/renew.json` containing `{}`:
@@ -140,15 +184,17 @@ the local socket, such as `/home/<service-user>/galerina-cs`.
    Hardware and program certificate requests require this fresh version 2 list.
    The service returns signed lists without changing governance files itself.
 
-9. Configure developer builds to use the authenticated service by setting these
-   non-secret environment variables:
+9. Developers on the same account connect automatically to the default service.
+   For a custom service, optionally save an explicit connection with `connect`,
+   or configure developer builds by setting these non-secret environment variables:
 
    - `GALERINA_CERTIFICATE_SERVICE_DIR=D:/galerina-cs`
    - `GALERINA_CERTIFICATE_CALLER_DIR=D:/galerina-caller`
    - `GALERINA_CERTIFICATE_CALLER=developer`
 
    If any of these is set, incomplete configuration or service failure refuses
-   signing; the client does not fall back to the older program service.
+   signing; the client does not fall back to the older program service or to
+   another protected connection.
 
 Before the delegations expire, repeat the combined approval. Existing
 individually signed delegations remain supported. To revoke a renewal issuer,
@@ -160,6 +206,6 @@ use the independent root denial procedure in
 ```sh
 node packages/fungi/core/certificate-service/wasm/build-wasm.mjs
 node galerina.mjs check packages/fungi/core/certificate-service/src/certificate_service.fungi --strict-types --strict-governance
-node --test --test-concurrency=1 packages/fungi/core/certificate-service/tests/certificate-service.test.mjs
+node --test --test-concurrency=1 packages/fungi/core/certificate-service/tests/certificate-service.test.mjs packages/fungi/core/certificate-service/tests/protected-routing.test.mjs
 node galerina.mjs test packages/fungi/core/certificate-service/src/certificate_service.fungi --mutations
 ```

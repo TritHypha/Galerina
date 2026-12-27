@@ -162,12 +162,18 @@ This is a one-time setup by the administrator. The root private keys stay offlin
    `{"schema":"galerina-program-certificate-required/v1"}`, and commit both files.
    The project or the CLI installation must also contain the pinned trust anchor,
    the root public keys, and a signed `governance/revocations.json`.
-4. Configure the protected service manager to start the following command in the
-   same directory and to supply the issuer private key on standard input:
+4. Start the protected certificate service in the same directory:
 
    ```sh
-   node /path/to/Galerina/packages/fungi/core/governance-revocation/host/program-signing.mjs serve
+   node /path/to/Galerina/packages/fungi/core/certificate-service/host/cli.mjs serve --root .
    ```
+
+   The issuer key must already be stored by that service. See
+   [the protected certificate service](../certificate-service/README.md) for
+   setup and combined approval. Developers on the same account connect
+   automatically through authenticated default callers.
+   The older `program-signing.mjs serve` command is disabled, and clients never
+   fall back to it.
 
 A project with its own `governance/` directory uses that directory. A project
 without one uses the CLI installation's public trust files when that installation

@@ -7,6 +7,7 @@ import { discoverHardware, discoverHardwareAsync, createHwinfoAdapter } from "./
 import { createWindowsHwinfoReader } from "./hwinfo-windows.mjs";
 import { createCertificateAuthority, draftCertificatePolicy, DELEGATION_FILE } from "./certificates.mjs";
 import { createSensorService } from "./service.mjs";
+import { productionHardwareIssuer } from "../../certificate-service/host/client.mjs";
 
 const repository = fileURLToPath(new URL("../../../../../", import.meta.url));
 const authority = createCertificateAuthority({ root: repository });
@@ -15,11 +16,13 @@ export function certificateStatus() {
   return authority.status();
 }
 
-// No production issuer custody has been provisioned. Do not generate an issuer,
-// read developer environment files, or accept trust from arguments or environment.
+// Request certificates only from the authenticated protected service.
+// Do not generate an issuer, read developer environment files, or accept trust
+// from arguments or environment.
 export function startHardwareEvidenceService() {
   if (arguments.length !== 0) throw new Error("production hardware service accepts no overrides");
-  return createSensorService({ hardware: discoverHardware(), authority });
+  return createSensorService({ hardware: discoverHardware(), authority,
+    issuer: productionHardwareIssuer(repository, authority) });
 }
 
 export function discoverProductionHardware() {
@@ -29,7 +32,7 @@ export function discoverProductionHardware() {
 }
 
 // Live discovery, including read-only Windows HWiNFO capture.
-// This still supplies no issuer: production admission remains fail-closed.
+// Production admission remains fail-closed without a dedicated root delegation.
 export async function startLiveHardwareEvidenceService() {
   if (arguments.length !== 0) throw new Error("production hardware service accepts no overrides");
   const reader = process.platform === "win32" ? createWindowsHwinfoReader() : undefined;
@@ -37,7 +40,8 @@ export async function startLiveHardwareEvidenceService() {
     const hardware = reader
       ? await discoverHardwareAsync({ hwinfo: createHwinfoAdapter({ snapshot: () => reader.snapshot() }) })
       : discoverHardware();
-    return createSensorService({ hardware, authority, onClose: () => reader?.close() });
+    return createSensorService({ hardware, authority,
+      issuer: productionHardwareIssuer(repository, authority), onClose: () => reader?.close() });
   } catch (e) {
     reader?.close();
     throw e;

@@ -420,6 +420,7 @@ export function createCertificateServiceManager({ root, directory, storage }) {
 
   return Object.freeze({
     root, directory: dir, binding, provision, publicKeys, registerCaller, disableCaller,
+    callers: () => structuredClone(readCallers(dir)),
     handle, draftApproval,
   });
 }

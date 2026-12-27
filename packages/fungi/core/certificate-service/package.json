@@ -10,6 +10,6 @@
   "scripts": {
     "build:wasm": "node wasm/build-wasm.mjs --write",
     "verify:wasm": "node wasm/build-wasm.mjs",
-    "test": "node --test --test-concurrency=1 tests/certificate-service.test.mjs"
+    "test": "node --test --test-concurrency=1 tests/certificate-service.test.mjs tests/protected-routing.test.mjs"
   }
 }

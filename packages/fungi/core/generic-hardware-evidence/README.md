@@ -97,8 +97,11 @@ To activate a future deployment:
    using both offline root algorithms. The signed document is the same policy
    plus `rootSignature`, stored at
    `packages/fungi/core/generic-hardware-evidence/certificate-policy.json`.
-4. Connect the protected issuer and qualify the sensor providers before relying
-   on the generic service for execution dispatch.
+4. Start the [protected certificate service](../certificate-service/README.md).
+   Both production hardware entry points then request certificates automatically
+   from its authenticated default endpoint, or from an explicitly saved hardware
+   connection. Certificates are obtained before sensors are read. Qualify the
+   sensor providers before relying on the generic service for execution dispatch.
 
 Run `node packages/fungi/core/generic-hardware-evidence/host/index.mjs status`
 to inspect discovery and certificate status.

@@ -49,3 +49,16 @@ contract {
   if bound != 1 { return 0 }
   return 1
 }
+
+pure flow certificateServiceRouteK3(configured: Int, protectedTransport: Int) -> Int
+contract {
+  intent { "Route certificate requests only through a configured authenticated protected certificate service." }
+  effects {}
+}
+{
+  if configured == 0 { return -1 }
+  if configured != 1 { return 0 }
+  if protectedTransport == 0 { return -1 }
+  if protectedTransport != 1 { return 0 }
+  return 1
+}

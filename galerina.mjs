@@ -2837,20 +2837,10 @@ Baseline comparison (governance-cost):
       // Dual output (galerina-cbor-manifest-spec.md):
       //   .lmanifest      = Binary CBOR (RFC 8949) — signing target, DSS.wasm parses this
       //   .lmanifest.json = Pretty JSON — human inspection only
-      const roundTripOk = verifyManifestRoundTrip(manifest);
-      if (roundTripOk) {
-        const cborBytes = serializeManifestCBOR(manifest);
-        writeFileSync(`${outDir}/${name}.lmanifest`, Buffer.from(cborBytes));
-        console.log(`   ${outDir}/${name}.lmanifest      (CBOR ${cborBytes.length}B — round-trip ✅)`);
-      } else {
-        // Safety fallback: CBOR round-trip failed, use canonical JSON
-        writeFileSync(`${outDir}/${name}.lmanifest`, serializeManifest(manifest));
-        console.log(`   ${outDir}/${name}.lmanifest      (JSON fallback — CBOR round-trip failed)`);
-      }
-      const manifestJsonPath = `${outDir}/${name}.lmanifest.json`;
+      // Keep the compiler's unsigned draft in memory. Only a successfully signed
+      // manifest may be written, in every profile.
+      const manifestJsonPath = outDir + "/" + name + ".lmanifest.json";
       const manifestJson = prettyManifest(manifest);
-      writeFileSync(manifestJsonPath, manifestJson);
-      console.log(`   ${outDir}/${name}.lmanifest.json (human-readable)`);
 
       // ── Real manifest signing (#108) — ZERO-TOUCH key lifecycle ──────────────
       // Stage A: Ed25519 (Node.js native crypto). Stage B: ML-DSA-65 (FIPS 204).
@@ -3159,6 +3149,34 @@ Baseline comparison (governance-cost):
           console.error("❌ Manifest signing failed (fail-closed): " + err.message);
           process.exit(1);
         }
+      }
+
+      // Refuse to report a successful build unless both published manifests
+      // contain a real signature rather than the compiler's placeholder.
+      try {
+        const publishedJson = JSON.parse(readFileSync(manifestJsonPath, "utf8"));
+        const publishedBytes = readFileSync(outDir + "/" + name + ".lmanifest");
+        const { decodeCBOR: decodePublished } = await import(
+          new URL("packages-ts/galerina-core-compiler/dist/manifest-generator.js", import.meta.url).href
+        );
+        let published;
+        try { published = decodePublished(new Uint8Array(publishedBytes)).value; }
+        catch { published = JSON.parse(publishedBytes.toString("utf8")); }
+        for (const item of [published, publishedJson]) {
+          const sig = item?.governanceSignature;
+          if (item?.sourceHash !== manifest.sourceHash || item?.generatedAt !== manifest.generatedAt) {
+            throw new Error("published manifest does not belong to this build");
+          }
+          if (!sig || typeof sig !== "object" || Array.isArray(sig) ||
+              typeof sig.signature !== "string" || sig.signature.length === 0 ||
+              sig.signature.startsWith("placeholder") ||
+              JSON.stringify(sig).includes("placeholder:sha256:")) {
+            throw new Error("manifest has no completed signature");
+          }
+        }
+      } catch (e) {
+        console.error("❌ FUNGI-KEY-010: refusing to publish an unsigned or placeholder manifest (" + e.message + ") — fail-closed.");
+        process.exit(1);
       }
 
       // governance-impact.json (#63) — security surface area artifact per build

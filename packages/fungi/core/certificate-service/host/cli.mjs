@@ -11,6 +11,10 @@ import {
   loadCallerKey, requestCertificateService, startCertificateService, writeServiceOutput,
 } from "./index.mjs";
 import { publicText } from "../../generic-hardware-evidence/host/certificates.mjs";
+import {
+  defaultCertificateConnection, initializeDefaultCertificateService, isDefaultCertificateService,
+  prepareDefaultCertificateCallers, saveCertificateConnection,
+} from "./client.mjs";
 
 const commands = {
   init: ["--state", "--root"],
@@ -22,6 +26,7 @@ const commands = {
   "draft-approval": ["--state", "--root", "--audience", "--days", "--out"],
   "approval-bytes": ["--root", "--draft", "--out"],
   "attach-approval": ["--root", "--draft", "--ed25519", "--mldsa", "--out-dir"],
+  connect: ["--root", "--purpose", "--state", "--caller-state", "--caller"],
   serve: ["--state", "--root"],
   request: ["--state", "--root", "--caller-state", "--caller", "--purpose", "--payload", "--out"],
 };
@@ -47,10 +52,13 @@ async function main(args) {
   const root = path.resolve(opts.root ?? ".");
   const read = name => JSON.parse(fs.readFileSync(need(name), "utf8"));
   const print = value => console.log(JSON.stringify(value, null, 2));
-  const manager = () => createCertificateServiceManager({ root, directory: need("state") });
+  const state = () => opts.state ?? defaultCertificateConnection("program").directory;
+  const manager = () => createCertificateServiceManager({ root, directory: state() });
 
   if (command === "init") {
-    print({ initialized: initializeProtectedDirectory(need("state"), root) });
+    print({ initialized: opts.state === undefined
+      ? initializeDefaultCertificateService(root)
+      : initializeProtectedDirectory(opts.state, root) });
   } else if (command === "provision") {
     print(await manager().provision(opts.purpose ?? "all"));
   } else if (command === "public") {
@@ -94,8 +102,20 @@ async function main(args) {
       writeServiceOutput(root, path.join(out, name + ".signed.json"), JSON.stringify(value.document, null, 2) + "\n");
     }
     print(Object.fromEntries(Object.entries(attached).map(([name, value]) => [path.join(out, name + ".signed.json"), value.destination])));
+  } else if (command === "connect") {
+    const purpose = need("purpose");
+    if (!["program", "hardware", "revocation"].includes(purpose)) throw new Error("unknown connection purpose");
+    const m = manager();
+    const saved = await saveCertificateConnection(purpose, {
+      directory: m.directory,
+      callerDirectory: path.resolve(need("caller-state")),
+      caller: need("caller"),
+    }, undefined, root);
+    print({ connected: purpose, ...saved });
   } else if (command === "serve") {
-    const service = await startCertificateService({ root, directory: need("state") });
+    const directory = state();
+    if (isDefaultCertificateService(directory)) await prepareDefaultCertificateCallers({ root });
+    const service = await startCertificateService({ root, directory });
     console.error("Galerina certificate service is listening.");
     for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => { void service.close(); });
   } else if (command === "request") {
@@ -104,7 +124,7 @@ async function main(args) {
     const caller = need("caller");
     const callerPrivateKey = await loadCallerKey({ directory: need("caller-state"), caller });
     const result = await requestCertificateService({
-      root, directory: need("state"), caller, callerPrivateKey,
+      root, directory: state(), caller, callerPrivateKey,
       purpose: need("purpose"), payload: read("payload"),
     });
     writeServiceOutput(root, out, JSON.stringify(result, null, 2) + "\n");

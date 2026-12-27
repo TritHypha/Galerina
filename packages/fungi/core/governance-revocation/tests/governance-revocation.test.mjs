@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
+import { createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { installSignedRevocations } from "../../../../../tests/support/signed-revocations.mjs";
 import { installMemorySigner, developmentReceipt } from "../../../../../tests/support/memory-signer.mjs";
@@ -15,8 +15,16 @@ import {
   assertSigningKeyBinding, assertManifestSigner, manifestAdmissionVerdict,
 } from "../host/index.mjs";
 import {
-  startProgramCertificateServer, delegatedGovernanceRoot, verifyDelegatedManifest,
+  startProgramCertificateServer, delegatedGovernanceRoot, verifyDelegatedManifest, recordProgramDelegation,
 } from "../host/program-signing.mjs";
+import {
+  createCertificateServiceManager, startCertificateService, PURPOSES,
+} from "../../certificate-service/host/index.mjs";
+import { initializeProtectedDirectory } from "../../certificate-service/host/storage.mjs";
+import { saveCertificateConnection } from "../../certificate-service/host/client.mjs";
+import { testStorageFactory } from "../../../../../tests/support/protected-certificate-storage.mjs";
+
+const certificateFixtures = new Map();
 import {
   createProgramCertificateAuthority, draftProgramCertificatePolicy,
   programCertificatePolicyPreimage, PROGRAM_POLICY_FILE, keyIdOf, publicText,
@@ -48,9 +56,21 @@ function cli(cwd, args, env = {}) {
   for (const n of Object.keys(childEnv)) {
     if (n.startsWith("GALERINA_SIGNING_") || ["GALERINA_PROFILE", "GALERINA_MANIFEST_PROFILE", "NODE_OPTIONS", "NODE_PATH"].includes(n)) delete childEnv[n];
   }
-  const preload = args[0] === "run"
-    ? ["--experimental-test-module-mocks", "--import", pathToFileURL(path.join(REPO, "tests/support/hardware-cli-preload.mjs")).href]
-    : [];
+  const certificateFixture = certificateFixtures.get(cwd);
+  const preload = certificateFixture
+    ? ["--experimental-test-module-mocks", "--import", pathToFileURL(path.join(REPO, "tests/support/protected-certificate-preload.mjs")).href]
+    : args[0] === "run"
+      ? ["--experimental-test-module-mocks", "--import", pathToFileURL(path.join(REPO, "tests/support/hardware-cli-preload.mjs")).href]
+      : [];
+  for (const n of ["GALERINA_CERTIFICATE_SERVICE_DIR", "GALERINA_CERTIFICATE_CALLER_DIR", "GALERINA_CERTIFICATE_CALLER", "GALERINA_TEST_CERTIFICATES"]) {
+    delete childEnv[n];
+  }
+  if (certificateFixture) {
+    fs.writeFileSync(certificateFixture, JSON.stringify({
+      ...JSON.parse(fs.readFileSync(certificateFixture, "utf8")), syntheticSupervisor: args[0] === "run",
+    }), { mode: 0o600 });
+    childEnv.GALERINA_TEST_CERTIFICATES = certificateFixture;
+  }
   const selectedEnv = { ...childEnv, GALERINA_PROFILE: "dev", ...env };
   if (selectedEnv.GALERINA_PROFILE === undefined) delete selectedEnv.GALERINA_PROFILE;
   return new Promise((resolve, reject) => {
@@ -322,7 +342,6 @@ async function delegated(t, audience = "production") {
   fs.mkdirSync(gov);
   const root = generateKeyPairSync("ed25519");
   const ml = generateKeyPairSync("ml-dsa-65");
-  const issuer = generateKeyPairSync("ed25519");
   const rootId = keyIdOf(root.publicKey);
   const rootPem = root.privateKey.export({ type: "pkcs8", format: "pem" });
   fs.writeFileSync(path.join(gov, "trust-anchor.json"), JSON.stringify({ schemaVersion: 1, registrySigningRootKeyId: rootId }));
@@ -332,6 +351,39 @@ async function delegated(t, audience = "production") {
   const revoke = (ids = []) => fs.writeFileSync(path.join(gov, "revocations.json"),
     JSON.stringify(signRegistryObject(freshRevocations(dir, ids), rootPem, rootId)));
   revoke();
+  const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "gcs-")));
+  t.after(() => {
+    certificateFixtures.delete(dir);
+    fs.rmSync(base, { recursive: true, force: true });
+  });
+  const home = path.join(base, "h");
+  fs.mkdirSync(home);
+  const directory = path.join(base, "s");
+  const callerDirectory = path.join(base, "c");
+  initializeProtectedDirectory(directory, dir);
+  initializeProtectedDirectory(callerDirectory, dir);
+  const testStorageKey = randomBytes(32).toString("hex");
+  const storageFor = testStorageFactory(testStorageKey);
+  const storage = storageFor({ directory });
+  const manager = createCertificateServiceManager({ root: dir, directory, storage });
+  const provisioned = await manager.provision("program");
+  const issuerSecret = await storage.load("issuer-program");
+  let issuer;
+  try {
+    issuer = {
+      publicKey: createPublicKey({ key: Buffer.from(provisioned.program.publicKey, "base64"), format: "der", type: "spki" }),
+      privateKey: createPrivateKey({ key: issuerSecret, format: "der", type: "pkcs8" }),
+    };
+  } finally { issuerSecret.fill(0); }
+  const caller = generateKeyPairSync("ed25519");
+  const callerSecret = caller.privateKey.export({ type: "pkcs8", format: "der" });
+  try { await storageFor({ directory: callerDirectory }).create("caller-developer", callerSecret); }
+  finally { callerSecret.fill(0); }
+  await manager.registerCaller({ id: "developer", publicKey: publicText(caller.publicKey), purposes: [PURPOSES.program] });
+  await saveCertificateConnection("program", { directory, callerDirectory, caller: "developer" }, path.join(home, ".galerina-cs"), dir);
+  const fixtureFile = path.join(base, "fixture.json");
+  fs.writeFileSync(fixtureFile, JSON.stringify({ home, testStorageKey }), { mode: 0o600 });
+  certificateFixtures.set(dir, fixtureFile);
   const draft = draftProgramCertificatePolicy({
     rootKeyId: rootId, issuerPublicKey: issuer.publicKey, audience,
     issuedAt: new Date(Date.now() - 1000).toISOString(),
@@ -344,12 +396,13 @@ async function delegated(t, audience = "production") {
   } };
   const save = p => fs.writeFileSync(path.join(dir, PROGRAM_POLICY_FILE), JSON.stringify(p));
   save(policy);
-  const server = await startProgramCertificateServer({ root: dir, issuerPrivateKey: issuer.privateKey });
+  const server = await startCertificateService({ root: dir, directory, storage });
+  recordProgramDelegation(dir);
   let closed = false;
   const close = async () => {
     if (closed) return;
     closed = true;
-    await new Promise(resolve => server.close(resolve));
+    await server.close();
   };
   t.after(close);
   fs.writeFileSync(path.join(dir, "answer.fungi"), SOURCE);
@@ -909,4 +962,13 @@ test("delegated and development package builds emit canonical CBOR without persi
   const unavailable = await cli(d.dir, ["build", "--package", fresh, "--no-refresh"], { GALERINA_PROFILE: "dev" });
   refused(unavailable, /delegated program signing failed/);
   assert.doesNotMatch(unavailable.text, /Development verification receipt/);
+});
+
+test("disabled unauthenticated program service directs users to the protected service", async () => {
+  await assert.rejects(() => startProgramCertificateServer(), /disabled.*certificate-service.*cli.mjs serve/);
+  const entry = path.join(REPO, "packages/fungi/core/governance-revocation/host/program-signing.mjs");
+  const result = spawnSync(process.execPath, [entry, "serve"], { encoding: "utf8", input: "not a key", timeout: 30000 });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /unauthenticated program certificate service is disabled/);
+  assert.match(result.stderr, /certificate-service.*cli.mjs serve/);
 });
