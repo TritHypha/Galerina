@@ -676,6 +676,7 @@ test("collided recoverLease is byte-identical; other collisions stripped to the 
 test("S21-R1 flattener strip set equals the DIVERGENT-derived set", () => {
   const expected = [];
   for (const [name, d] of DIVERGENT) {
+    if (d.units.every((u) => COMPOSED.includes(u)) !== true) continue;
     for (const u of d.units) {
       if (u !== d.bound) expected.push(u + ":" + name);
     }

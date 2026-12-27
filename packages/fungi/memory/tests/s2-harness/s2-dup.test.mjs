@@ -12,7 +12,10 @@ import { fileURLToPath } from "node:url";
 import { basename, dirname, join } from "node:path";
 import { readFileSync, readdirSync, mkdtempSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { REGISTERED, DIVERGENT, sha, DECL, flowsOf } from "./clash-table.mjs";
+import { REGISTERED, DIVERGENT, sha, DECL, flowsOf, divergentStrips, assertFlatBinding } from "./clash-table.mjs";
+import { parseProgram } from "../../../core/core-compiler/host/parser.mjs";
+import { checkVerifiedImports } from "../../../core/verified-import-resolution/host/index.mjs";
+import { girStructureDiagnostic } from "../../../core/direct-gir-provenance/host/index.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, "..", "..", "src");
@@ -215,4 +218,42 @@ test("S2-DUP-07 s2-dup reads the shared frozen clash table, with no local REGIST
   assert.throws(() => DIVERGENT.set("applyClock", {}), TypeError);
   assert.throws(() => REGISTERED.delete("finish"), TypeError);
   assert.equal(Object.isFrozen(DIVERGENT.get("applyClock").sha), true);
+});
+
+test("S2-DUP-08 k3And keeps two pinned divergent definitions and no default binding", () => {
+  const units = ["fuse-signature-gate.fungi", "phase3-custody-gates.fungi"];
+  const defs = units.map((file) => {
+    const bodies = flowsOf(readFileSync(join(SRC, file), "utf8")).get("k3And") ?? [];
+    assert.equal(bodies.length, 1, file);
+    return { file, body: bodies[0] };
+  });
+  const decl = DIVERGENT.get("k3And");
+  assert.ok(decl);
+  assert.equal(REGISTERED.has("k3And"), false);
+  assert.deepEqual([...decl.units], units);
+  assert.equal(decl.bound, "none");
+  assert.notEqual(defs[0].body, defs[1].body);
+  assert.deepEqual(clashProblems("k3And", defs, "return 0", "k3 probe"), []);
+  for (let i = 0; i < defs.length; i++) {
+    const changed = defs.map((d, j) => j === i ? { ...d, body: d.body + "\nreturn 1" } : d);
+    assert.match(clashProblems("k3And", changed, null, "k3 probe").join("\n"), /pinned sha256 mismatch/);
+  }
+  assert.match(clashProblems("k3And", [...defs, { file: "other.fungi", body: defs[0].body }], null, "k3 probe").join("\n"), /spans/);
+  assert.match(clashProblems("k3And", defs, "return k3And(1, 0)", "k3 probe").join("\n"), /bound to no unit/);
+  assert.deepEqual(divergentStrips(units), units.map((unit) => ({ unit, name: "k3And" })));
+  assert.equal(assertFlatBinding("@version 1\n", "return 0", units), true);
+  assert.throws(() => assertFlatBinding(defs[0].body, "return 0", units), /SURVIVOR_COUNT/);
+  assert.throws(() => assertFlatBinding("@version 1\n", "return k3And(1, 0)", units), /UNBOUND_CALL/);
+
+  const file = join(SRC, "s2-dup-k3-probe.fungi");
+  const check = (selection) => {
+    const lines = ["@version 1", ...units.map((u) => 'import "./' + u + '"'), ...selection,
+      "pure flow probe() -> Int", "contract {", '  intent { "Probe k3And resolution." }', "}", "{",
+      "  return k3And(1, 0)", "}", ""];
+    const parsed = parseProgram(lines.join("\n"), file, { requireVersionHeader: true });
+    assert.deepEqual((parsed.diagnostics ?? []).filter((d) => d.severity === "error"), []);
+    return checkVerifiedImports(parsed.ast, file, { parse: parseProgram, structure: girStructureDiagnostic }).map((d) => d.code);
+  };
+  assert.deepEqual(check([]), ["FUNGI-MODULE-011"]);
+  for (const u of units) assert.deepEqual(check(['import { k3And } from "./' + u + '"']), []);
 });

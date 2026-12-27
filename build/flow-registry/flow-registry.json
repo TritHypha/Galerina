@@ -1,7 +1,7 @@
 {
   "schema": "galerina.flow-registry.v1",
   "generatedFrom": "packages/fungi/memory/src",
-  "total": 270,
+  "total": 506,
   "flows": [
     {
       "qualified": "adapter-profile.classifyAdapter",
@@ -25,123 +25,298 @@
       "line": 33
     },
     {
+      "qualified": "allocation-lifecycle-gate.allocationLifecycleBindK3",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecycleBindK3",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 126
+    },
+    {
+      "qualified": "allocation-lifecycle-gate.allocationLifecycleEvidenceK3",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecycleEvidenceK3",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 9
+    },
+    {
+      "qualified": "allocation-lifecycle-gate.allocationLifecycleFrom",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecycleFrom",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 65
+    },
+    {
+      "qualified": "allocation-lifecycle-gate.allocationLifecycleNext",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecycleNext",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 91
+    },
+    {
+      "qualified": "allocation-lifecycle-gate.allocationLifecycleOwnerNext",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecycleOwnerNext",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 177
+    },
+    {
+      "qualified": "allocation-lifecycle-gate.allocationLifecycleOwnerReleaseK3",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecycleOwnerReleaseK3",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 192
+    },
+    {
+      "qualified": "allocation-lifecycle-gate.allocationLifecyclePages",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecyclePages",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 22
+    },
+    {
+      "qualified": "allocation-lifecycle-gate.allocationLifecycleQuarantine",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecycleQuarantine",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 75
+    },
+    {
+      "qualified": "allocation-lifecycle-gate.allocationLifecycleReserveK3",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecycleReserveK3",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 39
+    },
+    {
+      "qualified": "allocation-lifecycle-gate.allocationLifecycleRestart",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecycleRestart",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 158
+    },
+    {
+      "qualified": "allocation-lifecycle-gate.allocationLifecycleTransitionK3",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecycleTransitionK3",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 112
+    },
+    {
+      "qualified": "allocation-lifecycle-gate.allocationLifecycleWorkerK3",
+      "unit": "allocation-lifecycle-gate",
+      "flow": "allocationLifecycleWorkerK3",
+      "file": "packages/fungi/memory/src/allocation-lifecycle-gate.fungi",
+      "line": 141
+    },
+    {
       "qualified": "auth-verify-e2e.andHalves",
       "unit": "auth-verify-e2e",
       "flow": "andHalves",
       "file": "packages/fungi/memory/src/auth-verify-e2e.fungi",
-      "line": 59
+      "line": 61
     },
     {
       "qualified": "auth-verify-e2e.arenaListedExit",
       "unit": "auth-verify-e2e",
       "flow": "arenaListedExit",
       "file": "packages/fungi/memory/src/auth-verify-e2e.fungi",
-      "line": 196
+      "line": 198
     },
     {
       "qualified": "auth-verify-e2e.authOwnerK3",
       "unit": "auth-verify-e2e",
       "flow": "authOwnerK3",
       "file": "packages/fungi/memory/src/auth-verify-e2e.fungi",
-      "line": 578
+      "line": 580
     },
     {
       "qualified": "auth-verify-e2e.exitAfterBegin",
       "unit": "auth-verify-e2e",
       "flow": "exitAfterBegin",
       "file": "packages/fungi/memory/src/auth-verify-e2e.fungi",
-      "line": 238
+      "line": 240
     },
     {
       "qualified": "auth-verify-e2e.exitBeforeBegin",
       "unit": "auth-verify-e2e",
       "flow": "exitBeforeBegin",
       "file": "packages/fungi/memory/src/auth-verify-e2e.fungi",
-      "line": 210
+      "line": 212
     },
     {
       "qualified": "auth-verify-e2e.listedOutcome",
       "unit": "auth-verify-e2e",
       "flow": "listedOutcome",
       "file": "packages/fungi/memory/src/auth-verify-e2e.fungi",
-      "line": 101
+      "line": 103
     },
     {
       "qualified": "auth-verify-e2e.packAdapter",
       "unit": "auth-verify-e2e",
       "flow": "packAdapter",
       "file": "packages/fungi/memory/src/auth-verify-e2e.fungi",
-      "line": 75
+      "line": 77
     },
     {
       "qualified": "auth-verify-e2e.runAuthVerify",
       "unit": "auth-verify-e2e",
       "flow": "runAuthVerify",
       "file": "packages/fungi/memory/src/auth-verify-e2e.fungi",
-      "line": 253
+      "line": 255
     },
     {
       "qualified": "auth-verify-route.admitIngress",
       "unit": "auth-verify-route",
       "flow": "admitIngress",
       "file": "packages/fungi/memory/src/auth-verify-route.fungi",
-      "line": 47
+      "line": 48
     },
     {
       "qualified": "auth-verify-route.applyClock",
       "unit": "auth-verify-route",
       "flow": "applyClock",
       "file": "packages/fungi/memory/src/auth-verify-route.fungi",
-      "line": 304
+      "line": 301
     },
     {
       "qualified": "auth-verify-route.applyConsume",
       "unit": "auth-verify-route",
       "flow": "applyConsume",
       "file": "packages/fungi/memory/src/auth-verify-route.fungi",
-      "line": 632
+      "line": 627
     },
     {
       "qualified": "auth-verify-route.applyPostConsume",
       "unit": "auth-verify-route",
       "flow": "applyPostConsume",
       "file": "packages/fungi/memory/src/auth-verify-route.fungi",
-      "line": 745
+      "line": 740
     },
     {
       "qualified": "auth-verify-route.applyPrePorts",
       "unit": "auth-verify-route",
       "flow": "applyPrePorts",
       "file": "packages/fungi/memory/src/auth-verify-route.fungi",
-      "line": 399
+      "line": 394
     },
     {
       "qualified": "auth-verify-route.httpStatusFor",
       "unit": "auth-verify-route",
       "flow": "httpStatusFor",
       "file": "packages/fungi/memory/src/auth-verify-route.fungi",
-      "line": 921
+      "line": 916
     },
     {
       "qualified": "auth-verify-route.mintOperation",
       "unit": "auth-verify-route",
       "flow": "mintOperation",
       "file": "packages/fungi/memory/src/auth-verify-route.fungi",
-      "line": 164
+      "line": 165
     },
     {
       "qualified": "auth-verify-route.recoverLease",
       "unit": "auth-verify-route",
       "flow": "recoverLease",
       "file": "packages/fungi/memory/src/auth-verify-route.fungi",
-      "line": 872
+      "line": 867
     },
     {
       "qualified": "auth-verify-route.sealReceipt",
       "unit": "auth-verify-route",
       "flow": "sealReceipt",
       "file": "packages/fungi/memory/src/auth-verify-route.fungi",
-      "line": 993
+      "line": 988
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureCombineK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureCombineK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 6
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureCompareK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureCompareK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 19
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureCopyAdmitK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureCopyAdmitK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 110
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureDecodeTritK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureDecodeTritK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 83
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureFinishK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureFinishK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 157
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureHistoricalPinK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureHistoricalPinK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 171
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureRangeK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureRangeK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 46
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureReleaseK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureReleaseK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 144
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureStepK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureStepK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 33
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureTritCanonicalK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureTritCanonicalK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 96
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureWidthContainsK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureWidthContainsK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 57
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureWidthK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureWidthK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 71
+    },
+    {
+      "qualified": "behavioural-closure-gate.closureWipeK3",
+      "unit": "behavioural-closure-gate",
+      "flow": "closureWipeK3",
+      "file": "packages/fungi/memory/src/behavioural-closure-gate.fungi",
+      "line": 130
     },
     {
       "qualified": "body-reader.finish",
@@ -361,6 +536,104 @@
       "line": 180
     },
     {
+      "qualified": "cross-repo-parity-gate.int64CarrierGate",
+      "unit": "cross-repo-parity-gate",
+      "flow": "int64CarrierGate",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 74
+    },
+    {
+      "qualified": "cross-repo-parity-gate.int64CheckedArithmeticGate",
+      "unit": "cross-repo-parity-gate",
+      "flow": "int64CheckedArithmeticGate",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 115
+    },
+    {
+      "qualified": "cross-repo-parity-gate.int64NarrowToI32Gate",
+      "unit": "cross-repo-parity-gate",
+      "flow": "int64NarrowToI32Gate",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 97
+    },
+    {
+      "qualified": "cross-repo-parity-gate.int64V2cV2fRouteParityGate",
+      "unit": "cross-repo-parity-gate",
+      "flow": "int64V2cV2fRouteParityGate",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 150
+    },
+    {
+      "qualified": "cross-repo-parity-gate.m01ToM20InvariantParityGate",
+      "unit": "cross-repo-parity-gate",
+      "flow": "m01ToM20InvariantParityGate",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 254
+    },
+    {
+      "qualified": "cross-repo-parity-gate.m03GenerationParityGate",
+      "unit": "cross-repo-parity-gate",
+      "flow": "m03GenerationParityGate",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 178
+    },
+    {
+      "qualified": "cross-repo-parity-gate.m05SecretCustodyParityGate",
+      "unit": "cross-repo-parity-gate",
+      "flow": "m05SecretCustodyParityGate",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 206
+    },
+    {
+      "qualified": "cross-repo-parity-gate.m08HandleRetentionParityGate",
+      "unit": "cross-repo-parity-gate",
+      "flow": "m08HandleRetentionParityGate",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 229
+    },
+    {
+      "qualified": "cross-repo-parity-gate.parityK3And",
+      "unit": "cross-repo-parity-gate",
+      "flow": "parityK3And",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 19
+    },
+    {
+      "qualified": "cross-repo-parity-gate.parityK3DomainOk",
+      "unit": "cross-repo-parity-gate",
+      "flow": "parityK3DomainOk",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 8
+    },
+    {
+      "qualified": "cross-repo-parity-gate.parityK3Or",
+      "unit": "cross-repo-parity-gate",
+      "flow": "parityK3Or",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 34
+    },
+    {
+      "qualified": "cross-repo-parity-gate.parityK3WireDecodeGate",
+      "unit": "cross-repo-parity-gate",
+      "flow": "parityK3WireDecodeGate",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 61
+    },
+    {
+      "qualified": "cross-repo-parity-gate.parityK3WireValid",
+      "unit": "cross-repo-parity-gate",
+      "flow": "parityK3WireValid",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 49
+    },
+    {
+      "qualified": "cross-repo-parity-gate.paritySuiteAdmissionGate",
+      "unit": "cross-repo-parity-gate",
+      "flow": "paritySuiteAdmissionGate",
+      "file": "packages/fungi/memory/src/cross-repo-parity-gate.fungi",
+      "line": 287
+    },
+    {
       "qualified": "durable-store.admitMembership",
       "unit": "durable-store",
       "flow": "admitMembership",
@@ -459,6 +732,97 @@
       "line": 181
     },
     {
+      "qualified": "env-line-classifier.advanceEqScan",
+      "unit": "env-line-classifier",
+      "flow": "advanceEqScan",
+      "file": "packages/fungi/memory/src/env-line-classifier.fungi",
+      "line": 101
+    },
+    {
+      "qualified": "env-line-classifier.classifyEnvLine",
+      "unit": "env-line-classifier",
+      "flow": "classifyEnvLine",
+      "file": "packages/fungi/memory/src/env-line-classifier.fungi",
+      "line": 138
+    },
+    {
+      "qualified": "env-line-classifier.combineValid",
+      "unit": "env-line-classifier",
+      "flow": "combineValid",
+      "file": "packages/fungi/memory/src/env-line-classifier.fungi",
+      "line": 58
+    },
+    {
+      "qualified": "env-line-classifier.envLineEqIndex",
+      "unit": "env-line-classifier",
+      "flow": "envLineEqIndex",
+      "file": "packages/fungi/memory/src/env-line-classifier.fungi",
+      "line": 114
+    },
+    {
+      "qualified": "env-line-classifier.isIdentContinue",
+      "unit": "env-line-classifier",
+      "flow": "isIdentContinue",
+      "file": "packages/fungi/memory/src/env-line-classifier.fungi",
+      "line": 46
+    },
+    {
+      "qualified": "env-line-classifier.isIdentStart",
+      "unit": "env-line-classifier",
+      "flow": "isIdentStart",
+      "file": "packages/fungi/memory/src/env-line-classifier.fungi",
+      "line": 32
+    },
+    {
+      "qualified": "env-line-classifier.isUpperNameContinue",
+      "unit": "env-line-classifier",
+      "flow": "isUpperNameContinue",
+      "file": "packages/fungi/memory/src/env-line-classifier.fungi",
+      "line": 18
+    },
+    {
+      "qualified": "env-line-classifier.isUpperNameStart",
+      "unit": "env-line-classifier",
+      "flow": "isUpperNameStart",
+      "file": "packages/fungi/memory/src/env-line-classifier.fungi",
+      "line": 7
+    },
+    {
+      "qualified": "env-line-classifier.isValidManifestNameK3",
+      "unit": "env-line-classifier",
+      "flow": "isValidManifestNameK3",
+      "file": "packages/fungi/memory/src/env-line-classifier.fungi",
+      "line": 69
+    },
+    {
+      "qualified": "env-line-classifier.stripTrailingCrLen",
+      "unit": "env-line-classifier",
+      "flow": "stripTrailingCrLen",
+      "file": "packages/fungi/memory/src/env-line-classifier.fungi",
+      "line": 88
+    },
+    {
+      "qualified": "env-mode.envOwnModeClass",
+      "unit": "env-mode",
+      "flow": "envOwnModeClass",
+      "file": "packages/fungi/memory/src/env-mode.fungi",
+      "line": 7
+    },
+    {
+      "qualified": "env-mode.envWorseKnownModeClass",
+      "unit": "env-mode",
+      "flow": "envWorseKnownModeClass",
+      "file": "packages/fungi/memory/src/env-mode.fungi",
+      "line": 39
+    },
+    {
+      "qualified": "env-mode.envWorseModeClass",
+      "unit": "env-mode",
+      "flow": "envWorseModeClass",
+      "file": "packages/fungi/memory/src/env-mode.fungi",
+      "line": 27
+    },
+    {
       "qualified": "fuse-signature-gate.decodeTritByte",
       "unit": "fuse-signature-gate",
       "flow": "decodeTritByte",
@@ -520,6 +884,90 @@
       "flow": "signatureTrit",
       "file": "packages/fungi/memory/src/fuse-signature-gate.fungi",
       "line": 83
+    },
+    {
+      "qualified": "governed-memory.governedAccessRecordK3",
+      "unit": "governed-memory",
+      "flow": "governedAccessRecordK3",
+      "file": "packages/fungi/memory/src/governed-memory.fungi",
+      "line": 71
+    },
+    {
+      "qualified": "governed-memory.governedCanAccessExit",
+      "unit": "governed-memory",
+      "flow": "governedCanAccessExit",
+      "file": "packages/fungi/memory/src/governed-memory.fungi",
+      "line": 59
+    },
+    {
+      "qualified": "governed-memory.governedCanAccessK3",
+      "unit": "governed-memory",
+      "flow": "governedCanAccessK3",
+      "file": "packages/fungi/memory/src/governed-memory.fungi",
+      "line": 39
+    },
+    {
+      "qualified": "governed-memory.governedQualifierK3",
+      "unit": "governed-memory",
+      "flow": "governedQualifierK3",
+      "file": "packages/fungi/memory/src/governed-memory.fungi",
+      "line": 7
+    },
+    {
+      "qualified": "governed-memory.governedRegisterK3",
+      "unit": "governed-memory",
+      "flow": "governedRegisterK3",
+      "file": "packages/fungi/memory/src/governed-memory.fungi",
+      "line": 21
+    },
+    {
+      "qualified": "hex-digest.combineAllOk",
+      "unit": "hex-digest",
+      "flow": "combineAllOk",
+      "file": "packages/fungi/memory/src/hex-digest.fungi",
+      "line": 35
+    },
+    {
+      "qualified": "hex-digest.eqSha256HexK3",
+      "unit": "hex-digest",
+      "flow": "eqSha256HexK3",
+      "file": "packages/fungi/memory/src/hex-digest.fungi",
+      "line": 94
+    },
+    {
+      "qualified": "hex-digest.equalBytesK3",
+      "unit": "hex-digest",
+      "flow": "equalBytesK3",
+      "file": "packages/fungi/memory/src/hex-digest.fungi",
+      "line": 85
+    },
+    {
+      "qualified": "hex-digest.isAnyHexByte",
+      "unit": "hex-digest",
+      "flow": "isAnyHexByte",
+      "file": "packages/fungi/memory/src/hex-digest.fungi",
+      "line": 20
+    },
+    {
+      "qualified": "hex-digest.isHexBytesK3",
+      "unit": "hex-digest",
+      "flow": "isHexBytesK3",
+      "file": "packages/fungi/memory/src/hex-digest.fungi",
+      "line": 64
+    },
+    {
+      "qualified": "hex-digest.isLowerHexByte",
+      "unit": "hex-digest",
+      "flow": "isLowerHexByte",
+      "file": "packages/fungi/memory/src/hex-digest.fungi",
+      "line": 7
+    },
+    {
+      "qualified": "hex-digest.isLowerSha256HexK3",
+      "unit": "hex-digest",
+      "flow": "isLowerSha256HexK3",
+      "file": "packages/fungi/memory/src/hex-digest.fungi",
+      "line": 46
     },
     {
       "qualified": "int-narrowing.classifyRow",
@@ -627,6 +1075,90 @@
       "line": 85
     },
     {
+      "qualified": "k3-acl-caller-gate.k3CallerAclDenyCode",
+      "unit": "k3-acl-caller-gate",
+      "flow": "k3CallerAclDenyCode",
+      "file": "packages/fungi/memory/src/k3-acl-caller-gate.fungi",
+      "line": 97
+    },
+    {
+      "qualified": "k3-acl-caller-gate.k3CallerAclSourceVerdict",
+      "unit": "k3-acl-caller-gate",
+      "flow": "k3CallerAclSourceVerdict",
+      "file": "packages/fungi/memory/src/k3-acl-caller-gate.fungi",
+      "line": 34
+    },
+    {
+      "qualified": "k3-acl-caller-gate.k3CallerAnd",
+      "unit": "k3-acl-caller-gate",
+      "flow": "k3CallerAnd",
+      "file": "packages/fungi/memory/src/k3-acl-caller-gate.fungi",
+      "line": 21
+    },
+    {
+      "qualified": "k3-acl-caller-gate.k3CallerComposeAuthorityK3",
+      "unit": "k3-acl-caller-gate",
+      "flow": "k3CallerComposeAuthorityK3",
+      "file": "packages/fungi/memory/src/k3-acl-caller-gate.fungi",
+      "line": 66
+    },
+    {
+      "qualified": "k3-acl-caller-gate.k3CallerDomainOk",
+      "unit": "k3-acl-caller-gate",
+      "flow": "k3CallerDomainOk",
+      "file": "packages/fungi/memory/src/k3-acl-caller-gate.fungi",
+      "line": 10
+    },
+    {
+      "qualified": "k3-acl-caller-gate.k3CallerEntitlementFromAcl",
+      "unit": "k3-acl-caller-gate",
+      "flow": "k3CallerEntitlementFromAcl",
+      "file": "packages/fungi/memory/src/k3-acl-caller-gate.fungi",
+      "line": 54
+    },
+    {
+      "qualified": "k3-acl-caller-gate.k3CallerExitGate",
+      "unit": "k3-acl-caller-gate",
+      "flow": "k3CallerExitGate",
+      "file": "packages/fungi/memory/src/k3-acl-caller-gate.fungi",
+      "line": 84
+    },
+    {
+      "qualified": "k3-acl-caller-gate.k3CallerReasonCode",
+      "unit": "k3-acl-caller-gate",
+      "flow": "k3CallerReasonCode",
+      "file": "packages/fungi/memory/src/k3-acl-caller-gate.fungi",
+      "line": 110
+    },
+    {
+      "qualified": "k3-acl-final-authority.k3FinalAbsentDenial",
+      "unit": "k3-acl-final-authority",
+      "flow": "k3FinalAbsentDenial",
+      "file": "packages/fungi/memory/src/k3-acl-final-authority.fungi",
+      "line": 21
+    },
+    {
+      "qualified": "k3-acl-final-authority.k3FinalAclDenial",
+      "unit": "k3-acl-final-authority",
+      "flow": "k3FinalAclDenial",
+      "file": "packages/fungi/memory/src/k3-acl-final-authority.fungi",
+      "line": 8
+    },
+    {
+      "qualified": "k3-acl-final-authority.k3FinalAuthorityReason",
+      "unit": "k3-acl-final-authority",
+      "flow": "k3FinalAuthorityReason",
+      "file": "packages/fungi/memory/src/k3-acl-final-authority.fungi",
+      "line": 31
+    },
+    {
+      "qualified": "k3-acl-final-authority.k3FinalAuthorityVerdict",
+      "unit": "k3-acl-final-authority",
+      "flow": "k3FinalAuthorityVerdict",
+      "file": "packages/fungi/memory/src/k3-acl-final-authority.fungi",
+      "line": 65
+    },
+    {
       "qualified": "kernel-ports.reserveAudit",
       "unit": "kernel-ports",
       "flow": "reserveAudit",
@@ -659,217 +1191,399 @@
       "unit": "kernel",
       "flow": "admitAuth",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 247
+      "line": 248
     },
     {
       "qualified": "kernel.admitBody",
       "unit": "kernel",
       "flow": "admitBody",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 307
+      "line": 308
     },
     {
       "qualified": "kernel.admitMatch",
       "unit": "kernel",
       "flow": "admitMatch",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 199
+      "line": 200
     },
     {
       "qualified": "kernel.applyBudget",
       "unit": "kernel",
       "flow": "applyBudget",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 595
+      "line": 594
     },
     {
       "qualified": "kernel.applyClock",
       "unit": "kernel",
       "flow": "applyClock",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 364
+      "line": 365
     },
     {
       "qualified": "kernel.applyConcurrency",
       "unit": "kernel",
       "flow": "applyConcurrency",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 631
+      "line": 630
     },
     {
       "qualified": "kernel.applyConsume",
       "unit": "kernel",
       "flow": "applyConsume",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1025
+      "line": 1020
     },
     {
       "qualified": "kernel.applyDecode",
       "unit": "kernel",
       "flow": "applyDecode",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 505
+      "line": 504
     },
     {
       "qualified": "kernel.applyDispatch",
       "unit": "kernel",
       "flow": "applyDispatch",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 991
+      "line": 986
     },
     {
       "qualified": "kernel.applyFinalize",
       "unit": "kernel",
       "flow": "applyFinalize",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1138
+      "line": 1133
     },
     {
       "qualified": "kernel.applyIdempotency",
       "unit": "kernel",
       "flow": "applyIdempotency",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 947
+      "line": 942
     },
     {
       "qualified": "kernel.applyRate",
       "unit": "kernel",
       "flow": "applyRate",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 456
+      "line": 455
     },
     {
       "qualified": "kernel.applySecrets",
       "unit": "kernel",
       "flow": "applySecrets",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 827
+      "line": 822
     },
     {
       "qualified": "kernel.constructKernel",
       "unit": "kernel",
       "flow": "constructKernel",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 53
+      "line": 54
     },
     {
       "qualified": "kernel.getSecretAccess",
       "unit": "kernel",
       "flow": "getSecretAccess",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1278
+      "line": 1273
     },
     {
       "qualified": "kernel.httpStatusFor",
       "unit": "kernel",
       "flow": "httpStatusFor",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1414
+      "line": 1409
     },
     {
       "qualified": "kernel.kernelOwnerK3",
       "unit": "kernel",
       "flow": "kernelOwnerK3",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 2058
+      "line": 2053
     },
     {
       "qualified": "kernel.listedAuthPacked",
       "unit": "kernel",
       "flow": "listedAuthPacked",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1556
+      "line": 1551
     },
     {
       "qualified": "kernel.listedBodyPacked",
       "unit": "kernel",
       "flow": "listedBodyPacked",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1530
+      "line": 1525
     },
     {
       "qualified": "kernel.listedBudgetPacked",
       "unit": "kernel",
       "flow": "listedBudgetPacked",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1640
+      "line": 1635
     },
     {
       "qualified": "kernel.listedConcurrencyPacked",
       "unit": "kernel",
       "flow": "listedConcurrencyPacked",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1663
+      "line": 1658
     },
     {
       "qualified": "kernel.listedDecodePacked",
       "unit": "kernel",
       "flow": "listedDecodePacked",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1608
+      "line": 1603
     },
     {
       "qualified": "kernel.listedIdempPacked",
       "unit": "kernel",
       "flow": "listedIdempPacked",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1747
+      "line": 1742
     },
     {
       "qualified": "kernel.listedMatchPacked",
       "unit": "kernel",
       "flow": "listedMatchPacked",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1501
+      "line": 1496
     },
     {
       "qualified": "kernel.listedMintPacked",
       "unit": "kernel",
       "flow": "listedMintPacked",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1718
+      "line": 1713
     },
     {
       "qualified": "kernel.listedRatePacked",
       "unit": "kernel",
       "flow": "listedRatePacked",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1582
+      "line": 1577
     },
     {
       "qualified": "kernel.listedSecretsPacked",
       "unit": "kernel",
       "flow": "listedSecretsPacked",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1692
+      "line": 1687
     },
     {
       "qualified": "kernel.mintOperation",
       "unit": "kernel",
       "flow": "mintOperation",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 693
+      "line": 692
     },
     {
       "qualified": "kernel.recoverLease",
       "unit": "kernel",
       "flow": "recoverLease",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1365
+      "line": 1360
     },
     {
       "qualified": "kernel.runPostDispatch",
       "unit": "kernel",
       "flow": "runPostDispatch",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1936
+      "line": 1931
     },
     {
       "qualified": "kernel.runPreDispatch",
       "unit": "kernel",
       "flow": "runPreDispatch",
       "file": "packages/fungi/memory/src/kernel.fungi",
-      "line": 1779
+      "line": 1774
+    },
+    {
+      "qualified": "leak-audit-verdict.bandCeilingI64",
+      "unit": "leak-audit-verdict",
+      "flow": "bandCeilingI64",
+      "file": "packages/fungi/memory/src/leak-audit-verdict.fungi",
+      "line": 9
+    },
+    {
+      "qualified": "leak-audit-verdict.boundedInc",
+      "unit": "leak-audit-verdict",
+      "flow": "boundedInc",
+      "file": "packages/fungi/memory/src/leak-audit-verdict.fungi",
+      "line": 38
+    },
+    {
+      "qualified": "leak-audit-verdict.countPairsOverCeiling",
+      "unit": "leak-audit-verdict",
+      "flow": "countPairsOverCeiling",
+      "file": "packages/fungi/memory/src/leak-audit-verdict.fungi",
+      "line": 51
+    },
+    {
+      "qualified": "leak-audit-verdict.leakAuditVerdictK3",
+      "unit": "leak-audit-verdict",
+      "flow": "leakAuditVerdictK3",
+      "file": "packages/fungi/memory/src/leak-audit-verdict.fungi",
+      "line": 105
+    },
+    {
+      "qualified": "leak-audit-verdict.pairOverCeiling",
+      "unit": "leak-audit-verdict",
+      "flow": "pairOverCeiling",
+      "file": "packages/fungi/memory/src/leak-audit-verdict.fungi",
+      "line": 22
+    },
+    {
+      "qualified": "leak-audit-verdict.theilSenChannelK3",
+      "unit": "leak-audit-verdict",
+      "flow": "theilSenChannelK3",
+      "file": "packages/fungi/memory/src/leak-audit-verdict.fungi",
+      "line": 84
+    },
+    {
+      "qualified": "memory-folder-allowlist.entryHasCandDirPrefix",
+      "unit": "memory-folder-allowlist",
+      "flow": "entryHasCandDirPrefix",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 50
+    },
+    {
+      "qualified": "memory-folder-allowlist.entryMatchesExact",
+      "unit": "memory-folder-allowlist",
+      "flow": "entryMatchesExact",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 40
+    },
+    {
+      "qualified": "memory-folder-allowlist.entryMatchesPrefixRule",
+      "unit": "memory-folder-allowlist",
+      "flow": "entryMatchesPrefixRule",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 66
+    },
+    {
+      "qualified": "memory-folder-allowlist.hasDotDotK3",
+      "unit": "memory-folder-allowlist",
+      "flow": "hasDotDotK3",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 20
+    },
+    {
+      "qualified": "memory-folder-allowlist.matchAllowedFilesTableK3",
+      "unit": "memory-folder-allowlist",
+      "flow": "matchAllowedFilesTableK3",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 218
+    },
+    {
+      "qualified": "memory-folder-allowlist.matchAllowedPrefixesTableK3",
+      "unit": "memory-folder-allowlist",
+      "flow": "matchAllowedPrefixesTableK3",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 245
+    },
+    {
+      "qualified": "memory-folder-allowlist.matchAllowedRelInTablesK3",
+      "unit": "memory-folder-allowlist",
+      "flow": "matchAllowedRelInTablesK3",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 272
+    },
+    {
+      "qualified": "memory-folder-allowlist.matchExactInTableK3",
+      "unit": "memory-folder-allowlist",
+      "flow": "matchExactInTableK3",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 191
+    },
+    {
+      "qualified": "memory-folder-allowlist.maybeStepExact",
+      "unit": "memory-folder-allowlist",
+      "flow": "maybeStepExact",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 149
+    },
+    {
+      "qualified": "memory-folder-allowlist.maybeStepFile",
+      "unit": "memory-folder-allowlist",
+      "flow": "maybeStepFile",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 159
+    },
+    {
+      "qualified": "memory-folder-allowlist.maybeStepPrefix",
+      "unit": "memory-folder-allowlist",
+      "flow": "maybeStepPrefix",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 169
+    },
+    {
+      "qualified": "memory-folder-allowlist.nextEntryStart",
+      "unit": "memory-folder-allowlist",
+      "flow": "nextEntryStart",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 179
+    },
+    {
+      "qualified": "memory-folder-allowlist.orK3",
+      "unit": "memory-folder-allowlist",
+      "flow": "orK3",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 82
+    },
+    {
+      "qualified": "memory-folder-allowlist.stepDotDot",
+      "unit": "memory-folder-allowlist",
+      "flow": "stepDotDot",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 8
+    },
+    {
+      "qualified": "memory-folder-allowlist.stepMatchExact",
+      "unit": "memory-folder-allowlist",
+      "flow": "stepMatchExact",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 93
+    },
+    {
+      "qualified": "memory-folder-allowlist.stepMatchFile",
+      "unit": "memory-folder-allowlist",
+      "flow": "stepMatchFile",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 109
+    },
+    {
+      "qualified": "memory-folder-allowlist.stepMatchPrefix",
+      "unit": "memory-folder-allowlist",
+      "flow": "stepMatchPrefix",
+      "file": "packages/fungi/memory/src/memory-folder-allowlist.fungi",
+      "line": 129
+    },
+    {
+      "qualified": "memory-folder-audit.folderEntryClass",
+      "unit": "memory-folder-audit",
+      "flow": "folderEntryClass",
+      "file": "packages/fungi/memory/src/memory-folder-audit.fungi",
+      "line": 31
+    },
+    {
+      "qualified": "memory-folder-audit.folderRootOutcome",
+      "unit": "memory-folder-audit",
+      "flow": "folderRootOutcome",
+      "file": "packages/fungi/memory/src/memory-folder-audit.fungi",
+      "line": 7
+    },
+    {
+      "qualified": "memory-folder-audit.folderWalkOutcome",
+      "unit": "memory-folder-audit",
+      "flow": "folderWalkOutcome",
+      "file": "packages/fungi/memory/src/memory-folder-audit.fungi",
+      "line": 18
     },
     {
       "qualified": "monotonic-time.compareDurations",
@@ -995,42 +1709,42 @@
       "unit": "owner-budget",
       "flow": "ownerDebitK3",
       "file": "packages/fungi/memory/src/owner-budget.fungi",
-      "line": 43
+      "line": 47
     },
     {
       "qualified": "owner-budget.ownerPageCharge",
       "unit": "owner-budget",
       "flow": "ownerPageCharge",
       "file": "packages/fungi/memory/src/owner-budget.fungi",
-      "line": 7
+      "line": 9
     },
     {
       "qualified": "owner-budget.ownerProfileK3",
       "unit": "owner-budget",
       "flow": "ownerProfileK3",
       "file": "packages/fungi/memory/src/owner-budget.fungi",
-      "line": 22
+      "line": 25
     },
     {
       "qualified": "owner-budget.ownerRefundExit",
       "unit": "owner-budget",
       "flow": "ownerRefundExit",
       "file": "packages/fungi/memory/src/owner-budget.fungi",
-      "line": 57
+      "line": 70
     },
     {
       "qualified": "owner-budget.ownerUntouchedExit",
       "unit": "owner-budget",
       "flow": "ownerUntouchedExit",
       "file": "packages/fungi/memory/src/owner-budget.fungi",
-      "line": 76
+      "line": 90
     },
     {
       "qualified": "owner-budget.ownerWipeExit",
       "unit": "owner-budget",
       "flow": "ownerWipeExit",
       "file": "packages/fungi/memory/src/owner-budget.fungi",
-      "line": 86
+      "line": 101
     },
     {
       "qualified": "owner-class.ownerClassEvidence",
@@ -1045,6 +1759,230 @@
       "flow": "ownerClassExit",
       "file": "packages/fungi/memory/src/owner-class.fungi",
       "line": 24
+    },
+    {
+      "qualified": "owner-host-failure-gate.hostFailureAdmissionK3",
+      "unit": "owner-host-failure-gate",
+      "flow": "hostFailureAdmissionK3",
+      "file": "packages/fungi/memory/src/owner-host-failure-gate.fungi",
+      "line": 74
+    },
+    {
+      "qualified": "owner-host-failure-gate.hostFailureArmK3",
+      "unit": "owner-host-failure-gate",
+      "flow": "hostFailureArmK3",
+      "file": "packages/fungi/memory/src/owner-host-failure-gate.fungi",
+      "line": 86
+    },
+    {
+      "qualified": "owner-host-failure-gate.hostFailureClearK3",
+      "unit": "owner-host-failure-gate",
+      "flow": "hostFailureClearK3",
+      "file": "packages/fungi/memory/src/owner-host-failure-gate.fungi",
+      "line": 95
+    },
+    {
+      "qualified": "owner-host-failure-gate.hostFailureCombineK3",
+      "unit": "owner-host-failure-gate",
+      "flow": "hostFailureCombineK3",
+      "file": "packages/fungi/memory/src/owner-host-failure-gate.fungi",
+      "line": 19
+    },
+    {
+      "qualified": "owner-host-failure-gate.hostFailureIntentK3",
+      "unit": "owner-host-failure-gate",
+      "flow": "hostFailureIntentK3",
+      "file": "packages/fungi/memory/src/owner-host-failure-gate.fungi",
+      "line": 56
+    },
+    {
+      "qualified": "owner-host-failure-gate.hostFailureLifecycleK3",
+      "unit": "owner-host-failure-gate",
+      "flow": "hostFailureLifecycleK3",
+      "file": "packages/fungi/memory/src/owner-host-failure-gate.fungi",
+      "line": 32
+    },
+    {
+      "qualified": "owner-host-failure-gate.hostFailureNormalizeK3",
+      "unit": "owner-host-failure-gate",
+      "flow": "hostFailureNormalizeK3",
+      "file": "packages/fungi/memory/src/owner-host-failure-gate.fungi",
+      "line": 8
+    },
+    {
+      "qualified": "owner-host-failure-gate.hostFailureReasonK3",
+      "unit": "owner-host-failure-gate",
+      "flow": "hostFailureReasonK3",
+      "file": "packages/fungi/memory/src/owner-host-failure-gate.fungi",
+      "line": 43
+    },
+    {
+      "qualified": "owner-host-failure-gate.hostFailureRecoveryK3",
+      "unit": "owner-host-failure-gate",
+      "flow": "hostFailureRecoveryK3",
+      "file": "packages/fungi/memory/src/owner-host-failure-gate.fungi",
+      "line": 109
+    },
+    {
+      "qualified": "owner-journal.journalAnchorBoundsK3",
+      "unit": "owner-journal",
+      "flow": "journalAnchorBoundsK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 8
+    },
+    {
+      "qualified": "owner-journal.journalGenesisGateK3",
+      "unit": "owner-journal",
+      "flow": "journalGenesisGateK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 232
+    },
+    {
+      "qualified": "owner-journal.journalHashChainStepK3",
+      "unit": "owner-journal",
+      "flow": "journalHashChainStepK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 253
+    },
+    {
+      "qualified": "owner-journal.journalLockdownGateK3",
+      "unit": "owner-journal",
+      "flow": "journalLockdownGateK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 135
+    },
+    {
+      "qualified": "owner-journal.journalNormalizeObservedK3",
+      "unit": "owner-journal",
+      "flow": "journalNormalizeObservedK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 68
+    },
+    {
+      "qualified": "owner-journal.journalRecoveryClearK3",
+      "unit": "owner-journal",
+      "flow": "journalRecoveryClearK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 211
+    },
+    {
+      "qualified": "owner-journal.journalRefusalGateK3",
+      "unit": "owner-journal",
+      "flow": "journalRefusalGateK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 120
+    },
+    {
+      "qualified": "owner-journal.journalRefusalPersistenceK3",
+      "unit": "owner-journal",
+      "flow": "journalRefusalPersistenceK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 148
+    },
+    {
+      "qualified": "owner-journal.journalRestartExitK3",
+      "unit": "owner-journal",
+      "flow": "journalRestartExitK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 197
+    },
+    {
+      "qualified": "owner-journal.journalRestartGateK3",
+      "unit": "owner-journal",
+      "flow": "journalRestartGateK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 169
+    },
+    {
+      "qualified": "owner-journal.journalSetAccumulateK3",
+      "unit": "owner-journal",
+      "flow": "journalSetAccumulateK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 40
+    },
+    {
+      "qualified": "owner-journal.journalSetCombineK3",
+      "unit": "owner-journal",
+      "flow": "journalSetCombineK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 54
+    },
+    {
+      "qualified": "owner-journal.journalSetHeaderK3",
+      "unit": "owner-journal",
+      "flow": "journalSetHeaderK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 28
+    },
+    {
+      "qualified": "owner-journal.journalStageExitK3",
+      "unit": "owner-journal",
+      "flow": "journalStageExitK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 105
+    },
+    {
+      "qualified": "owner-journal.journalStageOutcomeK3",
+      "unit": "owner-journal",
+      "flow": "journalStageOutcomeK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 86
+    },
+    {
+      "qualified": "owner-journal.journalWalAbortedK3",
+      "unit": "owner-journal",
+      "flow": "journalWalAbortedK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 309
+    },
+    {
+      "qualified": "owner-journal.journalWalCommittedK3",
+      "unit": "owner-journal",
+      "flow": "journalWalCommittedK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 295
+    },
+    {
+      "qualified": "owner-journal.journalWalLockdownRequiredK3",
+      "unit": "owner-journal",
+      "flow": "journalWalLockdownRequiredK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 359
+    },
+    {
+      "qualified": "owner-journal.journalWalPendingK3",
+      "unit": "owner-journal",
+      "flow": "journalWalPendingK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 282
+    },
+    {
+      "qualified": "owner-journal.journalWalRecoveryCombineK3",
+      "unit": "owner-journal",
+      "flow": "journalWalRecoveryCombineK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 339
+    },
+    {
+      "qualified": "owner-journal.journalWalRecoveryEntryK3",
+      "unit": "owner-journal",
+      "flow": "journalWalRecoveryEntryK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 322
+    },
+    {
+      "qualified": "owner-journal.journalWalRecoveryExitK3",
+      "unit": "owner-journal",
+      "flow": "journalWalRecoveryExitK3",
+      "file": "packages/fungi/memory/src/owner-journal.fungi",
+      "line": 377
+    },
+    {
+      "qualified": "owner-ledger-file.ledgerFileEvidenceK3",
+      "unit": "owner-ledger-file",
+      "flow": "ledgerFileEvidenceK3",
+      "file": "packages/fungi/memory/src/owner-ledger-file.fungi",
+      "line": 6
     },
     {
       "qualified": "owner-overrun.ownerExceeded",
@@ -1072,77 +2010,105 @@
       "unit": "owner-policy",
       "flow": "admitRefusalRecordK3",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
-      "line": 113
+      "line": 205
     },
     {
       "qualified": "owner-policy.commitOwnerK3",
       "unit": "owner-policy",
       "flow": "commitOwnerK3",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
-      "line": 18
+      "line": 19
     },
     {
       "qualified": "owner-policy.ownerAdmissionK3",
       "unit": "owner-policy",
       "flow": "ownerAdmissionK3",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
-      "line": 131
+      "line": 224
     },
     {
       "qualified": "owner-policy.ownerByteBoundsK3",
       "unit": "owner-policy",
       "flow": "ownerByteBoundsK3",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
-      "line": 207
+      "line": 301
     },
     {
       "qualified": "owner-policy.ownerFinish",
       "unit": "owner-policy",
       "flow": "ownerFinish",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
-      "line": 238
+      "line": 333
     },
     {
       "qualified": "owner-policy.ownerIdentityK3",
       "unit": "owner-policy",
       "flow": "ownerIdentityK3",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
-      "line": 58
+      "line": 61
+    },
+    {
+      "qualified": "owner-policy.ownerLeaseBindingK3",
+      "unit": "owner-policy",
+      "flow": "ownerLeaseBindingK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 129
+    },
+    {
+      "qualified": "owner-policy.ownerNextGeneration",
+      "unit": "owner-policy",
+      "flow": "ownerNextGeneration",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 110
+    },
+    {
+      "qualified": "owner-policy.ownerNextGenerationK3",
+      "unit": "owner-policy",
+      "flow": "ownerNextGenerationK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 85
     },
     {
       "qualified": "owner-policy.ownerOpsK3",
       "unit": "owner-policy",
       "flow": "ownerOpsK3",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
-      "line": 79
+      "line": 169
     },
     {
       "qualified": "owner-policy.ownerPageBoundsK3",
       "unit": "owner-policy",
       "flow": "ownerPageBoundsK3",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
-      "line": 194
+      "line": 287
     },
     {
       "qualified": "owner-policy.ownerReleaseK3",
       "unit": "owner-policy",
       "flow": "ownerReleaseK3",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
-      "line": 221
+      "line": 316
+    },
+    {
+      "qualified": "owner-policy.ownerTransitionK3",
+      "unit": "owner-policy",
+      "flow": "ownerTransitionK3",
+      "file": "packages/fungi/memory/src/owner-policy.fungi",
+      "line": 149
     },
     {
       "qualified": "owner-policy.refusedReuseK3",
       "unit": "owner-policy",
       "flow": "refusedReuseK3",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
-      "line": 95
+      "line": 186
     },
     {
       "qualified": "owner-policy.spanOwnerK3",
       "unit": "owner-policy",
       "flow": "spanOwnerK3",
       "file": "packages/fungi/memory/src/owner-policy.fungi",
-      "line": 38
+      "line": 40
     },
     {
       "qualified": "owner-recovery.recoveryEpochEvidence",
@@ -1220,6 +2186,258 @@
       "flow": "ownerWitnessK3",
       "file": "packages/fungi/memory/src/owner-witness.fungi",
       "line": 18
+    },
+    {
+      "qualified": "phase3-custody-gates.k3And",
+      "unit": "phase3-custody-gates",
+      "flow": "k3And",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 23
+    },
+    {
+      "qualified": "phase3-custody-gates.k3ComposeGate",
+      "unit": "phase3-custody-gates",
+      "flow": "k3ComposeGate",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 49
+    },
+    {
+      "qualified": "phase3-custody-gates.k3Not",
+      "unit": "phase3-custody-gates",
+      "flow": "k3Not",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 12
+    },
+    {
+      "qualified": "phase3-custody-gates.k3Or",
+      "unit": "phase3-custody-gates",
+      "flow": "k3Or",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 36
+    },
+    {
+      "qualified": "phase3-custody-gates.k3RequirePositiveExit",
+      "unit": "phase3-custody-gates",
+      "flow": "k3RequirePositiveExit",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 62
+    },
+    {
+      "qualified": "phase3-custody-gates.rd0664CrossProjectWorkerGateK3",
+      "unit": "phase3-custody-gates",
+      "flow": "rd0664CrossProjectWorkerGateK3",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 436
+    },
+    {
+      "qualified": "phase3-custody-gates.rd0664WorkerCancelState",
+      "unit": "phase3-custody-gates",
+      "flow": "rd0664WorkerCancelState",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 468
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1229AppContainerGateK3",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1229AppContainerGateK3",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 272
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1229ProcessLifetimeReleaseGateK3",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1229ProcessLifetimeReleaseGateK3",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 319
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1229VirtualLockGateK3",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1229VirtualLockGateK3",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 250
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1229VirtualQueryGateK3",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1229VirtualQueryGateK3",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 231
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1306FileIdentityGateK3",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1306FileIdentityGateK3",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 291
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1413ProtectedInputGateK3",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1413ProtectedInputGateK3",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 79
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1414CopyLedgerReleaseGateK3",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1414CopyLedgerReleaseGateK3",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 111
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1414CopyQuarantineReason",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1414CopyQuarantineReason",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 147
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1414CopyStateOnOrigRelease",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1414CopyStateOnOrigRelease",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 176
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1415AuthorizedOutputGateK3",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1415AuthorizedOutputGateK3",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 196
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1895CategoryGrowthGateK3",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1895CategoryGrowthGateK3",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 347
+    },
+    {
+      "qualified": "phase3-custody-gates.rd1895FourCategoryBudgetGateK3",
+      "unit": "phase3-custody-gates",
+      "flow": "rd1895FourCategoryBudgetGateK3",
+      "file": "packages/fungi/memory/src/phase3-custody-gates.fungi",
+      "line": 368
+    },
+    {
+      "qualified": "platform-ceiling.platformCeilingAdmitK3",
+      "unit": "platform-ceiling",
+      "flow": "platformCeilingAdmitK3",
+      "file": "packages/fungi/memory/src/platform-ceiling.fungi",
+      "line": 6
+    },
+    {
+      "qualified": "platform-ceiling.platformLimitKind",
+      "unit": "platform-ceiling",
+      "flow": "platformLimitKind",
+      "file": "packages/fungi/memory/src/platform-ceiling.fungi",
+      "line": 22
+    },
+    {
+      "qualified": "platform-observation.auxvHeaderK3",
+      "unit": "platform-observation",
+      "flow": "auxvHeaderK3",
+      "file": "packages/fungi/memory/src/platform-observation.fungi",
+      "line": 6
+    },
+    {
+      "qualified": "platform-observation.auxvPageValueK3",
+      "unit": "platform-observation",
+      "flow": "auxvPageValueK3",
+      "file": "packages/fungi/memory/src/platform-observation.fungi",
+      "line": 33
+    },
+    {
+      "qualified": "platform-observation.auxvStrideK3",
+      "unit": "platform-observation",
+      "flow": "auxvStrideK3",
+      "file": "packages/fungi/memory/src/platform-observation.fungi",
+      "line": 21
+    },
+    {
+      "qualified": "platform-observation.auxvTerminatorK3",
+      "unit": "platform-observation",
+      "flow": "auxvTerminatorK3",
+      "file": "packages/fungi/memory/src/platform-observation.fungi",
+      "line": 46
+    },
+    {
+      "qualified": "platform-observation.lockedLimitLineK3",
+      "unit": "platform-observation",
+      "flow": "lockedLimitLineK3",
+      "file": "packages/fungi/memory/src/platform-observation.fungi",
+      "line": 59
+    },
+    {
+      "qualified": "platform-observation.lockedLimitOrderK3",
+      "unit": "platform-observation",
+      "flow": "lockedLimitOrderK3",
+      "file": "packages/fungi/memory/src/platform-observation.fungi",
+      "line": 71
+    },
+    {
+      "qualified": "platform-observation.lockedLimitSafeCheckK3",
+      "unit": "platform-observation",
+      "flow": "lockedLimitSafeCheckK3",
+      "file": "packages/fungi/memory/src/platform-observation.fungi",
+      "line": 113
+    },
+    {
+      "qualified": "platform-observation.lockedLimitSoftWhenHardBoundedK3",
+      "unit": "platform-observation",
+      "flow": "lockedLimitSoftWhenHardBoundedK3",
+      "file": "packages/fungi/memory/src/platform-observation.fungi",
+      "line": 99
+    },
+    {
+      "qualified": "platform-observation.lockedLimitSoftWhenHardUnlimitedK3",
+      "unit": "platform-observation",
+      "flow": "lockedLimitSoftWhenHardUnlimitedK3",
+      "file": "packages/fungi/memory/src/platform-observation.fungi",
+      "line": 86
+    },
+    {
+      "qualified": "platform-observation.platformObservationExit",
+      "unit": "platform-observation",
+      "flow": "platformObservationExit",
+      "file": "packages/fungi/memory/src/platform-observation.fungi",
+      "line": 148
+    },
+    {
+      "qualified": "platform-observation.platformObservationStatusK3",
+      "unit": "platform-observation",
+      "flow": "platformObservationStatusK3",
+      "file": "packages/fungi/memory/src/platform-observation.fungi",
+      "line": 126
+    },
+    {
+      "qualified": "platform-profile.platformBoundedLimitK3",
+      "unit": "platform-profile",
+      "flow": "platformBoundedLimitK3",
+      "file": "packages/fungi/memory/src/platform-profile.fungi",
+      "line": 25
+    },
+    {
+      "qualified": "platform-profile.platformPayloadBoundsExit",
+      "unit": "platform-profile",
+      "flow": "platformPayloadBoundsExit",
+      "file": "packages/fungi/memory/src/platform-profile.fungi",
+      "line": 41
+    },
+    {
+      "qualified": "platform-profile.platformPayloadBoundsK3",
+      "unit": "platform-profile",
+      "flow": "platformPayloadBoundsK3",
+      "file": "packages/fungi/memory/src/platform-profile.fungi",
+      "line": 6
+    },
+    {
+      "qualified": "platform-profile.platformUnlimitedLimitK3",
+      "unit": "platform-profile",
+      "flow": "platformUnlimitedLimitK3",
+      "file": "packages/fungi/memory/src/platform-profile.fungi",
+      "line": 34
     },
     {
       "qualified": "query-custody.admitQueryCustody",
@@ -1352,7 +2570,7 @@
       "unit": "release-commit-point",
       "flow": "outcomeClass",
       "file": "packages/fungi/memory/src/release-commit-point.fungi",
-      "line": 538
+      "line": 518
     },
     {
       "qualified": "release-commit-point.releaseGuard",
@@ -1803,6 +3021,118 @@
       "line": 462
     },
     {
+      "qualified": "secret-zeroization.szAccessGateK3",
+      "unit": "secret-zeroization",
+      "flow": "szAccessGateK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 177
+    },
+    {
+      "qualified": "secret-zeroization.szAllocateGateK3",
+      "unit": "secret-zeroization",
+      "flow": "szAllocateGateK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 148
+    },
+    {
+      "qualified": "secret-zeroization.szCompositeCustodyK3",
+      "unit": "secret-zeroization",
+      "flow": "szCompositeCustodyK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 297
+    },
+    {
+      "qualified": "secret-zeroization.szK3And",
+      "unit": "secret-zeroization",
+      "flow": "szK3And",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 34
+    },
+    {
+      "qualified": "secret-zeroization.szK3DomainOk",
+      "unit": "secret-zeroization",
+      "flow": "szK3DomainOk",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 11
+    },
+    {
+      "qualified": "secret-zeroization.szK3Not",
+      "unit": "secret-zeroization",
+      "flow": "szK3Not",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 22
+    },
+    {
+      "qualified": "secret-zeroization.szK3Or",
+      "unit": "secret-zeroization",
+      "flow": "szK3Or",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 49
+    },
+    {
+      "qualified": "secret-zeroization.szReleaseReuseGateK3",
+      "unit": "secret-zeroization",
+      "flow": "szReleaseReuseGateK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 275
+    },
+    {
+      "qualified": "secret-zeroization.szSlotStateValidK3",
+      "unit": "secret-zeroization",
+      "flow": "szSlotStateValidK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 64
+    },
+    {
+      "qualified": "secret-zeroization.szStateTransitionK3",
+      "unit": "secret-zeroization",
+      "flow": "szStateTransitionK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 132
+    },
+    {
+      "qualified": "secret-zeroization.szTransitionFromLiveK3",
+      "unit": "secret-zeroization",
+      "flow": "szTransitionFromLiveK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 93
+    },
+    {
+      "qualified": "secret-zeroization.szTransitionFromUnallocatedK3",
+      "unit": "secret-zeroization",
+      "flow": "szTransitionFromUnallocatedK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 80
+    },
+    {
+      "qualified": "secret-zeroization.szTransitionFromWipingK3",
+      "unit": "secret-zeroization",
+      "flow": "szTransitionFromWipingK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 106
+    },
+    {
+      "qualified": "secret-zeroization.szTransitionFromZeroizedK3",
+      "unit": "secret-zeroization",
+      "flow": "szTransitionFromZeroizedK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 119
+    },
+    {
+      "qualified": "secret-zeroization.szWipeTriggerK3",
+      "unit": "secret-zeroization",
+      "flow": "szWipeTriggerK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 212
+    },
+    {
+      "qualified": "secret-zeroization.szWipeVerifyGateK3",
+      "unit": "secret-zeroization",
+      "flow": "szWipeVerifyGateK3",
+      "file": "packages/fungi/memory/src/secret-zeroization.fungi",
+      "line": 241
+    },
+    {
       "qualified": "secrets-provider-port.portAccess",
       "unit": "secrets-provider-port",
       "flow": "portAccess",
@@ -1892,6 +3222,328 @@
       "flow": "validateVerifyRequest",
       "file": "packages/fungi/memory/src/signet-grant-seal.fungi",
       "line": 901
+    },
+    {
+      "qualified": "two-phase-commit.tpcAbortDecisionK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcAbortDecisionK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 286
+    },
+    {
+      "qualified": "two-phase-commit.tpcCommitDecisionK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcCommitDecisionK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 270
+    },
+    {
+      "qualified": "two-phase-commit.tpcCompositeK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcCompositeK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 443
+    },
+    {
+      "qualified": "two-phase-commit.tpcConflictDecisionK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcConflictDecisionK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 397
+    },
+    {
+      "qualified": "two-phase-commit.tpcDecisionValidK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcDecisionValidK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 98
+    },
+    {
+      "qualified": "two-phase-commit.tpcEnterInDoubtK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcEnterInDoubtK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 303
+    },
+    {
+      "qualified": "two-phase-commit.tpcInDoubtRefusalK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcInDoubtRefusalK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 363
+    },
+    {
+      "qualified": "two-phase-commit.tpcInDoubtUnilateralK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcInDoubtUnilateralK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 316
+    },
+    {
+      "qualified": "two-phase-commit.tpcK3And",
+      "unit": "two-phase-commit",
+      "flow": "tpcK3And",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 38
+    },
+    {
+      "qualified": "two-phase-commit.tpcK3DomainOk",
+      "unit": "two-phase-commit",
+      "flow": "tpcK3DomainOk",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 15
+    },
+    {
+      "qualified": "two-phase-commit.tpcK3Not",
+      "unit": "two-phase-commit",
+      "flow": "tpcK3Not",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 26
+    },
+    {
+      "qualified": "two-phase-commit.tpcK3Or",
+      "unit": "two-phase-commit",
+      "flow": "tpcK3Or",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 53
+    },
+    {
+      "qualified": "two-phase-commit.tpcParticipantVoteK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcParticipantVoteK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 200
+    },
+    {
+      "qualified": "two-phase-commit.tpcPrepareQuorumGateK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcPrepareQuorumGateK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 215
+    },
+    {
+      "qualified": "two-phase-commit.tpcRecoveryRestoreK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcRecoveryRestoreK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 419
+    },
+    {
+      "qualified": "two-phase-commit.tpcStateTransitionK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcStateTransitionK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 181
+    },
+    {
+      "qualified": "two-phase-commit.tpcStateValidK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcStateValidK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 68
+    },
+    {
+      "qualified": "two-phase-commit.tpcTransitionFromInDoubtK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcTransitionFromInDoubtK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 155
+    },
+    {
+      "qualified": "two-phase-commit.tpcTransitionFromInitK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcTransitionFromInitK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 112
+    },
+    {
+      "qualified": "two-phase-commit.tpcTransitionFromPreparedYesK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcTransitionFromPreparedYesK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 140
+    },
+    {
+      "qualified": "two-phase-commit.tpcTransitionFromPreparingK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcTransitionFromPreparingK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 126
+    },
+    {
+      "qualified": "two-phase-commit.tpcTransitionFromTerminalK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcTransitionFromTerminalK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 169
+    },
+    {
+      "qualified": "two-phase-commit.tpcVerifiedDecisionApplyK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcVerifiedDecisionApplyK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 330
+    },
+    {
+      "qualified": "two-phase-commit.tpcVoteValidK3",
+      "unit": "two-phase-commit",
+      "flow": "tpcVoteValidK3",
+      "file": "packages/fungi/memory/src/two-phase-commit.fungi",
+      "line": 86
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoBindTupleK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoBindTupleK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 86
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoComputeChargedPages",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoComputeChargedPages",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 61
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoFencedIdempotentGateK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoFencedIdempotentGateK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 450
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoFencingTokenK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoFencingTokenK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 337
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoFromLiveK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoFromLiveK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 188
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoFromReservedK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoFromReservedK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 174
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoFromWipingK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoFromWipingK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 201
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoIdempotencyAction",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoIdempotencyAction",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 408
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoIdempotencyApplyK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoIdempotencyApplyK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 436
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoIdempotencyDuplicateAction",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoIdempotencyDuplicateAction",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 385
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoIdempotencyFreshAction",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoIdempotencyFreshAction",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 366
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoIsPowerOfTwoPageSize",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoIsPowerOfTwoPageSize",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 35
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoK3And",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoK3And",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 20
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoK3DomainOk",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoK3DomainOk",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 9
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoRefundGateK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoRefundGateK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 269
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoReserveCommitK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoReserveCommitK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 123
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoRestartRecoveryK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoRestartRecoveryK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 310
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoTransitionK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoTransitionK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 158
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoUntouchedRefundK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoUntouchedRefundK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 299
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoWipeVerifyK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoWipeVerifyK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 244
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoWorkerDeathQuarantineState",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoWorkerDeathQuarantineState",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 234
+    },
+    {
+      "qualified": "unified-allocation-ownership.uaoWorkerHealthK3",
+      "unit": "unified-allocation-ownership",
+      "flow": "uaoWorkerHealthK3",
+      "file": "packages/fungi/memory/src/unified-allocation-ownership.fungi",
+      "line": 214
     }
   ]
 }

@@ -11,10 +11,11 @@
 // shared import closure today (the next composition would inherit a silent clash); a hand list of the six
 // names here (a third copy of the table would drift).
 import { test } from "node:test";
+import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { basename, dirname, join } from "node:path";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { REGISTERED, DIVERGENT, sha, flowsOf } from "./clash-table.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -122,6 +123,29 @@ test("S2-Q-02 every cross-unit name is declared, and the declared set is exactly
   const shared = [...units].filter(([, u]) => u.length > 1).map(([n]) => n).sort();
   const declared = [...REGISTERED.keys(), ...DIVERGENT.keys()].sort();
   assert.deepEqual(shared, declared);
+});
+
+test("S2-Q-11 the flow registry includes every current memory flow", () => {
+  const r = spawnSync(process.execPath, [join(REPO, "scripts", "gen-flow-registry.mjs"), "--check"], { cwd: REPO, encoding: "utf8", timeout: 30000 });
+  assert.equal(r.status, 0, (r.stdout || "") + (r.stderr || ""));
+  const { reg } = liveRows();
+  const expected = [];
+  const walk = (dir, rel) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const next = rel ? rel + "/" + e.name : e.name;
+      if (e.isDirectory()) {
+        walk(join(dir, e.name), next);
+      } else if (e.name.endsWith(".fungi")) {
+        const text = readFileSync(join(dir, e.name), "utf8").replaceAll("\r\n", "\n");
+        for (const [flow, bodies] of flowsOf(text)) {
+          for (let i = 0; i < bodies.length; i++) expected.push(next.slice(0, -".fungi".length) + "." + flow);
+        }
+      }
+    }
+  };
+  walk(join(REPO, "packages", "fungi", "memory", "src"), "");
+  assert.notEqual(expected.length, 0);
+  assert.deepEqual(reg.flows.map((f) => f.qualified).sort(), expected.sort());
 });
 
 test("S2-Q-03 kernel.applyClock and auth-verify-route.applyClock are distinct identities with pinned bodies", () => {

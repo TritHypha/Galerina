@@ -159,13 +159,52 @@ test("S2-GA-08 the arity refusal is checked before scalar marshalling", () => {
   assert.doesNotMatch(r.stderr, /declared Int is invalid/u, "arity must be decided first: " + r.text);
 });
 
+function checkGovernedArityOrder(src) {
+  src = src.replaceAll("\r\n", "\n");
+  const guard = "if (gposArgs.length !== gparams.length) {";
+  const dispatch = "gres = await runPassiveGovernedFlow({ source, file: fungiFile, flowName: gflow, args: gargs });";
+  const load = 'const { runPassiveGovernedFlow } = await import("./packages/fungi/core/compute-pacing/passive-governed-run.mjs");';
+  const scalar = 'const gverdicts = gparams.map((parameter, i) => admitInvokeArg(gposArgs[i], parameter.type, "governed"));';
+  for (const needle of [guard, dispatch, load, scalar]) {
+    assert.equal(src.split(needle).length, 2, "exactly one occurrence: " + needle);
+  }
+  assert.equal((src.match(/\brunPassiveGovernedFlow\s*\(/gu) ?? []).length, 1, "one governed dispatch call");
+  assert.doesNotMatch(src, /\bm\.run\s*\(\s*source\s*,\s*fungiFile\s*,\s*gflow/u, "no legacy governed dispatch");
+  const at = src.indexOf(guard);
+  const end = src.indexOf("\n      }", at);
+  assert.equal(end > at, true, "the governed arity guard has an end");
+  const body = src.slice(at, end + "\n      }".length).replaceAll("\r\n", "\n");
+  assert.match(body, /process\.exit\(2\);\s*\}$/u, "the governed arity guard exits with refusal");
+  const run = src.indexOf(dispatch);
+  assert.equal(run > at, true, "the arity guard precedes the governed runPassiveGovernedFlow call");
+  assert.equal(src.indexOf(load) > at, true, "the arity guard precedes loading the governed runner");
+  assert.equal(src.indexOf(scalar) > at, true, "the arity guard precedes scalar marshalling");
+}
+
 test("S2-GA-09 galerina.mjs carries exactly one governed exact-arity guard", () => {
   const src = readFileSync(GALERINA, "utf8");
-  const guards = src.match(/if \(gposArgs\.length !== gparams\.length\) \{/gu) ?? [];
-  assert.equal(guards.length, 1, "one governed arity guard");
-  const at = src.indexOf("if (gposArgs.length !== gparams.length) {");
-  const run = src.indexOf("await m.run(source, fungiFile, gflow, gargs");
-  assert.equal(run > at, true, "the arity guard precedes the governed m.run call");
+  checkGovernedArityOrder(src);
+  const guard = "if (gposArgs.length !== gparams.length) {";
+  const dispatch = "gres = await runPassiveGovernedFlow({ source, file: fungiFile, flowName: gflow, args: gargs });";
+  const load = 'const { runPassiveGovernedFlow } = await import("./packages/fungi/core/compute-pacing/passive-governed-run.mjs");';
+  const mutants = [
+    ["removed guard", src.replace(guard, "if (false) {")],
+    ["duplicate guard", src.replace(guard, guard + "\n" + guard)],
+    ["removed dispatch", src.replace(dispatch, "")],
+    ["duplicate dispatch", src.replace(dispatch, dispatch + "\n" + dispatch)],
+    ["dispatch before guard", src.replace(dispatch, "").replace(guard, dispatch + "\n" + guard)],
+    ["runner loaded before guard", src.replace(load, "").replace(guard, load + "\n" + guard)],
+    ["non-exiting guard", (() => {
+      const at = src.indexOf(guard);
+      const exit = src.indexOf("process.exit(2);", at);
+      return src.slice(0, exit) + src.slice(exit + "process.exit(2);".length);
+    })()],
+    ["legacy dispatch", src.replace(guard, "await m.run(source, fungiFile, gflow, gargs);\n" + guard)],
+  ];
+  for (const [label, mutant] of mutants) {
+    assert.notEqual(mutant, src, label);
+    assert.throws(() => checkGovernedArityOrder(mutant), assert.AssertionError, label);
+  }
 });
 
 test("S2-GA-10 mutant: removing the governed arity guard turns surplus arguments GREEN (so S2-GA-03 is live)", () => {
