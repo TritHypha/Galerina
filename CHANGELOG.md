@@ -5,6 +5,21 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 89 Cranelift native AOT backend, minimal W^X Rust trampoline, and 3-way differential parity (`@galerina/native-aot-backend-fungi`).**
+  Added zero-import `.fungi` K3 policy `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi`
+  (10 pure K3 flows, `native_aot_backend.wasm` 1,030 B, 0 imports, SHA-256
+  `5055cb6802b4658b1b8f6eaf5dad25d17d3e5505833a7668aaa532b1c5ffcd17`, byte-identical across 2 builds,
+  `--strict-types --strict-governance` 0 errors / 0 warnings). Added minimal offline Rust Cranelift
+  0.134.4 AOT compiler and process-isolated OS W^X trampoline (`packages/fungi/core/native-aot-backend/native/`)
+  lowering verified closed-subset pure scalar `fungi.gir.v2` flows to deterministic byte-identical
+  x86-64 machine code and COFF/ELF `.obj` files with pure scalar register ABI (zero writable raw
+  pointers exposed to guest code), exact pre-operation fuel metering (allowing exact consumption to
+  0 and clean K3 `0` withhold on exhaustion), and Cranelift hardware-checked `i32` overflow refusal
+  (K3 `-1` DENY). Enforces mandatory Slice 87 program-bound `VerifiedUnit` (`cranelift-aot`) at
+  every native entry point, verifies 3-way differential parity across Interpreter, Zero-Import WASM,
+  and Cranelift Native x86-64 (including production `post_opt_gir_validator.fungi`), and wires real
+  native `.obj` SHA-256 into `v2-aot-contract.mjs` while honestly keeping Verus trampoline admission
+  withheld until Verus proves `trampoline.rs`.
 - **Added Slice 88 zero-trust incremental compilation cache hardening (`@galerina/incremental-compile`).**
   Added `incOutputBindingK3` to `packages/fungi/core/incremental-compile/src/incremental_compile.fungi`
   (11 pure K3 flows, `incremental_compile.wasm` 887 B, 0 imports, SHA-256

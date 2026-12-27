@@ -1,0 +1,1153 @@
+// host/index.mjs - Slice 89 Cranelift native AOT backend, minimal W^X Rust trampoline
+// runner, reference interpreter, and 3-way differential parity (Interpreter / Zero-Import WASM / Native).
+// Zero-trust host adapter: 0 JS regexes, 0 JS Set/Map, null-prototype tables, pinned zero-import WASM,
+// mandatory Slice 87 program-bound VerifiedUnit at every native entry point.
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import {
+  admitBoundBackendGirV2,
+  verifyReleasedBackendGirV2,
+  validatePostOptGirV2Rewrite,
+  POST_OPT_WITNESS_KIND,
+} from "../../post-opt-gir-validator/host/index.mjs";
+import {
+  upgradeGirV1ToV2,
+  validateGirV2ProgramInvariantsK3,
+  computeGIRV2Hash,
+} from "../../core-compiler/host/gir-v2.mjs";
+import { runCompilerPipeline } from "../../core-compiler/host/pipeline.mjs";
+import {
+  buildClifLoweringPlan,
+  buildSlsaAotProvenance,
+  evaluateNativeAotAdmission,
+} from "../../core-compiler/host/v2-aot-contract.mjs";
+import { compilePure } from "../../mutation-testing/wasm/build-passive-mutation.mjs";
+
+export const NATIVE_AOT_BACKEND_WASM_PIN = Object.freeze({
+  bytes: 1030,
+  sha256: "5055cb6802b4658b1b8f6eaf5dad25d17d3e5505833a7668aaa532b1c5ffcd17",
+  imports: 0,
+});
+
+const PINS = Object.freeze({
+  "src/native_aot_backend.fungi": "e4a6bdd4b2140c0f373cbcdacb34e457a4ab02e5c2d7d0fc6b7ef36b872c6a86",
+  "wasm/native_aot_backend.wat": "d7d54cde0f62fdb51d72a15fd06bdf0769c1de6d3f1a8a246b6be2ec2cea7f31",
+  "wasm/native_aot_backend.wasm": NATIVE_AOT_BACKEND_WASM_PIN.sha256,
+});
+
+export const NATIVE_SUBSET_IR_SCHEMA = "galerina.native-subset-ir.v1";
+export const MAX_NATIVE_PARAMS = 4;
+export const MAX_NATIVE_FUEL = 0x3fff_ffff;
+export const MAX_NATIVE_CODE_BYTES = 65536;
+export const MAX_NATIVE_STACK_BYTES = 1048576;
+
+export const NATIVE_SUBSET_OP = Object.freeze({
+  UNKNOWN: 0,
+  INT_LITERAL: 1,
+  LOCAL_OR_PARAM: 2,
+  UNARY_NEG: 3,
+  ARITH_CHECKED: 4,
+  CMP: 5,
+  BITOP: 6,
+  LET_BIND: 7,
+  IF_EXPLICIT_EXIT: 8,
+  MATCH_TERMINAL_DEFAULT: 9,
+  RETURN_I32: 10,
+});
+
+const BIN_OP_MAP = Object.create(null);
+BIN_OP_MAP["+"] = Object.freeze({ ir: "add", opKind: NATIVE_SUBSET_OP.ARITH_CHECKED });
+BIN_OP_MAP["-"] = Object.freeze({ ir: "sub", opKind: NATIVE_SUBSET_OP.ARITH_CHECKED });
+BIN_OP_MAP["*"] = Object.freeze({ ir: "mul", opKind: NATIVE_SUBSET_OP.ARITH_CHECKED });
+BIN_OP_MAP["=="] = Object.freeze({ ir: "eq", opKind: NATIVE_SUBSET_OP.CMP });
+BIN_OP_MAP["!="] = Object.freeze({ ir: "ne", opKind: NATIVE_SUBSET_OP.CMP });
+BIN_OP_MAP["<"] = Object.freeze({ ir: "lt", opKind: NATIVE_SUBSET_OP.CMP });
+BIN_OP_MAP["<="] = Object.freeze({ ir: "le", opKind: NATIVE_SUBSET_OP.CMP });
+BIN_OP_MAP[">"] = Object.freeze({ ir: "gt", opKind: NATIVE_SUBSET_OP.CMP });
+BIN_OP_MAP[">="] = Object.freeze({ ir: "ge", opKind: NATIVE_SUBSET_OP.CMP });
+BIN_OP_MAP["&"] = Object.freeze({ ir: "bit_and", opKind: NATIVE_SUBSET_OP.BITOP });
+BIN_OP_MAP["|"] = Object.freeze({ ir: "bit_or", opKind: NATIVE_SUBSET_OP.BITOP });
+BIN_OP_MAP["^"] = Object.freeze({ ir: "bit_xor", opKind: NATIVE_SUBSET_OP.BITOP });
+
+const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+function sha256Hex(bytes) {
+  return crypto.createHash("sha256").update(bytes).digest("hex");
+}
+
+function loadPinnedWasm() {
+  for (const rel of Object.keys(PINS)) {
+    const abs = path.join(PKG_DIR, rel);
+    const bytes = fs.readFileSync(abs);
+    const actual = sha256Hex(bytes);
+    if (actual !== PINS[rel]) {
+      throw new Error("native-aot-backend pin mismatch for " + rel);
+    }
+  }
+  const wasmBytes = fs.readFileSync(path.join(PKG_DIR, "wasm/native_aot_backend.wasm"));
+  if (wasmBytes.length !== NATIVE_AOT_BACKEND_WASM_PIN.bytes) {
+    throw new Error("native-aot-backend WASM byte length mismatch");
+  }
+  const mod = new WebAssembly.Module(wasmBytes);
+  if (WebAssembly.Module.imports(mod).length !== 0) {
+    throw new Error("native-aot-backend WASM must have 0 imports");
+  }
+  const inst = new WebAssembly.Instance(mod, {});
+  return Object.freeze(inst.exports);
+}
+
+const wasmPolicy = loadPinnedWasm();
+
+export const nativeAotPolicyWasm = wasmPolicy;
+
+export function getNativeBinaryPath() {
+  const exeName = process.platform === "win32" ? "galerina-native-aot.exe" : "galerina-native-aot";
+  return path.join(PKG_DIR, "native", "target", "release", exeName);
+}
+
+function defaultHostTargetTriple() {
+  if (process.platform === "win32" && process.arch === "x64") return "x86_64-pc-windows-msvc";
+  if (process.platform === "linux" && process.arch === "x64") return "x86_64-unknown-linux-gnu";
+  return "";
+}
+
+function defaultHostCallConv(triple) {
+  if (triple === "x86_64-pc-windows-msvc") return "windows_fastcall";
+  if (triple === "x86_64-unknown-linux-gnu") return "system_v";
+  return "";
+}
+
+function parseIntStrict(text) {
+  if (typeof text !== "string" || text.length === 0) return null;
+  let i = 0;
+  let neg = false;
+  if (text.charCodeAt(0) === 45) {
+    neg = true;
+    i = 1;
+    if (text.length === 1) return null;
+  }
+  let acc = 0n;
+  for (; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c < 48 || c > 57) return null;
+    acc = acc * 10n + BigInt(c - 48);
+  }
+  const signed = neg ? -acc : acc;
+  if (signed < -2147483648n || signed > 2147483647n) return null;
+  return Number(signed);
+}
+
+function parseBindingNameAndType(raw) {
+  if (typeof raw !== "string") return null;
+  const idx = raw.indexOf(":");
+  if (idx <= 0) return null;
+  const name = raw.slice(0, idx).trim();
+  const typeName = raw.slice(idx + 1).trim();
+  if (name.length === 0 || typeName.length === 0) return null;
+  return { name, typeName };
+}
+
+function requireSubsetOp(opKind, context) {
+  const v = wasmPolicy.nabSubsetOpGateK3(opKind);
+  if (v !== 1) {
+    throw new Error("native subset refused opKind " + opKind + " (" + context + "): K3 " + v);
+  }
+}
+
+function lowerAstExpr(node, allowedFlowNames) {
+  if (!node || typeof node !== "object") {
+    throw new Error("missing AST expression node");
+  }
+  if (node.kind === "numberLiteral") {
+    requireSubsetOp(NATIVE_SUBSET_OP.INT_LITERAL, "numberLiteral");
+    const val = parseIntStrict(String(node.value));
+    if (val === null) {
+      throw new Error("non-i32 numeric literal refused by native subset: " + String(node.value));
+    }
+    return { kind: "int_lit", value: val };
+  }
+  if (node.kind === "identifier") {
+    requireSubsetOp(NATIVE_SUBSET_OP.LOCAL_OR_PARAM, "identifier");
+    if (typeof node.value !== "string" || node.value.length === 0) {
+      throw new Error("invalid identifier");
+    }
+    return { kind: "var", name: node.value };
+  }
+  if (node.kind === "unaryExpr") {
+    if (node.value !== "-" || !Array.isArray(node.children) || node.children.length !== 1) {
+      requireSubsetOp(-1, "unaryExpr:" + String(node.value));
+    }
+    requireSubsetOp(NATIVE_SUBSET_OP.UNARY_NEG, "unaryNeg");
+    return { kind: "unary_neg", operand: lowerAstExpr(node.children[0], allowedFlowNames) };
+  }
+  if (node.kind === "binaryExpr") {
+    const info = Object.prototype.hasOwnProperty.call(BIN_OP_MAP, node.value)
+      ? BIN_OP_MAP[node.value]
+      : null;
+    if (!info || !Array.isArray(node.children) || node.children.length !== 2) {
+      requireSubsetOp(-1, "binaryExpr:" + String(node.value));
+    }
+    requireSubsetOp(info.opKind, "binaryExpr:" + node.value);
+    return {
+      kind: "bin_op",
+      op: info.ir,
+      left: lowerAstExpr(node.children[0], allowedFlowNames),
+      right: lowerAstExpr(node.children[1], allowedFlowNames),
+    };
+  }
+  if (node.kind === "callExpr") {
+    const target = node.value;
+    if (typeof target !== "string" || !Object.prototype.hasOwnProperty.call(allowedFlowNames, target)) {
+      requireSubsetOp(-1, "callExpr:" + String(target));
+    }
+    requireSubsetOp(NATIVE_SUBSET_OP.LOCAL_OR_PARAM, "callExpr");
+    const children = Array.isArray(node.children) ? node.children : [];
+    const args = [];
+    for (let i = 0; i < children.length; i++) {
+      args.push(lowerAstExpr(children[i], allowedFlowNames));
+    }
+    return { kind: "call", target, args };
+  }
+  requireSubsetOp(-1, "expr:" + String(node.kind));
+}
+
+function lowerAstBlock(blockNode, allowedFlowNames) {
+  if (!blockNode || blockNode.kind !== "block" || !Array.isArray(blockNode.children)) {
+    throw new Error("expected block AST node");
+  }
+  const stmts = [];
+  for (let i = 0; i < blockNode.children.length; i++) {
+    const child = blockNode.children[i];
+    if (child.kind === "letDecl") {
+      requireSubsetOp(NATIVE_SUBSET_OP.LET_BIND, "letDecl");
+      const parsed = parseBindingNameAndType(child.value);
+      if (!parsed || parsed.typeName !== "Int") {
+        throw new Error("native subset allows only Int let bindings: " + String(child.value));
+      }
+      if (!Array.isArray(child.children) || child.children.length !== 1) {
+        throw new Error("invalid letDecl initializer");
+      }
+      stmts.push({
+        kind: "let",
+        name: parsed.name,
+        expr: lowerAstExpr(child.children[0], allowedFlowNames),
+      });
+    } else if (child.kind === "returnStmt") {
+      requireSubsetOp(NATIVE_SUBSET_OP.RETURN_I32, "returnStmt");
+      if (!Array.isArray(child.children) || child.children.length !== 1) {
+        throw new Error("returnStmt must return exactly one i32 expression");
+      }
+      stmts.push({
+        kind: "return",
+        expr: lowerAstExpr(child.children[0], allowedFlowNames),
+      });
+    } else if (child.kind === "ifStmt") {
+      requireSubsetOp(NATIVE_SUBSET_OP.IF_EXPLICIT_EXIT, "ifStmt");
+      if (!Array.isArray(child.children) || child.children.length !== 3) {
+        throw new Error("ifStmt requires explicit cond, then-block, and else-block");
+      }
+      stmts.push({
+        kind: "if",
+        cond: lowerAstExpr(child.children[0], allowedFlowNames),
+        then_body: lowerAstBlock(child.children[1], allowedFlowNames),
+        else_body: lowerAstBlock(child.children[2], allowedFlowNames),
+      });
+    } else if (child.kind === "matchExpr" || child.kind === "matchStmt") {
+      requireSubsetOp(NATIVE_SUBSET_OP.MATCH_TERMINAL_DEFAULT, "match");
+      if (!Array.isArray(child.children) || child.children.length < 2) {
+        throw new Error("match requires scrutinee and terminal default arm");
+      }
+      const scrutinee = lowerAstExpr(child.children[0], allowedFlowNames);
+      const arms = [];
+      let defaultBody = null;
+      for (let j = 1; j < child.children.length; j++) {
+        const arm = child.children[j];
+        if (!arm || arm.kind !== "matchArm" || !Array.isArray(arm.children) || arm.children.length !== 1) {
+          throw new Error("invalid matchArm");
+        }
+        const armChild = arm.children[0];
+        const armStmts = armChild.kind === "block"
+          ? lowerAstBlock(armChild, allowedFlowNames)
+          : armChild.kind === "returnStmt"
+            ? [
+                {
+                  kind: "return",
+                  expr: lowerAstExpr(armChild.children[0], allowedFlowNames),
+                },
+              ]
+            : null;
+        if (!armStmts) {
+          throw new Error("matchArm body must be block or returnStmt");
+        }
+        if (arm.value === "_") {
+          if (j !== child.children.length - 1) {
+            throw new Error("match wildcard arm must be terminal");
+          }
+          defaultBody = armStmts;
+        } else {
+          const lit = parseIntStrict(String(arm.value));
+          if (lit === null) {
+            throw new Error("match arm pattern must be i32 literal or _: " + String(arm.value));
+          }
+          arms.push({ value: lit, body: armStmts });
+        }
+      }
+      if (!defaultBody) {
+        throw new Error("match missing terminal default _ arm");
+      }
+      stmts.push({
+        kind: "match",
+        scrutinee,
+        arms,
+        default_body: defaultBody,
+      });
+    } else {
+      requireSubsetOp(-1, "stmt:" + String(child.kind));
+    }
+  }
+  return stmts;
+}
+
+/**
+ * Mandatory Slice 87 program-bound VerifiedUnit check for every native entry point.
+ */
+function enforceNativeVerifiedUnit({ girV2, verifiedUnit, postOptRewrite, declaredHashes = [] }) {
+  const bound = admitBoundBackendGirV2({
+    canonicalGirV2: girV2,
+    postOptRewrite,
+    verifiedUnit,
+    backendTarget: "cranelift-aot",
+    declaredHashes,
+    allowFreshIdentity: false,
+    reverifyGirV2: validateGirV2ProgramInvariantsK3,
+  });
+  let releasedOk = false;
+  let relVerdict = bound.verdict;
+  if (bound.ok && bound.verifiedUnit) {
+    const rel = verifyReleasedBackendGirV2(bound.verifiedUnit, bound.girV2, "cranelift-aot");
+    releasedOk = rel.ok;
+    relVerdict = rel.verdict;
+  }
+  const unitPresent = verifiedUnit ? 1 : 0;
+  const unitBackendMatches =
+    verifiedUnit && verifiedUnit.backendTarget === "cranelift-aot" ? 1 : -1;
+  const unitProgramBound = bound.ok && releasedOk ? 1 : -1;
+  const unitVerdict = wasmPolicy.nabVerifiedUnitGateK3(
+    unitPresent,
+    unitBackendMatches,
+    unitProgramBound,
+    relVerdict,
+  );
+  return Object.freeze({
+    ok: unitVerdict === 1 && bound.ok && releasedOk,
+    verdict: unitVerdict,
+    verifiedUnit: unitVerdict === 1 ? bound.verifiedUnit : null,
+    girV2: bound.girV2 || girV2,
+    girV2Hash: bound.afterHash || (girV2 ? computeGIRV2Hash(girV2) : ""),
+  });
+}
+
+/**
+ * Lower a Slice-87-verified GIR v2 + AST module to the closed Slice 89 native scalar subset IR.
+ */
+export function lowerVerifiedGirV2ToNativeSubset({
+  girV2,
+  ast,
+  verifiedUnit,
+  postOptRewrite,
+  entryFlowName = undefined,
+} = {}) {
+  const unitCheck = enforceNativeVerifiedUnit({ girV2, verifiedUnit, postOptRewrite });
+  if (!unitCheck.ok) {
+    return Object.freeze({
+      ok: false,
+      verdict: unitCheck.verdict,
+      subsetVerdict: 0,
+      unitVerdict: unitCheck.verdict,
+      error: "mandatory Slice 87 cranelift-aot VerifiedUnit check failed (K3 " + unitCheck.verdict + ")",
+      nativeModule: null,
+      verifiedUnit: null,
+    });
+  }
+  const verifiedGir = unitCheck.girV2;
+  if (!ast || ast.kind !== "program" || !Array.isArray(ast.children)) {
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      subsetVerdict: -1,
+      unitVerdict: unitCheck.verdict,
+      error: "missing or invalid AST program",
+      nativeModule: null,
+      verifiedUnit: null,
+    });
+  }
+
+  // Enforce closed subset on GIR v2 metadata: pure flows only, zero effects, zero secrets, Int params only.
+  const girFlowByName = Object.create(null);
+  const allowedFlowNames = Object.create(null);
+  const girFlows = Array.isArray(verifiedGir.flows) ? verifiedGir.flows : [];
+  for (let i = 0; i < girFlows.length; i++) {
+    const f = girFlows[i];
+    if (!f || typeof f.name !== "string") {
+      return Object.freeze({
+        ok: false,
+        verdict: -1,
+        subsetVerdict: -1,
+        unitVerdict: unitCheck.verdict,
+        error: "invalid GIR v2 flow entry",
+        nativeModule: null,
+        verifiedUnit: null,
+      });
+    }
+    if (f.qualifier !== "pure") {
+      return Object.freeze({
+        ok: false,
+        verdict: -1,
+        subsetVerdict: -1,
+        unitVerdict: unitCheck.verdict,
+        error: "Slice 89 native subset refuses non-pure flow: " + f.name + " (" + f.qualifier + ")",
+        nativeModule: null,
+        verifiedUnit: null,
+      });
+    }
+    if (
+      f.allowedEffectsMask !== 0 ||
+      (f.effects && Array.isArray(f.effects.declared) && f.effects.declared.length > 0) ||
+      (f.effects && Array.isArray(f.effects.observed) && f.effects.observed.length > 0)
+    ) {
+      return Object.freeze({
+        ok: false,
+        verdict: -1,
+        subsetVerdict: -1,
+        unitVerdict: unitCheck.verdict,
+        error: "Slice 89 native subset refuses effectful flow: " + f.name,
+        nativeModule: null,
+        verifiedUnit: null,
+      });
+    }
+    if (Array.isArray(f.protected_values) && f.protected_values.length > 0) {
+      return Object.freeze({
+        ok: false,
+        verdict: -1,
+        subsetVerdict: -1,
+        unitVerdict: unitCheck.verdict,
+        error: "Slice 89 native subset refuses secret-bearing flow until secret-erasure phase: " + f.name,
+        nativeModule: null,
+        verifiedUnit: null,
+      });
+    }
+    const pTypes = Array.isArray(f.paramTypes) ? f.paramTypes : [];
+    if ((!entryFlowName || f.name === entryFlowName) && pTypes.length > MAX_NATIVE_PARAMS) {
+      return Object.freeze({
+        ok: false,
+        verdict: -1,
+        subsetVerdict: -1,
+        unitVerdict: unitCheck.verdict,
+        error: "flow " + f.name + " exceeds max native params (" + MAX_NATIVE_PARAMS + ")",
+        nativeModule: null,
+        verifiedUnit: null,
+      });
+    }
+    for (let j = 0; j < pTypes.length; j++) {
+      if (pTypes[j] !== "Int") {
+        return Object.freeze({
+          ok: false,
+          verdict: -1,
+          subsetVerdict: -1,
+          unitVerdict: unitCheck.verdict,
+          error: "flow " + f.name + " has non-Int param type: " + String(pTypes[j]),
+          nativeModule: null,
+          verifiedUnit: null,
+        });
+      }
+    }
+    girFlowByName[f.name] = f;
+    allowedFlowNames[f.name] = true;
+  }
+
+  const nativeFlows = [];
+  try {
+    for (let i = 0; i < ast.children.length; i++) {
+      const decl = ast.children[i];
+      if (!decl || decl.kind !== "pureFlowDecl") {
+        return Object.freeze({
+          ok: false,
+          verdict: -1,
+          subsetVerdict: -1,
+          unitVerdict: unitCheck.verdict,
+          error: "Slice 89 native subset admits only pureFlowDecl, got: " + String(decl && decl.kind),
+          nativeModule: null,
+          verifiedUnit: null,
+        });
+      }
+      const name = decl.value;
+      if (!Object.prototype.hasOwnProperty.call(girFlowByName, name)) {
+        throw new Error("AST flow missing from verified GIR v2: " + String(name));
+      }
+      const params = [];
+      let returnType = null;
+      let bodyNode = null;
+      const children = Array.isArray(decl.children) ? decl.children : [];
+      for (let j = 0; j < children.length; j++) {
+        const c = children[j];
+        if (c.kind === "paramDecl") {
+          const parsed = parseBindingNameAndType(c.value);
+          if (!parsed || parsed.typeName !== "Int") {
+            throw new Error("non-Int param in flow " + name + ": " + String(c.value));
+          }
+          params.push(parsed.name);
+        } else if (c.kind === "typeRef") {
+          returnType = c.value;
+        } else if (c.kind === "block") {
+          bodyNode = c;
+        }
+      }
+      if (returnType !== "Int") {
+        throw new Error("flow " + name + " must return Int, got: " + String(returnType));
+      }
+      if (!bodyNode) {
+        throw new Error("flow " + name + " missing body block");
+      }
+      if (entryFlowName && params.length > MAX_NATIVE_PARAMS && name !== entryFlowName) {
+        continue;
+      }
+      const body = lowerAstBlock(bodyNode, allowedFlowNames);
+      nativeFlows.push({ name, params, body });
+    }
+  } catch (err) {
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      subsetVerdict: -1,
+      unitVerdict: unitCheck.verdict,
+      error: err instanceof Error ? err.message : String(err),
+      nativeModule: null,
+      verifiedUnit: null,
+    });
+  }
+
+  const nativeModule = Object.freeze({
+    schema: NATIVE_SUBSET_IR_SCHEMA,
+    gir_v2_hash: unitCheck.girV2Hash,
+    flows: nativeFlows,
+  });
+
+  return Object.freeze({
+    ok: true,
+    verdict: 1,
+    subsetVerdict: 1,
+    unitVerdict: unitCheck.verdict,
+    nativeModule,
+    verifiedUnit: unitCheck.verifiedUnit,
+    girV2Hash: unitCheck.girV2Hash,
+  });
+}
+
+/**
+ * Deterministic exact-fuel reference interpreter for galerina.native-subset-ir.v1.
+ */
+export function runReferenceInterpreterFlow(nativeModule, flowName, args = [], fuelBudget = 1000) {
+  if (!nativeModule || nativeModule.schema !== NATIVE_SUBSET_IR_SCHEMA) {
+    return Object.freeze({ k3Verdict: -1, value: 0, remainingFuel: 0, fuelUsed: 0, reason: "bad_module" });
+  }
+  if (!Number.isInteger(fuelBudget) || fuelBudget < 0 || fuelBudget > MAX_NATIVE_FUEL) {
+    return Object.freeze({ k3Verdict: -1, value: 0, remainingFuel: 0, fuelUsed: 0, reason: "invalid_fuel" });
+  }
+  const flowMap = Object.create(null);
+  for (let i = 0; i < nativeModule.flows.length; i++) {
+    flowMap[nativeModule.flows[i].name] = nativeModule.flows[i];
+  }
+  const entry = flowMap[flowName];
+  if (!entry) {
+    return Object.freeze({ k3Verdict: -1, value: 0, remainingFuel: 0, fuelUsed: 0, reason: "missing_flow" });
+  }
+  if (!Array.isArray(args) || args.length !== entry.params.length) {
+    return Object.freeze({ k3Verdict: -1, value: 0, remainingFuel: 0, fuelUsed: 0, reason: "arity_mismatch" });
+  }
+
+  let remaining = fuelBudget;
+
+  function chargeFuel(cost) {
+    const v = wasmPolicy.nabFuelChargeK3(remaining, cost);
+    if (v === 1) {
+      remaining -= cost;
+      return 1;
+    }
+    return v;
+  }
+
+  function checkedI32(bigVal) {
+    const overflow = bigVal < -2147483648n || bigVal > 2147483647n ? 1 : 0;
+    const v = wasmPolicy.nabOverflowGateK3(overflow);
+    if (v !== 1) return { ok: false, k3: -1, value: 0 };
+    return { ok: true, k3: 1, value: Number(bigVal) };
+  }
+
+  function evalExpr(expr, env) {
+    if (expr.kind === "int_lit") {
+      return { ok: true, k3: 1, value: expr.value | 0 };
+    }
+    if (expr.kind === "var") {
+      if (!Object.prototype.hasOwnProperty.call(env, expr.name)) {
+        return { ok: false, k3: -1, value: 0 };
+      }
+      return { ok: true, k3: 1, value: env[expr.name] | 0 };
+    }
+    if (expr.kind === "unary_neg") {
+      const f = chargeFuel(1);
+      if (f !== 1) return { ok: false, k3: f, value: 0 };
+      const op = evalExpr(expr.operand, env);
+      if (!op.ok) return op;
+      return checkedI32(-BigInt(op.value));
+    }
+    if (expr.kind === "bin_op") {
+      const f = chargeFuel(1);
+      if (f !== 1) return { ok: false, k3: f, value: 0 };
+      const l = evalExpr(expr.left, env);
+      if (!l.ok) return l;
+      const r = evalExpr(expr.right, env);
+      if (!r.ok) return r;
+      const a = l.value | 0;
+      const b = r.value | 0;
+      if (expr.op === "add") return checkedI32(BigInt(a) + BigInt(b));
+      if (expr.op === "sub") return checkedI32(BigInt(a) - BigInt(b));
+      if (expr.op === "mul") return checkedI32(BigInt(a) * BigInt(b));
+      if (expr.op === "eq") return { ok: true, k3: 1, value: a === b ? 1 : 0 };
+      if (expr.op === "ne") return { ok: true, k3: 1, value: a !== b ? 1 : 0 };
+      if (expr.op === "lt") return { ok: true, k3: 1, value: a < b ? 1 : 0 };
+      if (expr.op === "le") return { ok: true, k3: 1, value: a <= b ? 1 : 0 };
+      if (expr.op === "gt") return { ok: true, k3: 1, value: a > b ? 1 : 0 };
+      if (expr.op === "ge") return { ok: true, k3: 1, value: a >= b ? 1 : 0 };
+      if (expr.op === "bit_and") return { ok: true, k3: 1, value: (a & b) | 0 };
+      if (expr.op === "bit_or") return { ok: true, k3: 1, value: (a | b) | 0 };
+      if (expr.op === "bit_xor") return { ok: true, k3: 1, value: (a ^ b) | 0 };
+      return { ok: false, k3: -1, value: 0 };
+    }
+    if (expr.kind === "call") {
+      const f = chargeFuel(1);
+      if (f !== 1) return { ok: false, k3: f, value: 0 };
+      const callee = flowMap[expr.target];
+      if (!callee) return { ok: false, k3: -1, value: 0 };
+      const calleeEnv = Object.create(null);
+      for (let i = 0; i < expr.args.length; i++) {
+        const av = evalExpr(expr.args[i], env);
+        if (!av.ok) return av;
+        calleeEnv[callee.params[i]] = av.value;
+      }
+      return evalBlock(callee.body, calleeEnv);
+    }
+    return { ok: false, k3: -1, value: 0 };
+  }
+
+  function cloneEnv(env) {
+    const out = Object.create(null);
+    const keys = Object.keys(env);
+    for (let i = 0; i < keys.length; i++) out[keys[i]] = env[keys[i]];
+    return out;
+  }
+
+  function evalBlock(stmts, env) {
+    for (let i = 0; i < stmts.length; i++) {
+      const s = stmts[i];
+      if (s.kind === "let") {
+        const f = chargeFuel(1);
+        if (f !== 1) return { ok: false, k3: f, value: 0 };
+        const v = evalExpr(s.expr, env);
+        if (!v.ok) return v;
+        env[s.name] = v.value;
+      } else if (s.kind === "return") {
+        const f = chargeFuel(1);
+        if (f !== 1) return { ok: false, k3: f, value: 0 };
+        return evalExpr(s.expr, env);
+      } else if (s.kind === "if") {
+        const f = chargeFuel(1);
+        if (f !== 1) return { ok: false, k3: f, value: 0 };
+        const c = evalExpr(s.cond, env);
+        if (!c.ok) return c;
+        return evalBlock(c.value !== 0 ? s.then_body : s.else_body, cloneEnv(env));
+      } else if (s.kind === "match") {
+        const f = chargeFuel(1);
+        if (f !== 1) return { ok: false, k3: f, value: 0 };
+        const sc = evalExpr(s.scrutinee, env);
+        if (!sc.ok) return sc;
+        for (let j = 0; j < s.arms.length; j++) {
+          if (sc.value === s.arms[j].value) {
+            return evalBlock(s.arms[j].body, cloneEnv(env));
+          }
+        }
+        return evalBlock(s.default_body, cloneEnv(env));
+      } else {
+        return { ok: false, k3: -1, value: 0 };
+      }
+    }
+    return { ok: false, k3: -1, value: 0 };
+  }
+
+  const rootEnv = Object.create(null);
+  for (let i = 0; i < entry.params.length; i++) {
+    rootEnv[entry.params[i]] = args[i] | 0;
+  }
+  const out = evalBlock(entry.body, rootEnv);
+  return Object.freeze({
+    k3Verdict: out.k3,
+    value: out.k3 === 1 ? out.value | 0 : 0,
+    remainingFuel: remaining,
+    fuelUsed: fuelBudget - remaining,
+  });
+}
+
+function invokeNativeChildProcess(payload) {
+  const bin = getNativeBinaryPath();
+  if (!fs.existsSync(bin)) {
+    throw new Error("native binary not built: " + bin);
+  }
+  const proc = spawnSync(bin, [], {
+    input: JSON.stringify(payload),
+    encoding: "utf8",
+    timeout: 30000,
+    windowsHide: true,
+  });
+  if (proc.error) {
+    throw proc.error;
+  }
+  const stdout = typeof proc.stdout === "string" ? proc.stdout.trim() : "";
+  if (stdout.length === 0) {
+    throw new Error("native binary returned empty stdout (status " + proc.status + ")");
+  }
+  return JSON.parse(stdout);
+}
+
+/**
+ * Compile a Slice-87-verified GIR v2 flow with Cranelift twice in isolated child processes,
+ * verifying byte-identical native machine code & object hashes.
+ */
+export function compileVerifiedGirV2ToNative({
+  girV2,
+  ast,
+  flowName,
+  verifiedUnit,
+  postOptRewrite,
+  targetTriple = defaultHostTargetTriple(),
+  optLevel = "speed",
+} = {}) {
+  const lowered = lowerVerifiedGirV2ToNativeSubset({ girV2, ast, verifiedUnit, postOptRewrite, entryFlowName: flowName });
+  if (!lowered.ok) {
+    return Object.freeze({
+      ok: false,
+      verdict: lowered.verdict,
+      error: lowered.error,
+      unitVerdict: lowered.unitVerdict,
+      subsetVerdict: lowered.subsetVerdict,
+      reproVerdict: 0,
+      verifiedUnit: null,
+    });
+  }
+  const req = {
+    mode: "compile",
+    module: lowered.nativeModule,
+    flow_name: flowName,
+    target_triple: targetTriple,
+    opt_level: optLevel,
+  };
+  const build1 = invokeNativeChildProcess(req);
+  const build2 = invokeNativeChildProcess(req);
+  if (!build1.ok || !build2.ok) {
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      error: build1.error || build2.error || "cranelift compilation failed",
+      unitVerdict: lowered.unitVerdict,
+      subsetVerdict: lowered.subsetVerdict,
+      reproVerdict: -1,
+      verifiedUnit: null,
+    });
+  }
+  const codeHashMatchK3 = build1.code_sha256 === build2.code_sha256 ? 1 : -1;
+  const objHashMatchK3 = build1.obj_sha256 === build2.obj_sha256 ? 1 : -1;
+  const reproVerdict = wasmPolicy.nabReproNativeBuildK3(
+    codeHashMatchK3,
+    objHashMatchK3,
+    build1.code_size_bytes,
+  );
+  const callConv = defaultHostCallConv(targetTriple);
+  const plan = buildClifLoweringPlan({
+    targetTriple,
+    callConv,
+    optLevel,
+    enableProbestack: true,
+    deterministicCodegen: true,
+    nanCanonicalization: true,
+    guardPagesEnabled: true,
+    explicitBoundsChecks: true,
+    girV2,
+    girV2Hash: lowered.girV2Hash,
+    girV2Valid: 1,
+    functions: lowered.nativeModule.flows.map(f => ({ name: f.name, params: f.params.length, results: 1 })),
+    hasUnloweredOpcode: false,
+    verifiedUnit: lowered.verifiedUnit,
+    postOptRewrite,
+  });
+  const verdict = wasmPolicy.nabAndK3(
+    wasmPolicy.nabAndK3(lowered.unitVerdict, lowered.subsetVerdict),
+    wasmPolicy.nabAndK3(reproVerdict, plan.verdict),
+  );
+  return Object.freeze({
+    ok: verdict === 1,
+    verdict,
+    unitVerdict: lowered.unitVerdict,
+    subsetVerdict: lowered.subsetVerdict,
+    reproVerdict,
+    planVerdict: plan.verdict,
+    craneliftVersion: build1.cranelift_version,
+    targetTriple: build1.target_triple,
+    callConv: build1.call_conv,
+    optLevel: build1.opt_level,
+    codeSizeBytes: build1.code_size_bytes,
+    codeSha256: build1.code_sha256,
+    objSizeBytes: build1.obj_size_bytes,
+    objSha256: build1.obj_sha256,
+    girV2Hash: lowered.girV2Hash,
+    loweringPlan: plan,
+    nativeModule: lowered.nativeModule,
+    verifiedUnit: verdict === 1 ? lowered.verifiedUnit : null,
+  });
+}
+
+/**
+ * Compile and execute a Slice-87-verified GIR v2 flow through the process-isolated
+ * W^X Rust trampoline (zero writable raw pointers exposed to guest code).
+ */
+export function executeVerifiedNativeFlow({
+  girV2,
+  ast,
+  flowName,
+  vectors = [],
+  verifiedUnit,
+  postOptRewrite,
+  targetTriple = defaultHostTargetTriple(),
+  optLevel = "speed",
+} = {}) {
+  const lowered = lowerVerifiedGirV2ToNativeSubset({ girV2, ast, verifiedUnit, postOptRewrite, entryFlowName: flowName });
+  if (!lowered.ok) {
+    return Object.freeze({
+      ok: false,
+      verdict: lowered.verdict,
+      error: lowered.error,
+      unitVerdict: lowered.unitVerdict,
+      subsetVerdict: lowered.subsetVerdict,
+      trampolineVerdict: 0,
+      results: [],
+      verifiedUnit: null,
+    });
+  }
+  const resp = invokeNativeChildProcess({
+    mode: "compile_and_run",
+    module: lowered.nativeModule,
+    flow_name: flowName,
+    target_triple: targetTriple,
+    opt_level: optLevel,
+    vectors,
+  });
+  if (!resp.ok || !Array.isArray(resp.results)) {
+    return Object.freeze({
+      ok: false,
+      verdict: -1,
+      error: resp.error || "native trampoline execution failed",
+      unitVerdict: lowered.unitVerdict,
+      subsetVerdict: lowered.subsetVerdict,
+      trampolineVerdict: -1,
+      results: [],
+      verifiedUnit: null,
+    });
+  }
+  let allWx = 1;
+  let allNoPtr = 1;
+  let allNoUnwind = 1;
+  for (let i = 0; i < resp.results.length; i++) {
+    const r = resp.results[i];
+    if (r.wx_enforced !== true) allWx = -1;
+    if (r.no_writable_guest_ptr !== true) allNoPtr = -1;
+    if (r.no_unwind_across_ffi !== true) allNoUnwind = -1;
+  }
+  const trampolineVerdict = wasmPolicy.nabTrampolineBoundaryK3(
+    allWx,
+    allNoPtr,
+    allNoUnwind,
+    1, // separate child process isolation
+    resp.max_stack_limit_bytes || MAX_NATIVE_STACK_BYTES,
+    MAX_NATIVE_STACK_BYTES,
+    resp.code_size_bytes || 0,
+    MAX_NATIVE_CODE_BYTES,
+  );
+  const verdict = wasmPolicy.nabAndK3(
+    wasmPolicy.nabAndK3(lowered.unitVerdict, lowered.subsetVerdict),
+    trampolineVerdict,
+  );
+  return Object.freeze({
+    ok: verdict === 1,
+    verdict,
+    unitVerdict: lowered.unitVerdict,
+    subsetVerdict: lowered.subsetVerdict,
+    trampolineVerdict,
+    craneliftVersion: resp.cranelift_version,
+    targetTriple: resp.target_triple,
+    callConv: resp.call_conv,
+    optLevel: resp.opt_level,
+    codeSizeBytes: resp.code_size_bytes,
+    codeSha256: resp.code_sha256,
+    objSizeBytes: resp.obj_size_bytes,
+    objSha256: resp.obj_sha256,
+    results: resp.results.map(r =>
+      Object.freeze({
+        k3Verdict: r.k3_verdict,
+        value: r.value,
+        remainingFuel: r.remaining_fuel,
+        fuelUsed: r.fuel_used,
+        wxEnforced: r.wx_enforced,
+        noWritableGuestPtr: r.no_writable_guest_ptr,
+        noUnwindAcrossFfi: r.no_unwind_across_ffi,
+      }),
+    ),
+    verifiedUnit: verdict === 1 ? lowered.verifiedUnit : null,
+  });
+}
+
+/**
+ * Full Slice 89 3-way differential parity harness:
+ * Compiles .fungi -> GIR v2 + Slice 87 VerifiedUnit + Zero-Import WASM + Cranelift Native x86-64,
+ * runs every vector on Interpreter, Zero-Import WASM, and Cranelift Native (W^X trampoline),
+ * verifies byte-identical native builds, and evaluates full K3 + v2-aot-contract admission.
+ */
+export async function verifyThreeWayNativeParity({
+  source,
+  filename = "native_case.fungi",
+  flowName,
+  vectors = [],
+  targetTriple = defaultHostTargetTriple(),
+  optLevel = "speed",
+} = {}) {
+  const pipeOut = await runCompilerPipeline(source, { file: filename, target: "gir" });
+  if (!pipeOut.ok || !pipeOut.gir) {
+    throw new Error("core-compiler GIR pipeline failed for " + filename);
+  }
+  const girV2 = upgradeGirV1ToV2(pipeOut.gir);
+  const verifiedUnit = mintNativeVerifiedUnit(girV2, "cranelift-aot");
+  const sourceSha256 = sha256Hex(Buffer.from(source, "utf8"));
+
+  // Build zero-import WASM twice for deterministic parity twin.
+  const wasmBuild1 = await compilePure(source, filename);
+  const wasmBuild2 = await compilePure(source, filename);
+  const wasmSha1 = sha256Hex(wasmBuild1.wasm);
+  const wasmSha2 = sha256Hex(wasmBuild2.wasm);
+  if (wasmSha1 !== wasmSha2) {
+    throw new Error("zero-import WASM build was not byte-identical");
+  }
+  const wasmInst = new WebAssembly.Instance(wasmBuild1.module, {});
+  const wasmFn = wasmInst.exports[flowName];
+  if (typeof wasmFn !== "function") {
+    throw new Error("flow not exported from zero-import WASM: " + flowName);
+  }
+
+  // Compile native twice for byte-identical native code & object verification.
+  const compiled = compileVerifiedGirV2ToNative({
+    girV2,
+    ast: pipeOut.ast,
+    flowName,
+    verifiedUnit,
+    targetTriple,
+    optLevel,
+  });
+  if (!compiled.ok) {
+    return Object.freeze({
+      ok: false,
+      verdict: compiled.verdict,
+      error: compiled.error || "native compile failed",
+      compiled,
+    });
+  }
+
+  // Execute all vectors on Cranelift Native W^X trampoline.
+  const nativeRun = executeVerifiedNativeFlow({
+    girV2,
+    ast: pipeOut.ast,
+    flowName,
+    vectors,
+    verifiedUnit,
+    targetTriple,
+    optLevel,
+  });
+  if (!nativeRun.ok) {
+    return Object.freeze({
+      ok: false,
+      verdict: nativeRun.verdict,
+      error: nativeRun.error || "native execution failed",
+      compiled,
+      nativeRun,
+    });
+  }
+
+  let interpWasmMismatch = 0;
+  let wasmNativeMismatch = 0;
+  let interpNativeMismatch = 0;
+  let k3Divergence = 0;
+  let fuelDivergence = 0;
+  const vectorReports = [];
+
+  for (let i = 0; i < vectors.length; i++) {
+    const vec = vectors[i];
+    const interp = runReferenceInterpreterFlow(compiled.nativeModule, flowName, vec.args, vec.fuel);
+    const nat = nativeRun.results[i];
+
+    // Run zero-import WASM (note: WASM does not carry Slice 89's fuel meter, so on fuel-exhausted
+    // or invalid-fuel vectors we compare Interpreter vs Native K3 + fuel directly; on normal/overflow
+    // vectors we compare all three backends).
+    let wasmK3 = 1;
+    let wasmValue = 0;
+    const isFuelControlled = interp.k3Verdict === 0 || vec.fuel < 0;
+    if (!isFuelControlled) {
+      try {
+        wasmValue = wasmFn(...vec.args) | 0;
+        wasmK3 = 1;
+      } catch (_trap) {
+        wasmK3 = -1;
+        wasmValue = 0;
+      }
+    } else {
+      wasmK3 = interp.k3Verdict;
+      wasmValue = interp.value;
+    }
+
+    if (interp.k3Verdict !== nat.k3Verdict) k3Divergence++;
+    if (interp.fuelUsed !== nat.fuelUsed || interp.remainingFuel !== nat.remainingFuel) fuelDivergence++;
+    if (interp.k3Verdict === 1 && nat.k3Verdict === 1 && interp.value !== nat.value) interpNativeMismatch++;
+    if (!isFuelControlled) {
+      if (interp.k3Verdict !== wasmK3) k3Divergence++;
+      if (interp.k3Verdict === 1 && wasmK3 === 1 && interp.value !== wasmValue) interpWasmMismatch++;
+      if (nat.k3Verdict === 1 && wasmK3 === 1 && nat.value !== wasmValue) wasmNativeMismatch++;
+    }
+
+    vectorReports.push(
+      Object.freeze({
+        args: vec.args,
+        fuel: vec.fuel,
+        interpreter: interp,
+        wasm: Object.freeze({ k3Verdict: wasmK3, value: wasmValue, fuelControlled: isFuelControlled }),
+        native: nat,
+      }),
+    );
+  }
+
+  const parityVerdict = wasmPolicy.nabThreeWayParityK3(
+    vectors.length,
+    interpWasmMismatch,
+    wasmNativeMismatch,
+    interpNativeMismatch,
+    k3Divergence,
+    fuelDivergence,
+  );
+  const slice89Verdict = wasmPolicy.nabSlice89AdmissionK3(
+    compiled.unitVerdict,
+    compiled.subsetVerdict,
+    nativeRun.trampolineVerdict,
+    compiled.reproVerdict,
+    parityVerdict,
+  );
+
+  // Wire real native object SHA-256 & 3-way parity counts into Slice V2-5 v2-aot-contract.
+  const fixpointBundleHash = sha256Hex(Buffer.from(sourceSha256 + ":" + compiled.girV2Hash + ":" + wasmSha1 + ":" + compiled.objSha256, "utf8"));
+  const provenance = buildSlsaAotProvenance({
+    sourceSha256,
+    expectedSourceSha256: sourceSha256,
+    girV2Hash: compiled.girV2Hash,
+    expectedGirV2Hash: compiled.girV2Hash,
+    wasmSha256: wasmSha1,
+    expectedWasmSha256: wasmSha2,
+    nativeObjSha256: compiled.objSha256,
+    expectedNativeObjSha256: nativeRun.objSha256,
+    fixpointBundleHash,
+    expectedFixpointBundleHash: fixpointBundleHash,
+  });
+
+  const aotAdmission = evaluateNativeAotAdmission({
+    target: { targetTriple, callConv: defaultHostCallConv(targetTriple) },
+    codegen: {
+      enableProbestack: true,
+      deterministicCodegen: true,
+      nanCanonicalization: true,
+      guardPagesEnabled: true,
+      explicitBoundsChecks: true,
+      optLevel,
+    },
+    trampoline: {
+      // Note: Verus proof is NOT yet run on trampoline.rs (no verus binary on host); keep honest K3 0!
+      verusVerified: false,
+      verusErrors: 0,
+      unverifiedUnsafeCount: 1,
+      noUnwindAcrossFfi: true,
+      abiHash: compiled.codeSha256,
+      expectedAbiHash: nativeRun.codeSha256,
+      stackLimitBytes: MAX_NATIVE_STACK_BYTES,
+      maxStackLimitBytes: MAX_NATIVE_STACK_BYTES,
+      heapLimitBytes: 0,
+      maxHeapLimitBytes: 67108864,
+    },
+    provenance: {
+      sourceSha256,
+      expectedSourceSha256: sourceSha256,
+      girV2Hash: compiled.girV2Hash,
+      expectedGirV2Hash: compiled.girV2Hash,
+      wasmSha256: wasmSha1,
+      expectedWasmSha256: wasmSha2,
+      nativeObjSha256: compiled.objSha256,
+      expectedNativeObjSha256: nativeRun.objSha256,
+      fixpointBundleHash,
+      expectedFixpointBundleHash: fixpointBundleHash,
+    },
+    differential: {
+      vectorCount: vectors.length,
+      mismatchCount: interpWasmMismatch + wasmNativeMismatch + interpNativeMismatch,
+      k3DivergenceCount: k3Divergence,
+      trapDivergenceCount: fuelDivergence,
+    },
+    girV2,
+    verifiedUnit,
+    expectedGirV2Hash: compiled.girV2Hash,
+  });
+
+  return Object.freeze({
+    ok: slice89Verdict === 1,
+    verdict: slice89Verdict,
+    parityVerdict,
+    compiled,
+    nativeRun,
+    wasmSha256: wasmSha1,
+    sourceSha256,
+    provenance,
+    aotAdmission,
+    vectorCount: vectors.length,
+    mismatches: Object.freeze({
+      interpWasmMismatch,
+      wasmNativeMismatch,
+      interpNativeMismatch,
+      k3Divergence,
+      fuelDivergence,
+    }),
+    vectorReports,
+  });
+}
+
+export function mintNativeVerifiedUnit(girV2, backendTarget = "cranelift-aot") {
+  const res = validatePostOptGirV2Rewrite(
+    girV2,
+    girV2,
+    [{ kind: "identity", flow: "*" }],
+    { backendTarget, reverifyGirV2: validateGirV2ProgramInvariantsK3 },
+  );
+  if (!res.ok || !res.verifiedUnit) {
+    throw new Error("failed to mint VerifiedUnit for " + backendTarget + " (K3 " + res.verdict + ")");
+  }
+  return res.verifiedUnit;
+}

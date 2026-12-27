@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/native-aot-backend-fungi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Slice 89 Cranelift native AOT backend, minimal W^X Rust trampoline, and 3-way differential parity (Interpreter / Zero-Import WASM / Native x86-64)",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node ./wasm/build-wasm.mjs --write",
+    "verify:wasm": "node ./wasm/build-wasm.mjs",
+    "test": "node --test ./tests/native-aot-backend.test.mjs"
+  }
+}

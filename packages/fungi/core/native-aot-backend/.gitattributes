@@ -1,0 +1,8 @@
+*.fungi text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.wat text eol=lf
+*.rs text eol=lf
+*.toml text eol=lf
+*.wasm binary

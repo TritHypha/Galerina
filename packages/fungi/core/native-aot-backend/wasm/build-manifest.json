@@ -1,0 +1,30 @@
+{
+  "schema": "galerina.native-aot-backend.v1",
+  "imports": 0,
+  "exports": [
+    "nabExitK3",
+    "nabAndK3",
+    "nabSubsetOpGateK3",
+    "nabFuelChargeK3",
+    "nabOverflowGateK3",
+    "nabTrampolineBoundaryK3",
+    "nabReproNativeBuildK3",
+    "nabThreeWayParityK3",
+    "nabVerifiedUnitGateK3",
+    "nabSlice89AdmissionK3"
+  ],
+  "artifacts": {
+    "src/native_aot_backend.fungi": {
+      "bytes": 7376,
+      "sha256": "e4a6bdd4b2140c0f373cbcdacb34e457a4ab02e5c2d7d0fc6b7ef36b872c6a86"
+    },
+    "wasm/native_aot_backend.wat": {
+      "bytes": 13373,
+      "sha256": "d7d54cde0f62fdb51d72a15fd06bdf0769c1de6d3f1a8a246b6be2ec2cea7f31"
+    },
+    "wasm/native_aot_backend.wasm": {
+      "bytes": 1030,
+      "sha256": "5055cb6802b4658b1b8f6eaf5dad25d17d3e5505833a7668aaa532b1c5ffcd17"
+    }
+  }
+}
