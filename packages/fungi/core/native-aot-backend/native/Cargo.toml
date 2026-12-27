@@ -9,6 +9,7 @@ cranelift-codegen = "0.134.4"
 cranelift-frontend = "0.134.4"
 object = { version = "0.39.1", default-features = false, features = ["write", "std", "coff", "elf"] }
 serde_json = "1.0"
+ed25519-dalek = { version = "2.2.0", default-features = false }
 sha2 = "0.10"
 target-lexicon = "0.13.5"
 

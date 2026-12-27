@@ -9,7 +9,7 @@ use crate::codegen::{compile_flow_cranelift, CRANELIFT_VERSION};
 use crate::ir::{
     constant_time_eq_bytes, is_valid_hex_len, parse_module, validate_module, IrError,
 };
-use crate::thermal::verify_passive_thermal_reading;
+use crate::thermal::{verify_passive_thermal_reading, TrustedThermalConfig};
 use crate::trampoline::{run_native_code_wx, MAX_CODE_BYTES, MAX_STACK_LIMIT_BYTES};
 use serde_json::{json, Value};
 use std::io::{self, Read};
@@ -111,7 +111,7 @@ fn verify_binding_envelope(
     Ok(())
 }
 
-fn run_request(req: &Value) -> Value {
+fn run_request(req: &Value, thermal_config: &TrustedThermalConfig) -> Value {
     let mode = match req.get("mode").and_then(|v| v.as_str()) {
         Some(m) => m,
         None => return fail_k3(-1, "missing mode".to_string()),
@@ -163,7 +163,7 @@ fn run_request(req: &Value) -> Value {
 
     // 5 (Slice 94): Passive hardware-agnostic thermal check (required on compile_and_run; validated if provided on compile).
     let thermal_required = mode == "compile_and_run";
-    let thermal = match verify_passive_thermal_reading(req.get("thermal_reading"), thermal_required) {
+    let thermal = match verify_passive_thermal_reading(req.get("thermal_reading"), thermal_required, thermal_config) {
         Ok(t) => t,
         Err(e) => return fail_k3(e.k3_verdict(), e.message().to_string()),
     };
@@ -181,6 +181,7 @@ fn run_request(req: &Value) -> Value {
             "all_exit_scrub_verified": true,
             "thermal_present": thermal.present,
             "thermal_verdict": thermal.verdict,
+            "thermal_signature_verified": thermal.signature_verified,
             "thermal_device_class": thermal.device_class,
             "thermal_source": thermal.source,
             "thermal_max_sensor_age_ms": thermal.max_sensor_age_ms,
@@ -249,6 +250,8 @@ fn run_request(req: &Value) -> Value {
                 "loop_thermal_verified": true,
                 "all_exit_scrub_verified": true,
                 "thermal_verdict": thermal.verdict,
+                "thermal_signature_verified": thermal.signature_verified,
+                "thermal_effective_age_ms": thermal.effective_age_ms,
                 "thermal_device_class": thermal.device_class,
                 "thermal_source": thermal.source,
                 "thermal_temp_tenths_c": thermal.temp_tenths_c,
@@ -277,7 +280,45 @@ fn run_request(req: &Value) -> Value {
     }
 }
 
+fn parse_trusted_thermal_config() -> Result<TrustedThermalConfig, String> {
+    let mut trusted_sensor_pubkey_hex: Option<String> = std::env::var("GALERINA_TRUSTED_SENSOR_PUBKEY_HEX")
+        .ok()
+        .filter(|s| !s.is_empty());
+    let mut expected_nonce: Option<String> = None;
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--trusted-sensor-pubkey-hex" => {
+                let val = args
+                    .next()
+                    .ok_or_else(|| "--trusted-sensor-pubkey-hex requires a value".to_string())?;
+                trusted_sensor_pubkey_hex = Some(val);
+            }
+            "--expected-thermal-nonce" => {
+                let val = args
+                    .next()
+                    .ok_or_else(|| "--expected-thermal-nonce requires a value".to_string())?;
+                expected_nonce = Some(val);
+            }
+            other => {
+                return Err(format!("unsupported CLI argument: {}", other));
+            }
+        }
+    }
+    Ok(TrustedThermalConfig {
+        trusted_sensor_pubkey_hex,
+        expected_nonce,
+    })
+}
+
 fn main() {
+    let thermal_config = match parse_trusted_thermal_config() {
+        Ok(c) => c,
+        Err(e) => {
+            println!("{}", fail_k3(-1, e));
+            std::process::exit(1);
+        }
+    };
     let mut buf = Vec::new();
     let mut limited = io::stdin().take((MAX_STDIN_BYTES + 1) as u64);
     if let Err(e) = limited.read_to_end(&mut buf) {
@@ -308,7 +349,7 @@ fn main() {
             std::process::exit(1);
         }
     };
-    let resp = run_request(&req);
+    let resp = run_request(&req, &thermal_config);
     let ok = resp.get("ok").and_then(|v| v.as_bool()).unwrap_or(false);
     println!("{}", resp);
     if !ok {

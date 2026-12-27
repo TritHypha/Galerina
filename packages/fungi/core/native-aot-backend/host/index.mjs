@@ -28,14 +28,14 @@ import {
 import { compilePure } from "../../mutation-testing/wasm/build-passive-mutation.mjs";
 
 export const NATIVE_AOT_BACKEND_WASM_PIN = Object.freeze({
-  bytes: 1989,
-  sha256: "d17c5e800435f4fcbbe02ceef9140e76dc6422b3080d17d6570c014fb03841c7",
+  bytes: 2113,
+  sha256: "d866f4b4fdb9c7d1c697711e8f3b8f3c801ac6838e6818c04477f1f900aa96d1",
   imports: 0,
 });
 
 const PINS = Object.freeze({
-  "src/native_aot_backend.fungi": "e7ba334f460c672333531c821ad143612f100c957278e5b82592cc61881d061b",
-  "wasm/native_aot_backend.wat": "a13c8687b78f1629763955b6c06720f01387e2c8ca2cd691c32f1f25d4dc9a16",
+  "src/native_aot_backend.fungi": "2e3a0ef62f91479f34ea4c2a2ae8034b73a8fb88af2c39ee79a4f5edd77b9dba",
+  "wasm/native_aot_backend.wat": "27cd533cd53eaac1a8de35c9c21851897751fdefcdd80fac83b7907a21a2bd1e",
   "wasm/native_aot_backend.wasm": NATIVE_AOT_BACKEND_WASM_PIN.sha256,
 });
 
@@ -267,25 +267,193 @@ export function readPassiveThermalReading({ probeLinuxSysfs = true } = {}) {
   return null;
 }
 
-export function evaluatePassiveThermalReadingK3(reading) {
+function isValidThermalNonce(s) {
+  if (typeof s !== "string" || s.length === 0 || s.length > 128) return false;
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    const ok =
+      (c >= 97 && c <= 122) ||
+      (c >= 65 && c <= 90) ||
+      (c >= 48 && c <= 57) ||
+      c === 95 ||
+      c === 45;
+    if (!ok) return false;
+  }
+  return true;
+}
+
+function isLowerHexExact(s, expectedLen) {
+  if (typeof s !== "string" || s.length !== expectedLen) return false;
+  for (let i = 0; i < s.length; i += 1) {
+    const c = s.charCodeAt(i);
+    const ok = (c >= 48 && c <= 57) || (c >= 97 && c <= 102);
+    if (!ok) return false;
+  }
+  return true;
+}
+
+function isValidEd25519SigBase64(s) {
+  if (typeof s !== "string" || s.length !== 88) return false;
+  if (s.charCodeAt(86) !== 61 || s.charCodeAt(87) !== 61) return false;
+  for (let i = 0; i < 86; i += 1) {
+    const c = s.charCodeAt(i);
+    const ok =
+      (c >= 65 && c <= 90) ||
+      (c >= 97 && c <= 122) ||
+      (c >= 48 && c <= 57) ||
+      c === 43 ||
+      c === 47;
+    if (!ok) return false;
+  }
+  return true;
+}
+
+function frameThermalField(v) {
+  const s = String(v);
+  return String(s.length) + ":" + s + "\n";
+}
+
+const FORBIDDEN_THERMAL_KEY_FIELDS = Object.freeze([
+  "public_key",
+  "pubkey",
+  "sensor_public_key",
+  "sensor_pubkey_hex",
+  "spki",
+  "jwk",
+  "cert",
+  "certificate",
+]);
+
+const MAX_FUTURE_CLOCK_SKEW_MS = 1000;
+
+export function extractEd25519RawPubkeyHex(publicKey) {
+  if (publicKey === undefined || publicKey === null) return "";
+  try {
+    const keyObj = typeof publicKey === "string" ? crypto.createPublicKey(publicKey) : publicKey;
+    if (!keyObj || keyObj.asymmetricKeyType !== "ed25519") return "";
+    const der = keyObj.export({ type: "spki", format: "der" });
+    if (!Buffer.isBuffer(der) || der.length !== 44) return "";
+    return der.subarray(12, 44).toString("hex");
+  } catch {
+    return "";
+  }
+}
+
+export function computeSensorKeyId(publicKey) {
+  if (publicKey === undefined || publicKey === null) return "";
+  try {
+    const keyObj = typeof publicKey === "string" ? crypto.createPublicKey(publicKey) : publicKey;
+    if (!keyObj || keyObj.asymmetricKeyType !== "ed25519") return "";
+    const der = keyObj.export({ type: "spki", format: "der" });
+    return crypto.createHash("sha256").update(der).digest("hex").slice(0, 16);
+  } catch {
+    return "";
+  }
+}
+
+export function computePassiveThermalReadingPreimage(reading) {
+  const maxAge = reading.max_sensor_age_ms === undefined ? PASSIVE_THERMAL_DEFAULTS.maxSensorAgeMs : reading.max_sensor_age_ms;
+  const pauseC = reading.pause_tenths_c === undefined ? PASSIVE_THERMAL_DEFAULTS.pauseTenthsC : reading.pause_tenths_c;
+  const hardStopC = reading.hard_stop_tenths_c === undefined ? PASSIVE_THERMAL_DEFAULTS.hardStopTenthsC : reading.hard_stop_tenths_c;
+  return (
+    PASSIVE_THERMAL_READING_SCHEMA + "\n" +
+    frameThermalField(reading.device_class) +
+    frameThermalField(reading.source) +
+    frameThermalField(reading.temp_tenths_c) +
+    frameThermalField(reading.sensor_age_ms) +
+    frameThermalField(reading.sampled_at_ms) +
+    frameThermalField(maxAge) +
+    frameThermalField(pauseC) +
+    frameThermalField(hardStopC) +
+    frameThermalField(reading.nonce) +
+    frameThermalField(reading.sensor_key_id)
+  );
+}
+
+export function computePassiveThermalReadingDigest(reading) {
+  return crypto.createHash("sha256").update(computePassiveThermalReadingPreimage(reading), "utf8").digest("hex");
+}
+
+/**
+ * Slice 95: Verify Ed25519 hardware-sensor signature on a passive thermal reading
+ * against an out-of-band trusted sensorPublicKey (NEVER supplied by the reading itself).
+ * Missing signature fields or missing sensorPublicKey => K3 0 UNKNOWN (withhold).
+ * Self-supplied key fields, malformed fields, nonce mismatch, key-id mismatch,
+ * digest mismatch, or invalid Ed25519 signature => K3 -1 DENY.
+ */
+export function verifyPassiveThermalReadingSignatureK3(reading, sensorPublicKey, { expectedNonce = undefined } = {}) {
   if (reading === undefined || reading === null) return 0;
   if (typeof reading !== "object" || Array.isArray(reading)) return -1;
+  for (let i = 0; i < FORBIDDEN_THERMAL_KEY_FIELDS.length; i += 1) {
+    if (reading[FORBIDDEN_THERMAL_KEY_FIELDS[i]] !== undefined) return -1;
+  }
+  if (
+    reading.nonce === undefined || reading.nonce === null ||
+    reading.sensor_key_id === undefined || reading.sensor_key_id === null ||
+    reading.signature_ed25519 === undefined || reading.signature_ed25519 === null ||
+    reading.reading_sha256 === undefined || reading.reading_sha256 === null
+  ) {
+    return 0;
+  }
+  if (!isValidThermalNonce(reading.nonce)) return -1;
+  if (expectedNonce !== undefined && reading.nonce !== expectedNonce) return -1;
+  if (!isLowerHexExact(reading.sensor_key_id, 16)) return -1;
+  if (!isValidEd25519SigBase64(reading.signature_ed25519)) return -1;
+  if (!isLowerHexExact(reading.reading_sha256, 64)) return -1;
+  if (!Number.isInteger(reading.sampled_at_ms) || reading.sampled_at_ms <= 0) return -1;
+  const expectedDigest = computePassiveThermalReadingDigest(reading);
+  if (reading.reading_sha256 !== expectedDigest) return -1;
+  if (sensorPublicKey === undefined || sensorPublicKey === null) return 0;
+  const expectedKeyId = computeSensorKeyId(sensorPublicKey);
+  if (expectedKeyId.length !== 16 || reading.sensor_key_id !== expectedKeyId) return -1;
+  try {
+    const keyObj = typeof sensorPublicKey === "string" ? crypto.createPublicKey(sensorPublicKey) : sensorPublicKey;
+    const preimageBytes = Buffer.from(computePassiveThermalReadingPreimage(reading), "utf8");
+    const sigBytes = Buffer.from(reading.signature_ed25519, "base64");
+    if (sigBytes.length !== 64) return -1;
+    const valid = crypto.verify(null, preimageBytes, keyObj, sigBytes);
+    return valid === true ? 1 : -1;
+  } catch {
+    return -1;
+  }
+}
+
+export function evaluatePassiveThermalReadingK3(
+  reading,
+  { sensorPublicKey = undefined, expectedNonce = undefined, nowMs = undefined } = {},
+) {
+  if (reading === undefined || reading === null) return 0;
+  if (typeof reading !== "object" || Array.isArray(reading)) return -1;
+  for (let i = 0; i < FORBIDDEN_THERMAL_KEY_FIELDS.length; i += 1) {
+    if (reading[FORBIDDEN_THERMAL_KEY_FIELDS[i]] !== undefined) return -1;
+  }
   if (reading.schema !== PASSIVE_THERMAL_READING_SCHEMA) return -1;
   if (typeof reading.device_class !== "string" || ALLOWED_THERMAL_DEVICE_CLASSES[reading.device_class] !== true) return -1;
   if (!isValidPassiveSourceId(reading.source)) return -1;
   if (!Number.isInteger(reading.temp_tenths_c) || !Number.isInteger(reading.sensor_age_ms)) return -1;
+  if (!Number.isInteger(reading.sampled_at_ms) || reading.sampled_at_ms <= 0) return -1;
   const maxAge = reading.max_sensor_age_ms === undefined ? PASSIVE_THERMAL_DEFAULTS.maxSensorAgeMs : reading.max_sensor_age_ms;
   const pauseC = reading.pause_tenths_c === undefined ? PASSIVE_THERMAL_DEFAULTS.pauseTenthsC : reading.pause_tenths_c;
   const hardStopC = reading.hard_stop_tenths_c === undefined ? PASSIVE_THERMAL_DEFAULTS.hardStopTenthsC : reading.hard_stop_tenths_c;
   if (!Number.isInteger(maxAge) || !Number.isInteger(pauseC) || !Number.isInteger(hardStopC)) return -1;
-  return wasmPolicy.nabPassiveThermalGateK3(
+  const currentMs = nowMs === undefined ? Date.now() : nowMs;
+  if (!Number.isInteger(currentMs) || currentMs <= 0) return 0;
+  if (reading.sampled_at_ms > currentMs + MAX_FUTURE_CLOCK_SKEW_MS) return -1;
+  const wallAgeMs = currentMs > reading.sampled_at_ms ? currentMs - reading.sampled_at_ms : 0;
+  const effectiveAgeMs = reading.sensor_age_ms < 0
+    ? reading.sensor_age_ms
+    : (wallAgeMs > reading.sensor_age_ms ? wallAgeMs : reading.sensor_age_ms);
+  const clampedEffectiveAge = effectiveAgeMs > 2147483647 ? 2147483647 : effectiveAgeMs;
+  const baseThermalK3 = wasmPolicy.nabPassiveThermalGateK3(
     1,
-    reading.sensor_age_ms,
+    clampedEffectiveAge,
     maxAge,
     reading.temp_tenths_c,
     pauseC,
     hardStopC,
   );
+  const sigK3 = verifyPassiveThermalReadingSignatureK3(reading, sensorPublicKey, { expectedNonce });
+  return wasmPolicy.nabAuthenticatedThermalGateK3(baseThermalK3, sigK3);
 }
 
 function extractGirCfgBlocksForNative(girFlow) {
@@ -1190,12 +1358,22 @@ export function runReferenceInterpreterFlow(nativeModule, flowName, args = [], f
   });
 }
 
-function invokeNativeChildProcess(payload) {
+function invokeNativeChildProcess(payload, { sensorPublicKey = undefined, expectedNonce = undefined } = {}) {
   const bin = getNativeBinaryPath();
   if (!fs.existsSync(bin)) {
     throw new Error("native binary not built: " + bin);
   }
-  const proc = spawnSync(bin, [], {
+  const cliArgs = [];
+  if (sensorPublicKey !== undefined && sensorPublicKey !== null) {
+    const rawHex = extractEd25519RawPubkeyHex(sensorPublicKey);
+    if (rawHex.length === 64) {
+      cliArgs.push("--trusted-sensor-pubkey-hex", rawHex);
+    }
+  }
+  if (typeof expectedNonce === "string" && expectedNonce.length > 0) {
+    cliArgs.push("--expected-thermal-nonce", expectedNonce);
+  }
+  const proc = spawnSync(bin, cliArgs, {
     input: JSON.stringify(payload),
     encoding: "utf8",
     timeout: 30000,
@@ -1222,6 +1400,8 @@ export function compileVerifiedGirV2ToNative({
   verifiedUnit,
   postOptRewrite,
   thermalReading = undefined,
+  sensorPublicKey = undefined,
+  expectedNonce = undefined,
   targetTriple = defaultHostTargetTriple(),
   optLevel = "speed",
 } = {}) {
@@ -1251,8 +1431,8 @@ export function compileVerifiedGirV2ToNative({
     attestation,
   };
   if (thermalReading !== undefined) req.thermal_reading = thermalReading;
-  const build1 = invokeNativeChildProcess(req);
-  const build2 = invokeNativeChildProcess(req);
+  const build1 = invokeNativeChildProcess(req, { sensorPublicKey, expectedNonce });
+  const build2 = invokeNativeChildProcess(req, { sensorPublicKey, expectedNonce });
   if (!build1.ok || !build2.ok) {
     return Object.freeze({
       ok: false,
@@ -1323,7 +1503,7 @@ export function compileVerifiedGirV2ToNative({
     build1.loop_thermal_verified === true && build2.loop_thermal_verified === true ? 1 : -1,
     build1.all_exit_scrub_verified === true && build2.all_exit_scrub_verified === true ? 1 : -1,
   );
-  const compileThermalVerdict = thermalReading === undefined ? 1 : evaluatePassiveThermalReadingK3(thermalReading);
+  const compileThermalVerdict = thermalReading === undefined ? 1 : evaluatePassiveThermalReadingK3(thermalReading, { sensorPublicKey, expectedNonce });
   const verdict = wasmPolicy.nabSlice94AdmissionK3(
     slice90Verdict,
     cfgGuardVerdict,
@@ -1374,6 +1554,8 @@ export function executeVerifiedNativeFlow({
   verifiedUnit,
   postOptRewrite,
   thermalReading = undefined,
+  sensorPublicKey = undefined,
+  expectedNonce = undefined,
   targetTriple = defaultHostTargetTriple(),
   optLevel = "speed",
 } = {}) {
@@ -1395,7 +1577,7 @@ export function executeVerifiedNativeFlow({
     girV2Hash: lowered.girV2Hash,
     nativeModule: lowered.nativeModule,
   });
-  const preThermalVerdict = evaluatePassiveThermalReadingK3(thermalReading);
+  const preThermalVerdict = evaluatePassiveThermalReadingK3(thermalReading, { sensorPublicKey, expectedNonce });
   const execPayload = {
     mode: "compile_and_run",
     module: lowered.nativeModule,
@@ -1408,7 +1590,7 @@ export function executeVerifiedNativeFlow({
   if (thermalReading !== undefined && thermalReading !== null) {
     execPayload.thermal_reading = thermalReading;
   }
-  const resp = invokeNativeChildProcess(execPayload);
+  const resp = invokeNativeChildProcess(execPayload, { sensorPublicKey, expectedNonce });
   if (!resp.ok || !Array.isArray(resp.results)) {
     const respK3 = resp.k3_verdict === 0 ? 0 : -1;
     const failVerdict = preThermalVerdict === -1 || respK3 === -1 ? -1 : 0;
@@ -1541,6 +1723,8 @@ export async function verifyThreeWayNativeParity({
   vectors = [],
   secretParamsByFlow = null,
   thermalReading = undefined,
+  sensorPublicKey = undefined,
+  expectedNonce = undefined,
   targetTriple = defaultHostTargetTriple(),
   optLevel = "speed",
 } = {}) {
@@ -1618,6 +1802,8 @@ export async function verifyThreeWayNativeParity({
     vectors,
     verifiedUnit,
     thermalReading: effectiveThermal,
+    sensorPublicKey,
+    expectedNonce,
     targetTriple,
     optLevel,
   });

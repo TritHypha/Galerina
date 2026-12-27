@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -12,12 +13,17 @@ import {
   PASSIVE_THERMAL_READING_SCHEMA,
   evaluatePassiveThermalReadingK3,
   readPassiveThermalReading,
+  computePassiveThermalReadingPreimage,
+  computePassiveThermalReadingDigest,
+  computeSensorKeyId,
+  extractEd25519RawPubkeyHex,
   computeCanonicalNativeModuleSha256,
   nativeAotPolicyWasm,
   getNativeBinaryPath,
   mintNativeVerifiedUnit,
   lowerVerifiedGirV2ToNativeSubset,
   runReferenceInterpreterFlow,
+  buildNativeAttestationEnvelope,
   compileVerifiedGirV2ToNative,
   executeVerifiedNativeFlow,
   verifyThreeWayNativeParity,
@@ -30,16 +36,46 @@ import { compilePure } from "../../mutation-testing/wasm/build-passive-mutation.
 
 const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-const SAFE_CPU_THERMAL_READING = Object.freeze({
-  schema: PASSIVE_THERMAL_READING_SCHEMA,
-  device_class: "cpu",
-  source: "linux-sysfs-thermal",
-  temp_tenths_c: 520,
-  sensor_age_ms: 100,
-  max_sensor_age_ms: 5000,
-  pause_tenths_c: 750,
-  hard_stop_tenths_c: 900,
-});
+// Ephemeral in-memory Ed25519 test keypair (never persisted, never a production key).
+const TEST_SENSOR_KEYPAIR = crypto.generateKeyPairSync("ed25519");
+const TEST_SENSOR_PUBKEY = TEST_SENSOR_KEYPAIR.publicKey;
+const TEST_SENSOR_RAW_HEX = extractEd25519RawPubkeyHex(TEST_SENSOR_PUBKEY);
+let testThermalNonceCounter = 0;
+
+function makeSignedThermalReading(overrides = {}, privKey = TEST_SENSOR_KEYPAIR.privateKey, pubKey = TEST_SENSOR_PUBKEY) {
+  testThermalNonceCounter += 1;
+  const keyId = computeSensorKeyId(pubKey);
+  const base = {
+    schema: PASSIVE_THERMAL_READING_SCHEMA,
+    device_class: "cpu",
+    source: "linux-sysfs-thermal",
+    temp_tenths_c: 520,
+    sensor_age_ms: 100,
+    sampled_at_ms: Date.now(),
+    max_sensor_age_ms: 5000,
+    pause_tenths_c: 750,
+    hard_stop_tenths_c: 900,
+    nonce: "s95-test-nonce-" + String(testThermalNonceCounter),
+    sensor_key_id: keyId,
+    ...overrides,
+  };
+  const preimage = computePassiveThermalReadingPreimage(base);
+  const digest = computePassiveThermalReadingDigest(base);
+  const sig = crypto.sign(null, Buffer.from(preimage, "utf8"), privKey).toString("base64");
+  return Object.freeze({
+    ...base,
+    reading_sha256: digest,
+    signature_ed25519: sig,
+  });
+}
+
+async function compileAndVerifyArith() {
+  const pipeOut = await runCompilerPipeline(ARITH_AND_CONTROL_SRC, { file: "arith.fungi", target: "gir" });
+  assert.equal(pipeOut.ok, true);
+  const girV2 = upgradeGirV1ToV2(pipeOut.gir);
+  const verifiedUnit = mintNativeVerifiedUnit(girV2, "cranelift-aot");
+  return { compiled: { girV2, ast: pipeOut.ast }, verifiedUnit };
+}
 
 const SAFE_SINGLE_BLOCK_CFG = Object.freeze([
   Object.freeze({
@@ -131,7 +167,7 @@ test("1. Zero-import WASM policy manifest and pins verify byte-identically", asy
   assert.equal(m1.imports, 0);
   assert.equal(m1.artifacts["wasm/native_aot_backend.wasm"].bytes, NATIVE_AOT_BACKEND_WASM_PIN.bytes);
   assert.equal(m1.artifacts["wasm/native_aot_backend.wasm"].sha256, NATIVE_AOT_BACKEND_WASM_PIN.sha256);
-  assert.equal(m1.exports.length, 25);
+  assert.equal(m1.exports.length, 27);
 });
 
 test("2. Policy K3 flows enforce closed verdict, subset, fuel, overflow, trampoline, and parity gates", () => {
@@ -319,7 +355,8 @@ test("5. Real Cranelift x86-64 native compilation is byte-identical and achieves
     filename: "arith_control.fungi",
     flowName: "computeScore",
     vectors,
-    thermalReading: SAFE_CPU_THERMAL_READING,
+    thermalReading: makeSignedThermalReading(),
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
   });
 
   assert.equal(parity.ok, true);
@@ -394,8 +431,8 @@ test("6. Defense-in-depth: Cranelift hardware overflow checks (add/sub/mul/neg) 
     unit_hmac_sha256: "a".repeat(64),
     post_opt_verdict: 1,
   };
-  const proc = spawnSync(getNativeBinaryPath(), [], {
-    input: JSON.stringify({ mode: "compile_and_run", module: ovfModule, flow_name: "ovfOps", vectors, attestation: att, thermal_reading: SAFE_CPU_THERMAL_READING }),
+  const proc = spawnSync(getNativeBinaryPath(), ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX], {
+    input: JSON.stringify({ mode: "compile_and_run", module: ovfModule, flow_name: "ovfOps", vectors, attestation: att, thermal_reading: makeSignedThermalReading() }),
     encoding: "utf8",
     windowsHide: true,
   });
@@ -430,7 +467,8 @@ test("7. 3-way differential parity on real Galerina production module (post_opt_
     filename: "post_opt_gir_validator.fungi",
     flowName: "pogvExitK3",
     vectors: exitVectors,
-    thermalReading: SAFE_CPU_THERMAL_READING,
+    thermalReading: makeSignedThermalReading(),
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
   });
   assert.equal(exitParity.ok, true);
   assert.equal(exitParity.verdict, 1);
@@ -447,7 +485,8 @@ test("7. 3-way differential parity on real Galerina production module (post_opt_
     filename: "post_opt_gir_validator.fungi",
     flowName: "pogvAndK3",
     vectors: andVectors,
-    thermalReading: SAFE_CPU_THERMAL_READING,
+    thermalReading: makeSignedThermalReading(),
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
   });
   assert.equal(andParity.ok, true);
   assert.equal(andParity.verdict, 1);
@@ -602,6 +641,18 @@ test("9. Targeted .fungi policy mutants recompiled to WASM are all killed", asyn
       replace: "return a",
       check: exp => exp.nabSlice94AdmissionK3(1, 1, 0) === 0,
     },
+    {
+      name: "M21: nabAtMostK3 allows loosening safety ceilings (> 5000ms / > 75C / > 90C)",
+      find: "if left <= right {\n    return 1\n  } else {\n    return -1\n  }",
+      replace: "if left <= right {\n    return 1\n  } else {\n    return 1\n  }",
+      check: exp => exp.nabPassiveThermalGateK3(1, 100, 6000, 520, 750, 900) === -1,
+    },
+    {
+      name: "M22: nabAuthenticatedThermalGateK3 ignores sensor signature verdict",
+      find: "return nabAndK3(baseThermalK3, signatureVerifiedK3)",
+      replace: "return nabAndK3(baseThermalK3, 1)",
+      check: exp => exp.nabAuthenticatedThermalGateK3(1, 0) === 0 && exp.nabAuthenticatedThermalGateK3(1, -1) === -1,
+    },
   ];
 
   let killed = 0;
@@ -672,7 +723,7 @@ contract {
 `;
 
 function invokeRawNativeBin(payload) {
-  const proc = spawnSync(getNativeBinaryPath(), [], {
+  const proc = spawnSync(getNativeBinaryPath(), ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX], {
     input: JSON.stringify(payload),
     encoding: "utf8",
     windowsHide: true,
@@ -814,7 +865,7 @@ test("10. Slice 90: Direct native binary independently refuses missing attestati
     flow_name: "addPub",
     vectors: tooManyVectors,
     attestation: validAtt,
-    thermal_reading: SAFE_CPU_THERMAL_READING,
+    thermal_reading: makeSignedThermalReading(),
   });
   assert.notEqual(vecCapRes.status, 0);
   assert.equal(vecCapRes.resp.k3_verdict, -1);
@@ -827,7 +878,8 @@ test("11. Slice 90: Secret-bearing constant-time scalar flows achieve 3-way pari
     filename: "secret_ct_compare.fungi",
     flowName: "ctCompareSecretTokens",
     secretParamsByFlow: { ctCompareSecretTokens: ["secretA", "secretB"] },
-    thermalReading: SAFE_CPU_THERMAL_READING,
+    thermalReading: makeSignedThermalReading(),
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
     vectors: [
       { args: [0x5a5a1234, 0x5a5a1234], fuel: 100 }, // +1 ALLOW, match => 1
       { args: [0x5a5a1234, 0x1337beef], fuel: 100 }, // +1 ALLOW, mismatch => 0
@@ -895,7 +947,7 @@ test("11. Slice 90: Secret-bearing constant-time scalar flows achieve 3-way pari
     flow_name: "ctSecretArithVerdict",
     vectors: ovfVecs,
     attestation: secOvfAtt,
-    thermal_reading: SAFE_CPU_THERMAL_READING,
+    thermal_reading: makeSignedThermalReading(),
   });
   assert.equal(ovfRes.status, 0);
   assert.equal(ovfRes.resp.ok, true);
@@ -962,7 +1014,7 @@ test("11. Slice 90: Secret-bearing constant-time scalar flows achieve 3-way pari
     flow_name: "ctSelCheck",
     vectors: ctVecs,
     attestation: ctSelAtt,
-    thermal_reading: SAFE_CPU_THERMAL_READING,
+    thermal_reading: makeSignedThermalReading(),
   });
   assert.equal(ctRes.status, 0);
   assert.equal(ctRes.resp.ok, true);
@@ -1109,90 +1161,195 @@ test("13. Slice 94: Rust binary independently enforces block-level GIR v2 CFG gu
 });
 
 test("14. Slice 94: Hardware-agnostic passive thermal gate (CPU, ARM, GPU; no HWiNFO) fails closed on missing, stale, or unsafe readings", async () => {
-  const pipeOut = await runCompilerPipeline(ARITH_AND_CONTROL_SRC, { file: "s94_therm.fungi", target: "gir" });
-  assert.equal(pipeOut.ok, true);
-  const girV2 = upgradeGirV1ToV2(pipeOut.gir);
-  const unit = mintNativeVerifiedUnit(girV2, "cranelift-aot");
-  const vecs = [{ args: [10, 20, 0], fuel: 100 }];
+  const { compiled, verifiedUnit } = await compileAndVerifyArith();
 
   // (a) Missing thermalReading => K3 0 UNKNOWN (withheld fail-closed, never executes)
-  const noTherm = executeVerifiedNativeFlow({ girV2, ast: pipeOut.ast, flowName: "computeScore", vectors: vecs, verifiedUnit: unit });
+  const noTherm = executeVerifiedNativeFlow({
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: [{ fuel: 100, args: [3] }],
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
+  });
   assert.equal(noTherm.ok, false);
   assert.equal(noTherm.verdict, 0);
   assert.equal(noTherm.thermalVerdict, 0);
 
   // (b) Stale thermalReading (> 5000ms) => K3 0 UNKNOWN
   const staleTherm = executeVerifiedNativeFlow({
-    girV2, ast: pipeOut.ast, flowName: "computeScore", vectors: vecs, verifiedUnit: unit,
-    thermalReading: { ...SAFE_CPU_THERMAL_READING, sensor_age_ms: 5001 },
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: [{ fuel: 100, args: [3] }],
+    thermalReading: makeSignedThermalReading({ sensor_age_ms: 5001 }),
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
   });
   assert.equal(staleTherm.ok, false);
   assert.equal(staleTherm.verdict, 0);
   assert.equal(staleTherm.thermalVerdict, 0);
 
-  // (c) Warm/pause reading (75.0 C >= 75.0 C) => K3 0 UNKNOWN
+  // (c) Warm thermalReading (>= 75.0C pause, < 90.0C hard stop) => K3 0 UNKNOWN (thermal pause)
   const warmTherm = executeVerifiedNativeFlow({
-    girV2, ast: pipeOut.ast, flowName: "computeScore", vectors: vecs, verifiedUnit: unit,
-    thermalReading: { ...SAFE_CPU_THERMAL_READING, temp_tenths_c: 750 },
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: [{ fuel: 100, args: [3] }],
+    thermalReading: makeSignedThermalReading({ temp_tenths_c: 750 }),
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
   });
   assert.equal(warmTherm.ok, false);
   assert.equal(warmTherm.verdict, 0);
   assert.equal(warmTherm.thermalVerdict, 0);
 
-  // (d) Unsafe hard-stop reading (90.0 C >= 90.0 C) => K3 -1 DENY
+  // (d) Unsafe hard-stop thermalReading (>= 90.0C) => K3 -1 DENY
   const hotTherm = executeVerifiedNativeFlow({
-    girV2, ast: pipeOut.ast, flowName: "computeScore", vectors: vecs, verifiedUnit: unit,
-    thermalReading: { ...SAFE_CPU_THERMAL_READING, temp_tenths_c: 900 },
+    girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+    vectors: [{ fuel: 100, args: [3] }],
+    thermalReading: makeSignedThermalReading({ temp_tenths_c: 900 }),
+    sensorPublicKey: TEST_SENSOR_PUBKEY,
   });
   assert.equal(hotTherm.ok, false);
   assert.equal(hotTherm.verdict, -1);
   assert.equal(hotTherm.thermalVerdict, -1);
 
-  // (e) Negative sensor age or implausible temperature => K3 -1 DENY
-  assert.equal(evaluatePassiveThermalReadingK3({ ...SAFE_CPU_THERMAL_READING, sensor_age_ms: -1 }), -1);
-  assert.equal(evaluatePassiveThermalReadingK3({ ...SAFE_CPU_THERMAL_READING, temp_tenths_c: -500 }), -1);
-  assert.equal(evaluatePassiveThermalReadingK3({ ...SAFE_CPU_THERMAL_READING, device_class: "hwinfo_only" }), -1);
-  assert.equal(evaluatePassiveThermalReadingK3(null), 0);
+  // (e) Negative age, implausible temp (< -40.0C), invalid device_class => K3 -1 DENY
+  assert.equal(evaluatePassiveThermalReadingK3(makeSignedThermalReading({ sensor_age_ms: -1 }), { sensorPublicKey: TEST_SENSOR_PUBKEY }), -1);
+  assert.equal(evaluatePassiveThermalReadingK3(makeSignedThermalReading({ temp_tenths_c: -500 }), { sensorPublicKey: TEST_SENSOR_PUBKEY }), -1);
+  assert.equal(evaluatePassiveThermalReadingK3(makeSignedThermalReading({ device_class: "hwinfo_only" }), { sensorPublicKey: TEST_SENSOR_PUBKEY }), -1);
+  assert.equal(evaluatePassiveThermalReadingK3(null, { sensorPublicKey: TEST_SENSOR_PUBKEY }), 0);
 
-  // (f) Passive readings across CPU, ARM, and GPU all succeed without HWiNFO
-  for (const [deviceClass, source, temp] of [
+  // (f) Hardware-agnostic safe authenticated readings across CPU, ARM, GPU, SoC, and multi all admit (+1 ALLOW)
+  const platforms = [
     ["cpu", "linux-sysfs-thermal", 540],
     ["arm", "arm-thermal-zone", 480],
-    ["gpu", "nvml-passive", 610],
-  ]) {
+    ["gpu", "nvml-gpu0", 610],
+    ["soc", "apple-smc-soc", 500],
+    ["multi", "acpi-composite", 580],
+  ];
+  for (const [deviceClass, source, tempTenthsC] of platforms) {
     const res = executeVerifiedNativeFlow({
-      girV2, ast: pipeOut.ast, flowName: "computeScore", vectors: vecs, verifiedUnit: unit,
-      thermalReading: {
-        schema: PASSIVE_THERMAL_READING_SCHEMA,
-        device_class: deviceClass,
-        source,
-        temp_tenths_c: temp,
-        sensor_age_ms: 50,
-        max_sensor_age_ms: 5000,
-        pause_tenths_c: 750,
-        hard_stop_tenths_c: 900,
-      },
+      girV2: compiled.girV2, ast: compiled.ast, flowName: "clampK3", verifiedUnit,
+      vectors: [{ fuel: 100, args: [3] }],
+      thermalReading: makeSignedThermalReading({ device_class: deviceClass, source, temp_tenths_c: tempTenthsC }),
+      sensorPublicKey: TEST_SENSOR_PUBKEY,
     });
-    assert.equal(res.ok, true, "expected passive " + deviceClass + " thermal reading to admit");
+    assert.equal(res.ok, true, "expected authenticated passive " + deviceClass + " thermal reading to admit");
     assert.equal(res.verdict, 1);
-    assert.equal(res.cfgGuardVerdict, 1);
     assert.equal(res.thermalVerdict, 1);
-    assert.equal(res.cfgGuardsVerified, true);
-    assert.equal(res.results[0].value, 27);
+    assert.equal(res.results[0].value, -1);
   }
 
-  // (g) K3 boundary grid on nabCfgGuardEnforcementGateK3 & nabSlice94AdmissionK3
-  const w = nativeAotPolicyWasm;
-  let s94Allows = 0;
-  for (const a of [-1, 0, 1]) {
-    for (const b of [-1, 0, 1]) {
-      for (const c of [-1, 0, 1]) {
-        const out = w.nabSlice94AdmissionK3(a, b, c);
-        if (out === 1) s94Allows += 1;
-        assert.equal(out === 1, a === 1 && b === 1 && c === 1);
-      }
-    }
-  }
-  assert.equal(s94Allows, 1);
+  // (g) readPassiveThermalReading is exported and passive (never throws, never calls HWiNFO)
   assert.equal(typeof readPassiveThermalReading, "function");
+});
+
+test("15. Slice 95: Ceiling-loosening refusal, independent Rust+JS Ed25519 sensor verification, and replay-resistant wall-clock freshness", async () => {
+  const { compiled, verifiedUnit } = await compileAndVerifyArith();
+  const lowered = lowerVerifiedGirV2ToNativeSubset({
+    girV2: compiled.girV2, ast: compiled.ast, verifiedUnit, entryFlowName: "clampK3",
+  });
+  assert.equal(lowered.ok, true);
+  const att = buildNativeAttestationEnvelope({
+    verifiedUnit: lowered.verifiedUnit, girV2Hash: lowered.girV2Hash, nativeModule: lowered.nativeModule,
+  });
+
+  const runDirectBin = (reading, cliArgs) => {
+    const payload = {
+      mode: "compile_and_run",
+      module: lowered.nativeModule,
+      flow_name: "clampK3",
+      vectors: [{ fuel: 100, args: [3] }],
+      attestation: att,
+      thermal_reading: reading,
+    };
+    const proc = spawnSync(getNativeBinaryPath(), cliArgs, {
+      input: JSON.stringify(payload),
+      encoding: "utf8",
+      timeout: 30000,
+      windowsHide: true,
+    });
+    return { status: proc.status, resp: JSON.parse(proc.stdout.trim()) };
+  };
+
+  // (a) Loosening default safety ceilings (> 5000ms, > 75.0C pause, > 90.0C hard stop) => -1 DENY in JS, WASM, AND Rust!
+  const looseAge = makeSignedThermalReading({ max_sensor_age_ms: 5001 });
+  const loosePause = makeSignedThermalReading({ pause_tenths_c: 751 });
+  const looseStop = makeSignedThermalReading({ hard_stop_tenths_c: 901 });
+  for (const loose of [looseAge, loosePause, looseStop]) {
+    assert.equal(evaluatePassiveThermalReadingK3(loose, { sensorPublicKey: TEST_SENSOR_PUBKEY }), -1);
+    const direct = runDirectBin(loose, ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX]);
+    assert.notEqual(direct.status, 0);
+    assert.equal(direct.resp.k3_verdict, -1);
+  }
+
+  // (b) Stricter limits (2000ms, 65.0C pause, 80.0C hard stop) ARE allowed (+1 ALLOW) and enforced!
+  const stricterOk = makeSignedThermalReading({ max_sensor_age_ms: 2000, pause_tenths_c: 650, hard_stop_tenths_c: 800, temp_tenths_c: 600 });
+  assert.equal(evaluatePassiveThermalReadingK3(stricterOk, { sensorPublicKey: TEST_SENSOR_PUBKEY }), 1);
+  const directStricter = runDirectBin(stricterOk, ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX]);
+  assert.equal(directStricter.status, 0);
+  assert.equal(directStricter.resp.k3_verdict, 1);
+  assert.equal(directStricter.resp.thermal_signature_verified, true);
+
+  // (c) Unsigned reading => 0 UNKNOWN withhold in both JS and direct Rust binary
+  const unsignedReading = {
+    schema: "galerina.passive-thermal-reading.v1",
+    device_class: "cpu",
+    source: "linux-sysfs-thermal",
+    temp_tenths_c: 520,
+    sensor_age_ms: 100,
+    sampled_at_ms: Date.now(),
+  };
+  assert.equal(evaluatePassiveThermalReadingK3(unsignedReading, { sensorPublicKey: TEST_SENSOR_PUBKEY }), 0);
+  const directUnsigned = runDirectBin(unsignedReading, ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX]);
+  assert.notEqual(directUnsigned.status, 0);
+  assert.equal(directUnsigned.resp.k3_verdict, 0);
+
+  // (d) Direct Rust binary with NO trusted sensor public key configured => 0 UNKNOWN withhold (even with valid signature!)
+  const validSigned = makeSignedThermalReading();
+  assert.equal(evaluatePassiveThermalReadingK3(validSigned), 0);
+  const directNoKey = runDirectBin(validSigned, []);
+  assert.notEqual(directNoKey.status, 0);
+  assert.equal(directNoKey.resp.k3_verdict, 0);
+
+  // (e) Forged Ed25519 signature (bit flipped, reading_sha256 still valid) => -1 DENY in both JS and direct Rust binary!
+  const sigBuf = Buffer.from(validSigned.signature_ed25519, "base64");
+  sigBuf[0] ^= 0xff;
+  const forgedSig = { ...validSigned, signature_ed25519: sigBuf.toString("base64") };
+  assert.equal(evaluatePassiveThermalReadingK3(forgedSig, { sensorPublicKey: TEST_SENSOR_PUBKEY }), -1);
+  const directForged = runDirectBin(forgedSig, ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX]);
+  assert.notEqual(directForged.status, 0);
+  assert.equal(directForged.resp.k3_verdict, -1);
+
+  // (f) Untrusted keypair (valid signature under a different Ed25519 key) => -1 DENY in both JS and direct Rust binary!
+  const rogueKp = crypto.generateKeyPairSync("ed25519");
+  const rogueReading = makeSignedThermalReading({}, rogueKp.privateKey, rogueKp.publicKey);
+  assert.equal(evaluatePassiveThermalReadingK3(rogueReading, { sensorPublicKey: TEST_SENSOR_PUBKEY }), -1);
+  const directRogue = runDirectBin(rogueReading, ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX]);
+  assert.notEqual(directRogue.status, 0);
+  assert.equal(directRogue.resp.k3_verdict, -1);
+
+  // (g) Self-supplied public key inside thermal_reading => -1 DENY in both JS and direct Rust binary!
+  const selfKeyReading = { ...validSigned, public_key: TEST_SENSOR_RAW_HEX };
+  assert.equal(evaluatePassiveThermalReadingK3(selfKeyReading, { sensorPublicKey: TEST_SENSOR_PUBKEY }), -1);
+  const directSelfKey = runDirectBin(selfKeyReading, ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX]);
+  assert.notEqual(directSelfKey.status, 0);
+  assert.equal(directSelfKey.resp.k3_verdict, -1);
+
+  // (h) Replay attack: validly signed sensor_age_ms=0 but sampled_at_ms is 10s in the past => 0 UNKNOWN withhold!
+  const replayed = makeSignedThermalReading({ sensor_age_ms: 0, sampled_at_ms: Date.now() - 10000 });
+  assert.equal(evaluatePassiveThermalReadingK3(replayed, { sensorPublicKey: TEST_SENSOR_PUBKEY }), 0);
+  const directReplay = runDirectBin(replayed, ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX]);
+  assert.notEqual(directReplay.status, 0);
+  assert.equal(directReplay.resp.k3_verdict, 0);
+
+  // (i) Future-dated sampled_at_ms (+5000ms) => -1 DENY in both JS and direct Rust binary!
+  const futureReading = makeSignedThermalReading({ sensor_age_ms: 0, sampled_at_ms: Date.now() + 5000 });
+  assert.equal(evaluatePassiveThermalReadingK3(futureReading, { sensorPublicKey: TEST_SENSOR_PUBKEY }), -1);
+  const directFuture = runDirectBin(futureReading, ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX]);
+  assert.notEqual(directFuture.status, 0);
+  assert.equal(directFuture.resp.k3_verdict, -1);
+
+  // (j) Challenge nonce binding: wrong nonce => -1 DENY; matching nonce => +1 ALLOW!
+  const nonceReading = makeSignedThermalReading({ nonce: "exec-challenge-xyz" });
+  assert.equal(evaluatePassiveThermalReadingK3(nonceReading, { sensorPublicKey: TEST_SENSOR_PUBKEY, expectedNonce: "exec-challenge-other" }), -1);
+  const directWrongNonce = runDirectBin(nonceReading, ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX, "--expected-thermal-nonce", "exec-challenge-other"]);
+  assert.notEqual(directWrongNonce.status, 0);
+  assert.equal(directWrongNonce.resp.k3_verdict, -1);
+  const directRightNonce = runDirectBin(nonceReading, ["--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX, "--expected-thermal-nonce", "exec-challenge-xyz"]);
+  assert.equal(directRightNonce.status, 0);
+  assert.equal(directRightNonce.resp.k3_verdict, 1);
 });

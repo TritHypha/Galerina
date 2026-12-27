@@ -402,21 +402,53 @@ contract {
   }
 }
 
+pure flow nabAtMostK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Return +1 when left <= right; otherwise refuse with -1." }
+  effects {}
+}
+{
+  if left <= right {
+    return 1
+  } else {
+    return -1
+  }
+}
+
 pure flow nabThermalThresholdValidK3(
   maxSensorAgeMs: Int,
   pauseTenthsC: Int,
   hardStopTenthsC: Int
 ) -> Int
 contract {
-  intent { "Verify passive thermal age and temperature thresholds are positive and strictly ordered." }
+  intent { "Verify passive thermal thresholds are positive, strictly ordered, and never looser than safety ceilings (5000ms, 75.0C pause, 90.0C hard stop)." }
   effects {}
 }
 {
-  let ageOk: Int = nabPositiveK3(maxSensorAgeMs)
-  let pauseOk: Int = nabPositiveK3(pauseTenthsC)
+  let agePos: Int = nabPositiveK3(maxSensorAgeMs)
+  let ageCap: Int = nabAtMostK3(maxSensorAgeMs, 5000)
+  let pausePos: Int = nabPositiveK3(pauseTenthsC)
+  let pauseCap: Int = nabAtMostK3(pauseTenthsC, 750)
+  let hardStopCap: Int = nabAtMostK3(hardStopTenthsC, 900)
   let orderOk: Int = nabGreaterK3(hardStopTenthsC, pauseTenthsC)
+  let ageOk: Int = nabAndK3(agePos, ageCap)
+  let pauseOk: Int = nabAndK3(pausePos, pauseCap)
+  let stopOk: Int = nabAndK3(hardStopCap, orderOk)
   let ap: Int = nabAndK3(ageOk, pauseOk)
-  return nabAndK3(ap, orderOk)
+  return nabAndK3(ap, stopOk)
+}
+
+/// Slice 95: Authenticated passive thermal gate requiring both safe thermal verdict and valid sensor signature.
+pure flow nabAuthenticatedThermalGateK3(
+  baseThermalK3: Int,
+  signatureVerifiedK3: Int
+) -> Int
+contract {
+  intent { "Require hardware-sensor signature verification (0 => UNKNOWN withhold, -1 => DENY) alongside passive thermal safety verdict." }
+  effects {}
+}
+{
+  return nabAndK3(baseThermalK3, signatureVerifiedK3)
 }
 
 pure flow nabThermalStaleK3(sensorAgeMs: Int, maxSensorAgeMs: Int) -> Int

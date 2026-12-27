@@ -19,7 +19,9 @@
     "nabCfgGuardEnforcementGateK3",
     "nabPositiveK3",
     "nabGreaterK3",
+    "nabAtMostK3",
     "nabThermalThresholdValidK3",
+    "nabAuthenticatedThermalGateK3",
     "nabThermalStaleK3",
     "nabThermalAgeGateK3",
     "nabThermalPauseGateK3",
@@ -30,16 +32,16 @@
   ],
   "artifacts": {
     "src/native_aot_backend.fungi": {
-      "bytes": 15624,
-      "sha256": "e7ba334f460c672333531c821ad143612f100c957278e5b82592cc61881d061b"
+      "bytes": 16645,
+      "sha256": "2e3a0ef62f91479f34ea4c2a2ae8034b73a8fb88af2c39ee79a4f5edd77b9dba"
     },
     "wasm/native_aot_backend.wat": {
-      "bytes": 23399,
-      "sha256": "a13c8687b78f1629763955b6c06720f01387e2c8ca2cd691c32f1f25d4dc9a16"
+      "bytes": 24580,
+      "sha256": "27cd533cd53eaac1a8de35c9c21851897751fdefcdd80fac83b7907a21a2bd1e"
     },
     "wasm/native_aot_backend.wasm": {
-      "bytes": 1989,
-      "sha256": "d17c5e800435f4fcbbe02ceef9140e76dc6422b3080d17d6570c014fb03841c7"
+      "bytes": 2113,
+      "sha256": "d866f4b4fdb9c7d1c697711e8f3b8f3c801ac6838e6818c04477f1f900aa96d1"
     }
   }
 }

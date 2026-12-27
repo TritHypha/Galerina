@@ -2317,45 +2317,91 @@ export function evaluateSlideVokGirV2Admission(input = {}) {
       cfgPlacementK3 = -1;
     }
 
+    // Slice 95: Require a fresh, canonically verified, program-bound slideRequest.
+    // Standalone vokFreshness without a bound slideRequest is refused fail-closed.
     let vokFreshnessK3 = 0;
-    let slideRequestDigest = "none";
-    if (slideRequest !== undefined) {
-      if (
-        !isPlainRecord(slideRequest) ||
-        slideRequest.schema !== "galerina.tri-pipe.slide-admission-request.v1" ||
-        slideRequest.kind !== "SLIDE_ADMISSION_REQUEST" ||
-        slideRequest.status !== "REQUESTED_NOT_ADMITTED" ||
-        slideRequest.authorityReleased !== false ||
-        slideRequest.admissionAuthority !== false ||
-        !isValidSha256Prefixed(slideRequest.requestDigest) ||
-        !isValidSha256Prefixed(slideRequest.artifactDigest)
-      ) {
+    let slideRequestDigest = "";
+    if (slideRequest === undefined || slideRequest === null) {
+      if (vokFreshness !== undefined) {
         vokFreshnessK3 = -1;
-        if (isPlainRecord(slideRequest) && (slideRequest.authorityReleased !== false || slideRequest.admissionAuthority !== false)) {
-          authorityWithheldK3 = -1;
-        }
-        diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: malformed or authorizing slideRequest.", file));
+        diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: standalone vokFreshness without a program-bound slideRequest is forbidden.", file));
       } else {
-        const reqFreshK3 = validateVokFreshnessFlagsK3(slideRequest.requires);
-        if (reqFreshK3 !== 1) {
-          vokFreshnessK3 = reqFreshK3;
-          diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: slideRequest.requires must demand fresh SLIDE admission, VOK decision, VOK lease, and linked terminal receipt.", file));
-        } else if (bound.ok && slideRequest.artifactDigest !== bound.afterHash) {
+        vokFreshnessK3 = 0;
+        diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission withheld: a program-bound slideRequest is required.", file));
+      }
+    } else if (
+      !isPlainRecord(slideRequest) ||
+      slideRequest.schema !== "galerina.tri-pipe.slide-admission-request.v1" ||
+      slideRequest.kind !== "SLIDE_ADMISSION_REQUEST" ||
+      slideRequest.status !== "REQUESTED_NOT_ADMITTED" ||
+      slideRequest.authorityReleased !== false ||
+      slideRequest.admissionAuthority !== false ||
+      (slideRequest.proposalKind !== "PROPOSAL" && slideRequest.proposalKind !== "ATTEMPT_PROPOSAL") ||
+      !isValidSha256Prefixed(slideRequest.proposalDigest) ||
+      !isValidSha256Prefixed(slideRequest.requestDigest) ||
+      !isValidSha256Prefixed(slideRequest.artifactDigest) ||
+      !isPlainRecord(slideRequest.transfer) ||
+      typeof slideRequest.transfer.schema !== "string" ||
+      slideRequest.transfer.schema.length === 0 ||
+      slideRequest.transfer.owner !== "galerina.tri-pipe" ||
+      slideRequest.transfer.kind !== "route-proposal" ||
+      slideRequest.transfer.digest !== slideRequest.proposalDigest
+    ) {
+      vokFreshnessK3 = -1;
+      if (isPlainRecord(slideRequest) && (slideRequest.authorityReleased !== false || slideRequest.admissionAuthority !== false)) {
+        authorityWithheldK3 = -1;
+      }
+      diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: malformed or authorizing slideRequest.", file));
+    } else {
+      const reqFreshK3 = validateVokFreshnessFlagsK3(slideRequest.requires);
+      const canonicalReqEncoded = JSON.stringify({
+        schema: "galerina.tri-pipe.slide-admission-request.v1",
+        proposalKind: slideRequest.proposalKind,
+        proposalDigest: slideRequest.proposalDigest,
+        artifactDigest: slideRequest.artifactDigest,
+        transfer: {
+          schema: slideRequest.transfer.schema,
+          owner: slideRequest.transfer.owner,
+          kind: slideRequest.transfer.kind,
+          digest: slideRequest.transfer.digest,
+        },
+        status: "REQUESTED_NOT_ADMITTED",
+        requires: {
+          freshSlideAdmission: true,
+          freshVokDecision: true,
+          freshVokLease: true,
+          linkedTerminalReceipt: true,
+        },
+      });
+      const expectedReqDigest = "sha256:" + sha256Hex(canonicalReqEncoded);
+      if (reqFreshK3 !== 1) {
+        vokFreshnessK3 = reqFreshK3;
+        diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: slideRequest.requires must demand fresh SLIDE admission, VOK decision, VOK lease, and linked terminal receipt.", file));
+      } else if (slideRequest.requestDigest !== expectedReqDigest) {
+        vokFreshnessK3 = -1;
+        diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: slideRequest.requestDigest failed canonical recomputation.", file));
+      } else if (bound.ok && slideRequest.artifactDigest !== bound.afterHash) {
+        vokFreshnessK3 = -1;
+        diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: slideRequest.artifactDigest does not match verified GIR v2 digest.", file));
+      } else if (slideRequest.stale === true || input.slideRequestStale === true) {
+        vokFreshnessK3 = 0;
+        diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission withheld: slideRequest is stale.", file));
+      } else if (input.requestAgeMs !== undefined) {
+        const maxReqAge = input.maxRequestAgeMs === undefined ? 5000 : input.maxRequestAgeMs;
+        if (!Number.isInteger(input.requestAgeMs) || input.requestAgeMs < 0 || !Number.isInteger(maxReqAge) || maxReqAge <= 0 || maxReqAge > 5000) {
           vokFreshnessK3 = -1;
-          diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: slideRequest.artifactDigest does not match verified GIR v2 digest.", file));
+          diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission refused: invalid slideRequest age or loosened maxRequestAgeMs (> 5000ms).", file));
+        } else if (input.requestAgeMs > maxReqAge) {
+          vokFreshnessK3 = 0;
+          diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission withheld: slideRequest exceeded maxRequestAgeMs.", file));
         } else {
           vokFreshnessK3 = 1;
           slideRequestDigest = slideRequest.requestDigest;
         }
+      } else {
+        vokFreshnessK3 = 1;
+        slideRequestDigest = slideRequest.requestDigest;
       }
-    } else if (vokFreshness !== undefined) {
-      vokFreshnessK3 = validateVokFreshnessFlagsK3(vokFreshness);
-      if (vokFreshnessK3 !== 1) {
-        diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission withheld/refused: explicit fresh SLIDE/VOK lease requirements are incomplete or false.", file));
-      }
-    } else {
-      vokFreshnessK3 = 0;
-      diagnostics.push(makeDiagnostic("FUNGI-OPT-008", "SLIDE/VOK admission withheld: slideRequest or vokFreshness declaration is required.", file));
     }
 
     const verdict = policy.pogvSlideVokAdmissionGateK3(

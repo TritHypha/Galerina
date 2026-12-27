@@ -5,6 +5,22 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 95 zero-trust hardening for SLIDE/VOK program-bound handoff and authenticated native thermal gating (`@galerina/post-opt-gir-validator-fungi`, `@galerina/native-aot-backend-fungi`).**
+  Tightened `evaluateSlideVokGirV2Admission` (`FUNGI-OPT-008`) to require a fresh, canonically recomputed
+  `galerina.tri-pipe.slide-admission-request.v1` bound to the exact verified GIR v2 digest; standalone
+  `vokFreshness` without a bound `slideRequest` is refused (`-1 DENY`), missing/stale requests withhold
+  (`0 UNKNOWN`), and SLIDE remains strictly read-only with zero runtime authority.
+  Extended `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi` to 27 pure K3 flows
+  (`native_aot_backend.wasm` 2,113 B, 0 imports, SHA-256
+  `d866f4b4fdb9c7d1c697711e8f3b8f3c801ac6838e6818c04477f1f900aa96d1`, byte-identical x2) adding `nabAtMostK3`
+  and `nabAuthenticatedThermalGateK3`, locking thermal safety ceilings across `.fungi`, JS, and Rust
+  (`<= 5000 ms`, `<= 75.0 C` pause, `<= 90.0 C` hard stop; only stricter limits allowed). Upgraded
+  `galerina-native-aot.exe` (`ed25519-dalek v2.2.0` `verify_strict`, `#![forbid(unsafe_code)]`, offline build)
+  and `host/index.mjs` to require Ed25519-authenticated thermal readings by default against an out-of-band
+  trusted public key (refusing self-supplied keys in `thermal_reading`, withholding when key/signature is
+  missing), and bound `sampled_at_ms` wall-clock freshness + optional challenge nonce so signed readings cannot
+  be replayed indefinitely. Documented honestly that thermal guards are enforced statically in `gir_cfg_blocks`
+  and dynamically before (not mid-) W^X guest execution.
 - **Added Slice 94 independent Rust block-level GIR v2 CFG guard enforcement and hardware-agnostic passive thermal gate (`@galerina/native-aot-backend-fungi`).**
   Extended `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi` to 25 pure K3 flows
   (`native_aot_backend.wasm` 1,989 B, 0 imports, SHA-256

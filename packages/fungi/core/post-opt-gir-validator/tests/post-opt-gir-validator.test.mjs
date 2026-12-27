@@ -668,7 +668,19 @@ test("7. End-to-end compiler wiring: pipeline.mjs, v2-aot-contract.mjs, direct-g
   assert.equal(hygiene.setMapCount, 0);
 });
 
-test("8. Security mutation kills: 30/30 critical host & policy mutants go RED (0 survivors)", async () => {
+test("8. Security mutation kills: 31/31 critical host & policy mutants go RED (0 survivors)", async () => {
+  const makeBoundSlideReq = (artifactDigest) => {
+    const rd = "sha256:" + "1".repeat(64);
+    return prepareSlideAdmissionRequest({
+      kind: "PROPOSAL",
+      candidateRouteDigest: rd,
+      transfer: { schema: COMPUTE_TRANSFER_SCHEMA, owner: "galerina.tri-pipe", kind: "route-proposal", digest: rd },
+      requires: { freshSlideAdmission: true, freshVokDecision: true, freshVokLease: true, linkedTerminalReceipt: true },
+      authorityReleased: false,
+      admissionAuthority: false,
+    }, artifactDigest);
+  };
+
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "galerina-pogv-mut-"));
   try {
     const tmpPkg = path.join(tmpDir, "post-opt-gir-validator");
@@ -1036,9 +1048,10 @@ test("8. Security mutation kills: 30/30 critical host & policy mutants go RED (0
         replace: '      allowFreshIdentity: true,',
         probe: async (mod) => {
           const g = makeBaseGirV2();
+          const slideReq = makeBoundSlideReq(mod.computeCanonicalGirV2Digest(g));
           const res = mod.evaluateSlideVokGirV2Admission({
             girV2: g,
-            vokFreshness: { freshSlideAdmission: true, freshVokDecision: true, freshVokLease: true, linkedTerminalReceipt: true },
+            slideRequest: slideReq,
           });
           return res.ok === false && res.verdict === 0;
         },
@@ -1066,21 +1079,12 @@ test("8. Security mutation kills: 30/30 critical host & policy mutants go RED (0
       },
       {
         name: "M29: bypass Slice 93 slideRequest.artifactDigest binding check",
-        needle: "        } else if (bound.ok && slideRequest.artifactDigest !== bound.afterHash) {",
-        replace: "        } else if (false) {",
+        needle: "      } else if (bound.ok && slideRequest.artifactDigest !== bound.afterHash) {",
+        replace: "      } else if (false) {",
         probe: async (mod) => {
           const g = makeBaseGirV2();
           const slideUnit = mod.validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }], { backendTarget: "slide" }).verifiedUnit;
-          const badReq = {
-            kind: "SLIDE_ADMISSION_REQUEST",
-            schema: "galerina.tri-pipe.slide-admission-request.v1",
-            status: "REQUESTED_NOT_ADMITTED",
-            artifactDigest: "sha256:" + "f".repeat(64),
-            requestDigest: "sha256:" + "e".repeat(64),
-            requires: { freshSlideAdmission: true, freshVokDecision: true, freshVokLease: true, linkedTerminalReceipt: true },
-            authorityReleased: false,
-            admissionAuthority: false,
-          };
+          const badReq = makeBoundSlideReq("sha256:" + "f".repeat(64));
           const res = mod.evaluateSlideVokGirV2Admission({
             girV2: g,
             verifiedUnit: slideUnit,
@@ -1090,9 +1094,9 @@ test("8. Security mutation kills: 30/30 critical host & policy mutants go RED (0
         },
       },
       {
-        name: "M30: bypass Slice 93 missing vokFreshness/slideRequest withhold gate",
-        needle: "      vokFreshnessK3 = 0;",
-        replace: "      vokFreshnessK3 = 1;",
+        name: "M30: bypass Slice 95 missing slideRequest withhold gate",
+        needle: "        vokFreshnessK3 = 0;\n        diagnostics.push(makeDiagnostic(\"FUNGI-OPT-008\", \"SLIDE/VOK admission withheld: a program-bound slideRequest is required.\"",
+        replace: "        vokFreshnessK3 = 1;\n        diagnostics.push(makeDiagnostic(\"FUNGI-OPT-008\", \"SLIDE/VOK admission withheld: a program-bound slideRequest is required.\"",
         probe: async (mod) => {
           const g = makeBaseGirV2();
           const slideUnit = mod.validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }], { backendTarget: "slide" }).verifiedUnit;
@@ -1101,6 +1105,21 @@ test("8. Security mutation kills: 30/30 critical host & policy mutants go RED (0
             verifiedUnit: slideUnit,
           });
           return res.ok === false && res.verdict === 0;
+        },
+      },
+      {
+        name: "M31: bypass Slice 95 standalone vokFreshness refusal",
+        needle: "      if (vokFreshness !== undefined) {\n        vokFreshnessK3 = -1;",
+        replace: "      if (vokFreshness !== undefined) {\n        vokFreshnessK3 = 1;",
+        probe: async (mod) => {
+          const g = makeBaseGirV2();
+          const slideUnit = mod.validatePostOptGirV2Rewrite(g, g, [{ kind: "identity" }], { backendTarget: "slide" }).verifiedUnit;
+          const res = mod.evaluateSlideVokGirV2Admission({
+            girV2: g,
+            verifiedUnit: slideUnit,
+            vokFreshness: { freshSlideAdmission: true, freshVokDecision: true, freshVokLease: true, linkedTerminalReceipt: true },
+          });
+          return res.ok === false && res.verdict === -1;
         },
       },
     ];
@@ -1118,7 +1137,7 @@ test("8. Security mutation kills: 30/30 critical host & policy mutants go RED (0
       killed += 1;
       fs.writeFileSync(hostPath, originalHost, "utf8");
     }
-    assert.equal(killed, 30);
+    assert.equal(killed, 31);
     assert.ok(validRes.ok);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
@@ -1890,4 +1909,41 @@ test("18. Slice 93 SLIDE/VOK GIR v2 guard-verified admission gate connects CFG g
   assert.equal(missingFresh.ok, false);
   assert.equal(missingFresh.verdict, 0);
   assert.equal(missingFresh.exit, -1);
+
+  // 18f. Slice 95: standalone vokFreshness without bound slideRequest => -1 DENY; tampered requestDigest => -1 DENY; stale => 0 UNKNOWN
+  const standaloneFresh = evaluateSlideVokGirV2Admission({
+    girV2,
+    verifiedUnit: slideMint.verifiedUnit,
+    vokFreshness: { freshSlideAdmission: true, freshVokDecision: true, freshVokLease: true, linkedTerminalReceipt: true },
+  });
+  assert.equal(standaloneFresh.ok, false);
+  assert.equal(standaloneFresh.verdict, -1);
+  assert.equal(standaloneFresh.handoff, null);
+
+  const forgedDigest = evaluateSlideVokGirV2Admission({
+    girV2,
+    verifiedUnit: slideMint.verifiedUnit,
+    slideRequest: { ...slideRequest, requestDigest: "sha256:" + "0".repeat(64) },
+  });
+  assert.equal(forgedDigest.ok, false);
+  assert.equal(forgedDigest.verdict, -1);
+
+  const staleReq = evaluateSlideVokGirV2Admission({
+    girV2,
+    verifiedUnit: slideMint.verifiedUnit,
+    slideRequest,
+    requestAgeMs: 5001,
+  });
+  assert.equal(staleReq.ok, false);
+  assert.equal(staleReq.verdict, 0);
+
+  const loosenedAge = evaluateSlideVokGirV2Admission({
+    girV2,
+    verifiedUnit: slideMint.verifiedUnit,
+    slideRequest,
+    requestAgeMs: 100,
+    maxRequestAgeMs: 6000,
+  });
+  assert.equal(loosenedAge.ok, false);
+  assert.equal(loosenedAge.verdict, -1);
 });
