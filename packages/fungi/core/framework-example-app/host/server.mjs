@@ -15,18 +15,13 @@ export const paths = {
 };
 async function loadRevocationGate(governanceDir, allowUnsigned) {
     const rootDir = dirname(governanceDir);
-    const registryUrl = pathToFileURL(join(governanceDir, "revocation-registry.mjs")).href;
     try {
-        const { isKeyRevoked, assertRegistryTrustworthy } = await import(registryUrl);
-        assertRegistryTrustworthy(rootDir);
-        return (keyId) => isKeyRevoked(keyId, rootDir) === true;
+        const { loadGovernanceRevocations } = await import("../../governance-revocation/host/index.mjs");
+        const snapshot = loadGovernanceRevocations(rootDir);
+        return (keyId) => snapshot.isRevoked(keyId);
     }
     catch (e) {
         const msg = e.message;
-        if (k3if(allowUnsigned)) {
-            console.warn(`⚠️  revocation gate skipped (dev/allowUnsigned): ${msg}`);
-            return undefined;
-        }
         throw new Error(`FUNGI-FUSE-REVOCATION-UNTRUSTED: cannot establish the revocation gate from ${governanceDir} ` +
             `(${msg}) — refusing to fuse (fail-closed). Ship governance/revocation-registry.mjs + a ` +
             `signed revocations.json, or pass allowUnsigned for a dev boot outside the repo.`);
