@@ -98,3 +98,104 @@ contract {
   if warningCount > 0 { return 1 }
   return 0
 }
+
+// K3 verdict for optional NetworkPolicy.default alias: +1 valid, -1 refused, 0 UNKNOWN.
+pure flow defaultAliasVerdictK3(defaultPresent: Int, defaultMatchesEffect: Int, defaultIsDeny: Int) -> Int
+contract {
+  intent { "Validate optional NetworkPolicy.default alias is deny and matches defaultEffect." }
+  effects {}
+}
+{
+  if isBinaryFlag(defaultPresent) == 0 { return 0 }
+  if isBinaryFlag(defaultMatchesEffect) == 0 { return 0 }
+  if isBinaryFlag(defaultIsDeny) == 0 { return 0 }
+  if defaultPresent == 0 { return 1 }
+  if defaultMatchesEffect == 1 && defaultIsDeny == 1 { return 1 }
+  return -1
+}
+
+// K3 verdict for optional NetworkPolicy.allowPlainHttp: +1 valid (absent or false), -1 refused, 0 UNKNOWN.
+pure flow plainHttpUpgradeVerdictK3(fieldPresent: Int, allowPlainHttp: Int) -> Int
+contract {
+  intent { "Refuse allowPlainHttp when set to anything other than false." }
+  effects {}
+}
+{
+  if isBinaryFlag(fieldPresent) == 0 { return 0 }
+  if isBinaryFlag(allowPlainHttp) == 0 { return 0 }
+  if fieldPresent == 0 { return 1 }
+  if allowPlainHttp == 0 { return 1 }
+  return -1
+}
+
+// K3 verdict for an AiProviderNetworkPolicy entry in NetworkPolicy.aiProviders: +1 valid, -1 refused, 0 UNKNOWN.
+// Requires unique non-empty name, non-empty API-key capability, auditRequired=true,
+// allowSecretsInPrompt=false, allowPii=false, requireRedaction=true, and valid exact endpoint hosts.
+pure flow aiProviderGovernanceVerdictK3(
+  nameValidUnique: Int,
+  hasApiKeyCap: Int,
+  auditRequired: Int,
+  allowSecretsInPrompt: Int,
+  allowPii: Int,
+  requireRedaction: Int,
+  endpointsValid: Int
+) -> Int
+contract {
+  intent { "Enforce zero-trust AI provider policy requirements including no PII and mandatory redaction." }
+  effects {}
+}
+{
+  if isBinaryFlag(nameValidUnique) == 0 { return 0 }
+  if isBinaryFlag(hasApiKeyCap) == 0 { return 0 }
+  if isBinaryFlag(auditRequired) == 0 { return 0 }
+  if isBinaryFlag(allowSecretsInPrompt) == 0 { return 0 }
+  if isBinaryFlag(allowPii) == 0 { return 0 }
+  if isBinaryFlag(requireRedaction) == 0 { return 0 }
+  if isBinaryFlag(endpointsValid) == 0 { return 0 }
+  if nameValidUnique == 0 { return -1 }
+  if hasApiKeyCap == 0 { return -1 }
+  if auditRequired == 0 { return -1 }
+  if allowSecretsInPrompt == 1 { return -1 }
+  if allowPii == 1 { return -1 }
+  if requireRedaction == 0 { return -1 }
+  if endpointsValid == 0 { return -1 }
+  return 1
+}
+
+// K3 verdict for AI provider endpoint coverage by outbound HTTPS allow rules: +1 covered, -1 undeclared, 0 UNKNOWN.
+pure flow aiProviderEndpointsDeclaredVerdictK3(allEndpointsCovered: Int) -> Int
+contract {
+  intent { "Require every AI provider endpoint host to be covered by an explicit outbound HTTPS allow rule." }
+  effects {}
+}
+{
+  if isBinaryFlag(allEndpointsCovered) == 0 { return 0 }
+  if allEndpointsCovered == 1 { return 1 }
+  return -1
+}
+
+// K3 verdict for optional NetworkPolicy.requireRateLimits flag: +1 ok, -1 warn (explicitly false), 0 UNKNOWN.
+pure flow requireRateLimitsFlagVerdictK3(fieldPresent: Int, fieldValue: Int) -> Int
+contract {
+  intent { "Warn when requireRateLimits is explicitly set to false." }
+  effects {}
+}
+{
+  if isBinaryFlag(fieldPresent) == 0 { return 0 }
+  if isBinaryFlag(fieldValue) == 0 { return 0 }
+  if fieldPresent == 1 && fieldValue == 0 { return -1 }
+  return 1
+}
+
+// K3 verdict for inbound allow rate-limit coverage: +1 ok, -1 warn (inbound allow without rateLimits), 0 UNKNOWN.
+pure flow inboundRateLimitsCoverageVerdictK3(hasInboundAllows: Int, hasRateLimits: Int) -> Int
+contract {
+  intent { "Warn when inbound allow rules exist without at least one rate limit." }
+  effects {}
+}
+{
+  if isBinaryFlag(hasInboundAllows) == 0 { return 0 }
+  if isBinaryFlag(hasRateLimits) == 0 { return 0 }
+  if hasInboundAllows == 1 && hasRateLimits == 0 { return -1 }
+  return 1
+}

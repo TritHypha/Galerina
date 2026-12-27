@@ -169,4 +169,195 @@
   )
   (export "auditEventStatus" (func $auditEventStatus))
 
+  ;; pure flow: defaultAliasVerdictK3
+  (func $defaultAliasVerdictK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    (if (i32.eq (call $isBinaryFlag (local.get $p0)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p1)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p2)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (if (if (result i32) (i32.eq (local.get $p1) (i32.const 1)) (then (i32.eq (local.get $p2) (i32.const 1))) (else (i32.const 0)))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (i32.const -1)
+  )
+  (export "defaultAliasVerdictK3" (func $defaultAliasVerdictK3))
+
+  ;; pure flow: plainHttpUpgradeVerdictK3
+  (func $plainHttpUpgradeVerdictK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (if (i32.eq (call $isBinaryFlag (local.get $p0)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p1)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (if (i32.eq (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (i32.const -1)
+  )
+  (export "plainHttpUpgradeVerdictK3" (func $plainHttpUpgradeVerdictK3))
+
+  ;; pure flow: aiProviderGovernanceVerdictK3
+  (func $aiProviderGovernanceVerdictK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (result i32)
+    (if (i32.eq (call $isBinaryFlag (local.get $p0)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p1)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p2)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p3)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p4)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p5)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p6)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p2) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p3) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p4) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p5) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p6) (i32.const 0))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "aiProviderGovernanceVerdictK3" (func $aiProviderGovernanceVerdictK3))
+
+  ;; pure flow: aiProviderEndpointsDeclaredVerdictK3
+  (func $aiProviderEndpointsDeclaredVerdictK3 (param $p0 i32) (result i32)
+    (if (i32.eq (call $isBinaryFlag (local.get $p0)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+    )
+    (i32.const -1)
+  )
+  (export "aiProviderEndpointsDeclaredVerdictK3" (func $aiProviderEndpointsDeclaredVerdictK3))
+
+  ;; pure flow: requireRateLimitsFlagVerdictK3
+  (func $requireRateLimitsFlagVerdictK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (if (i32.eq (call $isBinaryFlag (local.get $p0)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p1)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (if (result i32) (i32.eq (local.get $p0) (i32.const 1)) (then (i32.eq (local.get $p1) (i32.const 0))) (else (i32.const 0)))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "requireRateLimitsFlagVerdictK3" (func $requireRateLimitsFlagVerdictK3))
+
+  ;; pure flow: inboundRateLimitsCoverageVerdictK3
+  (func $inboundRateLimitsCoverageVerdictK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (if (i32.eq (call $isBinaryFlag (local.get $p0)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.eq (call $isBinaryFlag (local.get $p1)) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (if (result i32) (i32.eq (local.get $p0) (i32.const 1)) (then (i32.eq (local.get $p1) (i32.const 0))) (else (i32.const 0)))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "inboundRateLimitsCoverageVerdictK3" (func $inboundRateLimitsCoverageVerdictK3))
+
 )

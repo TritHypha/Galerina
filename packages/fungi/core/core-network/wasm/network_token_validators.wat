@@ -1404,4 +1404,92 @@
   )
   (export "eqHex64K3" (func $eqHex64K3))
 
+  ;; pure flow: isApprovedAiHostByte
+  (func $isApprovedAiHostByte (param $p0 i32) (result i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.lt_s (local.get $p0) (i32.const 33))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p0) (i32.const 126))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 35))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 42))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 47))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 63))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.eq (local.get $p0) (i32.const 64))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (i32.const 1)
+  )
+  (export "isApprovedAiHostByte" (func $isApprovedAiHostByte))
+
+  ;; pure flow: isApprovedAiHostTokenK3
+  (func $isApprovedAiHostTokenK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (local $ok i32)
+    (local $i i32)
+    (local $__while_fuel_0 i32)
+    (local $b i32)
+    ;; Audit #08: clear per-invocation trap-reason register at function entry
+    (global.set $__fungi_trap_reason (i32.const 0))
+    (if (i32.lt_s (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (if (i32.lt_s (local.get $p1) (i32.const 1))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.gt_s (local.get $p1) (i32.const 512))
+      (then
+        (return (i32.const -1))
+      )
+    )
+    (if (i32.ne (call $fungi_slice_in_bounds_k3 (local.get $p0) (local.get $p1) (i32.const 0) (i32.const 1)) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+    )
+    (local.set $ok (i32.const 1))
+    (local.set $i (i32.const 0))
+    (block $while_exit_0
+      (loop $while_loop_0
+        (br_if $while_exit_0 (i32.ge_s (local.get $i) (local.get $p1)))
+        (local.set $__while_fuel_0 (i32.add (local.get $__while_fuel_0) (i32.const 1)))
+        (if (i32.gt_u (local.get $__while_fuel_0) (i32.const 100000)) (then unreachable))
+        (local.set $b (call $fungi_slice_read_u8 (local.get $p0) (local.get $p1) (local.get $i)))
+        (local.set $ok (call $combineAllOk (local.get $ok) (call $isApprovedAiHostByte (local.get $b))))
+        (local.set $i (call $fungi_checked_add_i32 (local.get $i) (i32.const 1)))
+        (br $while_loop_0)
+      )
+    )
+    (local.get $ok)
+  )
+  (export "isApprovedAiHostTokenK3" (func $isApprovedAiHostTokenK3))
+
 )

@@ -64,7 +64,13 @@
       "backendSelectionDecision",
       "safeHttpTimeoutVerdictK3",
       "aiPromptLenVerdictK3",
-      "auditEventStatus"
+      "auditEventStatus",
+      "defaultAliasVerdictK3",
+      "plainHttpUpgradeVerdictK3",
+      "aiProviderGovernanceVerdictK3",
+      "aiProviderEndpointsDeclaredVerdictK3",
+      "requireRateLimitsFlagVerdictK3",
+      "inboundRateLimitsCoverageVerdictK3"
     ],
     "network_token_validators": [
       "__fungi_trap_reason_get",
@@ -101,7 +107,9 @@
       "segStateFinalizeK3",
       "isSafeOriginRelativePathK3",
       "isAdmissionKeyK3",
-      "eqHex64K3"
+      "eqHex64K3",
+      "isApprovedAiHostByte",
+      "isApprovedAiHostTokenK3"
     ],
     "network_egress_classifier": [
       "isBinaryFlag",
@@ -176,28 +184,28 @@
       "sha256": "1e659c7e4a09597c49b86a755193b6b0731e8c7663003d1e375ac824a9e5cca3"
     },
     "src/network_governance_policy.fungi": {
-      "bytes": 3321,
-      "sha256": "c9b73931e50393a87b9e701c210c1085e6a044d105b32cc4e3397c8bd1757b31"
+      "bytes": 7122,
+      "sha256": "f1c7e313e132c9c6c7d782a23808c02aee6f42c43a1e4166b051e42a6a0294af"
     },
     "wasm/network_governance_policy.wat": {
-      "bytes": 4394,
-      "sha256": "428add6b86335cefa61f64bfe3042de772661f8c40a8ad34573173878e813076"
+      "bytes": 9730,
+      "sha256": "82edaac680f2da9ea6ada199acc13b8c7415fb046aa47b5fe69f2bf96b70bce0"
     },
     "wasm/network_governance_policy.wasm": {
-      "bytes": 578,
-      "sha256": "8ad173eafd827bb35048f46e4ae8a575912bf7429033bc2a074c015544269803"
+      "bytes": 1227,
+      "sha256": "d44fadf7ec1b9b90881562dd38cff624deef524e833d4e4bfda021b4c60f4dbb"
     },
     "src/network_token_validators.fungi": {
-      "bytes": 15200,
-      "sha256": "2712f1e293a7285cd00a744c21e32f2787731d903ea0615cd296b64509df6ef3"
+      "bytes": 16139,
+      "sha256": "4c7720acf59c237eb075ad6edcb56d4089f5a259324e269415c69641ffa8b541"
     },
     "wasm/network_token_validators.wat": {
-      "bytes": 48450,
-      "sha256": "4147a594682248a6c816950e4bc3417ed3a93e824af19fbdadae490164a2cbca"
+      "bytes": 51138,
+      "sha256": "70a148b6796ff73cb0ca1f8e4c7a9ddd38f7759ef414812f41c57e1cf2f81e58"
     },
     "wasm/network_token_validators.wasm": {
-      "bytes": 4860,
-      "sha256": "f6e44e0c05d5b6dbbd3ba143794dc4276a3795cd6ae6b573cd83c58625909a63"
+      "bytes": 5133,
+      "sha256": "46d01e01a8d5a11c960adc0d11929ef479753c53cd252c5b1ff2e88fae889aac"
     },
     "src/network_egress_classifier.fungi": {
       "bytes": 4872,

@@ -268,6 +268,10 @@ export function defineNetworkPolicy(name, input = {}) {
     requireTimeouts: input.requireTimeouts ?? true,
     requireBackpressure: input.requireBackpressure ?? true,
     ...(input.egress !== undefined ? { egress: input.egress } : {}),
+    ...(input.default !== undefined ? { default: input.default } : {}),
+    ...(input.allowPlainHttp !== undefined ? { allowPlainHttp: input.allowPlainHttp } : {}),
+    ...(input.aiProviders !== undefined ? { aiProviders: input.aiProviders } : {}),
+    ...(input.requireRateLimits !== undefined ? { requireRateLimits: input.requireRateLimits } : {}),
   };
 }
 
@@ -290,6 +294,7 @@ export function validateNetworkPolicy(policy, options = {}) {
     ));
   }
   diagnostics.push(...validateTlsPolicy(policy.tls, options));
+  diagnostics.push(...validatePolicyUpgradeFields(policy));
   policy.endpoints.forEach((endpoint, index) => {
     diagnostics.push(...validateEndpointRule(endpoint, index, policy));
   });
@@ -321,6 +326,139 @@ export function validateNetworkPolicy(policy, options = {}) {
   }
   if (policy.egress !== undefined) {
     diagnostics.push(...validateEgressPolicy(policy.egress, options));
+  }
+  return diagnostics;
+}
+
+function isApprovedAiHostName(value) {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (trimmed.length === 0 || trimmed !== value) return false;
+  return callByteValidator(wasm.tokenValidators, "isApprovedAiHostTokenK3", value) === 1;
+}
+
+function validatePolicyUpgradeFields(policy) {
+  const diagnostics = [];
+  const defaultVerdict = wasm.governance.defaultAliasVerdictK3(
+    b(policy.default !== undefined),
+    b(policy.default === policy.defaultEffect),
+    b(policy.default === "deny"),
+  );
+  if (defaultVerdict !== 1) {
+    diagnostics.push(createNetworkDiagnostic(
+      "Galerina_NETWORK_DEFAULT_ALLOW",
+      "error",
+      "Network policy default must be deny and must match defaultEffect.",
+      "default",
+    ));
+  }
+
+  const plainHttpVerdict = wasm.governance.plainHttpUpgradeVerdictK3(
+    b(policy.allowPlainHttp !== undefined),
+    b(policy.allowPlainHttp !== false),
+  );
+  if (plainHttpVerdict !== 1) {
+    diagnostics.push(createNetworkDiagnostic(
+      "Galerina_NETWORK_PLAINTEXT_HTTP_ALLOWED",
+      "error",
+      "Plaintext HTTP must not be allowed in core network policy.",
+      "allowPlainHttp",
+    ));
+  }
+
+  if (policy.aiProviders !== undefined) {
+    if (!Array.isArray(policy.aiProviders)) {
+      diagnostics.push(createNetworkDiagnostic(
+        "Galerina_NETWORK_AI_PROVIDER_INVALID",
+        "error",
+        "aiProviders must be a list of AI provider policies.",
+        "aiProviders",
+      ));
+    } else {
+      const seen = new Set();
+      const httpsAllowHosts = new Set(
+        policy.endpoints
+          .filter((e) => e.direction === "outbound" && e.protocol === "https" && e.effect === "allow")
+          .flatMap((e) => e.hosts ?? [])
+          .filter((h) => h !== "*")
+          .map((h) => h.trim().toLowerCase()),
+      );
+      policy.aiProviders.forEach((provider, index) => {
+        const path = `aiProviders.${index}`;
+        const providerIsObj = isRecord(provider);
+        const nameValidUnique =
+          providerIsObj &&
+          typeof provider.provider === "string" &&
+          provider.provider.trim().length > 0 &&
+          !seen.has(provider.provider);
+        const hasApiKeyCap =
+          providerIsObj &&
+          typeof provider.requireApiKeyCapability === "string" &&
+          provider.requireApiKeyCapability.trim().length > 0;
+        const endpointsValid =
+          providerIsObj &&
+          Array.isArray(provider.allowedEndpoints) &&
+          provider.allowedEndpoints.length > 0 &&
+          provider.allowedEndpoints.every(isApprovedAiHostName);
+
+        const govVerdict = wasm.governance.aiProviderGovernanceVerdictK3(
+          b(nameValidUnique),
+          b(hasApiKeyCap),
+          b(providerIsObj && provider.auditRequired === true),
+          b(!(providerIsObj && provider.allowSecretsInPrompt === false)),
+          b(!(providerIsObj && provider.allowPii === false)),
+          b(providerIsObj && provider.requireRedaction === true),
+          b(endpointsValid),
+        );
+        if (govVerdict !== 1) {
+          diagnostics.push(createNetworkDiagnostic(
+            "Galerina_NETWORK_AI_PROVIDER_INVALID",
+            "error",
+            "AI providers need a unique name, an API-key capability, required audit, no secrets or PII in prompts, required redaction and exact endpoint hosts.",
+            path,
+          ));
+          return;
+        }
+        seen.add(provider.provider);
+        const allCovered = provider.allowedEndpoints.every((host) => httpsAllowHosts.has(host.trim().toLowerCase()));
+        const declaredVerdict = wasm.governance.aiProviderEndpointsDeclaredVerdictK3(b(allCovered));
+        if (declaredVerdict !== 1) {
+          diagnostics.push(createNetworkDiagnostic(
+            "Galerina_NETWORK_AI_PROVIDER_ENDPOINT_UNDECLARED",
+            "error",
+            "Every AI provider endpoint must be covered by an outbound https allow rule.",
+            `${path}.allowedEndpoints`,
+          ));
+        }
+      });
+    }
+  }
+
+  const inboundAllows = policy.endpoints.some((e) => e.direction === "inbound" && e.effect === "allow");
+  const flagVerdict = wasm.governance.requireRateLimitsFlagVerdictK3(
+    b(policy.requireRateLimits !== undefined),
+    b(policy.requireRateLimits !== false),
+  );
+  if (flagVerdict !== 1) {
+    diagnostics.push(createNetworkDiagnostic(
+      "Galerina_NETWORK_RATE_LIMIT_REQUIRED",
+      "warning",
+      "Network policy should require rate limits for inbound traffic.",
+      "requireRateLimits",
+    ));
+  } else {
+    const covVerdict = wasm.governance.inboundRateLimitsCoverageVerdictK3(
+      b(inboundAllows),
+      b(policy.rateLimits.length > 0),
+    );
+    if (covVerdict !== 1) {
+      diagnostics.push(createNetworkDiagnostic(
+        "Galerina_NETWORK_RATE_LIMIT_REQUIRED",
+        "warning",
+        "Inbound allow rules should carry at least one rate limit.",
+        "rateLimits",
+      ));
+    }
   }
   return diagnostics;
 }
