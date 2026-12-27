@@ -5,6 +5,17 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 98 `--worker-internal` bypass closure and zero-`FUNGI-EXIT-CHAIN` strict governance (`@galerina/native-aot-backend-fungi`).**
+  Hardened `packages/fungi/core/native-aot-backend/native/src/main.rs` (`#![forbid(unsafe_code)]`) so no
+  execution path can skip runtime thermal supervision: bare `--worker-internal` without `--stop-signal-file`
+  is refused (`-1 DENY`), and `--worker-internal` runs its own live background thermal monitor thread
+  (`Arc<AtomicI32>` polling `--thermal-feed-file`, live wall-clock signed freshness, and `--stop-signal-file`)
+  checked before and after every vector while never spoofing `rust_self_supervised`. Refactored all 9
+  pre-existing Slice 89–90 flows in `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi` to
+  flat `match`/helper K3 form, eliminating all 47 `FUNGI-EXIT-CHAIN` diagnostics (`galerina.mjs check ...
+  --strict-types --strict-governance` now exits `0` with `0` errors and `0` warnings across 42 flows;
+  `native_aot_backend.wasm` 2,674 B, 0 imports, SHA-256
+  `afea8508f1fcafcc57a45dca744c0a3986af50d60ec166bcf08d320d441f5d3b`, byte-identical x2).
 - **Added Slice 97 mandatory default runtime thermal supervision, direct Rust self-supervision, and cooperative-stop vs forced-kill erasure honesty (`@galerina/native-aot-backend-fungi`).**
   Extended `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi` to 31 pure K3 flows
   (`native_aot_backend.wasm` 2,348 B, 0 imports, SHA-256

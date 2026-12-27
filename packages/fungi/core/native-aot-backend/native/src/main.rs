@@ -16,6 +16,8 @@ use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
+use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -152,7 +154,7 @@ fn verify_binding_envelope(
     Ok(())
 }
 
-fn run_request(req: &Value, thermal_config: &TrustedThermalConfig, stop_signal_file: Option<&str>) -> Value {
+fn run_request(req: &Value, opts: &CliOptions) -> Value {
     let mode = match req.get("mode").and_then(|v| v.as_str()) {
         Some(m) => m,
         None => return fail_k3(-1, "missing mode".to_string()),
@@ -204,7 +206,7 @@ fn run_request(req: &Value, thermal_config: &TrustedThermalConfig, stop_signal_f
 
     // 5 (Slice 94): Passive hardware-agnostic thermal check (required on compile_and_run; validated if provided on compile).
     let thermal_required = mode == "compile_and_run";
-    let thermal = match verify_passive_thermal_reading(req.get("thermal_reading"), thermal_required, thermal_config) {
+    let thermal = match verify_passive_thermal_reading(req.get("thermal_reading"), thermal_required, &opts.thermal_config) {
         Ok(t) => t,
         Err(e) => return fail_k3(e.k3_verdict(), e.message().to_string()),
     };
@@ -262,78 +264,126 @@ fn run_request(req: &Value, thermal_config: &TrustedThermalConfig, stop_signal_f
                 Some(Value::Array(arr)) => Some(arr),
                 Some(_) => return fail_k3(-1, "mid_thermal_readings must be an array".to_string()),
             };
+            // Slice 98: Even inside --worker-internal, ALWAYS run an independent live background
+            // thermal monitor thread so NO execution path can ever skip runtime thermal supervision.
+            let monitor_done = Arc::new(AtomicBool::new(false));
+            let monitor_stop_k3 = Arc::new(AtomicI32::new(1));
+            let mon_done_bg = Arc::clone(&monitor_done);
+            let mon_k3_bg = Arc::clone(&monitor_stop_k3);
+            let mon_opts = opts.clone();
+            let mon_req_reading = req.get("thermal_reading").cloned();
+            let monitor_thread = thread::spawn(move || {
+                while !mon_done_bg.load(Ordering::Acquire) {
+                    if let Some(ref sp) = mon_opts.stop_signal_file {
+                        if Path::new(sp).exists() {
+                            let _ = mon_k3_bg.compare_exchange(1, 0, Ordering::SeqCst, Ordering::SeqCst);
+                            break;
+                        }
+                    }
+                    let check_res = if let Some(ref feed_path) = mon_opts.thermal_feed_file {
+                        match read_thermal_feed_file(feed_path) {
+                            Ok(sample) => verify_passive_thermal_reading(sample.as_ref(), true, &mon_opts.thermal_config),
+                            Err(e) => Err(e),
+                        }
+                    } else {
+                        verify_passive_thermal_reading(mon_req_reading.as_ref(), true, &mon_opts.thermal_config)
+                    };
+                    if let Err(e) = check_res {
+                        let code = if e.k3_verdict() == -1 { -1 } else { 0 };
+                        mon_k3_bg.store(code, Ordering::SeqCst);
+                        break;
+                    }
+                    thread::sleep(Duration::from_millis(mon_opts.supervisor_poll_ms));
+                }
+            });
+
             let mut results = Vec::with_capacity(vectors.len());
             let mut runtime_thermal_polls: usize = 1; // pre-execution verified sample
+            let mut stop_ret: Option<Value> = None;
             for (idx, vec_val) in vectors.iter().enumerate() {
-                // Slice 97: Cooperative stop check between every bounded W^X vector.
-                // Every completed vector already ran Cranelift all-exit gir.scrub + readback-zero;
-                // clearing results & returning cleanly gives verified cooperative secret erasure.
-                if let Some(stop_path) = stop_signal_file {
-                    if Path::new(stop_path).exists() {
-                        results.clear();
-                        return json!({
-                            "ok": false,
-                            "k3_verdict": 0,
-                            "rust_self_verified": true,
-                            "cooperative_stop_scrub_verified": compiled.scrub_readback_verified,
-                            "secret_erasure_verified": compiled.scrub_readback_verified,
-                            "secret_erasure_mode": "verified_all_exit_scrub",
-                            "error": format!("cooperative thermal stop acknowledged before vector {} with verified secret erasure", idx),
-                            "cranelift_version": CRANELIFT_VERSION,
-                            "max_code_bytes": MAX_CODE_BYTES,
-                            "max_stack_limit_bytes": MAX_STACK_LIMIT_BYTES,
-                        });
-                    }
+                // Slice 98: Check live inline thermal monitor & cooperative stop before EVERY vector.
+                let bg_k3 = monitor_stop_k3.load(Ordering::SeqCst);
+                let stop_file_hit = opts
+                    .stop_signal_file
+                    .as_deref()
+                    .map(|p| Path::new(p).exists())
+                    .unwrap_or(false);
+                if bg_k3 != 1 || stop_file_hit {
+                    let code = if bg_k3 == -1 { -1 } else { 0 };
+                    results.clear();
+                    stop_ret = Some(json!({
+                        "ok": false,
+                        "k3_verdict": code,
+                        "rust_self_verified": true,
+                        "rust_self_supervised": false,
+                        "worker_thermal_monitor_active": true,
+                        "cooperative_stop_scrub_verified": compiled.scrub_readback_verified,
+                        "secret_erasure_verified": compiled.scrub_readback_verified,
+                        "secret_erasure_mode": "verified_all_exit_scrub",
+                        "error": format!("worker thermal monitor stop before vector {} with verified secret erasure", idx),
+                        "cranelift_version": CRANELIFT_VERSION,
+                        "max_code_bytes": MAX_CODE_BYTES,
+                        "max_stack_limit_bytes": MAX_STACK_LIMIT_BYTES,
+                    }));
+                    break;
                 }
-                // Slice 96: Re-verify authenticated thermal reading before EVERY vector execution
-                // (checking both explicit mid_thermal_readings[idx] and live wall-clock freshness).
+                // Slice 96/98: Re-verify authenticated thermal reading before EVERY vector execution.
                 if let Some(mid_arr) = mid_readings_opt {
                     let sample_opt = match mid_arr.get(idx) {
                         None | Some(Value::Null) => None,
                         Some(v) => Some(v),
                     };
                     runtime_thermal_polls += 1;
-                    if let Err(e) = verify_passive_thermal_reading(sample_opt, true, thermal_config) {
+                    if let Err(e) = verify_passive_thermal_reading(sample_opt, true, &opts.thermal_config) {
                         results.clear();
-                        return fail_k3(
+                        stop_ret = Some(fail_k3(
                             e.k3_verdict(),
                             format!("mid-execution thermal stop at vector {}: {}", idx, e.message()),
-                        );
+                        ));
+                        break;
                     }
                 } else if idx > 0 {
                     runtime_thermal_polls += 1;
-                    if let Err(e) = verify_passive_thermal_reading(req.get("thermal_reading"), true, thermal_config) {
+                    if let Err(e) = verify_supervisor_thermal_sample(req, opts) {
                         results.clear();
-                        return fail_k3(
+                        stop_ret = Some(fail_k3(
                             e.k3_verdict(),
                             format!("mid-execution thermal freshness stop at vector {}: {}", idx, e.message()),
-                        );
+                        ));
+                        break;
                     }
                 }
                 let fuel = match vec_val.get("fuel").and_then(|x| x.as_i64()) {
                     Some(f) => f,
                     None => {
                         results.clear();
-                        return fail_k3(-1, "vector missing integer fuel".to_string());
+                        stop_ret = Some(fail_k3(-1, "vector missing integer fuel".to_string()));
+                        break;
                     }
                 };
                 let args_arr = match vec_val.get("args").and_then(|x| x.as_array()) {
                     Some(a) => a,
                     None => {
                         results.clear();
-                        return fail_k3(-1, "vector missing args array".to_string());
+                        stop_ret = Some(fail_k3(-1, "vector missing args array".to_string()));
+                        break;
                     }
                 };
                 let mut args = Vec::with_capacity(args_arr.len());
+                let mut bad_arg = false;
                 for a in args_arr {
-                    let n = match a.as_i64().and_then(|x| i32::try_from(x).ok()) {
-                        Some(v) => v,
+                    match a.as_i64().and_then(|x| i32::try_from(x).ok()) {
+                        Some(v) => args.push(v),
                         None => {
-                            results.clear();
-                            return fail_k3(-1, "vector arg must be i32".to_string());
+                            bad_arg = true;
+                            break;
                         }
-                    };
-                    args.push(n);
+                    }
+                }
+                if bad_arg {
+                    results.clear();
+                    stop_ret = Some(fail_k3(-1, "vector arg must be i32".to_string()));
+                    break;
                 }
                 let exec_res = run_native_code_wx(&compiled.code, fuel, &args);
                 // Explicitly zero argument buffer after every vector call.
@@ -344,25 +394,71 @@ fn run_request(req: &Value, thermal_config: &TrustedThermalConfig, stop_signal_f
                     Ok(r) => results.push(r.to_json()),
                     Err(e) => {
                         results.clear();
-                        return fail_k3(-1, e);
+                        stop_ret = Some(fail_k3(-1, e));
+                        break;
                     }
                 }
+                // Re-check live monitor immediately after each bounded W^X vector returns.
+                let after_k3 = monitor_stop_k3.load(Ordering::SeqCst);
+                if after_k3 != 1 {
+                    results.clear();
+                    stop_ret = Some(json!({
+                        "ok": false,
+                        "k3_verdict": after_k3,
+                        "rust_self_verified": true,
+                        "rust_self_supervised": false,
+                        "worker_thermal_monitor_active": true,
+                        "cooperative_stop_scrub_verified": compiled.scrub_readback_verified,
+                        "secret_erasure_verified": compiled.scrub_readback_verified,
+                        "secret_erasure_mode": "verified_all_exit_scrub",
+                        "error": format!("worker thermal monitor stop after vector {} with verified secret erasure", idx),
+                        "cranelift_version": CRANELIFT_VERSION,
+                        "max_code_bytes": MAX_CODE_BYTES,
+                        "max_stack_limit_bytes": MAX_STACK_LIMIT_BYTES,
+                    }));
+                    break;
+                }
             }
-            // Slice 96: Mandatory post-execution authenticated thermal re-check before releasing results.
+            monitor_done.store(true, Ordering::Release);
+            let _ = monitor_thread.join();
+            if let Some(early) = stop_ret {
+                return early;
+            }
+            // Slice 96/98: Mandatory post-execution authenticated thermal re-check before releasing results.
             let post_sample_opt = match req.get("post_thermal_reading") {
                 Some(Value::Null) => None,
                 Some(v) => Some(v),
                 None => req.get("thermal_reading"),
             };
             runtime_thermal_polls += 1;
-            let post_thermal = match verify_passive_thermal_reading(post_sample_opt, true, thermal_config) {
-                Ok(t) => t,
-                Err(e) => {
-                    results.clear();
-                    return fail_k3(
-                        e.k3_verdict(),
-                        format!("post-execution thermal stop (results withheld): {}", e.message()),
-                    );
+            let post_thermal = if let Some(ref feed_path) = opts.thermal_feed_file {
+                let sample = match read_thermal_feed_file(feed_path) {
+                    Ok(s) => s,
+                    Err(e) => {
+                        results.clear();
+                        return fail_k3(e.k3_verdict(), format!("post-execution feed error: {}", e.message()));
+                    }
+                };
+                match verify_passive_thermal_reading(sample.as_ref(), true, &opts.thermal_config) {
+                    Ok(t) => t,
+                    Err(e) => {
+                        results.clear();
+                        return fail_k3(
+                            e.k3_verdict(),
+                            format!("post-execution thermal feed stop (results withheld): {}", e.message()),
+                        );
+                    }
+                }
+            } else {
+                match verify_passive_thermal_reading(post_sample_opt, true, &opts.thermal_config) {
+                    Ok(t) => t,
+                    Err(e) => {
+                        results.clear();
+                        return fail_k3(
+                            e.k3_verdict(),
+                            format!("post-execution thermal stop (results withheld): {}", e.message()),
+                        );
+                    }
                 }
             };
             json!({
@@ -382,6 +478,8 @@ fn run_request(req: &Value, thermal_config: &TrustedThermalConfig, stop_signal_f
                 "thermal_source": thermal.source,
                 "thermal_temp_tenths_c": thermal.temp_tenths_c,
                 "thermal_sensor_age_ms": thermal.sensor_age_ms,
+                "rust_self_supervised": false,
+                "worker_thermal_monitor_active": true,
                 "runtime_thermal_verified": true,
                 "runtime_thermal_polls": runtime_thermal_polls,
                 "post_thermal_verdict": post_thermal.verdict,
@@ -577,6 +675,11 @@ fn run_self_supervised_compile_and_run(raw_input: &str, req: &Value, opts: &CliO
     if let Some(ref exp_nonce) = opts.thermal_config.expected_nonce {
         cmd.arg("--expected-thermal-nonce").arg(exp_nonce);
     }
+    if let Some(ref feed_path) = opts.thermal_feed_file {
+        cmd.arg("--thermal-feed-file").arg(feed_path);
+    }
+    cmd.arg("--supervisor-poll-ms")
+        .arg(opts.supervisor_poll_ms.to_string());
     cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
@@ -833,10 +936,15 @@ fn main() {
     };
 
     let mode = req.get("mode").and_then(|v| v.as_str()).unwrap_or("");
-    let resp = if mode == "compile_and_run" && !opts.worker_internal {
+    let resp = if mode == "compile_and_run" && opts.worker_internal && opts.stop_signal_file.is_none() {
+        fail_k3(
+            -1,
+            "--worker-internal requires supervisor --stop-signal-file (cannot bypass runtime supervision)".to_string(),
+        )
+    } else if mode == "compile_and_run" && !opts.worker_internal {
         run_self_supervised_compile_and_run(&input, &req, &opts)
     } else {
-        run_request(&req, &opts.thermal_config, opts.stop_signal_file.as_deref())
+        run_request(&req, &opts)
     };
     let ok = resp.get("ok").and_then(|v| v.as_bool()).unwrap_or(false);
     println!("{}", resp);

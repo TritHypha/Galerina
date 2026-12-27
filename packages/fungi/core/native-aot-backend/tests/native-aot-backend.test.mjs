@@ -169,7 +169,7 @@ test("1. Zero-import WASM policy manifest and pins verify byte-identically", asy
   assert.equal(m1.imports, 0);
   assert.equal(m1.artifacts["wasm/native_aot_backend.wasm"].bytes, NATIVE_AOT_BACKEND_WASM_PIN.bytes);
   assert.equal(m1.artifacts["wasm/native_aot_backend.wasm"].sha256, NATIVE_AOT_BACKEND_WASM_PIN.sha256);
-  assert.equal(m1.exports.length, 31);
+  assert.equal(m1.exports.length, 42);
 });
 
 test("2. Policy K3 flows enforce closed verdict, subset, fuel, overflow, trampoline, and parity gates", () => {
@@ -531,8 +531,8 @@ test("9. Targeted .fungi policy mutants recompiled to WASM are all killed", asyn
     },
     {
       name: "M2: nabAndK3 drops DENY dominance over UNKNOWN",
-      find: "if left == -1 { return -1 } else {\n            if right == -1 { return -1 } else {",
-      replace: "if left == 0 { return 0 } else {\n            if right == -1 { return -1 } else {",
+      find: "  match right {\n      0 => return 0\n      1 => return 0\n      _ => return -1\n  }",
+      replace: "  match right {\n      0 => return 0\n      1 => return 0\n      _ => return 0\n  }",
       check: exp => exp.nabAndK3(0, -1) === -1 && exp.nabAndK3(-1, 0) === -1,
     },
     {
@@ -543,14 +543,14 @@ test("9. Targeted .fungi policy mutants recompiled to WASM are all killed", asyn
     },
     {
       name: "M4: nabFuelChargeK3 rejects exact consumption to 0",
-      find: "if cost > remaining { return 0 }",
-      replace: "if cost >= remaining { return 0 }",
+      find: "  if cost > remaining {\n    return 0",
+      replace: "  if cost >= remaining {\n    return 0",
       check: exp => exp.nabFuelChargeK3(1, 1) === 1,
     },
     {
       name: "M5: nabFuelChargeK3 admits negative remaining fuel",
-      find: "if remaining < 0 { return -1 }",
-      replace: "if remaining < -5 { return -1 }",
+      find: "let remOk: Int = nabNonNegK3(remaining)",
+      replace: "let remOk: Int = 1",
       check: exp => exp.nabFuelChargeK3(-1, 1) === -1,
     },
     {
@@ -561,62 +561,62 @@ test("9. Targeted .fungi policy mutants recompiled to WASM are all killed", asyn
     },
     {
       name: "M7: nabTrampolineBoundaryK3 allows writable guest pointer",
-      find: "if noWritableGuestPtr != 1 { return -1 }",
-      replace: "if noWritableGuestPtr < -1 { return -1 }",
+      find: "let ptrOk: Int = nabEqOneK3(noWritableGuestPtr)",
+      replace: "let ptrOk: Int = 1",
       check: exp => exp.nabTrampolineBoundaryK3(1, 0, 1, 1, 65536, 1048576, 256, 65536) === -1,
     },
     {
       name: "M8: nabTrampolineBoundaryK3 allows missing W^X",
-      find: "if wxEnforced != 1 { return -1 }",
-      replace: "if wxEnforced < -1 { return -1 }",
+      find: "let wxOk: Int = nabEqOneK3(wxEnforced)",
+      replace: "let wxOk: Int = 1",
       check: exp => exp.nabTrampolineBoundaryK3(0, 1, 1, 1, 65536, 1048576, 256, 65536) === -1,
     },
     {
       name: "M9: nabThreeWayParityK3 ignores native mismatch",
-      find: "if wasmNativeMismatch > 0 { return -1 }",
-      replace: "if wasmNativeMismatch > 999 { return -1 }",
+      find: "let wnOk: Int = nabZeroK3(wasmNativeMismatch)",
+      replace: "let wnOk: Int = 1",
       check: exp => exp.nabThreeWayParityK3(5, 0, 1, 0, 0, 0) === -1,
     },
     {
       name: "M10: nabVerifiedUnitGateK3 skips program binding",
-      find: "if unitProgramBound != 1 { return -1 }",
-      replace: "if unitProgramBound < -5 { return -1 }",
+      find: "let boundOk: Int = nabEqOneK3(unitProgramBound)",
+      replace: "let boundOk: Int = 1",
       check: exp => exp.nabVerifiedUnitGateK3(1, 1, 0, 1) === -1,
     },
     {
       name: "M11: nabNativeSelfVerifyGateK3 admits missing envelope as ALLOW",
-      find: "if envelopePresent == 0 { return 0 }",
-      replace: "if envelopePresent == 0 { return 1 }",
+      find: "let envOk: Int = nabPresentK3(envelopePresent)",
+      replace: "let envOk: Int = 1",
       check: exp => exp.nabNativeSelfVerifyGateK3(0, 1, 1, 1, 1, 1, 1) === 0,
     },
     {
       name: "M12: nabNativeSelfVerifyGateK3 ignores moduleHashMatch mismatch",
-      find: "if moduleHashMatch != 1 { return -1 }",
-      replace: "if moduleHashMatch < -5 { return -1 }",
+      find: "let modOk: Int = nabEqOneK3(moduleHashMatch)",
+      replace: "let modOk: Int = 1",
       check: exp => exp.nabNativeSelfVerifyGateK3(1, 1, 1, 1, 0, 1, 1) === -1,
     },
     {
       name: "M13: nabNativeSelfVerifyGateK3 ignores rustSelfVerifyOk failure",
-      find: "if rustSelfVerifyOk != 1 { return -1 }",
-      replace: "if rustSelfVerifyOk < -5 { return -1 }",
+      find: "let rustOk: Int = nabEqOneK3(rustSelfVerifyOk)",
+      replace: "let rustOk: Int = 1",
       check: exp => exp.nabNativeSelfVerifyGateK3(1, 1, 1, 1, 1, 0, 1) === -1,
     },
     {
       name: "M14: nabSecretTaintGateK3 defaults missing taint evidence to safe (+1)",
-      find: "if taintEvidencePresent == 0 { return 0 }",
-      replace: "if taintEvidencePresent == 0 { return 1 }",
+      find: "let evOk: Int = nabPresentK3(taintEvidencePresent)",
+      replace: "let evOk: Int = 1",
       check: exp => exp.nabSecretTaintGateK3(0, 0, 0, 0) === 0,
     },
     {
       name: "M15: nabSecretTaintGateK3 admits secret-dependent branch",
-      find: "if secretBranchCount != 0 { return -1 }",
-      replace: "if secretBranchCount > 99 { return -1 }",
+      find: "let branchOk: Int = nabZeroK3(secretBranchCount)",
+      replace: "let branchOk: Int = 1",
       check: exp => exp.nabSecretTaintGateK3(1, 1, 1, 0) === -1,
     },
     {
       name: "M16: nabSecretScrubGateK3 allows unscrubbed exit (< requiredExitCount)",
-      find: "if scrubbedExitCount < requiredExitCount { return -1 }",
-      replace: "if scrubbedExitCount < 0 { return -1 }",
+      find: "let scrubOk: Int = nabAtLeastK3(scrubbedExitCount, requiredExitCount)",
+      replace: "let scrubOk: Int = 1",
       check: exp => exp.nabSecretScrubGateK3(1, 2, 2, 3, 1) === -1,
     },
     {
@@ -669,8 +669,8 @@ test("9. Targeted .fungi policy mutants recompiled to WASM are all killed", asyn
     },
     {
       name: "M25: nabForcedKillNoAllowK3 admits forced kill (+1 instead of 0)",
-      find: "    1 => return 0",
-      replace: "    1 => return 1",
+      find: "match forcedKillOccurred {\n    0 => return 1\n    1 => return 0",
+      replace: "match forcedKillOccurred {\n    0 => return 1\n    1 => return 1",
       check: exp => exp.nabForcedKillNoAllowK3(1) === 0,
     },
     {
@@ -1729,4 +1729,102 @@ test("17. Slice 97: Mandatory default runtime supervision across all native path
     assert.equal(forcedKillRun.secretErasureVerified, false);
     assert.equal(forcedKillRun.secretErasureMode, "forced_kill_os_reclaim_unverified");
   }
+});
+
+test("18. Slice 98: Close --worker-internal bypass (mandatory inline monitor) & 0 FUNGI-EXIT-CHAIN strict governance", async () => {
+  const { compiled, verifiedUnit } = await compileAndVerifyArith();
+  const lowered = lowerVerifiedGirV2ToNativeSubset({
+    girV2: compiled.girV2, ast: compiled.ast, verifiedUnit, entryFlowName: "clampK3",
+  });
+  assert.equal(lowered.ok, true);
+  const att = buildNativeAttestationEnvelope({
+    verifiedUnit: lowered.verifiedUnit, girV2Hash: lowered.girV2Hash, nativeModule: lowered.nativeModule,
+  });
+
+  const basePayload = {
+    mode: "compile_and_run",
+    module: lowered.nativeModule,
+    flow_name: "clampK3",
+    vectors: [{ fuel: 100, args: [1] }, { fuel: 100, args: [0] }],
+    attestation: att,
+    thermal_reading: makeSignedThermalReading({ temp_tenths_c: 520 }),
+  };
+
+  // (a) Bare --worker-internal without --stop-signal-file is REFUSED (-1 DENY)
+  const bareWorker = spawnSync(
+    getNativeBinaryPath(),
+    ["--worker-internal", "--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX],
+    { input: JSON.stringify(basePayload), encoding: "utf8", timeout: 30000, windowsHide: true },
+  );
+  assert.notEqual(bareWorker.status, 0);
+  const bareResp = JSON.parse(bareWorker.stdout.trim());
+  assert.equal(bareResp.ok, false);
+  assert.equal(bareResp.k3_verdict, -1);
+
+  // (b) Even with --worker-internal + --stop-signal-file, worker STILL runs its own live
+  //     thermal monitor thread and enforces 75C pause, 90C hard-stop, unavailable, and forged sig!
+  const feedPath = path.join(os.tmpdir(), "galerina-s98-feed-" + String(process.pid) + "-" + crypto.randomBytes(6).toString("hex") + ".json");
+  const stopPath = path.join(os.tmpdir(), "galerina-s98-stop-" + String(process.pid) + "-" + crypto.randomBytes(6).toString("hex") + ".flag");
+  const runWorkerDirect = (feedObj) => {
+    fs.writeFileSync(feedPath, feedObj === null ? "null" : JSON.stringify(feedObj), "utf8");
+    const proc = spawnSync(
+      getNativeBinaryPath(),
+      [
+        "--worker-internal",
+        "--stop-signal-file", stopPath,
+        "--trusted-sensor-pubkey-hex", TEST_SENSOR_RAW_HEX,
+        "--thermal-feed-file", feedPath,
+        "--supervisor-poll-ms", "5",
+      ],
+      { input: JSON.stringify(basePayload), encoding: "utf8", timeout: 30000, windowsHide: true },
+    );
+    return { status: proc.status, resp: JSON.parse(proc.stdout.trim()) };
+  };
+
+  try {
+    // Healthy feed => worker monitor active, never spoofs rust_self_supervised
+    const wOk = runWorkerDirect(makeSignedThermalReading({ temp_tenths_c: 520 }));
+    assert.equal(wOk.status, 0);
+    assert.equal(wOk.resp.k3_verdict, 1);
+    assert.equal(wOk.resp.worker_thermal_monitor_active, true);
+    assert.equal(wOk.resp.rust_self_supervised, false);
+
+    // 75.0C pause => 0 UNKNOWN, zero results released
+    const wPause = runWorkerDirect(makeSignedThermalReading({ temp_tenths_c: 750 }));
+    assert.notEqual(wPause.status, 0);
+    assert.equal(wPause.resp.k3_verdict, 0);
+    assert.equal(wPause.resp.results, undefined);
+
+    // 90.0C hard-stop => -1 DENY, zero results released
+    const wHard = runWorkerDirect(makeSignedThermalReading({ temp_tenths_c: 900 }));
+    assert.notEqual(wHard.status, 0);
+    assert.equal(wHard.resp.k3_verdict, -1);
+    assert.equal(wHard.resp.results, undefined);
+
+    // Unavailable (null) => 0 UNKNOWN, zero results released
+    const wNull = runWorkerDirect(null);
+    assert.notEqual(wNull.status, 0);
+    assert.equal(wNull.resp.k3_verdict, 0);
+    assert.equal(wNull.resp.results, undefined);
+
+    // Forged Ed25519 signature => -1 DENY, zero results released
+    const good = makeSignedThermalReading({ temp_tenths_c: 520 });
+    const sigBuf = Buffer.from(good.signature_ed25519, "base64");
+    sigBuf[0] ^= 0xff;
+    const wForged = runWorkerDirect({ ...good, signature_ed25519: sigBuf.toString("base64") });
+    assert.notEqual(wForged.status, 0);
+    assert.equal(wForged.resp.k3_verdict, -1);
+    assert.equal(wForged.resp.results, undefined);
+  } finally {
+    try { if (fs.existsSync(feedPath)) fs.unlinkSync(feedPath); } catch {}
+    try { if (fs.existsSync(stopPath)) fs.unlinkSync(stopPath); } catch {}
+  }
+
+  // (c) Strict governance check on native_aot_backend.fungi: 0 errors, 0 warnings across all 42 flows!
+  const strict = spawnSync(
+    process.execPath,
+    [path.join(REPO_ROOT, "galerina.mjs"), "check", path.join(PKG_DIR, "src/native_aot_backend.fungi"), "--strict-types", "--strict-governance"],
+    { encoding: "utf8", timeout: 30000, windowsHide: true },
+  );
+  assert.equal(strict.status, 0, "expected 0 strict governance errors: " + strict.stdout + strict.stderr);
 });

@@ -16,64 +16,153 @@
   )
   (export "nabExitK3" (func $nabExitK3))
 
-  ;; pure flow: nabAndK3
-  (func $nabAndK3 (param $p0 i32) (param $p1 i32) (result i32)
-    (if (i32.lt_s (local.get $p0) (i32.const -1))
+  ;; pure flow: nabAndWithZeroK3
+  (func $nabAndWithZeroK3 (param $p0 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 0))
       (then
-        (return (i32.const -1))
+        (return (i32.const 0))
       )
       (else
-        (if (i32.gt_s (local.get $p0) (i32.const 1))
-          (then
-            (return (i32.const -1))
-          )
-          (else
-            (if (i32.lt_s (local.get $p1) (i32.const -1))
-              (then
-                (return (i32.const -1))
-              )
-              (else
-                (if (i32.gt_s (local.get $p1) (i32.const 1))
-                  (then
-                    (return (i32.const -1))
-                  )
-                  (else
-                    (if (i32.eq (local.get $p0) (i32.const -1))
-                      (then
-                        (return (i32.const -1))
-                      )
-                      (else
-                        (if (i32.eq (local.get $p1) (i32.const -1))
-                          (then
-                            (return (i32.const -1))
-                          )
-                          (else
-                            (if (i32.eq (local.get $p0) (i32.const 0))
-                              (then
-                                (return (i32.const 0))
-                              )
-                              (else
-                                (return (if (result i32) (i32.eq (local.get $p1) (i32.const 0))
-                                  (then (i32.const 0))
-                                  (else (i32.const 1))
-                                ))
-                              )
-                            )
-                          )
-                        )
-                      )
-                    )
-                  )
-                )
-              )
-            )
-          )
-        )
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "nabAndWithZeroK3" (func $nabAndWithZeroK3))
+
+  ;; pure flow: nabAndWithOneK3
+  (func $nabAndWithOneK3 (param $p0 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "nabAndWithOneK3" (func $nabAndWithOneK3))
+
+  ;; pure flow: nabAndK3
+  (func $nabAndK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (call $nabAndWithZeroK3 (local.get $p1)))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (call $nabAndWithOneK3 (local.get $p1)))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
       )
     )
     (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
   )
   (export "nabAndK3" (func $nabAndK3))
+
+  ;; pure flow: nabEqOneK3
+  (func $nabEqOneK3 (param $p0 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "nabEqOneK3" (func $nabEqOneK3))
+
+  ;; pure flow: nabZeroK3
+  (func $nabZeroK3 (param $p0 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "nabZeroK3" (func $nabZeroK3))
+
+  ;; pure flow: nabPresentK3
+  (func $nabPresentK3 (param $p0 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "nabPresentK3" (func $nabPresentK3))
+
+  ;; pure flow: nabNonNegK3
+  (func $nabNonNegK3 (param $p0 i32) (result i32)
+    (if (result i32) (i32.lt_s (local.get $p0) (i32.const 0))
+      (then (i32.const -1))
+      (else (i32.const 1))
+    )
+  )
+  (export "nabNonNegK3" (func $nabNonNegK3))
+
+  ;; pure flow: nabAtLeastK3
+  (func $nabAtLeastK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (if (result i32) (i32.lt_s (local.get $p0) (local.get $p1))
+      (then (i32.const -1))
+      (else (i32.const 1))
+    )
+  )
+  (export "nabAtLeastK3" (func $nabAtLeastK3))
+
+  ;; pure flow: nabFuelSufficientK3
+  (func $nabFuelSufficientK3 (param $p0 i32) (param $p1 i32) (result i32)
+    (if (result i32) (i32.gt_s (local.get $p0) (local.get $p1))
+      (then (i32.const 0))
+      (else (i32.const 1))
+    )
+  )
+  (export "nabFuelSufficientK3" (func $nabFuelSufficientK3))
+
+  ;; pure flow: nabVectorCountNonZeroK3
+  (func $nabVectorCountNonZeroK3 (param $p0 i32) (result i32)
+    (if (result i32) (i32.eq (local.get $p0) (i32.const 0))
+      (then (i32.const 0))
+      (else (i32.const 1))
+    )
+  )
+  (export "nabVectorCountNonZeroK3" (func $nabVectorCountNonZeroK3))
 
   ;; pure flow: nabSubsetOpGateK3
   (func $nabSubsetOpGateK3 (param $p0 i32) (result i32)
@@ -168,25 +257,15 @@
 
   ;; pure flow: nabFuelChargeK3
   (func $nabFuelChargeK3 (param $p0 i32) (param $p1 i32) (result i32)
-    (if (i32.lt_s (local.get $p0) (i32.const 0))
-      (then
-        (return (i32.const -1))
-      )
-      (else
-        (if (i32.le_s (local.get $p1) (i32.const 0))
-          (then
-            (return (i32.const -1))
-          )
-          (else
-            (return (if (result i32) (i32.gt_s (local.get $p1) (local.get $p0))
-              (then (i32.const 0))
-              (else (i32.const 1))
-            ))
-          )
-        )
-      )
-    )
-    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+    (local $remOk i32)
+    (local $costOk i32)
+    (local $suffOk i32)
+    (local $budgetOk i32)
+    (local.set $remOk (call $nabNonNegK3 (local.get $p0)))
+    (local.set $costOk (call $nabPositiveK3 (local.get $p1)))
+    (local.set $suffOk (call $nabFuelSufficientK3 (local.get $p1) (local.get $p0)))
+    (local.set $budgetOk (call $nabAndK3 (local.get $remOk) (local.get $costOk)))
+    (call $nabAndK3 (local.get $budgetOk) (local.get $suffOk))
   )
   (export "nabFuelChargeK3" (func $nabFuelChargeK3))
 
@@ -213,74 +292,43 @@
 
   ;; pure flow: nabTrampolineBoundaryK3
   (func $nabTrampolineBoundaryK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (param $p7 i32) (result i32)
-    (if (i32.ne (local.get $p0) (i32.const 1))
-      (then
-        (return (i32.const -1))
-      )
-      (else
-        (if (i32.ne (local.get $p1) (i32.const 1))
-          (then
-            (return (i32.const -1))
-          )
-          (else
-            (if (i32.ne (local.get $p2) (i32.const 1))
-              (then
-                (return (i32.const -1))
-              )
-              (else
-                (if (i32.ne (local.get $p3) (i32.const 1))
-                  (then
-                    (return (i32.const -1))
-                  )
-                  (else
-                    (if (i32.le_s (local.get $p5) (i32.const 0))
-                      (then
-                        (return (i32.const -1))
-                      )
-                      (else
-                        (if (i32.le_s (local.get $p4) (i32.const 0))
-                          (then
-                            (return (i32.const -1))
-                          )
-                          (else
-                            (if (i32.gt_s (local.get $p4) (local.get $p5))
-                              (then
-                                (return (i32.const -1))
-                              )
-                              (else
-                                (if (i32.le_s (local.get $p7) (i32.const 0))
-                                  (then
-                                    (return (i32.const -1))
-                                  )
-                                  (else
-                                    (if (i32.le_s (local.get $p6) (i32.const 0))
-                                      (then
-                                        (return (i32.const -1))
-                                      )
-                                      (else
-                                        (return (if (result i32) (i32.gt_s (local.get $p6) (local.get $p7))
-                                          (then (i32.const -1))
-                                          (else (i32.const 1))
-                                        ))
-                                      )
-                                    )
-                                  )
-                                )
-                              )
-                            )
-                          )
-                        )
-                      )
-                    )
-                  )
-                )
-              )
-            )
-          )
-        )
-      )
-    )
-    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+    (local $wxOk i32)
+    (local $ptrOk i32)
+    (local $unwindOk i32)
+    (local $isoOk i32)
+    (local $maxStackOk i32)
+    (local $stackPosOk i32)
+    (local $stackCapOk i32)
+    (local $maxCodeOk i32)
+    (local $codePosOk i32)
+    (local $codeCapOk i32)
+    (local $secA i32)
+    (local $secB i32)
+    (local $secOk i32)
+    (local $stackA i32)
+    (local $stackOk i32)
+    (local $codeA i32)
+    (local $codeOk i32)
+    (local $boundsOk i32)
+    (local.set $wxOk (call $nabEqOneK3 (local.get $p0)))
+    (local.set $ptrOk (call $nabEqOneK3 (local.get $p1)))
+    (local.set $unwindOk (call $nabEqOneK3 (local.get $p2)))
+    (local.set $isoOk (call $nabEqOneK3 (local.get $p3)))
+    (local.set $maxStackOk (call $nabPositiveK3 (local.get $p5)))
+    (local.set $stackPosOk (call $nabPositiveK3 (local.get $p4)))
+    (local.set $stackCapOk (call $nabAtMostK3 (local.get $p4) (local.get $p5)))
+    (local.set $maxCodeOk (call $nabPositiveK3 (local.get $p7)))
+    (local.set $codePosOk (call $nabPositiveK3 (local.get $p6)))
+    (local.set $codeCapOk (call $nabAtMostK3 (local.get $p6) (local.get $p7)))
+    (local.set $secA (call $nabAndK3 (local.get $wxOk) (local.get $ptrOk)))
+    (local.set $secB (call $nabAndK3 (local.get $unwindOk) (local.get $isoOk)))
+    (local.set $secOk (call $nabAndK3 (local.get $secA) (local.get $secB)))
+    (local.set $stackA (call $nabAndK3 (local.get $maxStackOk) (local.get $stackPosOk)))
+    (local.set $stackOk (call $nabAndK3 (local.get $stackA) (local.get $stackCapOk)))
+    (local.set $codeA (call $nabAndK3 (local.get $maxCodeOk) (local.get $codePosOk)))
+    (local.set $codeOk (call $nabAndK3 (local.get $codeA) (local.get $codeCapOk)))
+    (local.set $boundsOk (call $nabAndK3 (local.get $stackOk) (local.get $codeOk)))
+    (call $nabAndK3 (local.get $secOk) (local.get $boundsOk))
   )
   (export "nabTrampolineBoundaryK3" (func $nabTrampolineBoundaryK3))
 
@@ -295,251 +343,154 @@
 
   ;; pure flow: nabThreeWayParityK3
   (func $nabThreeWayParityK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (result i32)
-    (if (i32.lt_s (local.get $p0) (i32.const 0))
-      (then
-        (return (i32.const -1))
-      )
-      (else
-        (if (i32.lt_s (local.get $p1) (i32.const 0))
-          (then
-            (return (i32.const -1))
-          )
-          (else
-            (if (i32.lt_s (local.get $p2) (i32.const 0))
-              (then
-                (return (i32.const -1))
-              )
-              (else
-                (if (i32.lt_s (local.get $p3) (i32.const 0))
-                  (then
-                    (return (i32.const -1))
-                  )
-                  (else
-                    (if (i32.lt_s (local.get $p4) (i32.const 0))
-                      (then
-                        (return (i32.const -1))
-                      )
-                      (else
-                        (if (i32.lt_s (local.get $p5) (i32.const 0))
-                          (then
-                            (return (i32.const -1))
-                          )
-                          (else
-                            (if (i32.gt_s (local.get $p1) (i32.const 0))
-                              (then
-                                (return (i32.const -1))
-                              )
-                              (else
-                                (if (i32.gt_s (local.get $p2) (i32.const 0))
-                                  (then
-                                    (return (i32.const -1))
-                                  )
-                                  (else
-                                    (if (i32.gt_s (local.get $p3) (i32.const 0))
-                                      (then
-                                        (return (i32.const -1))
-                                      )
-                                      (else
-                                        (if (i32.gt_s (local.get $p4) (i32.const 0))
-                                          (then
-                                            (return (i32.const -1))
-                                          )
-                                          (else
-                                            (if (i32.gt_s (local.get $p5) (i32.const 0))
-                                              (then
-                                                (return (i32.const -1))
-                                              )
-                                              (else
-                                                (return (if (result i32) (i32.eq (local.get $p0) (i32.const 0))
-                                                  (then (i32.const 0))
-                                                  (else (i32.const 1))
-                                                ))
-                                              )
-                                            )
-                                          )
-                                        )
-                                      )
-                                    )
-                                  )
-                                )
-                              )
-                            )
-                          )
-                        )
-                      )
-                    )
-                  )
-                )
-              )
-            )
-          )
-        )
-      )
-    )
-    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+    (local $vecNonNeg i32)
+    (local $vecNonZero i32)
+    (local $iwOk i32)
+    (local $wnOk i32)
+    (local $inOk i32)
+    (local $k3Ok i32)
+    (local $fuelOk i32)
+    (local $vecOk i32)
+    (local $misA i32)
+    (local $misB i32)
+    (local $misAB i32)
+    (local $allMisOk i32)
+    (local.set $vecNonNeg (call $nabNonNegK3 (local.get $p0)))
+    (local.set $vecNonZero (call $nabVectorCountNonZeroK3 (local.get $p0)))
+    (local.set $iwOk (call $nabZeroK3 (local.get $p1)))
+    (local.set $wnOk (call $nabZeroK3 (local.get $p2)))
+    (local.set $inOk (call $nabZeroK3 (local.get $p3)))
+    (local.set $k3Ok (call $nabZeroK3 (local.get $p4)))
+    (local.set $fuelOk (call $nabZeroK3 (local.get $p5)))
+    (local.set $vecOk (call $nabAndK3 (local.get $vecNonNeg) (local.get $vecNonZero)))
+    (local.set $misA (call $nabAndK3 (local.get $iwOk) (local.get $wnOk)))
+    (local.set $misB (call $nabAndK3 (local.get $inOk) (local.get $k3Ok)))
+    (local.set $misAB (call $nabAndK3 (local.get $misA) (local.get $misB)))
+    (local.set $allMisOk (call $nabAndK3 (local.get $misAB) (local.get $fuelOk)))
+    (call $nabAndK3 (local.get $vecOk) (local.get $allMisOk))
   )
   (export "nabThreeWayParityK3" (func $nabThreeWayParityK3))
 
   ;; pure flow: nabVerifiedUnitGateK3
   (func $nabVerifiedUnitGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
-    (if (i32.eq (local.get $p0) (i32.const 0))
-      (then
-        (return (i32.const 0))
-      )
-      (else
-        (if (i32.ne (local.get $p0) (i32.const 1))
-          (then
-            (return (i32.const -1))
-          )
-          (else
-            (if (i32.ne (local.get $p1) (i32.const 1))
-              (then
-                (return (i32.const -1))
-              )
-              (else
-                (return (if (result i32) (i32.ne (local.get $p2) (i32.const 1))
-                  (then (i32.const -1))
-                  (else (call $nabAndK3 (i32.const 1) (local.get $p3)))
-                ))
-              )
-            )
-          )
-        )
-      )
-    )
-    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+    (local $presOk i32)
+    (local $backOk i32)
+    (local $boundOk i32)
+    (local $postOk i32)
+    (local $a i32)
+    (local $b i32)
+    (local.set $presOk (call $nabPresentK3 (local.get $p0)))
+    (local.set $backOk (call $nabEqOneK3 (local.get $p1)))
+    (local.set $boundOk (call $nabEqOneK3 (local.get $p2)))
+    (local.set $postOk (call $nabAndK3 (i32.const 1) (local.get $p3)))
+    (local.set $a (call $nabAndK3 (local.get $presOk) (local.get $backOk)))
+    (local.set $b (call $nabAndK3 (local.get $boundOk) (local.get $postOk)))
+    (call $nabAndK3 (local.get $a) (local.get $b))
   )
   (export "nabVerifiedUnitGateK3" (func $nabVerifiedUnitGateK3))
 
   ;; pure flow: nabNativeSelfVerifyGateK3
   (func $nabNativeSelfVerifyGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (result i32)
-    (if (i32.eq (local.get $p0) (i32.const 0))
-      (then
-        (return (i32.const 0))
-      )
-      (else
-        (if (i32.ne (local.get $p0) (i32.const 1))
-          (then
-            (return (i32.const -1))
-          )
-          (else
-            (if (i32.ne (local.get $p1) (i32.const 1))
-              (then
-                (return (i32.const -1))
-              )
-              (else
-                (if (i32.ne (local.get $p2) (i32.const 1))
-                  (then
-                    (return (i32.const -1))
-                  )
-                  (else
-                    (if (i32.ne (local.get $p3) (i32.const 1))
-                      (then
-                        (return (i32.const -1))
-                      )
-                      (else
-                        (if (i32.ne (local.get $p4) (i32.const 1))
-                          (then
-                            (return (i32.const -1))
-                          )
-                          (else
-                            (return (if (result i32) (i32.ne (local.get $p5) (i32.const 1))
-                              (then (i32.const -1))
-                              (else (call $nabAndK3 (i32.const 1) (local.get $p6)))
-                            ))
-                          )
-                        )
-                      )
-                    )
-                  )
-                )
-              )
-            )
-          )
-        )
-      )
-    )
-    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+    (local $envOk i32)
+    (local $schOk i32)
+    (local $bckOk i32)
+    (local $girOk i32)
+    (local $modOk i32)
+    (local $rustOk i32)
+    (local $postOk i32)
+    (local $a i32)
+    (local $b i32)
+    (local $c i32)
+    (local $ab i32)
+    (local $cp i32)
+    (local.set $envOk (call $nabPresentK3 (local.get $p0)))
+    (local.set $schOk (call $nabEqOneK3 (local.get $p1)))
+    (local.set $bckOk (call $nabEqOneK3 (local.get $p2)))
+    (local.set $girOk (call $nabEqOneK3 (local.get $p3)))
+    (local.set $modOk (call $nabEqOneK3 (local.get $p4)))
+    (local.set $rustOk (call $nabEqOneK3 (local.get $p5)))
+    (local.set $postOk (call $nabAndK3 (i32.const 1) (local.get $p6)))
+    (local.set $a (call $nabAndK3 (local.get $envOk) (local.get $schOk)))
+    (local.set $b (call $nabAndK3 (local.get $bckOk) (local.get $girOk)))
+    (local.set $c (call $nabAndK3 (local.get $modOk) (local.get $rustOk)))
+    (local.set $ab (call $nabAndK3 (local.get $a) (local.get $b)))
+    (local.set $cp (call $nabAndK3 (local.get $c) (local.get $postOk)))
+    (call $nabAndK3 (local.get $ab) (local.get $cp))
   )
   (export "nabNativeSelfVerifyGateK3" (func $nabNativeSelfVerifyGateK3))
 
-  ;; pure flow: nabSecretTaintGateK3
-  (func $nabSecretTaintGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
-    (if (i32.eq (local.get $p1) (i32.const 0))
-      (then
-        (return (i32.const 0))
-      )
-      (else
-        (if (i32.ne (local.get $p1) (i32.const 1))
-          (then
-            (return (i32.const -1))
-          )
-          (else
-            (if (i32.eq (local.get $p0) (i32.const 0))
-              (then
-                (return (i32.const 1))
-              )
-              (else
-                (if (i32.ne (local.get $p0) (i32.const 1))
-                  (then
-                    (return (i32.const -1))
-                  )
-                  (else
-                    (if (i32.ne (local.get $p2) (i32.const 0))
-                      (then
-                        (return (i32.const -1))
-                      )
-                      (else
-                        (return (if (result i32) (i32.ne (local.get $p3) (i32.const 0))
-                          (then (i32.const -1))
-                          (else (i32.const 1))
-                        ))
-                      )
-                    )
-                  )
-                )
-              )
-            )
-          )
-        )
-      )
-    )
-    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
-  )
-  (export "nabSecretTaintGateK3" (func $nabSecretTaintGateK3))
-
-  ;; pure flow: nabSecretScrubGateK3
-  (func $nabSecretScrubGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (result i32)
+  ;; pure flow: nabSecretTaintActiveK3
+  (func $nabSecretTaintActiveK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (result i32)
+    (local $branchOk i32)
+    (local $leakOk i32)
+    (local $ctOk i32)
+    (local.set $branchOk (call $nabZeroK3 (local.get $p1)))
+    (local.set $leakOk (call $nabZeroK3 (local.get $p2)))
+    (local.set $ctOk (call $nabAndK3 (local.get $branchOk) (local.get $leakOk)))
     (if (i32.eq (local.get $p0) (i32.const 0))
       (then
         (return (i32.const 1))
       )
       (else
-        (if (i32.ne (local.get $p0) (i32.const 1))
-          (then
-            (return (i32.const -1))
-          )
-          (else
-            (if (i32.le_s (local.get $p1) (i32.const 0))
-              (then
-                (return (i32.const -1))
-              )
-              (else
-                (if (i32.lt_s (local.get $p3) (i32.const 3))
-                  (then
-                    (return (i32.const -1))
-                  )
-                  (else
-                    (return (if (result i32) (i32.lt_s (local.get $p2) (local.get $p3))
-                      (then (i32.const -1))
-                      (else (call $nabAndK3 (i32.const 1) (local.get $p4)))
-                    ))
-                  )
-                )
-              )
-            )
-          )
-        )
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (local.get $ctOk))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "nabSecretTaintActiveK3" (func $nabSecretTaintActiveK3))
+
+  ;; pure flow: nabSecretTaintGateK3
+  (func $nabSecretTaintGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    (local $evOk i32)
+    (local $actOk i32)
+    (local.set $evOk (call $nabPresentK3 (local.get $p1)))
+    (local.set $actOk (call $nabSecretTaintActiveK3 (local.get $p0) (local.get $p2) (local.get $p3)))
+    (call $nabAndK3 (local.get $evOk) (local.get $actOk))
+  )
+  (export "nabSecretTaintGateK3" (func $nabSecretTaintGateK3))
+
+  ;; pure flow: nabSecretScrubActiveK3
+  (func $nabSecretScrubActiveK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    (local $slotOk i32)
+    (local $reqOk i32)
+    (local $scrubOk i32)
+    (local $rbOk i32)
+    (local $a i32)
+    (local $b i32)
+    (local.set $slotOk (call $nabPositiveK3 (local.get $p0)))
+    (local.set $reqOk (call $nabAtLeastK3 (local.get $p2) (i32.const 3)))
+    (local.set $scrubOk (call $nabAtLeastK3 (local.get $p1) (local.get $p2)))
+    (local.set $rbOk (call $nabAndK3 (i32.const 1) (local.get $p3)))
+    (local.set $a (call $nabAndK3 (local.get $slotOk) (local.get $reqOk)))
+    (local.set $b (call $nabAndK3 (local.get $scrubOk) (local.get $rbOk)))
+    (call $nabAndK3 (local.get $a) (local.get $b))
+  )
+  (export "nabSecretScrubActiveK3" (func $nabSecretScrubActiveK3))
+
+  ;; pure flow: nabSecretScrubGateK3
+  (func $nabSecretScrubGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (result i32)
+    (local $actOk i32)
+    (local.set $actOk (call $nabSecretScrubActiveK3 (local.get $p1) (local.get $p2) (local.get $p3) (local.get $p4)))
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+    (if (i32.eq (local.get $p0) (i32.const 1))
+      (then
+        (return (local.get $actOk))
+      )
+      (else
+    (return (i32.const -1))
+      )
+    )
       )
     )
     (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
