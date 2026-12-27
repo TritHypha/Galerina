@@ -1,0 +1,27 @@
+{
+  "schema": "galerina.generic-hardware-evidence.v1",
+  "imports": 0,
+  "exports": [
+    "__fungi_trap_reason_get",
+    "__fungi_trap_reason_clear",
+    "genericDeviceAdmissionK3",
+    "genericReadingK3",
+    "genericCertificateK3",
+    "genericCombineK3",
+    "genericHoldK3"
+  ],
+  "artifacts": {
+    "src/generic_hardware_evidence.fungi": {
+      "bytes": 3684,
+      "sha256": "81046cbd8b06e51472b812aaf9ad32fbdec6d363f55c9130c4094cb764f310e8"
+    },
+    "wasm/generic_hardware_evidence.wat": {
+      "bytes": 10575,
+      "sha256": "fcea735019ba2f21b1f505c64157ef7365b46766f0480c99e2020ffc537c2f83"
+    },
+    "wasm/generic_hardware_evidence.wasm": {
+      "bytes": 1126,
+      "sha256": "9be3422ee6f8097d5f2b6970fdbefbe10c971a155b394dd6230c0c68a52f430a"
+    }
+  }
+}

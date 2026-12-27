@@ -1,0 +1,3727 @@
+{
+  "schema": "galerina.passive-mutations.v1",
+  "timeoutMs": 15000,
+  "targets": [
+    {
+      "id": "generic-hardware-evidence",
+      "source": "generic_hardware_evidence.fungi",
+      "requireAllClasses": false,
+      "tests": [
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            -128,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            -1,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            0,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            62,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            63,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            69,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            70,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            71,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            85,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            86,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            150,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            151,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            -128,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            15,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            16,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            64,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            65,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            85,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            150,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            151,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            -128,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            -1,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            0,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            60,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            61,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            62,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            104,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            105,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            2000,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            2001,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            -128,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            0,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            1,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            46,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            47,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            160,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            2000,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            2001,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            -128,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            0,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            1,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            20000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            20001,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            -128,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            -1,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            0,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            50,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            51,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            65,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            66,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            100,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            101,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            -128,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            1,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            2,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            1000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            1001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            -128,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            -1,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            0,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            62,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            63,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            69,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            70,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            71,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            85,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            86,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            150,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            151,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            -128,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            15,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            16,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            64,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            65,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            85,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            150,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            151,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            -128,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            -1,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            0,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            61,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            62,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            104,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            105,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            2000,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            2001,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            -128,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            0,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            1,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            46,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            47,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            95,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            2000,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            2001,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            -128,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            0,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            20000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            20001,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            -128,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            -1,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            0,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            50,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            51,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            65,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            66,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            100,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            101,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            -128,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            1,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            2,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            1000
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            1001
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            3,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            0,
+            -1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            0,
+            0,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            0,
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            0,
+            2,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            1,
+            -1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            1,
+            0,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            1,
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            1,
+            2,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            2,
+            -1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            2,
+            0,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            2,
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            2,
+            2,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            3,
+            -1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            3,
+            0,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            3,
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            3,
+            2,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            -128,
+            -1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            -128,
+            0,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            -128,
+            1,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            -128,
+            2,
+            50,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            2,
+            1,
+            50,
+            100,
+            60,
+            160,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericDeviceAdmissionK3",
+          "args": [
+            1,
+            1,
+            90,
+            100,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            -1,
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            2,
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            -1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            0,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            2,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            0,
+            -1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            0,
+            0,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            0,
+            2,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCertificateK3",
+          "args": [
+            0,
+            -1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            -1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            -1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            -1,
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            1,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            2,
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericCombineK3",
+          "args": [
+            2,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            1,
+            -128
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            1,
+            50
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            1,
+            62
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            1,
+            63
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            1,
+            69
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            1,
+            70
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            1,
+            71
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            1,
+            85
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            1,
+            86
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            1,
+            150
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            1,
+            151
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            1,
+            1,
+            -128
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            1,
+            1,
+            50
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            1,
+            1,
+            62
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            1,
+            1,
+            63
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            1,
+            1,
+            69
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            1,
+            1,
+            70
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            1,
+            1,
+            71
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            1,
+            1,
+            85
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            1,
+            1,
+            86
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            1,
+            1,
+            150
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            1,
+            1,
+            151
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            2,
+            1,
+            -128
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            2,
+            1,
+            50
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            2,
+            1,
+            62
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            2,
+            1,
+            63
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            2,
+            1,
+            69
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            2,
+            1,
+            70
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            2,
+            1,
+            71
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            2,
+            1,
+            85
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            2,
+            1,
+            86
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            2,
+            1,
+            150
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            2,
+            1,
+            151
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            1,
+            -128
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            1,
+            50
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            1,
+            62
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            1,
+            63
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            1,
+            69
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            1,
+            70
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            1,
+            71
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            1,
+            85
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            1,
+            86
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            1,
+            150
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            1,
+            151
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            1,
+            1,
+            -128
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            1,
+            1,
+            50
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            1,
+            1,
+            62
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            1,
+            1,
+            63
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            1,
+            1,
+            69
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            1,
+            1,
+            70
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            1,
+            1,
+            71
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            1,
+            1,
+            85
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            1,
+            1,
+            86
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            1,
+            1,
+            150
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            1,
+            1,
+            151
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            2,
+            1,
+            -128
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            2,
+            1,
+            50
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            2,
+            1,
+            62
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            2,
+            1,
+            63
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            2,
+            1,
+            69
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            2,
+            1,
+            70
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            2,
+            1,
+            71
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            2,
+            1,
+            85
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            2,
+            1,
+            86
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            2,
+            1,
+            150
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            2,
+            1,
+            151
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            3,
+            0,
+            1,
+            50
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            1,
+            0,
+            0,
+            50
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericHoldK3",
+          "args": [
+            2,
+            0,
+            -1,
+            50
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            86,
+            120,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            1,
+            85,
+            120,
+            30,
+            95,
+            3000,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            105,
+            200,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "genericReadingK3",
+          "args": [
+            2,
+            50,
+            100,
+            104,
+            200,
+            1500,
+            20,
+            0,
+            100
+          ],
+          "expected": 1
+        }
+      ],
+      "mutants": [
+        {
+          "id": "M1",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M2",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M3",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M4",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 1 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M5",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M6",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 1 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M7",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 1 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M8",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 1 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M9",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 1 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M10",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M11",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M12",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M13",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M14",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M15",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M16",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M17",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M18",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M19",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n      if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M20",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n      if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M21",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n      return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M22",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n      if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M23",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n      if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M24",
+          "claim": "genericReadingK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n      return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M25",
+          "claim": "genericReadingK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1001 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M26",
+          "claim": "genericReadingK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 86 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M27",
+          "claim": "genericReadingK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC > 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M28",
+          "claim": "genericReadingK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW >= 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}",
+          "replace": "pure flow genericReadingK3(\n  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Evaluate one normalized hardware reading without relaxing existing safety limits.\" }\n  effects {}\n}\n{\n  if throttle == 1 { return -1 }\n  if tempC < 0 { return 0 }\n  if tempC > 150 { return 0 }\n  if limitC < 16 { return 0 }\n  if limitC > 150 { return 0 }\n  if powerW < 0 { return 0 }\n  if powerW > 2000 { return 0 }\n  if ratedW < 1 { return 0 }\n  if ratedW > 2000 { return 0 }\n  if clockMHz < 1 { return 0 }\n  if clockMHz > 20000 { return 0 }\n  if utilPct < 0 { return 0 }\n  if utilPct > 100 { return 0 }\n  if throttle != 0 { return 0 }\n  if ageMs < 0 { return 0 }\n  if ageMs > 1000 { return -1 }\n  if tempC > limitC - 15 { return -1 }\n  if powerW * 100 >= ratedW * 65 { return -1 }\n  if kind == 1 {\n    if tempC > 85 { return -1 }\n    if powerW > 61 { return -1 }\n    if utilPct > 50 { return -1 }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return -1 }\n    if powerW >= 105 { return -1 }\n    if utilPct > 65 { return -1 }\n    return 1\n  }\n  return 0\n}"
+        },
+        {
+          "id": "M29",
+          "claim": "genericDeviceAdmissionK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow genericDeviceAdmissionK3(\n  kind: Int, trust: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Admit only authenticated current readings within conservative limits for any CPU or GPU.\" }\n  effects {}\n}\n{\n  if trust == -1 { return -1 }\n  if trust != 1 { return 0 }\n  if kind != 1 {\n    if kind != 2 { return 0 }\n    return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n  }\n  return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n}",
+          "replace": "pure flow genericDeviceAdmissionK3(\n  kind: Int, trust: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Admit only authenticated current readings within conservative limits for any CPU or GPU.\" }\n  effects {}\n}\n{\n  if trust == -1 { return 0 }\n  if trust != 1 { return 0 }\n  if kind != 1 {\n    if kind != 2 { return 0 }\n    return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n  }\n  return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n}"
+        },
+        {
+          "id": "M30",
+          "claim": "genericDeviceAdmissionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericDeviceAdmissionK3(\n  kind: Int, trust: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Admit only authenticated current readings within conservative limits for any CPU or GPU.\" }\n  effects {}\n}\n{\n  if trust == -1 { return -1 }\n  if trust != 1 { return 0 }\n  if kind != 1 {\n    if kind != 2 { return 0 }\n    return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n  }\n  return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n}",
+          "replace": "pure flow genericDeviceAdmissionK3(\n  kind: Int, trust: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Admit only authenticated current readings within conservative limits for any CPU or GPU.\" }\n  effects {}\n}\n{\n  if trust == -1 { return -1 }\n  if trust != 1 { return 1 }\n  if kind != 1 {\n    if kind != 2 { return 0 }\n    return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n  }\n  return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n}"
+        },
+        {
+          "id": "M31",
+          "claim": "genericDeviceAdmissionK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericDeviceAdmissionK3(\n  kind: Int, trust: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Admit only authenticated current readings within conservative limits for any CPU or GPU.\" }\n  effects {}\n}\n{\n  if trust == -1 { return -1 }\n  if trust != 1 { return 0 }\n  if kind != 1 {\n    if kind != 2 { return 0 }\n    return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n  }\n  return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n}",
+          "replace": "pure flow genericDeviceAdmissionK3(\n  kind: Int, trust: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,\n  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,\n) -> Int\ncontract {\n  intent { \"Admit only authenticated current readings within conservative limits for any CPU or GPU.\" }\n  effects {}\n}\n{\n  if trust == -1 { return -1 }\n  if trust != 1 { return 0 }\n  if kind != 1 {\n    if kind != 2 { return 1 }\n    return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n  }\n  return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)\n}"
+        },
+        {
+          "id": "M32",
+          "claim": "genericCertificateK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return 0 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M33",
+          "claim": "genericCertificateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 1 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M34",
+          "claim": "genericCertificateK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return 0 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M35",
+          "claim": "genericCertificateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 1 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M36",
+          "claim": "genericCertificateK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return 0 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M37",
+          "claim": "genericCertificateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 1 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M38",
+          "claim": "genericCertificateK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return 0 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M39",
+          "claim": "genericCertificateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 1 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M40",
+          "claim": "genericCertificateK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return 0 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M41",
+          "claim": "genericCertificateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 1 }\n  return 1\n}"
+        },
+        {
+          "id": "M42",
+          "claim": "genericCertificateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return 1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M43",
+          "claim": "genericCertificateK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 0 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCertificateK3(\n  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,\n  active: Int, lifetimeOk: Int,\n) -> Int\ncontract {\n  intent { \"Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope.\" }\n  effects {}\n}\n{\n  if revoked == 1 { return -1 }\n  if rootVerified == -1 { return -1 }\n  if issuerVerified == -1 { return -1 }\n  if scopeMatch == -1 { return -1 }\n  if active == -1 { return -1 }\n  if lifetimeOk == -1 { return -1 }\n  if revoked != 0 { return 1 }\n  if rootVerified != 1 { return 0 }\n  if issuerVerified != 1 { return 0 }\n  if scopeMatch != 1 { return 0 }\n  if active != 1 { return 0 }\n  if lifetimeOk != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M44",
+          "claim": "genericCombineK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow genericCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine device verdicts with denial before uncertainty.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left != 1 { return 0 }\n  if right != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine device verdicts with denial before uncertainty.\" }\n  effects {}\n}\n{\n  if left == -1 { return 0 }\n  if right == -1 { return -1 }\n  if left != 1 { return 0 }\n  if right != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M45",
+          "claim": "genericCombineK3",
+          "faultClass": "DENY_OVER_UNKNOWN_DOMINANCE",
+          "kind": "behavioral",
+          "find": "pure flow genericCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine device verdicts with denial before uncertainty.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left != 1 { return 0 }\n  if right != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine device verdicts with denial before uncertainty.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return 0 }\n  if left != 1 { return 0 }\n  if right != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M46",
+          "claim": "genericCombineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine device verdicts with denial before uncertainty.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left != 1 { return 0 }\n  if right != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine device verdicts with denial before uncertainty.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left != 1 { return 1 }\n  if right != 1 { return 0 }\n  return 1\n}"
+        },
+        {
+          "id": "M47",
+          "claim": "genericCombineK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow genericCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine device verdicts with denial before uncertainty.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left != 1 { return 0 }\n  if right != 1 { return 0 }\n  return 1\n}",
+          "replace": "pure flow genericCombineK3(left: Int, right: Int) -> Int\ncontract {\n  intent { \"Combine device verdicts with denial before uncertainty.\" }\n  effects {}\n}\n{\n  if left == -1 { return -1 }\n  if right == -1 { return -1 }\n  if left != 1 { return 0 }\n  if right != 1 { return 1 }\n  return 1\n}"
+        },
+        {
+          "id": "M48",
+          "claim": "genericHoldK3",
+          "faultClass": "CANCEL_WORKER_WITHHOLDING",
+          "kind": "behavioral",
+          "find": "pure flow genericHoldK3(kind: Int, priorHold: Int, verdict: Int, tempC: Int) -> Int\ncontract {\n  intent { \"Keep a device held after missing or unsafe evidence until it has cooled and a new reading is safe.\" }\n  effects {}\n}\n{\n  if verdict != 1 { return 1 }\n  if tempC < 0 { return 1 }\n  if tempC > 150 { return 1 }\n  if kind == 1 {\n    if tempC > 85 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 70 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 62 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  return 1\n}",
+          "replace": "pure flow genericHoldK3(kind: Int, priorHold: Int, verdict: Int, tempC: Int) -> Int\ncontract {\n  intent { \"Keep a device held after missing or unsafe evidence until it has cooled and a new reading is safe.\" }\n  effects {}\n}\n{\n  if verdict != 1 { return 0 }\n  if tempC < 0 { return 1 }\n  if tempC > 150 { return 1 }\n  if kind == 1 {\n    if tempC > 85 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 70 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 62 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  return 1\n}"
+        },
+        {
+          "id": "M49",
+          "claim": "genericHoldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow genericHoldK3(kind: Int, priorHold: Int, verdict: Int, tempC: Int) -> Int\ncontract {\n  intent { \"Keep a device held after missing or unsafe evidence until it has cooled and a new reading is safe.\" }\n  effects {}\n}\n{\n  if verdict != 1 { return 1 }\n  if tempC < 0 { return 1 }\n  if tempC > 150 { return 1 }\n  if kind == 1 {\n    if tempC > 85 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 70 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 62 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  return 1\n}",
+          "replace": "pure flow genericHoldK3(kind: Int, priorHold: Int, verdict: Int, tempC: Int) -> Int\ncontract {\n  intent { \"Keep a device held after missing or unsafe evidence until it has cooled and a new reading is safe.\" }\n  effects {}\n}\n{\n  if verdict != 1 { return 1 }\n  if tempC < 0 { return 1 }\n  if tempC > 150 { return 1 }\n  if kind == 1 {\n    if tempC > 85 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 71 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 62 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  return 1\n}"
+        },
+        {
+          "id": "M50",
+          "claim": "genericHoldK3",
+          "faultClass": "BOUNDARY_OFF_BY_ONE",
+          "kind": "behavioral",
+          "find": "pure flow genericHoldK3(kind: Int, priorHold: Int, verdict: Int, tempC: Int) -> Int\ncontract {\n  intent { \"Keep a device held after missing or unsafe evidence until it has cooled and a new reading is safe.\" }\n  effects {}\n}\n{\n  if verdict != 1 { return 1 }\n  if tempC < 0 { return 1 }\n  if tempC > 150 { return 1 }\n  if kind == 1 {\n    if tempC > 85 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 70 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 62 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  return 1\n}",
+          "replace": "pure flow genericHoldK3(kind: Int, priorHold: Int, verdict: Int, tempC: Int) -> Int\ncontract {\n  intent { \"Keep a device held after missing or unsafe evidence until it has cooled and a new reading is safe.\" }\n  effects {}\n}\n{\n  if verdict != 1 { return 1 }\n  if tempC < 0 { return 1 }\n  if tempC > 150 { return 1 }\n  if kind == 1 {\n    if tempC > 85 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 70 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  if kind == 2 {\n    if tempC >= 70 { return 1 }\n    if priorHold == 0 { return 0 }\n    if priorHold == 1 {\n      if tempC <= 63 { return 0 }\n      return 1\n    }\n    return 1\n  }\n  return 1\n}"
+        }
+      ]
+    }
+  ]
+}

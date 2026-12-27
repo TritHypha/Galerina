@@ -1,0 +1,132 @@
+@version 1
+
+/// Slice 74: generic passive hardware evidence, independent of device model.
+/// Device kinds: 1 CPU, 2 GPU. Verdicts: +1 ALLOW, 0 UNKNOWN, -1 DENY.
+/// Unavailable measurements are represented by -128.
+
+pure flow genericDeviceAdmissionK3(
+  kind: Int, trust: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,
+  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,
+) -> Int
+contract {
+  intent { "Admit only authenticated current readings within conservative limits for any CPU or GPU." }
+  effects {}
+}
+{
+  if trust == -1 { return -1 }
+  if trust != 1 { return 0 }
+  if kind != 1 {
+    if kind != 2 { return 0 }
+    return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)
+  }
+  return genericReadingK3(kind, tempC, limitC, powerW, ratedW, clockMHz, utilPct, throttle, ageMs)
+}
+
+pure flow genericReadingK3(
+  kind: Int, tempC: Int, limitC: Int, powerW: Int, ratedW: Int,
+  clockMHz: Int, utilPct: Int, throttle: Int, ageMs: Int,
+) -> Int
+contract {
+  intent { "Evaluate one normalized hardware reading without relaxing existing safety limits." }
+  effects {}
+}
+{
+  if throttle == 1 { return -1 }
+  if tempC < 0 { return 0 }
+  if tempC > 150 { return 0 }
+  if limitC < 16 { return 0 }
+  if limitC > 150 { return 0 }
+  if powerW < 0 { return 0 }
+  if powerW > 2000 { return 0 }
+  if ratedW < 1 { return 0 }
+  if ratedW > 2000 { return 0 }
+  if clockMHz < 1 { return 0 }
+  if clockMHz > 20000 { return 0 }
+  if utilPct < 0 { return 0 }
+  if utilPct > 100 { return 0 }
+  if throttle != 0 { return 0 }
+  if ageMs < 0 { return 0 }
+  if ageMs > 1000 { return -1 }
+  if tempC > limitC - 15 { return -1 }
+  if powerW * 100 >= ratedW * 65 { return -1 }
+  if kind == 1 {
+    if tempC > 85 { return -1 }
+    if powerW >= 61 { return -1 }
+    if utilPct > 50 { return -1 }
+    return 1
+  }
+  if kind == 2 {
+    if tempC >= 70 { return -1 }
+    if powerW >= 105 { return -1 }
+    if utilPct > 65 { return -1 }
+    return 1
+  }
+  return 0
+}
+
+pure flow genericCertificateK3(
+  rootVerified: Int, issuerVerified: Int, revoked: Int, scopeMatch: Int,
+  active: Int, lifetimeOk: Int,
+) -> Int
+contract {
+  intent { "Trust a sensor certificate only through a verified unrevoked delegation and an exact device scope." }
+  effects {}
+}
+{
+  if revoked == 1 { return -1 }
+  if rootVerified == -1 { return -1 }
+  if issuerVerified == -1 { return -1 }
+  if scopeMatch == -1 { return -1 }
+  if active == -1 { return -1 }
+  if lifetimeOk == -1 { return -1 }
+  if revoked != 0 { return 0 }
+  if rootVerified != 1 { return 0 }
+  if issuerVerified != 1 { return 0 }
+  if scopeMatch != 1 { return 0 }
+  if active != 1 { return 0 }
+  if lifetimeOk != 1 { return 0 }
+  return 1
+}
+
+pure flow genericCombineK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Combine device verdicts with denial before uncertainty." }
+  effects {}
+}
+{
+  if left == -1 { return -1 }
+  if right == -1 { return -1 }
+  if left != 1 { return 0 }
+  if right != 1 { return 0 }
+  return 1
+}
+
+pure flow genericHoldK3(kind: Int, priorHold: Int, verdict: Int, tempC: Int) -> Int
+contract {
+  intent { "Keep a device held after missing or unsafe evidence until it has cooled and a new reading is safe." }
+  effects {}
+}
+{
+  if verdict != 1 { return 1 }
+  if tempC < 0 { return 1 }
+  if tempC > 150 { return 1 }
+  if kind == 1 {
+    if tempC > 85 { return 1 }
+    if priorHold == 0 { return 0 }
+    if priorHold == 1 {
+      if tempC <= 70 { return 0 }
+      return 1
+    }
+    return 1
+  }
+  if kind == 2 {
+    if tempC >= 70 { return 1 }
+    if priorHold == 0 { return 0 }
+    if priorHold == 1 {
+      if tempC <= 62 { return 0 }
+      return 1
+    }
+    return 1
+  }
+  return 1
+}
