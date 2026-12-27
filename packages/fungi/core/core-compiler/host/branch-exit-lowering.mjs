@@ -169,6 +169,124 @@ function binding(decl) {
   return { name, type };
 }
 
+const isNamedArgument = node => node?.kind === "identifier" && kids(node).length > 0;
+
+function bindBranchArguments(args, params) {
+  if (args.length !== params.length) deny("source_call_arity");
+  const names = params.map(p => p.name);
+  if (names.some((name, i) => !name || names.indexOf(name) !== i)) deny("source_call_parameters");
+  const bound = params.map(() => undefined);
+  let named = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    let index = i;
+    let value = arg;
+    if (isNamedArgument(arg)) {
+      named = true;
+      if (kids(arg).length !== 1 || !kids(arg)[0]) deny("source_call_named_argument");
+      index = names.indexOf(arg.value);
+      if (index < 0) deny("source_call_unknown_argument");
+      value = kids(arg)[0];
+    } else if (named) {
+      deny("source_call_positional_after_named");
+    }
+    if (!value || bound[index] !== undefined) deny("source_call_duplicate_argument");
+    bound[index] = value;
+  }
+  if (bound.some(value => value === undefined)) deny("source_call_arity");
+  return bound;
+}
+
+// The WASM backend accepts positional arguments. Give it an equivalent positional program,
+// while keeping every proof and source hash tied to the original source.
+function positionalBranchSource(source, analysis, p) {
+  const calls = [];
+  const stack = [];
+  for (const f of kids(analysis.parsed.ast)) {
+    for (const c of kids(f)) if (c?.kind === "block") stack.push(c);
+  }
+  const seen = new WeakSet();
+  while (stack.length > 0) {
+    const n = stack.pop();
+    if (!n || typeof n !== "object" || seen.has(n)) continue;
+    seen.add(n);
+    if (n.kind === "callExpr" && kids(n).some(isNamedArgument)) calls.push(n);
+    for (const c of kids(n)) stack.push(c);
+  }
+  if (calls.length === 0) return source;
+
+  const lx = lex(source, "branch-exit.fungi");
+  if ((lx.diagnostics ?? []).some(d => d.severity === "error")) deny("source_lex_error");
+  const tokens = (lx.tokens ?? []).filter(t => !["whitespace", "newline", "comment", "docComment", "govComment", "genComment", "eof"].includes(t.kind));
+  const declarations = kids(analysis.parsed.ast);
+  const rewrites = [];
+  for (const call of calls) {
+    if (call.callStyle !== undefined) unknown("source_unsupported_call");
+    const declaration = declarations.filter(f => f.value === call.value);
+    if (declaration.length !== 1) deny("source_call_named_argument");
+    const params = kids(declaration[0]).filter(c => c.kind === "paramDecl").map(binding);
+    const args = kids(call);
+    const bound = bindBranchArguments(args, params);
+    const at = tokens.findIndex(t => t.start === call.location?.offset);
+    if (at < 0 || tokens[at].value !== call.value || tokens[at + 1]?.value !== "(") deny("source_call_rewrite");
+    const open = tokens[at + 1];
+    const segments = [];
+    let segmentStart = at + 2;
+    const delimiters = [];
+    let close = undefined;
+    for (let i = at + 2; i < tokens.length; i++) {
+      const t = tokens[i];
+      const symbol = t.kind === "symbol" || t.kind === "operator";
+      if (symbol && t.value === ")" && delimiters.length === 0) {
+        close = t;
+        if (segmentStart < i) segments.push([segmentStart, i]);
+        break;
+      }
+      if (symbol && [ "(", "[", "{" ].includes(t.value)) delimiters.push(t.value);
+      else if (symbol && [ ")", "]", "}" ].includes(t.value)) {
+        const previous = delimiters.pop();
+        const expected = t.value === ")" ? "(" : t.value === "]" ? "[" : "{";
+        if (previous !== expected) deny("source_call_rewrite");
+      } else if (symbol && t.value === "," && delimiters.length === 0) {
+        if (segmentStart === i) deny("source_call_rewrite");
+        segments.push([segmentStart, i]);
+        segmentStart = i + 1;
+      }
+    }
+    if (!close || segments.length !== args.length) deny("source_call_rewrite");
+    const values = bound.map(value => {
+      const i = args.findIndex(arg => isNamedArgument(arg) ? kids(arg)[0] === value : arg === value);
+      if (i < 0) deny("source_call_rewrite");
+      const [first, end] = segments[i];
+      let start = tokens[first].start;
+      if (isNamedArgument(args[i])) {
+        if (end - first < 3 || tokens[first].value !== args[i].value || tokens[first + 1].value !== ":") deny("source_call_rewrite");
+        start = tokens[first + 1].end;
+      }
+      return { start, end: tokens[end - 1].end };
+    });
+    rewrites.push({ start: open.end, end: close.start, values });
+  }
+  rewrites.sort((a, b) => a.start - b.start);
+
+  function render(start, end, depth = 0) {
+    if (depth > 64) unknown("source_depth_limit");
+    let out = "";
+    let cursor = start;
+    for (const rewrite of rewrites) {
+      if (rewrite.start < cursor || rewrite.end > end) continue;
+      out += source.slice(cursor, rewrite.start);
+      out += rewrite.values.map(v => "\n" + render(v.start, v.end, depth + 1) + "\n").join(",");
+      cursor = rewrite.end;
+    }
+    return out + source.slice(cursor, end);
+  }
+  const normalized = render(0, source.length);
+  const checked = analyzeSource(normalized, p);
+  if (!same(checked.flows, analysis.flows) || !same(checked.strings, analysis.strings)) deny("source_call_rewrite");
+  return normalized;
+}
+
 function analyzeSource(source, p) {
   if (source === undefined) unknown("source_missing");
   if (typeof source !== "string" || source.length === 0) deny("source_invalid");
@@ -233,6 +351,7 @@ function analyzeSource(source, p) {
           return { node: C(n.value === "true" || n.value === true ? 1 : 0), type: "Bool" };
         }
         if (n.kind === "identifier") {
+          if (ch.length > 0) deny("source_unexpected_labeled_value");
           const s = lookup(n.value, sc);
           return { node: { e: "get", i: s.index }, type: s.type };
         }
@@ -278,6 +397,7 @@ function analyzeSource(source, p) {
           return unknown("source_unsupported_expression");
         }
         if (n.kind === "callExpr") {
+          if ((n.value === "Ok" || n.value === "Err") && ch.some(isNamedArgument)) deny("source_call_named_argument");
           if (n.value === "Ok") {
             if (ch.length !== 1) deny("source_result_arity");
             return { node: { e: "ok", args: [expect(expr(ch[0], sc), "Int")] }, type: "Result<Int,String>" };
@@ -293,9 +413,15 @@ function analyzeSource(source, p) {
           const target = signatures.find((s) => s.name === n.value);
           if (!target) unknown("source_unsupported_call");
           if (ch.length !== target.params.length) deny("source_call_arity");
+          let args = ch;
+          if (ch.some(isNamedArgument)) {
+            if (n.callStyle !== undefined) unknown("source_unsupported_call");
+            if (sc.some((s) => s.name === n.value)) deny("source_call_shadowed");
+            args = bindBranchArguments(ch, target.params);
+          }
           if (!ctx.calls.includes(target.name)) ctx.calls.push(target.name);
           return {
-            node: { e: "call", name: target.name, args: ch.map((c, i) => expect(expr(c, sc), target.params[i].type)) },
+            node: { e: "call", name: target.name, args: args.map((c, i) => expect(expr(c, sc), target.params[i].type)) },
             type: target.returnType,
           };
         }
@@ -1616,7 +1742,7 @@ export async function proveBranchExitLowering(source, artifacts = undefined) {
     const p = policy();
     const supplied = captureArtifacts(artifacts);
     const analysis = analyzeSource(source, p);
-    const { first, second } = await compileTwice(source);
+    const { first, second } = await compileTwice(positionalBranchSource(source, analysis, p));
     const deterministic = first.wasm.equals(second.wasm) && first.wat.equals(second.wat);
     requireK3(p("beBindingK3", 1, deterministic ? 1 : 0), "compiler_nondeterministic"); // gate-deterministic
 

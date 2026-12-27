@@ -201,7 +201,148 @@ export function declaredFlowName(node) {
 
 // --- 3. GIR Expression Emission (WASM-backed) ---
 
-export function emitExpr(node) {
+const EXPRESSION_FLOWS = ["pureFlowDecl", "flowDecl", "secureFlowDecl", "guardedFlowDecl", "governedFlowDecl", "fnDecl"];
+const expressionChildren = node => node && Array.isArray(node.children) ? node.children : [];
+const isNamedArgument = node => node?.kind === "identifier" && Array.isArray(node.children) && node.children.length > 0;
+
+function refuseExpressionBinding(message) {
+  const error = new Error("FUNGI-TYPE-005: " + message);
+  error.code = "FUNGI-TYPE-005";
+  throw error;
+}
+
+function expressionBindingName(value) {
+  if (typeof value !== "string") return "";
+  const colon = value.indexOf(":");
+  const left = colon < 0 ? value : value.slice(0, colon);
+  const words = left.trim().split(" ").filter(word => word !== "");
+  return words.length > 0 ? words[words.length - 1] : "";
+}
+
+function expressionFlowName(node) {
+  if (node.kind === "fnDecl") return typeof node.value === "string" ? node.value.trim() : "";
+  const name = declaredFlowName(node);
+  return typeof name === "string" ? name.trim() : "";
+}
+
+// Named arguments need the declarations that determine parameter order.
+function bindExpressionArguments(node, context, enclosing) {
+  if (!context || typeof context !== "object") {
+    refuseExpressionBinding("Named arguments require the program declarations to emit GIR.");
+  }
+  if (typeof node.value !== "string" || node.callStyle !== undefined || node.value.startsWith("#")) {
+    refuseExpressionBinding("Cannot resolve named arguments for this call.");
+  }
+  const name = node.value.startsWith("step:") ? node.value.slice(5) : node.value;
+
+  // Locate the enclosing flows so local functions and shadowed names resolve correctly.
+  let chains = [];
+  const start = enclosing ?? context;
+  const pending = [{ node: start, chain: [] }];
+  const seen = new WeakSet();
+  while (pending.length > 0) {
+    const item = pending.pop();
+    const n = item.node;
+    if (!n || typeof n !== "object" || seen.has(n)) continue;
+    seen.add(n);
+    const chain = EXPRESSION_FLOWS.includes(n.kind) ? [...item.chain, n] : item.chain;
+    if (n === node) chains.push(chain);
+    for (const c of expressionChildren(n)) pending.push({ node: c, chain });
+  }
+  if (chains.length === 0 && enclosing !== undefined) {
+    if (!enclosing || !EXPRESSION_FLOWS.includes(enclosing.kind)) refuseExpressionBinding("Invalid enclosing flow for named arguments.");
+    chains = [[enclosing]];
+  }
+  if (chains.length === 0 && EXPRESSION_FLOWS.includes(context.kind)) chains = [[context]];
+  if (chains.length === 0) chains = [[]];
+
+  const moduleFlows = [];
+  const modulePending = EXPRESSION_FLOWS.includes(context.kind) ? [context] : [...expressionChildren(context)];
+  const moduleSeen = new WeakSet();
+  while (modulePending.length > 0) {
+    const n = modulePending.pop();
+    if (!n || typeof n !== "object" || moduleSeen.has(n)) continue;
+    moduleSeen.add(n);
+    if (EXPRESSION_FLOWS.includes(n.kind)) moduleFlows.push(n);
+    else if (["gateDecl", "guardDecl", "routeDecl"].includes(n.kind)) {
+      for (const c of expressionChildren(n)) modulePending.push(c);
+    }
+  }
+
+  const resolve = chain => {
+    let callee;
+    let resolved = false;
+    for (let i = chain.length - 1; i >= 0 && !resolved; i--) {
+      const owner = chain[i];
+      const locals = [];
+      let shadowed = false;
+      const scan = expressionChildren(owner).map(n => n);
+      const visited = new WeakSet();
+      while (scan.length > 0) {
+        const n = scan.pop();
+        if (!n || typeof n !== "object" || visited.has(n)) continue;
+        visited.add(n);
+        if (n.kind === "fnDecl") {
+          if (expressionFlowName(n) === name) locals.push(n);
+          continue;
+        }
+        if (EXPRESSION_FLOWS.includes(n.kind) || n.kind === "contractDecl") continue;
+        if (["paramDecl", "letDecl", "mutDecl", "readonlyDecl", "staticDecl", "assignStmt"].includes(n.kind) &&
+            expressionBindingName(n.value) === name) shadowed = true;
+        if (n.kind === "forEachStmt" && n.value === name) shadowed = true;
+        if (n.kind === "matchArm") {
+          const ac = expressionChildren(n);
+          if (ac.length === 2 && ac[0]?.kind === "identifier" && ac[0].value === name) shadowed = true;
+        }
+        for (const c of expressionChildren(n)) scan.push(c);
+      }
+      if (shadowed || locals.length > 1) refuseExpressionBinding("Call to '" + name + "' has an ambiguous or shadowed callee.");
+      if (locals.length === 1) {
+        callee = locals[0];
+        resolved = true;
+      }
+    }
+    if (!resolved) {
+      const matches = moduleFlows.filter(f => expressionFlowName(f) === name);
+      if (matches.length !== 1) refuseExpressionBinding("Cannot resolve a unique declaration for named arguments to '" + name + "'.");
+      callee = matches[0];
+    }
+    return callee;
+  };
+  const callee = resolve(chains[0]);
+  for (const chain of chains.slice(1)) {
+    if (resolve(chain) !== callee) refuseExpressionBinding("Call to '" + name + "' has different declarations in different flows.");
+  }
+
+  const params = expressionChildren(callee).filter(c => c?.kind === "paramDecl").map(c => expressionBindingName(c.value));
+  if (params.some((p, i) => p === "" || params.indexOf(p) !== i)) {
+    refuseExpressionBinding("Flow '" + name + "' has invalid or duplicate parameters.");
+  }
+  const args = expressionChildren(node);
+  if (args.length !== params.length) refuseExpressionBinding("Call to '" + name + "' has the wrong number of arguments.");
+  const bound = params.map(() => undefined);
+  let named = false;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    let index = i;
+    let value = arg;
+    if (isNamedArgument(arg)) {
+      named = true;
+      if (arg.children.length !== 1 || !arg.children[0]) refuseExpressionBinding("Call to '" + name + "' has a malformed named argument.");
+      index = params.indexOf(arg.value);
+      value = arg.children[0];
+      if (index < 0) refuseExpressionBinding("Call to '" + name + "' has unknown named argument '" + String(arg.value) + "'.");
+    } else if (named) {
+      refuseExpressionBinding("Call to '" + name + "' passes a positional argument after a named argument.");
+    }
+    if (!value || bound[index] !== undefined) refuseExpressionBinding("Call to '" + name + "' has a missing or duplicate argument.");
+    bound[index] = value;
+  }
+  if (bound.some(value => value === undefined)) refuseExpressionBinding("Call to '" + name + "' is missing an argument.");
+  return bound;
+}
+
+export function emitExpr(node, context = undefined, enclosing = undefined) {
   const kind = typeof node?.kind === "string" ? node.kind : "";
   const isRecordCall = kind === "callExpr" && node?.value === "#record" ? 1 : 0;
   const exprId = kind.length > 0 && kind.length <= 128
@@ -213,7 +354,7 @@ export function emitExpr(node) {
       kind: "recordLiteral",
       fields: (node.children ?? []).map((child) => ({
         name: child.value ?? "<field>",
-        value: child.children?.[0] !== undefined ? emitExpr(child.children[0]) : { kind: "void" },
+        value: child.children?.[0] !== undefined ? emitExpr(child.children[0], context, enclosing) : { kind: "void" },
         ...(child.location !== undefined ? { location: child.location } : {}),
       })),
       ...(node.location !== undefined ? { location: node.location } : {}),
@@ -223,11 +364,14 @@ export function emitExpr(node) {
     return {
       kind: "callExpr",
       name: node.value ?? "<call>",
-      args: (node.children ?? []).map((child) => emitExpr(child)),
+      args: (expressionChildren(node).some(isNamedArgument) && !(typeof node.value === "string" && node.value.startsWith("#"))
+        ? bindExpressionArguments(node, context, enclosing)
+        : (node.children ?? [])).map((child) => emitExpr(child, context, enclosing)),
       ...(node.location !== undefined ? { location: node.location } : {}),
     };
   }
   if (exprId === 3) {
+    if (isNamedArgument(node)) refuseExpressionBinding("A labeled value cannot be emitted as a standalone identifier.");
     return {
       kind: "identifier",
       name: node.value ?? "<id>",

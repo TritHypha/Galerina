@@ -1734,6 +1734,55 @@
             2147483647
           ],
           "expected": -1
+        },
+        {
+          "flow": "dpUnambiguousCallK3",
+          "args": [
+            -2147483648
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpUnambiguousCallK3",
+          "args": [
+            -1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpUnambiguousCallK3",
+          "args": [
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "dpUnambiguousCallK3",
+          "args": [
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "dpUnambiguousCallK3",
+          "args": [
+            2
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpUnambiguousCallK3",
+          "args": [
+            7
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "dpUnambiguousCallK3",
+          "args": [
+            2147483647
+          ],
+          "expected": -1
         }
       ],
       "mutants": [
@@ -2137,6 +2186,38 @@
           "kind": "behavioral",
           "find": "pure flow dpCallBindingK3(bindingCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a call to a known local flow whose arguments do not bind to its parameters.\" }\n  effects {}\n}\n{\n  match bindingCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
           "replace": "pure flow dpCallBindingK3(bindingCheck: Int) -> Int\ncontract {\n  intent { \"Refuse a call to a known local flow whose arguments do not bind to its parameters.\" }\n  effects {}\n}\n{\n  match bindingCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M51",
+          "claim": "dpUnambiguousCallK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpUnambiguousCallK3(ambiguityCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an ambiguous call or a duplicate flow declaration.\" }\n  effects {}\n}\n{\n  match ambiguityCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpUnambiguousCallK3(ambiguityCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an ambiguous call or a duplicate flow declaration.\" }\n  effects {}\n}\n{\n  match ambiguityCheck {\n      0 => return 1\n      1 => return 1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M52",
+          "claim": "dpUnambiguousCallK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpUnambiguousCallK3(ambiguityCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an ambiguous call or a duplicate flow declaration.\" }\n  effects {}\n}\n{\n  match ambiguityCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpUnambiguousCallK3(ambiguityCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an ambiguous call or a duplicate flow declaration.\" }\n  effects {}\n}\n{\n  match ambiguityCheck {\n      0 => return 0\n      1 => return -1\n      _ => return -1\n  }\n}"
+        },
+        {
+          "id": "M53",
+          "claim": "dpUnambiguousCallK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpUnambiguousCallK3(ambiguityCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an ambiguous call or a duplicate flow declaration.\" }\n  effects {}\n}\n{\n  match ambiguityCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpUnambiguousCallK3(ambiguityCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an ambiguous call or a duplicate flow declaration.\" }\n  effects {}\n}\n{\n  match ambiguityCheck {\n      0 => return 0\n      1 => return 1\n      _ => return 1\n  }\n}"
+        },
+        {
+          "id": "M54",
+          "claim": "dpUnambiguousCallK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow dpUnambiguousCallK3(ambiguityCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an ambiguous call or a duplicate flow declaration.\" }\n  effects {}\n}\n{\n  match ambiguityCheck {\n      0 => return 0\n      1 => return 1\n      _ => return -1\n  }\n}",
+          "replace": "pure flow dpUnambiguousCallK3(ambiguityCheck: Int) -> Int\ncontract {\n  intent { \"Refuse an ambiguous call or a duplicate flow declaration.\" }\n  effects {}\n}\n{\n  match ambiguityCheck {\n      0 => return 0\n      2 => return 1\n      _ => return -1\n  }\n}"
         }
       ]
     }

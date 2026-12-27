@@ -172,3 +172,18 @@ contract {
       _ => return -1
   }
 }
+
+/// Slice 68: unambiguous argument order and unique flow declarations.
+/// +1 compatible, 0 UNKNOWN (signature not determined), -1 definite mismatch.
+pure flow dpUnambiguousCallK3(ambiguityCheck: Int) -> Int
+contract {
+  intent { "Refuse an ambiguous call or a duplicate flow declaration." }
+  effects {}
+}
+{
+  match ambiguityCheck {
+      0 => return 0
+      1 => return 1
+      _ => return -1
+  }
+}

@@ -85,7 +85,7 @@ function parameterInfo(child) {
   return { name: p.name, type: ref && typeof ref.value === "string" ? ref.value : p.type };
 }
 
-export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decideAssignment = decide, decideRecord = decideAssignment, decideComposite = decideRecord, decideCall = decideComposite) {
+export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decideAssignment = decide, decideRecord = decideAssignment, decideComposite = decideRecord, decideCall = decideComposite, decideUnambiguous = decideCall) {
   const diagnostics = [];
   const aliases = dict();
   const nominal = dict();
@@ -1190,6 +1190,91 @@ export function checkReturnTypes(ast, flows, file = "input.fungi", decide, decid
     }
     for (let i = next.length - 1; i >= 0; i--) stack.push(next[i]);
   }
+  // Scan the whole program so ambiguous calls and declarations cannot hide in skipped regions.
+  {
+    const moduleNames = dict();
+    const localNames = new WeakMap();
+    const localFunctions = [];
+    const pendingAmbiguity = [{ node: ast, owner: undefined }];
+    const seenAmbiguity = new WeakSet();
+    const refuseAmbiguity = (node, code, name, message, suggestedFix) => {
+      // A detected ambiguity is always refused, including when the policy cannot verify it.
+      if (decideUnambiguous) decideUnambiguous(-1);
+      diagnostics.push({
+        code, name, severity: "error", message,
+        location: node?.location ?? { file, line: 1, column: 1 },
+        suggestedFix,
+      });
+    };
+    const duplicate = (node, name) => refuseAmbiguity(node, "FUNGI-NAME-002", "DUPLICATE_NAME",
+      "Flow '" + name + "' is already declared or is ambiguous in this module.",
+      "Give each flow a unique name.");
+    while (pendingAmbiguity.length > 0) {
+      const { node: n, owner: parentOwner } = pendingAmbiguity.pop();
+      if (!n || typeof n !== "object" || seenAmbiguity.has(n)) continue;
+      seenAmbiguity.add(n);
+      let owner = parentOwner;
+      const c = children(n);
+      if (FLOWS.includes(n.kind)) {
+        const name = flowName(n);
+        if (n.kind === "fnDecl" && parentOwner !== undefined) {
+          if (!localNames.has(parentOwner)) localNames.set(parentOwner, dict());
+          const locals = localNames.get(parentOwner);
+          if (name !== "") {
+            if (Object.hasOwn(locals, name)) duplicate(n, name);
+            else locals[name] = true;
+            localFunctions.push({ node: n, name });
+          }
+        } else if (name !== "") {
+          if (Object.hasOwn(moduleNames, name)) duplicate(n, name);
+          else moduleNames[name] = n;
+        }
+        owner = n;
+        const params = dict();
+        for (const param of c) {
+          if (param?.kind !== "paramDecl") continue;
+          const paramName = parameterInfo(param).name;
+          if (paramName === "") continue;
+          if (Object.hasOwn(params, paramName)) {
+            refuseAmbiguity(param, "FUNGI-NAME-002", "DUPLICATE_NAME",
+              "Flow '" + name + "' declares parameter '" + paramName + "' more than once.",
+              "Give each parameter a unique name.");
+          }
+          params[paramName] = true;
+        }
+      }
+      if (n.kind === "callExpr" && typeof n.value === "string" && !n.value.startsWith("#")) {
+        let named = false;
+        for (let i = n.callStyle === "method" ? 1 : 0; i < c.length; i++) {
+          const arg = c[i];
+          if (arg?.kind === "identifier" && children(arg).length > 0) {
+            named = true;
+          } else if (named) {
+            refuseAmbiguity(arg, "FUNGI-TYPE-005", "INVALID_ARGUMENT",
+              "Call to '" + n.value + "' passes a positional argument after a named argument.",
+              "Place all positional arguments before named arguments, or name every argument.");
+            break;
+          }
+        }
+      }
+      for (let i = c.length - 1; i >= 0; i--) pendingAmbiguity.push({ node: c[i], owner });
+    }
+    for (const local of localFunctions) {
+      if (Object.hasOwn(moduleNames, local.name)) duplicate(local.node, local.name);
+    }
+    const metadataNames = dict();
+    for (const f of Array.isArray(flows) ? flows : []) {
+      if (!f || typeof f.name !== "string") continue;
+      if (Object.hasOwn(metadataNames, f.name)) {
+        // The AST declaration already reports the same duplicate when it is present.
+        if (!diagnostics.some(d => d.code === "FUNGI-NAME-002" && d.message === "Flow '" + f.name + "' is already declared or is ambiguous in this module.")) {
+          duplicate(undefined, f.name);
+        }
+      }
+      metadataNames[f.name] = true;
+    }
+  }
+
   for (const d of diagnostics) {
     d.message = displayType(d.message);
     if (d.typeMismatch) {
