@@ -1,0 +1,235 @@
+@version 1
+
+/// Slice 84: Unified tiered method resolver and post-link call ABI verifier
+/// (Blood Recommendation #2 under zero-trust Kleene K3).
+/// K3 verdicts: +1 ALLOW (verified), 0 UNKNOWN (withhold), -1 DENY (refuse).
+/// Method precedence tiers: 1 Intrinsic > 2 Companion > 3 TraitHelper > 4 TraitMethod.
+/// Parameter ownership conventions: 0 UNKNOWN, 1 read, 2 write, 3 move.
+
+pure flow mcaExitK3(verdict: Int) -> Int
+contract {
+  intent { "Fail-closed exit gate: proceed only on verified +1; withhold or refuse every other value." }
+  effects {}
+}
+{
+  match verdict {
+      1 => return 1
+      _ => return -1
+  }
+}
+
+pure flow mcaAndK3(left: Int, right: Int) -> Int
+contract {
+  intent { "Strict Kleene K3 conjunction over the closed verdict set {-1, 0, +1}." }
+  effects {}
+}
+{
+  if left < -1 { return -1 } else {
+    if left > 1 { return -1 } else {
+      if right < -1 { return -1 } else {
+        if right > 1 { return -1 } else {
+          if left == -1 { return -1 } else {
+            if right == -1 { return -1 } else {
+              if left == 0 { return 0 } else {
+                if right == 0 { return 0 } else {
+                  return 1
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/// Unified method resolution across 4 strict precedence tiers.
+/// First nonempty tier wins: count == 1 => +1 ALLOW, count >= 2 => -1 DENY (ambiguous).
+/// Unresolved receiver (receiverKnown == 0) => 0 UNKNOWN (withhold until inference resolves).
+/// All tiers empty => -1 DENY (missing method).
+pure flow mcaMethodTierPickK3(
+  receiverKnown: Int,
+  intrinsicCount: Int,
+  companionCount: Int,
+  traitHelperCount: Int,
+  traitMethodCount: Int
+) -> Int
+contract {
+  intent { "Resolve receiver dot-calls in one strict-precedence tiered resolver, refusing same-tier ambiguity and withholding unresolved receivers." }
+  effects {}
+}
+{
+  if intrinsicCount < 0 { return -1 } else {
+    if companionCount < 0 { return -1 } else {
+      if traitHelperCount < 0 { return -1 } else {
+        if traitMethodCount < 0 { return -1 } else {
+          if receiverKnown == 0 { return 0 } else {
+            if receiverKnown != 1 { return -1 } else {
+              if intrinsicCount > 0 {
+                if intrinsicCount == 1 { return 1 } else { return -1 }
+              } else {
+                if companionCount > 0 {
+                  if companionCount == 1 { return 1 } else { return -1 }
+                } else {
+                  if traitHelperCount > 0 {
+                    if traitHelperCount == 1 { return 1 } else { return -1 }
+                  } else {
+                    if traitMethodCount > 0 {
+                      if traitMethodCount == 1 { return 1 } else { return -1 }
+                    } else {
+                      return -1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/// Returns the winning tier code (1..4) when uniquely resolved, 0 if receiver pending, -1 if ambiguous/missing/invalid.
+pure flow mcaSelectedMethodTier(
+  receiverKnown: Int,
+  intrinsicCount: Int,
+  companionCount: Int,
+  traitHelperCount: Int,
+  traitMethodCount: Int
+) -> Int
+contract {
+  intent { "Return the winning precedence tier (1 Intrinsic, 2 Companion, 3 TraitHelper, 4 TraitMethod) only on unique resolution." }
+  effects {}
+}
+{
+  if intrinsicCount < 0 { return -1 } else {
+    if companionCount < 0 { return -1 } else {
+      if traitHelperCount < 0 { return -1 } else {
+        if traitMethodCount < 0 { return -1 } else {
+          if receiverKnown == 0 { return 0 } else {
+            if receiverKnown != 1 { return -1 } else {
+              if intrinsicCount > 0 {
+                if intrinsicCount == 1 { return 1 } else { return -1 }
+              } else {
+                if companionCount > 0 {
+                  if companionCount == 1 { return 2 } else { return -1 }
+                } else {
+                  if traitHelperCount > 0 {
+                    if traitHelperCount == 1 { return 3 } else { return -1 }
+                  } else {
+                    if traitMethodCount > 0 {
+                      if traitMethodCount == 1 { return 4 } else { return -1 }
+                    } else {
+                      return -1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/// Post-link call arity gate: exact argument count match within bounded parameter limit.
+pure flow mcaCallArityK3(argCount: Int, paramCount: Int, maxParams: Int) -> Int
+contract {
+  intent { "Enforce exact caller/callee argument count agreement within bounded parameter limits." }
+  effects {}
+}
+{
+  if maxParams < 1 { return -1 } else {
+    if maxParams > 256 { return -1 } else {
+      if argCount < 0 { return -1 } else {
+        if paramCount < 0 { return -1 } else {
+          if argCount > maxParams { return -1 } else {
+            if paramCount > maxParams { return -1 } else {
+              if argCount == paramCount { return 1 } else { return -1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/// Post-link argument ownership convention gate: 0=UNKNOWN, 1=read, 2=write, 3=move.
+/// Exact match required; unknown withholds (0); any mismatch (e.g. read->write or read->move) denies (-1).
+pure flow mcaParamConventionK3(callerConv: Int, calleeConv: Int) -> Int
+contract {
+  intent { "Enforce exact caller/callee read/write/move ownership convention agreement on every linked call argument." }
+  effects {}
+}
+{
+  if callerConv < 0 { return -1 } else {
+    if callerConv > 3 { return -1 } else {
+      if calleeConv < 0 { return -1 } else {
+        if calleeConv > 3 { return -1 } else {
+          if callerConv == 0 { return 0 } else {
+            if calleeConv == 0 { return 0 } else {
+              if callerConv == calleeConv { return 1 } else { return -1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/// Post-link return type agreement gate.
+pure flow mcaReturnTypeK3(callerExpectKnown: Int, calleeReturnKnown: Int, typesMatch: Int) -> Int
+contract {
+  intent { "Verify caller expected return type agrees with callee declared return type after linking." }
+  effects {}
+}
+{
+  if callerExpectKnown < 0 { return -1 } else {
+    if callerExpectKnown > 1 { return -1 } else {
+      if calleeReturnKnown < 0 { return -1 } else {
+        if calleeReturnKnown > 1 { return -1 } else {
+          if typesMatch < -1 { return -1 } else {
+            if typesMatch > 1 { return -1 } else {
+              if callerExpectKnown == 0 { return 0 } else {
+                if calleeReturnKnown == 0 { return 0 } else {
+                  match typesMatch {
+                      1 => return 1
+                      0 => return 0
+                      _ => return -1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/// Per-call-site post-link ABI verdict: conjunction of callee resolution, arity, conventions, and return type.
+pure flow mcaCallSiteAbiK3(calleeResolved: Int, arityVerdict: Int, convVerdict: Int, retVerdict: Int) -> Int
+contract {
+  intent { "Combine callee resolution, arity, ownership conventions, and return type into one K3 call-site ABI verdict." }
+  effects {}
+}
+{
+  let a: Int = mcaAndK3(calleeResolved, arityVerdict)
+  let b: Int = mcaAndK3(convVerdict, retVerdict)
+  return mcaAndK3(a, b)
+}
+
+/// Production link admission gate: refuses production link unless link table, method resolution, and all call ABIs are +1.
+pure flow mcaProductionLinkGateK3(linkTableVerdict: Int, callCount: Int, allCallsVerdict: Int, methodVerdict: Int) -> Int
+contract {
+  intent { "Refuse production links unless link table, unified method resolution, and every post-link call ABI check verify +1." }
+  effects {}
+}
+{
+  if callCount < 0 { return -1 } else {
+    let a: Int = mcaAndK3(linkTableVerdict, allCallsVerdict)
+    return mcaAndK3(a, methodVerdict)
+  }
+}

@@ -651,6 +651,10 @@ export {
   computeCanonicalLinkTableDigest,
   validateLinkTable,
   combineMemoryLinkVerdictsK3,
+  CONVENTION,
+  METHOD_TIER,
+  resolveMethodK3,
+  verifyPostLinkCallAbiK3,
 } from "./v2-memory-link.mjs";
 
 // Slice V2-4 — Post-Quantum Constant-Time Primitives & Hardware/Thermal/Fuel Budget Gates (WASM-backed)

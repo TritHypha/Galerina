@@ -1,0 +1,15 @@
+{
+  "name": "@galerina/method-call-abi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-import .fungi WASM unified method resolver and post-link call ABI verifier (Slice 84, Blood #2)",
+  "exports": {
+    ".": "./host/index.mjs"
+  },
+  "scripts": {
+    "build:wasm": "node wasm/build-wasm.mjs --write",
+    "check:wasm": "node wasm/build-wasm.mjs",
+    "test": "node --test --test-concurrency=1 tests/method-call-abi.test.mjs"
+  }
+}

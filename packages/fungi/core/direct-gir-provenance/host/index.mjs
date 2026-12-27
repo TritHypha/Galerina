@@ -7,6 +7,7 @@ import { checkI32OverflowRanges } from "../../core-compiler/host/i32-range.mjs";
 import { checkImmutableBindings } from "../../immutable-binding-integrity/host/index.mjs";
 import { checkVerifiedImports } from "../../verified-import-resolution/host/index.mjs";
 import { checkPluginCapabilityGrants } from "../../plugin-capability-grants/host/index.mjs";
+import { checkMethodResolutionAndCallAbi } from "../../method-call-abi/host/index.mjs";
 import { normalizeCapability, capabilityToBitmask } from "../../core-compiler/host/effect-policy.mjs";
 import { resolveGovernanceMode } from "../../core-compiler/host/governance-policy.mjs";
 import { parseTypeString, resolveTypeId } from "../../core-compiler/host/type-policy.mjs";
@@ -397,7 +398,9 @@ export function verifyDirectEmission(ast, flows, opts, reparse, effectResults = 
   if (!Array.isArray(importDiagnostics)) refuse("GIR withheld because import diagnostics are missing.");
   const pluginDiagnostics = checkPluginCapabilityGrants(ast, record.file ?? "input.fungi", { parse: reparse, structure: girStructureDiagnostic, ...(opts?.pluginPolicy ?? {}) });
   if (!Array.isArray(pluginDiagnostics)) refuse("GIR withheld because plugin capability diagnostics are missing.");
-  const checkedBindings = [...bindingDiagnostics, ...importDiagnostics, ...pluginDiagnostics];
+  const callAbiDiagnostics = checkMethodResolutionAndCallAbi(ast, record.file ?? "input.fungi", opts?.callAbiPolicy ?? {});
+  if (!Array.isArray(callAbiDiagnostics)) refuse("GIR withheld because method resolution and call ABI diagnostics are missing.");
+  const checkedBindings = [...bindingDiagnostics, ...importDiagnostics, ...pluginDiagnostics, ...callAbiDiagnostics];
   const file = record.file ?? "input.fungi";
   let derived;
   let typeDiagnostics;

@@ -16,6 +16,7 @@ import { validateCoreSyntaxSafety } from "./syntax-safety.mjs";
 import { checkImmutableBindings } from "../../immutable-binding-integrity/host/index.mjs";
 import { checkVerifiedImports } from "../../verified-import-resolution/host/index.mjs";
 import { checkPluginCapabilityGrants } from "../../plugin-capability-grants/host/index.mjs";
+import { checkMethodResolutionAndCallAbi } from "../../method-call-abi/host/index.mjs";
 import { checkI32OverflowRanges } from "./i32-range.mjs";
 import { flowShape } from "./governance-policy.mjs";
 import { emitGIR, computeGIRHash, validateGirProgramInvariantsK3 } from "./gir.mjs";
@@ -317,7 +318,8 @@ export async function runCompilerPipeline(source, options = {}) {
   const syntaxRes = validateCoreSyntaxSafety({ text: normalizedSource, file });
   const syntaxDiags = [...(Array.isArray(syntaxRes) ? syntaxRes : (syntaxRes?.diagnostics ?? [])), ...checkImmutableBindings(parsed.ast, file),
     ...checkVerifiedImports(parsed.ast, file, { parse: parseProgram, structure: girStructureDiagnostic }),
-    ...checkPluginCapabilityGrants(parsed.ast, file, { parse: parseProgram, structure: girStructureDiagnostic, ...(options.pluginPolicy ?? {}) })];
+    ...checkPluginCapabilityGrants(parsed.ast, file, { parse: parseProgram, structure: girStructureDiagnostic, ...(options.pluginPolicy ?? {}) }),
+    ...checkMethodResolutionAndCallAbi(parsed.ast, file, options.callAbiPolicy ?? {})];
   const syntaxErrors = countErrors(syntaxDiags ?? []);
   const parseOk = parseErrors === 0;
   const syntaxOk = syntaxErrors === 0;

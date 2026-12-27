@@ -1,0 +1,29 @@
+{
+  "schema": "galerina.method-call-abi.v1",
+  "imports": 0,
+  "exports": [
+    "mcaExitK3",
+    "mcaAndK3",
+    "mcaMethodTierPickK3",
+    "mcaSelectedMethodTier",
+    "mcaCallArityK3",
+    "mcaParamConventionK3",
+    "mcaReturnTypeK3",
+    "mcaCallSiteAbiK3",
+    "mcaProductionLinkGateK3"
+  ],
+  "artifacts": {
+    "src/method_call_abi.fungi": {
+      "bytes": 7955,
+      "sha256": "fcefb1522508a53c68b3a34b46da5c37a901a3cf665886806d4565f277aeb012"
+    },
+    "wasm/method_call_abi.wat": {
+      "bytes": 16827,
+      "sha256": "e45624626387dd49b26b58939f72b0b138bbb24a3e7fb5978ee52ebc4124666e"
+    },
+    "wasm/method_call_abi.wasm": {
+      "bytes": 1087,
+      "sha256": "3c45d4b48740a781e3b03da877cec1d7ed2efc39e06663b7ce75fb6da84104c8"
+    }
+  }
+}

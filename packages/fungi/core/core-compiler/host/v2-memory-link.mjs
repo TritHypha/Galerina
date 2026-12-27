@@ -4,6 +4,8 @@
 // quarantine, M05 SecretBuf zero-scrub release, and gir.link.* multi-module linking.
 // Zero legacy TS imports, zero JS regexes, zero Set/Map.
 import crypto from "node:crypto";
+import { CONVENTION, METHOD_TIER, resolveMethodK3, verifyPostLinkCallAbiK3 } from "../../method-call-abi/host/index.mjs";
+export { CONVENTION, METHOD_TIER, resolveMethodK3, verifyPostLinkCallAbiK3 };
 import { v2MemoryLinkPolicy } from "./_k3.mjs";
 
 export const HANDLE_KIND = Object.freeze({
@@ -472,12 +474,36 @@ export function validateLinkTable(linkTable, opts = {}) {
     hasCycle,
   );
   combined = v2MemoryLinkPolicy.combineMemoryLinkVerdictsK3(combined, dagVerdict);
+
+  // Slice 84: Post-link call ABI verification (arity, read/write/move ownership convention, return type)
+  const linkCalls = Array.isArray(linkTable.calls)
+    ? linkTable.calls
+    : (Array.isArray(opts.calls) ? opts.calls : null);
+  const linkMethods = Array.isArray(linkTable.methodResolutions)
+    ? linkTable.methodResolutions
+    : (Array.isArray(opts.methodResolutions) ? opts.methodResolutions : []);
+  let callAbiVerdict = 1;
+  let callAbiFailures = Object.freeze([]);
+  if (linkCalls !== null || linkMethods.length > 0) {
+    const abiRes = verifyPostLinkCallAbiK3({
+      callees: entries,
+      calls: linkCalls || [],
+      linkTableVerdict: combined,
+      methodResolutions: linkMethods,
+    });
+    callAbiVerdict = abiRes.verdict;
+    callAbiFailures = abiRes.failures;
+    combined = v2MemoryLinkPolicy.combineMemoryLinkVerdictsK3(combined, callAbiVerdict);
+  }
+
   const digest = computeCanonicalLinkTableDigest(linkTable);
 
   return Object.freeze({
     verdict: combined,
     entryVerdicts: Object.freeze(entryVerdicts),
     dagVerdict,
+    callAbiVerdict,
+    callAbiFailures,
     nodeCount: nodeNames.length,
     edgeCount,
     visitedCount: visited,
