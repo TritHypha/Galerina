@@ -5,6 +5,22 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Ported zero-trust `aiProviders` and `NetworkPolicy` upgrade K3 gates into `packages/fungi/core/core-network`.**
+  `validateNetworkPolicy` now enforces zero-import WASM K3 gates for optional `default`,
+  `allowPlainHttp`, `aiProviders`, and `requireRateLimits` fields, refusing `allowPii: true`,
+  `requireRedaction: false`, missing audit/capability/no-secrets flags, invalid or undeclared
+  AI provider endpoints, and `allowPlainHttp: true` while keeping `productionNetworkPolicy`
+  frozen and unchanged.
+- **Ported typed response contract and `nosniff`/`no-store` K3 gates into `framework-app-kernel` and `framework-api-server`.**
+  Handler responses are admitted through zero-import WASM K3 status (200–599) and header gates
+  (blocking invalid names, case-duplicates, CR/LF/NUL values, kernel-owned framing/security
+  headers, JSON `content-type` overrides, and active media types on raw bytes). Every kernel
+  and API-server response carries `x-content-type-options: nosniff` and default
+  `cache-control: no-store`, and `writeResponse` rejects invalid wire statuses fail-closed.
+- **Updated `docs/architecture/fungi-v2-gir-v2-joint-spec.md` to match `main` and cross-repo GIR v2 schemas.**
+  Recorded the implemented Slices V2-1 through V2-4 `core-compiler` modules (27 zero-import WASM
+  modules, 1,172 flows) and documented the non-breaking schema boundary between Galerina
+  (`fungi.gir.v2`), SLIDE (`slide.*` executable GIR profiles), and `lyth-weaver`.
 - **Hardened the self-hosted GIR boundary used by the SLIDE R1 prerequisite.**
   Missing nested flows can no longer execute an empty sentinel and return
   `Int(0)`; missing or surplus call arguments now terminate. Self-hosted

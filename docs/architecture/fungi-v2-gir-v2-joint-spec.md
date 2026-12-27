@@ -1,7 +1,7 @@
 # Joint `.fungi` v2 + GIR v2 Architecture Specification
 
-> **Status:** Draft specification for owner review (implementation NOT started; DEPLOYMENT HOLD and Step Z unchanged).
-> **Baseline Commit:** `3c02f72be` (`main`, Stage 2 `core-compiler` Slice 8 complete).
+> **Status:** Active architecture specification — Slices V2-1 through V2-4 zero-import WASM policy and host contracts implemented on `main` in `packages/fungi/core/core-compiler` (27 zero-import WASM modules, 1,172 exported flows, 186,585 WASM bytes); Slice V2-5 native AOT backend pending; DEPLOYMENT HOLD, Step Y, and Step Z unchanged.
+> **Original Stage 2 Baseline:** `3c02f72be` (`main`, Stage 2 `core-compiler` Slice 8 complete; 21 modules / 996 flows / 165,655 bytes).
 > **Primary Inputs:** `docs/architecture/fungi-v2-ideas-and-examples.md`, `docs/TODO.md`, `packages/fungi/core/core-compiler/wasm/build-manifest.json`, `packages/fungi/core/core-compiler/host/gir.mjs`, `docs/architecture/k3-interval-certificate-b6-2026-12-21.md`, `docs/architecture/memory-lifecycle-m01-m20-2026-12-21.md`, `docs/architecture/m03-w06-w08-memory-envelope-2026-12-21.md`, `docs/architecture/core-passive-hardware-management-2026-12-23.md`.
 
 ---
@@ -196,6 +196,26 @@ Inspired by Wasmtime/Cranelift's deterministic, sandboxed AOT compilation model 
    - **Admitted hardware intrinsics:** `AVX2` and `SHA-NI` (x86-64) or `NEON` / `SHA2` (ARM64) are admitted only inside pure, bounded kernels with differential parity against the scalar WASM reference twin (enforcing `#13` from `docs/TODO.md`).
    - **Reproducibility:** Native AOT builds strip timestamps, absolute paths, and non-deterministic parallel codegen ordering, producing byte-identical object/library hashes across repeated builds.
 
+### 3.3 Current Implementation State & Cross-Repository GIR v2 Schema Boundary
+
+As of 2026-12-27 on `main`, Galerina's `packages/fungi/core/core-compiler` ships **27** zero-import WASM modules (**1,172** exported flows, **186,585** total WASM bytes, **0** WASM imports), including the five v2 policy modules and their host contracts:
+
+- **Slice V2-1 (implemented):** `src/compiler_gir_v2_policy.fungi` + `host/gir-v2.mjs` (`GIR_V2_SCHEMA_VERSION = "fungi.gir.v2"`, dual v1/v2 BK-4/A4 schema gate, 7-family node-invariant validator, hardware/thermal/fuel budget envelope K3 gate, lossless `gir_v1_to_v2` upgrader / v2-to-v1 downgrader, and canonical SHA-256 hasher).
+- **Slice V2-2 (implemented policy/lowering):** `src/compiler_v2_lowering_policy.fungi` + `host/branch-exit-lowering.mjs`.
+- **Slice V2-3 (implemented policy/contract):** `src/compiler_v2_memory_link_policy.fungi` + `host/v2-memory-link.mjs`.
+- **Slice V2-4 (implemented policy/contract):** `src/compiler_v2_pq_thermal_policy.fungi`, `src/compiler_v2_aot_policy.fungi` + `host/v2-aot-contract.mjs`.
+- **Slice V2-5 (pending):** Native AOT machine-code backend (Cranelift-style SSA) and cross-backend differential parity against the WASM twin.
+
+#### Cross-Repository Schema Alignment (Non-Breaking Boundary)
+
+| Repository | Active GIR / Execution Schema Identifiers | Role in the Pipeline |
+|---|---|---|
+| **Galerina** (`packages/fungi/core/core-compiler/host/gir-v2.mjs`) | `fungi.gir.v2` (dual-supported alongside `fungi.gir.v1`) | Canonical, language-neutral, versioned semantic IR boundary emitted and verified by the compiler. |
+| **SLIDE** (`src/v2b-effect-gir.mjs`, `src/v2c-general-executor.mjs`, `src/v2-int64-gir.mjs`, `src/checked-fungi-string-membership-compiler.mjs`, `src/gir-native-provider-call.mjs`) | `slide.semantic.executable-gir.v2`, `slide.gir.semantic.v2`, `slide.gir.int64.v2`, `slide.gir.int64-execution.v2`, `slide.semantic.executable-gir.string-match.v1`, `slide.semantic.executable-gir.string-membership.v1`, `slide.semantic.executable-gir.string-pair-membership.v1`, `slide.gir.semantic.v2c-native-provider-call.v1` | Downstream executable GIR profiles and admission/execution contracts. |
+| **`lyth-weaver`** | Connects via SLIDE's producer/admission boundary (`slide.object-producer.v1` / physical `.slide` objects and SLIDE executable GIR profiles) | Independent consumer/admission layer over SLIDE artifacts rather than a direct consumer of `fungi.gir.v2`. |
+
+**Non-breaking boundary rule:** Galerina's `fungi.gir.v2` remains the canonical, language-neutral, versioned semantic IR boundary. SLIDE's `slide.*` identifiers remain downstream execution/profile schemas bridged by explicit, version-gated adapters; neither repository makes breaking schema changes to collapse the two namespaces.
+
 ---
 
 ## 4. Memory Architecture Readiness Contract (Phase 3 Unblock)
@@ -231,7 +251,7 @@ Local formal-methods, symbolic-math, and AOT reference repositories are cloned u
 
 ## 6. Phased Vertical-Slice Delivery Plan & Machine-Verifiable Exit Gates
 
-Implementation proceeds in five strict vertical slices on `main` (keeping `<= 1` worktree and `<= 1` non-main branch per standing Git controls), with zero code written until owner sign-off on Section 7:
+Implementation proceeds in five strict vertical slices on `main` (keeping `<= 1` worktree and `<= 1` non-main branch per standing Git controls). Slices V2-1 through V2-4 policy/host contracts are implemented on `main` (see Section 3.3); Slice V2-5 (native AOT backend) remains pending owner sign-off on the open items in Section 7:
 
 ### Slice V2-1: GIR v2 Schema, Version Gate & Canonical Hash
 - **Scope:** Define `GIR_SCHEMA_VERSION = "fungi.gir.v2"`, BK-4/A4 version gate, canonical JSON/binary serializer, SHA-256 canonical digest, and lossless `gir_v1_to_v2` upgrade adapter.
@@ -260,7 +280,7 @@ Implementation proceeds in five strict vertical slices on `main` (keeping `<= 1`
 
 ## 7. Open Design Decisions for Owner Review
 
-Before any Slice V2-1 code is written, the following five decisions require owner confirmation:
+Remaining open design decisions for Slice V2-5 (Native AOT) and Phase 3 Memory:
 
 1. **Native AOT Codegen Engine (Slice V2-5):** Confirm **Cranelift** (Rust-native, fast deterministic compilation, proven Wasmtime fuel/epoch model, smaller TCB) vs **LLVM** (heavier TCB, broader autovectorization) as the primary GIR v2 Native AOT backend. *Zero-trust recommendation:* **Cranelift primary** for minimal TCB and deterministic builds, with optional LLVM backend evaluated later only under strict differential parity against the WASM twin.
 2. **External Solver Certificate Policy (`z39` in Slice V2-2):** Confirm that `z39`-generated interval certificates (`galerina.k3.interval-certificate.v2`) remain **strictly advisory** (always re-checked by the trusted `.fungi` BigInt verifier, never granting elision on solver output alone, matching `galerina.k3.interval-certificate.v1`). *Zero-trust recommendation:* **Yes — advisory + trusted re-checker only.**
