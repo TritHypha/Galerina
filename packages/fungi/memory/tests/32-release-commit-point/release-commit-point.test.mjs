@@ -1,5 +1,6 @@
 import { mutationCopy } from "../_harness/mutation-copy.mjs";
 import { spawnSync } from "node:child_process";
+import { spawnTestHardware, inspectMemoryInvocation } from "../_harness/test-hardware-run.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -17,17 +18,8 @@ const GALERINA = join(REPO, "galerina.mjs");
 
 function invoke(file, flow, args) {
   const argv = [GALERINA, "run", file, "--invoke", flow, ...args.map(String)];
-  const r = spawnSync(process.execPath, argv, { encoding: "utf8", cwd: REPO });
-  const text = (r.stdout || "") + (r.stderr || "");
-  const m = text.match(/=>\s*(-?\d+)\s*$/m) || text.match(/(-?\d+)\s*$/);
-  if (!m) {
-    return { status: r.status, text, present: false, reason: "INVOKE_VALUE_ABSENT", value: 0 };
-  }
-  const value = Number(m[1]);
-  if (Number.isSafeInteger(value) !== true) {
-    return { status: r.status, text, present: false, reason: "INVOKE_VALUE_NOT_SAFE_INTEGER", value: 0 };
-  }
-  return { status: r.status, text, present: true, reason: "INVOKE_VALUE_PRESENT", value };
+  const r = spawnTestHardware(argv, { encoding: "utf8", cwd: REPO });
+  return inspectMemoryInvocation(r);
 }
 
 function consume(args) {
@@ -335,7 +327,7 @@ test("mutant B1 consume unlisted lease goes RED then restore", () => {
     "  if leaseState < 0 or leaseState > 4 { return finish(0, true) }\n  if presentToken == 0 {\n    return finish(5, true)\n  }\n  if revokeCommittedToken == 1 {",
     () => {
       const red = consume( [1, 1, 0, 1, 9, 0]);
-      assert.equal(red.present !== true || red.value !== 111, true, "must not keep 111: " + String(red.value));
+      assert.equal(red.present !== true || red.value !== 111, true, "must not keep 111: " + (red.present === true ? String(red.value) : red.reason));
     },
   );
   expectPacked(consume( [1, 1, 0, 1, 9, 0]), 111, "restore unlisted lease");

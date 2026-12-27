@@ -1,5 +1,6 @@
 import { mutationCopy } from "../_harness/mutation-copy.mjs";
 import { spawnSync } from "node:child_process";
+import { spawnTestHardware, inspectMemoryInvocation } from "../_harness/test-hardware-run.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -17,17 +18,8 @@ const GALERINA = join(REPO, "galerina.mjs");
 
 function invoke(file, flow, args) {
   const argv = [GALERINA, "run", file, "--invoke", flow, ...args.map(String)];
-  const r = spawnSync(process.execPath, argv, { encoding: "utf8", cwd: REPO });
-  const text = (r.stdout || "") + (r.stderr || "");
-  const m = text.match(/=>\s*(-?\d+)\s*$/m) || text.match(/(-?\d+)\s*$/);
-  if (!m) {
-    return { status: r.status, text, present: false, reason: "INVOKE_VALUE_ABSENT", value: 0 };
-  }
-  const value = Number(m[1]);
-  if (Number.isSafeInteger(value) !== true) {
-    return { status: r.status, text, present: false, reason: "INVOKE_VALUE_NOT_SAFE_INTEGER", value: 0 };
-  }
-  return { status: r.status, text, present: true, reason: "INVOKE_VALUE_PRESENT", value };
+  const r = spawnTestHardware(argv, { encoding: "utf8", cwd: REPO });
+  return inspectMemoryInvocation(r);
 }
 
 function expectPacked(r, expected, label) {
@@ -600,7 +592,7 @@ test("mutant GM5 two-chunk off1 overflow goes RED then restore", () => {
       const red = invoke(READER, "readChunks", chunkArgs({
         nChunks: 2, id1: 1, off1: 2147483647, len1: 2, id2: 2, off2: 0, len2: 2, cap: 16384, streamPresent: 1,
       }));
-      assert.equal(red.present !== true || red.value !== 114, true, "GM5 must not keep 114: " + String(red.value) + " " + red.text);
+      assert.equal(red.present !== true || red.value !== 114, true, "GM5 must not keep 114: " + (red.present === true ? String(red.value) : red.reason) + " " + red.text);
     },
   );
   expectPacked(invoke(READER, "readChunks", chunkArgs({
@@ -617,7 +609,7 @@ test("mutant GM4 two-chunk off2 overflow goes RED then restore", () => {
       const red = invoke(READER, "readChunks", chunkArgs({
         nChunks: 2, id1: 1, off1: 0, len1: 2, id2: 2, off2: 2147483647, len2: 2, cap: 16384, streamPresent: 1,
       }));
-      assert.equal(red.present !== true || red.value !== 114, true, "GM4 must not keep 114: " + String(red.value) + " " + red.text);
+      assert.equal(red.present !== true || red.value !== 114, true, "GM4 must not keep 114: " + (red.present === true ? String(red.value) : red.reason) + " " + red.text);
     },
   );
   expectPacked(invoke(READER, "readChunks", chunkArgs({

@@ -29,3 +29,30 @@ export function parseMemoryInvocation(r) {
   if (Number.isSafeInteger(value) !== true) fail("INVOKE_VALUE_NOT_SAFE_INTEGER");
   return { status: r.status, text, present: true, reason: "INVOKE_VALUE_PRESENT", value };
 }
+
+// Return refusal metadata so negative tests can inspect an expected refusal.
+// No numeric value is supplied: reading value reports the failure explicitly.
+export function inspectMemoryInvocation(r) {
+  const text = (r.stdout || "") + (r.stderr || "");
+  const absent = (reason) => {
+    const detail = r.error ? " " + r.error.message : "";
+    const signal = r.signal ? " signal " + r.signal : "";
+    const message = reason + ": memory test invocation returned no value (exit " + String(r.status) + signal + ")." +
+      detail + "\n" + text;
+    const result = { status: r.status, text, present: false, reason, message };
+    Object.defineProperty(result, "value", {
+      enumerable: false,
+      get() { throw new Error(message); },
+    });
+    return Object.freeze(result);
+  };
+  if (r.error || r.status !== 0) {
+    return absent(/(?:^|\n)REFUSED:/.test(text) ? "INVOKE_REFUSED" : "INVOKE_FAILED");
+  }
+  const stdout = r.stdout || "";
+  const m = stdout.match(/=>\s*(-?\d+)\s*$/m) || stdout.match(/(-?\d+)\s*$/);
+  if (!m) return absent("INVOKE_VALUE_ABSENT");
+  const value = Number(m[1]);
+  if (Number.isSafeInteger(value) !== true) return absent("INVOKE_VALUE_NOT_SAFE_INTEGER");
+  return { status: r.status, text, present: true, reason: "INVOKE_VALUE_PRESENT", value };
+}

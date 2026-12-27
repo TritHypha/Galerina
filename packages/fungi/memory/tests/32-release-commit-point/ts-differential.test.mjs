@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { spawnTestHardware, inspectMemoryInvocation } from "../_harness/test-hardware-run.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -20,11 +21,8 @@ const TS_SHA = "ab0080fb6efc20937f69f88e85da4d65d37d4e0da634e495753015a9fca9e5b3
 
 function invoke(file, flow, args) {
   const argv = [GALERINA, "run", file, "--invoke", flow, ...args.map(String)];
-  const r = spawnSync(process.execPath, argv, { encoding: "utf8", cwd: REPO, timeout: 120000 });
-  const text = (r.stdout || "") + (r.stderr || "");
-  const m = text.match(/(-?\d+)\s*$/m);
-  const value = m ? Number(m[1]) : 0;
-  return { status: r.status, text, value };
+  const r = spawnTestHardware(argv, { encoding: "utf8", cwd: REPO, timeout: 120000 });
+  return inspectMemoryInvocation(r);
 }
 
 function packed(file, flow, args) {

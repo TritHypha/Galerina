@@ -1,5 +1,5 @@
 import { mutationCopy } from "../_harness/mutation-copy.mjs";
-import { spawnSync } from "node:child_process";
+import { spawnTestHardware, inspectMemoryInvocation } from "../_harness/test-hardware-run.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -30,17 +30,8 @@ const TIGHT_HI = 16;
 
 function invoke(file, flow, args) {
   const argv = [GALERINA, "run", file, "--invoke", flow, ...args.map(String)];
-  const r = spawnSync(process.execPath, argv, { encoding: "utf8", cwd: REPO });
-  const text = (r.stdout || "") + (r.stderr || "");
-  const m = text.match(/=>\s*(-?\d+)\s*$/m) || text.match(/(-?\d+)\s*$/);
-  if (!m) {
-    return { status: r.status, text, present: false, reason: "INVOKE_VALUE_ABSENT", value: 0 };
-  }
-  const value = Number(m[1]);
-  if (Number.isSafeInteger(value) !== true) {
-    return { status: r.status, text, present: false, reason: "INVOKE_VALUE_NOT_SAFE_INTEGER", value: 0 };
-  }
-  return { status: r.status, text, present: true, reason: "INVOKE_VALUE_PRESENT", value };
+  const r = spawnTestHardware(argv, { encoding: "utf8", cwd: REPO });
+  return inspectMemoryInvocation(r);
 }
 
 function expectPacked(r, expected, label) {
