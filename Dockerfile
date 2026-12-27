@@ -26,7 +26,8 @@
 #       no --build-arg can ever be baked into layer history, and no ENV carries a credential.
 #   (3) NON-ROOT, TAMPER-RESISTANT RUNTIME — the process runs as the unprivileged `node`
 #       user while /app stays root-owned: the app cannot rewrite its own code, wasm, public
-#       keys, or revocation registry. The only writable path is /app/build (runtime ledgers).
+#       keys, or revocation registry. Writable paths are /app/build (runtime ledgers) and the
+#       protected revocation checkpoint volume.
 #   (4) PINNED SUPPLY CHAIN — npm ci only (the lockfiles' SRI integrity hashes are the
 #       third-party control), --ignore-scripts everywhere (zero install-script execution),
 #       and the final stage runs no package manager at all.
@@ -54,6 +55,16 @@ WORKDIR /app
 # default-deny (Dockerfile.dockerignore), so nothing outside this set even reaches the daemon.
 COPY package.json package-lock.json version.json LICENSE THIRD-PARTY-NOTICES.md ./
 COPY governance/ governance/
+COPY packages/fungi/core/governance-revocation/host/index.mjs packages/fungi/core/governance-revocation/host/index.mjs
+COPY packages/fungi/core/governance-revocation/src/governance_revocation.fungi packages/fungi/core/governance-revocation/src/governance_revocation.fungi
+COPY packages/fungi/core/governance-revocation/wasm/governance_revocation.wat packages/fungi/core/governance-revocation/wasm/governance_revocation.wat
+COPY packages/fungi/core/governance-revocation/wasm/governance_revocation.wasm packages/fungi/core/governance-revocation/wasm/governance_revocation.wasm
+COPY packages/fungi/core/revocation-freshness/host/index.mjs packages/fungi/core/revocation-freshness/host/index.mjs
+COPY packages/fungi/core/revocation-freshness/host/delegation.mjs packages/fungi/core/revocation-freshness/host/delegation.mjs
+COPY packages/fungi/core/revocation-freshness/host/checkpoint.mjs packages/fungi/core/revocation-freshness/host/checkpoint.mjs
+COPY packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi
+COPY packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wat packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wat
+COPY packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wasm packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wasm
 COPY scripts/ scripts/
 COPY packages-ts/ packages-ts/
 
@@ -97,6 +108,15 @@ RUN for p in galerina-substrate-math galerina-inference-bridge-contract galerina
 # fails the image build, not just the report.
 RUN node scripts/generate-sbom.mjs --out build/sbom/sbom.json
 
+# Collect optional public renewal authorization files for the runtime image.
+RUN mkdir -p /tmp/revocation-renewal-public && \
+    for f in revocation-renewal-delegation.json revocation-renewal-denials.json program-certificate-policy.json; do \
+      if [ -f "governance/$f" ]; then cp "governance/$f" /tmp/revocation-renewal-public/; fi; \
+    done && \
+    for f in governance/registry-delegation-*.json; do \
+      if [ -f "$f" ]; then cp "$f" /tmp/revocation-renewal-public/; fi; \
+    done
+
 # GATE — admit the signed application artifact NOW, at build time: sha256 pin -> Ed25519
 # signature against the committed public key -> revocation registry verified against the
 # pinned trust anchor (assertRegistryTrustworthy throws on tamper / rogue or revoked signer
@@ -130,6 +150,19 @@ COPY --from=builder /app/governance/revocations.json governance/revocations.json
 COPY --from=builder /app/governance/trust-anchor.json governance/trust-anchor.json
 COPY --from=builder /app/governance/signing-key-*.pub.pem governance/
 COPY --from=builder /app/governance/signing-key-*.mldsa.pub.b64 governance/
+
+# Verification-only revocation policies. Issuance tools are not shipped.
+COPY --from=builder /app/packages/fungi/core/governance-revocation/host/index.mjs packages/fungi/core/governance-revocation/host/index.mjs
+COPY --from=builder /app/packages/fungi/core/governance-revocation/src/governance_revocation.fungi packages/fungi/core/governance-revocation/src/governance_revocation.fungi
+COPY --from=builder /app/packages/fungi/core/governance-revocation/wasm/governance_revocation.wat packages/fungi/core/governance-revocation/wasm/governance_revocation.wat
+COPY --from=builder /app/packages/fungi/core/governance-revocation/wasm/governance_revocation.wasm packages/fungi/core/governance-revocation/wasm/governance_revocation.wasm
+COPY --from=builder /app/packages/fungi/core/revocation-freshness/host/index.mjs packages/fungi/core/revocation-freshness/host/index.mjs
+COPY --from=builder /app/packages/fungi/core/revocation-freshness/host/delegation.mjs packages/fungi/core/revocation-freshness/host/delegation.mjs
+COPY --from=builder /app/packages/fungi/core/revocation-freshness/host/checkpoint.mjs packages/fungi/core/revocation-freshness/host/checkpoint.mjs
+COPY --from=builder /app/packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi
+COPY --from=builder /app/packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wat packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wat
+COPY --from=builder /app/packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wasm packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wasm
+COPY --from=builder /tmp/revocation-renewal-public/ governance/
 
 COPY --from=builder /app/packages-ts/galerina-substrate-math/package.json packages-ts/galerina-substrate-math/package.json
 COPY --from=builder /app/packages-ts/galerina-substrate-math/dist packages-ts/galerina-substrate-math/dist
@@ -171,11 +204,20 @@ COPY <<"EOF" packages-ts/galerina-framework-example-app/config/app.config.json
 }
 EOF
 
-# The ONLY writable path for the runtime user: /app/build (runtime ledgers land under
-# build/ by convention). Non-recursive chown on purpose — build/sbom/sbom.json stays
-# root-owned evidence. Pair with `docker run --read-only --tmpfs /tmp` so this remains the
-# single persistent-write seam.
-RUN chown node:node /app/build
+# Writable paths for the runtime user: /app/build (runtime ledgers land under
+# build/ by convention) and the separate revocation checkpoint directory.
+# Non-recursive chown on purpose — build/sbom/sbom.json stays root-owned evidence.
+# Pair with `docker run --read-only --tmpfs /tmp` and a persistent named volume
+# mounted at /var/lib/galerina/revocation-checkpoints. The checkpoint must be
+# initialized explicitly once; a missing checkpoint causes verification to refuse.
+RUN chown node:node /app/build \
+ && mkdir -p /var/lib/galerina/revocation-checkpoints \
+ && chown node:node /var/lib/galerina/revocation-checkpoints \
+ && chmod 0700 /var/lib/galerina/revocation-checkpoints
+COPY <<"EOF" packages/fungi/core/revocation-freshness/checkpoint-location.json
+{"directory":"/var/lib/galerina/revocation-checkpoints"}
+EOF
+VOLUME ["/var/lib/galerina/revocation-checkpoints"]
 
 # Runtime identity: the unprivileged `node` user (uid/gid 1000) shipped by the official
 # image — closes the old tooling image's runs-as-root gap. Declared AFTER every COPY/RUN so

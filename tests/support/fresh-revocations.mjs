@@ -33,4 +33,5 @@ export function resetTestRevocationCheckpoint(dir) {
     throw new Error("revocation checkpoint reset requires a temporary directory");
   }
   fs.rmSync(path.join(root, "governance", "revocations-checkpoint.json"), { force: true });
+  fs.rmSync(path.join(root, "governance", "revocations-checkpoint.json.initialized"), { force: true });
 }

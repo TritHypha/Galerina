@@ -3,20 +3,22 @@
   "imports": 0,
   "exports": [
     "revocationFreshnessK3",
-    "revocationSequenceK3"
+    "revocationSequenceK3",
+    "revocationDelegationK3",
+    "revocationCheckpointK3"
   ],
   "artifacts": {
     "src/revocation_freshness.fungi": {
-      "bytes": 1288,
-      "sha256": "46b6b17aa33776784c3b861bd7436a2732c146966f3e6bef6fed45955e832b42"
+      "bytes": 2362,
+      "sha256": "fa0fd1047039a6f947df18c294f61f8888e15447621fe95c618eb1e08b2034bb"
     },
     "wasm/revocation_freshness.wat": {
-      "bytes": 2541,
-      "sha256": "b387e326c5ed1099afb0c3ebcd3c7c3a66be3085b2885b1e995d976aa6a2d3b1"
+      "bytes": 4688,
+      "sha256": "06828eb7d86c3387b321c01e01fd3cae5b11638602b8a18326891c0b2c260537"
     },
     "wasm/revocation_freshness.wasm": {
-      "bytes": 314,
-      "sha256": "adffb71492af97b31689e792f449d87000f4c832e4c6472ac51deb9f2d4e9b82"
+      "bytes": 569,
+      "sha256": "3c8afe5505afaf49b028e75ba21ee03dff13e60602e3373e3b318abb139c1d17"
     }
   }
 }

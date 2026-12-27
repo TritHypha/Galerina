@@ -11,6 +11,16 @@
 !packages-ts
 !scripts
 !governance
+!packages/fungi/core/governance-revocation/host/index.mjs
+!packages/fungi/core/governance-revocation/src/governance_revocation.fungi
+!packages/fungi/core/governance-revocation/wasm/governance_revocation.wat
+!packages/fungi/core/governance-revocation/wasm/governance_revocation.wasm
+!packages/fungi/core/revocation-freshness/host/index.mjs
+!packages/fungi/core/revocation-freshness/host/delegation.mjs
+!packages/fungi/core/revocation-freshness/host/checkpoint.mjs
+!packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi
+!packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wat
+!packages/fungi/core/revocation-freshness/wasm/revocation_freshness.wasm
 !version.json
 !package.json
 !package-lock.json
@@ -30,6 +40,8 @@
 # … per-machine caches/scratch that would poison determinism or leak local layout …
 **/.codebase-memory
 **/graph.db.zst
+**/revocations-checkpoint.json
+**/revocations-checkpoint.json.*
 **/.fungi-cache
 **/*.probe.mjs
 # … and stale host-built TypeScript output: dist/ is compiled in-image from source so the

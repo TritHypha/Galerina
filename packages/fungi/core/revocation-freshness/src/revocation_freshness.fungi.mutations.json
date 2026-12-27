@@ -803,6 +803,628 @@
           "expected": 1
         }
       ]
+    },
+    {
+      "id": "revocationDelegationK3",
+      "source": "revocation_freshness.fungi",
+      "requireAllClasses": false,
+      "mutants": [
+        {
+          "id": "M22",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return 1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M23",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 1 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M24",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return 1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M25",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 1 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M26",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return 1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M27",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 1 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M28",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return 1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M29",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 1 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M30",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return 1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M31",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 1 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M32",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return 1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M33",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 1 }\n  return 1\n}\n"
+        },
+        {
+          "id": "M34",
+          "claim": "revocationDelegationK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 1\n}\n",
+          "replace": "pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int\ncontract {\n  intent { \"Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations.\" }\n  effects {}\n}\n{\n  if authorized == 0 { return -1 }\n  if authorized != 1 { return 0 }\n  if purpose == 0 { return -1 }\n  if purpose != 1 { return 0 }\n  if separate == 0 { return -1 }\n  if separate != 1 { return 0 }\n  if active == 0 { return -1 }\n  if active != 1 { return 0 }\n  if within == 0 { return -1 }\n  if within != 1 { return 0 }\n  if preserved == 0 { return -1 }\n  if preserved != 1 { return 0 }\n  return 0\n}\n"
+        }
+      ],
+      "tests": [
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            -128,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            -1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            2,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            7,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            -128,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            -1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            2,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            7,
+            1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            -128,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            -1,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            2,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            7,
+            1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            -128,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            -1,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            0,
+            1,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            2,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            7,
+            1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            -128,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            -1,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            2,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            7,
+            1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationDelegationK3",
+          "args": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            7
+          ],
+          "expected": 0
+        }
+      ]
+    },
+    {
+      "id": "revocationCheckpointK3",
+      "source": "revocation_freshness.fungi",
+      "requireAllClasses": false,
+      "mutants": [
+        {
+          "id": "M35",
+          "claim": "revocationCheckpointK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationCheckpointK3(exists: Int, required: Int) -> Int\ncontract {\n  intent { \"Refuse a missing checkpoint when a checkpoint was previously initialized or external persistent storage is required.\" }\n  effects {}\n}\n{\n  if exists == 1 { return 1 }\n  if exists != 0 { return 0 }\n  if required == 1 { return -1 }\n  if required == 0 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationCheckpointK3(exists: Int, required: Int) -> Int\ncontract {\n  intent { \"Refuse a missing checkpoint when a checkpoint was previously initialized or external persistent storage is required.\" }\n  effects {}\n}\n{\n  if exists == 1 { return 0 }\n  if exists != 0 { return 0 }\n  if required == 1 { return -1 }\n  if required == 0 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M36",
+          "claim": "revocationCheckpointK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationCheckpointK3(exists: Int, required: Int) -> Int\ncontract {\n  intent { \"Refuse a missing checkpoint when a checkpoint was previously initialized or external persistent storage is required.\" }\n  effects {}\n}\n{\n  if exists == 1 { return 1 }\n  if exists != 0 { return 0 }\n  if required == 1 { return -1 }\n  if required == 0 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationCheckpointK3(exists: Int, required: Int) -> Int\ncontract {\n  intent { \"Refuse a missing checkpoint when a checkpoint was previously initialized or external persistent storage is required.\" }\n  effects {}\n}\n{\n  if exists == 1 { return 1 }\n  if exists != 0 { return 1 }\n  if required == 1 { return -1 }\n  if required == 0 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M37",
+          "claim": "revocationCheckpointK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationCheckpointK3(exists: Int, required: Int) -> Int\ncontract {\n  intent { \"Refuse a missing checkpoint when a checkpoint was previously initialized or external persistent storage is required.\" }\n  effects {}\n}\n{\n  if exists == 1 { return 1 }\n  if exists != 0 { return 0 }\n  if required == 1 { return -1 }\n  if required == 0 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationCheckpointK3(exists: Int, required: Int) -> Int\ncontract {\n  intent { \"Refuse a missing checkpoint when a checkpoint was previously initialized or external persistent storage is required.\" }\n  effects {}\n}\n{\n  if exists == 1 { return 1 }\n  if exists != 0 { return 0 }\n  if required == 1 { return 1 }\n  if required == 0 { return 1 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M38",
+          "claim": "revocationCheckpointK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationCheckpointK3(exists: Int, required: Int) -> Int\ncontract {\n  intent { \"Refuse a missing checkpoint when a checkpoint was previously initialized or external persistent storage is required.\" }\n  effects {}\n}\n{\n  if exists == 1 { return 1 }\n  if exists != 0 { return 0 }\n  if required == 1 { return -1 }\n  if required == 0 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationCheckpointK3(exists: Int, required: Int) -> Int\ncontract {\n  intent { \"Refuse a missing checkpoint when a checkpoint was previously initialized or external persistent storage is required.\" }\n  effects {}\n}\n{\n  if exists == 1 { return 1 }\n  if exists != 0 { return 0 }\n  if required == 1 { return -1 }\n  if required == 0 { return 0 }\n  return 0\n}\n"
+        },
+        {
+          "id": "M39",
+          "claim": "revocationCheckpointK3",
+          "faultClass": "GUARD_DROP_OR_WIDEN",
+          "kind": "behavioral",
+          "find": "pure flow revocationCheckpointK3(exists: Int, required: Int) -> Int\ncontract {\n  intent { \"Refuse a missing checkpoint when a checkpoint was previously initialized or external persistent storage is required.\" }\n  effects {}\n}\n{\n  if exists == 1 { return 1 }\n  if exists != 0 { return 0 }\n  if required == 1 { return -1 }\n  if required == 0 { return 1 }\n  return 0\n}\n",
+          "replace": "pure flow revocationCheckpointK3(exists: Int, required: Int) -> Int\ncontract {\n  intent { \"Refuse a missing checkpoint when a checkpoint was previously initialized or external persistent storage is required.\" }\n  effects {}\n}\n{\n  if exists == 1 { return 1 }\n  if exists != 0 { return 0 }\n  if required == 1 { return -1 }\n  if required == 0 { return 1 }\n  return 1\n}\n"
+        }
+      ],
+      "tests": [
+        {
+          "flow": "revocationCheckpointK3",
+          "args": [
+            0,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "revocationCheckpointK3",
+          "args": [
+            -128,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationCheckpointK3",
+          "args": [
+            -1,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationCheckpointK3",
+          "args": [
+            1,
+            0
+          ],
+          "expected": 1
+        },
+        {
+          "flow": "revocationCheckpointK3",
+          "args": [
+            2,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationCheckpointK3",
+          "args": [
+            7,
+            0
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationCheckpointK3",
+          "args": [
+            0,
+            -128
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationCheckpointK3",
+          "args": [
+            0,
+            -1
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationCheckpointK3",
+          "args": [
+            0,
+            1
+          ],
+          "expected": -1
+        },
+        {
+          "flow": "revocationCheckpointK3",
+          "args": [
+            0,
+            2
+          ],
+          "expected": 0
+        },
+        {
+          "flow": "revocationCheckpointK3",
+          "args": [
+            0,
+            7
+          ],
+          "expected": 0
+        }
+      ]
     }
   ]
 }

@@ -8,6 +8,8 @@ import { fileURLToPath } from "node:url";
 import {
   loadRegistry, verifyRegistryObject, revocationSigningBytes,
 } from "../../../../../governance/revocation-registry.mjs";
+import { authenticatedRenewalSource } from "./renewal.mjs";
+import { loadRenewalDenials } from "./delegation.mjs";
 import {
   MAX_REVOCATION_VALIDITY_MS, assertRevocationFormat, assertRevocationFreshness,
   preservesRevocations, readRevocationCheckpoint, revocationDigest, revocationEntries, revocationInstant,
@@ -27,26 +29,8 @@ function rootInfo(root) {
 }
 
 function authenticatedCurrent(root) {
-  const current = loadRegistry(root);
-  if (!plain(current)) fail("current revocation registry is missing");
-  const pin = rootInfo(root);
-  if (current.schemaVersion !== 1 && current.schemaVersion !== 2) fail("unsupported current revocation registry format");
-  if (current.appendOnly !== true) fail("current revocation registry is not append-only");
-  if (current.signature?.keyId !== pin.id || !verifyRegistryObject(current, pin.pem).valid) {
-    fail("current revocation registry is not signed by the pinned root");
-  }
-  revocationEntries(current);
-  if (current.schemaVersion === 2) assertRevocationFormat(current);
-  const checkpoint = readRevocationCheckpoint(root);
-  if (checkpoint !== undefined) {
-    if (current.schemaVersion !== 2) fail("refusing to issue from a legacy list after version 2 was recorded");
-    if (current.sequence < checkpoint.sequence) fail("current revocation registry was rolled back");
-    if (current.sequence === checkpoint.sequence && revocationDigest(current) !== checkpoint.digest) {
-      fail("current revocation registry conflicts with the recorded list at the same sequence");
-    }
-    if (!preservesRevocations(checkpoint, current)) fail("current revocation registry removed or changed a recorded revocation");
-  }
-  return { current, pin, checkpoint };
+  const { current, checkpoint } = authenticatedRenewalSource(root);
+  return { current, pin: rootInfo(root), checkpoint };
 }
 
 export function draftRevocationList(root, { days = 7, revoke = [], reason, now = Date.now() } = {}) {
@@ -71,6 +55,9 @@ export function draftRevocationList(root, { days = 7, revoke = [], reason, now =
       revoked.push({ keyId: id, revokedAt: new Date(now).toISOString(), ...(reason !== undefined ? { reason } : {}) });
     }
   }
+  for (const entry of loadRenewalDenials(root)?.denied ?? []) {
+    if (!revoked.some(e => e.keyId === entry.keyId)) revoked.push({ ...entry });
+  }
   if (revoked.some(e => e.keyId === pin.id)) fail("the pinned root is revoked");
   const draft = {
     schemaVersion: 2,
@@ -81,7 +68,7 @@ export function draftRevocationList(root, { days = 7, revoke = [], reason, now =
     sequence,
     revoked,
   };
-  const known = new Set(["schemaVersion", "appendOnly", "note", "issuedAt", "expiresAt", "sequence", "revoked", "signature"]);
+  const known = new Set(["schemaVersion", "appendOnly", "note", "issuedAt", "expiresAt", "sequence", "revoked", "signature", "renewalDelegation"]);
   for (const k of Object.keys(current)) {
     if (!known.has(k)) fail("current revocation registry contains an unknown field: " + k);
   }

@@ -9,7 +9,7 @@ K3 results are +1 (allow), 0 (unknown), and -1 (deny). Only +1 admits a list.
 
 A version 2 list contains `schemaVersion: 2`, `appendOnly: true`,
 `issuedAt`, `expiresAt`, `sequence`, `revoked`, and the pinned root's
-Ed25519 `signature`. An existing `note` is preserved. Times are canonical UTC
+Ed25519 `signature`, or the signature of a delegated renewal issuer. An existing `note` is preserved. Times are canonical UTC
 ISO 8601 strings with milliseconds. The sequence is a positive safe integer.
 The signature covers the whole object except `signature`, using the existing
 UTF-8 JSON encoding with two-space indentation and no trailing newline.
@@ -40,9 +40,8 @@ The checkpoint protects against rollback only while it is retained. Someone who
 can delete or alter local checkpoint files can reset that local history.
 A fresh checkout has no checkpoint and accepts the first valid version 2 list it
 sees. Keep checkpoints on persistent storage and distribute the latest signed
-list through a trusted channel. The read-only governance directory of the
-container runtime image cannot store this checkpoint, so that deployment remains
-refused until a persistent checkpoint location is provided.
+list through a trusted channel. Containers use the separate persistent location
+described under Protected container checkpoints.
 
 The older `loadRevokedKeyIds()` and `isKeyRevoked()` functions only inspect
 recorded entries. They do not authorize signing, execution, or verification.
@@ -55,7 +54,7 @@ Both verifiers refuse version 1 and unknown formats immediately, before and afte
 the first version 2 list is accepted. There is no grace period or compatibility
 switch.
 
-Until the root holder issues and installs a version 2 list, operations that need
+Until the root holder, or a renewal issuer delegated by that root, issues and installs a version 2 list, operations that need
 the repository's revocation list fail closed. This includes building, running,
 and verifying signed programs, bridge attestation, and artifact verification
 through those gates. Non-executing static checks remain available. The existing
@@ -135,37 +134,160 @@ the issuance tool as the authenticated source for a renewal, but verifiers will
 not accept the expired list. If a draft expires before it is attached, create a
 new draft in a new output directory.
 
-## Proposed delegated renewal issuer
+## Delegated renewal
 
-This proposal is not implemented. Currently only the pinned root can sign a
-revocation list.
+Slice 79 lets the offline root delegate renewal to one separate issuer. The
+delegation is stored as the public file
+`governance/revocation-renewal-delegation.json`. Its only purpose is
+`revocation-list.renew`, and both the delegation and the lists it authorizes
+use signing domains separate from package, program, and hardware certificates.
+The issuer key must differ from the root, other governance keys, and package,
+registry, program, and hardware certificate issuers.
 
-The offline root could sign a time-limited delegation for a separate renewal
-issuer. The delegation would have a distinct signing domain and specify the
-issuer's public key, the single purpose `revocation-list.renew`, a validity
-period, a minimum sequence, and a maximum list lifetime. The issuer would be
-unable to sign programs, certificates, trust anchors, or further delegations.
+The delegated issuer can renew a list and add revocations. It cannot remove or
+change an earlier revocation, change the list's note, add other fields, change
+trust anchors, issue certificates, or delegate further. A delegation lasts at
+most 90 days. Each list lasts at most the delegation's `maxListDays` (7 days by
+default, 30 at most), and its expiry is capped at the delegation's expiry.
+When the delegation expires, delegated lists are refused until the root approves
+a replacement or signs a list itself.
 
-The safest initial scope is renewal only: the delegated issuer could advance the
-sequence and set new times, while copying the revocation entries exactly from a
-root-approved list. Adding revocations would still require the root. A later
-extension could allow the issuer to add revocations, but never remove or change
-them.
+### Initial setup with one offline approval
 
-Verifiers would check the delegation on every use, refuse an expired or revoked
-issuer, and cap the list's expiry at the delegation's expiry. The checkpoint
-would record the delegation so that an older delegation or list could not be
-replayed. The root could revoke the issuer by publishing a root-signed list.
-Because a revoked issuer cannot necessarily be reported by that same issuer,
-the delegation should be short-lived. The renewal key should be held by a
-protected service and should not be stored in a plaintext environment file.
+Perform this setup on a host before configuring external checkpoint storage.
+The delegation itself contains the root-approved baseline of existing
+revocations, so it can start directly from the existing legacy list. No
+preliminary root-signed version 2 list is needed, and legacy lists remain
+refused by verifiers.
+
+1. Provision a dedicated Ed25519 renewal key in the shared certificate helper's
+   protected service manager. Keep it separate from the service's program and
+   package issuer keys. Export only its public key. This implementation does not
+   create or store the private key.
+2. Draft the delegation and export the exact signing bytes to a separate output
+   directory:
+
+   ```sh
+   node packages/fungi/core/revocation-freshness/host/renewal.mjs draft-delegation --root . --issuer-public D:/revocation-issuance/renewal.pub.pem --days 90 --list-days 7 --out D:/revocation-issuance/delegation.draft.json
+   node packages/fungi/core/revocation-freshness/host/renewal.mjs signing-bytes --draft D:/revocation-issuance/delegation.draft.json --out D:/revocation-issuance/delegation.signbytes
+   ```
+
+3. Transfer the draft and signing bytes to the offline machine. Review the
+   purpose, issuer public key, validity period, list lifetime, and baseline
+   revocations. The signing bytes are
+   `galerina.revocation-renewal-delegation.sig.v1`, followed by one zero byte,
+   followed by canonical JSON with sorted object keys and no whitespace.
+   Confirm the bytes against the draft before signing them.
+
+   One offline approval produces two raw signatures over those same bytes:
+   pure Ed25519 and pure ML-DSA-65, using the existing pinned root keys. Both
+   are required. Transfer back only the raw signature files.
+
+   ```sh
+   openssl pkeyutl -sign -rawin -inkey <offline-root-ed25519-key> -in delegation.signbytes -out delegation.ed25519.sig
+   openssl pkeyutl -sign -rawin -inkey <offline-root-mldsa65-key> -in delegation.signbytes -out delegation.mldsa65.sig
+   ```
+
+4. Attach and verify both signatures, then install the public delegation:
+
+   ```sh
+   node packages/fungi/core/revocation-freshness/host/renewal.mjs attach --root . --draft D:/revocation-issuance/delegation.draft.json --ed25519 D:/revocation-issuance/delegation.ed25519.sig --mldsa D:/revocation-issuance/delegation.mldsa65.sig --out D:/revocation-issuance/delegation.signed.json
+   Copy-Item D:/revocation-issuance/delegation.signed.json governance/revocation-renewal-delegation.json
+   ```
+
+5. The protected service manager supplies the renewal private key through
+   standard input to create the first version 2 list and every later renewal:
+
+   ```sh
+   node packages/fungi/core/revocation-freshness/host/renewal.mjs renew --root . --out D:/revocation-issuance/revocations.renewed.json
+   ```
+
+   Append `--revoke <16-hex-key-id>` and optionally `--reason "reason"` to add
+   revocations. Use a new output filename for each run. The command never
+   replaces the active list. After checking the output, install it as
+   `governance/revocations.json`. Publish both the public delegation and the
+   first list together. Subsequent renewals publish only the new list.
+
+### Independent root revocation and recovery
+
+The root can revoke a renewal issuer without the issuer's cooperation and
+without relying on the current revocation list:
+
+```sh
+node packages/fungi/core/revocation-freshness/host/renewal.mjs draft-denial --root . --revoke <renewal-issuer-key-id> --out D:/revocation-recovery/denial.draft.json
+node packages/fungi/core/revocation-freshness/host/renewal.mjs signing-bytes --draft D:/revocation-recovery/denial.draft.json --out D:/revocation-recovery/denial.signbytes
+```
+
+Sign the exported bytes offline with both root keys, attach the signatures with
+the same `attach` command, and install the result as
+`governance/revocation-renewal-denials.json`. Verifiers immediately refuse
+lists signed by that issuer. Recorded denials are permanent; deleting or rolling
+back a recorded denial notice causes refusal. The root can also revoke the
+issuer by signing a revocation list directly.
+
+After a denial, verification remains closed until the root restores service in
+one of two ways:
+
+- Prepare a root recovery list with `renewal.mjs recover --root . --out <file>`.
+  Export its signing bytes with `issue.mjs signing-bytes`, sign them offline
+  with the root Ed25519 key, and use
+  `renewal.mjs attach-recovery --root . --draft <file> --signature <file> --out <file>`.
+  Install the result as `governance/revocations.json`.
+- Prepare a replacement delegation for a different issuer with
+  `renewal.mjs recover-delegation`, using the same arguments as
+  `draft-delegation`. Sign and install it as above, install the new issuer's
+  first list, and distribute both files together.
+
+Recovery uses the root-signed delegation baseline, the local checkpoint, any
+authenticated current list, and root denials. Perform recovery on a verifier
+that holds the latest checkpoint, because revocations added by a compromised
+issuer may exist only there. For a planned replacement before expiry, use
+`draft-delegation` and distribute the replacement delegation and its first list
+together.
+
+### Protected container checkpoints
+
+The container runtime image stores checkpoints in
+`/var/lib/galerina/revocation-checkpoints`, outside the read-only
+`/app/governance` directory. The directory is owned by the runtime user with
+mode `0700`, and checkpoint files use mode `0600`. The image contains no
+initial checkpoint.
+
+Create a named volume and initialize it once, after installing a valid version 2
+list in the image:
+
+```sh
+docker volume create galerina-revocation-checkpoints
+docker run --rm --read-only --mount type=volume,source=galerina-revocation-checkpoints,target=/var/lib/galerina/revocation-checkpoints galerina-app node packages/fungi/core/revocation-freshness/host/checkpoint.mjs init
+docker run --rm --read-only --tmpfs /tmp --mount type=volume,source=galerina-revocation-checkpoints,target=/var/lib/galerina/revocation-checkpoints -p 8787:8787 galerina-app
+```
+
+Reuse that named volume whenever the container is replaced. A bind mount must
+already be owned by uid 1000 and have mode `0700`. Docker creates a missing
+named volume automatically, but the new volume has no checkpoint, so the server
+refuses to start.
+
+Outside the container, set `GALERINA_REVOCATION_CHECKPOINT_DIR` to an absolute
+directory outside the project and run
+`node packages/fungi/core/revocation-freshness/host/checkpoint.mjs init --root .`
+once. The image rejects an environment value that differs from its baked-in
+location. On Windows, the operator must restrict the directory's access control
+list to the service account; the verifier checks ownership and mode bits on
+POSIX systems.
+
+Initialization verifies the current list and preserves any existing local
+checkpoint, including its rollback restrictions. External storage never
+initializes itself during normal verification. Every checkpoint also has a
+`.initialized` marker. If the checkpoint is missing after initialization,
+verification refuses to continue. Restore the latest checkpoint and marker from
+a protected backup rather than resetting rollback protection.
 
 ## Build and test
 
 ```sh
 node packages/fungi/core/revocation-freshness/wasm/build-wasm.mjs
 node galerina.mjs check packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi --strict-types --strict-governance
-node --test --test-concurrency=1 packages/fungi/core/revocation-freshness/tests/revocation-freshness.test.mjs
+node --test --test-concurrency=1 packages/fungi/core/revocation-freshness/tests/revocation-freshness.test.mjs packages/fungi/core/revocation-freshness/tests/revocation-renewal.test.mjs
 node galerina.mjs test packages/fungi/core/revocation-freshness/src/revocation_freshness.fungi --mutations
 ```
 

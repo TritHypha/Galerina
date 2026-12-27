@@ -63,7 +63,7 @@ function fixture(t) {
 test("freshness policy builds reproducibly with zero imports and pinned artifacts", async () => {
   const built = await buildRevocationFreshness();
   assert.equal(built.imports, 0);
-  assert.deepEqual(built.exports, ["revocationFreshnessK3", "revocationSequenceK3"]);
+  assert.deepEqual(built.exports, ["revocationFreshnessK3", "revocationSequenceK3", "revocationDelegationK3", "revocationCheckpointK3"]);
   assert.equal(typeof loadFreshnessPolicy().revocationFreshnessK3, "function");
 });
 

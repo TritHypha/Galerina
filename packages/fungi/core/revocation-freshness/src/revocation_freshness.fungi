@@ -39,3 +39,37 @@ contract {
   if identical == 0 { return -1 }
   return 0
 }
+
+pure flow revocationDelegationK3(authorized: Int, purpose: Int, separate: Int, active: Int, within: Int, preserved: Int) -> Int
+contract {
+  intent { "Admit a delegated revocation list only from a separate, active renewal issuer within its delegation and preserving earlier revocations." }
+  effects {}
+}
+{
+  if authorized == 0 { return -1 }
+  if authorized != 1 { return 0 }
+  if purpose == 0 { return -1 }
+  if purpose != 1 { return 0 }
+  if separate == 0 { return -1 }
+  if separate != 1 { return 0 }
+  if active == 0 { return -1 }
+  if active != 1 { return 0 }
+  if within == 0 { return -1 }
+  if within != 1 { return 0 }
+  if preserved == 0 { return -1 }
+  if preserved != 1 { return 0 }
+  return 1
+}
+
+pure flow revocationCheckpointK3(exists: Int, required: Int) -> Int
+contract {
+  intent { "Refuse a missing checkpoint when a checkpoint was previously initialized or external persistent storage is required." }
+  effects {}
+}
+{
+  if exists == 1 { return 1 }
+  if exists != 0 { return 0 }
+  if required == 1 { return -1 }
+  if required == 0 { return 1 }
+  return 0
+}

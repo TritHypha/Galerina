@@ -77,6 +77,7 @@ function restoreIsolatedFixture(dir, restore) {
   restore();
   assert.throws(() => loadGovernanceRevocations(dir), /FUNGI-REVOCATION-REMOVED/);
   fs.rmSync(path.join(dir, "governance", "revocations-checkpoint.json"));
+  fs.rmSync(path.join(dir, "governance", "revocations-checkpoint.json.initialized"));
   loadGovernanceRevocations(dir);
 }
 
@@ -488,7 +489,7 @@ test("isolated development runs use fresh in-memory keys and rebuild edited sour
 
   assert.equal(fs.existsSync(path.join(dir, ".env.galerina-signing")), false);
   assert.deepEqual(fs.readdirSync(path.join(dir, "governance")).sort(),
-    ["revocations-checkpoint.json", "revocations.json", "signing-key-" + f.rootId + ".pub.pem", "trust-anchor.json"].sort());
+    ["revocations-checkpoint.json", "revocations-checkpoint.json.initialized", "revocations.json", "signing-key-" + f.rootId + ".pub.pem", "trust-anchor.json"].sort());
 });
 
 test("invalid, expired, or revoked delegation never falls back to development signing", async t => {
@@ -795,7 +796,7 @@ test("public development receipt verifies only its exact build and contains no p
   }
   assert.doesNotMatch(built.text, /PRIVATE KEY|GALERINA_SIGNING_PRIVATE_KEY/);
   assert.deepEqual(fs.readdirSync(path.join(dir, "governance")).sort(),
-    ["revocations-checkpoint.json", "revocations.json", "signing-key-" + f.rootId + ".pub.pem", "trust-anchor.json"].sort());
+    ["revocations-checkpoint.json", "revocations-checkpoint.json.initialized", "revocations.json", "signing-key-" + f.rootId + ".pub.pem", "trust-anchor.json"].sort());
 
   const verify = ["verify", "answer.fungi", "--dev-receipt", receipt];
   const run = ["run", "answer.fungi", "--dev-receipt", receipt, "--invoke", "answer"];

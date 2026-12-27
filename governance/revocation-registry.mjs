@@ -34,7 +34,11 @@ import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import {
   assertRevocationFormat, assertRevocationFreshness, checkAndRecordRevocationCheckpoint,
+  initializeExternalRevocationCheckpoint, loadFreshnessPolicy, recordRenewalDenials,
 } from "../packages/fungi/core/revocation-freshness/host/index.mjs";
+import {
+  loadRenewalDenials, verifyDelegatedRevocation,
+} from "../packages/fungi/core/revocation-freshness/host/delegation.mjs";
 import {
   sign as edSign,
   verify as edVerify,
@@ -171,6 +175,25 @@ function assertRegistryObjectTrustworthy(data, rootDir = ".") {
   if (typeof keyId === "string" && revoked.has(keyId)) {
     throw new Error(`revocation registry is signed by a REVOKED key (${keyId})`);
   }
+  if (Object.hasOwn(data, "renewalDelegation")) {
+    if (!pin) throw new Error("revocation registry delegated renewal requires a pinned root");
+    assertRevocationFormat(data);
+    let delegated;
+    try {
+      delegated = verifyDelegatedRevocation(rootDir, data);
+    } catch (e) {
+      recordRenewalDenials(rootDir);
+      throw e;
+    }
+    const verdict = loadFreshnessPolicy().revocationDelegationK3(...delegated.flags);
+    if (verdict !== 1) {
+      throw new Error("revocation registry delegated renewal policy refused the list (FUNGI-REVOCATION-DELEGATION)");
+    }
+    return {
+      present: true, signed: true, valid: true, keyId,
+      pinned: true, delegated: true, rootKeyId: delegated.rootId,
+    };
+  }
   // v2 TRUST-ANCHOR PINNING: the signer MUST be the pinned root. Defeats the rogue-signer
   // attack (forge the registry, sign with a fresh not-yet-revoked key) — that key is not the pin.
   if (pin && keyId !== pin) {
@@ -195,6 +218,18 @@ export function assertRegistryTrustworthy(rootDir = ".") {
   }
   checkAndRecordRevocationCheckpoint(rootDir, data);
   return trust;
+}
+
+/** Explicitly initialize protected external checkpoint storage from the current verified list. */
+export function initializeRevocationCheckpoint(rootDir = ".") {
+  const data = loadRegistry(rootDir);
+  const trust = assertRegistryObjectTrustworthy(data, rootDir);
+  if (data === null || trust.signed !== true || trust.valid !== true || trust.pinned !== true) {
+    throw new Error("revocation registry is not a pinned, signed, append-only v2 snapshot");
+  }
+  assertRevocationFormat(data);
+  initializeExternalRevocationCheckpoint(rootDir, data);
+  return { sequence: data.sequence, signerKeyId: trust.keyId };
 }
 
 /** Exact bytes the offline root signs for a revocation list. */
@@ -250,11 +285,21 @@ export function loadTrustedRevocationSnapshot(rootDir = ".") {
     seen.add(entry.keyId);
     keyIds.push(entry.keyId);
   }
+  // Independent root denials also apply to consumers of this snapshot.
+  const denials = loadRenewalDenials(rootDir);
+  for (const entry of denials?.denied ?? []) {
+    if (!seen.has(entry.keyId)) {
+      seen.add(entry.keyId);
+      keyIds.push(entry.keyId);
+    }
+  }
   const frozenKeyIds = Object.freeze(keyIds);
   const expiresAt = Date.parse(data.expiresAt);
   const issuedAt = Date.parse(data.issuedAt);
   return Object.freeze({
     signerKeyId: trust.keyId,
+    rootKeyId: trust.delegated === true ? trust.rootKeyId : trust.keyId,
+    delegated: trust.delegated === true,
     keyIds: frozenKeyIds,
     sequence: data.sequence,
     issuedAt: data.issuedAt,
@@ -264,7 +309,9 @@ export function loadTrustedRevocationSnapshot(rootDir = ".") {
       if (now < issuedAt || now >= expiresAt) {
         throw new Error("revocation registry snapshot is no longer within its signed validity period");
       }
-      return typeof keyId === "string" && seen.has(keyId);
+      if (typeof keyId !== "string") return false;
+      const currentDenials = loadRenewalDenials(rootDir);
+      return seen.has(keyId) || (currentDenials?.denied.some(e => e.keyId === keyId) ?? false);
     },
   });
 }

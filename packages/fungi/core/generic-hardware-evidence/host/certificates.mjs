@@ -92,7 +92,7 @@ export function loadGovernanceTrust(root) {
   if (anchor.schemaVersion !== 1 || typeof rootId !== "string" || !/^[0-9a-f]{16}$/.test(rootId)) {
     throw new Error("invalid governance trust anchor");
   }
-  if (revocations.signerKeyId !== rootId || revocations.isRevoked(rootId)) deny("governance root is revoked or mismatched");
+  if (revocations.rootKeyId !== rootId || revocations.isRevoked(rootId)) deny("governance root is revoked or mismatched");
   const gov = path.join(root, "governance");
   const ed = createPublicKey(bounded(root, "governance/signing-key-" + rootId + ".pub.pem"));
   if (ed.asymmetricKeyType !== "ed25519") throw new Error("invalid root key");
@@ -114,7 +114,25 @@ export function loadGovernanceTrust(root) {
     const d = /^registry-delegation-([0-9a-f]{16})-v[1-9][0-9]*\.json$/.exec(name);
     if (d) reservedIds.add(d[1]);
   }
+  // A revocation-renewal issuer cannot also issue hardware or program certificates.
+  const renewal = readRenewalIssuer(root);
+  if (renewal !== undefined) {
+    reservedIds.add(renewal.keyId);
+    reservedFingerprints.add(renewal.keyId);
+  }
   return { rootId, ed, ml, revocations, reservedIds, reservedFingerprints };
+}
+
+function readRenewalIssuer(root) {
+  const relative = "governance/revocation-renewal-delegation.json";
+  try { fs.lstatSync(path.join(root, relative)); }
+  catch (e) {
+    if (e.code === "ENOENT") return undefined;
+    throw e;
+  }
+  const d = jsonFile(root, relative);
+  if (!d || !d.issuer || typeof d.issuer.publicKey !== "string") deny("revocation renewal delegation is malformed");
+  return { keyId: keyIdOf(d.issuer.publicKey) };
 }
 
 function checkPolicy(policy, trust, now) {
