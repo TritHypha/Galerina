@@ -57,3 +57,20 @@ contract {
       _ => return -1
   }
 }
+
+/// Slice 69: direct calls whose targets are known to be invalid or out of scope.
+/// 0 unresolved or non-callable, 1 visible declaration, 2 documented built-in, 3 explicit import.
+pure flow ibCallK3(callResolution: Int) -> Int
+contract {
+  intent { "Refuse a direct call to an invalid, non-callable or out-of-scope target." }
+  effects {}
+}
+{
+  match callResolution {
+      0 => return 0
+      1 => return 1
+      2 => return 1
+      3 => return 1
+      _ => return -1
+  }
+}

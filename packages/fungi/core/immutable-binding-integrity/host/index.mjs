@@ -3,14 +3,14 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 
 export const IMMUTABLE_BINDING_INTEGRITY_WASM_PIN = Object.freeze({
-  bytes: 263,
-  sha256: "418774bd435c94f6093739e9df0efcb7e0982071fc9e66f9a1cb33b7552df6b9",
+  bytes: 330,
+  sha256: "777b0645fb5d1568d8d83b5f20e21cff370b38742d7f867653968033825697af",
   imports: 0,
 });
 const PINS = Object.freeze({
-  "src/immutable_binding_integrity.fungi": "250b3d1a9e58d7e2174fd8c15ac9a19ccb4c3b67a351e6a3d6c684ae4b9ebd79",
-  "wasm/immutable_binding_integrity.wat": "21e72d2dca89de8d05a05823b6d7c3ff9e15d2f3f3c6ce12febcaa5df05b7cc0",
-  "wasm/immutable_binding_integrity.wasm": "418774bd435c94f6093739e9df0efcb7e0982071fc9e66f9a1cb33b7552df6b9"
+  "src/immutable_binding_integrity.fungi": "fed17f8bdceb1a1e08e5eb7a282e8f90cea7196fba59d05153e92cc3cf007c95",
+  "wasm/immutable_binding_integrity.wat": "1d4d1147c24b5f1f1b04b59dcba7533a6dbc56e622c8de9a8411c15ba14c21fb",
+  "wasm/immutable_binding_integrity.wasm": "777b0645fb5d1568d8d83b5f20e21cff370b38742d7f867653968033825697af"
 });
 
 function fail(reason) {
@@ -68,11 +68,42 @@ function scope(parent) {
   return { parent, vars: Object.create(null) };
 }
 
-function declare(s, name, kind) {
+const SCALAR_TYPES = ["Int", "Int8", "Int16", "Int32", "Int64", "UInt8", "UInt16", "UInt32", "UInt64",
+  "Bool", "Boolean", "String", "SecureString", "Float", "Float16", "Float32", "Float64", "Double", "Decimal", "Char", "Byte"];
+
+// Only declarations that establish a scalar value make a direct call to that binding invalid.
+function scalarDeclaration(node) {
+  const children = Array.isArray(node.children) ? node.children : [];
+  const ref = children.find(c => c && c.kind === "typeRef");
+  let annotated = "";
+  if (typeof node.value === "string") {
+    const colon = node.value.indexOf(":");
+    if (colon >= 0) annotated = node.value.slice(colon + 1).trim();
+  }
+  if (ref !== undefined) {
+    const type = typeof ref.value === "string" ? ref.value.trim() : "";
+    return SCALAR_TYPES.includes(type) && (annotated === "" || annotated === type);
+  }
+  if (annotated !== "") return SCALAR_TYPES.includes(annotated);
+  if (node.kind === "paramDecl") return false;
+  const init = children[0];
+  return !!init && ["numberLiteral", "stringLiteral", "boolLiteral", "charLiteral"].includes(init.kind);
+}
+
+function declare(s, name, kind, scalar = false) {
   if (name === "") return;
+  if (s.scalars === undefined) s.scalars = Object.create(null);
+  s.scalars[name] = scalar === true;
   // A later declaration in the same scope cannot turn an immutable binding into a mutable one.
   if (Object.hasOwn(s.vars, name) && s.vars[name] !== 1 && kind === 1) return;
   s.vars[name] = kind;
+}
+
+function scalarBinding(s, name) {
+  for (let current = s; current; current = current.parent) {
+    if (Object.hasOwn(current.vars, name)) return current.scalars !== undefined && current.scalars[name] === true;
+  }
+  return false;
 }
 
 function lookup(s, name) {
@@ -231,7 +262,7 @@ export function checkImmutableBindings(ast, file = "input.fungi") {
   const root = scope(undefined);
   if (Array.isArray(ast.children)) {
     for (const child of ast.children) {
-      if (child && child.kind === "staticDecl") declare(root, bindingName(child.value), 2);
+      if (child && child.kind === "staticDecl") declare(root, bindingName(child.value), 2, scalarDeclaration(child));
     }
   }
 
@@ -271,7 +302,7 @@ export function checkImmutableBindings(ast, file = "input.fungi") {
       }
       continue;
     }
-    if (item.declare) { declare(item.scope, item.declare, item.kind); continue; }
+    if (item.declare) { declare(item.scope, item.declare, item.kind, item.scalar); continue; }
     const node = item.node;
     if (!node || typeof node !== "object") continue;
     if (active.includes(node)) {
@@ -321,14 +352,53 @@ export function checkImmutableBindings(ast, file = "input.fungi") {
         }
       }
     }
+    if (reads && node.kind === "callExpr" && node.callStyle !== "method") {
+      const raw = node.value;
+      if (raw !== "#record" && raw !== "#record-update") {
+        const name = typeof raw === "string" && raw.startsWith("step:") ? raw.slice(5) : raw;
+        const malformed = typeof name !== "string" || name === "" || name.startsWith("#");
+        const local = !malformed && lookup(current, name) !== 0 && name !== hidden;
+        let resolution = -2;
+        let message = "";
+        if (malformed) {
+          resolution = 0;
+          message = "Cannot resolve a call with a missing or malformed target.";
+        } else if (local && scalarBinding(current, name)) {
+          resolution = 0;
+          message = "Cannot call '" + name + "': it is a scalar value, not a callable declaration.";
+        } else if (!local) {
+          const runtimeNamespace = ["security", "sink_monitor", "console", "shell"].includes(name);
+          if (Object.hasOwn(localNames, name) || runtimeNamespace) {
+            if (name === hidden) resolution = 0;
+            else if (Object.hasOwn(moduleNames, name)) resolution = moduleNames[name].origin;
+            else if (Object.hasOwn(BUILTIN_READS, name)) resolution = 2;
+            else resolution = 0;
+            message = "Cannot call '" + name + "': it is not declared in the current scope.";
+          }
+        }
+        if (resolution !== -2) {
+          if (policy === undefined) policy = loadImmutableBindingIntegrityPolicy();
+          if (policy.ibExitK3(policy.ibCallK3(resolution)) !== 1) {
+            diagnostics.push({
+              code: "FUNGI-NAME-001",
+              name: "UNDECLARED_NAME",
+              severity: "error",
+              message,
+              location: node.location ?? { file, line: 1, column: 1 },
+              suggestedFix: "Call a flow or local function declared in the current scope.",
+            });
+          }
+        }
+      }
+    }
     const next = [];
     const pushChildren = (s, list = children) => { for (const child of list) next.push({ node: child, scope: s, compute, inFlow, parent: node }); };
 
     if (DECLARATIONS.includes(node.kind)) {
       pushChildren(current);
-      next.push({ declare: bindingName(node.value), kind: declarationKind(node), scope: current });
+      next.push({ declare: bindingName(node.value), kind: declarationKind(node), scope: current, scalar: scalarDeclaration(node) });
     } else if (node.kind === "paramDecl") {
-      declare(current, bindingName(node.value), declarationKind(node));
+      declare(current, bindingName(node.value), declarationKind(node), scalarDeclaration(node));
       pushChildren(current);
     } else if (node.kind === "forEachStmt") {
       const loop = scope(current);

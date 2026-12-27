@@ -14,7 +14,9 @@ The same checks refuse a read of a variable name when it is undeclared, used bef
 
 The qualified runtime namespaces `security`, `sink_monitor`, `console`, `shell` can be used only as the receiver of a member access or method call. Resolving a built-in does not grant permission to perform an effect. This package does not read imported files or accept caller-supplied linked modules.
 
-This check does not yet resolve direct call targets or capitalized type and module names that are not local bindings. Cross-file calls are therefore not resolved by this package.
+Direct calls and step calls also produce `FUNGI-NAME-001` when the target is malformed, is a scalar binding, is an unqualified runtime namespace, or names a local binding or local function that is not visible in the current scope. Declared flows, local functions in scope, built-ins and plugin aliases remain valid.
+
+This check does not yet refuse every direct call or capitalized type and module name that is otherwise unknown, because many existing files call functions in other files or use undocumented module names. Cross-file calls are therefore not resolved by this package.
 
 The policy in `src/immutable_binding_integrity.fungi` compiles to zero-import WASM. The host adapter verifies the pinned SHA-256 hashes of the source, WAT and WASM when the policy is first loaded.
 

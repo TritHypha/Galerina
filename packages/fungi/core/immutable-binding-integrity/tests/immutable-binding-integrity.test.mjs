@@ -306,10 +306,81 @@ test("passive mutation runner kills every targeted behavioural mutant", async ()
     configName: "immutable_binding_integrity.fungi.mutations.json",
   });
   assert.equal(r.verdict, 1, formatPassiveReport(r));
-  assert.equal(r.behavioral.total, 19);
-  assert.equal(r.behavioral.killed, 19);
+  assert.equal(r.behavioral.total, 24);
+  assert.equal(r.behavioral.killed, 24);
   assert.equal(r.behavioral.survived, 0);
   assert.equal(r.behavioral.unresolved, 0);
   assert.equal(r.integrity.sourcesUnchanged, true);
   assert.equal(r.integrity.temporaryDirectoriesRemoved, true);
+});
+
+test("direct calls to out-of-scope, scalar or unqualified runtime targets withhold GIR and WASM", async () => {
+  const cases = [
+    ["@version 1", "flow first() -> Int {", "fn helper() -> Int {", "return 1", "}", "return helper()", "}",
+      "flow kernel() -> Int {", "return helper()", "}", ""].join("\n"),
+    ["@version 1", "flow first(Helper: Int) -> Int {", "return Helper", "}",
+      "flow kernel() -> Int {", "return Helper()", "}", ""].join("\n"),
+    program(["return helper(left)", "fn helper(x: Int) -> Int {", "return x", "}"]),
+    program(["return step helper(left)"], "left: Int", "flow first() -> Int {\nfn helper(x: Int) -> Int {\nreturn x\n}\nreturn helper(1)\n}"),
+    program(["return left(1)"]),
+    program(["return step left(1)"]),
+    program(["let value = 1", "return value()"]),
+    program(["let Value: Bool = true", "return Value()"]),
+    program(["return security(left)"]),
+    program(["return console(left)"]),
+    program(["return shell(left)"]),
+    program(["return sink_monitor(left)"]),
+  ];
+  for (const text of cases) {
+    const parsed = parse(text);
+    assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), [], text + "\n" + JSON.stringify(parsed.diagnostics));
+    const found = checkImmutableBindings(parsed.ast, "kernel.fungi");
+    assert.ok(found.some(d => d.code === "FUNGI-NAME-001" && d.message.startsWith("Cannot call")), text + "\n" + JSON.stringify(found));
+    assert.throws(() => emitGIR(parsed.ast, parsed.flows, []), { code: "FUNGI-NAME-001" }, text);
+    assert.throws(() => emitGIR(structuredClone(parsed.ast), structuredClone(parsed.flows), [], {
+      source: text, file: "kernel.fungi", requireVersionHeader: true,
+    }), { code: "FUNGI-NAME-001" }, text);
+    for (const c of [
+      await compileSource(text, options),
+      await checkSource(text, options),
+      await compileSource(text, { ...options, target: "wasm-standalone", watSource: wat }),
+    ]) {
+      assert.equal(c.ok, false, text);
+      assert.equal(c.gir, null, text);
+      assert.equal(c.girHash, null, text);
+      assert.equal(c.wasm, null, text);
+      assert.ok(c.diagnostics.some(d => d.code === "FUNGI-NAME-001" && d.severity === "error"), text);
+    }
+  }
+  for (const value of [undefined, "", "step:", "#unknown", 7]) {
+    const parsed = parse(program(["return helper(left)"], "left: Int", "pure flow helper(x: Int) -> Int {\nreturn x\n}"));
+    const flow = parsed.ast.children[1];
+    const call = flow.children.at(-1).children[0].children[0];
+    assert.equal(call.kind, "callExpr");
+    call.value = value;
+    assert.ok(checkImmutableBindings(parsed.ast).some(d => d.code === "FUNGI-NAME-001" &&
+      d.message === "Cannot resolve a call with a missing or malformed target."), String(value));
+  }
+});
+
+test("declared flows, local functions, built-ins and plugin aliases remain valid call targets", () => {
+  const cases = [
+    program(["return helper(left)"], "left: Int", "pure flow helper(x: Int) -> Int {\nreturn x\n}"),
+    program(["return step helper(left)"], "left: Int", "pure flow helper(x: Int) -> Int {\nreturn x\n}"),
+    program(["fn helper(x: Int) -> Int {", "return x", "}", "return helper(left)"]),
+    program(["return Some(left)"]),
+    program(["return redact(left)"]),
+    program(["let pair = { value: left }", "return Array.len([pair.value])"]),
+    program(["return console.log(left)"]),
+    program(["return Console.log(left)"]),
+    program(["return Color.Red"], "left: Int", "enum Color {\nRed\nBlue\n}"),
+    program(["return Analytics.run(left)"], "left: Int",
+      'import plugin safe "./analytics.fungi" as Analytics { contract { access { grant ai.inference } } }'),
+    program(["fn helper(x: Int) -> Int {", "return x", "}", "if left == 1 {", "let helper = 2", "return helper", "}", "return helper(left)"]),
+  ];
+  for (const text of cases) {
+    const parsed = parse(text);
+    assert.deepEqual(parsed.diagnostics.filter(d => d.severity === "error"), [], text + "\n" + JSON.stringify(parsed.diagnostics));
+    assert.deepEqual(checkImmutableBindings(parsed.ast, "kernel.fungi"), [], text);
+  }
 });
