@@ -1,15 +1,17 @@
 @version 1
 
-/// Slice 89: Cranelift native AOT backend policy, minimal W^X Rust trampoline
-/// boundary gate, exact fuel metering gate, checked i32 overflow gate, and
-/// 3-way differential parity (Interpreter <-> Zero-Import WASM <-> Cranelift Native).
+/// Slice 89 + Slice 90: Cranelift native AOT backend policy, minimal W^X Rust
+/// trampoline boundary gate, exact fuel metering gate, checked i32 overflow gate,
+/// independent native-executable self-verification & canonical binding gate,
+/// compiler-derived secret taint & constant-time gate, all-exit secret erasure
+/// gate, and 3-way differential parity (Interpreter <-> Zero-Import WASM <-> Native).
 /// K3 verdicts: +1 ALLOW (verified), 0 UNKNOWN (withhold), -1 DENY (refuse).
 /// Closed native subset opKind codes:
 ///   1 = int_literal, 2 = local_or_param, 3 = unary_neg,
 ///   4 = arith_checked (add/sub/mul), 5 = cmp (==, !=, <, <=, >, >=),
 ///   6 = bitop (&, |, ^), 7 = let_bind, 8 = if_explicit_exit,
-///   9 = match_terminal_default, 10 = return_i32.
-/// Any other opKind (including raw pointers, floats, secret effects, dynamic calls)
+///   9 = match_terminal_default, 10 = return_i32, 11 = ct_select (branchless cmov).
+/// Any other opKind (including raw pointers, floats, dynamic calls, effectful ops)
 /// is refused (-1), with 0 reserved for UNKNOWN/unclassified.
 
 pure flow nabExitK3(verdict: Int) -> Int
@@ -49,10 +51,10 @@ contract {
   }
 }
 
-/// Closed native subset opcode gate: admits only verified Slice 89 scalar ops.
+/// Closed native subset opcode gate: admits only verified Slice 89/90 scalar + CT ops.
 pure flow nabSubsetOpGateK3(opKind: Int) -> Int
 contract {
-  intent { "Admit only the closed Slice 89 scalar native subset; refuse raw pointers, floats, secrets, and unknown ops." }
+  intent { "Admit only the closed Slice 89/90 scalar and constant-time native subset; refuse raw pointers, floats, and unknown ops." }
   effects {}
 }
 {
@@ -68,6 +70,7 @@ contract {
       8 => return 1
       9 => return 1
       10 => return 1
+      11 => return 1
       _ => return -1
   }
 }
@@ -226,6 +229,95 @@ contract {
   }
 }
 
+/// Slice 90: Independent native-executable self-verification and canonical binding gate.
+/// Missing binding envelope (0) => 0 UNKNOWN withhold; any schema, backend, canonical
+/// module hash, GIR hash, or independent Rust IR/CLIF self-verification failure => -1 DENY.
+pure flow nabNativeSelfVerifyGateK3(
+  envelopePresent: Int,
+  schemaOk: Int,
+  backendOk: Int,
+  girHashMatch: Int,
+  moduleHashMatch: Int,
+  rustSelfVerifyOk: Int,
+  postOptVerdict: Int
+) -> Int
+contract {
+  intent { "Require the native executable itself to independently verify IR/taint/CLIF invariants and canonical module/GIR bindings." }
+  effects {}
+}
+{
+  if envelopePresent == 0 { return 0 } else {
+    if envelopePresent != 1 { return -1 } else {
+      if schemaOk != 1 { return -1 } else {
+        if backendOk != 1 { return -1 } else {
+          if girHashMatch != 1 { return -1 } else {
+            if moduleHashMatch != 1 { return -1 } else {
+              if rustSelfVerifyOk != 1 { return -1 } else {
+                return nabAndK3(1, postOptVerdict)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/// Slice 90: Compiler-derived secret taint and constant-time gate.
+/// Missing taint evidence (0) => 0 UNKNOWN withhold (never defaults to safe).
+/// Any secret-dependent branch or raw secret return leak => -1 DENY.
+pure flow nabSecretTaintGateK3(
+  hasSecrets: Int,
+  taintEvidencePresent: Int,
+  secretBranchCount: Int,
+  secretLeakCount: Int
+) -> Int
+contract {
+  intent { "Enforce compiler-derived secret taint analysis with zero secret-dependent branches and zero raw secret return leaks." }
+  effects {}
+}
+{
+  if taintEvidencePresent == 0 { return 0 } else {
+    if taintEvidencePresent != 1 { return -1 } else {
+      if hasSecrets == 0 { return 1 } else {
+        if hasSecrets != 1 { return -1 } else {
+          if secretBranchCount != 0 { return -1 } else {
+            if secretLeakCount != 0 { return -1 } else {
+              return 1
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/// Slice 90: Mandatory all-exit secret stack-slot erasure gate (+1 ALLOW, 0 UNKNOWN fuel, -1 DENY overflow).
+pure flow nabSecretScrubGateK3(
+  hasSecrets: Int,
+  secretSlotCount: Int,
+  scrubbedExitCount: Int,
+  requiredExitCount: Int,
+  readbackZeroK3: Int
+) -> Int
+contract {
+  intent { "Require every secret stack slot to be scrubbed, fenced, and read-back verified zero on every exit (+1, 0, -1)." }
+  effects {}
+}
+{
+  if hasSecrets == 0 { return 1 } else {
+    if hasSecrets != 1 { return -1 } else {
+      if secretSlotCount <= 0 { return -1 } else {
+        if requiredExitCount < 3 { return -1 } else {
+          if scrubbedExitCount < requiredExitCount { return -1 } else {
+            return nabAndK3(1, readbackZeroK3)
+          }
+        }
+      }
+    }
+  }
+}
+
 /// Master Slice 89 native AOT release and execution admission gate.
 pure flow nabSlice89AdmissionK3(
   unitV: Int,
@@ -243,4 +335,22 @@ contract {
   let b: Int = nabAndK3(trampolineV, reproV)
   let ab: Int = nabAndK3(a, b)
   return nabAndK3(ab, parityV)
+}
+
+/// Master Slice 90 native AOT admission gate combining Slice 89 with independent native
+/// self-verification, secret taint / constant-time, and all-exit secret erasure under K3.
+pure flow nabSlice90AdmissionK3(
+  slice89V: Int,
+  selfVerifyV: Int,
+  taintV: Int,
+  scrubV: Int
+) -> Int
+contract {
+  intent { "Combine Slice 89 admission with independent native self-verification, secret taint/CT, and all-exit secret erasure under K3." }
+  effects {}
+}
+{
+  let a: Int = nabAndK3(slice89V, selfVerifyV)
+  let b: Int = nabAndK3(taintV, scrubV)
+  return nabAndK3(a, b)
 }

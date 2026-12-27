@@ -27,18 +27,19 @@ import {
 import { compilePure } from "../../mutation-testing/wasm/build-passive-mutation.mjs";
 
 export const NATIVE_AOT_BACKEND_WASM_PIN = Object.freeze({
-  bytes: 1030,
-  sha256: "5055cb6802b4658b1b8f6eaf5dad25d17d3e5505833a7668aaa532b1c5ffcd17",
+  bytes: 1424,
+  sha256: "f3afd505b0befa79eefcc0bbce4e1c049d6d51aa5f5dea0676463b6a7c30b7b7",
   imports: 0,
 });
 
 const PINS = Object.freeze({
-  "src/native_aot_backend.fungi": "e4a6bdd4b2140c0f373cbcdacb34e457a4ab02e5c2d7d0fc6b7ef36b872c6a86",
-  "wasm/native_aot_backend.wat": "d7d54cde0f62fdb51d72a15fd06bdf0769c1de6d3f1a8a246b6be2ec2cea7f31",
+  "src/native_aot_backend.fungi": "5d8461b2a5bd58db2c3dc51f6fbe14891a72960d1d91333ac719f43376e7c9da",
+  "wasm/native_aot_backend.wat": "1257066d1170f41dcce6e7a3b9c03a5a04c4756433fca3458afd1619d39b1970",
   "wasm/native_aot_backend.wasm": NATIVE_AOT_BACKEND_WASM_PIN.sha256,
 });
 
-export const NATIVE_SUBSET_IR_SCHEMA = "galerina.native-subset-ir.v1";
+export const NATIVE_SUBSET_IR_SCHEMA = "galerina.native-subset-ir.v2";
+export const NATIVE_ATTESTATION_SCHEMA = "galerina.native-verified-unit-attestation.v1";
 export const MAX_NATIVE_PARAMS = 4;
 export const MAX_NATIVE_FUEL = 0x3fff_ffff;
 export const MAX_NATIVE_CODE_BYTES = 65536;
@@ -56,6 +57,7 @@ export const NATIVE_SUBSET_OP = Object.freeze({
   IF_EXPLICIT_EXIT: 8,
   MATCH_TERMINAL_DEFAULT: 9,
   RETURN_I32: 10,
+  CT_SELECT: 11,
 });
 
 const BIN_OP_MAP = Object.create(null);
@@ -76,6 +78,135 @@ const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
 function sha256Hex(bytes) {
   return crypto.createHash("sha256").update(bytes).digest("hex");
+}
+
+function stripSha256Prefix(s) {
+  if (typeof s !== "string") return "";
+  return s.startsWith("sha256:") ? s.slice(7) : s;
+}
+
+function pushFramedStr(hasher, str) {
+  const bytes = Buffer.from(String(str), "utf8");
+  const lenBuf = Buffer.alloc(4);
+  lenBuf.writeUInt32BE(bytes.length, 0);
+  hasher.update(lenBuf);
+  hasher.update(bytes);
+}
+
+function pushFramedU32(hasher, n) {
+  const b = Buffer.alloc(4);
+  b.writeUInt32BE(n >>> 0, 0);
+  hasher.update(b);
+}
+
+function pushFramedI32(hasher, n) {
+  const b = Buffer.alloc(4);
+  b.writeInt32BE(n | 0, 0);
+  hasher.update(b);
+}
+
+function hashNativeExprCanonical(hasher, expr) {
+  if (expr.kind === "int_lit") {
+    pushFramedStr(hasher, "int_lit");
+    pushFramedI32(hasher, expr.value);
+  } else if (expr.kind === "var") {
+    pushFramedStr(hasher, "var");
+    pushFramedStr(hasher, expr.name);
+  } else if (expr.kind === "unary_neg") {
+    pushFramedStr(hasher, "unary_neg");
+    hashNativeExprCanonical(hasher, expr.operand);
+  } else if (expr.kind === "bin_op") {
+    pushFramedStr(hasher, "bin_op");
+    pushFramedStr(hasher, expr.op);
+    hashNativeExprCanonical(hasher, expr.left);
+    hashNativeExprCanonical(hasher, expr.right);
+  } else if (expr.kind === "ct_select") {
+    pushFramedStr(hasher, "ct_select");
+    hashNativeExprCanonical(hasher, expr.cond);
+    hashNativeExprCanonical(hasher, expr.then_val);
+    hashNativeExprCanonical(hasher, expr.else_val);
+  } else if (expr.kind === "call") {
+    pushFramedStr(hasher, "call");
+    pushFramedStr(hasher, expr.target);
+    pushFramedU32(hasher, expr.args.length);
+    for (let i = 0; i < expr.args.length; i++) {
+      hashNativeExprCanonical(hasher, expr.args[i]);
+    }
+  } else {
+    throw new Error("cannot canonical-hash unsupported expr kind: " + String(expr && expr.kind));
+  }
+}
+
+function hashNativeBlockCanonical(hasher, stmts) {
+  pushFramedU32(hasher, stmts.length);
+  for (let i = 0; i < stmts.length; i++) {
+    const s = stmts[i];
+    if (s.kind === "let") {
+      pushFramedStr(hasher, "let");
+      pushFramedStr(hasher, s.name);
+      hashNativeExprCanonical(hasher, s.expr);
+    } else if (s.kind === "return") {
+      pushFramedStr(hasher, "return");
+      hashNativeExprCanonical(hasher, s.expr);
+    } else if (s.kind === "if") {
+      pushFramedStr(hasher, "if");
+      hashNativeExprCanonical(hasher, s.cond);
+      hashNativeBlockCanonical(hasher, s.then_body);
+      hashNativeBlockCanonical(hasher, s.else_body);
+    } else if (s.kind === "match") {
+      pushFramedStr(hasher, "match");
+      hashNativeExprCanonical(hasher, s.scrutinee);
+      pushFramedU32(hasher, s.arms.length);
+      for (let j = 0; j < s.arms.length; j++) {
+        pushFramedI32(hasher, s.arms[j].value);
+        hashNativeBlockCanonical(hasher, s.arms[j].body);
+      }
+      hashNativeBlockCanonical(hasher, s.default_body);
+    } else {
+      throw new Error("cannot canonical-hash unsupported stmt kind: " + String(s && s.kind));
+    }
+  }
+}
+
+/**
+ * Deterministic length-framed canonical SHA-256 of a galerina.native-subset-ir.v2 module.
+ * Matches Rust ir::canonical_module_sha256 byte-for-byte.
+ */
+export function computeCanonicalNativeModuleSha256(nativeModule) {
+  const h = crypto.createHash("sha256");
+  pushFramedStr(h, "galerina.native-module-canonical.v2");
+  pushFramedStr(h, nativeModule.schema);
+  pushFramedStr(h, nativeModule.gir_v2_hash);
+  pushFramedU32(h, nativeModule.flows.length);
+  for (let i = 0; i < nativeModule.flows.length; i++) {
+    const f = nativeModule.flows[i];
+    pushFramedStr(h, f.name);
+    pushFramedU32(h, f.params.length);
+    for (let j = 0; j < f.params.length; j++) pushFramedStr(h, f.params[j]);
+    const sp = Array.isArray(f.secret_params) ? f.secret_params : [];
+    pushFramedU32(h, sp.length);
+    for (let j = 0; j < sp.length; j++) pushFramedStr(h, sp[j]);
+    hashNativeBlockCanonical(h, f.body);
+  }
+  return h.digest("hex");
+}
+
+export function buildNativeAttestationEnvelope({ verifiedUnit, girV2Hash, nativeModule }) {
+  const moduleSha = computeCanonicalNativeModuleSha256(nativeModule);
+  const girHex = stripSha256Prefix(girV2Hash);
+  const unitHmacHex = stripSha256Prefix(verifiedUnit && verifiedUnit.hmac ? verifiedUnit.hmac : "");
+  const unitId = verifiedUnit && typeof verifiedUnit.witnessDigest === "string"
+    ? verifiedUnit.witnessDigest
+    : "unit:" + girHex.slice(0, 16);
+  return Object.freeze({
+    schema: NATIVE_ATTESTATION_SCHEMA,
+    backend: "cranelift-aot",
+    gir_v2_hash: girHex,
+    module_sha256: moduleSha,
+    unit_id: unitId,
+    unit_hmac_sha256: unitHmacHex,
+    post_opt_verdict: verifiedUnit && verifiedUnit.postOptVerdict === 1 ? 1 : -1,
+  });
 }
 
 function loadPinnedWasm() {
@@ -200,11 +331,20 @@ function lowerAstExpr(node, allowedFlowNames) {
   }
   if (node.kind === "callExpr") {
     const target = node.value;
+    const children = Array.isArray(node.children) ? node.children : [];
+    if (target === "ct_select" && children.length === 3) {
+      requireSubsetOp(NATIVE_SUBSET_OP.CT_SELECT, "ct_select");
+      return {
+        kind: "ct_select",
+        cond: lowerAstExpr(children[0], allowedFlowNames),
+        then_val: lowerAstExpr(children[1], allowedFlowNames),
+        else_val: lowerAstExpr(children[2], allowedFlowNames),
+      };
+    }
     if (typeof target !== "string" || !Object.prototype.hasOwnProperty.call(allowedFlowNames, target)) {
       requireSubsetOp(-1, "callExpr:" + String(target));
     }
     requireSubsetOp(NATIVE_SUBSET_OP.LOCAL_OR_PARAM, "callExpr");
-    const children = Array.isArray(node.children) ? node.children : [];
     const args = [];
     for (let i = 0; i < children.length; i++) {
       args.push(lowerAstExpr(children[i], allowedFlowNames));
@@ -224,8 +364,8 @@ function lowerAstBlock(blockNode, allowedFlowNames) {
     if (child.kind === "letDecl") {
       requireSubsetOp(NATIVE_SUBSET_OP.LET_BIND, "letDecl");
       const parsed = parseBindingNameAndType(child.value);
-      if (!parsed || parsed.typeName !== "Int") {
-        throw new Error("native subset allows only Int let bindings: " + String(child.value));
+      if (!parsed || (parsed.typeName !== "Int" && parsed.typeName !== "Bool")) {
+        throw new Error("native subset allows only Int/Bool let bindings: " + String(child.value));
       }
       if (!Array.isArray(child.children) || child.children.length !== 1) {
         throw new Error("invalid letDecl initializer");
@@ -428,13 +568,13 @@ export function lowerVerifiedGirV2ToNativeSubset({
         verifiedUnit: null,
       });
     }
-    if (Array.isArray(f.protected_values) && f.protected_values.length > 0) {
+    if (f.protected_values !== undefined && !Array.isArray(f.protected_values)) {
       return Object.freeze({
         ok: false,
         verdict: -1,
         subsetVerdict: -1,
         unitVerdict: unitCheck.verdict,
-        error: "Slice 89 native subset refuses secret-bearing flow until secret-erasure phase: " + f.name,
+        error: "invalid protected_values metadata on flow: " + f.name,
         nativeModule: null,
         verifiedUnit: null,
       });
@@ -505,8 +645,8 @@ export function lowerVerifiedGirV2ToNativeSubset({
           bodyNode = c;
         }
       }
-      if (returnType !== "Int") {
-        throw new Error("flow " + name + " must return Int, got: " + String(returnType));
+      if (returnType !== "Int" && returnType !== "Bool") {
+        throw new Error("flow " + name + " must return Int or Bool, got: " + String(returnType));
       }
       if (!bodyNode) {
         throw new Error("flow " + name + " missing body block");
@@ -514,8 +654,24 @@ export function lowerVerifiedGirV2ToNativeSubset({
       if (entryFlowName && params.length > MAX_NATIVE_PARAMS && name !== entryFlowName) {
         continue;
       }
+      const girF = girFlowByName[name];
+      const rawSecrets = Array.isArray(girF.protected_values) ? girF.protected_values : [];
+      const paramLookup = Object.create(null);
+      for (let j = 0; j < params.length; j++) paramLookup[params[j]] = true;
+      const secretParams = [];
+      const seenSec = Object.create(null);
+      for (let j = 0; j < rawSecrets.length; j++) {
+        const sp = rawSecrets[j];
+        if (typeof sp !== "string" || !Object.prototype.hasOwnProperty.call(paramLookup, sp)) {
+          throw new Error("protected_values entry " + String(sp) + " is not a declared param of flow " + name);
+        }
+        if (!Object.prototype.hasOwnProperty.call(seenSec, sp)) {
+          seenSec[sp] = true;
+          secretParams.push(sp);
+        }
+      }
       const body = lowerAstBlock(bodyNode, allowedFlowNames);
-      nativeFlows.push({ name, params, body });
+      nativeFlows.push({ name, params, secret_params: secretParams, body });
     }
   } catch (err) {
     return Object.freeze({
@@ -529,9 +685,30 @@ export function lowerVerifiedGirV2ToNativeSubset({
     });
   }
 
+  // Defense-in-depth JS-side compiler-derived taint check (Rust ir.rs independently re-verifies this too).
+  const taintReport = analyzeNativeModuleTaint(nativeFlows);
+  const taintVerdict = wasmPolicy.nabSecretTaintGateK3(
+    taintReport.hasSecrets ? 1 : 0,
+    1,
+    taintReport.secretBranchCount,
+    taintReport.secretLeakCount,
+  );
+  if (taintVerdict !== 1) {
+    return Object.freeze({
+      ok: false,
+      verdict: taintVerdict,
+      subsetVerdict: -1,
+      taintVerdict,
+      unitVerdict: unitCheck.verdict,
+      error: taintReport.error || "secret taint / constant-time gate refused flow (K3 " + taintVerdict + ")",
+      nativeModule: null,
+      verifiedUnit: null,
+    });
+  }
+
   const nativeModule = Object.freeze({
     schema: NATIVE_SUBSET_IR_SCHEMA,
-    gir_v2_hash: unitCheck.girV2Hash,
+    gir_v2_hash: stripSha256Prefix(unitCheck.girV2Hash),
     flows: nativeFlows,
   });
 
@@ -539,6 +716,8 @@ export function lowerVerifiedGirV2ToNativeSubset({
     ok: true,
     verdict: 1,
     subsetVerdict: 1,
+    taintVerdict,
+    hasSecrets: taintReport.hasSecrets,
     unitVerdict: unitCheck.verdict,
     nativeModule,
     verifiedUnit: unitCheck.verifiedUnit,
@@ -546,8 +725,128 @@ export function lowerVerifiedGirV2ToNativeSubset({
   });
 }
 
+function analyzeNativeModuleTaint(flows) {
+  const byName = Object.create(null);
+  for (let i = 0; i < flows.length; i++) byName[flows[i].name] = flows[i];
+
+  let anySecrets = false;
+  let secretBranchCount = 0;
+  let secretLeakCount = 0;
+  let firstError = "";
+
+  function checkExpr(expr, env) {
+    if (expr.kind === "int_lit") return { tainted: false, isCtVerdict: false };
+    if (expr.kind === "var") {
+      return Object.prototype.hasOwnProperty.call(env, expr.name)
+        ? env[expr.name]
+        : { tainted: false, isCtVerdict: false };
+    }
+    if (expr.kind === "unary_neg") {
+      const t = checkExpr(expr.operand, env);
+      return { tainted: t.tainted, isCtVerdict: false };
+    }
+    if (expr.kind === "bin_op") {
+      const l = checkExpr(expr.left, env);
+      const r = checkExpr(expr.right, env);
+      return {
+        tainted: l.tainted || r.tainted,
+        isCtVerdict: expr.op === "eq" || expr.op === "ne",
+      };
+    }
+    if (expr.kind === "ct_select") {
+      const c = checkExpr(expr.cond, env);
+      const t = checkExpr(expr.then_val, env);
+      const e = checkExpr(expr.else_val, env);
+      return { tainted: c.tainted || t.tainted || e.tainted, isCtVerdict: false };
+    }
+    if (expr.kind === "call") {
+      const callee = byName[expr.target];
+      const calleeSec = Object.create(null);
+      if (callee && Array.isArray(callee.secret_params)) {
+        for (let i = 0; i < callee.secret_params.length; i++) calleeSec[callee.secret_params[i]] = true;
+      }
+      let anyArgTainted = false;
+      for (let i = 0; i < expr.args.length; i++) {
+        const at = checkExpr(expr.args[i], env);
+        if (at.tainted) {
+          anyArgTainted = true;
+          const pname = callee ? callee.params[i] : "";
+          if (!Object.prototype.hasOwnProperty.call(calleeSec, pname)) {
+            secretLeakCount++;
+            if (!firstError) firstError = "secret argument passed to non-secret param " + pname + " of " + expr.target;
+          }
+        }
+      }
+      return { tainted: anyArgTainted, isCtVerdict: false };
+    }
+    return { tainted: false, isCtVerdict: false };
+  }
+
+  function cloneTaintEnv(env) {
+    const out = Object.create(null);
+    const keys = Object.keys(env);
+    for (let i = 0; i < keys.length; i++) out[keys[i]] = env[keys[i]];
+    return out;
+  }
+
+  function checkBlock(flowName, stmts, env) {
+    for (let i = 0; i < stmts.length; i++) {
+      const s = stmts[i];
+      if (s.kind === "let") {
+        env[s.name] = checkExpr(s.expr, env);
+      } else if (s.kind === "return") {
+        const rt = checkExpr(s.expr, env);
+        if (rt.tainted && !rt.isCtVerdict) {
+          secretLeakCount++;
+          if (!firstError) firstError = "secret leak refused in flow " + flowName;
+        }
+      } else if (s.kind === "if") {
+        const ct = checkExpr(s.cond, env);
+        if (ct.tainted) {
+          secretBranchCount++;
+          if (!firstError) firstError = "secret-dependent if branch refused in flow " + flowName;
+        }
+        checkBlock(flowName, s.then_body, cloneTaintEnv(env));
+        checkBlock(flowName, s.else_body, cloneTaintEnv(env));
+      } else if (s.kind === "match") {
+        const st = checkExpr(s.scrutinee, env);
+        if (st.tainted) {
+          secretBranchCount++;
+          if (!firstError) firstError = "secret-dependent match scrutinee refused in flow " + flowName;
+        }
+        for (let j = 0; j < s.arms.length; j++) {
+          checkBlock(flowName, s.arms[j].body, cloneTaintEnv(env));
+        }
+        checkBlock(flowName, s.default_body, cloneTaintEnv(env));
+      }
+    }
+  }
+
+  for (let i = 0; i < flows.length; i++) {
+    const f = flows[i];
+    const env = Object.create(null);
+    const secSet = Object.create(null);
+    for (let j = 0; j < f.secret_params.length; j++) {
+      secSet[f.secret_params[j]] = true;
+      anySecrets = true;
+    }
+    for (let j = 0; j < f.params.length; j++) {
+      const p = f.params[j];
+      env[p] = { tainted: Object.prototype.hasOwnProperty.call(secSet, p), isCtVerdict: false };
+    }
+    checkBlock(f.name, f.body, env);
+  }
+
+  return Object.freeze({
+    hasSecrets: anySecrets,
+    secretBranchCount,
+    secretLeakCount,
+    error: firstError,
+  });
+}
+
 /**
- * Deterministic exact-fuel reference interpreter for galerina.native-subset-ir.v1.
+ * Deterministic exact-fuel reference interpreter for galerina.native-subset-ir.v2.
  */
 export function runReferenceInterpreterFlow(nativeModule, flowName, args = [], fuelBudget = 1000) {
   if (!nativeModule || nativeModule.schema !== NATIVE_SUBSET_IR_SCHEMA) {
@@ -625,6 +924,17 @@ export function runReferenceInterpreterFlow(nativeModule, flowName, args = [], f
       if (expr.op === "bit_or") return { ok: true, k3: 1, value: (a | b) | 0 };
       if (expr.op === "bit_xor") return { ok: true, k3: 1, value: (a ^ b) | 0 };
       return { ok: false, k3: -1, value: 0 };
+    }
+    if (expr.kind === "ct_select") {
+      const f = chargeFuel(1);
+      if (f !== 1) return { ok: false, k3: f, value: 0 };
+      const c = evalExpr(expr.cond, env);
+      if (!c.ok) return c;
+      const t = evalExpr(expr.then_val, env);
+      if (!t.ok) return t;
+      const e = evalExpr(expr.else_val, env);
+      if (!e.ok) return e;
+      return { ok: true, k3: 1, value: c.value !== 0 ? t.value | 0 : e.value | 0 };
     }
     if (expr.kind === "call") {
       const f = chargeFuel(1);
@@ -745,12 +1055,18 @@ export function compileVerifiedGirV2ToNative({
       verifiedUnit: null,
     });
   }
+  const attestation = buildNativeAttestationEnvelope({
+    verifiedUnit: lowered.verifiedUnit,
+    girV2Hash: lowered.girV2Hash,
+    nativeModule: lowered.nativeModule,
+  });
   const req = {
     mode: "compile",
     module: lowered.nativeModule,
     flow_name: flowName,
     target_triple: targetTriple,
     opt_level: optLevel,
+    attestation,
   };
   const build1 = invokeNativeChildProcess(req);
   const build2 = invokeNativeChildProcess(req);
@@ -790,9 +1106,31 @@ export function compileVerifiedGirV2ToNative({
     verifiedUnit: lowered.verifiedUnit,
     postOptRewrite,
   });
-  const verdict = wasmPolicy.nabAndK3(
+  const selfVerifyVerdict = wasmPolicy.nabNativeSelfVerifyGateK3(
+    1,
+    attestation.schema === NATIVE_ATTESTATION_SCHEMA ? 1 : -1,
+    attestation.backend === "cranelift-aot" ? 1 : -1,
+    attestation.gir_v2_hash === lowered.nativeModule.gir_v2_hash ? 1 : -1,
+    build1.module_sha256 === attestation.module_sha256 && build2.module_sha256 === attestation.module_sha256 ? 1 : -1,
+    build1.rust_self_verified === true && build2.rust_self_verified === true ? 1 : -1,
+    attestation.post_opt_verdict,
+  );
+  const scrubVerdict = wasmPolicy.nabSecretScrubGateK3(
+    build1.has_secrets === true ? 1 : 0,
+    build1.secret_slot_count || 0,
+    build1.scrubbed_exit_count || 0,
+    build1.required_exit_count || 0,
+    build1.scrub_readback_verified === true ? 1 : -1,
+  );
+  const baseVerdict = wasmPolicy.nabAndK3(
     wasmPolicy.nabAndK3(lowered.unitVerdict, lowered.subsetVerdict),
     wasmPolicy.nabAndK3(reproVerdict, plan.verdict),
+  );
+  const verdict = wasmPolicy.nabSlice90AdmissionK3(
+    baseVerdict,
+    selfVerifyVerdict,
+    lowered.taintVerdict,
+    scrubVerdict,
   );
   return Object.freeze({
     ok: verdict === 1,
@@ -801,6 +1139,17 @@ export function compileVerifiedGirV2ToNative({
     subsetVerdict: lowered.subsetVerdict,
     reproVerdict,
     planVerdict: plan.verdict,
+    selfVerifyVerdict,
+    taintVerdict: lowered.taintVerdict,
+    scrubVerdict,
+    rustSelfVerified: build1.rust_self_verified === true && build2.rust_self_verified === true,
+    moduleSha256: build1.module_sha256,
+    hasSecrets: build1.has_secrets === true,
+    secretSlotCount: build1.secret_slot_count || 0,
+    scrubbedExitCount: build1.scrubbed_exit_count || 0,
+    requiredExitCount: build1.required_exit_count || 0,
+    ctBranchlessVerified: build1.ct_branchless_verified === true,
+    scrubReadbackVerified: build1.scrub_readback_verified === true,
     craneliftVersion: build1.cranelift_version,
     targetTriple: build1.target_triple,
     callConv: build1.call_conv,
@@ -843,6 +1192,11 @@ export function executeVerifiedNativeFlow({
       verifiedUnit: null,
     });
   }
+  const attestation = buildNativeAttestationEnvelope({
+    verifiedUnit: lowered.verifiedUnit,
+    girV2Hash: lowered.girV2Hash,
+    nativeModule: lowered.nativeModule,
+  });
   const resp = invokeNativeChildProcess({
     mode: "compile_and_run",
     module: lowered.nativeModule,
@@ -850,6 +1204,7 @@ export function executeVerifiedNativeFlow({
     target_triple: targetTriple,
     opt_level: optLevel,
     vectors,
+    attestation,
   });
   if (!resp.ok || !Array.isArray(resp.results)) {
     return Object.freeze({
@@ -882,9 +1237,31 @@ export function executeVerifiedNativeFlow({
     resp.code_size_bytes || 0,
     MAX_NATIVE_CODE_BYTES,
   );
-  const verdict = wasmPolicy.nabAndK3(
+  const selfVerifyVerdict = wasmPolicy.nabNativeSelfVerifyGateK3(
+    1,
+    attestation.schema === NATIVE_ATTESTATION_SCHEMA ? 1 : -1,
+    attestation.backend === "cranelift-aot" ? 1 : -1,
+    attestation.gir_v2_hash === lowered.nativeModule.gir_v2_hash ? 1 : -1,
+    resp.module_sha256 === attestation.module_sha256 ? 1 : -1,
+    resp.rust_self_verified === true ? 1 : -1,
+    attestation.post_opt_verdict,
+  );
+  const scrubVerdict = wasmPolicy.nabSecretScrubGateK3(
+    resp.has_secrets === true ? 1 : 0,
+    resp.secret_slot_count || 0,
+    resp.scrubbed_exit_count || 0,
+    resp.required_exit_count || 0,
+    resp.scrub_readback_verified === true ? 1 : -1,
+  );
+  const baseVerdict = wasmPolicy.nabAndK3(
     wasmPolicy.nabAndK3(lowered.unitVerdict, lowered.subsetVerdict),
     trampolineVerdict,
+  );
+  const verdict = wasmPolicy.nabSlice90AdmissionK3(
+    baseVerdict,
+    selfVerifyVerdict,
+    lowered.taintVerdict,
+    scrubVerdict,
   );
   return Object.freeze({
     ok: verdict === 1,
@@ -892,6 +1269,16 @@ export function executeVerifiedNativeFlow({
     unitVerdict: lowered.unitVerdict,
     subsetVerdict: lowered.subsetVerdict,
     trampolineVerdict,
+    selfVerifyVerdict,
+    taintVerdict: lowered.taintVerdict,
+    scrubVerdict,
+    rustSelfVerified: resp.rust_self_verified === true,
+    hasSecrets: resp.has_secrets === true,
+    secretSlotCount: resp.secret_slot_count || 0,
+    scrubbedExitCount: resp.scrubbed_exit_count || 0,
+    requiredExitCount: resp.required_exit_count || 0,
+    ctBranchlessVerified: resp.ct_branchless_verified === true,
+    scrubReadbackVerified: resp.scrub_readback_verified === true,
     craneliftVersion: resp.cranelift_version,
     targetTriple: resp.target_triple,
     callConv: resp.call_conv,
@@ -926,6 +1313,7 @@ export async function verifyThreeWayNativeParity({
   filename = "native_case.fungi",
   flowName,
   vectors = [],
+  secretParamsByFlow = null,
   targetTriple = defaultHostTargetTriple(),
   optLevel = "speed",
 } = {}) {
@@ -934,6 +1322,14 @@ export async function verifyThreeWayNativeParity({
     throw new Error("core-compiler GIR pipeline failed for " + filename);
   }
   const girV2 = upgradeGirV1ToV2(pipeOut.gir);
+  if (secretParamsByFlow && typeof secretParamsByFlow === "object" && Array.isArray(girV2.flows)) {
+    for (let i = 0; i < girV2.flows.length; i++) {
+      const f = girV2.flows[i];
+      if (Object.prototype.hasOwnProperty.call(secretParamsByFlow, f.name)) {
+        f.protected_values = secretParamsByFlow[f.name];
+      }
+    }
+  }
   const verifiedUnit = mintNativeVerifiedUnit(girV2, "cranelift-aot");
   const sourceSha256 = sha256Hex(Buffer.from(source, "utf8"));
 
@@ -1117,9 +1513,18 @@ export async function verifyThreeWayNativeParity({
     expectedGirV2Hash: compiled.girV2Hash,
   });
 
+  const slice90Verdict = wasmPolicy.nabSlice90AdmissionK3(
+    slice89Verdict,
+    compiled.selfVerifyVerdict,
+    compiled.taintVerdict,
+    compiled.scrubVerdict,
+  );
+
   return Object.freeze({
-    ok: slice89Verdict === 1,
-    verdict: slice89Verdict,
+    ok: slice90Verdict === 1,
+    verdict: slice90Verdict,
+    slice89Verdict,
+    slice90Verdict,
     parityVerdict,
     compiled,
     nativeRun,

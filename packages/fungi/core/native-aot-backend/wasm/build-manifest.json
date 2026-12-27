@@ -11,20 +11,24 @@
     "nabReproNativeBuildK3",
     "nabThreeWayParityK3",
     "nabVerifiedUnitGateK3",
-    "nabSlice89AdmissionK3"
+    "nabNativeSelfVerifyGateK3",
+    "nabSecretTaintGateK3",
+    "nabSecretScrubGateK3",
+    "nabSlice89AdmissionK3",
+    "nabSlice90AdmissionK3"
   ],
   "artifacts": {
     "src/native_aot_backend.fungi": {
-      "bytes": 7376,
-      "sha256": "e4a6bdd4b2140c0f373cbcdacb34e457a4ab02e5c2d7d0fc6b7ef36b872c6a86"
+      "bytes": 10976,
+      "sha256": "5d8461b2a5bd58db2c3dc51f6fbe14891a72960d1d91333ac719f43376e7c9da"
     },
     "wasm/native_aot_backend.wat": {
-      "bytes": 13373,
-      "sha256": "d7d54cde0f62fdb51d72a15fd06bdf0769c1de6d3f1a8a246b6be2ec2cea7f31"
+      "bytes": 18339,
+      "sha256": "1257066d1170f41dcce6e7a3b9c03a5a04c4756433fca3458afd1619d39b1970"
     },
     "wasm/native_aot_backend.wasm": {
-      "bytes": 1030,
-      "sha256": "5055cb6802b4658b1b8f6eaf5dad25d17d3e5505833a7668aaa532b1c5ffcd17"
+      "bytes": 1424,
+      "sha256": "f3afd505b0befa79eefcc0bbce4e1c049d6d51aa5f5dea0676463b6a7c30b7b7"
     }
   }
 }

@@ -132,7 +132,14 @@
         (return (i32.const 1))
       )
       (else
+    (if (i32.eq (local.get $p0) (i32.const 11))
+      (then
+        (return (i32.const 1))
+      )
+      (else
     (return (i32.const -1))
+      )
+    )
       )
     )
       )
@@ -404,6 +411,141 @@
   )
   (export "nabVerifiedUnitGateK3" (func $nabVerifiedUnitGateK3))
 
+  ;; pure flow: nabNativeSelfVerifyGateK3
+  (func $nabNativeSelfVerifyGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (param $p5 i32) (param $p6 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+        (if (i32.ne (local.get $p0) (i32.const 1))
+          (then
+            (return (i32.const -1))
+          )
+          (else
+            (if (i32.ne (local.get $p1) (i32.const 1))
+              (then
+                (return (i32.const -1))
+              )
+              (else
+                (if (i32.ne (local.get $p2) (i32.const 1))
+                  (then
+                    (return (i32.const -1))
+                  )
+                  (else
+                    (if (i32.ne (local.get $p3) (i32.const 1))
+                      (then
+                        (return (i32.const -1))
+                      )
+                      (else
+                        (if (i32.ne (local.get $p4) (i32.const 1))
+                          (then
+                            (return (i32.const -1))
+                          )
+                          (else
+                            (return (if (result i32) (i32.ne (local.get $p5) (i32.const 1))
+                              (then (i32.const -1))
+                              (else (call $nabAndK3 (i32.const 1) (local.get $p6)))
+                            ))
+                          )
+                        )
+                      )
+                    )
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "nabNativeSelfVerifyGateK3" (func $nabNativeSelfVerifyGateK3))
+
+  ;; pure flow: nabSecretTaintGateK3
+  (func $nabSecretTaintGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    (if (i32.eq (local.get $p1) (i32.const 0))
+      (then
+        (return (i32.const 0))
+      )
+      (else
+        (if (i32.ne (local.get $p1) (i32.const 1))
+          (then
+            (return (i32.const -1))
+          )
+          (else
+            (if (i32.eq (local.get $p0) (i32.const 0))
+              (then
+                (return (i32.const 1))
+              )
+              (else
+                (if (i32.ne (local.get $p0) (i32.const 1))
+                  (then
+                    (return (i32.const -1))
+                  )
+                  (else
+                    (if (i32.ne (local.get $p2) (i32.const 0))
+                      (then
+                        (return (i32.const -1))
+                      )
+                      (else
+                        (return (if (result i32) (i32.ne (local.get $p3) (i32.const 0))
+                          (then (i32.const -1))
+                          (else (i32.const 1))
+                        ))
+                      )
+                    )
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "nabSecretTaintGateK3" (func $nabSecretTaintGateK3))
+
+  ;; pure flow: nabSecretScrubGateK3
+  (func $nabSecretScrubGateK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (result i32)
+    (if (i32.eq (local.get $p0) (i32.const 0))
+      (then
+        (return (i32.const 1))
+      )
+      (else
+        (if (i32.ne (local.get $p0) (i32.const 1))
+          (then
+            (return (i32.const -1))
+          )
+          (else
+            (if (i32.le_s (local.get $p1) (i32.const 0))
+              (then
+                (return (i32.const -1))
+              )
+              (else
+                (if (i32.lt_s (local.get $p3) (i32.const 3))
+                  (then
+                    (return (i32.const -1))
+                  )
+                  (else
+                    (return (if (result i32) (i32.lt_s (local.get $p2) (local.get $p3))
+                      (then (i32.const -1))
+                      (else (call $nabAndK3 (i32.const 1) (local.get $p4)))
+                    ))
+                  )
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+    (unreachable) ;; #160: all match/while arms return — implicit [i32] tail
+  )
+  (export "nabSecretScrubGateK3" (func $nabSecretScrubGateK3))
+
   ;; pure flow: nabSlice89AdmissionK3
   (func $nabSlice89AdmissionK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (param $p4 i32) (result i32)
     (local $a i32)
@@ -415,5 +557,15 @@
     (call $nabAndK3 (local.get $ab) (local.get $p4))
   )
   (export "nabSlice89AdmissionK3" (func $nabSlice89AdmissionK3))
+
+  ;; pure flow: nabSlice90AdmissionK3
+  (func $nabSlice90AdmissionK3 (param $p0 i32) (param $p1 i32) (param $p2 i32) (param $p3 i32) (result i32)
+    (local $a i32)
+    (local $b i32)
+    (local.set $a (call $nabAndK3 (local.get $p0) (local.get $p1)))
+    (local.set $b (call $nabAndK3 (local.get $p2) (local.get $p3)))
+    (call $nabAndK3 (local.get $a) (local.get $b))
+  )
+  (export "nabSlice90AdmissionK3" (func $nabSlice90AdmissionK3))
 
 )

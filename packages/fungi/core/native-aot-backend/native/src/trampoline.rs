@@ -1,12 +1,13 @@
 // Minimal Verus-ready OS W^X trampoline boundary.
-// Security invariants (designed for Verus verification):
+// Security invariants (designed for Verus verification; not yet Verus-proved):
 //   PRE 1: code.len() > 0 && code.len() <= MAX_CODE_BYTES (65536)
 //   PRE 2: No RWX pages are ever allocated; pages transition strictly RW -> RX -> RW -> FREE.
 //   PRE 3: Zero writable raw pointers are passed to generated native code.
 //          ABI is pure scalar registers: extern "C" fn(i64, i64, i64, i64, i64) -> i64.
 //   PRE 4: No unwinding across FFI (crate built with panic = "abort", extern "C" ABI).
 //   POST 1: Packed return word is decoded strictly into closed K3 {-1, 0, +1}, i32 value, and remaining fuel.
-//   POST 2: Executable page is downgraded to RW, volatile-zeroed with SeqCst fence, and freed before return.
+//   POST 2: Executable page is downgraded to RW, volatile-zeroed with SeqCst fence, and freed before return
+//           on both normal and error paths (Windows and Unix).
 
 use serde_json::{json, Value};
 
@@ -171,6 +172,18 @@ mod os_wx {
         fn munmap(addr: *mut c_void, len: usize) -> i32;
     }
 
+    unsafe fn zeroize_and_unmap(ptr: *mut c_void, alloc_size: usize, need_rw: bool) {
+        if need_rw {
+            let _ = mprotect(ptr, alloc_size, PROT_READ | PROT_WRITE);
+        }
+        let bytes = ptr as *mut u8;
+        for i in 0..alloc_size {
+            std::ptr::write_volatile(bytes.add(i), 0u8);
+        }
+        compiler_fence(Ordering::SeqCst);
+        let _ = munmap(ptr, alloc_size);
+    }
+
     pub fn execute_wx(
         code: &[u8],
         fuel: i64,
@@ -203,7 +216,7 @@ mod os_wx {
         let rc = unsafe { mprotect(ptr, alloc_size, PROT_READ | PROT_EXEC) };
         if rc != 0 {
             unsafe {
-                let _ = munmap(ptr, alloc_size);
+                zeroize_and_unmap(ptr, alloc_size, false);
             }
             return Err("mprotect(RX) failed".to_string());
         }
@@ -211,13 +224,7 @@ mod os_wx {
             unsafe { std::mem::transmute(ptr) };
         let packed_result = entry(fuel, a0, a1, a2, a3);
         unsafe {
-            let _ = mprotect(ptr, alloc_size, PROT_READ | PROT_WRITE);
-            let bytes = ptr as *mut u8;
-            for i in 0..alloc_size {
-                std::ptr::write_volatile(bytes.add(i), 0u8);
-            }
-            compiler_fence(Ordering::SeqCst);
-            let _ = munmap(ptr, alloc_size);
+            zeroize_and_unmap(ptr, alloc_size, true);
         }
         Ok(packed_result)
     }

@@ -5,6 +5,23 @@ All notable changes to Galerina are documented here (format: [Keep a Changelog](
 ## [Unreleased]
 
 ### Security
+- **Added Slice 90 native executable independent self-verification and secret-bearing constant-time native AOT flows with all-exit erasure (`@galerina/native-aot-backend-fungi`).**
+  Extended `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi` to 14 pure K3 flows
+  (`native_aot_backend.wasm` 1,424 B, 0 imports, SHA-256
+  `f3afd505b0befa79eefcc0bbce4e1c049d6d51aa5f5dea0676463b6a7c30b7b7`, byte-identical across 2 builds,
+  `--strict-types --strict-governance` 0 errors / 0 warnings), adding `nabNativeSelfVerifyGateK3`,
+  `nabSecretTaintGateK3`, `nabSecretScrubGateK3`, `nabSlice90AdmissionK3`, and subset opcode `11 = ct_select`.
+  Hardened `galerina-native-aot.exe` (`native/src/main.rs`, `ir.rs`, `codegen.rs`, `trampoline.rs`) to
+  independently verify canonical length-framed `module_sha256` and `galerina.native-verified-unit-attestation.v1`
+  binding (without environment-variable secrets), enforce `2 MiB` stdin and `256` vector caps, require
+  explicit `secret_params` taint declarations (missing => K3 `0 UNKNOWN`), run independent compiler-derived
+  secret taint analysis refusing secret-dependent `if`/`match` branches and raw secret return leaks (K3 `-1 DENY`),
+  lower `ct_select` to branchless Cranelift `select` (x86-64 `cmov`), allocate dedicated `StackSlot`s for every
+  secret parameter/local, scrub + `fence` + read-back verify zero residue on every exit (`+1` ALLOW, `0` UNKNOWN
+  fuel exhaustion, `-1` DENY overflow/refusal) with a post-lowering CLIF IR verifier before emitting machine code,
+  and volatile-zeroize Unix `mprotect(RX)` error paths before `munmap`. Honestly documents that without an
+  out-of-caller-domain verification key, direct-invocation enforcement comes from Rust's independent self-verification
+  rather than the JSON attestation envelope alone; Verus verification remains unrun (`verusVerified: false`).
 - **Added Slice 89 Cranelift native AOT backend, minimal W^X Rust trampoline, and 3-way differential parity (`@galerina/native-aot-backend-fungi`).**
   Added zero-import `.fungi` K3 policy `packages/fungi/core/native-aot-backend/src/native_aot_backend.fungi`
   (10 pure K3 flows, `native_aot_backend.wasm` 1,030 B, 0 imports, SHA-256
